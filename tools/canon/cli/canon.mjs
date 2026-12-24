@@ -42,8 +42,10 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            checkout's, for an unmerged branch)
   uses <package> [<item>]  who uses the package's contract items, or one of them, and where
   merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
-                           entries it newly cites that changed after its branch left main, and for the
-                           users of contract items it changed
+                           entries it newly cites that changed after its branch left main, and for the packages
+                           that the unit's page says must act on a contract change
+  merged --dry-run         on a branch, once committed: the contract items it changed with the packages that use
+                           each, and the contract notices that its merge would raise as its page now stands
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
   notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way, on
@@ -228,6 +230,7 @@ const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 <<
 const extraction = () => import("./extract.mjs");
 const checks = () => import("./checks.mjs");
 const contracts = () => import("./contracts.mjs");
+const stated = () => import("./stated.mjs");
 const checkout = async () => (await extraction()).fsSource(git("rev-parse", "--show-toplevel"));
 
 // The folder of a package entry in the checkout, and a package entry's name, from its title.
@@ -253,6 +256,20 @@ function departure(base, head) {
   const from = parents.length > 1 ? git("merge-base", "--octopus", ...parents) : base;
   return new Date(git("show", "-s", "--format=%cI", from)).toISOString();
 }
+
+// The lines on who must act that a range of commits brought: those of the units' pages it changed, but for the ones that
+// already stood there.
+async function statedLines(base, head) {
+  const { PAGES, linesOf } = await stated();
+  const pages = (sha) => git("diff", "--name-only", "--no-renames", `--diff-filter=${sha === head ? "AM" : "DM"}`, base, head, "--", `:/${PAGES}`).split("\n")
+    .filter((f) => f.endsWith(".md") && f !== `${PAGES}/README.md`).flatMap((f) => linesOf(git("show", `${sha}:${f}`)));
+  const before = new Set(pages(base));
+  return [...new Set(pages(head))].filter((l) => !before.has(l));
+}
+
+// Whether only an item's doc comment changed.
+const bare = (s) => s.replace(/\/\*\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+const sameCode = (c) => c.change === "changed" && bare(c.before) === bare(c.after);
 
 // A package named by its entry's key, its name (`tier/name`) or its folder. One the canon does not have is refused:
 // asked by a name it does not know, the server would answer that there is nothing.
@@ -422,14 +439,38 @@ async function main() {
     }
     case "merged": {
       // Item 184, without a halt (item 191): run by CI on a push to main, after sync-cites.
-      if (!args.base || !args.head) throw new Error("give --base <sha> and --head <sha>");
-      const { mergeEffects, gitSource } = await extraction();
+      if (!args["dry-run"] && (!args.base || !args.head)) throw new Error("give --base <sha> and --head <sha>");
+      const tip = args.head ?? "HEAD", from = args.base ?? git("merge-base", "origin/main", tip);
+      const { mergeEffects, gitSource } = await extraction(), { statedNotices } = await stated();
       const root = git("rev-parse", "--show-toplevel"), pkgs = await api("GET", "/api/packages");
-      const dirs = await changedDirs(args.base, args.head);
-      const fx = mergeEffects(gitSource(root, args.base), gitSource(root, args.head), (p) => packageOf(p, pkgs), dirs);
-      const body = { source: `merge ${git("rev-parse", "--short=12", args.head)}`, departed_at: departure(args.base, args.head), ...fx };
-      if (args["dry-run"]) return print(body, (d) => JSON.stringify(d, null, 2));
-      return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
+      const dirs = await changedDirs(from, tip), keyFor = (p) => packageOf(p, pkgs);
+      const { cited, contract } = mergeEffects(gitSource(root, from), gitSource(root, tip), keyFor, dirs);
+      const users = new Map();
+      for (const p of new Set(contract.map((c) => c.provider))) users.set(p, (await api("GET", `/api/uses?package=${enc(p)}`)).filter((u) => u.package !== p));
+      for (const c of contract) c.users = [...new Set(users.get(c.provider).filter((u) => u.item === c.item || u.item === "*").map((u) => u.package))];
+      const source = `merge ${git("rev-parse", "--short=12", tip)}`, named = (key) => nameOf(pkgs.find((e) => e.key === key)) ?? key;
+      const { notices, unread } = statedNotices({ contract, lines: await statedLines(from, tip), keyOf: (name) => keyFor(`packages/${name}/`), nameOf: named, source });
+      const body = { source, departed_at: departure(from, tip), cited };
+      const told = (list) => [...list.flatMap((n) => n.packages.map((p) => `contract notice on ${p} ${named(p)}: ${n.subject}`)), ...unread.map((l) => `can't be read, and names no package: ${l}`)];
+      if (args["dry-run"]) {
+        const here = new Set(dirs.map((d) => keyFor(`${d}/`)));
+        return print({ ...body, contract, notices }, () => [
+          ...contract.map((c) => `${named(c.provider)} ${c.item}  ${c.change}${sameCode(c) ? ", its comment alone" : ""}  ← ${c.users.map((u) => `${named(u)}${here.has(u) ? " (changed here)" : ""}`).join(", ") || "(no other package)"}`),
+          "", ...(notices.length || unread.length ? ["The merge would raise:", ...told(notices)] : ["The merge would raise no contract notice."])].join("\n").trim());
+      }
+      const r = await api("POST", "/api/merged", body), sent = [];
+      for (const n of notices) {
+        // A rerun raises nothing new: a notice that already tells of this merge, open or closed, stands for it.
+        const packages = [];
+        for (const p of n.packages) {
+          const { notices: had } = await api("GET", `/api/notices?limit=100&kind=contract&package=${enc(p)}`);
+          if (!had.some((h) => h.subject === n.subject && h.detail.includes(`(${source})`))) packages.push(p);
+        }
+        if (!packages.length) continue;
+        await api("POST", "/api/notice", { ...n, kind: "contract", packages });
+        sent.push({ ...n, packages });
+      }
+      return print({ raised: r.raised, contract: sent }, () => [...r.raised.map((n) => `${n.kind} notice on ${n.package}: ${n.subject}`), ...told(sent)].join("\n") || "no notices to raise");
     }
     case "notices": {
       if ("below" in args) {

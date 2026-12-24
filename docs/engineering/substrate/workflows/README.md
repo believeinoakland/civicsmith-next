@@ -35,3 +35,5 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 - **What a unit met, owes or is owed goes in a file of its own,** `../../slices/port/owed/<unit>.md`. `OWED.md` is the records worker's alone: while every unit edited it, every merge made a conflict.
 - **Open notices are cleared in batches** (item 448): one worker and one pull request for several related packages of a tier, those that ask nothing closed first, and a package that holds its batch up taken out.
 - **No unit's code merges past an open notice** on its own packages or on the items they use of others (`canon notices --below`, item 440). Settle those first, or the unit waits at the door.
+- **Units whose branches settle each other's notices wait in a circle,** since none can pass that gate first. Join them on one branch and land them as one pull request (343 joined five).
+- **A merge that changes a contract of the kernel raises a notice for each user of each item:** 296 from one merge on 24 December. So gather such changes in one unit, and have whoever settles the notices read each changed item once, not once for each package.

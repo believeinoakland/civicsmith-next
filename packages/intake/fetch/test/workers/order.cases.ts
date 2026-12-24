@@ -8,6 +8,7 @@ import {
   judgeOrder,
   keepBrowser,
   type Order,
+  type PublicAddress,
   registerMandateReader,
   registerUnattendedGate,
 } from "../../contract.ts";
@@ -56,7 +57,7 @@ async function begun(state: DurableObjectState): Promise<World> {
 }
 
 export const Cases = casesObject({
-  // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+  // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
   "an address with no act behind it is a member's own to name, in their own call": async (state) => {
     const w = await begun(state);
     for (const who of ["run", "scheduler", "operator", "stranger"] as const)
@@ -102,6 +103,26 @@ export const Cases = casesObject({
       directedBy: act,
     });
   },
+
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
+  "an address a run made from one it found is fetched with that said, and refused where more than a date changed or the act is no run":
+    async (state) => {
+      const w = await begun(state);
+      keepBrowser(w.fetching, await w.as("ann"));
+      const found = "https://records.example.gov/budget2025.pdf" as PublicAddress;
+      const given = { covers: (address: PublicAddress) => address === found, variedFrom: () => found };
+      stand(w, "run", RUN, "ann", "", given);
+      stand(w, "sweep", "SWP-1", "ann", "", given);
+      const series = "https://records.example.gov/budget2024.pdf";
+      await refused(w, "run", under("run", RUN, "https://records.example.gov/salaries2024.pdf"), "address_not_covered");
+      await refused(w, "scheduler", under("sweep", "SWP-1", series), "address_not_covered");
+      for (const address of [series, found]) w.net.on(address, { body: "budget" });
+      const act = { directed: "act", kind: "run", act: RUN };
+      const varied = { from: found, changed: [{ was: "2025", now: "2024" }] };
+      assert.deepEqual((await presented(w, "run", under("run", RUN, series))).directedBy, { ...act, varied });
+      assert.deepEqual((await presented(w, "run", under("run", RUN, found))).directedBy, act);
+    },
 
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
   "an act not in force directs nothing, nor does one whose reader fails": async (state) => {

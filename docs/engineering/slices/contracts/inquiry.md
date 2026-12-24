@@ -134,7 +134,7 @@ Nothing else does. Until then these can be written, over a stand-in for content:
 - `slice/steps`: `projectsDrawing` to address a find; `personsNamedIn`. `slice/import`: `registerAcceptedFindings`.
 - `slice/case-preparation`: `chainOf` for the public with the credits chosen, `FindingResolved`, `HunchHeld` for the refusal of `h3n85m`. `slice/case-drafts` keeps exclusions.
 - `slice/find`: `findIn` over questions; the letters it filters by are not a reading of strength.
-- `slice/assistant`: `surfaceQuestion`, `suggestVersion`; its gatherings ask `personTied`.
+- `slice/assistant`: `surfaceQuestion`, `suggestVersion`.
 - The holds' package: follows `questionsExpungedUnderHold`.
 - The root: names this package in `CaptureStart.resting` and gives capture `restingReader`; gives `demandKinds`; `citedReader` to content, `questionCheck` to credentials, `purposeWordsReader` to acquisition.
 

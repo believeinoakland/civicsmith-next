@@ -27,7 +27,7 @@ import { hostOf, isUnprotected } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text } from "./rows.ts";
-import { RECEIPTS } from "./tables.ts";
+import { DIRECTIONS, RECEIPTS } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
 const hopsOf = (row: Row): readonly Hop[] => JSON.parse(text(row, "hops")) as Hop[];
@@ -138,6 +138,16 @@ export function cutReceiptAddress(
           "the expunging of a receipt's longer address",
         );
         must(append(own, RECEIPTS, cut), "a receipt's row with its address cut back");
+        const seq = row.seq ?? null;
+        const [varied] = runIn(own, sql`SELECT * FROM ${DIRECTIONS} WHERE seq = ${seq} AND varied IS NOT NULL`);
+        if (varied === undefined) continue;
+        // The found address differs from the longer one by a date or a number alone, so it tells what was cut.
+        const { write_order: _, ...held } = varied;
+        must(
+          expunge(own, DIRECTIONS, { seq }, { ground: "confidential" }, ctx.caller, hold),
+          "the expunging of the address a longer one was made from",
+        );
+        must(append(own, DIRECTIONS, { ...held, varied: null }), "a directing act's row with no address");
       }
     }
   }

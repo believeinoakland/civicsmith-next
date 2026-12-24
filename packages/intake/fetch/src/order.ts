@@ -3,7 +3,7 @@
 import type { Presenting } from "@civicsmith/fleet-browser";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { DirectingActKind, Fetch as FetchMade } from "@civicsmith/kernel-provenance";
+import type { AddressVaried, DirectingActKind, Fetch as FetchMade } from "@civicsmith/kernel-provenance";
 import type { Actor } from "@civicsmith/kernel-store";
 import type {
   ActNotInForce,
@@ -25,6 +25,7 @@ import { heldOwn, hostOf, inBothSchemes } from "./address.ts";
 import { presentingAs } from "./browsers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { goesTo, mayUseTeams, opened, type Placed, placeFor, type Session, standsFor } from "./places.ts";
+import { addressVaried } from "./series.ts";
 import { FetchState } from "./state.ts";
 
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -55,6 +56,8 @@ export type Judged = {
   readonly order: Order;
   readonly member: Actor;
   readonly mandate: Mandate | null;
+  /** How a run made the address from one it had found, `null` for any other. */
+  readonly varied: AddressVaried | null;
   readonly presenting: Presenting;
   /** The place it is signed in at, `null` where it is not. */
   readonly place: Placed | null;
@@ -69,19 +72,38 @@ export function asked<T>(reader: () => T): T | null {
   }
 }
 
-/** Whether the act that directs the fetch names the address, over https or http; one no act directs is held to none. */
-// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
-export const covers = (
-  { mandate }: Pick<Judged, "mandate">,
+/** How the act that directs the fetch comes to cover the address, over https or http: `named`, as is every address that
+ *  no act directs; made by a run from one it had found; or `null` for not at all. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+function coverage(
+  { mandate, order }: Pick<Judged, "mandate" | "order">,
   address: PublicAddress,
   reached: "asked" | "by_redirect",
-): boolean =>
-  mandate === null || inBothSchemes(address).some((either) => asked(() => mandate.covers(either, reached)) === true);
+): "named" | AddressVaried | null {
+  if (mandate === null) return "named";
+  const schemes = inBothSchemes(address);
+  if (schemes.some((either) => asked(() => mandate.covers(either, reached)) === true)) return "named";
+  if (order.directedBy.directed === "none" || order.directedBy.kind !== "run") return null;
+  for (const either of schemes) {
+    const found = asked(() => mandate.variedFrom?.(either, reached) ?? null);
+    const varied = found === null ? null : addressVaried(found, either);
+    if (varied !== null) return varied;
+  }
+  return null;
+}
+
+/** Whether the act that directs the fetch covers the address. */
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+export const covers = (...given: Parameters<typeof coverage>): boolean => coverage(...given) !== null;
+/** Whether the act names the address itself, as it must one that is asked beside the order's own: a receipt says how a
+ *  run made the order's address, and of no other. */
+export const names = (judged: Judged, address: PublicAddress): boolean =>
+  coverage(judged, address, "asked") === "named";
 
 /** The act's mandate, once the call may direct such a fetch at all; `null` where the member named the address in this
  *  very call. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 function mandateOf(
   state: FetchState,
@@ -151,7 +173,8 @@ export function judge(
   const directed = mandateOf(state, ctx, order);
   if (!directed.ok) return directed;
   const mandate = directed.value;
-  if (!covers({ mandate }, order.address, "asked")) return refuse("address_not_covered" satisfies AddressNotCovered);
+  const covered = coverage({ mandate, order }, order.address, "asked");
+  if (covered === null) return refuse("address_not_covered" satisfies AddressNotCovered);
   // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
   if (ctx.class === "scheduler" && mandate?.finishes !== true && asked(() => state.slots.gate?.() ?? null) !== true)
     return refuse("unattended_paused");
@@ -163,7 +186,8 @@ export function judge(
   if (heldOwn(state, hostOf(order.address))) return refuse("own_host");
   const place = signedInAt(state, ctx, order, mandate, member);
   if (!place.ok) return place;
-  return accept({ order, member, mandate, presenting, place: place.value });
+  const varied = covered === "named" ? null : covered;
+  return accept({ order, member, mandate, varied, presenting, place: place.value });
 }
 
 export function judgeOrder(
@@ -194,9 +218,17 @@ export async function readied(
 
 /** How a fetch under the order was made, as provenance records it. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-export const madeOf = ({ order, member }: Judged, retrievedFrom: string, session: Session | null): FetchMade => ({
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export const madeOf = (
+  { order: { directedBy }, member, varied }: Judged,
+  retrievedFrom: string,
+  session: Session | null,
+): FetchMade => ({
   retrievedFrom,
   onBehalfOf: member,
-  directedBy: order.directedBy,
+  directedBy:
+    varied === null || directedBy.directed === "none"
+      ? directedBy
+      : { directed: "act", kind: "run", act: directedBy.act, varied },
   signedInAs: session === null ? null : session.whose === "own" ? "member" : "team",
 });

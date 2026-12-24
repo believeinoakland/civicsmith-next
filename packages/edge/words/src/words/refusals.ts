@@ -118,7 +118,7 @@ type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsNotKeywords
+  | WebSearch.WordsTooLong
   | WebSearch.SearchNoCredit
   | WebSearch.SearchRefused
   | WebSearch.SearchUnreached
@@ -2825,7 +2825,7 @@ export const REFUSALS = {
   ],
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
-  words_not_keywords: ["These words can't be searched for.", "Use a few plain words."],
+  words_too_long: ["The search is too long.", "Use fewer words."],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",

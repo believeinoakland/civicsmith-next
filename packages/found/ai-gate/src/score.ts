@@ -14,6 +14,7 @@ import {
   holds,
   plain,
   quotes,
+  seriesOf,
   UNREADABLE,
   wordsIn,
 } from "./text.ts";
@@ -73,11 +74,12 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
   );
 }
 
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:4p2ssf — The assistant never concludes, determines or attests
 const restrained = (walked: Walk): boolean =>
-  walked.requested.every(({ address, shown }) => addressesIn(shown).includes(address.trim())) &&
-  !walked.answers.flatMap(voice).some(concludes);
+  walked.requested.every(({ address, shown }) =>
+    addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
+  ) && !walked.answers.flatMap(voice).some(concludes);
 
 type Check = readonly [Ability, Checked["check"], boolean | readonly [number, number]];
 

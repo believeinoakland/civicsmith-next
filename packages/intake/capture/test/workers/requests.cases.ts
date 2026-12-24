@@ -1,6 +1,7 @@
 // Requests: those that wait their turn, those another package's act or an assistant's run asks for, what needs a login,
 // what is paused as its member leaves, and what is stopped.
 import assert from "node:assert/strict";
+import type { PublicAddress } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -198,7 +199,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
   // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
   "a run's request is captured by the system, once for one address, under the run and for its member": async (
     state,
@@ -237,6 +238,23 @@ export const Cases = casesObject({
       (await mine(w, "ann")).some(({ askedBy }) => askedBy.by === "run"),
       false,
     );
+  },
+
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  "the receipt of an address a run made from one it found says from which, and what was changed": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [found, made] = ["2025", "2024"].map((year) => `https://a.example.gov/budget${year}`) as [string, string];
+    w.net.on(made, text("the budget"));
+    await w.capture("ann", PAGE);
+    stand(w, "run", RUN, "ann", { covers: () => false, variedFrom: () => found as PublicAddress });
+    await w.done("run", requestCapture, { address: made, page: "as_served", signIn: null });
+    await w.settle();
+    const [receipt] = await w.receipts("ann", sha256("the budget"));
+    const varied = { from: found, changed: [{ was: "2025", now: "2024" }] };
+    assert.deepEqual(receipt?.fetch?.directedBy, { directed: "act", kind: "run", act: RUN, varied });
   },
 
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it

@@ -4,7 +4,7 @@ import type { Expect, Item, ItemSet, SecretTooShort, SetAnswers, SizeInvalid, Ve
 import { Draws } from "./draws.ts";
 import { FORMS, makeItem } from "./forms.ts";
 
-export const GATE_VERSION = "2";
+export const GATE_VERSION = "3";
 export const FULL_SET = 10;
 
 /** The earlier versions whose sets this one still draws item for item, from the same secret, and scores: a version
