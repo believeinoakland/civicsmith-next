@@ -7,6 +7,7 @@ import { type Ole, type OleEntry, pathOf } from "../ole/index.ts";
 import { unread } from "../units.ts";
 import type { Fib, TableName } from "./fib.ts";
 import { MAIN_STREAM } from "./names.ts";
+import type { Older, OlderTable } from "./older/form.ts";
 import { malformed, stop } from "./stop.ts";
 
 /** A table of places in the text, each with a record of a fixed size, and one place more that ends the last. */
@@ -39,6 +40,8 @@ export class Streams {
   readonly main: OleEntry;
   /** Awaited between slices of long work. */
   readonly breathe: () => Promise<void>;
+  /** What a file from before Word 6 gives in place of what the streams would say; null for a later one. */
+  older: Older | null = null;
   /** What could not be read of the tables a document stands without, each stated once. */
   readonly unread: Unread[] = [];
   private readonly told = new Set<string>();
@@ -63,6 +66,12 @@ export class Streams {
     return read instanceof Uint8Array ? read : stop(read);
   }
 
+  /** Bytes of the main stream, all of them, or null where it has not so many or is damaged. */
+  async exactly(offset: number, length: number): Promise<Uint8Array | null> {
+    const read = await this.range(this.main, offset, length);
+    return read instanceof Uint8Array && read.length === length ? read : null;
+  }
+
   /** A whole stream, null for one the file has not, that is over the limit of a small part or that is damaged, the last
    * two stated. */
   async whole(path: string): Promise<Uint8Array | null> {
@@ -73,6 +82,7 @@ export class Streams {
 
   /** A table of the document by its name, null as a whole stream is. */
   async table(fib: Fib, name: TableName): Promise<Uint8Array | null> {
+    if (this.older !== null) return this.older.tables[name as OlderTable] ?? null;
     const { offset, length } = fib.at(name);
     if (length === 0) return null;
     const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
@@ -80,11 +90,14 @@ export class Streams {
       this.state(unread("part-unreadable", { part: fib.tables, detail: "part-absent" }));
       return null;
     }
-    if (offset + length > stream.size) {
-      this.broken(fib.tables);
-      return null;
-    }
-    return this.part(stream, offset, length);
+    return this.held(stream, offset, length);
+  }
+
+  /** The bytes of a table by where it is; null for one that runs past its stream or is as `whole` says, which is stated. */
+  async held(stream: OleEntry, offset: number, length: number): Promise<Uint8Array | null> {
+    if (offset + length <= stream.size) return this.part(stream, offset, length);
+    this.broken(pathOf(stream));
+    return null;
   }
 
   /** The stream of tables from the beginning of one, for what stands after it and is in no table's length; as much of

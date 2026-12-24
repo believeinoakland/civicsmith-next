@@ -9,6 +9,7 @@ import { extended, isEastAsian, narrow, pageOfCharset, SYMBOLS } from "./charset
 import type { Fib, Range } from "./fib.ts";
 import { chosenEntry } from "./form.ts";
 import { DATA_STREAM, MAIN_STREAM } from "./names.ts";
+import type { Entry, Older } from "./older/form.ts";
 import { codeOfShort, isNumber, listOfChange, SPRM, type Sprm, sprmsOf } from "./sprm.ts";
 import { malformed, stop } from "./stop.ts";
 import { neededTable, placesOf, type Streams } from "./streams.ts";
@@ -103,15 +104,12 @@ const PAGE = 512;
 /** The pages of properties kept, for a text that goes back and forth between them. */
 const PAGES = 32;
 
-/** One entry of a page of properties: the bytes of text it is of, and its list of changes. */
-type Entry<T> = { readonly from: number; readonly to: number; readonly value: T };
-
 /** The pages that hold the properties of runs or of paragraphs, found by where the text they are of stands. */
 class PropertyPages<T> {
   private readonly streams: Streams;
   private readonly starts: readonly number[];
   private readonly numbers: readonly number[];
-  private readonly parse: (page: Uint8Array) => Promise<readonly Entry<T>[]>;
+  private readonly read: (page: number) => Promise<readonly Entry<T>[] | null>;
   private readonly kept = new Map<
     number,
     { readonly entries: readonly Entry<T>[]; readonly stated: readonly Unread[] }
@@ -120,12 +118,12 @@ class PropertyPages<T> {
   constructor(
     streams: Streams,
     pages: readonly { readonly from: number; readonly page: number }[],
-    parse: (page: Uint8Array) => Promise<readonly Entry<T>[]>,
+    read: (page: number) => Promise<readonly Entry<T>[] | null>,
   ) {
     this.streams = streams;
     this.starts = pages.map((p) => p.from);
     this.numbers = pages.map((p) => p.page);
-    this.parse = parse;
+    this.read = read;
   }
 
   /** The entry over a byte of the text; one with no value reaches to where the next is known to begin. */
@@ -160,8 +158,8 @@ class PropertyPages<T> {
       return known.entries;
     }
     const { value: entries, stated } = await streams.noting(async (): Promise<readonly Entry<T>[]> => {
-      const read = await streams.range(streams.main, number * PAGE, PAGE);
-      if (read instanceof Uint8Array && read.length === PAGE) return this.parse(read);
+      const read = await this.read(number);
+      if (read !== null) return read;
       streams.broken(MAIN_STREAM);
       return [];
     });
@@ -194,8 +192,8 @@ export class DocText {
   private readonly runs: PropertyPages<Uint8Array | null>;
   private readonly paragraphs: PropertyPages<Marked>;
   private readonly styles: DocStyles;
-  /** The character set of each font a Word 6 file lists. */
-  private readonly charsets: readonly number[];
+  /** The character set of each font a Word 6 file lists, by the font's number. */
+  private readonly charsets: ReadonlyMap<number, number>;
   /** The first East Asian code page those fonts name, null for none. */
   private readonly eastern: number | null;
   private readonly decoders = new Map<string, OfRun>();
@@ -212,7 +210,7 @@ export class DocText {
     runs: PropertyPages<Uint8Array | null>,
     paragraphs: PropertyPages<Marked>,
     styles: DocStyles,
-    charsets: readonly number[],
+    charsets: ReadonlyMap<number, number>,
   ) {
     this.streams = streams;
     this.fib = fib;
@@ -222,49 +220,68 @@ export class DocText {
     this.paragraphs = paragraphs;
     this.styles = styles;
     this.charsets = charsets;
-    this.eastern = charsets.map(pageOfCharset).find((page) => page !== null && isEastAsian(page)) ?? null;
+    this.eastern = [...charsets.values()].map(pageOfCharset).find((page) => page !== null && isEastAsian(page)) ?? null;
   }
 
   static async open(streams: Streams, fib: Fib, styles: DocStyles): Promise<DocText> {
     const { old } = fib;
+    const { older } = streams;
     const runs = await pagesOf(streams, fib, "runs");
     const paragraphs = await pagesOf(streams, fib, "paragraphs");
+    if (older !== null)
+      return new DocText(
+        streams,
+        fib,
+        piecesOfOlder(older.pieces),
+        new PropertyPages(streams, runs, (number) => older.runs.read(number)),
+        new PropertyPages(streams, paragraphs, async (number) => {
+          const page = await older.paragraphs.read(number);
+          return page === null ? null : markedIn(page, (value, room) => markedOf(streams, 0, value, old, room));
+        }),
+        styles,
+        older.fonts,
+      );
+    const page = (number: number): Promise<Uint8Array | null> => streams.exactly(number * PAGE, PAGE);
     return new DocText(
       streams,
       fib,
       await piecesOf(streams, fib),
-      new PropertyPages(streams, runs, async (page) => {
-        const count = page[PAGE - 1] ?? 0;
-        return entriesOf(page, count, 1, (at) => {
-          const from = 2 * (page[at] ?? 0);
-          return from === 0 ? null : page.slice(from + 1, from + 1 + (page[from] ?? 0));
+      new PropertyPages(streams, runs, async (number) => {
+        const bytes = await page(number);
+        if (bytes === null) return null;
+        const count = bytes[PAGE - 1] ?? 0;
+        return entriesOf(bytes, count, 1, (at) => {
+          const from = 2 * (bytes[at] ?? 0);
+          return from === 0 ? null : bytes.slice(from + 1, from + 1 + (bytes[from] ?? 0));
         });
       }),
-      new PropertyPages(streams, paragraphs, async (page) => {
-        const count = page[PAGE - 1] ?? 0;
-        const lists = entriesOf(page, count, old ? 7 : 13, (at) => {
-          let from = 2 * (page[at] ?? 0);
+      new PropertyPages(streams, paragraphs, async (number) => {
+        const bytes = await page(number);
+        if (bytes === null) return null;
+        const count = bytes[PAGE - 1] ?? 0;
+        const lists = entriesOf(bytes, count, old ? 7 : 13, (at) => {
+          let from = 2 * (bytes[at] ?? 0);
           if (from === 0) return null;
           // The length counts pairs of bytes, its own byte in the first; a zero says that the true one follows.
-          let length = 2 * (page[from] ?? 0) - 1;
-          if (length < 0) length = 2 * (page[++from] ?? 0);
-          return page.slice(from + 1, from + 1 + length);
+          let length = 2 * (bytes[from] ?? 0) - 1;
+          if (length < 0) length = 2 * (bytes[++from] ?? 0);
+          return bytes.slice(from + 1, from + 1 + length);
         });
-        const entries: Entry<Marked>[] = [];
-        const room = { bytes: PAGE_LISTS };
-        for (const { from, to, value } of lists)
-          entries.push({ from, to, value: await markedOf(streams, value ?? new Uint8Array(0), old, room) });
-        return entries;
+        return markedIn(lists, (value, room) => markedOf(streams, u16(value, 0), value.subarray(2), old, room));
       }),
       styles,
-      old ? charsetsOf(await streams.table(fib, "fonts")) : [],
+      old ? charsetsOf(await streams.table(fib, "fonts")) : new Map(),
     );
   }
 
   /** The bytes a range of the text takes in the file. */
   bytes({ from, to }: Range): number {
     let n = 0;
-    for (const p of this.pieces) n += Math.max(0, Math.min(to, p.to) - Math.max(from, p.from)) * (p.wide ? 2 : 1);
+    for (let k = Math.max(0, lastAtOrBefore(this.starts, from)); k < this.pieces.length; k++) {
+      const p = this.pieces[k];
+      if (p === undefined || p.from >= to) break;
+      n += Math.max(0, Math.min(to, p.to) - Math.max(from, p.from)) * (p.wide ? 2 : 1);
+    }
     return n;
   }
 
@@ -376,7 +393,7 @@ export class DocText {
       else {
         let style: number | null = null;
         // A paragraph's style may name the font of its runs, so a run is then read a paragraph at a time.
-        if (this.charsets.length > 0) {
+        if (this.charsets.size > 0 || this.streams.older?.decode) {
           const from = offset + i * unit;
           next = Math.min(next, Math.max(i + 1, Math.ceil(((await this.paragraphs.at(from)).to - offset) / unit)));
           style = (await this.paragraphAt(cp + i)).style;
@@ -397,7 +414,7 @@ export class DocText {
    * else in the document's. */
   // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
   private decoded(run: Run, paragraph: number | null, bytes: Uint8Array, last: boolean): string {
-    const key = `${run.charset} ${run.font} ${run.eastFont} ${run.style} ${paragraph}`;
+    const key = `${run.special} ${run.charset} ${run.font} ${run.eastFont} ${run.style} ${paragraph}`;
     let way = this.decoders.get(key);
     if (way === undefined) {
       way = this.wayOf(run, paragraph);
@@ -410,7 +427,10 @@ export class DocText {
 
   private wayOf(run: Run, paragraph: number | null): OfRun {
     const { charsets, fib, styles } = this;
-    const of = (font: number | null): number | null => (font === null ? null : (charsets[font] ?? null));
+    const { older } = this.streams;
+    // A font that an older Word's file says nothing of is of no character set of its own.
+    const unlisted = older === null ? null : ANSI;
+    const of = (font: number | null): number | null => (font === null ? null : (charsets.get(font) ?? unlisted));
     const stated = [
       run.charset,
       of(run.font),
@@ -420,17 +440,27 @@ export class DocText {
       }),
       of(styles.font),
     ].filter((one) => one !== null);
+    const symbols = stated[0] === SYMBOLS;
+    if (older?.decode) {
+      const { decode } = older;
+      const { special } = run;
+      const fonts = [run.font, styles.fontOf(run.style).font, styles.fontOf(paragraph).font, styles.font];
+      const font = fonts.find((one) => one !== null) ?? null;
+      return { symbols, decode: (bytes, last) => decode(bytes, { special, font }, last) };
+    }
     const pages = stated.map(pageOfCharset).filter((one) => one !== null);
     const one = pages[0] ?? fib.codePage;
     const east = pageOfCharset(of(run.eastFont) ?? 0);
     const two = [east, one, fib.codePage, ...pages].find((page) => page !== null && isEastAsian(page)) ?? this.eastern;
-    return { symbols: stated[0] === SYMBOLS, decode: fib.extended ? extended({ one, two }) : narrow(one) };
+    return { symbols, decode: fib.extended ? extended({ one, two }) : narrow(one) };
   }
 }
 
 /** How the text of a run is read, and whether it is of symbols alone. */
 type OfRun = { readonly symbols: boolean; readonly decode: (bytes: Uint8Array, last: boolean) => string };
 
+/** The character set that says no more of a font than the document does. */
+const ANSI = 0;
 /** The ways of reading a run that are kept. */
 const DECODERS = 256;
 /** The share of a text's characters that are none in their code page, above which it is said to be read in part. */
@@ -439,12 +469,12 @@ const PARTLY = 0.005;
 const cp1252 = decoder("windows-1252") as Decoder;
 
 /** The character set of each font in a Word 6 file's list. */
-function charsetsOf(b: Uint8Array | null): readonly number[] {
+function charsetsOf(b: Uint8Array | null): ReadonlyMap<number, number> {
   const sets: number[] = [];
   // The list states its own bytes first; each font states its bytes less one, and its character set in the fifth.
   if (b !== null) for (let at = 2; at + 4 < b.length; at += (b[at] ?? 0) + 1) sets.push(b[at + 4] ?? 0);
   // Where none says more than the head does, none need be asked.
-  return sets.some((set) => set === SYMBOLS || pageOfCharset(set) !== null) ? sets : [];
+  return new Map(sets.some((set) => set === SYMBOLS || pageOfCharset(set) !== null) ? sets.entries() : []);
 }
 
 /** A piece's one change, written as a list of Word 97's. */
@@ -559,10 +589,22 @@ const unmarked = (style: number): Marked => ({
 /** The bytes of lists kept outside their page that may still be read for what is in hand. */
 type Room = { bytes: number };
 
-async function markedOf(streams: Streams, list: Uint8Array, old: boolean, room: Room): Promise<Marked> {
-  const marked = unmarked(u16(list, 0));
-  await change(streams, marked, list.subarray(2), old, room);
+async function markedOf(streams: Streams, style: number, list: Uint8Array, old: boolean, room: Room): Promise<Marked> {
+  const marked = unmarked(style);
+  await change(streams, marked, list, old, room);
   return marked;
+}
+
+/** The paragraphs' properties that a page's lists give. */
+async function markedIn(
+  lists: readonly Entry<Uint8Array | null>[],
+  read: (list: Uint8Array, room: Room) => Promise<Marked>,
+): Promise<readonly Entry<Marked>[]> {
+  const entries: Entry<Marked>[] = [];
+  const room = { bytes: PAGE_LISTS };
+  for (const { from, to, value } of lists)
+    entries.push({ from, to, value: await read(value ?? new Uint8Array(0), room) });
+  return entries;
 }
 
 /** The most lists of changes one list may lead to in all, and the most bytes of one. */
@@ -669,11 +711,8 @@ function entriesOf(
 }
 
 /** Where each page of properties is, and the first byte of the text it is of. */
-async function pagesOf(
-  streams: Streams,
-  fib: Fib,
-  of: "runs" | "paragraphs",
-): Promise<readonly { readonly from: number; readonly page: number }[]> {
+async function pagesOf(streams: Streams, fib: Fib, of: "runs" | "paragraphs"): Promise<readonly PageAt[]> {
+  if (streams.older !== null) return ascending(streams, fib, streams.older[of].pages);
   const table = await streams.table(fib, of === "runs" ? "runPages" : "paragraphPages");
   const places = placesOf(table, fib.old ? 2 : 4);
   const pages: { from: number; page: number }[] = [];
@@ -686,17 +725,37 @@ async function pagesOf(
   if (stated !== undefined && stated.first > 0 && stated.count > pages.length) {
     pages.length = 0;
     for (let page = stated.first; page < stated.first + stated.count; page++) {
-      const head = await streams.range(streams.main, page * PAGE, 4);
-      if (!(head instanceof Uint8Array) || head.length < 4) break;
+      const head = await streams.exactly(page * PAGE, 4);
+      if (head === null) break;
       pages.push({ from: u32(head, 0), page });
     }
   }
+  return ascending(streams, fib, pages);
+}
+
+type PageAt = { readonly from: number; readonly page: number };
+
+/** The pages up to the first that goes back, which is stated. */
+function ascending(streams: Streams, fib: Fib, pages: readonly PageAt[]): readonly PageAt[] {
   for (const [i, { from }] of pages.entries())
     if (from < (pages[i - 1]?.from ?? 0)) {
       streams.broken(fib.tables);
       return pages.slice(0, i);
     }
   return pages;
+}
+
+/** The pieces of the text of a file from before Word 6, which its own reader found. */
+function piecesOfOlder(pieces: Older["pieces"]): readonly Piece[] {
+  let from = 0;
+  return pieces.flatMap(({ length, at, changes }): Piece[] => {
+    if (length <= 0) return [];
+    const to = from + length;
+    const ofRuns = changes === null ? [] : settling(changes, true);
+    const piece = { from, to, at, wide: false, changes, ofRuns, short: null };
+    from = to;
+    return [piece];
+  });
 }
 
 /** The pieces of the text in the document's order. Without them a file has no text that can be told. */

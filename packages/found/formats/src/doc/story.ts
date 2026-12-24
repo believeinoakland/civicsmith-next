@@ -269,6 +269,7 @@ export class StoryReader {
   }
 
   private async mark(text: DocText, code: number, cp: number, run: Run): Promise<void> {
+    if (code === NO_CHARACTER.charCodeAt(0)) return;
     this.begun = true;
     switch (code) {
       case PARAGRAPH_END:

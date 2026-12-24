@@ -48,8 +48,9 @@ import { FIB_BYTES, type Fib, fibOf, type Range } from "./fib.ts";
 import { textsOf, timeOf } from "./lists.ts";
 import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
 import { numberingOf } from "./numbering.ts";
+import { familyOf, fibOfOlder } from "./older/index.ts";
 import { type Side, type Sides, sidesOf } from "./sides.ts";
-import { answered, malformed, stop } from "./stop.ts";
+import { answered, locked, malformed, stop } from "./stop.ts";
 import {
   ALL,
   type Change,
@@ -75,9 +76,13 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   const main = ole.find(MAIN_STREAM);
   if (main === null) return stop(malformed(MAIN_STREAM));
   const streams = new Streams(ole, main, () => file.breathe());
-  const fib = fibOf(await streams.needed(main, 0, FIB_BYTES));
+  const head = await streams.needed(main, 0, FIB_BYTES);
+  const family = familyOf(head);
+  if (family !== null) streams.older = await family.open(head, streams);
+  const { older } = streams;
+  const fib = older !== null ? fibOfOlder(older) : family !== null ? "older" : fibOf(head);
   if (fib === "older") return stop(refused("format-differs", "legacy-word"));
-  if (fib.encrypted) return stop({ ok: false, code: "part-unreadable", part: MAIN_STREAM, detail: "member-encrypted" });
+  if (fib.encrypted) return stop(locked);
   const styles = await DocStyles.read(streams, fib);
   const text = await DocText.open(streams, fib, styles);
   const sides = await sidesOf(streams, fib);
@@ -90,18 +95,19 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   if (fib.glossary || hasOldMacros(fib) || macros.to > macros.from)
     streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
-  const whole = [...(summary.unread === null ? [] : [summary.unread]), ...streams.unread];
+  const whole = [...(summary.unread === null ? [] : [summary.unread]), ...streams.unread, ...(older?.unread ?? [])];
+  const properties = summary.properties ?? older?.properties ?? null;
   return {
     ok: true,
     variant: fib.template ? "dot" : null,
-    title: titleOf(summary.properties?.title ?? null),
+    title: titleOf(properties?.title ?? null),
     encoding: fib.encoding,
     sections: doc.sections().map(({ bytes, read }) => ({
       bytes,
       read: (from, stretch) => answered(() => read(from, stretch)),
     })),
     unread: whole,
-    structure: (stretch) => answered(() => doc.structure(stretch, summary.properties, whole)),
+    structure: (stretch) => answered(() => doc.structure(stretch, properties, whole)),
   };
 }
 
@@ -239,6 +245,13 @@ class Doc {
         "picture-unread",
         pictured.map(({ at }) => ({ part: MAIN_STREAM, at: place(at) })),
       ),
+      // A file from before Word 6 keeps what other programs made in its own stream, and no storage of it.
+      ...stating(
+        "part-not-opened",
+        this.streams.older === null
+          ? []
+          : [...story.objects.values()].map((at) => ({ part: MAIN_STREAM, at: place(at) })),
+      ),
     ];
   }
 
@@ -246,7 +259,7 @@ class Doc {
   private unopened(story: Story, place: (at: number) => Extent | null): readonly Unread[] {
     const held = new Map(this.objects.map((o) => [o.name, o]));
     const shown = new Map([...story.objects].map(([number, at]) => [`_${number}`, at]));
-    const absent = [...shown].filter(([name]) => !held.has(name));
+    const absent = this.streams.older === null ? [...shown].filter(([name]) => !held.has(name)) : [];
     return [
       ...stating(
         "part-unreadable",
@@ -325,6 +338,7 @@ class Doc {
       // canon:8ghvb1 — Undetermined is a first-class answer
       ...numbersUnread(MAIN_STREAM, unnumbered),
       ...parted.stated(MAIN_STREAM),
+      ...(this.streams.older?.untold ?? []),
     ];
     const paragraphs = paragraphsOf(read.story, notes);
     return {
@@ -759,6 +773,20 @@ class Doc {
   private async inText(at: number, drawings: Drawings): Promise<InText | null> {
     const data = this.data();
     if (data === null) return null;
+    const none = { shapes: [], stored: [], bare: null, unknown: false };
+    const metafile = (from: number, length: number): InText => ({
+      ...none,
+      bare: { at: from, length, kind: bareMetafile, unpacked: null, name: "" },
+    });
+    const told = this.streams.older?.picture;
+    if (told) {
+      const picture = await told(at);
+      if (picture === null || typeof picture === "string")
+        return picture === null ? null : { ...none, unknown: picture === "unread" };
+      drawings.bytes -= picture.length;
+      const inside = picture.at >= 0 && picture.length > 0 && picture.at + picture.length <= data.size;
+      return inside && drawings.bytes >= 0 ? metafile(picture.at, picture.length) : null;
+    }
     const read = async (offset: number, length: number): Promise<Uint8Array | null> => {
       const bytes = await this.streams.range(data, offset, length);
       return bytes instanceof Uint8Array ? bytes : null;
@@ -772,13 +800,12 @@ class Doc {
     drawings.bytes -= length;
     if (drawings.bytes < 0) return null;
     await this.file.breathe();
-    const none = { shapes: [], stored: [], bare: null, unknown: false };
     // One linked by its name alone is in another file.
-    if (from === end || NAMED.has(kind)) return none;
+    if (from === end || NAMED.has(kind) || (kind === NAMED_BEFORE && this.streams.older !== null)) return none;
     if (kind !== DRAWN && kind !== LINKED) {
       const bitmap = before >= PICTURE_BYTES && ((head[BITMAP_AT] ?? 0) & BITMAP) !== 0;
       if (bitmap || kind < 1 || kind > METAFILE) return { ...none, unknown: true };
-      return { ...none, bare: { at: from, length: end - from, kind: bareMetafile, unpacked: null, name: "" } };
+      return metafile(from, end - from);
     }
     // The name of the file a picture is linked to stands before its drawing, behind its length.
     const name = kind === LINKED ? 1 + ((await read(from, 1))?.[0] ?? 0) : 0;
@@ -922,6 +949,8 @@ type InText = Art & { readonly bare: Omit<Picture, "stream"> | null; readonly un
 // last of them; a drawing; a drawing after the name of the file it is linked to; or such a name alone.
 const METAFILE = 8;
 const NAMED: ReadonlySet<number> = new Set([94, 99]);
+/** The kind of a picture that was one of those before Word 6. */
+const NAMED_BEFORE = 98;
 // The bytes of the head asked for, and the one that says whether what follows is a bitmap.
 const PICTURE_BYTES = 46;
 const BITMAP_AT = 0x2c;

@@ -133,6 +133,9 @@ async function headersOf(
   fib: Fib,
   sections: Uint8Array | null,
 ): Promise<{ readonly headers: readonly Side[]; readonly separators: readonly Side[] }> {
+  const kinds = streams.older?.headers;
+  if (kinds !== undefined && !("ofSection" in kinds))
+    return { headers: asShown(kinds.map((one) => ({ ...none, ...one }))), separators: [] };
   const text = placesOf(await streams.table(fib, "headerTexts"), 0);
   const ends = placesOf(sections, 12);
   const all = ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers);
@@ -165,21 +168,26 @@ async function headersOf(
     }
   } else {
     // Word 6 writes only those there are, and says which in the document's settings and in each section's.
-    const settings = await streams.table(fib, "settings");
+    const notes = kinds?.separators ?? (await streams.table(fib, "settings"))?.[1] ?? 0;
+    const ofSection = (section: number): Promise<number> =>
+      kinds?.ofSection(section) ?? headerKinds(streams, ends.record(section).getUint32(2, true));
     let n = 0;
-    for (const which of bits(settings?.[1] ?? 0)) separator(all[n++], which);
+    for (const which of bits(notes)) separator(all[n++], which);
     for (let section = 0; section < ends.count; section++)
-      for (const which of bits(await headerKinds(streams, ends.record(section).getUint32(2, true))))
-        add(all[n++], section, which);
+      for (const which of bits(await ofSection(section))) add(all[n++], section, which);
     // Those no section claims are read all the same, though nothing says what they are.
     const left = all.slice(n).filter(({ from, to }) => to - from > 1);
     if (left.length > 0) streams.broken(fib.tables);
     for (const range of left) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   }
-  // Read in the order a page shows them: every header, then every footer.
-  const headers = [...sides.filter((s) => s.kind === "header"), ...sides.filter((s) => s.kind === "footer")];
-  return { headers, separators };
+  return { headers: asShown(sides), separators };
 }
+
+/** Headers and footers in the order a page shows them: every header, then every footer. */
+const asShown = (sides: readonly Side[]): readonly Side[] => [
+  ...sides.filter((s) => s.kind === "header"),
+  ...sides.filter((s) => s.kind === "footer"),
+];
 
 const bits = (flags: number): number[] => HEADERS.flatMap((_, i) => ((flags >>> i) & 1 ? [i] : []));
 
