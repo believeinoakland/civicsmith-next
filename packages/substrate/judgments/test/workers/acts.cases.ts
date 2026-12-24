@@ -1,7 +1,8 @@
 // Judgments' acts through the core: a link from a judgment's passage to the portion of a law it reads or a policy it
 // requires, and a treatment a later judgment gives an earlier one, each the caller's act, with their refusals.
 import assert from "node:assert/strict";
-import { acceptNormsProposal, type Norm, proposeToNorms, relationsAt, withdrawFact } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms } from "@civicsmith/substrate-norm-binding";
+import { type Norm, relationsAt, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { LINK_KINDS, linkJudgment, recordTreatment, TREATMENTS } from "../../contract.ts";
 import {

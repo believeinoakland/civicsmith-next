@@ -1,16 +1,8 @@
 // Starting law: what it declares, what it registers with the core, and how its start refuses.
 import assert from "node:assert/strict";
 import { bindOpsPackage, declareOp, provideOp } from "@civicsmith/kernel-ops";
-import {
-  bindsAt,
-  declareNorm,
-  recordAdoption,
-  recordForce,
-  recordImposition,
-  registerLayer,
-  roleKinds,
-  writeRelation,
-} from "@civicsmith/substrate-norms";
+import { bindsAt, recordAdoption, recordImposition } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, recordForce, registerLayer, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { LAW_KINDS, LAW_PACKAGE, lawKinds, relateLaw, startLaw } from "../../contract.ts";
 import {
