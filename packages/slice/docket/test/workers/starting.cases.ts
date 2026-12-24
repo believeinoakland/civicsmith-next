@@ -3,7 +3,7 @@ import { expungeDocument } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, type World } from "@civicsmith/world";
+import { aiIn, DUES, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { digestOf as fileDigest } from "@civicsmith/world/keys";
@@ -14,13 +14,17 @@ import {
   type DeletedWhat,
   type DeletionAsked,
   type DeletionGround,
+  DOCKET_PACKAGE,
   deleteForCause,
   docketExpungedUnderHold,
   enterCourtOrder,
   type OrderAsked,
   placings,
   prepareEntry,
+  setResponseAside,
+  suggestResponse,
 } from "../../contract.ts";
+import { keep } from "../../src/state.ts";
 import { type StillOpen, stillOpen } from "../../src/still.ts";
 import { aCase, files, inPublic, places, response, sent, signs } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
@@ -114,10 +118,10 @@ export const Cases = casesObject({
       await w.settle();
       const [last] = (await w.done("dee", placings, { case: one.case, after: null, limit: 5 })).items;
       assert.ok(last?.stands.is === "placed" && last.stands.destroyed !== null);
-      // One deleted in its turn is no longer told of.
+      // One deleted in its turn is no longer told of, and the one left is told of this removal too.
       const next = await tellsAndSigns(w, deletion(other.case, { edition: 1 }, { unlawful: files }));
       await w.done("ann", deleteForCause, next.act);
-      assert.equal(publishedOf(await open(w, state, "ann")).length, 1);
+      assert.equal(publishedOf(await open(w, state, "ann")).length, 2);
     },
 
   "a deletion stopped after its entry is public loses nothing that is owed after it": async (s, env) => {
@@ -128,6 +132,7 @@ export const Cases = casesObject({
     w.here.hold = true;
     assert.equal(await w.refused("ann", deleteForCause, act), "deletion_moved");
     const { act: again } = await tellsAndSigns(w, deletion(of, { edition: 1 }, { unlawful: [digest(paper.bytes)] }));
+    state.secret();
     state.drawn = () => {
       throw new Error("cut off");
     };
@@ -248,5 +253,58 @@ export const Cases = casesObject({
     assert.deepEqual([copy.told.goes, copy.told.held], [1, [paper.document]]);
     await w.done("ann", deleteForCause, copy.act);
     assert.notEqual(inPublic(w, of)[0]?.copyDeleted, null);
+  },
+
+  "each removal is told once, one on the same ground of the same edition too": async (s, env) => {
+    const w = world(s, env);
+    const { state } = await aCase(w);
+    const [one, two] = [await bring(w, "The first file.\n"), await bring(w, "The second file.\n")];
+    const other = await inDues(w, [one, two]);
+    const expunges = async ({ document }: { document: string }) => {
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+      await w.settle();
+    };
+    await expunges(one);
+    const [first, ...more] = await open(w, state, "ann");
+    assert.ok(first !== undefined && more.length === 0);
+    // The consumer reads its feed from the start again.
+    state.transact(null, (tx) => ({ ok: true, value: keep(tx, "documents gone", 0) }));
+    await expunges(two);
+    const both = await open(w, state, "ann");
+    const told = [other.case, { edition: 1 }, "unlawful_to_hold"];
+    assert.deepEqual([publishedOf(both), both[0]?.id], [[told, told], first.id]);
+  },
+
+  "what was suggested of a document goes with it, and one that a hold stops waits alone": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const suggests = async (words: string) => {
+      const { document } = await bring(w, `${words}\n`);
+      const from = { who: "subject", name: "The Port Board" };
+      const proposal = { case: of, edition: 1, document, kind: "response", from, why: words, summary: null };
+      const sent = await w.done(aiIn(TIPS), suggestResponse, { request: null, proposal } as never);
+      return { document, proposal: sent.proposal ?? assert.fail("it was taken in") };
+    };
+    const [secret, unlawful] = [await suggests("SECRET one"), await suggests("SECRET two")];
+    await w.done("bo", setResponseAside, { proposal: unlawful.proposal, reason: "SECRET three" });
+    const expunges = (document: string, ground: string) =>
+      w.done("ann", expungeDocument, { document, ground: { ground }, reason: "It may not be held." } as never);
+    await expunges(secret.document, "confidential");
+    w.here.hold = true;
+    await expunges(unlawful.document, "unlawful_to_hold");
+    await w.settle();
+    const kept = (words: string) => w.keeps(DOCKET_PACKAGE, words).length;
+    assert.ok(kept("SECRET one") > 0);
+    assert.deepEqual([kept("SECRET two"), kept("SECRET three")], [0, 0]);
+    const underHold = docketExpungedUnderHold(docketOf(w), null, 10).expunged;
+    assert.deepEqual(
+      underHold.map(({ what, by, ground, hold }) => [what, by, ground, hold]),
+      [[{ suggestion: unlawful.proposal }, "ann", "unlawful_to_hold", "in_place"]],
+    );
+    w.here.hold = false;
+    await w.pass(2 * 86_400_000);
+    await w.settle();
+    assert.equal(kept("SECRET one"), 0);
   },
 });

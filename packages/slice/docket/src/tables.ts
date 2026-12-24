@@ -148,9 +148,10 @@ export const CITED_TOLD = table("cited_told", ["case_id", "edition", "passage", 
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
 ]);
 /** What may still hold something removed: an edition or an entry (`about` is `published`), or a document of the record
- *  (`document`). `id` is drawn at random. */
+ *  (`document`); one row for each removal. `id` is drawn at random, and `removal` is sealed, so that neither says what
+ *  was removed. */
 export const STILL = table("still", ["id"], (t) => [
-  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, about TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, digest TEXT, ground TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, about TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, removal TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
 // ---- for the packages above ----

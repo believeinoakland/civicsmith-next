@@ -262,7 +262,9 @@ export type RegistrationRefused = "registration_refused";
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_ITEMS`).
  *  - `docket-late` keeps when each conflict was first heard of, by which `docketOwes` says since when one is owed, and
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
- *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). */
+ *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). What was suggested of a document that
+ *    `intake/capture` expunged it expunges here, taken up or not, on the same ground and by the same member; one that a
+ *    litigation hold stops it tries again. What a filing states stays the members' to expunge (`expungeFromDocket`). */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
@@ -1495,7 +1497,9 @@ export const enterCourtOrder: Op<
  *  it was delivered by being the signer's own always; and how it stands: carrying a file; placed; or stopped, with why,
  *  when it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from
  *  the team's store, `null` until it is. `drafted` is the mark of what the owner said of a disclosure or an order,
- *  where it began as a machine's draft, and `null` for anything else; a filing keeps its own. */
+ *  where it began as a machine's draft, and `null` for anything else; a filing keeps its own. `unlawful` is, for a
+ *  deletion on that ground, the digests of the files given as unlawful, which only members are told; it is `null` for
+ *  anything else, and for one that stopped. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
@@ -1507,6 +1511,7 @@ export type PlacingShown = {
   readonly place: EntryAsked["place"];
   readonly filing: FilingId | null;
   readonly drafted: DraftMark | null;
+  readonly unlawful: readonly Sha256Hex[] | null;
   readonly by: Actor;
   readonly signedAt: Instant;
   readonly stands:
@@ -1706,11 +1711,12 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  court's order or on a lawful demand, whether the record gave it up or `deleteForCause` deleted it elsewhere, to the
  *  owners of that case's project, naming the ground and the day and nothing else of what was removed: not the document,
  *  the other case, or who acted. It offers `beforeDeletion`, but for a lawful demand, which is no ground to delete what
- *  is published; it leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay. On the
- *  confidential ground nothing is said: what was published is public.
+ *  is published; it leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay. Each
+ *  removal raises its own, one of the same ground too and though an earlier one was resolved. On the confidential ground
+ *  nothing is said: what was published is public.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
- *  published copy was made from, once that is deleted here, to whoever `intake/capture`'s `holdersOf` says is told, and
+ *  published copy was made from, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and
  *  seen only by who may see the document. It names the ground and the day, and offers `intake/capture`'s
  *  `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it

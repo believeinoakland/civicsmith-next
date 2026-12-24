@@ -565,6 +565,8 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
   const page = rows.slice(0, limitOf(limit, DOCKET_PAGE_MAX));
   const items = page.map(({ row, stands }): C.PlacingShown => {
     const drafted = maybe(row.drafted);
+    // Until it is public a placing keeps them in `asked`, and one that stopped keeps nothing.
+    const { cause } = "asked" in row ? (JSON.parse(maybe(row.asked) ?? "{}") as Partial<Keeps>) : { cause: row.cause };
     return {
       placing: String(row.placing) as C.PlacingId,
       case: of.case,
@@ -572,6 +574,7 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
       place: row.place as Place,
       filing: maybe(row.filing) as C.FilingId | null,
       drafted: drafted === null ? null : (JSON.parse(drafted) as DraftMark),
+      unlawful: typeof cause === "string" ? JSON.parse(cause) : (cause ?? null),
       by: String(row.signer) as Actor,
       signedAt: row.signed_at as Instant,
       stands,

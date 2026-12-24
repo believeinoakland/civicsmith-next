@@ -37,7 +37,7 @@ import {
 } from "./record.ts";
 import { underHoldIn } from "./removing.ts";
 import { addTo, keep, maybe, ownerRefused, type Run, runIn, type State } from "./state.ts";
-import { placesHolding, stillIn } from "./still.ts";
+import { placesHolding, removalOf, stillIn } from "./still.ts";
 import { DELETED_DONE, KEPT, PLACED } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
 
@@ -369,6 +369,7 @@ export const aroundDeletion =
   async (commit) => {
     const { store, publication } = state.given;
     const name = `deletion ${digestOf([asked.case, asked.what])}`;
+    const removal = removalOf(state, name);
     const done = await askHold(store, { form: "whole" }, (hold) => {
       const of = caseOf(state, asked.case);
       const target = of === null ? refuse("case_unknown") : targetOf(state, of, asked.what);
@@ -384,7 +385,12 @@ export const aroundDeletion =
         const { causes, documents, goes }: Meanwhile = JSON.parse(kept);
         const at = state.instant();
         const ground = "unlawful" in asked.ground ? "unlawful_to_hold" : "court_order";
-        stillIn(state, tx, { places: placesHolding(state, causes), documents }, ground, dayOf(state, at));
+        stillIn(
+          state,
+          tx,
+          { places: placesHolding(state, causes), documents },
+          { removal, ground, day: dayOf(state, at) },
+        );
         if (goes === 0) addTo(tx, DELETED_DONE, { placing, at });
         underHoldIn(state, tx, { placing }, ground, signer, hold);
       });
