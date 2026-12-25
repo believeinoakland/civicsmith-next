@@ -1,5 +1,5 @@
 // Analysis's state, which its handle is: the store handle, the holds and handles it is given, the ports the composition
-// root binds, the clock, and the slot a higher package fills at startup. It holds nothing read from storage, so nothing
+// root binds, the clock, and the slots higher packages fill at startup. It holds nothing read from storage, so nothing
 // outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
@@ -52,6 +52,7 @@ export class AnalysisState {
   /** Whether analysis has served a call: from then on its slots are closed. */
   served = false;
   hypothesis: HypothesisTest | null = null;
+  account: ((id: Id<string>) => boolean) | null = null;
   suggestions: SuggestionsReader | null = null;
 
   constructor(given: AnalysisStart) {
