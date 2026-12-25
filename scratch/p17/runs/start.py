@@ -1,7 +1,9 @@
 # python3 start.py <run>: brings runs/<run>.json up to later.md, and writes runs/<run>.js for Workflow
 import json,sys,subprocess
 S='/tmp/claude-0/s/429246476114/scratchpad/runs'; R='/home/user/civicsmith-next/docs/engineering/substrate/workflows'
-run=sys.argv[1]; d=json.load(open(f'{S}/{run}.json')); L=open(f'{S}/later.md').read()
+run=sys.argv[1]
+if run.startswith(('wave9-pieces-2-','wave9-pieces-3-','wave9-pieces-4-','wave9-pieces-5-')): sys.exit('HELD: Bob on registers (todo-p17.md)')
+d=json.load(open(f'{S}/{run}.json')); L=open(f'{S}/later.md').read()
 us=[u for c in d['chains'] for u in c]
 for u in us: u['notes']=L+u.get('notes','')
 j=f'{S}/go-{run}.json'; json.dump(d,open(j,'w'),indent=1)
