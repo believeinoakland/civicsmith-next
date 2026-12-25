@@ -25,6 +25,7 @@ import {
   type PackageDeclaration,
   parseActor,
   parsePackageName,
+  type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
@@ -224,6 +225,7 @@ export const PLANE_ACTOR: Actor = kept(parseActor(PLANE_PACKAGE.name));
 export const rebuildsOf = (made: {
   readonly scopes: EveryScopeStores;
   readonly everyProject: EveryProjectReader;
+  readonly randomness: Randomness;
   readonly time: Time;
   readonly looks: Looks;
   readonly capturing: Capturing;
@@ -238,7 +240,7 @@ export const rebuildsOf = (made: {
   readonly registers: Registers;
   readonly finding: Finding;
 }): readonly OwnerRebuild[] => [
-  recordRebuild(made.scopes, made.everyProject),
+  recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
   looksRebuild(made.looks),
   captureRebuild(made.capturing),

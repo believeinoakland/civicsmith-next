@@ -6,9 +6,6 @@ import type { CaseDocument } from "../contract.ts";
 import { plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
 
-export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
-  travels.as === "register_extract" ? travels.rows : [];
-
 /** What a reader of tables puts between two cells, or a heading and its cell. `plain` makes every dash a hyphen. */
 const MARK = /[\s|,;:="'-]/u;
 const FIGURE_NEXT = /^[-(]?\s?[\p{Sc}.\d]/u;

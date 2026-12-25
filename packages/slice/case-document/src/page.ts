@@ -16,53 +16,97 @@ import type {
 } from "../contract.ts";
 import { type Block, headOf, type Item, sectionsOf } from "./content.ts";
 import { caseDocument } from "./document-shape.ts";
-import { formatOf, parseJson, pastBound, versionNotHeld } from "./format.ts";
+import { caseFormatOf, pastCaseLimits, versionNotHeld } from "./format.ts";
+import { parseJson } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { visibleLines } from "./visible.ts";
-import { sayIn } from "./words.ts";
+import { type Say, sayIn } from "./words.ts";
 
-const lines = (indent: string, mark: string, text: string): readonly string[] =>
-  visibleLines(text).map((line, place) => (place === 0 ? `${indent}${mark}${line}` : `${indent}| ${line}`));
-
-function blockLines(block: Block, indent: string): readonly string[] {
-  switch (block.is) {
-    case "heading":
-      return [...lines(indent, "### ", block.text), ""];
-    case "paragraph":
-      return [...lines(indent, "", block.text), ...(indent === "" ? [""] : [])];
-    case "quote":
-      return lines(indent, "> ", block.text);
-    case "list":
-      return [...block.items.flatMap((item) => itemLines(item, indent)), ...(indent === "" ? [""] : [])];
+function* lines(indent: string, mark: string, text: string): Generator<string, void> {
+  let start = `${indent}${mark}`;
+  for (const line of visibleLines(text)) {
+    yield `${start}${line}`;
+    start = `${indent}| `;
   }
 }
 
-const itemLines = ({ text, under }: Item, indent: string): readonly string[] => [
-  ...lines(indent, "- ", text),
-  ...under.flatMap((block) => blockLines(block, `${indent}  `)),
-];
+function* blockLines(block: Block, indent: string): Generator<string, void> {
+  switch (block.is) {
+    case "heading":
+      yield* lines(indent, "### ", block.text);
+      yield "";
+      return;
+    case "paragraph":
+      yield* lines(indent, "", block.text);
+      if (indent === "") yield "";
+      return;
+    case "quote":
+      yield* lines(indent, "> ", block.text);
+      return;
+    case "list":
+      for (const one of block.items) yield* itemLines(one, indent);
+      if (indent === "") yield "";
+  }
+}
+
+function* itemLines({ text, under }: Item, indent: string): Generator<string, void> {
+  yield* lines(indent, "- ", text);
+  for (const block of under) yield* blockLines(block, `${indent}  `);
+}
+
+/** The lines above the facts, one at a time. */
+function* pageLines(document: CaseDocument, say: Say): Generator<string, void> {
+  yield document.format;
+  yield "";
+  yield* lines("", "# ", document.title);
+  yield "";
+  for (const block of headOf(document, say)) yield* blockLines(block, "");
+  // The method's words belong to its version, which the page names; how to check the case tells of the case file.
+  for (const { heading, blocks } of sectionsOf(document, say, ["method", "how_to_check"])) {
+    yield `## ${heading}`;
+    yield "";
+    for (const block of blocks) yield* blockLines(block, "");
+  }
+  yield say("made_with");
+  yield "";
+  yield `## ${say("label.facts")}`;
+  yield "";
+}
+
+const factsLine = (document: CaseDocument): string => `${canonicalJson(document as unknown as JsonValue)}\n`;
 
 // canon:4qwpn4 — Case document
-export function writeCaseDocument(document: CaseDocument): string {
-  const say = sayIn(document.format);
-  const page = [
-    document.format,
-    "",
-    ...lines("", "# ", document.title),
-    "",
-    ...headOf(document).flatMap((block) => blockLines(block, "")),
-    // The method's words belong to its version, which the page names; how to check the case tells of the case file.
-    ...sectionsOf(document, ["method", "how_to_check"]).flatMap(({ heading, blocks }) => [
-      `## ${heading}`,
-      "",
-      ...blocks.flatMap((block) => blockLines(block, "")),
-    ]),
-    say("made_with"),
-    "",
-    `## ${say("label.facts")}`,
-    "",
-  ];
-  return `${page.join("\n")}\n${canonicalJson(document as unknown as JsonValue)}\n`;
+export const writeCaseDocument = (document: CaseDocument): string =>
+  `${[...pageLines(document, sayIn(document.format))].join("\n")}\n${factsLine(document)}`;
+
+/** That more was said than the page read could hold. */
+class PastPage extends Error {}
+
+// A phrase may stand in a phrase in turn, and none in more than four, so no page takes the saying of more than four
+// times its length; the fifth is for the odd word that is said and not used.
+const SAID_FOR_EACH = 5;
+
+/** Whether a page is the one that facts write. Facts from outside may repeat one long text in any number of places, so
+ *  the page is never written out: each line is compared as it is made, and what is said to make them is bounded by the
+ *  length of the page given. */
+// canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+function isPageOf(document: CaseDocument, page: string): boolean {
+  let left = SAID_FOR_EACH * page.length;
+  const say = sayIn(document.format, (length) => {
+    left -= length;
+    if (left < 0) throw new PastPage();
+  });
+  let at = 0;
+  try {
+    for (const line of pageLines(document, say)) {
+      if (!page.startsWith(line, at) || page[at + line.length] !== "\n") return false;
+      at += line.length + 1;
+    }
+  } catch (error) {
+    if (error instanceof PastPage) return false;
+    throw error;
+  }
+  return at === page.length;
 }
 
 /** What a text's first line names as its format, or `null` where that line is no format's name. */
@@ -77,12 +121,13 @@ export function readCaseDocument(
   { readonly at: string | null; readonly version?: string }
 > {
   const named = namedFormat(text);
-  const format = formatOf(named);
+  const format = caseFormatOf(named);
   if (format === null) return refuse("case_format_unknown", { at: named });
   // Canonical JSON holds no line break, so the facts are the last line, whatever the page above them says.
   const end = text.endsWith("\n") ? text.length - 1 : text.length;
-  const json = text.slice(text.lastIndexOf("\n", end - 1) + 1, end);
-  const bound = pastBound(text, json);
+  const above = text.lastIndexOf("\n", end - 1) + 1;
+  const json = text.slice(above, end);
+  const bound = pastCaseLimits(text, json);
   if (bound !== null) return refuse("case_too_large", { at: bound });
   const facts = parseJson(json);
   const later = versionNotHeld(facts);
@@ -90,5 +135,7 @@ export function readCaseDocument(
   const at = facts === undefined ? "" : caseDocument(facts, "");
   if (at !== null) return refuse("case_malformed", { at: at === "" ? null : at });
   const document = facts as CaseDocument;
-  return writeCaseDocument(document) === text ? accept(document) : refuse("case_page_differs", { at: null });
+  return isPageOf(document, text.slice(0, above)) && factsLine(document) === text.slice(above)
+    ? accept(document)
+    : refuse("case_page_differs", { at: null });
 }
