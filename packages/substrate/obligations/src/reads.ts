@@ -11,6 +11,7 @@ import { accept, refuse } from "./outcome.ts";
 import { idText, isCalendarDateText, LIST_MAX, pageLimit, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
+import { field, tells } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -44,9 +45,9 @@ export async function obligationsOfRun(
   const a = args.value;
   const limit = pageLimit(a.limit);
   if (limit === null) return refuse("arguments_malformed");
-  if (!oneOf(PLACES, a.as)) return refuse("vocabulary_unknown");
+  if (!oneOf(PLACES, a.as)) return refuse("vocabulary_unknown", tells(field("place")));
   const modalities = a.modalities ?? MODALITIES;
-  if (!modalities.every((one) => oneOf(MODALITIES, one))) return refuse("vocabulary_unknown");
+  if (!modalities.every((one) => oneOf(MODALITIES, one))) return refuse("vocabulary_unknown", tells(field("modality")));
   if (!isCalendarDateText(a.at)) return refuse("date_malformed");
   if (a.after !== null && idText(a.after) === null) return refuse("position_malformed");
   const entity = entityOf(state.entities, ctx, a.entity);

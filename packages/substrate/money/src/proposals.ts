@@ -27,6 +27,7 @@ import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import { textTold } from "./told.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -176,7 +177,7 @@ export async function acceptMoneyProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = json<MoneyProposal>(row.proposal);

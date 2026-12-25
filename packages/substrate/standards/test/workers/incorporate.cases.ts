@@ -122,6 +122,26 @@ export const Cases = casesObject({
     assert.deepEqual(none.items, []);
   },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refused incorporation says what is wrong with its edition": async (s) => {
+    const w = await world(s);
+    const lawDoc = captured(w);
+    const law = await norm(w, {}, lawDoc);
+    const code = await standard(w);
+    const args = {
+      law: { norm: law.id, path: null },
+      standard: code.id,
+      edition: "2023",
+      cites: page(lawDoc, 0),
+      reason: "Section 3 adopts the code.",
+    };
+    assert.deepEqual(await act(w, incorporate, args), {
+      ok: false,
+      code: "detail_refused",
+      facts: [{ name: "reason", code: "edition_mismatched", owner: "@civicsmith/substrate-standards" }],
+    });
+  },
+
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
   "a standard a binding law incorporates binds the body; otherwise it is a benchmark": async (s) => {
     const w = await world(s);
@@ -157,7 +177,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "binds",
-      restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id } }],
+      restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id, restsOn: [{ issued: true }] } }],
     });
   },
 

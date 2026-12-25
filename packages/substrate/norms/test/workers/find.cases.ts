@@ -17,7 +17,6 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  declareBenchmark,
   declareNorm,
   FIND_SCAN_MAX,
   holdPortion,
@@ -25,7 +24,6 @@ import {
   NORMS_PACKAGE,
   openNorms,
   recordForce,
-  recordImposition,
   recordKnownThrough,
   roleKinds,
   withdrawFact,
@@ -125,7 +123,6 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const board = await entity(w);
-    const school = await entity(w, "institution", "Port Ellery School Committee");
     const doc = captured(w);
     const enacted = await attestedEvent(w, captured(w), "2020-03-01");
     const n = await norm(
@@ -136,7 +133,6 @@ export const Cases = casesObject({
       },
       doc,
     );
-    await wrote(w, declareBenchmark, { norm: n.id, body: school, reason: "Compared against it." });
     const [item, ...rest] = value(find(w)).items;
     assert.deepEqual(rest, []);
     assert.deepEqual(item, {
@@ -154,7 +150,7 @@ export const Cases = casesObject({
         { part: "declared", value: n.at },
         { part: "reason", value: n.reason },
       ],
-      concerns: [board, school],
+      concerns: [board],
       cites: [whole(doc), page(doc, 1)],
       grounds: { basis: { cites: [doc] }, grade: { scale: "capture", letter: null } },
       valid: {
@@ -189,20 +185,13 @@ export const Cases = casesObject({
     const law = await norm(w, { issuer: { entity: board } }, one);
     await norm(w, { kind: "policy", citation: "HSO 4/21", detail: { lone: page(two, 0) } }, one);
     await norm(w, { kind: "standard", citation: "MHS 101", issuer: { entity: school } }, two);
-    await wrote(w, recordImposition, {
-      norm: (value(find(w, { terms: word("MHS") })).items[0] as FindItem).record,
-      body: board,
-      by: { norm: law.id, path: null },
-      cites: whole(one),
-      reason: "It says so.",
-    });
     const cases: [Partial<CountAsk>, string[]][] = [
       [{}, ["P.E.B.L. § 12", "HSO 4/21", "MHS 101"]],
       [{ types: ["norm" as never] }, ["P.E.B.L. § 12", "HSO 4/21", "MHS 101"]],
       [{ terms: word("101") }, ["MHS 101"]],
       [{ terms: word("school") }, ["MHS 101"]],
       [{ terms: { op: "and", of: [word("governs"), { op: "not", of: word("HSO") }] } }, ["P.E.B.L. § 12", "MHS 101"]],
-      [{ entities: [board] }, ["P.E.B.L. § 12", "MHS 101"]],
+      [{ entities: [board] }, ["P.E.B.L. § 12"]],
       [{ entities: [school] }, ["MHS 101"]],
       [{ documents: [two as Id<string>] }, ["HSO 4/21", "MHS 101"]],
       [{ fields: [{ field: "kind", is: "=", value: "policy" }] }, ["HSO 4/21"]],
@@ -213,7 +202,7 @@ export const Cases = casesObject({
         { fields: [{ field: "instrument", is: "=", value: "key" in law.instrument ? law.instrument.key : "" }] },
         ["P.E.B.L. § 12"],
       ],
-      [{ entities: [board], fields: [{ field: "kind", is: "=", value: "standard" }] }, ["MHS 101"]],
+      [{ entities: [board], fields: [{ field: "kind", is: "=", value: "standard" }] }, []],
     ];
     for (const [ask, citations] of cases) {
       const label = JSON.stringify(ask);

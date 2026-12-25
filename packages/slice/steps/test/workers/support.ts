@@ -22,7 +22,7 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { ABOVE, actor, at, type CallerName, id, type Options, value, world as wire } from "./world.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export { ABOVE, type ActionReader, actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 

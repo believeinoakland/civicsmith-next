@@ -6,7 +6,7 @@
 import { type Figure, parseFigure } from "@civicsmith/found-calc";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -57,6 +57,7 @@ import {
 } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { CONCERN, DETECTORS_DUE, FACT } from "./tables.ts";
+import { calcFault, type Field, fault, field as fieldTold, tells, textTold } from "./told.ts";
 
 /** The id prefix of `substrate/obligations`' obligations, which money imports not: a fact never concerns one. */
 // canon:zs4t9w — A money fact never concerns an obligation; the link lives on the obligation
@@ -118,8 +119,8 @@ export type Judged = {
   readonly inquiry: string | null;
 };
 
-type Judging<T, C extends string = JudgeCode> = T | Refused<C, OffendingItems>;
-const refused = <T, C extends string>(value: Judging<T, C>): value is Refused<C, OffendingItems> =>
+export type Judging<T, C extends string = JudgeCode> = T | Refused<C, OffendingItems>;
+export const refused = <T, C extends string>(value: Judging<T, C>): value is Refused<C, OffendingItems> =>
   isObject(value) && value.ok === false && typeof value.code === "string";
 
 /** The hypothesis fence: until the test is registered every write is refused; a value naming a hypothesis is refused
@@ -135,19 +136,28 @@ export function hypothesisFence(
   return cited === undefined ? null : refuse("hypothesis_cited", { items: [cited as Id<string>] });
 }
 
+const badFigure = (code: Field, ...why: readonly RefusalFact[]) =>
+  refuse("figure_malformed", tells(fieldTold(code), ...why));
+const notListed = (axis: Field) => refuse("vocabulary_unknown", tells(fieldTold(axis)));
+
 /** A figure as printed: one `found/calc` reads, carrying a currency and no other unit, kept with its text. Where the
- *  text states no currency it is read in the one given, if any, and the text kept is still what was printed. */
+ *  text states no currency it is read in the one given, if any, and the text kept is still what was printed. The refusal
+ *  tells what is wrong with it, by `found/calc`'s fault where it cannot be read. */
 // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
 // canon:zmnmcn — Every amount keeps the figure as the source printed it
 // canon:vhcgef — Every amount has an explicit sign
 // canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
-export function readFigure(value: unknown, currency: string | null = null): Figure | null {
-  if (typeof value !== "string" || value.trim().length === 0 || value.length > NAME_MAX) return null;
+export function readFigure(value: unknown, currency: string | null = null): Judging<Figure, "figure_malformed"> {
+  if (typeof value !== "string") return badFigure("figure", calcFault("empty"));
+  if (value.length > NAME_MAX)
+    return badFigure("figure", { name: "size", value: value.length }, { name: "bound", value: NAME_MAX });
   const printed = parseFigure(value);
-  if (!printed.ok) return null;
+  if (!printed.ok) return badFigure("figure", calcFault(printed.fault));
   const parsed =
     printed.currency === undefined && currency !== null ? parseFigure(`${currency} ${value.trim()}`) : printed;
-  if (!parsed.ok || parsed.currency === undefined || parsed.unit !== undefined) return null;
+  if (!parsed.ok) return badFigure("figure", calcFault(parsed.fault));
+  if (parsed.unit !== undefined) return badFigure("figure", fault("not_money"));
+  if (parsed.currency === undefined) return badFigure("figure", fault("currency_missing"));
   const { ok: _ok, ...figure } = parsed;
   return { ...figure, asRead: value } as Figure;
 }
@@ -155,7 +165,7 @@ export function readFigure(value: unknown, currency: string | null = null): Figu
 /** One side from outside: `{ stated: false }`, or what the source states of it, at least one thing named. */
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
 // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
-function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging<Party> {
+function readParty(state: MoneyState, ctx: CallContext, side: "payer" | "payee", value: unknown): Judging<Party> {
   if (!isObject(value) || typeof value.stated !== "boolean") return refuse("arguments_malformed");
   if (!value.stated) return keysAre(value, ["stated"]) ? { stated: false } : refuse("arguments_malformed");
   if (!keysAre(value, ["stated"], ["entity", "fund", "account", "asWritten", "identifier"]))
@@ -174,14 +184,16 @@ function readParty(state: MoneyState, ctx: CallContext, value: unknown): Judging
   }
   const writtenGiven = value.asWritten ?? null;
   const asWritten = writtenGiven === null ? null : memberText(writtenGiven, NAME_MAX);
-  if (writtenGiven !== null && asWritten === null) return refuse("text_malformed");
+  if (writtenGiven !== null && asWritten === null)
+    return refuse("text_malformed", textTold(`${side}_written`, writtenGiven, NAME_MAX));
   const idGiven = value.identifier ?? null;
   let identifier: { readonly space: string; readonly value: string } | null = null;
   if (idGiven !== null) {
     if (!isObject(idGiven) || !keysAre(idGiven, ["space", "value"])) return refuse("arguments_malformed");
     const space = memberText(idGiven.space, NAME_MAX);
     const held = memberText(idGiven.value, NAME_MAX);
-    if (space === null || held === null) return refuse("text_malformed");
+    if (space === null) return refuse("text_malformed", textTold(`${side}_identifier_kind`, idGiven.space, NAME_MAX));
+    if (held === null) return refuse("text_malformed", textTold(`${side}_identifier`, idGiven.value, NAME_MAX));
     identifier = { space, value: held };
   }
   // A party written as its identifier alone is that number, however like a telephone number it reads; and an
@@ -304,11 +316,12 @@ function readBuys(value: unknown): Judging<Judged["buys"]> {
   if (value === null) return null;
   if (!isObject(value) || !keysAre(value, ["what", "quantity"])) return refuse("arguments_malformed");
   const what = memberText(value.what, NAME_MAX);
-  if (what === null) return refuse("text_malformed");
+  if (what === null) return refuse("text_malformed", textTold("buys", value.what, NAME_MAX));
   if (value.quantity === null) return { what, quantity: null };
   if (typeof value.quantity !== "string") return refuse("arguments_malformed");
   const parsed = parseFigure(value.quantity);
-  if (!parsed.ok || parsed.currency !== undefined) return refuse("figure_malformed");
+  if (!parsed.ok) return badFigure("quantity", calcFault(parsed.fault));
+  if (parsed.currency !== undefined) return badFigure("quantity", fault("not_a_quantity"));
   const { ok: _ok, ...quantity } = parsed;
   return { what, quantity: quantity as Figure };
 }
@@ -341,17 +354,19 @@ function readAmount(
 ): Judging<Amount, AmountCode> {
   const { kind, phase, stage, basis, debtPart, balanceClass, method } = args;
   const figure = readFigure(args.figure, currency);
-  if (figure === null) return refuse("figure_malformed");
-  if (!oneOf(MONEY_KINDS, kind) || !oneOf(PHASES, phase) || !oneOf(BASES, basis)) return refuse("vocabulary_unknown");
-  if (!oneOf(METHODS, method)) return refuse("vocabulary_unknown");
-  if (stage !== null && !oneOf(STAGES, stage)) return refuse("vocabulary_unknown");
-  if (debtPart !== null && !oneOf(DEBT_PARTS, debtPart)) return refuse("vocabulary_unknown");
-  if (balanceClass !== null && !oneOf(BALANCE_CLASSES, balanceClass)) return refuse("vocabulary_unknown");
+  if (refused(figure)) return figure;
+  if (!oneOf(MONEY_KINDS, kind)) return notListed("kind");
+  if (!oneOf(PHASES, phase)) return notListed("phase");
+  if (!oneOf(BASES, basis)) return notListed("basis");
+  if (!oneOf(METHODS, method)) return notListed("method");
+  if (stage !== null && !oneOf(STAGES, stage)) return notListed("stage");
+  if (debtPart !== null && !oneOf(DEBT_PARTS, debtPart)) return notListed("debt_part");
+  if (balanceClass !== null && !oneOf(BALANCE_CLASSES, balanceClass)) return notListed("balance_class");
   if ((phase === "actual") !== (stage !== null)) return refuse("stage_mismatch");
   if (stage !== null && !STAGE_FAMILIES[kind].includes(stage)) return refuse("stage_mismatch");
   if (debtPart !== null && kind !== "debt") return refuse("arguments_malformed");
   const period = readPeriod(state, ctx, args.period);
-  if (typeof period === "string") return refuse(period);
+  if (refused(period)) return period;
   return { figure, kind, phase, stage, basis, period, debtPart, balanceClass, method };
 }
 
@@ -411,9 +426,9 @@ export async function judgeFact(
   const amount = readAmount(state, ctx, args, currency);
   if (refused(amount)) return amount;
   const { kind, balanceClass } = amount;
-  const payer = readParty(state, ctx, args.payer);
+  const payer = readParty(state, ctx, "payer", args.payer);
   if (refused(payer)) return payer;
-  const payee = readParty(state, ctx, args.payee);
+  const payee = readParty(state, ctx, "payee", args.payee);
   if (refused(payee)) return payee;
   if (balanceClass !== null) {
     const fund = [payee, payer].map((party) => (party.stated ? party.fund : null)).find((one) => one !== null) ?? null;

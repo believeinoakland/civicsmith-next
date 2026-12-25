@@ -3,8 +3,41 @@
 import type * as Obligations from "@civicsmith/substrate-obligations";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
+/** What a refusal tells as a fact of its own: which field it is about, and what is wrong. The contract has no type of
+ *  them. */
+type Told =
+  | "act"
+  | "acting_for_not_public"
+  | "acting_for_unnamed"
+  | "amount"
+  | "amounts"
+  | "as_read"
+  | "basis_kind"
+  | "clause_named"
+  | "currency"
+  | "due_why"
+  | "event_kind"
+  | "exception_words"
+  | "figure"
+  | "modality"
+  | "no_tie_seen"
+  | "not_office_or_body"
+  | "own_policy"
+  | "person_not_bound"
+  | "person_without_law"
+  | "place"
+  | "practice_statement"
+  | "reason"
+  | "source_kind"
+  | "source_why"
+  | "sum"
+  | "total"
+  | "trigger_kind"
+  | "value_amount";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | Told
   | Obligations.Modality
   | At<Obligations.ObligationSource, "kind">
   | At<Obligations.Trigger, "kind">
@@ -74,6 +107,34 @@ export const obligations = vocabulary<
     obligor: "Owes it",
     obligee: "Is owed it",
     enforcer: "Can enforce it",
+    act: "What has to be done",
+    amount: "Amount",
+    amounts: "Amounts",
+    as_read: "The figure, as printed",
+    basis_kind: "What sets the date",
+    clause_named: "The paragraph that says so",
+    currency: "Currency",
+    due_why: "Why it has to come before",
+    event_kind: "What kind of event starts it",
+    exception_words: "What an exception says",
+    figure: "Figure",
+    modality: "Whether it is a duty, a prohibition or a power",
+    place: "Whether it owes, is owed or can enforce",
+    practice_statement: "What the office does",
+    reason: "Your reason",
+    source_kind: "Where it comes from",
+    source_why: "Why it has to come first",
+    sum: "Sum",
+    total: "Total",
+    trigger_kind: "What starts it",
+    value_amount: "Amount",
+    acting_for_not_public: "the one it is said to act for is no public body or office",
+    acting_for_unnamed: "it is outside government, and the public body it acts for isn't named",
+    no_tie_seen: "nothing that you can see ties it to the public body it is said to act for",
+    not_office_or_body: "it is no office, body or organization",
+    own_policy: "this is the organization's own policy",
+    person_not_bound: "this law or order is held not to bind the person named",
+    person_without_law: "a person is named, and what this comes from is no law or order",
   },
   { "civil-time": ["law", "report", "contract", "body", "team"] },
 );

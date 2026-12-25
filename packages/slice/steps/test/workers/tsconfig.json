@@ -23,22 +23,19 @@
       "path": "../../../../intake/attestations"
     },
     {
+      "path": "../../../../intake/capture"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
       "path": "../../../../intake/gathering"
     },
     {
-      "path": "../../../../intake/inbox"
-    },
-    {
       "path": "../../../../intake/interpretation"
     },
     {
       "path": "../../../../intake/member-sign-ins"
-    },
-    {
-      "path": "../../../../intake/sources"
     },
     {
       "path": "../../../../intake/text"
@@ -50,16 +47,7 @@
       "path": "../../../../kernel/passages"
     },
     {
-      "path": "../../../../slice/basis"
-    },
-    {
       "path": "../../../../slice/bias"
-    },
-    {
-      "path": "../../../../slice/publication"
-    },
-    {
-      "path": "../../../../substrate/analysis"
     },
     {
       "path": "../../../../substrate/calendar"
@@ -95,6 +83,9 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
       "path": "../../../../../tools/world-norms"
     },
     {
@@ -102,6 +93,18 @@
     },
     {
       "path": "../../../question-reading"
+    },
+    {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

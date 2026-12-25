@@ -189,8 +189,9 @@ test("a name ends before the comma that sets off its title and keeps a comma of 
     row(4, { name: "Bo Birch, Jr." }),
     row(5, { line: "Cy Cedar, Clerk", why: "name_not_divided" }),
     row(6, { line: "Ann Alder, PhD, Clerk", why: "name_not_divided" }),
+    row(7, { line: "Birch, Bo", why: "may_be_surname_first" }),
   ]);
-  assert.deepEqual([p.divided, p.whole], [6, 2]);
+  assert.deepEqual([p.divided, p.whole], [6, 3]);
   assert.deepEqual(
     chart(synth(text), j).posts.map((x) => x.name),
     ["Bo Birch", "Bo Birch, Jr.", "Bo Birch Jr.", undefined],
@@ -204,6 +205,234 @@ test("a name ends before the comma that sets off its title and keeps a comma of 
     "Bo Birch, Jr.",
     "Bo Birch Jr.",
   ]);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+test("a roster printed surname first throughout is a roster, its names given as printed where a comma sets a title off", () => {
+  const j = heldJurisdiction("test-port-ellery");
+  const officers = [
+    "Alder, Ann, Town Reeve",
+    "BIRCH, Bo A., Harbour Master",
+    "de la Cruz, Cy, Deputy Clerk",
+    "Elm, Di J., Jr., Deputy Clerk",
+    "O'Neill, Ed, Deputy Clerk",
+    "Fir, Flo",
+    "Gorse, Gil, Lamplighter",
+  ];
+  const p = roster(synth(officers.join("\n")), j);
+  const maybe = "may_be_surname_first";
+  assert.deepEqual(
+    p.rows.map(({ source: _, ...r }) => r),
+    [
+      { name: "Alder, Ann", title: "Town Reeve" },
+      { name: "BIRCH, Bo A.", title: "Harbour Master" },
+      { name: "de la Cruz, Cy", title: "Deputy Clerk" },
+      { name: "Elm, Di J., Jr.", title: "Deputy Clerk" },
+      { name: "O'Neill, Ed", title: "Deputy Clerk" },
+      { line: "Fir, Flo", why: maybe },
+      { line: "Gorse, Gil, Lamplighter", why: maybe },
+    ],
+  );
+  assert.deepEqual([p.divided, p.whole, p.unread, p.organization], [5, 2, [], null]);
+  const d = detectStaffRoster(synth(officers.join("\n")), j);
+  assert.deepEqual(d.match && [d.confidence, d.named], ["likely", 7]);
+  // With no title the jurisdiction knows, the document's own name for itself bears the lines out, and so is no second
+  // ground that would make it certain.
+  const untitled = ["Alder, Ann", "Birch, Bo", "Cedar, Cy", "Elm, Di", "Fir, Flo"].map((n) => `${n}, Lamplighter`);
+  assert.equal(codeOf(detectStaffRoster(synth(["List of Officers", ...untitled].join("\n")), j)), "likely");
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+test("every line of a mixed roster is told in its place: divided, whole, or unread, and so are a chart's and a directory's", () => {
+  const j = heldJurisdiction("test-port-ellery");
+  const lines = [
+    "List of Officers",
+    "Ann Alder, Town Reeve",
+    "Birch, Bo, Harbour Master",
+    "Cedar, Cy Deputy Clerk",
+    "Deputy Clerk: Elm, Di 510-555-0101",
+    "FLO FIR",
+    "Gil",
+  ];
+  const text = lines.join("\n");
+  const placed = (at: { source: unknown }[]) =>
+    at.map((x) => text.slice(0, (x.source as { offset: number }).offset).split("\n").length - 1);
+  const p = roster(synth(text), j);
+  assert.deepEqual(
+    p.rows.map((r) => ("name" in r ? r.name : [r.line, r.why])),
+    [
+      "Ann Alder",
+      "Birch, Bo",
+      ["Cedar, Cy Deputy Clerk", "may_be_surname_first"],
+      ["Deputy Clerk: Elm, Di", "may_be_surname_first"],
+    ],
+  );
+  assert.deepEqual(
+    [placed([...p.rows]), placed([...p.unread])],
+    [
+      [1, 2, 3, 4],
+      [0, 5, 6],
+    ],
+  );
+  // A name that the later roster still prints, on a line not read as a name, is never told as gone.
+  const gone = compareStaffRosters(roster(synth("Flo Fir, Town Reeve\nCy Cedar\nHal Holly"), j), p);
+  assert.deepEqual(
+    gone.ok &&
+      gone.changes
+        .filter((x) => x.was)
+        .map((x) => [x.change, x.key])
+        .sort(),
+    [
+      ["delisted", "name:Hal Holly"],
+      ["possibly_delisted", "name:Cy Cedar"],
+      ["possibly_delisted", "name:Flo Fir"],
+    ],
+  );
+  const c = chart(synth(text), j);
+  assert.deepEqual(
+    c.posts.map((x) => x.name),
+    ["Ann Alder", "Birch, Bo", undefined, undefined],
+  );
+  assert.deepEqual(
+    c.unread.map((x) => x.line),
+    ["List of Officers", "Cedar, Cy Deputy Clerk", "Deputy Clerk: Elm, Di", "FLO FIR", "Gil"],
+  );
+  const d = directoryPersonRefs(
+    ["Birch, Bo, Harbour Master", "Cedar, Cy A.", "Van Dyke, Dick", "Bo Birch, PE"].map((line, i) => ({
+      key: `k${i}`,
+      line,
+    })),
+    j,
+  );
+  assert.deepEqual(d, [
+    { contactKey: "k0", name: "Birch, Bo", matchGrade: "C" },
+    { contactKey: "k1", matchGrade: null, why: "may_be_surname_first" },
+    { contactKey: "k2", matchGrade: null, why: "may_be_surname_first" },
+    { contactKey: "k3", name: "Bo Birch", matchGrade: "C" },
+  ]);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("a name printed surname first is told beside a unit or after a colon, though a word of it is a month's or an article's", () => {
+  const maybe = "may_be_surname_first";
+  const told: [string, object | null][] = [
+    ["Birch, Bo, Planning Department", { line: "Birch, Bo, Planning Department", why: maybe }],
+    ["Bo Birch, Planning Department", { line: "Bo Birch, Planning Department", why: "name_not_divided" }],
+    ["District 5: Elm, Di", { line: "District 5: Elm, Di", why: maybe }],
+    ["Members: Birch, Bo; Cedar, Cy", { line: "Members: Birch, Bo; Cedar, Cy", why: maybe }],
+    ["Birch, A., Director", { name: "Birch, A.", title: "Director" }],
+    ["Birch, A Bo", { line: "Birch, A Bo", why: maybe }],
+    ["May, Theresa, Director", { name: "May, Theresa", title: "Director" }],
+    ["Birch, Will, Director", { name: "Birch, Will", title: "Director" }],
+    ["al-Rashid, Omar, Director", { name: "al-Rashid, Omar", title: "Director" }],
+    ["d’Angelo, Ann", { line: "d’Angelo, Ann", why: maybe }],
+    ["Departments: Finance, Human Resources, IT", null],
+    ["Planning, Building and Code Department", null],
+    ["Roads, Bridges And Sidewalks", null],
+    ["Monday, January 5", null],
+  ];
+  for (const [line, want] of told) {
+    const p = roster({ text: line });
+    assert.deepEqual(p.rows, want ? [{ ...want, source: null }] : [], line);
+    assert.equal(p.unread.length, want ? 0 : 1, line);
+  }
+  // A roster so printed throughout is one.
+  for (const f of [(n: string) => `${n}, Planning Department`, (n: string) => `District 1: ${n}`]) {
+    const lines = ["Alder, Ann", "Birch, Bo", "Cedar, Cy", "Elm, Di", "Fir, Flo"].map(f);
+    assert.equal(codeOf(detectStaffRoster({ text: ["Staff Roster", ...lines].join("\n") }, FIRST)), "likely");
+  }
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("a heading that lists what a department does names the organization, and a lone name printed surname first does not", () => {
+  const organization = (first: string) => {
+    const text = `${first}\nStaff Roster\nBo Birch, Director`;
+    assert.deepEqual(chart({ text }).organization, roster({ text }).organization);
+    return roster({ text }).organization?.text ?? null;
+  };
+  for (const h of ["Planning, Building and Code Enforcement Department", "Parks, Recreation Commission"])
+    assert.equal(organization(h), h);
+  for (const h of ["Birch, Bo", "Van Dyke, Dick", "Garcia Lopez, Maria"]) assert.equal(organization(h), null, h);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+test("a line kept whole or unread tells no street or telephone number, and where it may be a street its place alone", () => {
+  const lines = [
+    "1234 Broadway",
+    "1234 Broadway, Apt 5",
+    "12 BO BIRCH",
+    "5550101",
+    "Fax 555 01 01",
+    "020 7946 0958",
+    "Directory 2023-2024",
+    "Birch, Bo, 1234 Broadway, Apt 5",
+    "Birch, Bo, 12 Alameda, Oakland",
+    "Dan Elm Local 107 17-19",
+  ];
+  const p = roster({ text: lines.join("\n") });
+  const unread = [null, null, "BO BIRCH", "Fax", "Directory 2023-2024"];
+  assert.deepEqual(
+    p.unread.map((x) => x.line),
+    unread,
+  );
+  assert.deepEqual(
+    rows(p).map((x) => x.line),
+    ["Birch, Bo", "Birch, Bo, Oakland", "Dan Elm Local 107 17-19"],
+  );
+  assert.deepEqual(
+    chart({ text: lines.slice(0, 7).join("\n") }).unread.map((x) => x.line),
+    unread,
+  );
+});
+
+// canon:k96jgc — Following watches and captures, and never says what a change means
+test("a name that the later document prints the other way round is not told as gone from a roster or from its post", () => {
+  const turned = (before: string, after: string) => {
+    const c = compareStaffRosters(roster({ text: before }), roster({ text: after }));
+    return c.ok && c.changes.map((x) => x.change).sort();
+  };
+  assert.deepEqual(turned("Bo Birch, Director", "Birch, Bo, Director"), ["item_added", "possibly_delisted"]);
+  assert.deepEqual(turned("Birch, Bo, Director", "Bo Birch, Director"), ["item_added", "possibly_delisted"]);
+  assert.deepEqual(turned("Bo Birch, Director", "Cy Birch, Director"), ["delisted", "item_added"]);
+  const c = compareOrgCharts(chart({ text: "Bo Birch, Director" }), chart({ text: "Birch, Bo Director" }));
+  assert.deepEqual(c.ok && c.changes.map((x) => [x.change, x.was, x.now]), [
+    ["item_changed", "Bo Birch", "Birch, Bo Director"],
+  ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a directory never gives the words on one side of a surname's comma as the name", () => {
+  const lines = ["Van Dyke, DICK", "Van Dyke, J.", "Van Dyke, June", "al-Rashid, Omar Ali", "Page, Jimmy Lee"];
+  const d = directoryPersonRefs(
+    lines.map((line) => ({ key: line, line })),
+    FIRST,
+  );
+  assert.deepEqual(
+    d,
+    lines.map((contactKey) => ({ contactKey, matchGrade: null, why: "may_be_surname_first" })),
+  );
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+test("places, units and names listed with commas make no roster, though a few of them stand beside a staff title", () => {
+  const listed = [
+    "Oakland, California 94612",
+    "Planning, Finance, Harbour Dues",
+    "Brown, Fife, and Jenkins",
+    "Port Ellery, Quay Shire",
+    "Planning, Finance Deputy Clerk",
+    "Dredging, Moorings, Harbour Master",
+  ];
+  const d = detectStaffRoster(synth([...listed, ...listed].join("\n")), heldJurisdiction("test-port-ellery"));
+  assert.equal(codeOf(d), "below_floor");
+  // Nor does the document's name for itself make one of them.
+  const cities = ["Oakland", "Berkeley", "Alameda", "Hayward", "Fremont"].map((x, i) => `${x}, California 9450${i}`);
+  assert.equal(
+    codeOf(detectStaffRoster(synth(["Roster of Member Cities", ...cities].join("\n")), FIRST)),
+    "below_floor",
+  );
 });
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
@@ -613,7 +842,7 @@ test("a directory's references stay keyed by address, and a name is read only wh
       if ("name" in x) {
         assert.equal(x.matchGrade, "C");
         assert.doesNotMatch(x.name, CONTACT);
-      } else assert.ok(["no_line", "spans_several", "no_name_span"].includes(x.why));
+      } else assert.ok(["no_line", "spans_several", "no_name_span", "may_be_surname_first"].includes(x.why));
     }
   }
   const nss = refs(contactEntries(textOf(FW20.documents.directory_nss as Parameters<typeof textOf>[0])));

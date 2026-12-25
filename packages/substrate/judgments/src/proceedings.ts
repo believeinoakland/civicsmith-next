@@ -31,6 +31,7 @@ import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { calendarDate, isObject, memberText, passage } from "./shapes.ts";
 import { isMember, JudgmentsState } from "./state.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -154,12 +155,15 @@ function judgedFacet(
     readonly caption: unknown;
     readonly reason: string;
   },
-): Outcome<Facet, FacetCodes> {
+): Outcome<Facet, FacetCodes, OffendingItems> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const number = memberText(given.number, NUMBER_MAX);
+  if (number === null) return refuse("text_malformed", textTold("number", given.number.trim(), NUMBER_MAX));
   const description = memberText(given.description, DESCRIPTION_MAX);
+  if (description === null)
+    return refuse("text_malformed", textTold("description", given.description.trim(), DESCRIPTION_MAX));
   const reason = memberText(given.reason, REASON_MAX);
-  if (number === null || description === null || reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", given.reason.trim(), REASON_MAX));
   const caption = given.caption === null ? null : passage(given.caption);
   if (given.caption !== null && caption === null) return refuse("arguments_malformed");
   const proceeding = entityOf(state.given.entities, ctx, given.proceeding);

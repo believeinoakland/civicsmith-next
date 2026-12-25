@@ -445,13 +445,20 @@ export async function fill(w: World): Promise<void> {
 
 // ---- calling ----
 
+/** Ends the stretch of storage work under way, so that what follows is another, as two requests are. The runtime resets
+ *  an object whose one stretch takes 30 seconds, which hundreds of calls and tables on end can on a loaded machine. */
+export const apart = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 /** Calls an op with arguments from outside, as the operator unless said otherwise. */
-export const act = <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
+export const act = async <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
   w: World,
   op: Op<A, T, C, N>,
   args: unknown = {},
   who: Who = "operator",
-) => call(w.caller, w.ctx[who], op, args as A);
+) => {
+  await apart();
+  return call(w.caller, w.ctx[who], op, args as A);
+};
 
 export const wrote = async <A, T extends JsonValue, C extends string>(
   w: World,

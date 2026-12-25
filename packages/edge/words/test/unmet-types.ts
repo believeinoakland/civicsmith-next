@@ -649,7 +649,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/file-safety": {
-    between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/member-sign-ins": {
@@ -1353,11 +1353,19 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/norm-binding": {
+    between_packages: ["BindingChanged"],
     starting: ["RegistrationRefused"],
   },
   "substrate/norms": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["Claimed", "CoreRelationSet", "KindNotTheLayers", "KindsClosed", "RegistrationMalformed"],
+    between_packages: [
+      "Claimed",
+      "CoreRelationSet",
+      "KindNotTheLayers",
+      "KindsClosed",
+      "NormChanged",
+      "RegistrationMalformed",
+    ],
   },
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
