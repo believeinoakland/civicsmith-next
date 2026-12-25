@@ -17,6 +17,7 @@ import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
  *  names; and the case to print, whole. What a court order withholds is said where it would have stood. With no case
  *  named, at `/public/cases`, it is the list of every published case, the most recently published first. */
 // canon:bas156 — Published case
+// canon:5c6yd3 — Published cases
 export const publishedCase: AnyScreen = defineScreen(publishedCaseImpl);
 
 /** The same case at the edition its address names, `/public/cases/<case>/editions/<edition>`, whatever came after it. */

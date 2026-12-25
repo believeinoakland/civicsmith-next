@@ -26,6 +26,7 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
@@ -102,7 +103,8 @@
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/tool-browser-capture": "workspace:*",
-    "@civicsmith/tool-team-copy": "workspace:*"
+    "@civicsmith/tool-team-copy": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/slice-basis": "workspace:*",

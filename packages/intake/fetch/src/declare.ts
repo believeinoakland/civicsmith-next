@@ -8,14 +8,12 @@ import {
   type CallerClass,
   declareOp,
   type LookNature,
-  type ModelUse,
   type Op,
   type Weight,
 } from "@civicsmith/kernel-ops";
 import type { CorpusScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { OWN_BROWSER_COSTS } from "./hand-over.ts";
-import { ARCHIVE_SAVING_USE } from "./model-uses.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { TABLES } from "./tables.ts";
@@ -26,7 +24,7 @@ export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
-    ["grammar", "store", "ops", "scheduler", "members", "authority", "provenance"].map((kernel) =>
+    ["grammar", "store", "ops", "scheduler", "members", "authority"].map((kernel) =>
       named(`@civicsmith/kernel-${kernel}`),
     ),
   ),
@@ -47,7 +45,6 @@ const orNull =
   (value) =>
     value === null || check(value);
 const figure: Check = (value) => typeof value === "number" && !Number.isNaN(value);
-const flag: Check = (value) => typeof value === "boolean";
 const oneOf =
   (words: readonly string[]): Check =>
   (value) =>
@@ -105,9 +102,7 @@ const common = <A, Codes extends string>(spec: Spec<A, Codes>) => ({
   dryRun: false,
 });
 
-const lookOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec<A, Codes> & { readonly model?: ModelUse },
-): Op<A, T, Codes, LookNature> =>
+const lookOp = <A, T extends JsonValue, Codes extends string>(spec: Spec<A, Codes>): Op<A, T, Codes, LookNature> =>
   must(declareOp<A, "one", T, Codes, LookNature>({ ...common(spec), nature: "look" }), `the op ${spec.name}`);
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>({
@@ -201,33 +196,4 @@ export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
     address: () => true,
     costsShown: list(oneOf(OWN_BROWSER_COSTS)),
   }),
-});
-
-export const archiveSaving: typeof C.archiveSaving = lookOp({
-  name: "archive_saving",
-  classes: ["interface", "assistant"],
-  model: ARCHIVE_SAVING_USE,
-  parse: parser({}),
-});
-
-export const setArchiveSaving: typeof C.setArchiveSaving = authoredOp({
-  name: "set_archive_saving",
-  classes: SESSION,
-  weight: REVERSIBLE,
-  parse: parser({ on: flag }),
-});
-
-export const requestTimestamp: typeof C.requestTimestamp = authoredOp({
-  name: "request_timestamp",
-  classes: SESSION,
-  weight: observing(false),
-  parse: parser({ capture: text }),
-});
-
-// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-export const requestArchiveSave: typeof C.requestArchiveSave = authoredOp({
-  name: "request_archive_save",
-  classes: SESSION,
-  weight: observing(true),
-  parse: parser({ capture: text }),
 });

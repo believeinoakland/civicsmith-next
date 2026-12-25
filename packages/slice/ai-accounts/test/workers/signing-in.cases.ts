@@ -2,7 +2,9 @@
 // kept here of it, that no token ever is, and what ends it.
 import assert from "node:assert/strict";
 import type { ConnectionName, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
+import { agreeOwner, leaveAsOwner, type Remark } from "@civicsmith/kernel-authority";
 import { signOut } from "@civicsmith/kernel-credentials";
+import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
@@ -11,7 +13,7 @@ import {
   beginSignIn,
   finishSignIn,
   myAi,
-  type OwnerGiven,
+  ownersAi,
   reconnectAccount,
   removeAccount,
   type SignInShown,
@@ -20,7 +22,7 @@ import {
   switchAccount,
 } from "../../contract.ts";
 import { byProgram, from, HELD, KEYED, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, DAY, HOUR, LIMITS, MINUTE, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -29,7 +31,7 @@ type Which =
 type Signed = { readonly account: AiAccount; readonly before: string };
 
 const asked = (which: Which, way: SignInWay, change: object = {}) =>
-  ({ for: which, way, password: PASSWORD, told: [NORTH], limitsTold: LIMITS, ...change }) as never;
+  ({ for: which, way, told: [NORTH], limitsTold: LIMITS, ...change }) as never;
 const seat = (owner: OwnerGiven = OWN): Which => ({ owner, plan: SEAT, name: "My seat" });
 const pass = (owner: OwnerGiven = OWN): Which => ({ owner, plan: PASS, name: "My pass" });
 
@@ -318,7 +320,6 @@ export const Cases = casesObject({
     refusedWith(await begin({ way: "key" }), "arguments_malformed");
     refusedWith(await begin({ limitsTold: [] }), "limits_not_told");
     refusedWith(await begin({ told: [{ provider: "nobody", host: "nobody" }] }), "arguments_malformed");
-    refusedWith(await begin({ password: "wrong" }), "password_wrong");
     const { account } = await w.account(w.fay, OWN);
     refusedWith(await w.act(ann, beginSignIn, asked({ account }, "program")), "account_absent");
     for (const [code, as] of [
@@ -556,6 +557,123 @@ export const Cases = casesObject({
       assert.equal(w.holder.connections.size, 0);
     },
 
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a sign-in that lapsed and was cleared away while it was being finished connects nothing": async (state) => {
+    const w = await world(state);
+    await begun(w, w.fay, pass(), "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    w.holder.does.meanwhile = async () => {
+      w.pass(30 * MINUTE);
+      await w.fire();
+    };
+    refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
+    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "a new token in use for an account is recorded though its sign-in went, or its caller owns no more, before the answer came":
+    async (state) => {
+      const w = await world(state);
+      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+      const project = await w.project(ann, "The Harbor");
+      await w.join(project, ann, "bob", bob);
+      const owner = { kind: "project", project } as const;
+      const { account } = (await passed(w, ann, pass(owner))).account;
+      const of = async () => (await w.look(ann, ownersAi, { of: owner })).accounts[0] as AiAccount;
+      const ends = at(w.now() + DAY);
+      w.holder.does.endsAt = ends;
+
+      await begun(w, ann, { account }, "keyholder");
+      const receipt = w.receiptFor(connection(w));
+      w.pass(MINUTE);
+      const second = async () => {
+        w.holder.does.afterwards = async () => {};
+        await begun(w, ann, { account }, "keyholder_token");
+      };
+      w.holder.does.afterwards = second;
+      const done: Signed = await w.done(ann, finishSignIn, receipt);
+      assert.deepEqual([done.account.endsAt, done.account.connected, done.before], [ends, at(w.now()), "lapses"]);
+      // The one begun meanwhile is finished as any other.
+      w.holder.does.endsAt = null;
+      const again: Signed = await w.done(ann, finishSignIn, w.receiptFor(connection(w)));
+      assert.deepEqual([again.account.way, again.account.endsAt], ["keyholder_token", null]);
+
+      w.holder.does.endsAt = ends;
+      await w.done(ann, agreeOwner, { project, member: actor("bob"), reason: "They pay half" as Remark });
+      await begun(w, bob, { account }, "keyholder");
+      const bobs = w.receiptFor(connection(w));
+      w.holder.does.afterwards = async () => {
+        w.holder.does.afterwards = async () => {};
+        await w.done(bob, leaveAsOwner, { project });
+      };
+      refusedWith(await w.act(bob, finishSignIn, bobs), "account_absent");
+      assert.deepEqual([(await of()).way, (await of()).endsAt], ["keyholder", ends]);
+    },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "a new token in use whose finishing was cut short and never asked again is found within a day": async (state) => {
+    const w = await world(state);
+    const { account } = (await passed(w, w.fay)).account;
+    await begun(w, w.fay, { account }, "keyholder_token");
+    const ends = at(w.now() + 9 * DAY);
+    w.holder.does.endsAt = ends;
+    w.pass(5 * MINUTE);
+    assert.equal((await w.holder.client.confirm(w.receiptFor(connection(w)))).ok, true);
+    await w.fire(HOUR);
+    await w.fire(DAY);
+    await w.later(0);
+    const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    assert.deepEqual([held?.way, held?.endsAt, held?.connectedBy], ["keyholder_token", ends, "fay"]);
+  },
+
+  "an account connected otherwise while its sign-in is being finished stays so": async (state) => {
+    const w = await world(state, { list: withPlan(PASS, { ways: ["keyholder", "keyholder_token", "reference"] }) });
+    const { account } = (await passed(w, w.fay)).account;
+    await begun(w, w.fay, { account }, "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    w.holder.does.afterwards = async () => {
+      const given = { way: "reference", reference: { store: "vault", name: "key" } } as const;
+      await w.done(w.fay, reconnectAccount, { account, given, limitsTold: LIMITS } as never);
+    };
+    refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
+    const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+    assert.deepEqual([held?.way, held?.connection, w.holder.connections.size], ["reference", "held", 0]);
+  },
+
+  // canon:szpcqh — A member is never deleted
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a member deactivated while their sign-in is being finished has nothing connected, and nothing of it stays": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    await begun(w, ann, pass(), "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    w.holder.does.afterwards = async () => {
+      w.pass(MINUTE);
+      await w.leave("ann");
+    };
+    refusedWith(await w.act(ann, finishSignIn, receipt), "not_a_session");
+    await w.fire(HOUR);
+    await w.fire(HOUR);
+    assert.equal(w.holder.connections.size, 0);
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "a plan retired while a sign-in is being finished takes no new account by it": async (state) => {
+    const w = await world(state);
+    await begun(w, w.fay, pass(), "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    const retired = { standing: "retired", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
+    w.published.list = await w.key.sign({ ...withPlan(PASS, { standing: retired }), number: 2 });
+    w.holder.does.afterwards = async () => {
+      await w.fire();
+    };
+    refusedWith(await w.act(w.fay, finishSignIn, receipt), "plan_not_offered");
+    assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+  },
+
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "a sign-in that ended with the keyholder while nobody worked is found within a day, for a member's account and the team's":
     async (state) => {
@@ -620,7 +738,7 @@ export const Cases = casesObject({
     const { account } = (await seated(w, ann)).account;
     // A key still due has the store asked first, and the session ends while it is.
     const given = { way: "key" } as const;
-    await w.done(ann, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+    await w.done(ann, reconnectAccount, { account, given, limitsTold: LIMITS });
     w.gateway.meanwhile = async () => {
       await w.done(ann, signOut, {});
     };

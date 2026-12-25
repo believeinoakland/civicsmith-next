@@ -16,7 +16,8 @@ import { type ForTeam, runOf } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { AccountOwner, OwnerGiven } from "../contract.ts";
+import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
+import type { AccountOwner } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { AiState } from "./state.ts";
 
@@ -32,10 +33,16 @@ export function ownerOf(key: string): AccountOwner {
   return { kind: "member", member: key.slice(7) as Actor };
 }
 
-export const TEAM: AccountOwner = Object.freeze({ kind: "team" });
+export const TEAM: Extract<AccountOwner, { readonly kind: "team" }> = Object.freeze({ kind: "team" });
 export const sameOwner = (a: AccountOwner, b: AccountOwner): boolean => keyOf(a) === keyOf(b);
 
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
+/** Whether a call is by a session whose member is active still: they may be deactivated while an act of theirs waits,
+ *  and what it then connected would count as connected since they left. */
+// canon:szpcqh — A member is never deleted
+export const isActiveSession = (state: AiState, ctx: CallContext): boolean =>
+  isSession(ctx) && memberOf(state, ctx.caller).active;
 
 /** Whether a member may own an account now, and when their latest deactivation was. */
 // canon:szpcqh — A member is never deleted
@@ -98,7 +105,7 @@ export async function maySet(
   ctx: CallContext,
   given: OwnerGiven,
 ): Promise<Outcome<AccountOwner, NotASession | NotAnAdministrator | PositionCode>> {
-  if (!isSession(ctx)) return refuse("not_a_session");
+  if (!isActiveSession(state, ctx)) return refuse("not_a_session");
   if (given.kind === "own") return accept({ kind: "member", member: ctx.caller });
   if (given.kind === "team") return ctx.sight.administers ? accept(TEAM) : refuse("not_an_administrator");
   const place = await placeIn(state, ctx, given.project);

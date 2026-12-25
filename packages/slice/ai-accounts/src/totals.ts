@@ -1,6 +1,6 @@
 // Use added up from calls grouped by what they cost, so that a sum of money is exact and never of two currencies.
 import type { Row } from "@civicsmith/kernel-store";
-import type { UseTotals } from "../contract.ts";
+import type { UseTotals } from "@civicsmith/slice-ai-catalog";
 import { Purse } from "./money.ts";
 
 /** Takes rows of calls grouped by their cost at least (`calls`; `tokens`, and `untold`, the calls that stated none;
@@ -34,11 +34,3 @@ export function totalsOf(
     totals: { calls, tokens, callsWithoutTokens: untold, money: purse.sums(), callsWithoutMoney: silent },
   }));
 }
-
-export const NO_USE: UseTotals = Object.freeze({
-  calls: 0,
-  tokens: 0,
-  callsWithoutTokens: 0,
-  money: [],
-  callsWithoutMoney: 0,
-});

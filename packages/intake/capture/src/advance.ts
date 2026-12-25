@@ -713,7 +713,7 @@ async function filed(step: Step, given: Found): Promise<Next> {
     return { document, more: parts !== null };
   });
   if (done === null) return "stop";
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   return done.more ? "on" : "stop";
 }
 
@@ -1117,10 +1117,10 @@ async function keepPartsPlace({ state, row }: Step, document: string): Promise<v
   const isGone = state.write(null, (tx) => {
     keepThrough(state, tx, document, row);
     if (documentRow(state, document) !== null) return false;
-    forgetDocument(state.given.fetching, tx, document as Id<string>);
+    forgetDocument(state.given.attesting, tx, document as Id<string>);
     return true;
   });
-  if (isGone) await armAttestations(state.given.fetching);
+  if (isGone) await armAttestations(state.given.attesting);
 }
 
 async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {

@@ -1888,8 +1888,8 @@ export const setAsideAnalysisProposal: Op<
  *  which is its table's; the money facts written from a table, which `substrate/money` tells of; a proposal nobody has
  *  taken up; and a pattern's result, which the machine makes anew at each run. It answers `null` where how something it
  *  rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
- *  `kernel/record`'s `standsOutside` over the packages whose rows a set, a calculation or a table of uses may name, gives
- *  the reader to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  `kernel/passages`' `standsOutside` over the packages whose rows a set, a calculation or a table of uses may name,
+ *  gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -1898,7 +1898,7 @@ export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands:
 
 /** Takes the same, and returns the reader of how a calculation stands with whoever sees none of the projects named once
  *  the documents asked are limited to them: one not held `apart`, and `null` where that can't be told. For the packages
- *  above, whose own records name calculations, and for the composition root to give `kernel/record`'s `standsOutside`,
+ *  above, whose own records name calculations, and for the composition root to give `kernel/passages`' `standsOutside`,
  *  which never asks it of anything but a calculation. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =

@@ -6,13 +6,18 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b test",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/slice-case-document": "workspace:*"
+    "@civicsmith/found-calc": "workspace:*",
+    "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^22",
     "typescript": "7.1.2"
   }
 }

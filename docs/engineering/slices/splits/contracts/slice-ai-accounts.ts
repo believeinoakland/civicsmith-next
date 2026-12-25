@@ -10,11 +10,11 @@
 // a piece of work, and what it took, `slice/ai-use`'s. The three keep their tables in one store, so one transaction may
 // span them.
 //
-// Asked within: what this package answers to `slice/ai-use` by `accountsHeld` carries no caller, but where a context is
-// taken, and nobody's sight is judged by it. Whoever asks has judged who is asking and what they may be told. A `tx` is
-// the asker's own open transaction, which this package joins and in which it writes its own tables alone.
+// Rule: asked within. What this package answers to `slice/ai-use` by `accountsHeld` carries no caller, but where a
+// context is taken, and nobody's sight is judged by it. Whoever asks has judged who is asking and what they may be told.
+// A `tx` is the asker's own open transaction, which this package joins and in which it writes its own tables alone.
 //
-// The password: connecting an account asks at the door for the password of the member whose session makes it
+// Rule: the password. Connecting an account asks at the door for the password of the member whose session makes it
 // (`asksPassword` of `kernel/ops`), so no act takes it among its arguments, and the door's refusals are its own.
 
 import type {
@@ -176,6 +176,12 @@ export type ReferenceCheck = (reference: SecretReference) => Promise<boolean | n
  *  goes on with no session of the member's. `null` when it cannot be read, which is taken as not joined. */
 export type JoinedReader = (project: ProjectId, member: Actor) => boolean | null;
 
+/** Since when a member has been joined to a project without a break, whoever is calling: `kernel/authority`'s answer, by
+ *  which a loan ends of a lender who left and is back. `null` when they haven't joined or it cannot be read, by which
+ *  their loan serves nobody. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export type JoinedSinceReader = (project: ProjectId, member: Actor) => Instant | null;
+
 /** Whether a project is hidden now, and when it was last set hidden, `null` where it never was: `kernel/authority`'s
  *  answer, for this package's own judging and told to no caller. `null` in place of both when it cannot be read, which
  *  is taken as hidden. The instant is what makes hiding hold though the project was made discoverable again before
@@ -239,6 +245,7 @@ export type AiAccountsStart = {
   readonly randomness: Randomness;
   readonly reach: AiAccountsReach;
   readonly joined: JoinedReader;
+  readonly joinedSince: JoinedSinceReader;
   readonly hidden: HiddenReader;
   readonly projects: ProjectReader;
   readonly custody: CustodyReader;
@@ -257,12 +264,12 @@ export type AiAccountsStart = {
  *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places, ends the sign-ins in
  *  providers' programs and disconnects the keyholder's connections of accounts removed, of those whose member was
  *  deactivated or whose project was purged, of a connecting that was cut short, and of what an account presented before
- *  it was connected again; it drops sign-ins that lapsed; and it ends the loans of a member who left the project. Each
- *  is found from the rows as they stand, and repeated or cut short leaves the same state. A place whose form may still
- *  bring a key is emptied again once it lapsed. Once a day it asks the keyholder how the connections it holds stand,
- *  and an account whose sign-in ended is `refused` from then, though no call was made. A deactivated member's sign-in
- *  in a provider's program is destroyed there without what opened it, which went as they were deactivated; the provider
- *  may hold it as good until they end it with the provider. Called once, at startup. */
+ *  it was connected again; it drops sign-ins that lapsed; and it ends the loans of a member who left the project, back
+ *  in it since or not. Each is found from the rows as they stand, and repeated or cut short leaves the same state. A
+ *  place whose form may still bring a key is emptied again once it lapsed. Once a day it asks the keyholder how the
+ *  connections it holds stand, and an account whose sign-in ended is `refused` from then, though no call was made. A
+ *  deactivated member's sign-in in a provider's program is destroyed there without what opened it, which went as they
+ *  were deactivated; the provider may hold it as good until they end it with the provider. Called once, at startup. */
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -296,8 +303,9 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // ---- an account ----
 
 /** Whether an account can present itself to its provider: it can; it waits for its key to be entered; its provider no
- *  longer honors what it presents, or its sign-in ended, so it is invalid and serves nothing until its owner connects
- *  it again; or it is the built-in AI, which needs nothing. */
+ *  longer honors what it presents, its sign-in ended, or an administrator corrected the gateway's name for the team's
+ *  own AI it is on, so it is invalid and serves nothing until its owner connects it again; or it is the built-in AI,
+ *  which needs nothing. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
@@ -418,8 +426,8 @@ export type FreeAmount = LimitUsed & {
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's.
  *  `unattended` is what its plan says of work nobody is there for, as the account is connected now, which a screen says
  *  beside the switches of standing questions and of exploring: where it is `ruled_out`, neither runs on the account,
- *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It never holds a key, a token, any part of one, its length or a
- *  digest of it. */
+ *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It
+ *  never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
   readonly way: ConnectWay;
@@ -694,7 +702,7 @@ export declare const removeAccount: Op<
 
 // ---- an account's settings ----
 
-/** The account has nothing to present yet, or its provider refused it, so it cannot be turned on. */
+/** The account has nothing to present yet, or has to be connected again (`Connection`), so it cannot be turned on. */
 export type NotConnected = "not_connected";
 /** Its provider may read and train on what is sent, and the warning as it now stands was not accepted. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted

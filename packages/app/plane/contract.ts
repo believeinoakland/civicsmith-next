@@ -181,9 +181,6 @@ export type Paths = {
   readonly ask: "/api/ask";
   /** `POST`, with nothing: every op the caller's class may call, as `kernel/ops`' `offered` answers them. */
   readonly offered: "/api/offered";
-  /** `POST`: what is put before the caller (`ItemsAsked`), as `kernel/notice`'s `readItems` or `readItemsAfter`
-   *  answers it. */
-  readonly items: "/api/items";
   /** `GET /api/files/<kind>?asked=<JSON>`: the bytes of one of `FILE_KINDS`, or `Told` with a refusal. */
   readonly files: "/api/files";
   /** `GET /api/sign-in-page?ticket=<ticket>`, asking for a WebSocket: the page of a sign-in in the team's browser
@@ -212,9 +209,6 @@ export type Asked =
       readonly bytesAt?: readonly string[];
     }
   | { readonly target: Target };
-
-/** A request at `PATHS.items`: one producer's page after a position, or, with neither, every producer's first. */
-export type ItemsAsked = { readonly producer?: string; readonly after?: string | null; readonly limit: number };
 
 /** The kinds of file a member is given, each with what is asked of it and the package that answers: `original`, a file as
  *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view` and `safe_copy`

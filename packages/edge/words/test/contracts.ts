@@ -19,26 +19,30 @@ const isBuilt = (contract: string): boolean => /from "\.\/src\//.test(contract);
 // canon:shz139 — Edges: words, the interface, the composition root and distribution; nothing imports them
 const EDGES: readonly string[] = ["app", "dist", "e2e", "edge", "ui"];
 
+/** The one package of the edges worded as those below them are: it runs beside the record, and has ops, refusals and
+ *  kinds of item, as a slice has. */
+// canon:epwtsj — `ui/feed`: the feed and the task inbox
+const FEED = "ui/feed";
+
 /** Whether a package whose folder lies in `tier` stands below the edges, so that its codes get their words here. */
 export const isBelowTheEdges = (tier: string): boolean => !EDGES.includes(tier);
 
-/** Every package below the edges. */
-export const packages: readonly Pkg[] = readdirSync(PACKAGES)
-  .filter(isBelowTheEdges)
-  .flatMap((tier) =>
-    readdirSync(`${PACKAGES}${tier}`)
-      .map((folder) => ({ tier, folder, path: `${PACKAGES}${tier}/${folder}` }))
-      .filter(({ path }) => existsSync(`${path}/contract.ts`))
-      .map(({ tier, folder, path }) => {
-        const contract = readFileSync(`${path}/contract.ts`, "utf8");
-        return {
-          at: `${tier}/${folder}`,
-          name: `@civicsmith/${tier}-${folder}`,
-          hasCode: isBuilt(contract),
-          contract,
-        };
-      }),
-  );
+/** Every package below the edges, and the feed. */
+export const packages: readonly Pkg[] = readdirSync(PACKAGES).flatMap((tier) =>
+  readdirSync(`${PACKAGES}${tier}`)
+    .filter((folder) => isBelowTheEdges(tier) || `${tier}/${folder}` === FEED)
+    .map((folder) => ({ tier, folder, path: `${PACKAGES}${tier}/${folder}` }))
+    .filter(({ path }) => existsSync(`${path}/contract.ts`))
+    .map(({ tier, folder, path }) => {
+      const contract = readFileSync(`${path}/contract.ts`, "utf8");
+      return {
+        at: `${tier}/${folder}`,
+        name: `@civicsmith/${tier}-${folder}`,
+        hasCode: isBuilt(contract),
+        contract,
+      };
+    }),
+);
 
 /** The text with every comment taken out, its strings left alone. */
 const uncommented = (text: string): string =>

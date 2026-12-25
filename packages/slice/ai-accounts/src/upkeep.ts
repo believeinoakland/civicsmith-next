@@ -1,14 +1,15 @@
 // The two consumers. What each has to do is found from the tables whenever it is asked, and each marks when it began
 // before it does anything, so one that fails or is cut short waits its turn and never keeps the alarm firing.
+import type { Held } from "@civicsmith/fleet-keyholder";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { accountsBeyondTeam, liveAccount } from "./account.ts";
+import { type Account, accountsBeyondTeam, liveAccount, putPresents } from "./account.ts";
 import { refusedBy } from "./calls.ts";
-import { Catalog, judgeShipped, takeList } from "./catalog.ts";
 import { DAY_MS, instantOf, utcDay } from "./days.ts";
 import { endLeftLoans } from "./loans.ts";
 import { type MarkName, mark, setMark } from "./marks.ts";
@@ -22,31 +23,22 @@ import {
   strayConnections,
   straySecrets,
 } from "./outside.ts";
-import { followTest } from "./own-ai.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
 import { emptyPlace, PLACE_GRACE, placeMade, strayPlaces } from "./places.ts";
-import { setting } from "./settings.ts";
+import { putChange, setting } from "./settings.ts";
 import { type AiState, MACHINE } from "./state.ts";
-import {
-  ACCOUNT,
-  AI_CALL,
-  EXPLORE_ASK,
-  LISTED,
-  OPENING,
-  ORDER_RULE,
-  OWN_AI_TEST,
-  SIGN_IN,
-  USE_HOLD,
-} from "./tables.ts";
+import { ACCOUNT, AI_CALL, EXPLORE_ASK, LISTED, OPENING, ORDER_RULE, SIGN_IN, USE_HOLD } from "./tables.ts";
 
-/** How soon what could not be done is tried again, and how often a running test is read. */
+/** How soon what could not be done is tried again. */
 const RETRY = 15 * 60_000;
-const READ_TESTS = 60_000;
 /** How long what is kept outside for a sign-in may stand with nothing naming it yet: longer than beginning one
  *  takes. */
 const SIGN_IN_GRACE = PLACE_GRACE;
 /** The most UTC days of counts sent at one run: a copy that could not reach the service catches up over several. */
 const COUNT_DAYS = 31;
+
+/** How far the keyholder's clock and this one may stand apart. */
+const CLOCKS_APART = 60_000;
 
 const PHASE = must(parsePhase(0), "the consumers' phase");
 
@@ -81,25 +73,20 @@ function consumer(
   };
 }
 
-// ---- the list of AIs ----
+// ---- counts of calls ----
 
 const sharesCounts = (state: AiState): boolean =>
   state.given.reach.send !== null && setting(state, TEAM, "counts")?.value === true;
 
-/** Once a day, while there is anywhere to fetch the list from or a count to send. */
-// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+/** Once a day, while a team shares its counts. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-export const listConsumer = (state: AiState): ConsumerSpec =>
+export const countsConsumer = (state: AiState): ConsumerSpec =>
   consumer(
     state,
-    "ai-list",
-    "list_ran",
-    (_, ran) => (state.given.reach.fetchList === null && !sharesCounts(state) ? null : (ran ?? -DAY_MS) + DAY_MS),
+    "ai-counts",
+    "counts_ran",
+    (_, ran) => (sharesCounts(state) ? (ran ?? -DAY_MS) + DAY_MS : null),
     async () => {
-      await judgeShipped(state);
-      // The request says nothing of the team, and an address that does not answer is asked again tomorrow.
-      const fetched = await state.given.reach.fetchList?.();
-      if (fetched) await takeList(state, fetched, "fetched");
       if (sharesCounts(state)) await sendCounts(state);
     },
   );
@@ -119,16 +106,21 @@ async function sendCounts(state: AiState): Promise<void> {
   );
   const ends = Math.min(today, from + COUNT_DAYS * DAY_MS);
   if (from >= ends) return;
-  const listed = new Set((new Catalog(state).list?.ais ?? []).map((entry) => String(entry.ai)));
+  await state.catalog.ready();
+  const catalog = state.catalog.now();
+  // A team's own AI is not on the list, and its id would tell the service only that the team has one.
+  const isListed = (id: string): boolean => {
+    const ai = catalog.ai(id as Catalog.AiId);
+    return ai !== null && "standing" in ai;
+  };
   const counts = state
     .rows(
       sql`SELECT ai, ms / ${DAY_MS} AS day, COUNT(*) AS calls, SUM(ended = ${"failed"}) AS errors, SUM(ended = ${"refused"}) AS refusals, SUM(other_model) AS others
         FROM ${AI_CALL} WHERE ms >= ${from} AND ms < ${ends} GROUP BY ai, day ORDER BY day, ai`,
     )
-    // A team's own AI is not on the list, and its id would tell the service only that the team has one.
-    .filter((row) => listed.has(String(row.ai)))
+    .filter((row) => isListed(String(row.ai)))
     .map((row) => ({
-      ai: row.ai as C.AiId,
+      ai: row.ai as Catalog.AiId,
       day: utcDay(Number(row.day) * DAY_MS),
       calls: Number(row.calls),
       errors: Number(row.errors),
@@ -152,12 +144,6 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
     wants.push(Math.max(made + SIGN_IN_GRACE, again(RETRY)));
   const lapses = state.row(sql`SELECT MIN(lapses) AS first FROM ${SIGN_IN}`)?.first ?? null;
   if (lapses !== null) wants.push(Date.parse(String(lapses)));
-  const newest = state.row(
-    sql`SELECT MAX(made_ms) AS ms FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"})`,
-  )?.ms;
-  // A test is over within a day, so one still followed after that has a tester that cannot be reached.
-  if (state.given.reach.tester !== null && newest != null)
-    wants.push(again(state.nowMs() - Number(newest) > DAY_MS ? RETRY : READ_TESTS));
   const isBeyondTeam =
     state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
   const asks = nextAsking(state);
@@ -172,7 +158,7 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
   consumer(state, "ai-accounts-upkeep", "upkeep_ran", nextUpkeep, async (_, ctx) => {
     // Room is held only until its instant, so a step cut short gives its room back with nothing written here.
     endLeft(state);
-    endLeftLoans(state, MACHINE);
+    endLeftLoans(state);
     dropLapsed(state);
     for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
     for (const { secret, made } of straySecrets(state))
@@ -182,10 +168,6 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endClosed(state, named);
     for (const { name, made } of strayConnections(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
-    for (const row of state.rows(
-      sql`SELECT test FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"}) ORDER BY made_ms`,
-    ))
-      await followTest(state, row.test as C.AiTestId);
     const asks = nextAsking(state);
     if (asks !== null && asks <= state.nowMs()) await askKeyholder(state);
   });
@@ -209,8 +191,29 @@ async function askKeyholder(state: AiState): Promise<void> {
     const held = liveAccount(state, String(account));
     if (held === null || held.connectionName === null) continue;
     const found = await keyholderOf(state).state(held.connectionName);
-    if (found.ok && found.state !== "held") refusedBy(state, held, MACHINE);
+    if (!found.ok) continue;
+    if (found.state === "held") takeNewer(state, held, found.held);
+    else refusedBy(state, held, MACHINE);
   }
+}
+
+/** Records a token that the keyholder put in use for an account as a sign-in was finished, where the finishing was cut
+ *  short before it could be recorded and nobody asked again: its AI is then told anew, and it ends when that token
+ *  does. A sign-in still open may yet be finished by its member. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+function takeNewer(state: AiState, was: Account, token: Held): void {
+  const { account, connectionName, route } = was;
+  const now = liveAccount(state, account);
+  if (now?.generation !== was.generation || connectionName === null || route === null) return;
+  if (Date.parse(token.connectedAt) <= Date.parse(was.connected) + CLOCKS_APART) return;
+  if (state.row(sql`SELECT 1 AS held FROM ${SIGN_IN} WHERE connection_name = ${connectionName}`) !== null) return;
+  const way = token.way === "entered" ? "keyholder_token" : "keyholder";
+  const endsAt = token.endsAt === null ? null : instantOf(Date.parse(token.endsAt));
+  state.write(MACHINE, (put) => {
+    putPresents(state, put, account, { way, route, connectionName, endsAt }, was.connectedBy);
+    putChange(state, put, was.owner, MACHINE, "reconnected", account, { way });
+  });
 }
 
 /** Ends what the accounts of members who left present, and does away with those of projects that were purged. A key that

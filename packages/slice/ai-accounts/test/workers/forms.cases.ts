@@ -2,18 +2,16 @@
 // step may present once that changes, how often the AI raised a false alarm, and the runs a reply starts.
 import assert from "node:assert/strict";
 import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
+import { aiCatalog, type Day, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
   agreeToRecipient,
-  aiCatalog,
   aiUse,
   beginSignIn,
   type ChooseDetail,
   confirmKeyEntered,
-  type Day,
   finishSignIn,
-  type OwnerGiven,
   orderAccounts,
   reconnectAccount,
   setAccountAis,
@@ -42,7 +40,7 @@ import {
   withAi,
   withPlan,
 } from "./lists.ts";
-import { DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };
@@ -88,7 +86,7 @@ const twoForms = () => {
 /** Signs an account, or a new one, in to the seat's program. */
 async function signedIn(w: World, session: string, account?: AiAccount) {
   const which = account === undefined ? { owner: OWN, plan: SEAT, name: "By program" } : { account: account.account };
-  const asked = { for: which, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS } as const;
+  const asked = { for: which, way: "program", told: [NORTH], limitsTold: LIMITS } as const;
   const { signIn } = await w.done(session, beginSignIn, asked);
   w.programs.gave();
   const { account: made } = await w.done(session, finishSignIn, { signIn });
@@ -136,7 +134,7 @@ export const Cases = casesObject({
         w.seam.credential(await w.admit(ann), hold, true);
       const step = async () => value(await w.choose(ann, w.asked("ann"))).hold;
       const again = (given: { way: "key" } | { way: "reference"; reference: { store: string; name: string } }) =>
-        w.done(ann, reconnectAccount, { account: made.account, password: PASSWORD, given, limitsTold: LIMITS });
+        w.done(ann, reconnectAccount, { account: made.account, given, limitsTold: LIMITS });
 
       const first = await step();
       const { account: due } = await again({ way: "key" });
@@ -258,7 +256,7 @@ export const Cases = casesObject({
       [[{ why: "way_ended" }], [{ why: "way_ended" }]],
     );
     const { account: due } = await w.done(ann, reconnectAccount, {
-      ...{ account: made.account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+      ...{ account: made.account, given: { way: "key" }, limitsTold: LIMITS },
     });
     w.keys.set(due.keyDue as string, "new");
     await w.done(ann, confirmKeyEntered, { account: made.account });

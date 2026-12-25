@@ -863,6 +863,31 @@ export const ACTS = {
   split_event: ["These are two events", "What each rests on is divided between them."],
   withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
+  mute_item: ["Mute this", "It leaves your own list. Everybody else still sees it."],
+  mute_kinds: [
+    "Mute this kind here",
+    "What you chose no longer reaches your list for this question or project. Everybody else still sees it.",
+  ],
+  end_mute: ["Hear of it again", "It comes back to your list."],
+  snooze_case: ["Put off", "Everything here waits until the day you choose. Nothing else changes."],
+  end_snooze: ["Bring it back now", "What you put off is on your list again."],
+  looked_at_case: ["Mark as seen", "What comes in from now on is shown to you as new."],
+  set_items_aside: [
+    "Set aside for this project",
+    "It leaves this project's list, with your reason, and stays on the list of any other. You can bring it back.",
+  ],
+  take_back_setting_aside: ["Bring back", "It is on this project's list again. That it was set aside stays readable."],
+  forward_task: ["Pass on", "The member you choose is asked instead. That you passed it on stays readable."],
+  put_task_aside: ["Put aside undecided", "It leaves the list with nothing decided, and says that you put it aside."],
+  ask_for_check: [
+    "Ask for a check",
+    "Members who gave this as their field are asked, if they may see it. Nothing waits for their answer.",
+  ],
+  take_check: ["Take this check", "It is yours from now on, and leaves the others' lists."],
+  record_check: [
+    "Say what you found",
+    "Your words stand beside what you checked, under your name. They change nothing in it.",
+  ],
   ...OUTSIDE_ACTS,
 } satisfies Readonly<Record<string, ActPair>>;
 

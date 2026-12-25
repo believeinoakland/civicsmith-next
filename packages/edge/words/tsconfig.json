@@ -341,6 +341,9 @@
     },
     {
       "path": "../../tool/team-copy"
+    },
+    {
+      "path": "../../ui/feed"
     }
   ]
 }

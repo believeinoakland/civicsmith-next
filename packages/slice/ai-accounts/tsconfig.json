@@ -13,9 +13,6 @@
       "path": "../../fleet/agent"
     },
     {
-      "path": "../../fleet/ai-tester"
-    },
-    {
       "path": "../../fleet/keyholder"
     },
     {
@@ -32,9 +29,6 @@
     },
     {
       "path": "../../found/jurisdictions"
-    },
-    {
-      "path": "../../found/signatures"
     },
     {
       "path": "../../kernel/authority"
@@ -56,6 +50,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../ai-catalog"
     }
   ]
 }

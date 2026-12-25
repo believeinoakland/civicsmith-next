@@ -377,6 +377,8 @@ export function forgetMemberSignIns(fetching: Fetching, tx: Transaction, member:
 
 // ---- the consumer ----
 
+export const armMemberSignIns = (fetching: Fetching): Promise<Instant | null> => arm(FetchState.of(fetching).scheduler);
+
 /** How many things one run destroys, and how long after each try that failed the next is made, at most. */
 const BATCH = 10;
 const REST_MOST = 24 * 60 * MINUTE;

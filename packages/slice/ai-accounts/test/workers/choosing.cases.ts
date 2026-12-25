@@ -1,6 +1,7 @@
 // Whose account pays for a step, by which AI, and what refuses it.
 import assert from "node:assert/strict";
 import { inviteToProject, setProjectSight } from "@civicsmith/kernel-authority";
+import { aiCatalog, allowAis, keepFromAi, type OwnerGiven, requireCheck } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountOwner,
@@ -9,15 +10,10 @@ import {
   addTeamAccount,
   agreeToRecipient,
   aiAttention,
-  aiCatalog,
-  allowAis,
-  keepFromAi,
-  type OwnerGiven,
   openAccount,
   orderAccounts,
   preferAi,
   removeAccount,
-  requireCheck,
   setAccountAis,
   setAccountUses,
   setLimits,
@@ -627,7 +623,7 @@ export const Cases = casesObject({
     const add = (session: string, account = team.account) => w.act(session, addTeamAccount, { project, account });
     refusedWith(await add(bob), "not_a_participant");
     await w.join(project, ann, "bob", bob);
-    refusedWith(await add(bob), "account_absent");
+    refusedWith(await add(bob), "list_mismatched");
     await w.done(w.fay, openAccount, { account: team.account, to: { projects: true, members: false } });
     value(await add(bob));
     refusedWith(await add(ann), "list_mismatched");

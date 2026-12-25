@@ -1,9 +1,10 @@
-// The format's tokens and bounds, and the one door by which a text from outside comes in: bounded before anything of it
-// is built, and parsed once.
+// The format's tokens and bounds: a text from outside is held to them before anything of it is built.
 
 import { methodVersion } from "@civicsmith/found-calc";
 import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
+import { DATA_NESTING } from "@civicsmith/slice-case-facts";
 import type { CaseFormat, ChecksVersion } from "../contract.ts";
+import { pastNesting } from "./json.ts";
 import { isRow } from "./shape.ts";
 
 export const CASE_FORMAT: CaseFormat = "civicsmith-case/1";
@@ -18,11 +19,10 @@ export const CHECKS_VERSION: ChecksVersion = "civicsmith-checks/1";
 export const CASE_LIMITS = Object.freeze({
   documentBytes: 8 * 1024 * 1024,
   manifestFiles: 20_000,
-  nesting: 32,
+  nesting: DATA_NESTING,
 });
 
-/** The format a name given in a text is, or `null` for one this package does not read. */
-export const formatOf = (name: unknown): CaseFormat | null => CASE_FORMATS.find((one) => one === name) ?? null;
+export const caseFormatOf = (name: unknown): CaseFormat | null => CASE_FORMATS.find((one) => one === name) ?? null;
 
 /** Whether a text is longer in UTF-8 than the bound, without making its bytes. */
 function pastBytes(text: string, bound: number): boolean {
@@ -37,38 +37,12 @@ function pastBytes(text: string, bound: number): boolean {
   return bytes > bound;
 }
 
-/** Whether JSON nests deeper than the bound, read from its brackets before anything is built. */
-export function pastNesting(json: string, bound: number): boolean {
-  let depth = 0;
-  for (let i = 0; i < json.length; i++) {
-    const unit = json.charCodeAt(i);
-    if (unit === 0x22) {
-      for (i++; i < json.length && json.charCodeAt(i) !== 0x22; i++) if (json.charCodeAt(i) === 0x5c) i++;
-    } else if (unit === 0x7b || unit === 0x5b) {
-      if (++depth > bound) return true;
-    } else if (unit === 0x7d || unit === 0x5d) depth--;
-  }
-  return false;
-}
-
-export type Bound = "documentBytes" | "nesting" | "manifestFiles";
-
-/** The bound a text is past, or `null`. `json` is the part of the text that is JSON. */
-export const pastBound = (text: string, json: string): Bound | null =>
+export const pastCaseLimits = (text: string, json: string): "documentBytes" | "nesting" | null =>
   pastBytes(text, CASE_LIMITS.documentBytes)
     ? "documentBytes"
     : pastNesting(json, CASE_LIMITS.nesting)
       ? "nesting"
       : null;
-
-/** JSON read from outside, or `undefined` where it is none. */
-export function parseJson(json: string): unknown {
-  try {
-    return JSON.parse(json);
-  } catch {
-    return undefined;
-  }
-}
 
 const VERSION = /^[a-z0-9.-]{1,64}\/[0-9]{1,9}$/;
 

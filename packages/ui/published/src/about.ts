@@ -72,7 +72,7 @@ export const timelineOf = (facts: Some & Cited): ViewPart =>
           const source = ({ item }: (typeof events)[number]): ViewPart =>
             seen(item.source as Partly<{ material: string } | "team_record">, (from) =>
               typeof from === "string"
-                ? said(codeWord("case-document", "team_record"))
+                ? said(codeWord("case-facts", "team_record"))
                 : documentCalled(facts, told(from.material) as string | null),
             );
           const dated = events
@@ -436,7 +436,7 @@ const paragraphLine = (...all: readonly ViewPart[]): View => paragraph(line(...a
 const riskOf = (tier: unknown): View =>
   tier === "undetermined"
     ? undetermined(said("screen.published.risk-untold"))
-    : said(codeWord("case-document", tier as "file_freely"));
+    : said(codeWord("case-facts", tier as "file_freely"));
 
 const STATEMENTS = ["says", "why_this_subject", "scope", "what_changed"] as const;
 /** What the case says of itself, and the account it gives. */
@@ -499,7 +499,7 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
                   layout("small", worldTime(one.period)),
                   paragraph(
                     seen(one.recomputed, (is) =>
-                      said(codeWord("case-document.case-calculation.recomputed", is as "agrees")),
+                      said(codeWord("case-facts.case-calculation.recomputed", is as "agrees")),
                     ),
                   ),
                   one.disclosed === null ? null : paragraph(quoted(one.disclosed)),
@@ -591,7 +591,7 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
               each(held, (one) =>
                 line(
                   one.when === null ? said("screen.published.no-date") : worldTime(one.when),
-                  said(codeWord("case-document", one.is)),
+                  said(codeWord("case-facts", one.is)),
                   quoted(one.what),
                   "reason" in one && one.reason !== null ? quoted(one.reason) : null,
                 ),
@@ -610,10 +610,10 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
             seen(levels, (answers) =>
               namesWithValues(
                 LEVELS.map((level) => [
-                  codeWord("case-document", level),
+                  codeWord("case-facts", level),
                   seen(answers[level], ({ outcome, subjects, looked }) =>
                     sentences(
-                      seen(outcome, (is) => said(codeWord("case-document.search-outcome", is as "searched"))),
+                      seen(outcome, (is) => said(codeWord("case-facts.search-outcome", is as "searched"))),
                       isWithheld(subjects) || isWithheld(looked)
                         ? null
                         : said({

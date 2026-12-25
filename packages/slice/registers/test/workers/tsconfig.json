@@ -20,6 +20,12 @@
       "path": "../../../../intake/acquisition"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
       "path": "../../../../intake/text"
     },
     {

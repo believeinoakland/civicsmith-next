@@ -1442,6 +1442,21 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **576** [How the contracts of the three pieces of `kernel/record` are cut](rulings/576.md). 24 December, a session, under Bob's delegation
 - **577** [What packages tell the record at startup is a package of its own, `kernel/record-declared`](rulings/577.md). 25 December, a session, under Bob's delegation
 - **578** [Who the members are stands in `kernel/members`, below `kernel/authority`](rulings/578.md). 25 December, a session, under Bob's delegation
+- **579** [`kernel/authority` after the split: a project's lifecycle, the caller's own projects and a clone's origin](rulings/579.md). 25 December, a session, under Bob's delegation
+- **580** [What a finding in a case rests on has a package of its own, `slice/case-facts`](rulings/580.md). 25 December, a session, under Bob's delegation
+- **581** [`slice/ai-catalog` has its code, moved out of `slice/ai-accounts`](rulings/581.md). 25 December, a session, under Bob's delegation
+- **582** [The published case's document stands apart from what judges it, and is mended before the first case is signed](rulings/582.md). 25 December, a session, under Bob's delegation
+- **583** [The key of a feed put back without one is drawn from the randomness the program is given](rulings/583.md). 25 December, a session, under Bob's delegation
+- **584** [The Timeline, How this date was worked out and Proceeding stand in `ui/subjects`](rulings/584.md). 25 December, a session, under Bob's delegation
+- **585** [`intake/attestations` and `intake/member-sign-ins` are started before their code moves](rulings/585.md). 25 December, a session, under Bob's delegation
+- **586** [What judges a case stands apart from the case, in `slice/case-judging`](rulings/586.md). 25 December, a session, under Bob's delegation
+- **587** [What lets others verify a capture has its code in `intake/attestations`](rulings/587.md). 25 December, a session, under Bob's delegation
+- **588** [What the gateway was told of a team's own AI is kept by the installation that told it](rulings/588.md). 25 December, a session, under Bob's delegation
+- **589** [The feed and the task inbox stand in `ui/feed`](rulings/589.md). 25 December, a session, under Bob's delegation
+- **590** [A date a member finds is held for them alone, and a grade earned later is kept beside what was first read](rulings/590.md). 25 December, a session, under Bob's delegation
+- **591** [`substrate/organisations` is divided in three, and what is held of a person beside lines is `substrate/people`](rulings/591.md). 25 December, a session, under Bob's delegation
+- **592** [Connecting an AI account asks for the password at the door, and a loan ends of a lender who left, back or not](rulings/592.md). 25 December, a session, under Bob's delegation
+- **593** [`intake/capture` is divided in five, and the bytes of what is captured are `intake/captured-files`](rulings/593.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
