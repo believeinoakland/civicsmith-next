@@ -3,6 +3,7 @@
 import {
   type AddressServed,
   addressServings,
+  documentsSeen,
   holdersOf,
   type InformationId,
   type PositionMalformed,
@@ -53,8 +54,12 @@ function versionsOf(state: State, ctx: CallContext, at: At): readonly Omit<C.Add
     }
   else {
     const capture = must(parseSha256(at.capture), "a digest its parser took");
-    for (const { document } of holdersOf(state.given.capturing, capture))
-      found.set(document, { capture, servings: [...addressServings(hold, { document })] });
+    const holders = holdersOf(state.given.capturing, capture).map((one) => one.document);
+    // An archive or a page that holds the bytes among its files is no document of them.
+    for (let from = 0; from < holders.length; from += DOCUMENTS_MAX)
+      for (const seen of documentsSeen(hold, ctx, holders.slice(from, from + DOCUMENTS_MAX)))
+        if (seen?.capture === capture)
+          found.set(seen.document, { capture, servings: [...addressServings(hold, { document: seen.document })] });
   }
   const documents = [...found.keys()].filter((document) => isSeen(state, ctx, document));
   return factsOf(state, documents)

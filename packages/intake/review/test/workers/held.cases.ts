@@ -247,8 +247,9 @@ export const Cases = casesObject({
     const [only, ...rest] = await list();
     assert.deepEqual([only?.held.document, only?.filesHeld, rest], [archive, 4, []]);
     assert.deepEqual((await list({ of: { member: "ann" } })).length, 1);
-    const at = await w.done("bo", heldAt, { at: { capture: sha256(bytesOf("one")) }, after: null, limit: 1 });
+    const at = await w.done("bo", heldAt, { at: { capture: sha256(bytesOf("one")) }, after: null, limit: 9 });
     const one = at.items[0]?.document ?? assert.fail("a file of the archive is held");
+    assert.equal(at.items.length, 1, "the archive holds the bytes, and is no document of them");
     await w.done("ann", setAsideDocuments, { documents: [one], reason: "Not needed." });
     assert.equal((await list())[0]?.filesHeld, 3);
     // The archive is not among those set aside, so the file is listed by itself.
