@@ -54,7 +54,7 @@ One direction: `kernel/record-declared`, then `kernel/record-forms`, then `kerne
 
 | Asked | Where it goes | Bytes |
 |---|---|---|
-| `n0bhe129h`: a member's reasons that the record itself keeps (of a move, a limit, an opening, a deletion; with the note of a re-evaluation, an annotation's text and its answer), cut as `cutEdgeNotes` cuts. `n8texng9k`, named in [`fc-edge-notes.md`](../port/owed/fc-edge-notes.md), is the same need noted earlier; only the first is among the open notices | an item beside `cutEdgeNotes`, in `kernel/record`; what it is asked, and how the history tells of it, in the forms | 2.8 and 0.8, as written out |
+| `n0bhe129h`: a member's reasons that the record itself keeps (of a move, a limit, an opening, a deletion; with the note of a re-evaluation, an annotation's text and its answer), cut as `cutEdgeNotes` cuts. `n8texng9k`, named in `fc-edge-notes.md` (in git), is the same need noted earlier; only the first is among the open notices | an item beside `cutEdgeNotes`, in `kernel/record`; what it is asked, and how the history tells of it, in the forms | 2.8 and 0.8, as written out |
 | `n07n6945f` and `n41zqmz2g` | pull request 688, open: two comments and some code, no new item | 13 |
 | waves 7 to 14, and the six packages | nothing: no contract on paper in [`contracts/`](contracts/) takes an item that the record doesn't have, and the pages in `port/owed/` ask for none | 0 |
 | [`OWED.md`](../port/OWED.md): `documentOutside` for many documents at once | `kernel/passages`, with one item here, if anybody meets it as slow | about 0.9 |

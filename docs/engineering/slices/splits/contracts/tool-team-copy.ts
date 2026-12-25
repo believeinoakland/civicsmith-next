@@ -134,7 +134,8 @@ export type ToldRefusal =
  *  `other`, a code with no word here, as a newer Civicsmith may
  *  answer, by the code; `taken`, when the copy being put back was made, since whatever was removed from the record after
  *  that comes back with it; `checking_there`, `writing` and `put_back`; `enter_again`, what no copy carries;
- *  `unknown_secrets`, that a source from before may not be known there by their secret;
+ *  `unknown_secrets`, of a complete copy, that a source from before is known there by their secret once a member who
+ *  may see them has opened their part, and of a reduced one, that none is;
  *  `founder_first`, the founder, who is to be named to get in first; `may_enter`, another administrator who may be named,
  *  whose words say that a reason is asked and every administrator is told it; and `let_in`, the one-time password of
  *  the one named, this once. */
@@ -246,8 +247,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  new Civicsmith, which checks it again whole before it writes any of it, and completes it. It says when the copy was made, and the
  *  verdict given there, with every remark and what was not checked. A copy an earlier release took may state
  *  fewer tables than this program knows; that Civicsmith tells which. Of a complete copy it gives the parts too, and
- *  says that they stay closed there until their members open them; and after either kind, that sources from before may
- *  not be known there by their secret.
+ *  says that they stay closed there until their members open them, and that sources from before are known there by their
+ *  secret only from then on; and after a reduced one, that none of them is.
  *
  *  It then says who may be named to get in first, since no password comes with a copy: the founder, before any other,
  *  where they still administer the team, and the other administrators, any of whom may be named instead, with a reason.
