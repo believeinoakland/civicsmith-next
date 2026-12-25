@@ -22,3 +22,16 @@ The papers are the contracts of `intake/text`, `intake/interpretation` and `inta
 ## Owes
 
 - The three pieces' code, tests and `turbo.json`, on `claude/w6-text`, `claude/w6-interpretation` and `claude/w6-acquisition`; and with `claude/w6-family` all that uses them, which doesn't type-check until then.
+
+## Must act
+
+What the family's landing asks, as the pieces' contracts stand; `claude/w6-family` takes out of it whatever it brings into step itself.
+
+- `intake/text` `PassageText`, `passageText`, `passageParts` -> `slice/find`, `slice/content`, `slice/contradiction`: read `read` of a passage. That a place holds no text is said only of one `whole` without `parts`; of `not_read`, that it was not read; of `in_part`, that more may be missing.
+- `intake/text` `UnitShown`, `UnitIndexed` -> `slice/find`, `slice/content`: don't say that words show because `hidden` is `false`.
+- `intake/interpretation` `Named` -> `slice/find`: the fact `leftOut` may stand in any thing named, `phone` alone in an agenda, minutes or a report, and a key may be `null`.
+- `intake/interpretation` `compareCaptures` -> `slice/operations`: take `undetermined` as not settled, never as a confirmation, and don't flag what cites the document at every look for it.
+- `intake/acquisition` `transcriptionCost`, `TranscriptionQuote` -> `ui/document`: show from `quote` what a transcription costs.
+- `intake/text` * -> none: the other items keep what their users rest on, and stood in `intake/acquisition` before; every user names the package already.
+- `intake/interpretation` * -> none: as for `intake/text`.
+- `intake/acquisition` * -> none: the items that went stand in the two packages beneath, and whoever starts the three is brought into step with the landing.
