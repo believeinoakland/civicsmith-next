@@ -443,23 +443,30 @@ const shownFor = (state: ChecksState, check: string, version: number, project: s
 const ROWS_READ = 100;
 
 /** A place among the rows of what the checks noticed, in the order they are read in. */
-type RowPlace = readonly [check: string, first: string, version: number, second: string, way: string];
+type RowPlace = readonly [check: string, first: string, version: number, second: string, way: string, part: number];
 
 /** The rows of what the checks noticed that come after the place: all of them, or those of one version of its check. */
 function* resultRows(state: ChecksState, from: RowPlace, only: number | null): Generator<Row> {
   let place = from;
   for (let more = true; more; ) {
-    const [check, first, version, second, way] = place;
+    const [check, first, version, second, way, part] = place;
     const rows = state.rows(
       only === null
-        ? sql`SELECT * FROM ${CHECK_RESULT} WHERE (check_id, first_id, version, second_id, way) > (${check}, ${first}, ${version}, ${second}, ${way}) ORDER BY check_id, first_id, version, second_id, way LIMIT ${ROWS_READ}`
-        : sql`SELECT * FROM ${CHECK_RESULT} WHERE check_id = ${check} AND version = ${only} AND (first_id, version, second_id, way) > (${first}, ${version}, ${second}, ${way}) ORDER BY check_id, first_id, version, second_id, way LIMIT ${ROWS_READ}`,
+        ? sql`SELECT * FROM ${CHECK_RESULT} WHERE (check_id, first_id, version, second_id, way, part) > (${check}, ${first}, ${version}, ${second}, ${way}, ${part}) ORDER BY check_id, first_id, version, second_id, way, part LIMIT ${ROWS_READ}`
+        : sql`SELECT * FROM ${CHECK_RESULT} WHERE check_id = ${check} AND version = ${only} AND (first_id, version, second_id, way, part) > (${first}, ${version}, ${second}, ${way}, ${part}) ORDER BY check_id, first_id, version, second_id, way, part LIMIT ${ROWS_READ}`,
     );
     yield* rows;
     const last = rows.at(-1);
     more = last !== undefined && rows.length === ROWS_READ;
     if (last !== undefined)
-      place = [text(last.check_id), text(last.first_id), Number(last.version), text(last.second_id), text(last.way)];
+      place = [
+        text(last.check_id),
+        text(last.first_id),
+        Number(last.version),
+        text(last.second_id),
+        text(last.way),
+        Number(last.part),
+      ];
   }
 }
 
@@ -475,6 +482,10 @@ function* together(rows: Iterable<Row>, keyOf: (row: Row) => string): Generator<
   }
   if (group !== null) yield group;
 }
+
+/** What a column holds of one way, over the rows given of it, in the order of their parts. */
+const heldIn = <T>(parts: readonly Row[], column: string): readonly T[] =>
+  parts.flatMap((row) => json<readonly T[]>(row[column]));
 
 /** A result as a call is told it, with its key. */
 type Told = { readonly key: string; readonly noticed: CheckNoticed };
@@ -513,12 +524,16 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
     const version = Number(rows[0].version);
     const [first, second] = json<readonly [Input, Input]>(rows[0].ends);
     if (!sees(first) || !sees(second)) return [];
-    const seen = rows.flatMap((row) => {
-      const paths = json<Way["paths"]>(row.paths);
-      const joins = json<Way["joins"]>(row.joins);
-      const [rests, says] = [json<Way["rests"]>(row.rests), json<Way["says"]>(row.says)];
-      const since = waySince(state, ctx, { raised: text(row.made_at) as Instant, rests, says, paths, joins }, now);
-      return since === null ? [] : [{ since, paths, joins }];
+    const seen = [...together(rows, (row) => text(row.way))].flatMap((parts) => {
+      const way: Way = {
+        raised: text(parts[0].made_at) as Instant,
+        rests: heldIn(parts, "rests"),
+        says: heldIn(parts, "says"),
+        paths: heldIn(parts, "paths"),
+        joins: heldIn(parts, "joins"),
+      };
+      const since = waySince(state, ctx, way, now);
+      return since === null ? [] : [{ since, paths: way.paths, joins: way.joins }];
     });
     const told = new Map<string, Told>();
     for (const { paths, joins } of seen) {
@@ -601,7 +616,7 @@ export async function checkResultsRun(
   if (!readsFor(ctx, project)) return accept({ items: [], next: null });
   const items: CheckNoticed[] = [];
   let last = "";
-  for (const { key, noticed } of toldFor(state, ctx, project, [from.check, from.first, 0, "", ""], null)) {
+  for (const { key, noticed } of toldFor(state, ctx, project, [from.check, from.first, 0, "", "", 0], null)) {
     if (after !== null && key <= after) continue;
     if (items.length === limit) return accept({ items, next: last });
     items.push(noticed);
@@ -629,7 +644,7 @@ export function checkNoticedBy(
   const limit = pageLimit(asked.limit);
   if (limit === null) return refuse("arguments_malformed");
   if (!versionsOf(state, check).some((row) => Number(row.version) === version)) return refuse("check_unknown");
-  const told = readsFor(ctx, project) ? toldFor(state, ctx, project, [check, "", 0, "", ""], version) : [];
+  const told = readsFor(ctx, project) ? toldFor(state, ctx, project, [check, "", 0, "", "", 0], version) : [];
   const all = [...told]
     // The sort is stable, so those found at one instant stay in the order of their keys.
     .sort((a, b) => (a.noticed.found === b.noticed.found ? 0 : a.noticed.found > b.noticed.found ? -1 : 1));
@@ -859,15 +874,23 @@ function along(path: Path, line: Line): Path {
   return { lines: [...path.lines, line.id], needs: [...new Set([...path.needs, ...documents, ...events])] };
 }
 
-/** Whether whoever sees the second path sees the first, which comes before it. */
-const leadsBefore = (first: Path, second: Path): boolean => first.needs.every((id) => second.needs.includes(id));
-
-/** Adds the path to those that lead to the same place, unless whoever sees it sees one before it. Of what is kept, each reader is told by the first they see, which is the one they would be told by were
- *  nothing held that they may not see. */
+/** The paths that lead to one place, in the order added, but for those that nobody sees who doesn't see one before. Of
+ *  what is kept, each reader is told by the first they see, which is the one they would be told by were nothing held that
+ *  they may not see. */
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function kept(paths: Path[], path: Path): void {
-  if (!paths.some((before) => leadsBefore(before, path))) paths.push(path);
+class Paths {
+  readonly kept: Path[] = [];
+  /** What each path kept needs, as one text. A path is looked up by every choice of its own needs, which are six at most
+   *  (a document and two events for each of two lines), and never beside each path kept: they may be very many. */
+  readonly #needs = new Set<string>();
+
+  add(path: Path): void {
+    const choices = [...path.needs].sort().reduce((some, id) => [...some, ...some.map((one) => `${one} ${id}`)], [""]);
+    if (choices.some((one) => this.#needs.has(one))) return;
+    this.#needs.add(choices.at(-1) as string);
+    this.kept.push(path);
+  }
 }
 
 /** The paths joining two counterparties, none where nothing does: they are the same one where no kinds are named; else a
@@ -877,10 +900,10 @@ function joinOf(held: Held, a: string, b: string, join: readonly LineKind[] | nu
   const starts = [{ start: a, path: HERE }];
   for (const line of held.lines(a, ["post_in", "part_of"], "from"))
     starts.push({ start: line.to.entity, path: along(HERE, line) });
-  const paths: Path[] = [];
+  const paths = new Paths();
   for (const { start, path } of starts)
-    for (const line of held.lines(start, join, "from")) if (line.to.entity === b) kept(paths, along(path, line));
-  return paths;
+    for (const line of held.lines(start, join, "from")) if (line.to.entity === b) paths.add(along(path, line));
+  return paths.kept;
 }
 
 /** The other end of a line, from the entity given at one end. */
@@ -895,16 +918,18 @@ const farEnd = (line: Line, entity: string): string | null => {
 type Reach = { readonly others: readonly string[]; readonly pathsTo: (other: string) => readonly Path[] };
 
 function reach(held: Held, person: string, hops: number): Reach {
-  // The paths of one line, by whom each leads to, with their place in the order recorded.
-  const near = new Map<string, { readonly at: number; readonly path: Path }[]>();
+  // The paths of one line, by whom each leads to, and the place of each in the order recorded.
+  const near = new Map<string, Paths>();
+  const places = new Map<Path, number>();
   if (hops > 0)
     for (const [at, line] of held.lines(person, HOP_KINDS, "both").entries()) {
       const one = farEnd(line, person);
       if (one === null || one === person) continue;
-      const steps = near.get(one) ?? [];
+      const steps = near.get(one) ?? new Paths();
       near.set(one, steps);
       const path = along(HERE, line);
-      if (!steps.some((before) => leadsBefore(before.path, path))) steps.push({ at, path });
+      places.set(path, at);
+      steps.add(path);
     }
   const others = new Set([person, ...near.keys()]);
   if (hops > 1)
@@ -912,15 +937,18 @@ function reach(held: Held, person: string, hops: number): Reach {
       for (const line of held.lines(one, HOP_KINDS, "both")) others.add(farEnd(line, one) ?? person);
   const pathsTo = (other: string): readonly Path[] => {
     if (other === person) return [HERE];
-    const paths = (near.get(other) ?? []).map(({ path }) => path);
-    if (hops < 2) return paths;
+    const direct = near.get(other)?.kept ?? [];
+    if (hops < 2) return direct;
     const further = held.lines(other, HOP_KINDS, "both").flatMap((line) => {
       const one = farEnd(line, other);
-      return one === null ? [] : (near.get(one) ?? []).map(({ at, path }) => ({ at, path: along(path, line) }));
+      const firsts = one === null ? [] : (near.get(one)?.kept ?? []);
+      return firsts.map((path) => ({ at: places.get(path) ?? 0, path: along(path, line) }));
     });
     // The sort is stable, so the second lines that follow one first line stay in the order recorded.
-    for (const { path } of further.sort((a, b) => a.at - b.at)) kept(paths, path);
-    return paths;
+    const paths = new Paths();
+    for (const path of direct) paths.add(path);
+    for (const { path } of further.sort((a, b) => a.at - b.at)) paths.add(path);
+    return paths.kept;
   };
   return { others: [...others].sort(), pathsTo };
 }
@@ -1066,7 +1094,7 @@ type Evaluated = {
 };
 
 /** One check over one person, segment by segment, from the place given on. A segment may end between any two steps,
- *  within one first fact's too, so what one writes is bounded, but that a match with every line it holds by is one row. */
+ *  within one first fact's too, so what one writes is bounded, but that a match is written with every line it holds by. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 function* evaluate(held: Held, check: InterestCheck, person: string, from: Place): Generator<Evaluated> {
   const firsts = inIdOrder(factsAt(held, person, check.condition.from));
@@ -1087,8 +1115,12 @@ function* evaluate(held: Held, check: InterestCheck, person: string, from: Place
 /** The most facts that one row of those counting a person holds. */
 const COUNT_PART = 500;
 
-/** What a unit's segment writes: each match it found, held once, stamped with the pass, with since when each thing it
- *  rests on was read. */
+/** The most lines, or two one after another, that one row of a match holds of those that lead to the second's holder, and
+ *  of those that join the counterparties. */
+const LINES_PART = 500;
+
+/** What a unit's segment writes: each match it found, held once, in as many rows as its lines take, stamped with the
+ *  pass, with since when each thing it rests on was read. */
 function holdFound(
   { state, ctx }: Held,
   tx: Transaction,
@@ -1101,20 +1133,30 @@ function holdFound(
   for (const { ends, rests, says, paths, joins } of found) {
     const [first, second] = ends;
     const way = canonicalJson(says as unknown as JsonValue);
-    const [held] = runIn(
+    const held = runIn(
       tx,
-      sql`SELECT rests, says, paths, joins FROM ${CHECK_RESULT} WHERE check_id = ${check.id} AND first_id = ${first.id} AND version = ${check.version} AND second_id = ${second.id} AND way = ${way}`,
+      sql`SELECT rests, says, paths, joins FROM ${CHECK_RESULT} WHERE check_id = ${check.id} AND first_id = ${first.id} AND version = ${check.version} AND second_id = ${second.id} AND way = ${way} ORDER BY part`,
     );
-    const heldIn = <T>(column: string): readonly T[] => (held === undefined ? [] : json<readonly T[]>(held[column]));
     const read: Omit<Way, "raised"> = {
-      rests: sectorsRead(heldIn("rests"), rests, at),
-      says: sayingsRead(state, ctx, heldIn("says"), says, at),
-      paths: linesRead(heldIn("paths"), linesOf(paths), at),
-      joins: linesRead(heldIn("joins"), linesOf(joins), at),
+      rests: sectorsRead(heldIn(held, "rests"), rests, at),
+      says: sayingsRead(state, ctx, heldIn(held, "says"), says, at),
+      paths: linesRead(heldIn(held, "paths"), linesOf(paths), at),
+      joins: linesRead(heldIn(held, "joins"), linesOf(joins), at),
     };
+    const parts = Math.ceil(Math.max(read.paths.length, read.joins.length) / LINES_PART);
+    for (let part = 0; part < parts; part += 1) {
+      const linesOfPart = (all: readonly LinesRead[]) =>
+        JSON.stringify(all.slice(part * LINES_PART, (part + 1) * LINES_PART));
+      const [both, rest, said] = part === 0 ? [ends, read.rests, read.says] : [[], [], []];
+      runIn(
+        tx,
+        sql`INSERT INTO ${CHECK_RESULT} (check_id, first_id, version, second_id, way, part, ends, rests, says, paths, joins, made_at, pass) VALUES (${check.id}, ${first.id}, ${check.version}, ${second.id}, ${way}, ${part}, ${JSON.stringify(both)}, ${JSON.stringify(rest)}, ${JSON.stringify(said)}, ${linesOfPart(read.paths)}, ${linesOfPart(read.joins)}, ${at}, ${pass}) ON CONFLICT (check_id, first_id, version, second_id, way, part) DO UPDATE SET rests = excluded.rests, says = excluded.says, paths = excluded.paths, joins = excluded.joins, pass = excluded.pass`,
+      );
+    }
+    // Rows past the last would be read with those just written until the pass ended.
     runIn(
       tx,
-      sql`INSERT INTO ${CHECK_RESULT} (check_id, first_id, version, second_id, way, ends, rests, says, paths, joins, made_at, pass) VALUES (${check.id}, ${first.id}, ${check.version}, ${second.id}, ${way}, ${JSON.stringify(ends)}, ${JSON.stringify(read.rests)}, ${JSON.stringify(read.says)}, ${JSON.stringify(read.paths)}, ${JSON.stringify(read.joins)}, ${at}, ${pass}) ON CONFLICT (check_id, first_id, version, second_id, way) DO UPDATE SET rests = excluded.rests, says = excluded.says, paths = excluded.paths, joins = excluded.joins, pass = excluded.pass`,
+      sql`DELETE FROM ${CHECK_RESULT} WHERE check_id = ${check.id} AND first_id = ${first.id} AND version = ${check.version} AND second_id = ${second.id} AND way = ${way} AND part >= ${parts}`,
     );
   }
 }

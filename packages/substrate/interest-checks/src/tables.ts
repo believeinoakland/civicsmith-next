@@ -59,14 +59,16 @@ export const CHECK_GATE = table(
   ]),
 );
 
-/** What the checks noticed, held apart: one row for each way that two records were found to match for a check's version,
+/** What the checks noticed, held apart: each way that two records were found to match for a check's version,
  *  keyed by the two (`first_id`, `second_id`) and by what their events say (`way`, as JSON), so a run over unchanged
  *  inputs adds nothing. Beside the key, all as JSON: the two with their owners (`ends`), and what `Way` names, with
  *  when a run first read each so: the sectors read, with the acts that set them (`rests`), what the events say
  *  (`says`), and the lines that lead from the one to the other (`paths`) and join them (`joins`), which hold every line
- *  by which the match holds once, however many. Then when a run first raised the way, by whatever it was, and the pass
- *  that last did: one that no pass raises again is removed when that pass ends. What a reader is told is made of these
- *  rows as they read, one result for each match of the lines they see. */
+ *  by which the match holds once, however many. A row holds only so much, so these stand, in their order, in as many
+ *  rows as `LINES_PART` asks (`part`, from 0), written and replaced together, of which the first alone holds the rest.
+ *  Then when a run first raised the way, by whatever it was, and the pass that last did: one that no pass raises again
+ *  is removed when that pass ends. What a reader is told is made of these rows as they read, one result for each match
+ *  of the lines they see. */
 // canon:h98657 — A check's results go to their own table, never stored on the person
 export const CHECK_RESULT = table(
   "check_result",
@@ -74,7 +76,7 @@ export const CHECK_RESULT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, first_id TEXT NOT NULL, version INTEGER NOT NULL, second_id TEXT NOT NULL, way TEXT NOT NULL, ends TEXT NOT NULL, rests TEXT NOT NULL, says TEXT NOT NULL, paths TEXT NOT NULL, joins TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL, UNIQUE (check_id, first_id, version, second_id, way))`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, first_id TEXT NOT NULL, version INTEGER NOT NULL, second_id TEXT NOT NULL, way TEXT NOT NULL, part INTEGER NOT NULL, ends TEXT NOT NULL, rests TEXT NOT NULL, says TEXT NOT NULL, paths TEXT NOT NULL, joins TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL, UNIQUE (check_id, first_id, version, second_id, way, part))`,
   ]),
 );
 

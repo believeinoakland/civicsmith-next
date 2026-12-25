@@ -814,6 +814,45 @@ export const Cases = casesObject({
     },
 
   // canon:m3nb22 — A count is a disclosure
+  "a match by more lines than one row holds is told by the last of them to a reader who sees no other": async (s) => {
+    const w = await world(s);
+    const [pat, kim, xan] = [
+      await entity(w, "person", "Pat Lee"),
+      await entity(w, "person", "Kim Ray"),
+      await entity(w, "person", "Xan Moss"),
+    ];
+    const firm = await entity(w, "institution", "Paving Co");
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const vote = await voted(w, xan, await event(w, "vote", "2021-06-01", [firm]));
+    const related = { kind: "related_to", capacity: null, valid: days(null, null) };
+    // Each but the last rests on a document of its own that Bo may not see: 23 by 22 ways to go, past the 500 of a row.
+    const lines = async (from: string, to: string, count: number) => {
+      const made: string[] = [];
+      for (let i = 1; i < count; i += 1)
+        made.push(await line(w, from, to, { ...related, basis: { passage: onPage(document(w, true)) } }));
+      return [...made, await line(w, from, to, related)];
+    };
+    const [ones, twos] = [await lines(pat, kim, 23), await lines(kim, xan, 22)];
+    await gated(w, {
+      from: { line: "holds", sector: null },
+      to: { eventRole: "voted" },
+      join: null,
+      order: DOOR.order,
+      hops: 2,
+    });
+    await fireOnce(w);
+    const told = async () => [await noticed(w), await noticed(w, w.ctx.bo, PROJECT_B)];
+    const first = await told();
+    assert.deepEqual(
+      first.map((items) => items.map((item) => item.derivation)),
+      [[[post, ones[0], twos[0], vote.id]], [[post, ones.at(-1), twos.at(-1), vote.id]]],
+    );
+    w.clock.advance(3_600_000);
+    await fireOnce(w);
+    assert.deepEqual(await told(), first, "found as the first run found it");
+  },
+
+  // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "after a merge of events, when a result was found is the same whether or not an attestation is hidden from the reader":
     async (s) => {
