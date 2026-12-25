@@ -98,6 +98,7 @@ import {
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { ACQUISITION_READINGS as ACQUISITION_READINGSImpl } from "./src/readings.ts";
+import { registerWorkOrder as registerWorkOrderImpl, startAcquisition as startAcquisitionImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -259,7 +260,7 @@ export const startAcquisition: (
   Acquiring,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startAcquisition");
+> = startAcquisitionImpl;
 
 /** Why a document's text could be read better than it was: it owes pages this copy can now read; it shows pictures
  *  beside its text that nobody read, and asking may read one of them (`owed` and `askable` of `PictureShown` of
@@ -798,7 +799,7 @@ export type WorkOrderRegistered = "work_order_registered";
  *  one. Until it is, no document serves either, and what has waited longest goes first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export const registerWorkOrder: (acquiring: Acquiring, order: WorkOrder) => Outcome<true, WorkOrderRegistered> =
-  later("registerWorkOrder");
+  registerWorkOrderImpl;
 
 // ---- how faithful an engine is ----
 

@@ -7,6 +7,8 @@ import { must } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("intake-acquisition");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 /** Opaque, with no slug: an id tells nothing, not even how many there are. */
 export const CALIBRATION_ID: IdKind<"CAL"> = must(
   declareIdKind("CAL", "opaque", null, false),

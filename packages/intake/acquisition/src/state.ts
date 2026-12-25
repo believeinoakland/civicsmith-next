@@ -1,0 +1,158 @@
+// The state, which the handle is: what the composition root gave, and the slots filled after startup. It holds nothing
+// read from storage, so nothing outlives a request.
+//
+// Which one place answers each fact, for the whole package:
+//
+//   whether a document is in use, and since when          `useOf` of `intake/file-safety`; `out` of a row of work only
+//                                                         says that the row waits to be told
+//   whether stored bytes are those captured               `judgeBytes` and `soundSince` of `intake/file-safety`
+//   what is held of a text, and what of it is missing     `textsHeld`, `pagesStand` and the like of `intake/text`
+//   whether a document is a register's file               `register_rows` of `textsHeld`
+//   what a document is, and what its reader found         `intake/interpretation`, kept with the text there
+//   what work a document has, who asked for it and why,   its row in `WORK`
+//     how far it has come and what holds it up
+//   where the ladder stands, and what it is given         `SAVED`, beside that row
+//   what holds up a document of which nothing is read     `landingReady` of `intake/text`
+//     in this copy
+//   how a step is tried, waits, and is given up           `trying.ts`
+//   which work is next                                    `turns.ts`
+//   whether a run still holds its work                    `inWork` of `work.ts`, asked in every commit
+//   which calibration is live                             `CALIBRATION`, by the last recorded of an engine
+//   which readings rest on which calibration              `RESTS`, counted for the reading that is told
+//   whom to tell of a reading that ended, and why         `TOLD`; how the document stands is asked as it is read
+//
+// The states of a document's work, by its row in `WORK`. The contract's two tables say what is told of them; this one
+// says what is written. "tries" is of the step that is next, and is set as that step is begun, so that a run which dies
+// has counted it.
+//
+//   the row                     what happens                        what is written
+//   (none)                      `released`, and nothing is read     `first`: since, next_at = now
+//   (none)                      a member asks                       `whole`, `pages`, `pictures`, `transcription`: asked,
+//                                                                   wants, next_at = now
+//   waits: no claim             a run takes it (`take`)             claim, claimed_until; tries + 1
+//   goes: a claim that ran out  a run takes it                      the same, and stalled = `reader-ended`
+//   goes, no reading            it begins (`begin`)                 reading, began, the ladder saved
+//   goes                        a step gives, and it goes on        the ladder saved; tries = 1; stalled = null
+//   goes                        the run's time is over              the claim goes; tries = 0
+//   goes                        a batch lands, more of the piece    tries = 1; the ladder stands at the same piece
+//   goes                        a piece has landed                  the ladder saved, progress, moved; tries = 1
+//   goes                        a step fails and may pass           stalled, next_at; the claim goes
+//   goes                        and that was the last try, or       the ladder is told that it is given up; tries = 1
+//                               tries has passed `STEP_TRIES`
+//   goes, at a landing          the same                            the reading is given up (`giveUpBody`)
+//   goes, at its end            the same                            it ends without its kind's reader; where even that
+//                                                                   throws: next_at = a day from now
+//   goes                        its bytes are being judged          stalled, judged_since, next_at; tries - 1
+//   any                         it is out of use                    out = 1; the claim goes; tries = 0
+//   out                         `released`                          out = 0, next_at = now
+//   any                         the saved state does not read, or   `first`, `whole`, `pages`: reading = null and nothing
+//                               the text answers `landing_over`     saved; `transcription`: told, (none)
+//   any                         its bytes were altered              `first`: (none); `whole`, `pages`: `whole`, from its
+//                                                                   start; the others: told, (none)
+//   any                         it is a register's file             told, (none)
+//   goes                        it ends                             told where it is to be, (none)
+//
+// The steps of a reading, by the ladder of `found/reading`. Between any two its state is saved, so a run that is cut
+// short does again only the step it was at:
+//
+//   the step is                 who answers                         what else is written
+//   format                      this program, from the file         what the bytes were told to be (`Beside.detected`)
+//   piece, structure, pages     this program, from the file; a      nothing
+//                               large PDF by `workers.ts`
+//   pdf-worker, ocr-worker      the worker, given `objectForUse`    that the file was held to its digest (`checked`)
+//   transcriber                 the model, `sent` written before    sent = 0 with its answer
+//   calibration                 `CALIBRATION`                       nothing
+//   land                        `intake/text`, a batch a commit     what the document is judged to be (`judged`), what
+//                                                                   its pages rest on, progress
+//   nothing                     `ending.ts`                         the text ended, its kind landed, the digest, the
+//                                                                   looks, whom to tell; the row and the state go
+//
+// A picture asked for beside a document's text, one of the `wants` of a row `pictures`, which has no ladder:
+//
+//   a picture                   what happens                        what is written
+//   wanted                      it is first of the row, and a run   tries + 1, as of any step
+//                               asks the OCR worker for it
+//   wanted                      it gave words, or none, or was      `landPicture`; its words with `followPicture`; it
+//                               refused                             leaves `wants`; turned + 1; tries = 0
+//   wanted                      the worker fails and may pass       stalled, next_at; at the last try it is landed as failed
+//   wanted                      its place is in the text no more    it leaves `wants`, as one that gave nothing
+//   none is wanted              the last has gone                   `endPictures`, the looks, told, (none)
+//   wanted                      the bytes were altered, or it is    told as stopped short, (none)
+//                               a register's file
+//
+// A page that a model is asked for, of a row `transcription`, whose ladder reads those pages alone:
+//
+//   a page                      what happens                        then
+//   wanted                      its picture is about to go          sent = 1, in a commit of its own
+//   sent                        the answer came                     kept with the ladder's state, sent = 0; landed as any
+//   sent                        the call was cut off, by a claim    the reading is given up: never asked again by itself;
+//                               that ran out with sent = 1          told as stopped short, (none)
+//   sent                        the model refused, and trying       the ladder is told; sent = 0
+//                               again may not pass
+//   answered, not landed        the saved state no longer reads     the same as cut off: what had landed stands
+//
+import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  parseActor,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { PRODUCED_BY } from "./declare.ts";
+import { KEPT } from "./tables.ts";
+import { accept, instantOf, must } from "./values.ts";
+
+/** Who a write is attributed to that no call makes. */
+const ITSELF = must(parseActor("acquisition"), "the package's own name as an actor");
+
+export class State {
+  readonly given: C.AcquisitionStart;
+  order: C.WorkOrder | null = null;
+  constructor(given: C.AcquisitionStart) {
+    this.given = given;
+  }
+  static of(handle: C.Acquiring): State {
+    if (!((handle as object) instanceof State)) throw new TypeError("acquisition: not a handle of startAcquisition");
+    return handle as object as State;
+  }
+
+  now(): Instant {
+    return instantOf(this.given.clock.now());
+  }
+  /** Rows a read answers; a statement the store refuses is a defect here. */
+  rows(statement: Statement): readonly Row[] {
+    return must(read(this.given.store, statement), "a statement");
+  }
+  /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
+  transact<T, K extends string>(ctx: CallContext | null, work: (tx: Transaction) => Outcome<T, K>): Outcome<T, K> {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work);
+  }
+  kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** Text nobody can guess: a claim's name. */
+  drawn(): string {
+    const bytes = new Uint8Array(16);
+    this.given.randomness.fill(bytes);
+    return sha256(bytes).slice(0, 32);
+  }
+  serves(document: Id<string>): C.Serves {
+    return this.order === null ? null : this.order(document);
+  }
+}
+
+/** Runs a statement in a transaction. */
+export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+export const keep = (tx: Transaction, name: string, value: string | number): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
+export const done = accept(true as const);

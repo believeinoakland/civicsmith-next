@@ -48,7 +48,18 @@ Rules a change must keep:
 
 ## How it is built
 
-An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last. `src/declare.ts` has the declaration and the fixed values, `src/tables.ts` the tables, and `src/readings.ts` a reading for each table that travels, made from the list of them.
+The head of `src/state.ts` says which one place answers each fact, and has the tables of states: of the work, of a reading's steps, of a picture asked for and of a page transcribed. The code follows them.
+
+- `tables.ts`: `WORK`, one row for each document that has work, under a claim; `SAVED`, the ladder's state beside it; `TOLD`, `PACE`; `CALIBRATION`, `MEASURED`, `SIGNAL`, `RESTS`; `KEPT`.
+- `trying.ts`: every figure of time: a claim, the waits between tries, a run. `work.ts`: the rows, and `inWork`, the one way a run commits. `saved.ts`: the state cut into parts.
+- `turns.ts`: which work is next, and the consumers. `drive.ts`: a run on one document, step by step. `stepping.ts`: one step answered, `source.ts` the file by ranges, `workers.ts` what a worker or a model does.
+- `landing.ts`: a piece, batch by batch. `ending.ts`: the end of a reading, in one commit. `log.ts`: the looks, and the frontier's channel. `telling.ts`: whom to tell.
+- `following.ts`: the two feeds; what goes as a document goes out of use, is altered, or is a register's file.
+- `calibrations.ts`: which is live, and what pages rest on.
+
+A try is counted in the commit that begins it, so a run that dies has counted it. A run that throws has had a try too: it is no failure of the consumer's, and says `program_failed` in `stalled`.
+
+An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last.
 
 ## Dependencies
 
