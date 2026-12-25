@@ -40,7 +40,7 @@ function writeSource(
   isGone: boolean,
 ): FollowWrote | null {
   const statusOf = (document: string): SourceStatus["status"] | null =>
-    heldDocuments(state.given.capturing, ctx, [document as Id<string>])[0]?.source?.status ?? null;
+    heldDocuments(state.given.reviewing, ctx, [document as Id<string>])[0]?.source?.status ?? null;
   const stand = (document: string | null, status: FollowWrote): void => {
     if (document !== null && statusOf(document) !== status)
       recordSourceStatus(state.given.capturing, tx, ctx, document as Id<string>, status);

@@ -210,7 +210,7 @@ export async function giveReading(
   const fault = readingFault(state, ctx, row);
   if (fault !== null) return refuse(fault);
   if (row.kind === "body" || row.kind === "policy_portal") return refuse("not_one_document");
-  const [held = null] = heldDocuments(state.given.capturing, ctx, [document as Id<string>]);
+  const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
   if (held === null || held.capture === null) return refuse("document_unknown");
   const address = isPolicy(row) ? policyAddress(row) : (addressesOf(subjectOf(row))[0] ?? "");
   const brought = broughtBy(state, ctx.caller, document);

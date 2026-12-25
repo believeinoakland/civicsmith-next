@@ -3,12 +3,17 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "!test/**/{judging,looking,matching,sweeping,watching}.{test,cases}.ts"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "!test/**/{judging,looking,matching,sweeping,watching}.{test,cases}.ts"
+      ]
     },
     "test:judging": {
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{closing,declared,enduring,explaining,expunging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
       ]
@@ -17,6 +22,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,telling,term,watching}.{test,cases}.ts"
       ]
@@ -25,6 +31,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{closing,declared,enduring,explaining,expunging,judging,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
       ]
@@ -33,6 +40,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term,watching}.{test,cases}.ts"
       ]
@@ -41,6 +49,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{closing,declared,enduring,explaining,expunging,judging,looking,matching,operations,proposing,rebuilt,requesting,resting,schedule,shapes,standing,sweeping,telling,term}.{test,cases}.ts"
       ]

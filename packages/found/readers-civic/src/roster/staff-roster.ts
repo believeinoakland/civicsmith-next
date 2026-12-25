@@ -52,6 +52,7 @@ import {
   statedDate,
   titlePatterns,
   titleSpans,
+  wholeName,
   withoutContacts,
 } from "./lines.ts";
 
@@ -71,7 +72,8 @@ const ROW_NUMBER = /^(?:\d{1,3}[.)]?|[ivx]{1,5}[.)])\s+/i;
 // Title-case prose: agendas print item titles with every word capitalized, so a line of prose opens with two
 // capitalized words as a row does. What a row never carries is a capitalized function word of the language after its
 // first word. Measured on an agenda: 21 of its 22 lines opening with a name-shaped span carry one; no row of the three
-// rosters. Names listed together are split at a comma, an ampersand, a slash, a semicolon or the language's "and".
+// rosters. Names listed together are split at a comma, an ampersand, a slash, a semicolon or the language's "and", but
+// not at the comma before a name's suffix.
 interface LineWords {
   readonly rw: RosterWords;
   readonly titleCaseProse: RegExp;
@@ -85,7 +87,7 @@ export function lineWords(j: Jurisdiction): LineWords {
     rw: rosterWords(j),
     titleCaseProse: new RegExp(`\\s${languagePiece(j, "sentence_words")}\\b(?![-'.])`),
     splitNames: new RegExp(
-      `\\s*(?:,|&|\\/|${and.length ? `\\b(?:${and.map((x) => `(?:${x})`).join("|")})\\b|` : ""};)\\s*`,
+      `\\s*(?:,(?!\\s*${languagePiece(j, "name_suffixes")}\\b)|&|\\/|${and.length ? `\\b(?:${and.map((x) => `(?:${x})`).join("|")})\\b|` : ""};)\\s*`,
     ),
   };
 }
@@ -145,11 +147,12 @@ export function readLine(
       const p = ts[i - 1];
       return !p || t.slice(p.index + p.text.length, h.index).trim() === "";
     });
-    if (isName(rw, rest) && contiguous && (lead || tail))
+    const name = wholeName(rw, rest);
+    if (name && contiguous && (lead || tail))
       return {
         rows: [
           {
-            name: rest,
+            name,
             title: ts
               .map((h) => h.text)
               .join(" ")

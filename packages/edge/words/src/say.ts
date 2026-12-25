@@ -1,14 +1,6 @@
 import type { Said, Translated, Word, WordKey, WordValues } from "../contract.ts";
 import { wordOf } from "./keys.ts";
-import { listed } from "./list.ts";
-
-const PLACEHOLDER = /\{(\w+)\}/g;
-
-/** The names of a text's placeholders, each once. */
-// canon:pegcmp — Placeholder
-export const placeholdersOf = (text: string): readonly string[] => [
-  ...new Set([...text.matchAll(PLACEHOLDER)].map(([, name]) => name as string)),
-];
+import { listed, PLACEHOLDER, placeholdersOf } from "./list.ts";
 
 export const words = (): readonly Word[] => listed() as readonly Word[];
 

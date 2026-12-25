@@ -252,7 +252,7 @@ import {
   registerFileUse as registerFileUseImpl,
   registerWatchedReader as registerWatchedReaderImpl,
 } from "./src/slots.ts";
-import { startCapture as startCaptureImpl } from "./src/start.ts";
+import { armCapture as armCaptureImpl, startCapture as startCaptureImpl } from "./src/start.ts";
 import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggestions.ts";
 import { CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl, WORDS_MAX as WORDS_MAXImpl } from "./src/values.ts";
 
@@ -385,6 +385,13 @@ export const startCapture: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 > = startCaptureImpl;
+
+/** Takes the handle, and leaves the alarm armed at what capture's own consumer wants and at what that of
+ *  `intake/attestations` wants (`armAttestations`). Called, in no transaction, once one has committed that filed,
+ *  limited, opened, cut or removed anything here. Work never armed for is still found at the next start, at the next
+ *  firing, or at a request. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armCapture: (capturing: Capturing) => Promise<void> = armCaptureImpl;
 
 // ---- the information document ----
 
@@ -661,6 +668,12 @@ export type NotCapturedReason =
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type BrowserStopped = "browser_stopped";
 
+/** The team's own copy stopped, or failed, each time it worked at this, three times in a row, and tries it no more: the
+ *  page or the file may be what stops it. It says nothing of the source, which may have answered each time. Nothing
+ *  answers it yet: it comes with capture's new code. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type CaptureStopped = "capture_stopped";
+
 /** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
  *  be told. */
 // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
@@ -681,7 +694,8 @@ export type FormatNotTaken = "format_not_taken";
  *  named: it may be the document itself, moved. An archive's copy counts as the page it is a copy of.
  *  `private_address`: the host's name leads to a private network. A browser of the team's that is down or full is no
  *  answer of the source's, and the capture waits for it, unless it stops at this very work each time
- *  (`BrowserStopped`). */
+ *  (`BrowserStopped`). `capture_stopped` is the team's own copy's, as `browser_stopped` is, and never the source's
+ *  failure: `reason` beside it is `null`. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
@@ -698,6 +712,7 @@ export type NotCaptured = {
     | "drive_shell"
     | PrivateAddress
     | BrowserStopped
+    | CaptureStopped
     | ApplicationShell
     | OverLimit
     | FormatNotTaken

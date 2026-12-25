@@ -34,9 +34,9 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { BrowserStopped, FormatNotTaken, PageAs } from "@civicsmith/intake-gathering";
-import type { WatchedReader } from "@civicsmith/intake-review";
-import type { RestingReader as LimitReader } from "@civicsmith/intake-withholding";
+import type { BrowserStopped, CaptureStopped, FormatNotTaken, Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader as LimitReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -261,9 +261,12 @@ export const operationsRebuild: (operating: Operating) => OwnerRebuild = operati
 
 /** What operations is given at startup: its store handle; its holds on ops, the record (with `OPERATIONS_BUNDLES`),
  *  the scheduler, work (with `STANDING_WORK`) and the catalog of items (with `OPERATIONS_ITEMS`); the handles of
- *  fetch, capture, file safety, acquisition, provenance and the log of looks; the readers of the contribute capability,
- *  of a caller's position in a project, of a project's owners, of who administers and of who is active; whether an
- *  active profile lists a kind of lawful demand, as `slice/looks` is given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the clock. */
+ *  fetch, capture, gathering (what it asks for, and what became of it), review (the documents held, and what waits for
+ *  a release), withholding (by which it forgets a document expunged), file safety, acquisition, provenance and the log
+ *  of looks; the readers of the contribute capability, of a caller's position in a project, of a project's owners, of
+ *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
+ *  given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the
+ *  clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type OperationsStart = {
   readonly store: PackageStore;
@@ -274,6 +277,9 @@ export type OperationsStart = {
   readonly items: ItemHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
@@ -326,8 +332,9 @@ export type OperationsConsumer =
   | "standing-findings";
 
 /** Takes what operations is given; registers with fetch what a sweep covers and the gate of unattended fetching; with
- *  capture what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch as
- *  acts of the kind `request`) and a forgetter (`registerDocumentForgetter`), which does what `AddressClosed` says;
+ *  gathering what a named request and a watch cover and who may see them (`registerNamedRequests`: both direct a fetch
+ *  as acts of the kind `request`); with withholding a forgetter (`registerDocumentForgetter`), which does what
+ *  `AddressClosed` says;
  *  with provenance and the log who may see a sweep, and with the log who may see a watch; with the record the focus of
  *  each bundle type and a judge that releases none; registers its consumers (`OperationsConsumer`) and the producers of
  *  `OPERATIONS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
@@ -524,6 +531,10 @@ export type CannotTell =
    *  source, so nothing is written on the document, and it counts as no failure. */
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | BrowserStopped
+  /** The team's own copy stopped, or failed, each time it worked at that very address, and tries it no more. It says
+   *  nothing of the source either, and is taken as a browser that stopped is. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  | CaptureStopped
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */
@@ -1176,7 +1187,9 @@ export type SweepCondition = { readonly since: Instant } & (
   /** Its last run brought in far more, or far fewer, than its history: how many, and what is usual. */
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
   | { readonly condition: "yield_anomaly"; readonly filed: number; readonly usual: number }
-  /** Listing pages its last run could not read. */
+  /** Listing pages its last run could not read, without those that our own pacing held back, or that our own browser or
+   *  copy stopped at. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | { readonly condition: "pages_unreachable"; readonly pages: readonly string[] }
   /** Redirects its last run met that led out of its scope, each with its target. */
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
@@ -1967,7 +1980,7 @@ export const registerWorkOrder: (operating: Operating, order: WorkOrder) => Outc
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const standingBehind: (operating: Operating, kind: PauseKind) => PauseReader = standingBehindImpl;
 
-/** Takes the handle, and returns the reader by which `intake/capture` tells whether an address was watched from one
+/** Takes the handle, and returns the reader by which `intake/review` tells whether an address was watched from one
  *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads
  *  only the watches made for no project, and never a project's, whose watching would show by the verdict. It answers
  *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
@@ -2020,7 +2033,7 @@ export const newsAfter: (
   limit: number,
 ) => { readonly news: readonly SourceNews[]; readonly next: NewsPosition | null } = newsAfterImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the watches and requests that stand, for the team at large or for a project not
  *  named, whose looks are judged against one of them. So none is lost to its members without a word: whoever would
  *  limit the document stops those they see first. A stopped one holds nothing back, and is no longer shown to who may

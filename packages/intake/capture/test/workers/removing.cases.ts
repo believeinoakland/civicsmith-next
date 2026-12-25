@@ -5,6 +5,7 @@ import { askHold, type ExpungeGround, hasFile, tombstones } from "@civicsmith/ke
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   approveRedaction,
+  armCapture,
   arrivalsOf,
   captureRequests,
   cutPaidAddress,
@@ -460,6 +461,23 @@ export const Cases = casesObject({
       address: "https://search.example.com/results",
       wholeElsewhere: false,
     });
+  },
+
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  "a cut whose transaction has committed leaves the alarm set for what is made again, once it is armed for": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const address = "https://search.example.com/results/people?name=jane+roe";
+    w.net.on(address, { headers: { "content-type": "text/html" }, body: html("<p>one</p>") });
+    const { document } = await w.captured("ann", address);
+    await w.settle();
+    value(await cut(w, "ann", document));
+    const isDue = () => w.alarm() !== null && Date.parse(w.alarm() ?? "") <= w.clock.now();
+    assert.equal(isDue(), false);
+    await armCapture(w.capturing);
+    assert.equal(isDue(), true);
   },
 
   "a public capture by another keeps the address whole, and what is still to come of a cut page is given up": async (

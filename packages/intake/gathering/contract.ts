@@ -62,6 +62,7 @@ export const startGathering: (start: GatheringStart) => Outcome<Gathering, never
 export type {
   BrowserStopped,
   CaptureOutcome,
+  CaptureStopped,
   FormatNotTaken,
   GoingOn,
   NotCaptured,

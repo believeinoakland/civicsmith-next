@@ -181,6 +181,12 @@ export class Members {
     );
   }
 
+  activeMembers(): readonly Actor[] {
+    return this.rows(sql`SELECT member FROM ${MEMBERS} WHERE active = 1 ORDER BY member`).map(
+      (row) => row.member as Actor,
+    );
+  }
+
   /** The caller as a member's own signed-in session, or `not_a_session`: only a session holds capabilities. */
   // canon:16bxxq — Capabilities gate a session, not a credential
   session(ctx: CallContext): Outcome<Session, NotASession> {
