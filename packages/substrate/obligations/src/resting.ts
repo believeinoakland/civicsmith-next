@@ -17,9 +17,9 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { factsOutside } from "@civicsmith/substrate-money";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { normsBeside, passagesCited } from "./fields.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -55,11 +55,12 @@ class Outside {
 
   #named(fields: ObligationFields): readonly (StandsOutside | null)[] {
     const { source, matter } = fields;
+    const { normsBeside, passages } = namedIn(fields);
     const bundles: (string | null)[] = [
       source.kind === "norm" || source.kind === "court" ? source.norm : null,
-      ...normsBeside(fields),
+      ...normsBeside,
       matter !== null && "document" in matter ? matter.document : null,
-      ...passagesCited(fields).map((one) => one.document),
+      ...passages.map((one) => one.document),
     ];
     return [
       ...bundles.filter((id) => id !== null).map((id) => this.#document(id as Id<string>)),

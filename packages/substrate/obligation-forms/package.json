@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b test",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {

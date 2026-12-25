@@ -3,6 +3,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, sql } from "@civicsmith/kernel-store";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { Match, OccurrenceKey } from "../contract.ts";
 import { markDue } from "./acts.ts";
@@ -10,7 +11,6 @@ import { parseMatch } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { triggerNamed } from "./named.ts";
-import { isKey } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -59,7 +59,7 @@ export async function matchRun(
   if (held === null) return refuse("obligation_unknown");
   const id = text(held.row.id);
   const fields = fieldsOf(held);
-  if (!isKey(a.occurrence)) return refuse("occurrence_unknown");
+  if (!isOccurrenceKey(a.occurrence)) return refuse("occurrence_unknown");
   const found = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");

@@ -23,6 +23,24 @@ import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/sub
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { InForceAnswer, NormId } from "@civicsmith/substrate-norms";
 import type { EventId, EventKind } from "@civicsmith/substrate-time";
+import {
+  amountNamed as amountNamedImpl,
+  namedIn as namedInImpl,
+  readFields as readFieldsImpl,
+  statedDayStands as statedDayStandsImpl,
+} from "./src/fields.ts";
+import {
+  MODALITIES as MODALITIESImpl,
+  OCCURRENCE_STATES as OCCURRENCE_STATESImpl,
+  SOURCE_KINDS as SOURCE_KINDSImpl,
+  TRANSITION_CAUSES as TRANSITION_CAUSESImpl,
+} from "./src/lists.ts";
+import {
+  dueAsked as dueAskedImpl,
+  isOccurrenceKey as isOccurrenceKeyImpl,
+  occurrenceKeyOf as occurrenceKeyOfImpl,
+} from "./src/occurrences.ts";
+import { TEXT_MAX as TEXT_MAXImpl } from "./src/shapes.ts";
 
 // ---- ids ----
 
@@ -71,7 +89,7 @@ export type MeasuredEvidence = {
 export type Modality = "duty" | "prohibition" | "power";
 
 /** The modalities, in the order above. */
-export declare const MODALITIES: readonly Modality[];
+export const MODALITIES: readonly Modality[] = MODALITIESImpl;
 
 /** The kind of an obligation's source: a held norm at its version; a court's source, either a paragraph of a court's
  *  or an agency's order, decision or ruling held as a judgment, a norm of kind `court` or `agency` (`court`), or a grand jury's or an audit's
@@ -81,7 +99,7 @@ export declare const MODALITIES: readonly Modality[];
 export type SourceKind = "norm" | "court" | "recommendation" | "practice" | "dependency" | "clause";
 
 /** The source kinds, in the order above. */
-export declare const SOURCE_KINDS: readonly SourceKind[];
+export const SOURCE_KINDS: readonly SourceKind[] = SOURCE_KINDSImpl;
 
 /** The authority an obligation rests on, at its version: a held norm, or a court's or agency's order held as a
  *  judgment (a norm of kind `court` or `agency`), by the norm's id (one version of its instrument) and the portion's path, or `null` for the whole; a
@@ -254,7 +272,7 @@ export type DateMalformed = "date_malformed";
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
 
 /** The states, in the order above. */
-export declare const OCCURRENCE_STATES: readonly OccurrenceState[];
+export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
 
 /** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the event it is
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
@@ -315,7 +333,7 @@ export type Match = {
 export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
 
 /** The causes, in the order above. */
-export declare const TRANSITION_CAUSES: readonly TransitionCause[];
+export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESImpl;
 
 /** A recorded change of an occurrence's state: the obligation and occurrence, the state, the instant it was derived as
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
@@ -379,7 +397,7 @@ export type Occurrence = {
 /** The most characters a member's text in an obligation holds, as the text's `length` counts them, without the spaces
  *  around it. One number for the texts of the fields, which `readFields` holds to it, and for those beside them (a
  *  reason, a clause's naming, why it is proposed), which `substrate/obligations` does. */
-export declare const TEXT_MAX: number;
+export const TEXT_MAX: number = TEXT_MAXImpl;
 
 /** Takes a value from outside, and answers it as an obligation's fields, or the first way in which it isn't written as
  *  such. It answers a form, and no obligation: nothing is asked of the record, so what the fields name may not be held,
@@ -387,23 +405,25 @@ export declare const TEXT_MAX: number;
  *
  *  Each part holds every key its form requires and none it doesn't have. A word is one of its list; a text is not blank
  *  nor longer than `TEXT_MAX`, and is answered without the spaces around it; a list holds at most 500; a passage is one
- *  `found/passages` reads, and a date-time one `found/civil-time` does. A recurrence, a rule's key and a reported
- *  status are answered as given, whether or not any holds good. A refusal's `facts` tell which text or list it is of
- *  (`field`); of a text past its limit, its `size` and the `bound`; and of an exception's words, before these, its
- *  `position`, counted from 1. Called wherever fields are declared, revised, proposed or taken up. */
+ *  `found/passages` reads, and a date-time one `found/civil-time` does. A recurrence, a rule's key, a lead's
+ *  units and closures and a reported status are answered as given, whether or not any holds good. A refusal's `facts`
+ *  tell which text or list it is of (`field`); of a text past its limit, its `size` and the `bound`; and of an
+ *  exception's words, before these, its `position`, counted from 1. Called wherever fields are declared, revised, proposed or taken up. */
 // canon:0kgfp0 — An obligation holds its modality, obligor, obligee, performance, source, trigger, exceptions, enforcer, observers, matter and reported statuses
-export declare const readFields: (
+export const readFields: (
   value: unknown,
-) => Outcome<ObligationFields, ArgumentsMalformed | TextMalformed | VocabularyUnknown | DateMalformed, OffendingItems>;
+) => Outcome<ObligationFields, ArgumentsMalformed | TextMalformed | VocabularyUnknown | DateMalformed, OffendingItems> =
+  readFieldsImpl;
 
 /** Takes a value from outside given as an obligation's fields, and answers the first key in it that names an amount, or
  *  `null`. It looks in every part but the lead of the due date, whose `amount` is of days; what lies over sixteen parts
  *  deep, where nothing in an obligation's fields lies, it doesn't reach. Called before `readFields` wherever an obligation
  *  is declared, revised or taken up, so that what is refused (`AmountHeld`) says what is wrong. */
 // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
-export declare const amountNamed: (
+export const amountNamed: (
   value: unknown,
-) => "amount" | "amounts" | "sum" | "total" | "figure" | "value_amount" | "as_read" | "currency" | null;
+) => "amount" | "amounts" | "sum" | "total" | "figure" | "value_amount" | "as_read" | "currency" | null =
+  amountNamedImpl;
 
 /** What an obligation's fields name. `passages`: those they cite themselves, for a recommendation or practice as the
  *  source, the due date, each exception and each reported status. `normsBeside`: the norms named beside the source,
@@ -422,7 +442,7 @@ export type Named = {
  *  obligation, what is asked of the record as one is written, what one rests on when a document is limited, and how a
  *  search or the exploration finds one all go by it, so a passage, a norm or an entity that a new field names is
  *  answered here too. */
-export declare const namedIn: (fields: ObligationFields) => Named;
+export const namedIn: (fields: ObligationFields) => Named = namedInImpl;
 
 /** Takes an obligation's fields and whether a law or an order would state its due date, and answers whether the day may
  *  be said to be whose the fields say it is: a law's or an order's only where one would state it (`byLaw`), a report's
@@ -432,17 +452,18 @@ export declare const namedIn: (fields: ObligationFields) => Named;
  *  taken up, which is refused where it answers `false` (`StatedDayRefused`). */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export declare const statedDayStands: (fields: ObligationFields, byLaw: boolean) => boolean;
+export const statedDayStands: (fields: ObligationFields, byLaw: boolean) => boolean = statedDayStandsImpl;
 
 /** Takes an obligation's id and a trigger instance's kind and reference (`OccurrenceTrigger`), and makes the key of the
  *  occurrence it sets running, always the same of the same three. It doesn't say that the obligation has such an
  *  occurrence. Called wherever an occurrence is derived, or looked for by its key. */
 // canon:q8wtsn — Occurrence
-export declare const occurrenceKeyOf: (obligation: ObligationId, kind: TriggerKind, ref: string) => OccurrenceKey;
+export const occurrenceKeyOf: (obligation: ObligationId, kind: TriggerKind, ref: string) => OccurrenceKey =
+  occurrenceKeyOfImpl;
 
 /** Whether a value has the form of an occurrence's key, and not whether any occurrence has it. Asked of each key that
  *  comes from outside. */
-export declare const isOccurrenceKey: (value: unknown) => value is OccurrenceKey;
+export const isOccurrenceKey: (value: unknown) => value is OccurrenceKey = isOccurrenceKeyImpl;
 
 /** Takes an obligation's fields and what sets one occurrence running, and answers what the occurrence's due date is
  *  counted from, as `substrate/calendar`'s `dueDate` is asked; or `null` where there is nothing to count from: a
@@ -452,4 +473,4 @@ export declare const isOccurrenceKey: (value: unknown) => value is OccurrenceKey
  *  date is worked out, and for the live deadlines `substrate/calendar` reads. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export declare const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | null;
+export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | null = dueAskedImpl;

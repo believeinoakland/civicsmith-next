@@ -22,11 +22,12 @@ import {
 import type { Page } from "@civicsmith/substrate-entities";
 import { type HeldProposal, readProposal } from "@civicsmith/substrate-norm-binding";
 import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith/substrate-norms";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { type FieldCode, judgeProposed, passagesCited } from "./fields.ts";
+import { type FieldCode, judgeProposed } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
@@ -174,7 +175,7 @@ export async function proposeRun(
   if (typeof proposal === "string") return refuse(proposal);
   const fields = proposal.fields as ObligationFields;
   if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
-  const cited = await judgeCitations(state, ctx, [...passagesCited(fields), proposal.from], matterDocument(fields));
+  const cited = await judgeCitations(state, ctx, [...namedIn(fields).passages, proposal.from], matterDocument(fields));
   if (!cited.ok) return cited;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
