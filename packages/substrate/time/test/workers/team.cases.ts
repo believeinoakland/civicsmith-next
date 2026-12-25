@@ -23,7 +23,9 @@ import {
   chooseGoverning,
   dateGiven,
   eventKinds,
+  eventOf,
   eventOffs,
+  eventPutOffFrom,
   holdEvent,
   importSourceRows,
   mergeEvents,
@@ -294,6 +296,48 @@ export const Cases = casesObject({
       assert.deepEqual(await told("rescheduled", "2027-01-12"), ["2027-01-12", [second]]);
       assert.deepEqual(await told("rescheduled", "2027-02-03"), ["2027-02-03", [first, second]]);
       assert.deepEqual(await told("canceled", null), [null, [first, second]]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a meeting whose new day governed before it was said to be moved tells its old day, and one day in two zones is one":
+    async (s) => {
+      const w = await world(s);
+      const moved = async (id: string, date: object) => {
+        const by = (await wrote(w, attest, { event: id, attestation: testimony("So it says.", date) })).attestations.at(
+          -1,
+        )?.id;
+        await wrote(w, chooseGoverning, { event: id, attestation: by, reason: "It is the notice's day." });
+      };
+      const status = (id: string, said: string) =>
+        wrote(w, setStatus, { event: id, status: said, attestation: testimony("The clerk said so.") });
+      const told = (id: string) => {
+        const seen = teamTime(w.time, w.ctx.ann).event(id as Id<string>);
+        assert.ok(seen !== null);
+        assert.deepEqual(eventPutOffFrom(w.time, w.ctx.ann, value(eventOf(w.time, w.ctx.ann, id))), seen.putOffFrom);
+        return [dateGiven(seen)?.value ?? null, seen.putOffFrom];
+      };
+      const [first, second] = [day("2027-01-12"), day("2027-01-20")];
+      const { id } = await event(w, "meeting", "2027-01-12");
+      // A day attested that doesn't govern is no day the event held.
+      await wrote(w, attest, { event: id, attestation: testimony("So it is planned.", second) });
+      await status(id, "rescheduled");
+      assert.deepEqual(told(id), [null, [first]]);
+
+      const other = await event(w, "meeting", "2027-01-12");
+      await moved(other.id, second);
+      await status(other.id, "rescheduled");
+      assert.deepEqual(told(other.id), [null, [first, second]]);
+      await moved(other.id, day("2027-01-27"));
+      assert.deepEqual(told(other.id), ["2027-01-27", [first, second]]);
+
+      const zone = "America/New_York";
+      const away = await event(w, "meeting", "2027-01-05");
+      await moved(away.id, { ...first, zone });
+      await status(away.id, "postponed");
+      assert.deepEqual(told(away.id), [null, [{ ...first, zone }]]);
+      await moved(away.id, { value: "2027-01-12T18:00", precision: "minute", zone });
+      await status(away.id, "scheduled");
+      assert.deepEqual(told(away.id), ["2027-01-12T18:00", []]);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

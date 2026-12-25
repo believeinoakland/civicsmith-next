@@ -131,6 +131,13 @@ export function dayOf(when: DateTime, zone: string): string | null {
   return end !== null && ends !== null && instantKey(end) <= instantKey(ends) ? day : null;
 }
 
+/** Whether two dates lie on one local day: in the zone given, where there is one, or in one that either is written in. */
+export const isSameDay = (a: DateTime, b: DateTime, zone: string | null): boolean =>
+  [...new Set([zone ?? a.zone, a.zone, b.zone])].some((one) => {
+    const day = dayOf(a, one);
+    return day !== null && day === dayOf(b, one);
+  });
+
 /** Dates by the earliest instant each covers, one with an open or unknown start before them all. */
 export const inOrder = (dates: readonly DateTime[]): readonly DateTime[] =>
   dates

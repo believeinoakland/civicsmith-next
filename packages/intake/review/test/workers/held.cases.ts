@@ -19,7 +19,7 @@ import {
   versionsServed,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
-import { bytesOf, codeOf, DUES, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, DUES, MINUTE, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const AGENDA = "https://agendas.example.org/today";
 const all = { of: null, which: "held", after: null, limit: 200 } as const;
@@ -101,6 +101,36 @@ export const Cases = casesObject({
       // To who doesn't see it, the address has served one text all along.
       assert.deepEqual(await served("dee", a), [entry(a, first)]);
       assert.deepEqual(await served("dee", b), []);
+    },
+
+  // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+  // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+  "an archive's older copy gives its turn, and the one after it, when it came, and keeps it once its publisher serves it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const met = async (words: string) => {
+        const document = await w.fetched("ann", AGENDA, words);
+        const at = w.now();
+        await w.pass(MINUTE);
+        return [document, at] as const;
+      };
+      const [a, first] = await met("the first");
+      const between = new Date(Date.parse(first) + 30_000).toUTCString();
+      const [b] = await met("the second");
+      const [, third] = await met("the first");
+      const copy = `https://web.archive.org/web/20261222000000/${AGENDA}`;
+      const headers = { "memento-datetime": between, link: `<${AGENDA}>; rel="original"` };
+      const body = bytesOf("%PDF-1.7\nbetween\n%%EOF");
+      for (const at of [copy, copy.replace("000000/", "000000id_/")])
+        w.pages.set(at, { type: "application/pdf", body, headers });
+      const c = await w.fetchedAs("ann", copy);
+      const late = w.now();
+      const entry = (document: Id<string>, at: string) => ({ document, repeats: null, at });
+      const told = [entry(a, first), entry(c, late), entry(b, late), entry(a, third)];
+      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), told);
+      const [again, last] = await met("between");
+      assert.equal(again, c);
+      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), [...told, entry(c, last)]);
     },
 
   // canon:0khz0t — Duplicate detection and change comparison use the stable digest, not the raw hash

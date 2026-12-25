@@ -3,6 +3,7 @@
 import {
   type AddressServed,
   addressServings,
+  arrivalsOf,
   documentsSeen,
   holdersOf,
   type InformationId,
@@ -160,7 +161,6 @@ export const versionsServed: typeof C.versionsServed = (handle, ctx, document) =
   const servings = addressServings(hold, { address: own.address })
     .flatMap(({ at, ...one }) => (at === null ? [] : { ...one, at }))
     .reverse();
-  const published = new Set(servings.filter((one) => one.by === "publisher").map((one) => one.document));
   // An archive's copy of a document that its publisher had served by the time it entered came after that, however long
   // before the archive took it, and doesn't move back where the list begins.
   const isFromPublisher = servings.some(
@@ -175,20 +175,33 @@ export const versionsServed: typeof C.versionsServed = (handle, ctx, document) =
   const repeats = new Repeats(state);
   const archived = new Set<InformationId>();
   const served: C.VersionServed[] = [];
+  let before: Instant | null = null;
   since.forEach((one, at) => {
     const came = entered.get(one.document);
     if (came === undefined) return;
-    if (at > 0 && (one.by === "stated" || (one.by === "archive" && published.has(one.document)))) return;
+    if (at > 0 && (one.by === "stated" || (one.by === "archive" && !cameByArchive(state, one.document, came)))) return;
     if (one.by === "archive") {
       if (archived.has(one.document)) return;
       archived.add(one.document);
     }
     if (served.at(-1)?.document === one.document) return;
-    served.push({
-      document: one.document,
-      repeats: repeats.of(ctx, one.document),
-      at: compareInstants(one.at, came) < 0 ? came : one.at,
-    });
+    const own = later(one.at, came);
+    // The turn is known once both of its sides are.
+    served.push({ document: one.document, repeats: repeats.of(ctx, one.document), at: later(own, before ?? own) });
+    before = own;
   });
   return served;
 };
+
+const later = (a: Instant, b: Instant): Instant => (compareInstants(a, b) < 0 ? b : a);
+
+/** Whether an archive's copy is what brought a document in, so that its entry tells when that copy came: the document was
+ *  fetched, and no publisher had served it anywhere by then. */
+function cameByArchive(state: State, document: InformationId, entered: Instant): boolean {
+  return (
+    arrivalsOf(state.given.capturing, document)[0]?.came === "fetched" &&
+    !addressServings(state.given.captureHold, { document }).some(
+      (one) => one.by === "publisher" && one.at !== null && compareInstants(one.at, entered) <= 0,
+    )
+  );
+}
