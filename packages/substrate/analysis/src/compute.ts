@@ -4,6 +4,7 @@
 // Nothing here writes.
 import {
   addDecimals,
+  type Combining,
   checkRecipe,
   compareDecimals,
   type Decimal,
@@ -11,15 +12,17 @@ import {
   evaluate,
   type Figure,
   figureReading,
+  type GroupMeasure,
   type Hashing,
   type MethodVersion,
+  type PeriodOver,
   parseDecimal,
   type Ratio,
   type Recipe,
+  ratioDefault,
   relate,
   resultKey,
   type Step,
-  type TableField,
   type TableInput,
   type TraceStep,
   type Undetermined,
@@ -34,19 +37,24 @@ import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   CalculationKind,
+  FiguresChosen,
   GradeFacts,
   Input,
+  InputFigures,
   Results,
   TargetReading,
   Terms,
   Threshold,
   Value,
 } from "../contract.ts";
+import { choiceOf, doesAsChosen, overOf } from "./chosen.ts";
 import { type CitationCode, judgePassage } from "./citations.ts";
 import { BUILT_IN_KINDS, CALCULATION_KINDS, oneOf, USES_KINDS } from "./declare.ts";
+import { type FiguresGiven, figuresTold, LISTED, nothingCounted } from "./figures.ts";
 import {
   type Bound,
   bindInput,
+  factTold,
   figureOf,
   type InputGiven,
   inputsOf,
@@ -54,21 +62,24 @@ import {
   weakest,
   weakestParties,
 } from "./inputs.ts";
+import { judgeFigures } from "./judged.ts";
 import {
   about,
   CODES_OF,
   faultsOf,
   inputNamed,
   operandsOf,
+  part,
   passedOn,
   reasonOf,
   stepNamed,
   textRefused,
 } from "./refusals.ts";
 import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
-import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
+import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import type { BoundBy } from "./stated.ts";
+import { nothingTold, waitsTold } from "./states.ts";
 
 /** The one hash and canonical JSON of the record, given to the evaluator. */
 export const HASHING: Hashing = {
@@ -80,10 +91,13 @@ export const HASHING: Hashing = {
   canonicalJson: (value) => canonicalJson(value as JsonValue),
 };
 
+/** A recipe's terms, which always say what was chosen of its figures, were it nothing. */
+type TermsRead = Terms & { readonly figures: FiguresChosen };
+
 /** A computation's arguments, read from outside. */
 export type Asked = {
   readonly question: string;
-  readonly terms: Terms;
+  readonly terms: TermsRead;
   readonly period: AsJson<DateTime>;
   readonly kind: CalculationKind;
   readonly inputs: readonly InputGiven[];
@@ -91,6 +105,8 @@ export type Asked = {
   readonly threshold: Threshold | null;
   /** Whether it is a calculation held, worked out again as it was: its recipe keeps the version it was made in. */
   readonly again?: true;
+  /** Whether it is one made before anything was chosen of its figures: none of them is judged, as then. */
+  readonly before?: true;
 };
 
 /** What a computation answers: what creation stores, with what a target's reading rests on (`null` for no reading),
@@ -98,7 +114,8 @@ export type Asked = {
 export type Computed = {
   readonly recipe: Recipe;
   readonly inputs: readonly Input[];
-  readonly results: Results;
+  /** Without `figures` for a calculation made before they were told, whose results are held so. */
+  readonly results: Omit<Results, "figures"> & { readonly figures?: readonly InputFigures[] };
   readonly target: TargetReading | null;
   readonly grade: GradeFacts;
   readonly resultKey: Sha256Hex;
@@ -118,7 +135,9 @@ export type ComputeCode =
   | "recipe_refused"
   | "threshold_refused"
   | "population_missing"
-  | "ranking_refused";
+  | "ranking_refused"
+  | "figures_wait"
+  | "choice_unknown";
 
 type Refusal = { readonly ok: false; readonly code: ComputeCode } & OffendingItems;
 const no = (code: ComputeCode, facts: readonly RefusalFact[] = []): Refusal =>
@@ -136,18 +155,9 @@ const JUDGMENT_WORDS =
 
 // ---- reading what is given ----
 
-/** A date-time from outside, or `null`: a value civil time places at its precision in its zone. */
-export function dateTimeOf(value: unknown): AsJson<DateTime> | null {
-  if (!isObject(value) || !keysAre(value, ["value", "precision", "zone"])) return null;
-  if (typeof value.value !== "string" || typeof value.zone !== "string") return null;
-  if (!["day", "minute", "second", "edtf"].includes(String(value.precision))) return null;
-  const read = bounds(value as unknown as DateTime);
-  return "refused" in read ? null : (value as unknown as AsJson<DateTime>);
-}
-
 /** The terms from outside, or their refusal. */
-function termsOf(value: unknown): Terms | Refusal {
-  if (!isObject(value) || !keysAre(value, ["counts", "population", "definition", "measuresOn"]))
+function termsOf(value: unknown): TermsRead | Refusal {
+  if (!isObject(value) || !keysAre(value, ["counts", "population", "definition", "measuresOn"], ["figures"]))
     return no("arguments_malformed");
   const counts = memberText(value.counts);
   if (counts === null) return textRefused("counts", value.counts);
@@ -158,7 +168,13 @@ function termsOf(value: unknown): Terms | Refusal {
   if (definition === undefined) return textRefused("definition", value.definition);
   const measuresOn = value.measuresOn === null ? null : dateTimeOf(value.measuresOn);
   if (value.measuresOn !== null && measuresOn === null) return about("date_malformed", "field", "measures_on");
-  return { counts, population, definition, measuresOn };
+  const figures = choiceOf(value.figures);
+  if ("fault" in figures) {
+    const { fault } = figures;
+    if (typeof fault === "string") return no(fault);
+    return "field" in fault ? about(fault.code, "field", fault.field) : about(fault.code, "reason", fault.reason);
+  }
+  return { counts, population, definition, measuresOn, figures };
 }
 
 /** A threshold from outside: `null`, `undefined` where it is not one. */
@@ -271,51 +287,62 @@ function judgeThreshold(
 
 // ---- the recipe ----
 
-/** The method version of the recipes composed here, whatever newer one there is: it has every step they take. A total of
- *  a table whose column of periods has another name than `period` alone needs the later one, which finds it by its role. */
-const COMPOSED_IN: MethodVersion = "bio-calc/1";
+/** The method version of the recipes composed here that add no figures: it has every step they take. */
+const COUNTED_IN: MethodVersion = "bio-calc/1";
+/** That of those that add figures or combine them over a period: it finds the rows' periods by their column's role, and
+ *  adds two amounts only where they are surely of one period. */
+const ADDED_IN: MethodVersion = "bio-calc/2";
 
 /** A step of the closed grammar, named. */
 const step = (one: Step): Step => one;
 
-/** Whether a column holds the rows' periods under another name than `period`, by which alone the older version finds it. */
-const isPeriodByRole = ({ name, role }: TableField): boolean => role === "period" && name !== "period";
-
-/** A recipe given, in the version that keeps it from adding rows of different periods: the older one can't tell them where
- *  their column has another name than `period`, nor past a grouping or a join. The later one has all its steps. */
+/** A recipe given, in the version that keeps it from adding rows of different periods: the older one can't tell them
+ *  where their column has another name than `period`, nor past a grouping or a join, nor two of one approximate month.
+ *  The later one has all its steps. */
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 function heldToPeriods(recipe: Recipe, bound: ReadonlyMap<string, Bound>): Recipe {
-  const columns = [...bound.values()].flatMap((one) => ("fields" in one.bound ? one.bound.fields : []));
-  const isPast = (name: string): boolean => {
-    const from = recipe.steps.find((one) => one.as === name);
-    if (from === undefined) return false;
-    return from.op === "group" || from.op === "join" || ("from" in from && isPast(from.from));
-  };
-  const added = recipe.steps.flatMap((one) =>
-    one.op === "sum" || (one.op === "group" && one.measure.op === "sum")
-      ? [one.from]
-      : one.op === "share" && one.field !== undefined
-        ? [one.whole]
-        : [],
+  const adds = recipe.steps.some(
+    (one) =>
+      one.op === "sum" ||
+      (one.op === "group" && one.measure.op === "sum") ||
+      (one.op === "share" && one.field !== undefined),
   );
-  const isMissed =
-    (added.length > 0 && columns.some(isPeriodByRole)) ||
-    (added.some(isPast) && columns.some(({ role }) => role === "period"));
-  return isMissed ? { ...recipe, method: "bio-calc/2" } : recipe;
+  const isOfPeriods = [...bound.values()].some(
+    (one) => "fields" in one.bound && one.bound.fields.some(({ role }) => role === "period"),
+  );
+  return adds && isOfPeriods ? { ...recipe, method: ADDED_IN } : recipe;
+}
+
+/** The steps that combine a table's figures over the period chosen, and the field that then holds them: a row for each
+ *  such period, which whoever adds the rows up again can do only where there is one. An average states its rounding,
+ *  that of a ratio with none stated. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+// canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
+function combinedOver(over: PeriodOver, from: string, as: string, field: string | null, way: Combining | null) {
+  const measure: GroupMeasure =
+    field === null || way === null
+      ? { op: "count" }
+      : way === "average"
+        ? { op: way, field, ...ratioDefault }
+        : { op: way, field };
+  return { step: step({ as, op: "group", from, by: [], over, measure }), field: measure.op };
 }
 
 /** The recipe a built-in kind composes over its inputs when none is given: a count of one table's rows; the total of
  *  one table's amount column, or its one number column; and the share (the ratio of the counts), ratio or difference
- *  of the first input to the second, each a table counted or a figure. */
+ *  of the first input to the second, each a table counted or a figure. Where a period was chosen, a total's figures are
+ *  combined over it in the way chosen, and rows counted are those that lie whole in it. */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 function defaultRecipe(
   kind: CalculationKind,
   inputs: readonly InputGiven[],
   bound: ReadonlyMap<string, Bound>,
-): Recipe | null {
+  chosen: FiguresChosen,
+): Recipe | Refusal | null {
+  const over = overOf(chosen);
   const isTable = (name: string) => "fields" in (bound.get(name)?.bound ?? {});
   const declared = inputs.map(({ name }) => ({ name, kind: isTable(name) ? ("table" as const) : ("figure" as const) }));
-  const recipe = (steps: readonly Step[], output: string, method = COMPOSED_IN): Recipe => ({
+  const recipe = (steps: readonly Step[], output: string, method = over === null ? COUNTED_IN : ADDED_IN): Recipe => ({
     method,
     inputs: declared,
     steps,
@@ -323,24 +350,28 @@ function defaultRecipe(
   });
   const [first, second] = inputs;
   if (first === undefined) return null;
+  const counts = (from: string, as: string): readonly Step[] => {
+    if (over === null) return [step({ as, op: "count", from })];
+    const combined = combinedOver(over, from, `${as}_combined`, null, null);
+    return [combined.step, step({ as, op: "sum", from: `${as}_combined`, field: combined.field })];
+  };
   if (kind === "count" && inputs.length === 1 && isTable(first.name))
-    return recipe([step({ as: "count", op: "count", from: first.name })], "count");
+    return recipe(counts(first.name, "count"), "count");
   if (kind === "total" && inputs.length === 1 && isTable(first.name)) {
     const table = bound.get(first.name)?.bound as TableInput;
     const numbers = table.fields.filter((field) => field.type === "number");
     const field = table.fields.find((one) => one.name === "amount") ?? (numbers.length === 1 ? numbers[0] : undefined);
     if (field === undefined) return null;
     // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
-    const byRole = table.fields.some(isPeriodByRole);
-    return recipe(
-      [step({ as: "total", op: "sum", from: first.name, field: field.name })],
-      "total",
-      byRole ? "bio-calc/2" : COMPOSED_IN,
-    );
+    if (over === null)
+      return recipe([step({ as: "total", op: "sum", from: first.name, field: field.name })], "total", ADDED_IN);
+    if (chosen.combining === null) return about("recipe_refused", "reason", "combining_needed");
+    const combined = combinedOver(over, first.name, "combined", field.name, chosen.combining);
+    const total = step({ as: "total", op: "sum", from: "combined", field: combined.field });
+    return recipe([combined.step, total], "total");
   }
   if (second === undefined || inputs.length !== 2) return null;
-  const value = (name: string, as: string): readonly Step[] =>
-    isTable(name) ? [step({ as, op: "count", from: name })] : [];
+  const value = (name: string, as: string): readonly Step[] => (isTable(name) ? counts(name, as) : []);
   const ref = (name: string, as: string) => (isTable(name) ? as : name);
   const a = ref(first.name, "a_count");
   const b = ref(second.name, "b_count");
@@ -365,7 +396,8 @@ function inside(period: AsJson<DateTime>, within: AsJson<DateTime>): boolean {
 
 /** Budget against actuals over two money inputs named adopted and actual, each of one phase and one basis, every fact
  *  of both placed within the calculation's period, the one fiscal period compared (a fact whose period is
- *  undetermined is refused, never placed by a guess): their two totals and how the actual stands to the adopted, each
+ *  undetermined is refused, never placed by a guess): their two totals, the facts of each combined over the period
+ *  chosen where one was, and how the actual stands to the adopted, each
  *  total selected by its basis so the bases are stated in the recipe beside the result. */
 // canon:e7mmdx — A unit cost is a ratio with its unit, and budget against actuals compares two totals per fiscal period within one phase and basis
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -373,7 +405,10 @@ function budgetRecipe(
   inputs: readonly InputGiven[],
   bound: ReadonlyMap<string, Bound>,
   period: AsJson<DateTime>,
+  chosen: FiguresChosen,
 ): Recipe | Refusal {
+  const over = overOf(chosen);
+  if (over !== null && chosen.combining === null) return about("recipe_refused", "reason", "combining_needed");
   const adopted = bound.get("adopted")?.bound;
   const actual = bound.get("actual")?.bound;
   if (
@@ -402,8 +437,13 @@ function budgetRecipe(
     const [first] = table.rows as readonly { readonly [key: string]: JsonValue }[];
     return typeof first?.basis === "string" ? first.basis : "";
   };
+  const total = (as: string, from: string): readonly Step[] => {
+    if (over === null) return [step({ as, op: "sum", from, field: "amount" })];
+    const combined = combinedOver(over, from, `${as}_combined`, "amount", chosen.combining);
+    return [combined.step, step({ as, op: "sum", from: `${as}_combined`, field: combined.field })];
+  };
   return {
-    method: COMPOSED_IN,
+    method: ADDED_IN,
     inputs: [
       { name: "adopted", kind: "table" },
       { name: "actual", kind: "table" },
@@ -421,8 +461,8 @@ function budgetRecipe(
         from: "actual",
         where: [{ field: "basis", test: "eq", value: basis(actual) }],
       }),
-      step({ as: "adopted_total", op: "sum", from: "adopted_basis", field: "amount" }),
-      step({ as: "actual_total", op: "sum", from: "actual_basis", field: "amount" }),
+      ...total("adopted_total", "adopted_basis"),
+      ...total("actual_total", "actual_basis"),
       step({ as: "comparison", op: "compare", a: "actual_total", b: "adopted_total" }),
     ],
     output: "comparison",
@@ -563,20 +603,35 @@ export async function passagesOf(
 
 // ---- the computation ----
 
-/** Computes what creation stores, or refuses in the order the inputs, the threshold, the recipe and the evaluation
- *  are judged. Only the evaluator computes: no number is taken from the caller. */
+/** Refuses a recipe that needs an input left out whole, another state of the same being counted. */
+const leftOutNeeded = (name: string): Refusal =>
+  no("recipe_refused", [part("reason", "input_left_out"), inputNamed(name)]);
+
+/** Computes what creation stores, or refuses in the order the inputs, which of their figures count, the threshold, the
+ *  recipe and the evaluation are judged. Only the evaluator computes: no number is taken from the caller. */
 // canon:ryy53v — Only the evaluator computes, and no stored number comes from a caller or a model
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:q19h04 — Recipe arithmetic is not a weakening step: the method is disclosed, not graded
 export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): Computed | Refusal {
+  const chosen = asked.before === true ? null : asked.terms.figures;
   const bound = new Map<string, Bound>();
   for (const input of asked.inputs) {
-    const one = bindInput(state, ctx, input.ref);
+    const one = bindInput(state, ctx, input, chosen);
     if (one === "unknown") return no("input_unknown", [inputNamed(input.name)]);
     if (one === "passage") return no("passage_unknown", [inputNamed(input.name)]);
     bound.set(input.name, one);
   }
+  const judged = chosen === null ? null : judgeFigures(state, ctx, asked.inputs, chosen, bound);
+  if (judged !== null && judged.unknown.length > 0)
+    return no(
+      "choice_unknown",
+      judged.unknown.map((value) => ({ name: "chosen", value })),
+    );
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  if (judged !== null && judged.waits.length > 0) return no("figures_wait", waitsTold(judged.waits));
+  const isOut = (name: string): boolean => judged?.out.has(name) ?? false;
+  const counting = asked.inputs.filter(({ name }) => !isOut(name));
   const threshold = asked.threshold === null ? null : judgeThreshold(state, ctx, asked.threshold, asked.period);
   if (threshold !== null && "ok" in threshold) return threshold;
   if (asked.kind === "target" && (threshold === null || threshold.norm === null))
@@ -584,10 +639,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   let recipe: Recipe;
   if (asked.recipe === null) {
     const composed = BUILT_IN_KINDS.includes(asked.kind)
-      ? defaultRecipe(asked.kind, asked.inputs, bound)
+      ? defaultRecipe(asked.kind, counting, bound, asked.terms.figures)
       : asked.kind === "budget_against_actuals"
-        ? budgetRecipe(asked.inputs, bound, asked.period)
+        ? budgetRecipe(counting, bound, asked.period, asked.terms.figures)
         : null;
+    const left = asked.inputs.find(({ name }) => isOut(name));
+    if (composed === null && left !== undefined) return leftOutNeeded(left.name);
     if (composed === null) return about("recipe_refused", "reason", "recipe_required");
     if ("ok" in composed) return composed;
     recipe = composed;
@@ -595,7 +652,16 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     const checked = checkRecipe(asked.recipe);
     if (!checked.ok) return no("recipe_refused", faultsOf(checked.errors));
     recipe = asked.again ? checked.recipe : heldToPeriods(checked.recipe, bound);
+    const left = recipe.inputs.find(({ name }) => isOut(name));
+    if (left !== undefined) return leftOutNeeded(left.name);
   }
+  const dated = new Set(
+    [...bound].flatMap(([name, one]) =>
+      "fields" in one.bound && one.bound.fields.some(({ role }) => role === "period") ? [name] : [],
+    ),
+  );
+  if (chosen !== null && !doesAsChosen(recipe, chosen, dated))
+    return about("recipe_refused", "reason", "resolution_differs");
   const out = outputStep(recipe);
   const ratioOut = out?.op === "ratio" || out?.op === "share";
   // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
@@ -612,17 +678,28 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   if (asked.kind === "estimate" && !asked.inputs.some((input) => "draw" in input.ref))
     return about("recipe_refused", "reason", "draw_required");
   const bindings: Record<string, TableInput | Figure> = {};
-  for (const [name, one] of bound) bindings[name] = one.bound;
+  for (const { name } of counting) bindings[name] = (bound.get(name) as Bound).bound;
   if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
     bindings[THRESHOLD_NAME] = threshold.figure;
-  const people = [...bound].filter(([, one]) => one.people).map(([name]) => name);
+  const people = counting.map(({ name }) => name).filter((name) => bound.get(name)?.people === true);
   const jurisdiction = state.jurisdiction();
-  const evaluation = evaluate(recipe, bindings, {
-    jurisdiction,
-    resolveId: identifierReader(jurisdiction),
-    peopleInputs: people,
-    cells: RECIPE_CELLS,
+  const options = { jurisdiction, resolveId: identifierReader(jurisdiction), peopleInputs: people };
+  const evaluation = evaluate(recipe, bindings, { ...options, cells: RECIPE_CELLS });
+  const tables = new Map(
+    counting.flatMap(({ name }) => {
+      const table = (bound.get(name) as Bound).bound;
+      return "fields" in table ? [[name, table] as const] : [];
+    }),
+  );
+  const given = asked.inputs.map(({ name }): FiguresGiven => {
+    const { as, money } = bound.get(name) as Bound;
+    const leftOut = (money?.leftOut ?? []).map(({ fact, why }) => ({ ...factTold(fact), why }));
+    return { name, as, leftOut, out: judged?.out.get(name) ?? null, isMoney: money !== undefined };
   });
+  const evaluated = { recipe, tables, trace: evaluation.trace, options };
+  // What was computed is worked out again as it was, and what differs from it is told by its results.
+  const nothing = judged === null || asked.again ? null : nothingCounted(given, evaluated);
+  if (nothing !== null) return no("recipe_refused", nothingTold(nothing.step, nothing.figures));
   if (!evaluation.ok) {
     if (evaluation.code === "sort_not_quantity") return no("ranking_refused", stepNamed(evaluation.step));
     if (evaluation.errors !== undefined) return no("recipe_refused", faultsOf(evaluation.errors));
@@ -638,31 +715,33 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       ? (evaluation.result.denominator as AsJson<Figure>)
       : null;
   const withdrawn = [...bound.values()].reduce((sum, one) => sum + one.withdrawn, 0);
-  const results: Results = {
+  const results: Computed["results"] = {
     value,
     denominator,
     apart: { undetermined: evaluation.undeterminedRows, outOfView: 0, withdrawn },
-    transfersBetweenFunds: [...bound.values()].some((one) => one.transfers),
-    trace: evaluation.trace as unknown as readonly AsJson<TraceStep>[],
+    transfersBetweenFunds: counting.some(({ name }) => bound.get(name)?.transfers === true),
+    ...(judged !== null && { figures: figuresTold(given, evaluated) }),
+    // The figures name those left out of the inputs, with how many; a step's own are as many as there are rows.
+    trace: evaluation.trace.map((one) =>
+      one.leftOut === undefined ? one : { ...one, leftOut: one.leftOut.slice(0, LISTED) },
+    ) as unknown as readonly AsJson<TraceStep>[],
   };
   let read: { readonly target: TargetReading; readonly bound: BoundBy } | null = null;
   if (asked.kind === "target" && threshold !== null) {
-    const judged = targetReading(state, ctx, value, threshold, asked.period);
-    if ("ok" in judged) return judged;
-    read = judged;
+    const reading = targetReading(state, ctx, value, threshold, asked.period);
+    if ("ok" in reading) return reading;
+    read = reading;
   }
   const inputs: Input[] = asked.inputs.map((input) => ({
     name: input.name,
     ref: input.ref,
     fingerprint: (bound.get(input.name) as Bound).fingerprint,
   }));
-  const tables = new Map(
-    [...bound].flatMap(([name, one]) => ("fields" in one.bound ? [[name, one.bound] as const] : [])),
-  );
   const kept = [...tables].flatMap(([name, table]) => (bound.get(name)?.changes === true ? [{ name, table }] : []));
   const hashes: Record<string, string> = Object.fromEntries(inputs.map((input) => [input.name, input.fingerprint]));
   if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
-  const graded = asked.inputs.map((input) => {
+  // What is left out whole is no part of the result, and weakens nothing.
+  const graded = counting.map((input) => {
     const one = bound.get(input.name) as Bound;
     return { name: input.name, grade: one.grade, why: one.why, parties: one.parties };
   });
@@ -684,6 +763,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       threshold: threshold?.figure ?? null,
       normText: threshold?.normText ?? [],
       ...answeredOf(evaluation.result),
+      ...(judged !== null && { judged: judged.kept }),
       fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
     },
     bound: read?.bound ?? null,

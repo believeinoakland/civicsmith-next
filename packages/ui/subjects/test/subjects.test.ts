@@ -2406,9 +2406,17 @@ test("a total is worked out by the method that finds the rows' periods, whatever
 });
 
 // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
-test("a calculation worked out again is held to the same limit, of the same population", () => {
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("a calculation worked out again is held to the same limit, of the same population, by the same choice among its figures", () => {
   const threshold = { norm: "STD-1", path: "3" };
-  const terms = { counts: "closed", population: "every report", definition: "days to close", measuresOn: null };
+  const figures = { resolution: { by: "natural" }, combining: null, states: { by: "latest" }, named: [] };
+  const terms = {
+    counts: "closed",
+    population: "every report",
+    definition: "days to close",
+    measuresOn: null,
+    figures,
+  };
   const sent = calculated({ kind: "target", threshold, terms }, { zone: yes("America/Los_Angeles") }, { form: "work" })
     .act(OPS.createCalculation)
     ?.args({
