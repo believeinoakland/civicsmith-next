@@ -59,6 +59,9 @@ const remove = (row: string, ground: { readonly ground: "unlawful_to_hold" | "co
   reason: "It names a person under an order.",
 });
 
+const lineAt = (line: number) =>
+  ({ kind: "sheet-range", ref: `csv!A${line}:C${line}`, sheet: "csv", range: `A${line}:C${line}` }) as never;
+
 export const Cases = casesObject({
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
   // canon:wwwc20 — A "no" always says which kind it is
@@ -339,6 +342,15 @@ export const Cases = casesObject({
     assert.ok(!gone.ok && gone.code === "row_removed");
     assert.deepEqual((gone as { facts?: readonly unknown[] }).facts?.[0], { name: "ground", code: "unlawful_to_hold" });
 
+    // Whoever cited it reads on what ground its cells went, and that no row ever stood after the last.
+    const [copy] = removed.copies;
+    const extract = async (line: number) =>
+      extractOf(registersOf(w), await w.as("bo"), String(copy) as never, lineAt(line));
+    const [lost, blank] = [await extract(2), await extract(9)];
+    assert.ok(!lost.ok && lost.code === "row_removed");
+    assert.deepEqual((lost as { facts?: readonly unknown[] }).facts?.[0], { name: "ground", code: "unlawful_to_hold" });
+    assert.deepEqual(blank, { ok: false, code: "not_a_row" });
+
     // The rows left keep their places in the copies, and are searched there once those are released.
     await w.settle();
     const ben = await rowNamed(w, first, "Ben Stone");
@@ -424,7 +436,7 @@ export const Cases = casesObject({
     const first = await reads(w, read, csv(ADA, BEN));
     const places = rowPlaces(registersOf(w));
     const all = value(await places.cells(await w.as("bo"), documentOf(first) as never, 1, 9));
-    const text = `${all.map((cells) => (cells[0] === "Ada Lane" ? ",," : cells.join(","))).join("\n")}\n`;
+    const text = `${all.map((cells) => (cells[0] === "Ada Lane" ? ",," : cells.join(","))).join("\n")}\n\n`;
     const bytes = bytesOf(text);
     const { upload } = await w.done("ann", beginUpload, {
       sha256: sha256(bytes),
@@ -454,6 +466,11 @@ export const Cases = casesObject({
     assert.deepEqual([ben.latest.document, written(ben.latest)], [approved.approved?.document, "50.00"]);
     assert.deepEqual(names((await search(w, {})).items), ["Ben Stone"]);
     assert.deepEqual(told(w), ["removed"]);
+    const extracts = [2, 3, 4].map(async (line) =>
+      extractOf(registersOf(w), await w.as("bo"), String(approved.approved?.document) as never, lineAt(line)),
+    );
+    const coded = (await Promise.all(extracts)).map((one) => (one.ok ? one.value.cells[0]?.written : one.code));
+    assert.deepEqual(coded, ["row_removed", "Ben Stone", "not_a_row"]);
     assert.equal(countsOf(await reads(w, read, csv(ADA, BEN))).passedOver, 1);
   },
 });

@@ -8,16 +8,19 @@ import type * as C from "../contract.ts";
 import { STRETCH_ROWS_MAX } from "./bounds.ts";
 import {
   type Cells,
+  type Column,
   type Compared,
   cellsKept,
   comparedOf,
   isAlike,
   isAlikeBy,
+  keptColumns,
   keptText,
   readCell,
   type Taker,
   takeRow,
   takerOf,
+  toldBefore,
 } from "./cells.ts";
 import {
   dataHeld,
@@ -42,8 +45,8 @@ import {
   covers,
   ENDED,
   jobOf,
-  keyDigest,
   keysMet,
+  keyText,
   leaveMoves,
   type Moving,
   passesOf,
@@ -58,8 +61,23 @@ import {
   spoke,
   writeSay,
 } from "./moving.ts";
-import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, rowsIn, runIn, State } from "./state.ts";
-import { BAR, DATA, DATA_ALONE, FILLED, FOUND, KEPT_FILE, PASS, ROW, SETTLED } from "./tables.ts";
+import {
+  barKey,
+  barsOf,
+  bump,
+  hiddenBy,
+  isBarring,
+  isBeingKept,
+  markOf,
+  noteChanged,
+  noteKnownBy,
+  type Older,
+  parsed,
+  rowsIn,
+  runIn,
+  State,
+} from "./state.ts";
+import { BAR, DATA, DATA_ALONE, FILLED, FOUND, KEPT_FILE, KNOWN_BY, PASS, ROW, SETTLED } from "./tables.ts";
 import { cellsOf, keptAt, textsAt } from "./texts.ts";
 import { accept, digestOf, grouped, headingForm, jsonOf, limitOf, refuse, there } from "./values.ts";
 
@@ -76,19 +94,51 @@ export const filterFor: typeof C.filterFor = (_, read, filter) =>
 export const arrivingRow: typeof C.arrivingRow = (registers, read, filter, told, row: RowStated) => {
   if ("unread" in row) return refuse(row.unread);
   const state = State.of(registers);
-  const memo = state.memo.get(told) as { readonly read: C.RegisterRead; readonly taker: Taker } | undefined;
-  let taker = memo?.read === read ? memo.taker : undefined;
-  if (taker === undefined) {
-    const view = state.given.view();
-    taker = takerOf(read, told.headings, view, digestOf(view));
-    state.memo.set(told, { read, taker });
-  }
+  const memo = state.memo.get(told) as Taking | undefined;
+  const taking = memo?.read === read ? memo : takingOf(state, read, told.headings);
+  state.memo.set(told, taking);
+  const { taker, before } = taking;
   const taken = takeRow(taker, read.key, row.cells);
   if (!taken.ok) return taken;
-  const { kept, known, emptied } = taken.value;
+  const { known, emptied } = taken.value;
+  const kept: Cells = { ...taken.value.kept, ...(before === null ? {} : { older: before(row.cells) }) };
   const cells = asksNothing(filter) ? [] : cellsAsRead(taker.columns, kept);
   return accept({ line: row.line, known, kept: keptText(kept), wanted: meets(filter, cells), emptied });
 };
+/** How the rows of one opened file are taken: by its columns now, and by what its register's rows were known and kept by
+ *  before, `null` where that was never otherwise. */
+type Taking = {
+  readonly read: C.RegisterRead;
+  readonly taker: Taker;
+  readonly before: ((cells: readonly (string | null)[]) => Older) | null;
+};
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function takingOf(state: State, read: C.RegisterRead, headings: readonly string[]): Taking {
+  const view = state.given.view();
+  const viewed = digestOf(view);
+  const columns = keptColumns(read);
+  const taker = takerOf(columns, headings, view, viewed);
+  if (taker === null) throw new TypeError("registers: the file has not the columns its register keeps");
+  const were = state.rows(sql`SELECT kind, by_these FROM ${KNOWN_BY} WHERE register = ${read.register}`);
+  const by = (kind: string): readonly string[] =>
+    were.flatMap((row) => (row.kind === kind ? [String(row.by_these)] : []));
+  const [keys, sets, secret] = [by("key"), by("columns"), barKey(state, read.register)];
+  const isSame = keys.every((key) => key === keyText(read.key)) && sets.every((set) => set === jsonOf(columns));
+  if (secret === null || isSame) return { read, taker, before: null };
+  const takers = sets.flatMap((set) => takerOf(parsed<readonly Column[]>(set), headings, view, viewed) ?? []);
+  const keyed = keys.map((key) => parsed<readonly string[]>(key));
+  return {
+    read,
+    taker,
+    before: (cells) => {
+      const { known, stated } = toldBefore(takers, keyed, cells);
+      return {
+        known: known.map((one) => hiddenBy(secret, "known", one)),
+        cells: stated.map((one) => hiddenBy(secret, "cells", one)),
+      };
+    },
+  };
+}
 export const cellsAsRead = (columns: Taker["columns"], kept: Cells) => {
   const addresses = new Map(kept.at.map(([cell, , address]) => [cell, address]));
   return columns.map((column, at) => {
@@ -114,11 +164,12 @@ export const partStands: typeof C.partStands = (registers, read, part, file) => 
   );
   if (barring !== null) return null;
   const otherwise = state.one(
-    sql`SELECT 1 AS held FROM ${DATA} d WHERE d.register = ${register} AND d.part = ${part} AND d.keyed IS NOT NULL AND d.keyed <> ${keyDigest(read.key)} LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${DATA} d WHERE d.register = ${register} AND d.part = ${part} AND d.keyed IS NOT NULL AND d.keyed <> ${keyText(read.key)} LIMIT 1`,
   );
   if (otherwise !== null) {
     state.transact(null, (tx) => {
       setJob(tx, register, part, { job: "key", key: read.key, isCut: true }, "0");
+      noteKnownBy(tx, register, "key", keyText(read.key));
       bump(tx, register, part);
       return accept(true);
     });
@@ -159,7 +210,11 @@ export const rowsMeeting: typeof C.rowsMeeting = async (registers, read, of, fil
     // Rows of one `RowKnown` stay together, however many there are.
     const whole = new Map([...page, ...rowsKnown(state, data, [last])].map((row) => [row.n, row]));
     const rows = [...whole.values()].filter((row) => row.into === null && !row.frozen);
-    found.push(...(await meetingOf(state, rows, filter)).map(({ row, known }) => ({ row, known })));
+    for (const [known, group] of grouped(await meetingOf(state, rows, filter), (row) => row.known)) {
+      if (found.length > 0 && found.length + group.length > most) return { rows: found, next: from as C.RowKnown };
+      found.push(...group.map(({ row }) => ({ row, known })));
+      from = known;
+    }
     from = last;
     if (found.length >= most) {
       const more = state.one(
@@ -428,9 +483,12 @@ export function notBarred<T extends { readonly known: string; readonly kept: C.R
   part: string,
   came: readonly T[],
 ): { readonly taken: readonly T[]; readonly passedOver: number } {
-  const secret = barKey(state, register);
+  const secret = isBarring(state, register) ? barKey(state, register) : null;
   if (secret === null) return { taken: came, passedOver: 0 };
-  const bars = came.map(({ known, kept }) => barsOf(secret, part, known, comparedOf(cellsKept(kept)).stated));
+  const bars = came.map(({ known, kept }) => {
+    const cells = cellsKept(kept);
+    return barsOf(secret, part, known, comparedOf(cells).stated, cells.older);
+  });
   const standing = rowsIn(
     (statement) => state.rows(statement),
     bars.flat(),
@@ -511,9 +569,9 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
   const wasHeld = fileHeld(state, register, part, file.from) !== null;
   const n = noteFile(state, tx, register, file);
   const { data } = there(fileAt(state, n), "the file");
-  runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyDigest(read.key)} WHERE data = ${data} AND keyed IS NULL`);
+  runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyText(read.key)} WHERE data = ${data} AND keyed IS NULL`);
   // No row is held of data that nothing goes by, so none is known there by another key.
-  runIn(tx, sql`UPDATE ${DATA_ALONE} SET keyed = ${keyDigest(read.key)} WHERE data = ${data}`);
+  runIn(tx, sql`UPDATE ${DATA_ALONE} SET keyed = ${keyText(read.key)} WHERE data = ${data}`);
   const { isOpen, isEvery, filter } = notePass(state, tx, reading, plan, n, data, compared.keep.length);
 
   const items = plan.items.filter(({ ifOpen }) => isOpen || !ifOpen);
@@ -578,8 +636,7 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
       finding: { file: n, did, text, isOpen: true },
       isNew: isBehind,
     });
-    for (const one of told)
-      if (one === "gone" || one === "not_found") noteFound(tx, reading, one, row.n, row.shown, null);
+    for (const one of told) if (one !== "changed") noteFound(tx, reading, one, row.n, row.shown, null);
   }
   if (isOpen) for (const fill of plan.fills) writeFill(tx, fill, at);
   if (changed.length > 0)
@@ -651,7 +708,7 @@ export function displace(
 export const noteFound = (
   tx: Moving["tx"],
   reading: string,
-  did: "added" | "changed" | "behind" | "gone" | "not_found",
+  did: C.RowMoved["did"] | "added" | "behind",
   row: number,
   before: number | null,
   text: number | null,

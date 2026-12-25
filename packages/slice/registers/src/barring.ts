@@ -24,8 +24,19 @@ import {
   wordOf,
   worldFor,
 } from "./moving.ts";
-import { barKey, barsOf, bumpAll, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
-import { BAR, BAR_KEY, FILLED, FOUND, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
+import {
+  barKeyDrawn,
+  barsOf,
+  bumpAll,
+  moveKept,
+  noteChanged,
+  parsed,
+  rowsIn,
+  runIn,
+  type State,
+  tell,
+} from "./state.ts";
+import { BAR, EMPTIED, FILLED, FOUND, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
 import { type TextRow, textsAt, textsIn } from "./texts.ts";
 import { accept, jsonOf } from "./values.ts";
 
@@ -41,18 +52,13 @@ export type Going = {
   readonly at: Instant;
 };
 
-/** Writes the marks of rows, each by what tells it in its part and by its cells: digests keyed by a random number of the
- *  register's, drawn at its first mark, since a row is a name, an amount and a day, and could be found by trying. */
+/** Writes the marks of rows, each by what tells it in its part and by its cells. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function bar(
   { state, tx, register, part }: Pick<Going, "state" | "tx" | "register" | "part">,
   rows: readonly { readonly known: string; readonly stated: string }[],
 ): void {
-  let secret = barKey(state, register);
-  if (secret === null) {
-    secret = state.drawn();
-    runIn(tx, sql`INSERT INTO ${BAR_KEY} (register, secret) VALUES (${register}, ${secret})`);
-  }
+  const secret = barKeyDrawn(state, tx, register);
   for (const { known, stated } of rows)
     for (const one of barsOf(secret, part, known, stated))
       runIn(tx, sql`INSERT INTO ${BAR} (bar, register) VALUES (${one}, ${register}) ON CONFLICT DO NOTHING`);
@@ -147,15 +153,26 @@ function freeze(m: Moving, row: RowRow, world: ReturnType<ReturnType<typeof worl
   restate(m, { ...row, frozen: true }, { before: world, after: world, changed: [], finding: null, isNew: false });
   if (row.standing !== "not_read") tell(m.tx, m.register, row.row, "not_read", m.at);
 }
-/** Takes texts out for good, whose cells stand nowhere any more, and ends each removal that waited for the last. */
+/** Takes texts out for good, whose cells stand nowhere any more, and ends each removal that waited for the last, once for
+ *  all the ids that named its row. */
 export function dropTexts({ tx, register, at }: Going, lost: readonly TextRow[]): void {
   for (const { n } of lost) {
     runIn(tx, sql`DELETE FROM ${FILLED} WHERE text = ${n}`);
     runIn(tx, sql`DELETE FROM ${TEXT} WHERE n = ${n}`);
   }
   if (lost.length === 0) return;
-  for (const row of runIn(tx, sql`SELECT row, places FROM ${REMOVED} WHERE register = ${register} AND ended IS NULL`))
+  for (const row of runIn(
+    tx,
+    sql`SELECT row, places FROM ${REMOVED} WHERE register = ${register} AND ended IS NULL AND into_row IS NULL`,
+  ))
     if (leftOf(tx, parsed(row.places)).length === 0) endRemoval(tx, register, String(row.row), at);
+}
+/** Notes the lines of a kept file whose cells a member's own copy has no more, and on what ground, for whoever cited one:
+ *  of a row that was removed by itself, `removed` has its places. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function noteEmptied({ tx, ground, at }: Going, lost: readonly TextRow[]): void {
+  for (const { kept, line } of lost)
+    runIn(tx, sql`INSERT INTO ${EMPTIED} (kept, line, ground, at) VALUES (${kept}, ${line}, ${jsonOf(ground)}, ${at})`);
 }
 export type Place = readonly [kept: number, line: number];
 /** Which places of a removed row still have its cells. */
@@ -224,13 +241,20 @@ async function stoodIn(state: State, file: number, upto: string): Promise<{ text
   return { texts: [], rows: stood };
 }
 function barStanding(going: Going, rows: readonly Stood[]): void {
-  const { state, tx, register, at } = going;
   const stood = rows.filter(({ texts }) => texts.length > 0);
   bar(
     going,
     stood.flatMap(({ known, texts }) => texts.map(({ stated }) => ({ known, stated }))),
   );
-  const held = stood.filter(({ row }) => row.into === null && !row.frozen).map(({ row }) => row);
+  freezeAll(
+    going,
+    stood.map(({ row }) => row),
+  );
+}
+/** Has rows looked for no more, since a document they stood in was expunged. */
+export function freezeAll(going: Going, rows: readonly RowRow[]): void {
+  const { state, register, at } = going;
+  const held = rows.filter((row) => row.into === null && !row.frozen);
   const says = saysOf(
     state,
     held.map(({ n }) => n),

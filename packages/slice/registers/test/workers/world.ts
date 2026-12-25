@@ -221,7 +221,7 @@ const contents = starter("content", (w) => {
   value(registerPassageReader(w.recordKernel, passageReader(started)));
   return { contents: started, text };
 });
-const listed = starter("the list of registers", (w) => {
+const lists = starter("the list of registers", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
   const profiles = {
     registers: [] as readonly ListedRegister[],
@@ -259,7 +259,7 @@ type Imports = {
 /** The team's profiles as this package reads them, without what `profilesOf` hides of where addresses are. */
 const viewOf = (w: World) => {
   const { view } = w.jurisdiction();
-  return listed(w).profiles.isPlaceless ? { ...view, localities: undefined } : view;
+  return lists(w).profiles.isPlaceless ? { ...view, localities: undefined } : view;
 };
 const started = starter("slice-registers", (w) => {
   const own = w.holds(REGISTERS_PACKAGE);
@@ -271,7 +271,7 @@ const started = starter("slice-registers", (w) => {
       ops: own.ops,
       record: own.record(),
       scheduler: own.scheduler,
-      list: listed(w).list,
+      list: lists(w).list,
       capturing,
       gathering,
       reviewing,
@@ -304,8 +304,8 @@ const started = starter("slice-registers", (w) => {
 
 export const registersOf = (w: World): Registers => started(w).registers;
 export const importsOf = (w: World): Imports => started(w).imports;
-export const listOf = (w: World) => listed(w).list;
-export const profilesOf = (w: World) => listed(w).profiles;
+export const listOf = (w: World) => lists(w).list;
+export const profilesOf = (w: World) => lists(w).profiles;
 export const captureOf = (w: World) => capture(w);
 export const contentsOf = (w: World) => contents(w).contents;
 export const scannerOf = (w: World) => safe(w).scan;
@@ -367,6 +367,28 @@ export async function named(w: World, read: Partial<Read> = {}, listedAt = "camp
   return value(registerRead(listOf(w), register));
 }
 export const PART = "contributions";
+/** Has the profiles list a register, known by some columns of those it keeps, and answers how it is read. */
+export function listed(w: World, keyed: readonly string[], columns: Read["columns"] = COLUMNS): RegisterRead {
+  const register = {
+    key: "ellery",
+    kind: "campaign_finance",
+    name: "Contributions",
+    source: "City Clerk",
+    address: `${RECORDS}/campaign`,
+    access: "open",
+    basis: "b",
+    read: "2026-01-05T00:00:00Z",
+    files: [{ name: PART, address: `${RECORDS}/contributions.csv`, inside: null, bytes: null, rows: null }],
+    form: { as: "delimited", encoding: null, delimiter: "comma", headings: { stand: "first_row" } },
+    columns: columns.map((column) => ({ ...column, keeps: true })),
+    keyed,
+    limit: null,
+    answers: [],
+    rowsFor: [],
+  };
+  profilesOf(w).registers = [register as unknown as ListedRegister];
+  return value(registerRead(listOf(w), "ellery"));
+}
 const yearOf = (year: number) =>
   ({
     covers: "period",
@@ -387,6 +409,8 @@ export type Given = {
   readonly reason?: string;
   /** Rows are held whose reading a test stops: nothing of them is kept. */
   readonly keeps?: boolean;
+  /** Something was left out of it as it arrived. */
+  readonly cut?: boolean;
 };
 let readings = 0;
 export type Reading = {
@@ -419,6 +443,7 @@ export async function reads(w: World, read: RegisterRead, csv: string, given: Gi
       came: "served",
       at: now,
       changed: on ?? null,
+      cut: given.cut ?? false,
       inside: null,
       bytes: body.length,
       sha256: sha256(body) as Sha256Hex,

@@ -12,12 +12,12 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { FileStanding } from "@civicsmith/slice-register-list";
-import { bar, leaveBarring } from "./barring.ts";
+import { bar, freezeAll, leaveBarring } from "./barring.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
 import { changeFile, fileAt, filesFrom } from "./files.ts";
-import { type Barring, jobOf } from "./moving.ts";
-import { bump, moveKept, noteChanged, parsed, runIn, type State } from "./state.ts";
-import { KEPT_FILE, MEANT, PUT_BY, REMOVED, SETTLED, UNDER_HOLD } from "./tables.ts";
+import { type Barring, jobOf, rowOf } from "./moving.ts";
+import { bump, moveKept, noteChanged, parsed, rowsIn, runIn, type State } from "./state.ts";
+import { KEPT_FILE, MEANT, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
 import { keptOfRow } from "./texts.ts";
 import { jsonOf, must } from "./values.ts";
 
@@ -68,7 +68,7 @@ function forgetKept(state: State, tx: Transaction, document: string, going: Goin
   const [row] = runIn(tx, sql`SELECT * FROM ${KEPT_FILE} WHERE document = ${document}`);
   if (row === undefined) {
     if (arrivalsOf(capturing, document as never).some(({ came }) => came === "register_part"))
-      forgetMeant(state, tx, document);
+      forgetMeant(state, tx, document, going);
     return;
   }
   const kept = keptOfRow(row);
@@ -87,8 +87,8 @@ function forgetKept(state: State, tx: Transaction, document: string, going: Goin
   barLater(state, tx, kept.register, kept.part, { ...going, kept: kept.n, file: null });
 }
 /** A file that was filed and is not held here yet: what was put by of it goes, and its rows get their marks, so that the
- *  reading that asks again brings none of them. */
-function forgetMeant(state: State, tx: Transaction, document: string): void {
+ *  reading that asks again brings none of them; and those held already are looked for no more. */
+function forgetMeant(state: State, tx: Transaction, document: string, { ground, by, at }: Going): void {
   for (const meant of runIn(tx, sql`SELECT * FROM ${MEANT}`)) {
     const sha = String(meant.sha256);
     if (!holdersOf(state.given.capturing, sha as never).some((holder) => holder.document === document)) continue;
@@ -100,11 +100,21 @@ function forgetMeant(state: State, tx: Transaction, document: string): void {
         sql`SELECT line, keep FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file} AND line > ${line} ORDER BY line LIMIT ${AT_A_TIME}`,
       );
       if (page.length === 0) break;
-      const rows = page.map((one) => parsed<{ known: string; compared: { stated: string } }>(one.keep));
+      const rows = page.map((one) =>
+        parsed<{ row: string | null; known: string; compared: { stated: string } }>(one.keep),
+      );
+      const going = { state, tx, ctx: null, register, part, ground, by, at };
       bar(
-        { state, tx, register, part },
+        going,
         rows.map(({ known, compared }) => ({ known, stated: compared.stated })),
       );
+      const held = rowsIn(
+        (statement) => runIn(tx, statement),
+        rows.map(({ row }) => row),
+        (list) => sql`SELECT * FROM ${ROW} WHERE row IN (SELECT value FROM json_each(${list}))`,
+      ).map(rowOf);
+      freezeAll(going, held);
+      if (held.length > 0) noteChanged(tx, register, at);
       line = Number(page.at(-1)?.line);
     }
     runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);

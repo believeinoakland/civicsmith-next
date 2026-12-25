@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { hasFile } from "@civicsmith/kernel-store";
-import { type ListedRegister, registers as listRegisters, registerRead } from "@civicsmith/slice-register-list";
+import { registers as listRegisters } from "@civicsmith/slice-register-list";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { HOUR, SCHEDULER, value, type World } from "@civicsmith/world";
 import {
@@ -31,10 +31,9 @@ import {
   EVERY,
   importsOf,
   inOne,
-  listOf,
+  listed,
   named,
   PART,
-  profilesOf,
   type Reading,
   reads,
   registersOf,
@@ -336,38 +335,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const listed = (keyed: readonly string[]): RegisterRead => {
-      const register = {
-        key: "ellery",
-        kind: "campaign_finance",
-        name: "Contributions",
-        source: "City Clerk",
-        address: "https://records.example.gov/campaign",
-        access: "open",
-        basis: "b",
-        read: "2026-01-05T00:00:00Z",
-        files: [
-          {
-            name: PART,
-            address: "https://records.example.gov/contributions.csv",
-            inside: null,
-            bytes: null,
-            rows: null,
-          },
-        ],
-        form: { as: "delimited", encoding: null, delimiter: "comma", headings: { stand: "first_row" } },
-        columns: COLUMNS.map((column) => ({ ...column, keeps: true })),
-        keyed,
-        limit: null,
-        answers: [],
-        rowsFor: [],
-      };
-      profilesOf(w).registers = [register as unknown as ListedRegister];
-      return value(registerRead(listOf(w), "ellery"));
-    };
     const names = ["Ada", "Ben", "Cid", "Dee", "Eve", "Fay", "Gus", "Hal"];
     const lines = names.map((name, at) => `${name},${at}.00,F-${at}`);
-    const read = listed(["Contributor"]);
+    const read = listed(w, ["Contributor"]);
     const first = await reads(w, read, csv(...lines), { on: "2024-02-01" });
 
     // A later file is compared with half of the rows, and its reading ends there.
@@ -409,7 +379,7 @@ export const Cases = casesObject({
 
     scannerOf(w).isAway = true;
     const late = await reads(w, read, csv("Ivy,9.00,F-9"), { year: 2023 });
-    const other = listed(["Filing ID"]);
+    const other = listed(w, ["Filing ID"]);
     assert.equal(partStands(registers, other, PART, null), null);
     await w.settle();
     assert.deepEqual(told(w), []);

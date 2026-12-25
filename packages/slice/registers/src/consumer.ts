@@ -6,10 +6,10 @@ import { sql } from "@civicsmith/kernel-store";
 import { isUnnamed, nameCopies } from "./copies.ts";
 import { hasNews, noteDescribed } from "./held.ts";
 import { jobStep, partsLeft } from "./jobs.ts";
-import { endKeeping, letGo } from "./keeping.ts";
+import { begunSince, endKeeping, letGo } from "./keeping.ts";
 import { takeIn } from "./searched.ts";
 import type { State } from "./state.ts";
-import { KEPT_FILE, LET_GO, MEANT } from "./tables.ts";
+import { KEPT_FILE, LET_GO } from "./tables.ts";
 import { type KeptRow, keptOfRow } from "./texts.ts";
 import { must } from "./values.ts";
 
@@ -27,8 +27,9 @@ const released = (state: State): readonly KeptRow[] =>
       ({ document, sha256 }) => document !== null && sha256 !== null && state.heldFrom(document, sha256) === null,
     );
 const leftAt = (state: State): string | null => {
-  const row = state.one(sql`SELECT min(at) AS at FROM ${MEANT}`);
-  return row === null || row.at === null ? null : new Date(Date.parse(String(row.at)) + LEFT_ALONE).toISOString();
+  const begun = begunSince(state).map(({ at }) => new Date(Date.parse(at) + LEFT_ALONE).toISOString());
+  const later = state.one(sql`SELECT min(at) AS at FROM ${LET_GO}`)?.at ?? null;
+  return [...begun, ...(later === null ? [] : [String(later)])].sort()[0] ?? null;
 };
 /** Registers of which something is said otherwise than was last told: nobody tells when the profiles change. */
 const described = (state: State): readonly string[] =>
@@ -40,7 +41,7 @@ const isOwed = (state: State): boolean =>
   partsLeft(state, 1).length > 0 ||
   described(state).length > 0 ||
   isUnnamed(state) ||
-  state.one(sql`SELECT 1 AS held FROM ${LET_GO} LIMIT 1`) !== null ||
+  state.one(sql`SELECT 1 AS held FROM ${LET_GO} WHERE at <= ${state.instant()} LIMIT 1`) !== null ||
   released(state).length > 0;
 
 // canon:aqe6nw — What a consumer costs a team
@@ -61,8 +62,9 @@ export const rowsConsumer = (state: State): ConsumerSpec => ({
         hasEnded = true;
       }
     const left = new Date(Date.parse(began) - LEFT_ALONE).toISOString();
-    for (const row of state.rows(sql`SELECT reading, file_no FROM ${MEANT} WHERE at <= ${left} ORDER BY at LIMIT 1`))
-      hasEnded = (await endKeeping(state, ctx, String(row.reading), Number(row.file_no))) || hasEnded;
+    const [begun] = begunSince(state);
+    if (begun !== undefined && begun.at <= left)
+      hasEnded = (await endKeeping(state, ctx, begun.reading, begun.file)) || hasEnded;
     if (isUnnamed(state)) nameCopies(state, ctx);
     const [file] = released(state);
     if (file !== undefined) hasEnded = (await takeIn(state, ctx, file)) || hasEnded;

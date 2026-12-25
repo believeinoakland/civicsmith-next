@@ -6,9 +6,9 @@ import { heldDocuments } from "@civicsmith/intake-review";
 import { type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { dropTexts, loseTexts } from "./barring.ts";
+import { dropTexts, loseTexts, noteEmptied } from "./barring.ts";
 import { putStream, streamOf } from "./filing.ts";
-import { apart } from "./keeping.ts";
+import { apart, letGoFrom, unlessNamed } from "./keeping.ts";
 import { AT_A_TIME, type Barring } from "./moving.ts";
 import { bumpAll, moveKept, noteChanged, runIn, type State } from "./state.ts";
 import { KEPT_FILE, LET_GO, TEXT } from "./tables.ts";
@@ -17,7 +17,7 @@ import { accept, digestOf, must, textIn, utf8 } from "./values.ts";
 
 /** Lets a derived file go, once nothing names it. */
 export const letFileGo = (tx: Transaction, sha: string | null): void => {
-  if (sha !== null) runIn(tx, sql`INSERT INTO ${LET_GO} (sha256) VALUES (${sha}) ON CONFLICT DO NOTHING`);
+  if (sha !== null) letGoFrom(tx, sha, "");
 };
 
 // ---- a copy made here ----
@@ -52,8 +52,8 @@ export async function copyWithout(state: State, kept: KeptRow, texts: readonly T
     yield* emptied(state, kept, texts);
     yield utf8("\n".repeat(blank));
   };
+  state.transact(null, (tx) => accept(letGoFrom(tx, sha256, unlessNamed(state))));
   const put = await putStream(state.given.derived, sha256, whole());
-  state.transact(null, (tx) => accept(letFileGo(tx, sha256)));
   return put.ok ? sha256 : null;
 }
 /** Has a copy made here stand in a kept file's place, with the rows left. */
@@ -159,6 +159,7 @@ export async function readCopy(
           else runIn(tx, sql`UPDATE ${TEXT} SET begins = ${one.begins}, bytes = ${one.bytes} WHERE n = ${text.n}`);
         }
         loseTexts(going, lost);
+        noteEmptied(going, lost);
         dropTexts(going, lost);
         if (lost.length > 0) {
           noteChanged(tx, kept.register, going.at);

@@ -8,9 +8,15 @@ import { type Shelf, worldIn } from "./rows.ts";
 import type { State } from "./state.ts";
 import { SAY, SETTLED } from "./tables.ts";
 
-/** What a file says of a row, by which text where it has it (`null` where that went with an expunged document); and
- *  whether that is told to every member. */
-export type Word = { readonly did: Exclude<Did, "unkept">; readonly text: number | null; readonly isOpen: boolean };
+/** What a file says of a row, by which text where it has it (`null` where that went with an expunged document); whether
+ *  that is told to every member; and whether the file hasn't the row, having been read whole: so also where it can't
+ *  tell that the row is gone, its register having no key or the key standing there on other rows (`RowId`). */
+export type Word = {
+  readonly did: Exclude<Did, "unkept">;
+  readonly text: number | null;
+  readonly isOpen: boolean;
+  readonly isAbsent: boolean;
+};
 
 /** The readings that every member may know, and with a call those it sees. */
 export function passSeen(state: State, file: FileRow, ctx: CallContext | null): (pass: Pass) => boolean {
@@ -31,7 +37,17 @@ export function wordsOf(shelf: Shelf, file: FileRow, isSeen: (pass: Pass) => boo
     own ??= placedWith(state, file.data, world, file);
     return own;
   };
-  return (row) => {
+  /** Whether a file that is told not to have a row was read whole, as the call may know: by a reading that asked for the
+   *  row, or, where only one that the call doesn't see wrote it, by that one. */
+  const isWholly = (row: RowRow, did: Did | null): boolean => {
+    if (did !== "not_found") return did === "gone";
+    const all = ready.passes.get(file.data)?.get(file.n) ?? [];
+    const seen = all.filter(isSeen);
+    return (seen.length > 0 ? seen : all).some(
+      (pass) => pass.speaks === "whole" && row.known <= pass.upto && covers(state, ready, row.n, pass),
+    );
+  };
+  const wordOf = (row: RowRow): Omit<Word, "isAbsent"> | null => {
     const said = ready.says.get(row.n) ?? [];
     const written = said.find((say) => say.file === file.n && say.did !== "unkept");
     if (written !== undefined) return { did: written.did as Word["did"], text: written.text, isOpen: true };
@@ -57,9 +73,13 @@ export function wordsOf(shelf: Shelf, file: FileRow, isSeen: (pass: Pass) => boo
     }
     return null;
   };
+  return (row) => {
+    const word = wordOf(row);
+    return word === null ? null : { ...word, isAbsent: isWholly(row, word.did) };
+  };
 }
 /** That a file found a row as it stood just before it. */
-function asBefore(said: Parameters<typeof until>[0], world: World, file: number, isOpen: boolean): Word | null {
+function asBefore(said: Parameters<typeof until>[0], world: World, file: number, isOpen: boolean) {
   const place = world.get(file) ?? null;
   if (place === null) return null;
   const { did, text } = until(said, world, place);

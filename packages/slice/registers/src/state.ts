@@ -22,6 +22,8 @@
 //   where a kept file stands                         `meant` while it is being kept, then `kept_file`, moved by `KEPT_MOVES`
 //   whether a kept file may be read                  file safety, asked at each use and never kept
 //   what may not come in again                       `bar`, written by `src/barring.ts` alone
+//   by what a mark was made                          `known_by`: every key and set of columns the register had
+//   who keeps a file now, and what a stop left       `keeping`, written by `src/keeping.ts` alone
 //   which row an id names, or that it is removed     `src/asked.ts`
 //   what is left of a removal                        `removed`: its places that `text` still has
 //   whether what was compared still holds            `mark`
@@ -45,7 +47,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { BAR_KEY, HELD, KEPT, KEPT_FILE, MARK, MEANT, MOVED } from "./tables.ts";
+import { BAR, BAR_KEY, HELD, KEPT, KEPT_FILE, KNOWN_BY, MARK, MEANT, MOVED } from "./tables.ts";
 import { accept, digestOf, must, refuse, textIn, utf8 } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -219,9 +221,34 @@ export const noteChanged = (tx: Transaction, register: string, at: Instant): voi
 
 // ---- what may not come in again ----
 
-/** The marks a row could bear: by what tells it in its part, whatever its period; and by its cells, in the register. */
-export function barsOf(secret: string, part: string, known: string, stated: string): readonly [string, string] {
-  return [digestOf([secret, "known", part, known]), digestOf([secret, "cells", stated])];
+/** What a row would be told by were it known and kept by the keys and columns its register had before, hidden by the
+ *  register's random number, since some of those cells are kept no longer. */
+export type Older = { readonly known: readonly string[]; readonly cells: readonly string[] };
+export const hiddenBy = (secret: string, kind: "known" | "cells", digest: string): string =>
+  digestOf([secret, kind, digest]);
+/** The marks a row could bear: by what tells it in its part, whatever its period; and by its cells, in the register; and
+ *  by what did so before. */
+export function barsOf(secret: string, part: string, known: string, stated: string, older?: Older): readonly string[] {
+  const told = [hiddenBy(secret, "known", known), ...(older?.known ?? [])];
+  return [...told.map((one) => digestOf([part, one])), hiddenBy(secret, "cells", stated), ...(older?.cells ?? [])];
+}
+/** Whether a register has any mark. */
+export const isBarring = (state: State, register: string): boolean =>
+  state.one(sql`SELECT 1 AS held FROM ${BAR} WHERE register = ${register} LIMIT 1`) !== null;
+/** Notes a key, or the columns, that rows are known or kept by from now on. */
+export const noteKnownBy = (tx: Transaction, register: string, kind: "key" | "columns", by: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KNOWN_BY} (register, kind, by_these) VALUES (${register}, ${kind}, ${by}) ON CONFLICT DO NOTHING`,
+  );
+/** The random number that a register's marks are keyed by, drawn as the first file of it is kept, since a row is a name,
+ *  an amount and a day, and could be found by trying. */
+export function barKeyDrawn(state: State, tx: Transaction, register: string): string {
+  const held = barKey(state, register);
+  if (held !== null) return held;
+  const secret = state.drawn();
+  runIn(tx, sql`INSERT INTO ${BAR_KEY} (register, secret) VALUES (${register}, ${secret})`);
+  return secret;
 }
 export const barKey = (state: State, register: string): string | null =>
   textOrNull(state.one(sql`SELECT secret FROM ${BAR_KEY} WHERE register = ${register}`)?.secret);

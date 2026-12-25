@@ -95,6 +95,7 @@ const fileOf = (row: Row): FileRow => ({
     bytes: Number(row.bytes),
     sha256: String(row.sha256) as C.FileReadFrom["sha256"],
     of: String(row.whole) as C.SourceFile["of"],
+    cut: Number(row.cut) === 1,
   },
 });
 const TABLES_OF = [
@@ -187,6 +188,9 @@ export const worldOf = (state: State, data: number): World =>
       )
       .map(({ file, place }) => [Number(file), place === null ? null : Number(place)]),
   );
+/** Whether something goes by a file. */
+export const isPlaced = (state: State, n: number): boolean =>
+  state.one(sql`SELECT 1 AS held FROM ${PLACED} WHERE file = ${n}`) !== null;
 /** Where they would stand were these the files by which something goes, given in the order it came to. */
 export function placedAs(files: readonly Pick<FileRow, "n" | "dated" | "datedBy" | "from">[]): World {
   const places = placesOf(files.map((file, at) => ({ n: at, on: dateOf(file) })));
@@ -243,6 +247,7 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
   if (held !== null) {
     if (held.why === null && file.reason !== null)
       changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
+    if (file.from.cut) changeFile(tx, (table) => sql`UPDATE ${table} SET cut = 1 WHERE n = ${held.n}`);
     return held.n;
   }
   const { from } = file;
@@ -252,11 +257,11 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
   const standingBy = file.standing.by === null ? null : jsonOf(file.standing);
   runIn(
     tx,
-    sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole)
+    sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole, cut)
       VALUES (${n}, ${`file_${state.drawn().slice(0, 24)}`}, ${register}, ${file.data.part}, ${sameAs(from)}, ${data}, ${file.confirmed === null ? null : jsonOf(file.confirmed)},
         ${jsonOf(isBy ? readDate(from) : file.dated)}, ${isBy ? jsonOf(file.dated) : null},
         ${standingBy === null ? jsonOf(file.standing) : UNDETERMINED}, ${standingBy}, ${file.reason === null ? null : jsonOf(file.reason)},
-        ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of})`,
+        ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of}, ${from.cut ? 1 : 0})`,
   );
   return n;
 }

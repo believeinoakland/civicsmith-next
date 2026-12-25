@@ -53,6 +53,10 @@ A file by which nothing goes stands in `file_alone`, for administrators alone, a
 
 A row's cells are read from the derived copy of its kept file, by the bytes `text` gives, and only while file safety has the captured document released and the index is ready.
 
+One run keeps a file at a time (`keeping`), and every commit of it asks whether it still has the claim: a reading that asks again after a stop takes it over. A derived file stands in `let_go`, to be deleted later, before its bytes are put by, and comes out of it in the commit that names it; so whatever stops, nothing stays that nothing names.
+
+A mark holds by every key and set of columns that the register's rows ever had (`known_by`). What a row that arrives would have been told by is worked out in `arrivingRow`, where the cells kept no longer are still at hand, and goes along hidden in `RowKept`.
+
 A line of a kept file is a row only while something is said of it (`say`): the cells of a row whose removal was begun are read by nobody, though its last files still have to give way. Whoever takes cells away calls `loseTexts`, then `dropTexts` for those that stand nowhere any more.
 
 ## Dependencies

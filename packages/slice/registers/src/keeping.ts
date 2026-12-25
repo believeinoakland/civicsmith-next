@@ -20,6 +20,7 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import {
   type Actor,
   acquireClaim,
+  type Claim,
   deleteFile,
   parseActor,
   releaseClaim,
@@ -38,6 +39,7 @@ import {
   hasSaidAll,
   jobOf,
   keysMet,
+  keyText,
   type Moving,
   newRow,
   passesOf,
@@ -47,8 +49,36 @@ import {
   rowOf,
   writeSay,
 } from "./moving.ts";
-import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, parsed, rowsIn, runIn, State } from "./state.ts";
-import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PASS, PUT_BY, ROW, SAY, TEXT } from "./tables.ts";
+import {
+  barKey,
+  barKeyDrawn,
+  barsOf,
+  bump,
+  isBarring,
+  isBeingKept,
+  markOf,
+  noteChanged,
+  noteKnownBy,
+  parsed,
+  rowsIn,
+  runIn,
+  State,
+} from "./state.ts";
+import {
+  AREA,
+  BAR,
+  DESCRIBED,
+  KEEPING,
+  KEPT_FILE,
+  KEPT_NONE,
+  LET_GO,
+  MEANT,
+  PASS,
+  PUT_BY,
+  ROW,
+  SAY,
+  TEXT,
+} from "./tables.ts";
 import { accept, jsonOf, must, refuse, there, utf8 } from "./values.ts";
 
 type Refused =
@@ -66,6 +96,8 @@ const ITSELF: Actor = must(parseActor("registers"), "the package's own name as a
 /** Longer than a call runs, and by it a run that was stopped is known from one that goes on. */
 const CLAIM = 15 * 60_000;
 const claimKey = (reading: string, file: number): string => `keep:${reading}:${file}`;
+/** How long a derived file that nothing names yet is left alone: longer than a call runs, too. */
+const NAMED_WITHIN = 20 * 60_000;
 const TRIES = 5;
 const AT_A_TIME = 1000;
 
@@ -101,10 +133,20 @@ const meantAt = (state: State, reading: string, file: number): Meant | null => {
     at: String(row.at),
   };
 };
+const keptNone = (passedOver: number): C.RowsKeptNow => ({
+  document: null,
+  added: 0,
+  changed: 0,
+  behind: 0,
+  passedOver,
+});
 /** What was kept already, as it was answered then. */
 const keptAlready = (state: State, reading: string, file: number): C.RowsKeptNow | null => {
   const row = state.one(sql`SELECT * FROM ${KEPT_FILE} WHERE reading = ${reading} AND file_no = ${file}`);
-  if (row === null) return null;
+  if (row === null) {
+    const none = state.one(sql`SELECT passed_over FROM ${KEPT_NONE} WHERE reading = ${reading} AND file_no = ${file}`);
+    return none === null ? null : keptNone(Number(none.passed_over));
+  }
   return {
     document: row.document as C.RowsKeptNow["document"],
     added: Number(row.added),
@@ -114,13 +156,76 @@ const keptAlready = (state: State, reading: string, file: number): C.RowsKeptNow
   };
 };
 
+// ---- one run at a time ----
+
+/** One run that keeps a file, known by the claim it has. */
+type Run = { readonly reading: string; readonly file: number; readonly claim: Claim };
+/** Another run took the file over, as after a stop: this one writes nothing more. */
+class TakenOver extends Error {}
+
+/** Claims the keeping of a file. A reading asks for one file at a time, so where it asks again its own run before was
+ *  stopped, though the claim says so only once its term ends: it is taken over, as it is from `register-rows`, which
+ *  does only what is left and takes it from nobody. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function beginRun(state: State, reading: string, file: number, isReading: boolean): Run | null {
+  const { store } = state.given;
+  const claiming = () => acquireClaim(store, claimKey(reading, file), ITSELF, CLAIM);
+  let claimed = claiming();
+  if (!claimed.ok && isReading) {
+    const held = state.one(sql`SELECT claim FROM ${KEEPING} WHERE reading = ${reading} AND file_no = ${file}`);
+    if (held !== null) releaseClaim(store, parsed<Claim>(held.claim));
+    claimed = claiming();
+  }
+  if (!claimed.ok) return null;
+  const claim = claimed.value;
+  state.transact(null, (tx) =>
+    accept(
+      runIn(
+        tx,
+        sql`INSERT INTO ${KEEPING} (reading, file_no, claim, mark, at) VALUES (${reading}, ${file}, ${JSON.stringify(claim)}, ${claim.mark}, ${state.instant()}) ON CONFLICT (reading, file_no) DO UPDATE SET claim = excluded.claim, mark = excluded.mark, at = excluded.at`,
+      ).length,
+    ),
+  );
+  return { reading, file, claim };
+}
+const isOurs = (state: State, { reading, file, claim }: Run): boolean =>
+  state.one(
+    sql`SELECT 1 AS held FROM ${KEEPING} WHERE reading = ${reading} AND file_no = ${file} AND mark = ${claim.mark}`,
+  ) !== null;
+/** Asked in every commit of a run. */
+const stillOurs = (state: State, run: Run): void => {
+  if (!isOurs(state, run)) throw new TakenOver();
+};
+/** Ends a run; what it put by of a file that isn't meant goes with it. */
+function endRun(state: State, run: Run): void {
+  const { reading, file, claim } = run;
+  state.transact(null, (tx) => {
+    if (!isOurs(state, run)) return accept(false);
+    if (meantAt(state, reading, file) === null) forgetPutBy(tx, reading, file);
+    runIn(tx, sql`DELETE FROM ${KEEPING} WHERE reading = ${reading} AND file_no = ${file}`);
+    return accept(true);
+  });
+  releaseClaim(state.given.store, claim);
+}
+const forgetPutBy = (tx: Transaction, reading: string, file: number): void =>
+  void runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);
+
+/** Has a derived file deleted from an instant on, unless something names it by then. */
+export const letGoFrom = (tx: Transaction, sha: string, at: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${LET_GO} (sha256, at) VALUES (${sha}, ${at}) ON CONFLICT (sha256) DO UPDATE SET at = excluded.at`,
+  );
+export const unlessNamed = (state: State): string => new Date(Date.parse(state.instant()) + NAMED_WITHIN).toISOString();
+/** Something names a derived file from now on. */
+const isNamedNow = (tx: Transaction, sha: string): void =>
+  void runIn(tx, sql`DELETE FROM ${LET_GO} WHERE sha256 = ${sha}`);
+
 export const keepRows: typeof C.keepRows = async (registers, ctx, keep, also) => {
   const state = State.of(registers);
   const { reading, file } = keep;
-  const claimed = acquireClaim(state.given.store, claimKey(reading, file), ITSELF, CLAIM);
-  // `register-rows` is ending what a stop left of it, which the reading waits for like any file being kept.
-  if (!claimed.ok) return refuse("compared_stale");
+  const run = beginRun(state, reading, file, true);
+  if (run === null) return refuse("compared_stale");
   try {
     const kept = keptAlready(state, reading, file);
     if (kept !== null)
@@ -129,25 +234,41 @@ export const keepRows: typeof C.keepRows = async (registers, ctx, keep, also) =>
         return accept(kept);
       });
     if (meantAt(state, reading, file) === null) {
-      const meant = await mean(state, ctx, keep, also);
+      const meant = await mean(state, ctx, run, keep, also);
       if (!meant.ok || meant.value !== null) return meant as Kept;
     }
-    return await fileIt(state, ctx, there(meantAt(state, reading, file), "the file that is meant"), also);
+    const meant = meantAt(state, reading, file);
+    // What was filed under this meaning was expunged this moment.
+    return meant === null ? refuse("compared_stale") : await fileIt(state, ctx, run, meant, also);
+  } catch (fault) {
+    if (fault instanceof TakenOver) return refuse("compared_stale");
+    throw fault;
   } finally {
-    releaseClaim(state.given.store, claimed.value);
+    endRun(state, run);
   }
 };
-/** Ends a file whose keeping was begun and that nobody asks for again; whether it could be. */
+/** Ends a file whose keeping was begun and that nobody asks for again, or takes away what was put by of one that isn't
+ *  meant yet; whether it could be. */
 export async function endKeeping(state: State, ctx: CallContext, reading: string, file: number): Promise<boolean> {
-  const claimed = acquireClaim(state.given.store, claimKey(reading, file), ITSELF, CLAIM);
-  if (!claimed.ok) return false;
+  const run = beginRun(state, reading, file, false);
+  if (run === null) return false;
   try {
     const meant = meantAt(state, reading, file);
-    return meant === null || (await fileIt(state, ctx, meant, () => undefined, true)).ok;
+    return meant === null || (await fileIt(state, ctx, run, meant, () => undefined, true)).ok;
+  } catch (fault) {
+    if (fault instanceof TakenOver) return false;
+    throw fault;
   } finally {
-    releaseClaim(state.given.store, claimed.value);
+    endRun(state, run);
   }
 }
+/** The files whose keeping was begun and not ended, by when somebody last came for each. */
+export const begunSince = (state: State) =>
+  state
+    .rows(
+      sql`SELECT reading, file_no, max(at) AS at FROM (SELECT reading, file_no, at FROM ${MEANT} UNION ALL SELECT reading, file_no, at FROM ${KEEPING}) GROUP BY reading, file_no ORDER BY 3`,
+    )
+    .map((row) => ({ reading: String(row.reading), file: Number(row.file_no), at: String(row.at) }));
 
 // ---- 1. meant ----
 
@@ -160,6 +281,7 @@ type PutBy = {
   readonly fileLine: number;
   readonly compared: ReturnType<typeof comparedOf>;
   readonly amends: ReturnType<typeof amends>;
+  readonly older: Cells["older"] | null;
   /** Of a row nobody held: the last file read before it that says how it stands, and what that says. */
   readonly behind: { readonly file: number; readonly did: "gone" | "not_found" } | null;
 };
@@ -192,6 +314,7 @@ function whyNot(state: State, ctx: CallContext, { read, source }: C.RowsKeep): R
 async function mean(
   state: State,
   ctx: CallContext,
+  run: Run,
   keep: C.RowsKeep,
   also: Also,
 ): Promise<Outcome<C.RowsKeptNow | null, Refused>> {
@@ -202,37 +325,49 @@ async function mean(
     const refused = whyNot(state, ctx, keep);
     if (refused !== null) return refuse(refused);
     const mark = markOf(state, register, part);
-    const forget = (tx: Transaction): void =>
-      void runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);
-    state.transact(ctx, (tx) => accept(forget(tx)));
+    state.transact(ctx, (tx) => {
+      stillOurs(state, run);
+      return accept(forgetPutBy(tx, reading, file));
+    });
     const columns = keptColumns(read);
-    const put = await putRowsBy(state, ctx, keep, columns);
+    const put = await putRowsBy(state, run, keep, columns);
     const sha = put.rows === 0 ? null : await apart(state, put.hash, []);
     if (sha !== null) {
+      // Before any of its bytes is put by, so that they go by themselves whatever stops this run.
+      state.transact(null, (tx) => accept(letGoFrom(tx, sha.sha256, unlessNamed(state))));
       const stored = await putStream(state.given.derived, sha.sha256, linesOf(keep, columns, put.barred, sha.blank));
-      if (!stored.ok) return stored;
+      if (!stored.ok) {
+        state.transact(null, (tx) => accept(letGoFrom(tx, sha.sha256, "")));
+        return stored;
+      }
     }
     let refusedNow: Refused | null = null;
     const written = state.transact(ctx, (tx) => {
+      stillOurs(state, run);
       refusedNow = whyNot(state, ctx, keep);
-      if (refusedNow !== null || markOf(state, register, part) !== mark) {
-        forget(tx);
-        if (sha !== null) runIn(tx, sql`INSERT INTO ${LET_GO} (sha256) VALUES (${sha.sha256}) ON CONFLICT DO NOTHING`);
+      const isTaken = sha !== null && isNamedBy(state, sha.sha256);
+      if (refusedNow !== null || isTaken || markOf(state, register, part) !== mark) {
+        forgetPutBy(tx, reading, file);
+        if (sha !== null) letGoFrom(tx, sha.sha256, "");
         return accept(null);
       }
       const n = noteFile(state, tx, register, source);
       bump(tx, register, part);
       const at = state.instant();
       if (sha === null) {
-        const none: C.RowsKeptNow = { document: null, added: 0, changed: 0, behind: 0, passedOver: put.barred.size };
+        const none = keptNone(put.barred.size);
         runIn(
           tx,
-          sql`INSERT INTO ${KEPT_FILE} (reading, file_no, register, part, file, stands, columns, left_out, lines, added, changed, behind, passed_over, at) VALUES (${reading}, ${file}, ${register}, ${part}, ${n}, 'gone', ${jsonOf(columns)}, '[]', 0, 0, 0, 0, ${put.barred.size}, ${at})`,
+          sql`INSERT INTO ${KEPT_NONE} (reading, file_no, passed_over) VALUES (${reading}, ${file}, ${put.barred.size})`,
         );
         noteKept(tx, reading, n, put.barred.size);
         also(tx, none);
         return accept({ kept: none });
       }
+      isNamedNow(tx, sha.sha256);
+      barKeyDrawn(state, tx, register);
+      noteKnownBy(tx, register, "key", keyText(read.key));
+      noteKnownBy(tx, register, "columns", jsonOf(columns));
       const meant = jsonOf({ observed: observedOf(keep), name: nameOf(keep) });
       runIn(
         tx,
@@ -247,7 +382,7 @@ async function mean(
 }
 
 /** The rows with what is written of each, a group at a time, but for those a mark stands against. */
-async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, columns: readonly Column[]) {
+async function putRowsBy(state: State, run: Run, keep: C.RowsKeep, columns: readonly Column[]) {
   const { read, reading, file, source } = keep;
   const { register } = read;
   const { part } = source.data;
@@ -264,6 +399,7 @@ async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, colu
     const behind = says(group.flatMap(({ row, known }) => (row === null ? [known] : [])));
     const isTaken = new Set(taken);
     state.transact(null, (tx) => {
+      stillOurs(state, run);
       for (const one of group) {
         if (!isTaken.has(one)) {
           barred.add(seen);
@@ -283,6 +419,7 @@ async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, colu
           fileLine: one.line,
           compared: comparedOf(cells),
           amends: amends(columns, cells.cells, read.key),
+          older: cells.older ?? null,
           behind: one.row === null ? behind(columns, cells, one.known) : null,
         };
         begins += bytes.length;
@@ -383,23 +520,24 @@ export async function apart(state: State, hash: ReturnType<typeof startSha256>, 
   for (let blank = 0; ; blank += 1) {
     const sha256 = startSha256(hash.snapshot()).digest();
     const isTaken =
-      held.includes(sha256) ||
-      holdersOf(state.given.capturing, sha256).length > 0 ||
-      state.one(
-        sql`SELECT 1 AS held FROM ${MEANT} WHERE sha256 = ${sha256} UNION ALL SELECT 1 AS held FROM ${KEPT_FILE} WHERE sha256 = ${sha256} LIMIT 1`,
-      ) !== null;
+      held.includes(sha256) || holdersOf(state.given.capturing, sha256).length > 0 || isNamedBy(state, sha256);
     if (!isTaken) return { sha256, blank };
     hash.update(line);
   }
 }
 
+/** What the record is told of a kept file. Of a document whose register states no address of its file, the address of the
+ *  register is told only where the profiles give it: a member's own words may be expunged, and a receipt would have them
+ *  still, so there the file is named by its digest. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function observedOf({ read, source, fetch, servedBy }: C.RowsKeep): PartOfRegister {
   const { from, data } = source;
+  const own = read.listed === "member" ? `sha256:${from.sha256}` : read.then.address;
   const published = read.files.find(({ part }) => part === data.part)?.address;
   return {
     route: "register_part",
-    locator: { locator: "address", address: from.address ?? published ?? read.then.address },
+    locator: { locator: "address", address: from.address ?? published ?? own },
     fetch,
     servedBy,
     fromDocument: from.document,
@@ -433,7 +571,14 @@ const filedAs = (state: State, { sha256, at }: Meant): InformationId | null =>
 
 /** Files what was put by, unless it is filed already, and holds its rows. Where it can't be filed what was put by goes,
  *  but where the team's files can't be reached and nobody else would come back for it. */
-async function fileIt(state: State, ctx: CallContext, begun: Meant, also: Also, isAlone = false): Promise<Kept> {
+async function fileIt(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  begun: Meant,
+  also: Also,
+  isAlone = false,
+): Promise<Kept> {
   let meant = begun;
   for (let tried = 0; tried < TRIES; tried += 1) {
     let document = filedAs(state, meant);
@@ -451,30 +596,31 @@ async function fileIt(state: State, ctx: CallContext, begun: Meant, also: Also, 
         const { code } = answered;
         if (code !== "member_gone" && code !== "document_unknown" && code !== "files_unavailable")
           throw new TypeError(`registers: a kept file was refused (${code})`);
-        if (!(isAlone && code === "files_unavailable")) drop(state, meant);
+        if (!(isAlone && code === "files_unavailable")) drop(state, run, meant);
         return refuse(code);
       }
       document = filedAs(state, meant);
     }
-    if (document !== null) return hold(state, ctx, meant, document, also);
+    if (document !== null) return hold(state, ctx, run, meant, document, also);
     // Somebody brought in the same bytes meanwhile, so that they are no more this file's alone.
-    const moved = await tellApart(state, meant);
+    const moved = await tellApart(state, run, meant);
     if (!moved.ok) return moved;
     meant = moved.value;
   }
   throw new TypeError("registers: a kept file could not be told apart");
 }
 /** Lets what was put by go. */
-export function drop(state: State, { reading, fileNo, register, part, sha256 }: Meant): void {
+function drop(state: State, run: Run, { reading, fileNo, register, part, sha256 }: Meant): void {
   state.transact(null, (tx) => {
-    runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo}`);
+    stillOurs(state, run);
+    forgetPutBy(tx, reading, fileNo);
     runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);
-    runIn(tx, sql`INSERT INTO ${LET_GO} (sha256) VALUES (${sha256}) ON CONFLICT DO NOTHING`);
+    letGoFrom(tx, sha256, "");
     bump(tx, register, part);
     return accept(true);
   });
 }
-async function tellApart(state: State, meant: Meant): Promise<Outcome<Meant, FilesUnavailable>> {
+async function tellApart(state: State, run: Run, meant: Meant): Promise<Outcome<Meant, FilesUnavailable>> {
   const hash = startSha256();
   for await (const piece of streamOf(state.given.derived, meant.sha256)) hash.update(piece);
   const { sha256, blank } = await apart(state, hash, [meant.sha256]);
@@ -482,14 +628,17 @@ async function tellApart(state: State, meant: Meant): Promise<Outcome<Meant, Fil
     yield* streamOf(state.given.derived, meant.sha256);
     yield utf8("\n".repeat(blank));
   };
+  state.transact(null, (tx) => accept(letGoFrom(tx, sha256, unlessNamed(state))));
   const stored = await putStream(state.given.derived, sha256, longer());
   if (!stored.ok) return stored;
   state.transact(null, (tx) => {
+    stillOurs(state, run);
+    isNamedNow(tx, sha256);
     runIn(
       tx,
       sql`UPDATE ${MEANT} SET sha256 = ${sha256} WHERE reading = ${meant.reading} AND file_no = ${meant.fileNo}`,
     );
-    runIn(tx, sql`INSERT INTO ${LET_GO} (sha256) VALUES (${meant.sha256}) ON CONFLICT DO NOTHING`);
+    letGoFrom(tx, meant.sha256, "");
     return accept(true);
   });
   return accept({ ...meant, sha256 });
@@ -498,7 +647,14 @@ async function tellApart(state: State, meant: Meant): Promise<Outcome<Meant, Fil
 // ---- 3. kept ----
 
 /** Holds the rows of a filed file, in one commit with what its caller writes. */
-async function hold(state: State, ctx: CallContext, meant: Meant, document: InformationId, also: Also): Promise<Kept> {
+async function hold(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  meant: Meant,
+  document: InformationId,
+  also: Also,
+): Promise<Kept> {
   const { reading, fileNo, register, part, file } = meant;
   for (;;) {
     const mark = markOf(state, register, part);
@@ -516,7 +672,10 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
       .map(rowOf);
     const ready = await readied(state, [...versionsOf, ...notGone], [data]);
     const held = new Map<string, RowRow>(versionsOf.map((row) => [row.row, row]));
-    const done = state.transact(ctx, (tx) => {
+    const done = state.transact(ctx, (tx): Outcome<C.RowsKeptNow | null, C.ComparedStale> => {
+      stillOurs(state, run);
+      // The document was expunged since it was filed, and what was put by went with it.
+      if (meantAt(state, reading, fileNo) === null) return refuse("compared_stale");
       if (markOf(state, register, part) !== mark) return accept(null);
       const at = state.instant();
       const { before, after, changed } = takePlace(state, tx, register, part, file);
@@ -560,7 +719,7 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
         sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind}, lines = (SELECT max(line) FROM ${TEXT} WHERE kept = ${kept}) WHERE n = ${kept}`,
       );
       noteKept(tx, reading, file, counts.added + counts.changed + counts.behind + meant.passedOver);
-      runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo}`);
+      forgetPutBy(tx, reading, fileNo);
       runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);
       noteChanged(tx, register, at);
       bump(tx, register, part);
@@ -568,7 +727,8 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
       also(tx, answer);
       return accept(answer);
     });
-    if (done.ok && done.value !== null) return accept(done.value);
+    if (!done.ok) return done;
+    if (done.value !== null) return accept(done.value);
   }
 }
 type Where = {
@@ -626,9 +786,11 @@ function barredNow<T extends PutBy>(
   part: string,
   rows: readonly T[],
 ): ReadonlySet<T> {
-  const secret = barKey(state, register);
+  const secret = isBarring(state, register) ? barKey(state, register) : null;
   if (secret === null) return new Set();
-  const bars = rows.map(({ known, compared }) => barsOf(secret, part, known, compared.stated));
+  const bars = rows.map(({ known, compared, older }) =>
+    barsOf(secret, part, known, compared.stated, older ?? undefined),
+  );
   const stands = new Set(
     rowsIn(
       (statement) => runIn(tx, statement),
@@ -662,16 +824,17 @@ function describedAs(state: State, tx: Transaction, register: string): number {
   return Number(made?.n);
 }
 
-/** Deletes derived files that nothing names. */
+/** Whether a file kept or being kept has these bytes. */
+const isNamedBy = (state: State, sha: string): boolean =>
+  state.one(
+    sql`SELECT 1 AS held FROM ${MEANT} WHERE sha256 = ${sha} UNION ALL SELECT 1 AS held FROM ${KEPT_FILE} WHERE sha256 = ${sha} OR searched = ${sha} LIMIT 1`,
+  ) !== null;
+/** Deletes derived files that nothing names, and has not in good time. */
 export async function letGo(state: State, most: number): Promise<boolean> {
-  const rows = state.rows(sql`SELECT sha256 FROM ${LET_GO} LIMIT ${most}`);
+  const rows = state.rows(sql`SELECT sha256 FROM ${LET_GO} WHERE at <= ${state.instant()} LIMIT ${most}`);
   for (const { sha256 } of rows) {
     const sha = String(sha256) as Sha256Hex;
-    const isNamed =
-      state.one(
-        sql`SELECT 1 AS held FROM ${MEANT} WHERE sha256 = ${sha} UNION ALL SELECT 1 AS held FROM ${KEPT_FILE} WHERE sha256 = ${sha} OR searched = ${sha} LIMIT 1`,
-      ) !== null;
-    const gone = isNamed ? accept(true) : await deleteFile(state.given.derived, sha);
+    const gone = isNamedBy(state, sha) ? accept(true) : await deleteFile(state.given.derived, sha);
     if (!gone.ok) return false;
     state.transact(null, (tx) => accept(runIn(tx, sql`DELETE FROM ${LET_GO} WHERE sha256 = ${sha}`).length));
   }

@@ -26,8 +26,7 @@ export function didBetween(
   alike: (a: number, b: number) => boolean,
 ): C.RowBetween["did"] | null {
   if (first === null || second === null) return null;
-  if (first.did === "gone") return second.did === "reads" ? "added" : null;
-  if (first.did !== "reads") return null;
+  if (first.did !== "reads") return first.isAbsent && second.did === "reads" ? "added" : null;
   if (second.did !== "reads") return second.did;
   // Where the cells of one went, that it is written at all says that it read otherwise.
   if (first.text === null || second.text === null) return first.text === second.text ? null : "changed";

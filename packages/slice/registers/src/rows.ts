@@ -15,7 +15,7 @@ import type { CellOf } from "./filter.ts";
 import { type History, historyOf, type Run, type World } from "./history.ts";
 import { alikeIn, type Ready, type RowRow, readied, rootOf, rowOf, spoke, worldFor } from "./moving.ts";
 import { numberAt, numberOrNull, positionAt, State } from "./state.ts";
-import { DATA, DESCRIBED, FOUND, KEPT_FILE, MEANT, ROW, TEXT } from "./tables.ts";
+import { DATA, DESCRIBED, FOUND, KEPT_FILE, KEPT_NONE, MEANT, ROW, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there, utf8 } from "./values.ts";
 
@@ -68,11 +68,17 @@ export async function shelfFor(
   // A text whose file was expunged is none any more, though the marks of its rows are still being written.
   const isGone = (text: number | null): boolean =>
     text !== null && GONE.includes(kept.get(ready.texts.get(text)?.kept ?? -1)?.stands ?? "");
-  for (const [row, says] of ready.says)
+  const alike = alikeIn(ready.texts);
+  for (const [row, says] of ready.says) {
+    // The same cells kept elsewhere are the same version, and stand.
+    const left = says.flatMap(({ text }) => (text === null || isGone(text) ? [] : [text]));
+    const instead = (gone: number | null): number | null =>
+      gone === null ? null : (left.find((text) => alike(text, gone)) ?? null);
     ready.says.set(
       row,
-      says.map((say) => (isGone(say.text) ? { ...say, text: null } : say)),
+      says.map((say) => (isGone(say.text) ? { ...say, text: instead(say.text) } : say)),
     );
+  }
   return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map() };
 }
 type OfRow = { readonly register: C.RegisterId; readonly part: string; readonly covers: C.FileCovers };
@@ -228,9 +234,11 @@ export const keptOf: typeof C.keptOf = (registers, reading) => {
   const state = State.of(registers);
   const kept = state.rows(sql`SELECT * FROM ${KEPT_FILE} WHERE reading = ${reading}`);
   const meant = state.rows(sql`SELECT file_no FROM ${MEANT} WHERE reading = ${reading}`);
+  const none = state.rows(sql`SELECT file_no FROM ${KEPT_NONE} WHERE reading = ${reading}`);
   const sum = (field: string): number => kept.reduce((all, row) => all + Number(row[field]), 0);
   const files = [
     ...meant.map((row) => ({ file: Number(row.file_no), document: null, stands: "meant" as const, heldFrom: null })),
+    ...none.map((row) => ({ file: Number(row.file_no), document: null, stands: "gone" as const, heldFrom: null })),
     ...kept.map((row) => {
       const document = row.document === null ? null : (String(row.document) as InformationId);
       const stands = String(row.stands) as C.KeptState;

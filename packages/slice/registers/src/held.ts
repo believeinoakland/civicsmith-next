@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { describedNow, forgetStatedWords, type RegisterUse } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
-import { dateOf, type FileRow, fileAt, fileNamed, filesHeld } from "./files.ts";
+import { dateOf, type FileRow, fileAt, fileNamed, filesHeld, isPlaced } from "./files.ts";
 import { noteGiven } from "./given.ts";
 import { laterOf } from "./order.ts";
 import { isHeld, runIn, State, tell, textOrNull } from "./state.ts";
@@ -99,10 +99,12 @@ export const registerImportsSeen: typeof C.registerImportsSeen = (registers, see
 };
 
 /** Whether the size a file proved to have is its part's: a file its source gave here, or where it never gave one, the
- *  document whose own date is the latest of the part's. */
+ *  document whose own date is the latest of the part's. It is weighed against the files by which something goes, so that
+ *  what only a hidden project read changes nothing told of any other's. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function isPartsSize(state: State, file: FileRow): boolean {
   if (file.from.arrival === null) return true;
-  const all = filesHeld(state, file.register, file.part);
+  const all = filesHeld(state, file.register, file.part).filter(({ n }) => n === file.n || isPlaced(state, n));
   const on = dateOf(file);
   if (on === null || all.some(({ from }) => from.arrival === null)) return false;
   return all.every((other) => {

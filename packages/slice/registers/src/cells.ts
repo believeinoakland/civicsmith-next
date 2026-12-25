@@ -15,6 +15,7 @@ import {
 import type { ColumnRole, DayOrder, RegisterRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { type CellOf, decimalOf } from "./filter.ts";
+import type { Older } from "./state.ts";
 import { accept, digestOf, headingForm, refuse, there, utf8 } from "./values.ts";
 
 /** A column kept, as a kept file has it: its heading, and what it holds. */
@@ -52,6 +53,8 @@ export type Cells = {
   readonly cells: readonly string[];
   readonly at: readonly Placed[];
   readonly view: string;
+  /** What told such a row before, where its register was described otherwise once. */
+  readonly older?: Older;
 };
 export const keptText = (cells: Cells): C.RowKept => JSON.stringify(cells) as C.RowKept;
 export const cellsKept = (kept: C.RowKept): Cells => JSON.parse(kept) as Cells;
@@ -140,12 +143,17 @@ export type Taker = {
   readonly cutter: RowCutter;
   readonly view: string;
 };
-export function takerOf(read: RegisterRead, headings: readonly string[], view: View, viewed: string): Taker {
-  const columns = keptColumns(read);
+/** `null` where the file lacks one of the columns. */
+export function takerOf(
+  columns: readonly Column[],
+  headings: readonly string[],
+  view: View,
+  viewed: string,
+): Taker | null {
   const forms = headings.map(headingForm);
   const by = columns.map(({ heading }) => headingForm(heading));
   const from = by.map((form) => forms.indexOf(form));
-  if (from.includes(-1)) throw new TypeError("registers: the file has not the columns its register keeps");
+  if (from.includes(-1)) return null;
   return {
     columns,
     by,
@@ -158,15 +166,37 @@ export function takerOf(read: RegisterRead, headings: readonly string[], view: V
   };
 }
 
-export function takeRow(taker: Taker, key: readonly string[], cells: readonly (string | null)[]) {
+function cutBy(taker: Taker, cells: readonly (string | null)[]) {
   const cut = taker.cutter.cut(taker.from.map((at) => cells[at] ?? null));
-  const written = cut.map((cell) => cell.written);
   const kept: Cells = {
     by: taker.by,
-    cells: written,
+    cells: cut.map((cell) => cell.written),
     at: cut.flatMap((cell, at) => (cell.address === null ? [] : [[at, cell.stated, cell.address] as const])),
     view: taker.view,
   };
+  return { cut, kept };
+}
+/** What tells a row by keys and columns its register had before, of which its file has every cell still, though some may
+ *  be kept no longer. */
+export function toldBefore(
+  takers: readonly Taker[],
+  keys: readonly (readonly string[])[],
+  cells: readonly (string | null)[],
+) {
+  const [known, stated] = [new Set<string>(), new Set<string>()];
+  for (const taker of takers) {
+    const { kept } = cutBy(taker, cells);
+    stated.add(comparedOf(kept).stated);
+    for (const key of keys) {
+      const keyed = keyCells(taker.by, kept.cells, key);
+      if (key.length > 0 && !keyed.includes(null)) known.add(knownBy(keyed as string[], ""));
+    }
+  }
+  return { known: [...known], stated: [...stated] };
+}
+export function takeRow(taker: Taker, key: readonly string[], cells: readonly (string | null)[]) {
+  const { cut, kept } = cutBy(taker, cells);
+  const written = kept.cells;
   const keyed = keyCells(taker.by, written, key);
   // One blank among several may tell a row still, as the original's number of amendment is; a key all blank tells none.
   if (key.length > 0 && keyed.every((cell) => cell === "" || cell === null)) return refuse("key_missing");

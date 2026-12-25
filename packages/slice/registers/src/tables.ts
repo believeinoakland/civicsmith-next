@@ -36,10 +36,10 @@ const data = (t: Creating): readonly Statement[] => [
 export const DATA = table("data", data);
 /** Every file by which something goes. `same` tells it among those of its part. What was read of it and what a member
  *  said of it stand apart, so that what they said can be taken back; `why` is a reason given for a lesser file.
- *  `document` goes with it. Its number `n`, as that of its data, is drawn, since numbers given in turn would tell by
+ *  `document` goes with it, and `cut` says that something was left out of it as it arrived. Its number `n`, as that of its data, is drawn, since numbers given in turn would tell by
  *  their gaps of files that only a hidden project read. */
 const file = (t: Creating): readonly Statement[] => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, file TEXT NOT NULL UNIQUE, register TEXT NOT NULL, part TEXT NOT NULL, same TEXT NOT NULL, data INTEGER NOT NULL, confirmed TEXT, dated TEXT NOT NULL, dated_by TEXT, standing TEXT NOT NULL, standing_by TEXT, why TEXT, came TEXT NOT NULL, at TEXT NOT NULL, address TEXT, changed TEXT, document TEXT, arrival TEXT, inside TEXT, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL, whole TEXT NOT NULL, UNIQUE (register, part, same))`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, file TEXT NOT NULL UNIQUE, register TEXT NOT NULL, part TEXT NOT NULL, same TEXT NOT NULL, data INTEGER NOT NULL, confirmed TEXT, dated TEXT NOT NULL, dated_by TEXT, standing TEXT NOT NULL, standing_by TEXT, why TEXT, came TEXT NOT NULL, at TEXT NOT NULL, address TEXT, changed TEXT, document TEXT, arrival TEXT, inside TEXT, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL, whole TEXT NOT NULL, cut INTEGER NOT NULL, UNIQUE (register, part, same))`,
   sql`CREATE INDEX ${t}_by_data ON ${t} (data)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ];
@@ -120,7 +120,8 @@ export const DESCRIBED = table("described", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, register TEXT NOT NULL, name TEXT NOT NULL, source TEXT NOT NULL, address TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
 ]);
-/** What each reading did to a row, by the text shown before and the one it brought. */
+/** What each reading did to a row, by the text shown before and the one it brought; one that came back among them, by
+ *  which alone it is known that the reading changed something. */
 export const FOUND = table("found", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, did TEXT NOT NULL, row INTEGER NOT NULL, before INTEGER, text INTEGER, UNIQUE (reading, did, row))`,
   sql`CREATE INDEX ${t}_by_row ON ${t} (row)`,
@@ -136,11 +137,30 @@ export const MOVED = table("moved", (t) => [
  *  its document; where it stands; its columns, and the headings left out as it arrived; how many lines it has, its
  *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
  *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
- *  that is read for the rows it still has. A file of which every row was removed before it was filed has no document. */
+ *  that is read for the rows it still has. */
 export const KEPT_FILE = table("kept_file", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
   sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
 ]);
+/** A file that a reading was to keep and of which every row had been removed: none was made. For administrators alone,
+ *  since it would tell of a hidden project's reading. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export const KEPT_NONE = table(
+  "kept_none",
+  (t) => [
+    sql`CREATE TABLE ${t} (reading TEXT NOT NULL, file_no INTEGER NOT NULL, passed_over INTEGER NOT NULL, PRIMARY KEY (reading, file_no))`,
+  ],
+  forAdministrators,
+);
+/** Who keeps a file at this moment, from before its first row is put by: the claim, its mark, and since when. A run that was stopped leaves it, and by it what that put
+ *  by is found. */
+export const KEEPING = table(
+  "keeping",
+  (t) => [
+    sql`CREATE TABLE ${t} (reading TEXT NOT NULL, file_no INTEGER NOT NULL, claim TEXT NOT NULL, mark TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (reading, file_no))`,
+  ],
+  never,
+);
 /** A file still being kept: what is to be filed, and under which digest its bytes are put by. */
 export const MEANT = table(
   "meant",
@@ -157,8 +177,13 @@ export const PUT_BY = table(
   ],
   never,
 );
-/** Derived files named by nothing any more, to be deleted. */
-export const LET_GO = table("let_go", (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY)`], never);
+/** Derived files named by nothing any more, or not yet, to be deleted from an instant on, empty for at once: one is
+ *  written here before its bytes are put by, and taken out as something names it. */
+export const LET_GO = table(
+  "let_go",
+  (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY, at TEXT NOT NULL)`],
+  never,
+);
 
 // ---- what may not come in again ----
 
@@ -171,9 +196,17 @@ export const BAR_KEY = table(
 /** The marks of rows that may not come in again, each by its key in a part or by its cells in the register. */
 export const BAR = table(
   "bar",
-  (t) => [sql`CREATE TABLE ${t} (bar TEXT PRIMARY KEY, register TEXT NOT NULL)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (bar TEXT PRIMARY KEY, register TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
+  ],
   forAdministrators,
 );
+/** Every key (`key`) and every set of columns (`columns`) that rows of a register were known and kept by, since a mark
+ *  holds by those its row had. */
+export const KNOWN_BY = table("known_by", (t) => [
+  sql`CREATE TABLE ${t} (register TEXT NOT NULL, kind TEXT NOT NULL, by_these TEXT NOT NULL, PRIMARY KEY (register, kind, by_these))`,
+]);
 /** What is left of a row removed: the ground, by whom and when; the places it stood at, each a kept file and a line, and
  *  the files it was read from; `ended`, `NULL` while a file still has to give way; and how far the count of removals had
  *  come (`fed`), by which `UNDER_HOLD` goes on in a copy put back, and which tells of no hold since every step of every
@@ -183,6 +216,15 @@ export const REMOVED = table(
   "removed",
   (t) => [
     sql`CREATE TABLE ${t} (row TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT, places TEXT NOT NULL, files TEXT NOT NULL, fed INTEGER NOT NULL, into_row TEXT, giving TEXT)`,
+  ],
+  forAdministrators,
+);
+/** The lines of kept files whose cells a member's own copy, which stands there now, has no more: on what ground its
+ *  original went, and when. */
+export const EMPTIED = table(
+  "emptied",
+  (t) => [
+    sql`CREATE TABLE ${t} (kept INTEGER NOT NULL, line INTEGER NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (kept, line)) WITHOUT ROWID`,
   ],
   forAdministrators,
 );
@@ -244,12 +286,16 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FOUND,
   MOVED,
   KEPT_FILE,
+  KEPT_NONE,
+  KEEPING,
   MEANT,
   PUT_BY,
   LET_GO,
   BAR_KEY,
   BAR,
+  KNOWN_BY,
   REMOVED,
+  EMPTIED,
   UNDER_HOLD,
   HELD,
   PROVED,

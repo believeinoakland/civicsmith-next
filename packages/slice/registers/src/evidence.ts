@@ -6,22 +6,22 @@ import { arrivalsOf, holdersOf } from "@civicsmith/intake-capture";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems, type Op } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { sql } from "@civicsmith/kernel-store";
+import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import { markCitable, type PieceNamed } from "@civicsmith/slice-content";
 import { describedNow } from "@civicsmith/slice-register-list";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { rowAsked } from "./asked.ts";
+import { removedAlready, rowAsked } from "./asked.ts";
 import { differing, othersOf, pairSeen, standsTo } from "./between.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { cellShown } from "./cells.ts";
 import { fileAt } from "./files.ts";
 import { namesIn } from "./filter.ts";
-import { alikeIn, rowOf } from "./moving.ts";
+import { alikeIn, type RowRow, rowOf } from "./moving.ts";
 import { oneRow, shelved } from "./reading.ts";
 import { columnAt, fileIn, historyIn, lettersOf, placeAt, SHEET, type Shelf, shelfFor, thenIn } from "./rows.ts";
-import { actRefused, rowsIn, State } from "./state.ts";
-import { FILE, FILE_ALONE, KEPT_FILE, MEANT, ROW, SAY, TEXT } from "./tables.ts";
+import { actRefused, parsed, rowsIn, State } from "./state.ts";
+import { EMPTIED, FILE, FILE_ALONE, KEPT_FILE, MEANT, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, keptOfRow, type TextRow, textRow } from "./texts.ts";
 import { accept, headingForm, refuse, there } from "./values.ts";
 import { wordsOf } from "./words.ts";
@@ -121,11 +121,11 @@ function cellsNamed(place: unknown, { lines, columns }: KeptRow) {
   return at === Number(end) && at >= 2 && at <= lines && upTo <= columns.length ? { line: at, from, upTo } : null;
 }
 
-/** A register's file as it is told outside the team. Whether something was left out of a cell of an answer that wasn't
- *  kept is known to nobody, so no answer's fingerprint or size is told. */
+/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-function traveling({ data, origin, inside, of, confirmed, dated, standing, ...file }: C.SourceFile): C.FileTraveling {
-  const isTold = of !== "answer";
+function traveling(told: C.SourceFile, isCut: boolean): C.FileTraveling {
+  const { data, origin, inside, of, confirmed, dated, standing, ...file } = told;
+  const isTold = of !== "answer" || !isCut;
   return {
     data,
     origin,
@@ -139,6 +139,28 @@ function traveling({ data, origin, inside, of, confirmed, dated, standing, ...fi
   };
 }
 
+/** The row that a place shows: the one held of the data that the file it was read from covers now; else one of data whose
+ *  files have it so still; and one that a file spoke of before its period was corrected only while rows are moved. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+function rowAt(state: State, text: TextRow): RowRow | null {
+  const [row] = state.rows(
+    sql`SELECT r.*, max(CASE WHEN f.data IS NOT r.data THEN 0 WHEN f.n = ${text.file} THEN 2 ELSE 1 END) AS own
+      FROM ${SAY} s JOIN ${ROW} r ON r.n = s.row LEFT JOIN ${FILE} f ON f.n = s.file
+      WHERE s.text = ${text.n} AND r.into_row IS NULL GROUP BY r.n ORDER BY own DESC, r.shown IS NOT ${text.n}, r.n DESC LIMIT 1`,
+  );
+  return row === undefined ? null : rowOf(row);
+}
+/** On what ground, and when, the row went whose cells stood on a line of a kept file; `null` where none ever did. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function emptiedAt(state: State, kept: number, line: number) {
+  const row =
+    // A row that a member removed, whether or not this file has given way yet.
+    state.one(
+      sql`SELECT r.ground, r.at FROM ${REMOVED} r, json_each(r.places) p WHERE json_extract(p.value, '$[0]') = ${kept} AND json_extract(p.value, '$[1]') = ${line} LIMIT 1`,
+    ) ?? state.one(sql`SELECT ground, at FROM ${EMPTIED} WHERE kept = ${kept} AND line = ${line}`);
+  return row === null ? null : { ground: parsed<ExpungeGround>(row.ground), at: String(row.at) };
+}
+
 export const extractOf: typeof C.extractOf = async (registers, ctx, document, place) => {
   const state = State.of(registers);
   if (!heldAndVisible(state.given.record, ctx, document).ok) return refuse("document_unknown");
@@ -147,16 +169,11 @@ export const extractOf: typeof C.extractOf = async (registers, ctx, document, pl
   if (kept === null || named === null) return refuse("not_a_row");
   const at = state.one(sql`SELECT * FROM ${TEXT} WHERE kept = ${kept.n} AND line = ${named.line}`);
   const text = at === null ? null : textRow(at);
-  const held =
-    text === null
-      ? null
-      : state
-          .rows(
-            sql`SELECT DISTINCT r.* FROM ${SAY} s JOIN ${ROW} r ON r.n = s.row WHERE s.text = ${text.n} AND r.into_row IS NULL`,
-          )
-          .map(rowOf)
-          .sort((a, b) => Number(a.shown !== text.n) - Number(b.shown !== text.n) || b.n - a.n)[0];
-  if (text === null || held === null || held === undefined) return refuse("row_removed");
+  const held = text === null ? null : rowAt(state, text);
+  if (text === null || held === null) {
+    const removed = emptiedAt(state, kept.n, named.line);
+    return removed === null ? refuse("not_a_row") : removedAlready(removed);
+  }
   if (closedFor(state, kept) !== null) return refuse("row_held");
   const cells = (await cellsOf(state, [text])).get(text.n) ?? null;
   if (cells === null) return refuse("row_held");
@@ -173,7 +190,7 @@ export const extractOf: typeof C.extractOf = async (registers, ctx, document, pl
     const isSo = word.text !== null && alike(word.text, text.n);
     return [
       {
-        file: traveling(fileIn(shelf, file.n)),
+        file: traveling(fileIn(shelf, file.n), file.from.cut),
         says: word.did === "reads" ? (isSo ? "read_so" : "otherwise") : word.did,
         stands: standsTo(file, itself),
       },
@@ -188,7 +205,7 @@ export const extractOf: typeof C.extractOf = async (registers, ctx, document, pl
       const column = there(kept.columns[named.from - 1 + at], "a column");
       return { heading: column.heading, written: cellShown(column, cell).written };
     }),
-    source: traveling(fileIn(shelf, text.file)),
+    source: traveling(fileIn(shelf, text.file), itself.from.cut),
     line: text.fileLine,
     kept: there(kept.sha256, "the kept file's digest") as C.RowExtract["kept"],
     leftOut: kept.leftOut,

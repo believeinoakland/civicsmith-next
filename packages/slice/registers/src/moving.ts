@@ -12,7 +12,7 @@ import { type Did, historyOf, type Say, TOLD, type Until, until, type World } fr
 import { bump, numberOrNull, parsed, rowsIn, runIn, type State, tell, textOrNull } from "./state.ts";
 import { DATA, JOB, KEPT_FILE, PASS, ROW, SAY, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, keptAt, type TextRow, textsAt } from "./texts.ts";
-import { accept, digestOf, grouped, headingForm, jsonOf, there } from "./values.ts";
+import { accept, grouped, headingForm, jsonOf, there } from "./values.ts";
 
 export type RowRow = {
   readonly n: number;
@@ -607,7 +607,7 @@ export async function rekeyStep(
     const last = rows.at(-1);
     if (last === undefined) {
       endJob(tx, standing);
-      runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyDigest(job.key)} WHERE register = ${register} AND part = ${part}`);
+      runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyText(job.key)} WHERE register = ${register} AND part = ${part}`);
     } else setJob(tx, register, part, job, String(last.n));
     bump(tx, register, part);
     return accept(true);
@@ -656,4 +656,5 @@ async function cutStep(state: State, ctx: CallContext, standing: Standing, job: 
   });
   return true;
 }
-export const keyDigest = (key: readonly string[]): string => digestOf(key.map(headingForm));
+/** The one form of a key, by which two are the same. */
+export const keyText = (key: readonly string[]): string => jsonOf(key.map(headingForm));

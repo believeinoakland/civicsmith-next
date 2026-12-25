@@ -30,8 +30,9 @@ export const TOLD: Readonly<Record<Stands, Readonly<Record<Stands, "gone" | "not
     not_found: { stands: "came_back", gone: "gone", not_found: null },
   });
 
-/** What the files up to a place say together: the text it reads as last, what the last of them says, and how the row
- *  stands by all of them, `null` where none speaks. */
+/** What the files up to a place say together: the text by which the last that had it did, `null` where that went with an
+ *  expunged document, for it read otherwise than any before; what the last of them says; and how the row stands by all
+ *  of them, `null` where none speaks. */
 export type Until = { readonly did: Did | null; readonly text: number | null; readonly standing: Stands | null };
 /** How a row stands after what one more file says of it. */
 export const standsAfter = (standing: Stands | null, did: Exclude<Did, "unkept">): Stands =>
@@ -49,7 +50,7 @@ const placed = (says: readonly Say[], world: World): readonly (Say & { readonly 
 export function until(says: readonly Say[], world: World, place: number | null): Until {
   const before = placed(says, world).filter((say) => place === null || say.place < place);
   const last = before.at(-1);
-  const read = before.findLast(({ did, text }) => did === "reads" && text !== null);
+  const read = before.findLast(({ did }) => did === "reads");
   let standing: Stands | null = null;
   for (const { did } of before) standing = standsAfter(standing, did as Exclude<Did, "unkept">);
   return { did: last?.did ?? null, text: read?.text ?? null, standing };

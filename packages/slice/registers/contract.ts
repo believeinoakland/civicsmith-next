@@ -584,7 +584,7 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
  *  | a project is hidden or opened | none moves: what a file found otherwise is written, and stays |
  *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date, its fingerprint and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it. A version whose cells went is none any more |
  *  | of a row, a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good: what was expunged comes in by no later file |
- *  | a kept file is held from use | none moves: its cells are empty until it is released (`RowVersion.heldFrom`) |
+ *  | a kept file is held from use | none moves, but by a new key, which can't tell its rows: its cells are empty until it is released (`RowVersion.heldFrom`) |
  *  | it was removed, or the last file that kept it was expunged | removed, for good (`RowRemovedAlready`) |
  *  | a team's copy is put back | files, dates, places and rows are as they were, and nothing is told |
  *
@@ -1034,7 +1034,8 @@ export const filterFor: (
  *  arrival of it is told, both `null` where this program read it at its source; there `address`, where it was served,
  *  else `null`, for of a document capture is asked (`sourceFileOf`); whether it was served or given, and when, kept
  *  here since capture can't say it of a document expunged; when the source says it was last changed, `null` where it
- *  does not say; and the rest as `SourceFile` has it. */
+ *  does not say; whether a column, a line or something of any cell was left out as it arrived (`cut`), by which its
+ *  fingerprint travels or not (`FileTraveling`); and the rest as `SourceFile` has it. */
 export type FileReadFrom = {
   readonly document: InformationId | null;
   readonly arrival: ArrivalId | null;
@@ -1042,6 +1043,7 @@ export type FileReadFrom = {
   readonly came: FileOrigin["came"];
   readonly at: Instant;
   readonly changed: string | null;
+  readonly cut: boolean;
 } & Pick<SourceFile, "inside" | "bytes" | "sha256" | "of">;
 
 /** A file as a reading gives it to be set against what is held: where it came from; which data it holds, and who
