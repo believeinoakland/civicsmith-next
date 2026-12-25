@@ -7,9 +7,7 @@ import {
   type ActEntry,
   type ActUptake,
   actHistory,
-  actRunning,
   actSeen,
-  actsInOrder,
   expungeStandingWords,
   type FrequencySet,
   fetchingPauses,
@@ -22,11 +20,9 @@ import {
   type StandingWordsItem,
   standingWordsExpungedUnderHold,
   stopAct,
-  takeOverAct,
 } from "../../contract.ts";
 import {
   type CallerName,
-  DAY,
   DUES,
   FIELDS,
   HUSH,
@@ -105,7 +101,7 @@ export const Cases = casesObject({
       assert.deepEqual(did(items), ["words_expunged", "set_going", "stopped", "made"]);
       const [gone, , stopped] = items;
       assert.ok(gone?.did === "words_expunged" && stopped?.did === "stopped");
-      assert.deepEqual([gone.what, gone.ground, gone.by], ["earlier", "unlawful_to_hold", "bo"]);
+      assert.deepEqual([gone.ground, gone.by], ["unlawful_to_hold", "bo"]);
       assert.deepEqual([stopped.reason, stopped.by], [null, "ann"]);
       // A position given before the expunging goes on from where it was.
       assert.deepEqual(did((await history(w, act, next)).items), ["made"]);
@@ -165,63 +161,6 @@ export const Cases = casesObject({
     const now = await seen(w, act);
     assert.deepEqual([now.state, now.set, now.behind], ["in_force", force.set, force.behind]);
   },
-  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "the whole of an act of any kind goes, what it says now and its addresses with it, and its history alone says what was done":
-    async (state, env) => {
-      const w = await world(state, env);
-      const address = `${SITE}/whistlejack.txt`;
-      const request = await takenUp(w, "one");
-      const watch = await w.make("bo", "watch", { project: TIPS, fields: { address } });
-      const sweep = await w.inForce({ fields: { title: "Whistlejack's agendas", pages: [address] } });
-      const loose = await w.make("ann", "watch", { fields: { address } });
-      await w.settle();
-      await w.done("ann", stopAct, { act: loose.act, reason: "Whistlejack asked us to." });
-      w.turns.length = 0;
-      const all = [request, watch, sweep, loose];
-      for (const { act } of all) assert.deepEqual(await expunge(w, { whole: act }), GONE);
-      for (const word of ["Whistlejack", "whistlejack"]) assert.deepEqual(holding(w, word), []);
-
-      const ctx = await w.as("ann");
-      const kinds = ["watch", "request", "sweep"] as const;
-      const list = { kinds, project: null, among: null, order: "newest", after: null, limit: 9 } as const;
-      assert.deepEqual(value(actsInOrder(w.acts, ctx, list, ({ act }) => act)).items, []);
-      for (const { act, kind } of all) {
-        const { items } = await history(w, act);
-        assert.deepEqual(did(items).slice(0, 2), ["words_expunged", "stopped"], kind);
-        const [gone, stopped] = items;
-        assert.ok(gone?.did === "words_expunged" && stopped?.did === "stopped");
-        assert.deepEqual([gone.what, gone.by, stopped.reason], ["whole", "bo", null]);
-        assert.equal(readBundle(w.aboveRecord, ctx, act).ok, false);
-        assert.equal(await versionsOf(w, act), 0);
-        assert.equal(await w.refused("ann", stopAct, { act, reason: null }), "act_unknown");
-        assert.equal(await w.refused("ann", takeOverAct, { act }), "act_unknown");
-        assert.equal(await refused(w, { whole: act }), "act_unknown");
-        assert.equal(await refused(w, { act, instead: null }), "act_unknown");
-      }
-      assert.deepEqual(actRunning(w.acts, watch).runs, false);
-      for (const name of ["act_paused", "act_stopped_with_document", "look_owed"])
-        assert.deepEqual(await w.items("ann", name), [], name);
-      await w.pass(3 * DAY);
-      assert.deepEqual(w.turns, []);
-    },
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "the history of an act expunged whole is read by who could see it, by its project and its document, until that is removed":
-    async (state, env) => {
-      const w = await world(state, env);
-      const document = await w.fetched("ann", MINUTES, TEXT);
-      const { act } = await w.make("ann", "watch", { over: document });
-      const own = await w.make("ann", "watch", { project: TIPS });
-      await w.limit("ann", document, [TIPS]);
-      assert.equal(await refused(w, { whole: act }, UNLAWFUL, "cy"), "act_unknown");
-      await expunge(w, { whole: act });
-      await expunge(w, { whole: own.act });
-      const reads = (who: CallerName, name: string) => w.refused(who, actHistory, { act: name, after: null, limit: 1 });
-      assert.deepEqual([await reads("bo", act), await reads("cy", act)], ["accepted", "act_unknown"]);
-      assert.deepEqual([await reads("bo", own.act), await reads("cy", own.act)], ["accepted", "act_unknown"]);
-      await w.expungeDocument(document);
-      assert.equal(await reads("cy", act), "accepted");
-    },
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   "words that another package holds go by its hand, the act that may still say them is named, and what is left goes when asked again":
     async (state, env) => {
@@ -246,13 +185,12 @@ export const Cases = casesObject({
       };
       assert.equal((await expunge(w, { proposal: "late" })).remains, act);
 
-      // What a call cut short left of an act expunged is taken by the same act asked again, with no word of it more.
-      await expunge(w, { whole: act });
+      // What a call cut short left is taken by the same act asked again.
+      await expunge(w, { act, instead: { title: "The budget", description: null } });
       w.propose("left", TIPS, act, "Whistlejack said so.");
-      const before = (await history(w, act)).items;
-      assert.deepEqual(await expunge(w, { whole: act }), GONE);
-      assert.deepEqual([holding(w, "Whistlejack"), (await history(w, act)).items], [[], before]);
-      assert.equal(await refused(w, { whole: act }), "act_unknown");
+      assert.deepEqual(await expunge(w, { act, instead: null }), GONE);
+      assert.deepEqual(holding(w, "Whistlejack"), []);
+      assert.equal(await refused(w, { act, instead: null }), "nothing_to_expunge");
     },
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   "why fetching was paused goes, and the pause says on what ground": async (state, env) => {
@@ -287,11 +225,9 @@ export const Cases = casesObject({
         w.here.holds.clear();
         assert.deepEqual(answers, ["hold_in_place", "hold_unknown"], over);
       };
-      for (const what of [item, { whole: act }]) {
-        await bars(act, what);
-        // The proposal it was taken up from goes with its project, and nothing goes where that can't.
-        await bars(TIPS, what);
-      }
+      await bars(act, item);
+      // The proposal it was taken up from goes with its project, and nothing goes where that can't.
+      await bars(TIPS, item);
       assert.deepEqual(did((await history(w, act)).items), ["made"]);
       assert.equal((await seen(w, act)).state, "standing");
       w.propose("loose", null, null, "Whistlejack said so.");
@@ -319,22 +255,22 @@ export const Cases = casesObject({
 
       // An act of another project than its proposal's is told under each that a hold stood on; one of no project says
       // which it was.
-      const told = async (from: typeof next, what: (name: string) => StandingWordsItem) => {
+      const told = async (from: typeof next) => {
         const taken = await takenUp(w, "other", DUES);
-        await expunge(w, what(taken.act));
+        await expunge(w, { act: taken.act, instead: item.instead });
         return feed(from).expunged.map(({ project, over }) => [project, over === taken.act ? "act" : over]);
       };
-      const earlier = (name: string) => ({ act: name, instead: item.instead });
       w.here.holds.set(DUES, true);
-      assert.deepEqual(await told(next, earlier), [[DUES, DUES]]);
+      assert.deepEqual(await told(next), [[DUES, DUES]]);
       w.here.hold = true;
-      assert.deepEqual(await told(feed().next, (whole) => ({ whole })), [
+      assert.deepEqual(await told(feed().next), [
         [TIPS, "act"],
         [DUES, DUES],
       ]);
       const last = feed().next;
       const { act: loose } = await w.make("ann", "watch");
-      await expunge(w, { whole: loose });
+      await w.done("ann", stopAct, { act: loose, reason: "Whistlejack asked us to." });
+      await expunge(w, { act: loose, instead: null });
       assert.deepEqual(
         feed(last).expunged.map(({ project, over }) => [project, over]),
         [[null, loose]],
@@ -347,16 +283,15 @@ export const Cases = casesObject({
     const { act } = await w.make("ann", "request", { project: DUES });
     await w.done("ann", stopAct, { act, reason: "Whistlejack asked us to." });
     const demand = (demandKind: string) => ({ ground: "lawful_demand", demandKind, demand: "Of 3 May" }) as const;
-    for (const item of [{ act, instead: null }, { whole: act }]) {
-      assert.equal(await refused(w, item, UNLAWFUL, "bo"), "act_unknown");
-      assert.equal(await refused(w, item, UNLAWFUL, "run"), "assistant_fenced");
-      assert.equal(await refused(w, item, UNLAWFUL, "away"), "session_required");
-      w.here.idle.add("cy");
-      assert.equal(await refused(w, item, UNLAWFUL, "cy"), "capability_missing");
-      w.here.idle.clear();
-      assert.equal(await refused(w, item, { ground: "court_order", order: " " }, "cy"), "ground_incomplete");
-      assert.equal(await refused(w, item, demand("a letter"), "cy"), "demand_kind_unlisted");
-    }
+    const item = { act, instead: null };
+    assert.equal(await refused(w, item, UNLAWFUL, "bo"), "act_unknown");
+    assert.equal(await refused(w, item, UNLAWFUL, "run"), "assistant_fenced");
+    assert.equal(await refused(w, item, UNLAWFUL, "away"), "session_required");
+    w.here.idle.add("cy");
+    assert.equal(await refused(w, item, UNLAWFUL, "cy"), "capability_missing");
+    w.here.idle.clear();
+    assert.equal(await refused(w, item, { ground: "court_order", order: " " }, "cy"), "ground_incomplete");
+    assert.equal(await refused(w, item, demand("a letter"), "cy"), "demand_kind_unlisted");
     assert.notDeepEqual(holding(w, "Whistlejack"), []);
     assert.deepEqual(did((await history(w, act)).items), ["stopped", "made"], "a refusal undoes all of it");
     await expunge(w, { act, instead: null }, demand("subpoena"), "cy");

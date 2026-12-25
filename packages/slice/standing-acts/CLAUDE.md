@@ -45,7 +45,6 @@ An act is a bundle, which holds what a member asked in every version (`bundles.t
 - **Turns** (`schedule.ts`, `turns.ts`): `plan` keeps the next turn on the row from the pace the kind answers; `whyNot` says at each read why an act does not run. What became of a turn is noted only of the standing it was of, which `standing` counts.
 - **Turns not taken** (`consuming.ts`): the upkeep wakes as a turn comes and notes once why the act did not run (`idle`), since nothing tells of a member who leaves and comes back. `noteTurn` writes them to the history at the next turn taken, whoever looked.
 - **Words taken out** (`expunge.ts`): a row that holds a reason is removed with its tombstone and put back in its place without it, so a history is read by its entries' numbers, never by the order of writing. A hold is asked of the bundle a row goes with, so what an act was taken up from, which goes with its project, takes a transaction after the act's own, and is taken by the same act asked again where a call was cut short. A new place for a member's words is added there.
-- **The whole of an act:** stopped, its bundle deleted and every version of it expunged, the kind's `forget`, all in one transaction. The row stays, `expunged`, with its project and the document it was judged against, by which `actHistory` tells who could see it.
 
 Whoever has a member make an act, set one going or change it calls `intake/fetch`'s `keepBrowser` before the transaction: it cannot be called within one.
 

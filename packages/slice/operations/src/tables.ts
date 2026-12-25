@@ -88,20 +88,6 @@ export const NEWS = table(
   ]),
 );
 
-/** The addresses of which a project's members expunged all of a watch, each as a digest alone, and when: no investigation
- *  stands one up again there until one of them asks. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const PUT_AWAY = table(
-  "put_away",
-  "mutable",
-  ["project", "digest"],
-  "project",
-  "administrators_only",
-  created((t) => [
-    sql`CREATE TABLE ${t} (project TEXT NOT NULL, digest TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, digest))`,
-  ]),
-);
-
 /** Since when each sweep is held at its ceiling, `null` while it is not. */
 // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
 export const SWEEP = table(
@@ -229,7 +215,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ADDRESS,
   LOOK,
   NEWS,
-  PUT_AWAY,
   SWEEP,
   RUN,
   RUN_PAGE,

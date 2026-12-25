@@ -903,9 +903,7 @@ export declare const registerAlsoWatched: (
   reader: AlsoWatchedReader,
 ) => Outcome<true, SlotFilled>;
 
-/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. So it is
- *  too where they expunged all of a watch of that address (`expungeStandingWords` of `slice/standing-acts`): for this
- *  this package keeps the address, for the project, as a digest alone, until one of them has it watched. */
+/** The project's members stopped its watch of the document, which stays stopped until one of them asks again. */
 export type StoppedByMember = "stopped_by_member";
 
 /** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
@@ -1120,7 +1118,7 @@ export declare const actsResting: (operating: Operating) => LimitReader;
 /** One watch read by its id, for the package that links watches to plans. `seen` answers whether the call may see it,
  *  as `watches` would show it. `standing` answers its address, its project (`null` for none), its last day (`null` for
  *  none set), and whether it has ended, by a member's act, with a document removed, or by its last day passing; or
- *  `null` for an id that names no watch, or one expunged whole. The second applies no sight. */
+ *  `null` for an id that names no watch. The second applies no sight. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 export type OneWatchReader = {

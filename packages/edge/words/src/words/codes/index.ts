@@ -189,7 +189,7 @@ import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
-import { standingActs, standingActsActEntryDid, standingActsWordsExpunged } from "./slice-standing-acts.ts";
+import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
@@ -395,7 +395,6 @@ export const VOCABULARIES = {
   standing,
   "standing-acts": standingActs,
   "standing-acts.act-entry.did": standingActsActEntryDid,
-  "standing-acts.words-expunged.what": standingActsWordsExpunged,
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   "web-search": webSearch,

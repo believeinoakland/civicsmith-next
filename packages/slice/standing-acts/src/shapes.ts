@@ -42,8 +42,7 @@ export function standingWordsItem(value: unknown): StandingWordsItem | null {
       keysAre(instead, ["title", "description"]) &&
       isText(instead.title) &&
       (instead.description === null || isText(instead.description)));
-  return names(value, "whole") ||
-    names(value, "pausedAt") ||
+  return names(value, "pausedAt") ||
     names(value, "proposal") ||
     names(value, "declined", "project") ||
     (keysAre(value, ["act", "instead"]) && isText(act) && replaces)

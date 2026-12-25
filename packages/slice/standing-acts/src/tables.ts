@@ -28,7 +28,7 @@ const table = (
  *  turn, and `every_ms`, its interval; `untold`, that when it is due cannot be told; `never`, why it has none to come;
  *  `ended_ms`, the end of its last day; the five as its kind last answered. `blocked`, since when the browser of the
  *  member behind it is known to be unread. `taken_out`, how it was stopped. `idle` gathers why turns pass with none
- *  taken. `over`, of an act expunged whole alone, the document it was judged against as it went. */
+ *  taken. */
 export const ACT = table(
   "act",
   "mutable",
@@ -36,7 +36,7 @@ export const ACT = table(
   "act",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, project TEXT, state TEXT NOT NULL, version TEXT NOT NULL, recorded INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL, began TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, set_by TEXT, set_at TEXT, standing INTEGER NOT NULL DEFAULT 0, set_ms INTEGER NOT NULL, turned_ms INTEGER, hold_ms INTEGER, due INTEGER, every_ms INTEGER, untold INTEGER NOT NULL DEFAULT 0, never TEXT, ended_ms INTEGER, blocked INTEGER, taken_out TEXT, idle TEXT, over TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, project TEXT, state TEXT NOT NULL, version TEXT NOT NULL, recorded INTEGER NOT NULL DEFAULT 1, fields TEXT NOT NULL, began TEXT, behind TEXT NOT NULL, behind_at TEXT NOT NULL, set_by TEXT, set_at TEXT, standing INTEGER NOT NULL DEFAULT 0, set_ms INTEGER NOT NULL, turned_ms INTEGER, hold_ms INTEGER, due INTEGER, every_ms INTEGER, untold INTEGER NOT NULL DEFAULT 0, never TEXT, ended_ms INTEGER, blocked INTEGER, taken_out TEXT, idle TEXT)`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (kind, due)`,
     sql`CREATE INDEX ${t}_by_behind ON ${t} (behind)`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,

@@ -1,13 +1,12 @@
 // What is kept of a watch or a request beside its act: its addresses, and what it asks of its source; written as it is
-// made, brought into step with each move of it, and let go of with it.
-import { sha256 } from "@civicsmith/kernel-grammar";
+// made, brought into step with each move of it.
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ActMove, addressKey, type FrequencySet, type StandingAct } from "@civicsmith/slice-standing-acts";
 import type { RequestFields } from "../contract.ts";
 import type { WatchFields } from "./looking.ts";
 import { fieldsOf } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
-import { ADDRESS, PUT_AWAY, SOURCE } from "./tables.ts";
+import { ADDRESS, SOURCE } from "./tables.ts";
 import { jsonOrNull, written, writtenOrNull } from "./values.ts";
 
 export const addressesOf = (state: OperationsState, act: string): readonly Row[] =>
@@ -57,25 +56,4 @@ export function forgetReason(state: OperationsState, tx: Transaction, { act }: S
   if (own?.why.reason !== "own_words") return;
   const without: FrequencySet = { ...own, why: { reason: "own_words", words: "" } };
   runIn(tx, sql`UPDATE ${SOURCE} SET own = ${writtenOrNull(without)} WHERE act = ${act}`);
-}
-
-const digestOf = (key: string): string => sha256(`address put away ${key}`);
-
-/** Whether the project's members expunged all of a watch of an address, and none has asked for one since. */
-export const isPutAway = (state: OperationsState, project: string, key: string): boolean =>
-  state.row(sql`SELECT at FROM ${PUT_AWAY} WHERE project = ${project} AND digest = ${digestOf(key)}`) !== null;
-
-/** Lets a project's address be watched again, as one of its members asks. */
-export const takeBack = (tx: Transaction, project: string | null, key: string): void =>
-  void runIn(tx, sql`DELETE FROM ${PUT_AWAY} WHERE project IS ${project} AND digest = ${digestOf(key)}`);
-
-/** Keeps that a project's members ended a watch of an address, as a digest alone. */
-// canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
-export function putAway(state: OperationsState, tx: Transaction, { kind, project, act }: StandingAct): void {
-  if (kind !== "watch" || project === null) return;
-  for (const { address_key } of addressesOf(state, act))
-    runIn(
-      tx,
-      sql`INSERT OR REPLACE INTO ${PUT_AWAY} (project, digest, at) VALUES (${project}, ${digestOf(String(address_key))}, ${state.instant()})`,
-    );
 }

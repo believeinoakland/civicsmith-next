@@ -496,12 +496,12 @@ export type ActKind = "watch" | "request" | "sweep";
  *  | `stopped`; `standing`, its last day passed | `setGoing`, by `slice/operations` | `standing` | `set_going`; its turns counted anew, the first due at once |
  *  | `unratified`, `out_of_force` | `setGoing`, by `slice/sweeps`, for an owner | `in_force` | `ratified`; the same |
  *  | `standing`, `in_force` | `stopAct`; `haltAct`, by either | `stopped`, `out_of_force` | `stopped`; no turn to come |
- *  | any but `expunged` | `reviseAct`, by either | the same | `changed`, and of a sweep in force `ratified` |
+ *  | any | `reviseAct`, by either | the same | `changed`, and of a sweep in force `ratified` |
  *  | `standing`, `in_force`, `unratified`, the member behind it gone; the first two, their browser never read | `takeOverAct` | the same | `taken_over` |
- *  | any but `expunged` | `expungeStandingWords`, of the whole | `expunged` | `words_expunged`; nothing leads out |
  *
- *  Nothing else is a state. That an act waits for its turn, is paused with all the rest, does not run and why, or has
- *  ended with its last day, is worked out at each reading (`Running`), so none of it can be left standing by mistake.
+ *  Nothing else is a state, and an act is stopped, never removed. That an act waits for its turn, is paused with all
+ *  the rest, does not run and why, or has ended with its last day, is worked out at each reading (`Running`), so none
+ *  of it can be left standing by mistake.
  *
  *  Counted: how often it was set going, which tells one standing from the next, and when last; its last turn since,
  *  from which the next is told; until when a turn is put off; and why turns passed with none taken, until that is told
@@ -509,7 +509,8 @@ export type ActKind = "watch" | "request" | "sweep";
  *  act stands as it stood; it runs once whoever is behind it is a member there whose browser was read. */
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
-export type ActState = "standing" | "stopped" | "unratified" | "in_force" | "out_of_force" | "expunged";
+// canon:jarf3z — A follow, a watch, a request, a sweep or a register's import is stopped, never removed whole
+export type ActState = "standing" | "stopped" | "unratified" | "in_force" | "out_of_force";
 
 /** How an act was taken up from a proposal: which, and as proposed, edited or in the member's own words. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -583,8 +584,7 @@ export type ActMove = "changed" | "set_going" | "stopped" | "taken_over";
  *  - `addresses`: the addresses that fields name one by one, each of which must be open; none for a kind that passes a
  *    closed one over. Pure.
  *  - `over`: the document the act's looks are judged against, `null` for none. A call that may not see it may not see
- *    the act. It is asked last just before `forget` of the `whole`, and that answer is kept here, since `actHistory`
- *    goes by it.
+ *    the act.
  *  - `pace`: how its turns come. Asked in the open transaction, once whatever moved the act is written, `moved`'s part
  *    too, and what follows from it is kept.
  *  - `withProject`: whether it waits while its project is closed or deactivated.
@@ -592,12 +592,9 @@ export type ActMove = "changed" | "set_going" | "stopped" | "taken_over";
  *    It may be dear, so where acts are chosen to run it is asked only of one whose turn has come.
  *  - `moved`: does in the owner's tables what follows from a move, in the transaction that makes it, once the act and
  *    its history are written. It joins that transaction, as `forget` does, may write nothing else, nor refuse.
- *  - `forget`: takes out of the owner's tables, and out of the requests that `intake/gathering` keeps under the act,
- *    the reasons a member wrote (`reasons`), or all that is kept there of the act, its addresses among it (`whole`), in
- *    the transaction of the expunging, with the hold's answer as it was asked of the act; or answers the refusal, and
- *    all is undone. Of an address it may keep a digest, by which its owner knows it again. The log of looks it leaves
- *    as it is. Once the transaction has committed this package calls `armCapture` of `intake/capture`, for the files
- *    that go with the requests let go, and then `armActs`.
+ *  - `forget`: takes out of the owner's tables the reasons that a member wrote on the act, in the transaction of the
+ *    expunging, with the hold's answer as it was asked of the act; or answers the refusal, and all is undone. What else
+ *    is kept there of the act stays.
  *  - `arm`: has the alarm set for what the owner's consumers now owe. The one that is waited for: `armActs` calls it,
  *    and where it fails what was done stands, since every wake is asked for again at the next firing.
  *
@@ -621,7 +618,6 @@ export type ActKindSpec = {
   readonly forget: (
     tx: Transaction,
     act: StandingAct,
-    what: "reasons" | "whole",
     ground: ExpungeGround,
     by: Actor,
     hold: HoldAnswer,
@@ -694,7 +690,7 @@ export type ActChange = {
  *  in place of what the act says, the earlier kept in its history, with an entry though nothing differs. It sets no
  *  stopped act going. A sweep in force is changed only for an owner of its project, whose change ratifies it as
  *  changed, with an entry of its own. Refused as `makeAct` is, and besides: an act not held, not of the kind or not
- *  the caller's to see, or expunged; a version moved on; and `not_an_owner`. A closed address is refused only where
+ *  the caller's to see; a version moved on; and `not_an_owner`. A closed address is refused only where
  *  the act did not name it before, since a change sets nothing going. */
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 // canon:nnapet — The store is accretive
@@ -774,7 +770,7 @@ export type ActLine =
 /** Takes a kind's hold, the open transaction, which it joins, the context of a member's own call, an act they may see
  *  and one line for its history that only its kind can write, and adds it, now and by them. What it tells of, the
  *  package keeps itself and has judged. Every other line is written here with the act it tells of. An act not of the
- *  kind, or expunged, is a defect and throws. */
+ *  kind is a defect and throws. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const noteOn: (hold: ActKindHold, tx: Transaction, ctx: CallContext, act: ActId, line: ActLine) => void =
   noteOnImpl;
@@ -825,13 +821,13 @@ export const armActs: (acts: StandingActs) => Promise<void> = armActsImpl;
 // ---- reading acts, for the packages of their kinds ----
 
 /** Takes the handle, the call's context and an id, and answers the act as the call may see it, or `null`, alike for
- *  one not held, not seen or expunged whole. */
+ *  one not held and one not seen. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const actSeen: (acts: StandingActs, ctx: CallContext, act: string) => StandingAct | null = actSeenImpl;
 
-/** Takes a kind's hold and an id, and answers the act of that kind, or `null` for one not held, not of the kind or
- *  expunged whole. Internal: it applies no sight, for work that no member's call asked for. */
+/** Takes a kind's hold and an id, and answers the act of that kind, or `null` for one not held or not of the kind.
+ *  Internal: it applies no sight, for work that no member's call asked for. */
 export const actHeld: (hold: ActKindHold, act: string) => StandingAct | null = actHeldImpl;
 
 /** Takes the handle and an act as it was answered, and answers its turn, and whether it runs, or every reason why not:
@@ -948,8 +944,8 @@ export const takeOverAct: Op<
  *  `Running`.
  *
  *  `words_expunged` says that every reason written before it, and all that the act said before it, was expunged
- *  (`expungeStandingWords`), on what ground, and whether the `whole` of the act went; an earlier `stopped` then reads
- *  as though no reason was given, and the own words for a frequency are empty. */
+ *  (`expungeStandingWords`), and on what ground: an earlier `stopped` then reads as though no reason was given, and the
+ *  own words for a frequency are empty. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -965,7 +961,7 @@ export type ActEntry = { readonly at: Instant; readonly by: Actor | null } & (
   | { readonly did: "frequency_set"; readonly set: FrequencySet }
   | { readonly did: "end_set"; readonly day: string | null }
   | { readonly did: "version_taken"; readonly document: InformationId }
-  | { readonly did: "words_expunged"; readonly what: "earlier" | "whole"; readonly ground: ExpungeGround["ground"] }
+  | { readonly did: "words_expunged"; readonly ground: ExpungeGround["ground"] }
   | {
       readonly did: "not_run";
       readonly from: Instant;
@@ -975,10 +971,8 @@ export type ActEntry = { readonly at: Instant; readonly by: Actor | null } & (
     }
 );
 
-/** Takes any act, a position (or `null`) and a limit, and answers what was done to it, newest first; of an act
- *  expunged whole too, to whoever sees its project and the document it was judged against as it went, which is kept
- *  for this; one removed from the record since keeps nobody from it. Admitted to a member's session and to the
- *  assistant. */
+/** Takes any act, a position (or `null`) and a limit, and answers what was done to it, newest first. Admitted to a
+ *  member's session and to the assistant. */
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 export const actHistory: Op<
@@ -995,14 +989,12 @@ export const actHistory: Op<
  *    and that of the frequency it has among them. `instead` gives the title it has from now on, and for a request the
  *    description, `null` for none; `null` in its place leaves both as they are, and a watch, which has neither, takes
  *    nothing else;
- *  - the `whole` of an act: what it says now too, its title and its addresses among it;
  *  - a pause of unattended fetching, by when it began (`FetchingPaused.at`): its reason;
  *  - a proposal (`slice/sweeps`) of the assistant's or of another member's, whether open, taken up or set aside: all
  *    of it;
  *  - an owner's declining to have a document watched for a project (`declineWatch` of `slice/operations`): the reason. */
 export type StandingWordsItem =
   | { readonly act: string; readonly instead: { readonly title: string; readonly description: string | null } | null }
-  | { readonly whole: string }
   | { readonly pausedAt: string }
   | { readonly proposal: string }
   | { readonly declined: string; readonly project: string };
@@ -1028,18 +1020,11 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  its looks and runs with the addresses they asked, which `slice/looks` keeps as well. A proposal expunged goes
  *  whole, is open no more and is never taken up.
  *
- *  Of the whole of an act all that goes too, with what it says now and every address in the looks, runs and requests
- *  that its kind and `intake/gathering` keep of it. The log of looks (`slice/looks`) stays as it is, each row with the
- *  address that was asked. That the project's members ended a watch of the address is still known here, by a digest
- *  (`StoppedByMember` of `slice/operations`). The act ends there, for everybody, and is never set going again: it is in
- *  no list, count, item or search, and every act and read answers `act_unknown` of it but `actHistory`, which still
- *  says who did what to it and when, this act last. Nobody is sent a notice. The documents it brought in are the team's
- *  and stay, each with the address it was captured at, until it is expunged itself; so a screen shows them before the
- *  act, since nothing here names them after it.
+ *  Nothing removes all of an act: it is stopped, and what it says now, the addresses it reads and its looks stay.
  *
  *  What an act was taken up from goes in a transaction of its own, so a call cut short may leave it: the same asked
- *  again, of the whole of an act too, takes what is left. A title or description that may not stand is refused with the
- *  field and what is wrong with it (`FieldFault`).
+ *  again takes what is left. A title or description that may not stand is refused with the field and what is wrong with
+ *  it (`FieldFault`).
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a
@@ -1050,6 +1035,7 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:jarf3z — A follow, a watch, a request, a sweep or a register's import is stopped, never removed whole
 export const expungeStandingWords: Op<
   { readonly item: StandingWordsItem; readonly ground: ExpungeGround },
   StandingWordsExpunged,

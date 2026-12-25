@@ -27,7 +27,6 @@ import type {
   RestsOn,
 } from "../contract.ts";
 import { isClosed, isPublic } from "./address.ts";
-import { isPutAway } from "./asking.ts";
 import type { WatchFields } from "./looking.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { unfitReason } from "./refusals.ts";
@@ -203,8 +202,9 @@ function named(state: OperationsState, ctx: CallContext, project: Id<string>, do
   const { key } = watched.value;
   const stood = watchAt(state, project, key);
   if (stood !== null && isLive(state, stood)) return { key, source: { document, watch: stood.act.act as WatchId } };
-  const isTheirs = stood === null ? isPutAway(state, project, key) : isTheirStop(stood);
-  return isTheirs ? { key, source: { document, why: "stopped_by_member" } } : { key, document, fit: watched.value };
+  return stood !== null && isTheirStop(stood)
+    ? { key, source: { document, why: "stopped_by_member" } }
+    : { key, document, fit: watched.value };
 }
 
 /** Makes a project's watches fit what its investigation names, in the member's own act. */

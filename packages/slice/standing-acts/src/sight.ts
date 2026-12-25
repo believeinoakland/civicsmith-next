@@ -1,5 +1,5 @@
 // An act as it is held, and what a call may see: a project, a document, and an act by both, the document its looks are
-// judged against included. An act whose kind no package supplies, or that was expunged whole, is held by nobody.
+// judged against included. An act whose kind no package supplies is held by nobody.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { heldAndVisible, type VersionKey } from "@civicsmith/kernel-record";
@@ -64,7 +64,7 @@ function calledOf({ words, addresses }: ActKindSpec, fields: StandingAct["fields
 /** An act's row with how it is told. What its kind throws goes on to the caller. */
 export function actOf(state: ActsState, row: Row): Held | null {
   const spec = state.kinds.get(String(row.kind) as ActKind);
-  if (spec === undefined || row.state === "expunged") return null;
+  if (spec === undefined) return null;
   const act = String(row.act) as ActId;
   const fields = json<StandingAct["fields"]>(row.fields);
   const turned = numberOrNull(row.turned_ms);
@@ -87,7 +87,7 @@ export function actOf(state: ActsState, row: Row): Held | null {
   return { row, spec, act: told };
 }
 
-/** An act's row, whoever may see it, one expunged whole included. */
+/** An act's row, whoever may see it. */
 export const actRow = (state: ActsState, act: string): Row | null =>
   kindOf(act) === null ? null : state.row(sql`SELECT * FROM ${ACT} WHERE act = ${act}`);
 
@@ -118,6 +118,6 @@ export function seenAct(state: ActsState, ctx: CallContext, act: string): Held |
 export const actsHeld = (state: ActsState, behind: string | null = null): readonly Held[] =>
   state
     .rows(
-      sql`SELECT * FROM ${ACT} WHERE kind IN (SELECT value FROM json_each(${state.supplied()})) AND state <> 'expunged' AND (${behind} IS NULL OR behind = ${behind}) ORDER BY seq`,
+      sql`SELECT * FROM ${ACT} WHERE kind IN (SELECT value FROM json_each(${state.supplied()})) AND (${behind} IS NULL OR behind = ${behind}) ORDER BY seq`,
     )
     .flatMap((row) => readable(state, row) ?? []);

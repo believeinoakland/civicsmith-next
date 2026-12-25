@@ -1,6 +1,5 @@
 // What a watch, a named request and a sweep each supply to `slice/standing-acts`, by which their acts are judged, take
 // their turns and are told; and the words held here that an expunging may name beside an act's own.
-import { forgetRequestsUnder } from "@civicsmith/intake-gathering";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
@@ -28,10 +27,9 @@ import {
   type WordsHeld,
 } from "@civicsmith/slice-standing-acts";
 import type { RequestFields, SweepFields, WatchBasis } from "../contract.ts";
-import { askingMoved, forgetReason, putAway } from "./asking.ts";
+import { askingMoved, forgetReason } from "./asking.ts";
 import { backlogOf } from "./backlog.ts";
 import { checkNow, setWatchEnd, sweepRuns } from "./declare.ts";
-import { directing } from "./fetching.ts";
 import { ARCHIVE_SAVES, isObject, PAGES_AS, requestFaults, sweepFaults } from "./fields.ts";
 import type { WatchFields } from "./looking.ts";
 import { accept } from "./outcome.ts";
@@ -39,26 +37,13 @@ import { seesProposal } from "./proposing.ts";
 import { paceOf, sweepPace } from "./schedule.ts";
 import { fieldsOf, seesDocument, seesHeldProject } from "./sight.ts";
 import { add, type OperationsState } from "./state.ts";
-import {
-  ADDRESS,
-  DECLINED,
-  LOOK,
-  NEWS,
-  OPEN,
-  PROPOSAL,
-  RUN,
-  RUN_LINK,
-  RUN_PAGE,
-  SOURCE,
-  SWEEP,
-  SWEPT,
-} from "./tables.ts";
+import { DECLINED, PROPOSAL, SOURCE } from "./tables.ts";
 import { idOf, textOrNull } from "./values.ts";
 
 type Barred = GroundIncomplete | HoldInPlace | HoldUnknown;
 
-/** Removes the rows a key names, leaving a tombstone, or refuses; that there is none is as asked. */
-function removeRows(
+/** Removes the row a key names, leaving a tombstone, or refuses. */
+function removeRow(
   tx: Transaction,
   table: TableDeclaration,
   key: Row,
@@ -67,7 +52,7 @@ function removeRows(
   hold: HoldAnswer,
 ): Barred | null {
   const done = expunge(tx, table, key, ground, by, hold);
-  if (done.ok || done.code === "nothing_to_expunge") return null;
+  if (done.ok) return null;
   const { code } = done;
   if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return code;
   throw new TypeError(`operations: an expunging was refused (${code})`);
@@ -89,49 +74,12 @@ function watchFaults(fields: unknown): readonly FieldFinding[] {
   return faults;
 }
 
-/** The tables that hold what is kept of an act, by its kind. */
-const HELD: Readonly<Record<StandingAct["kind"], readonly TableDeclaration[]>> = {
-  watch: [SOURCE, ADDRESS, LOOK, NEWS, OPEN],
-  request: [SOURCE, ADDRESS, LOOK, NEWS, OPEN],
-  sweep: [SWEEP, RUN, RUN_PAGE, RUN_LINK, SWEPT, OPEN],
-};
-
-/** Takes out of these tables a reason, or all that is kept of an act, the requests its orders made with it. The log of
- *  looks keeps what it has. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-const forgetterOf =
-  (state: OperationsState): ActKindSpec["forget"] =>
-  (open, act, what, ground, by, hold) => {
-    const tx = state.join(open);
-    if (what === "reasons") {
-      if (act.kind === "watch") forgetReason(state, tx, act);
-      return null;
-    }
-    const directed = act.kind === "sweep" ? ("sweep" as const) : ("request" as const);
-    const asked = forgetRequestsUnder(state.given.gathering, tx, directing(act.act, directed), ground, by, hold);
-    if (!asked.ok) return asked.code;
-    putAway(state, tx, act);
-    for (const table of HELD[act.kind]) {
-      const barred = removeRows(
-        tx,
-        table,
-        { [act.kind === "sweep" && table !== OPEN ? "sweep" : "act"]: act.act },
-        ground,
-        by,
-        hold,
-      );
-      if (barred !== null) return barred;
-    }
-    return null;
-  };
-
 // ---- the three kinds ----
 
 const against = (state: OperationsState, act: ActId) =>
   textOrNull<StandingAct["over"] & string>(state.row(sql`SELECT against FROM ${SOURCE} WHERE act = ${act}`)?.against);
 
 function specsOf(state: OperationsState): readonly ActKindSpec[] {
-  const forget = forgetterOf(state);
   const arm = () => state.armOwn();
   // The consumers of all three are one package's, so one arms for them.
   const armed = async (): Promise<void> => {};
@@ -144,7 +92,10 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
     },
     holds: () => null,
     moved: (open: Transaction, act: StandingAct, move: ActMove) => askingMoved(state, state.join(open), act, move),
-    forget,
+    forget: (open: Transaction, act: StandingAct) => {
+      forgetReason(state, state.join(open), act);
+      return null;
+    },
   };
   return [
     {
@@ -185,7 +136,8 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
       },
       // A run under way is cut by the version it was begun with.
       moved: () => {},
-      forget,
+      // It keeps no reason: that of its stop is its act's own.
+      forget: () => null,
       arm: armed,
     },
   ];
@@ -197,7 +149,7 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
 const proposalHeld = (state: OperationsState, row: Row): WordsHeld => ({
   project: textOrNull(row.project),
   act: textOrNull<ActId>(row.act),
-  take: (open, ground, by, hold) => removeRows(state.join(open), PROPOSAL, { id: String(row.id) }, ground, by, hold),
+  take: (open, ground, by, hold) => removeRow(state.join(open), PROPOSAL, { id: String(row.id) }, ground, by, hold),
 });
 
 /** Why an owner declined to have a document watched. That they did stays, so it is not proposed again. */
@@ -209,7 +161,7 @@ const declinedHeld = (
   act: null,
   take: (open, ground, member, hold) => {
     const tx = state.join(open);
-    const barred = removeRows(tx, DECLINED, { document, project }, ground, member, hold);
+    const barred = removeRow(tx, DECLINED, { document, project }, ground, member, hold);
     if (barred === null) add(tx, DECLINED, { document, project, by, at, reason: "" });
     return barred;
   },

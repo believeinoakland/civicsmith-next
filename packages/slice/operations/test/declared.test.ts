@@ -15,14 +15,10 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-test("proposals and what is under way never leave, the addresses put away go to administrators alone, and every table that travels has a reading", () => {
+test("proposals and what is under way never leave, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
     ["open", "proposal", "reached"],
-  );
-  assert.deepEqual(
-    namesOf(({ exportClass }) => exportClass === "administrators_only"),
-    ["put_away"],
   );
   assert.deepEqual(
     Object.keys(OPERATIONS_READINGS.tables).sort(),

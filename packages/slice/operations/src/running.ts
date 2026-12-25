@@ -192,8 +192,6 @@ function writePage(
 }
 
 function takePage(state: OperationsState, ctx: CallContext, page: Row, came: Came): void {
-  // Of a sweep expunged whole while its page was asked nothing is written any more.
-  if (heldAct(state, String(page.sweep)) === null) return;
   const before = state.row(
     sql`SELECT found FROM ${RUN_PAGE} WHERE sweep = ${String(page.sweep)} AND address = ${String(page.address)} AND n < ${Number(page.n)} AND found IS NOT NULL ORDER BY n DESC LIMIT 1`,
   );
@@ -350,7 +348,6 @@ async function readPage(state: OperationsState, ctx: CallContext, act: StandingA
   const all = listing.entries.length;
   const isDone = end === all;
   state.write(null, (tx) => {
-    if (heldAct(state, act.act) === null) return;
     const [sweep, n] = [act.act, Number(page.n)];
     const [last] = runIn(
       tx,
@@ -422,7 +419,6 @@ const setLink = (tx: Transaction, link: Row, state: string, why: string | null =
 /** Writes what fetching a link came to, and what the sweep remembers of it. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 function takeLink(state: OperationsState, act: StandingAct, link: Row, came: Came): void {
-  if (heldAct(state, act.act) === null) return;
   const [sweep, key] = [String(link.sweep), String(link.address_key)];
   const now = state.now();
   const document = came.came === "document" ? came.document : null;
@@ -567,8 +563,7 @@ async function adopted(
   const came = await ask();
   if (came.came !== "refused") return came;
   if (came.code === "browser_unread") {
-    if (heldAct(state, sweep) !== null)
-      state.write(null, (tx) => noteTurn(state.hold("sweep"), tx, json<TurnOf>(run.turn), { turn: "unsent" }));
+    state.write(null, (tx) => noteTurn(state.hold("sweep"), tx, json<TurnOf>(run.turn), { turn: "unsent" }));
     return "held";
   }
   if (HOLDS.has(came.code)) return "held";
@@ -591,13 +586,9 @@ export async function goOn(
     if (cut !== null) return endRun(state, run, cut);
     if (state.now() >= until) return;
     const hasMore = await readPages(state, ctx, act, run);
-    const read = runRow(state, sweep, n);
-    // All of the sweep may be expunged at any wait.
-    if (read === null) return;
-    const next = await step(state, ctx, act, read);
+    const next = await step(state, ctx, act, runRow(state, sweep, n) as Row);
     if (next === "on" || (next === "done" && hasMore)) continue;
-    const left = runRow(state, sweep, n);
-    if (left === null) return;
+    const left = runRow(state, sweep, n) as Row;
     if (next === "done" && !stillWaits(state, left)) return endRun(state, left, null);
     // It goes on once a page is cleared or a capture ended, which the settling run finds; or once pacing allows.
     if (next === "done" || Number(left.fetch_ms) <= state.now())

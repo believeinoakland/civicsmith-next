@@ -511,10 +511,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     withProject: ({ act }) => kind === "sweep" || Number(keptOf(act)?.waits) === 1,
     holds: ({ act }) => (keptOf(act)?.holds ?? null) as ReturnType<ActKindSpec["holds"]>,
     moved: (_, act, move) => void moves.push([act.act, move, act.state]),
-    forget: (open, { act }, what) => {
+    forget: (open, { act }) => {
       const tx = joinTransaction(open, aboveStore);
-      if (what === "whole") write(tx, sql`DELETE FROM ${kept} WHERE act = ${act}`);
-      else write(tx, sql`UPDATE ${kept} SET words = NULL WHERE act = ${act}`);
+      write(tx, sql`UPDATE ${kept} SET words = NULL WHERE act = ${act}`);
       return null;
     },
     arm: async () => void (await setAlarm(aboveScheduler)),

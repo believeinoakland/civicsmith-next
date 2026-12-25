@@ -893,8 +893,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveName: ABOVE.name,
     aboveStore,
     aboveRecord,
-    /** Whether a call sees a document that is held. */
-    sees,
     clock,
     here,
     start,

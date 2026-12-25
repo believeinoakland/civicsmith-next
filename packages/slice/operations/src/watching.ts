@@ -44,7 +44,7 @@ import type {
   WatchBasis,
 } from "../contract.ts";
 import { isClosed, isPublic } from "./address.ts";
-import { keepAsking, takeBack } from "./asking.ts";
+import { keepAsking } from "./asking.ts";
 import { judgeAgainst } from "./judging.ts";
 import type { WatchFields } from "./looking.ts";
 import { lastLook, reachOf } from "./looks.ts";
@@ -199,7 +199,6 @@ export function standUp(
   // The caller may not see what it was judged against before, so it is set going once it is judged against this.
   if (stood !== null) act = must(setGoing(hold, tx, ctx, act.act, { fields, version: null, from }), NONE_LEFT);
   if (endsAnew) noteOn(hold, tx, ctx, act.act, { did: "end_set", day: until });
-  if (basis !== "investigation") takeBack(tx, project, key);
   plan(state, tx, act);
   return act.act;
 }

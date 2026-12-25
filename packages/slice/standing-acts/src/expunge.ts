@@ -1,10 +1,9 @@
-// Words a member wrote here that may not be held, taken out for good: of an act's earlier versions and its history, of all
-// of an act, of a pause, or of what another package holds. Who did what, and when, stays; and what was done under a
+// Words a member wrote here that may not be held, taken out for good: of an act's earlier versions and its history, of a
+// pause, or of what another package holds. Who did what, and when, stays, and so does the act; and what was done under a
 // litigation hold is told to the package that keeps the holds.
-import { armCapture } from "@civicsmith/intake-capture";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHistory, deleteBundle, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
+import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
 import {
   type Actor,
   askHold,
@@ -36,13 +35,12 @@ import type {
   standingWordsExpungedUnderHold as UnderHold,
   WordsHeld,
 } from "../contract.ts";
-import { stop } from "./acting.ts";
-import { recordStop, reviseBundle, stillMachine, viewOf } from "./bundles.ts";
-import { historyOf, note } from "./history.ts";
+import { recordStop, reviseBundle, stillMachine } from "./bundles.ts";
+import { note } from "./history.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { fieldsRefused } from "./refusals.ts";
 import { plan } from "./schedule.ts";
-import { actRow, type Held, heldAct, seenAct, stands, type TakenOut } from "./sight.ts";
+import { actRow, type Held, seenAct, type TakenOut } from "./sight.ts";
 import { ActsState, add, runIn, setReached } from "./state.ts";
 import { ACT, ENTRY, PAUSE, UNDER_HOLD } from "./tables.ts";
 import { idOf, json, jsonOrNull, limitOf, textOrNull, written, writtenOrNull } from "./values.ts";
@@ -200,13 +198,12 @@ function reasonsOf(state: ActsState, act: string): readonly Reasoned[] {
 }
 
 /** Takes the reasons out of an act's history, each entry staying in its place without its own, out of its row, and out
- *  of what its kind keeps, which is all that it does where the `whole` goes. */
+ *  of what its kind keeps. */
 function forgetReasons(
   state: ActsState,
   tx: Transaction,
   ctx: CallContext,
   { act, spec }: Held,
-  what: "reasons" | "whole",
   ground: ExpungeGround,
   hold: HoldAnswer,
 ): Barred | null {
@@ -219,7 +216,7 @@ function forgetReasons(
   const out = jsonOrNull<TakenOut>(actRow(state, act.act)?.taken_out);
   const without = out === null ? null : { ...out, reason: null };
   runIn(tx, sql`UPDATE ${ACT} SET taken_out = ${writtenOrNull(without)} WHERE act = ${act.act}`);
-  return spec.forget(tx, act, what, ground, ctx.caller, hold);
+  return spec.forget(tx, act, ground, ctx.caller, hold);
 }
 
 const noteExpunged = (
@@ -227,9 +224,8 @@ const noteExpunged = (
   tx: Transaction,
   ctx: CallContext,
   act: string,
-  what: "earlier" | "whole",
   { ground }: ExpungeGround,
-): void => note(state, tx, act, ctx.caller, { did: "words_expunged", what, ground });
+): void => note(state, tx, act, ctx.caller, { did: "words_expunged", ground });
 
 /** Writes an act's other title and description, whoever stands behind it staying so, as the change it is. */
 function say(state: ActsState, tx: Transaction, ctx: CallContext, { act, row, spec }: Held, fields: JsonValue): void {
@@ -268,44 +264,9 @@ function wordsOfAct(
       const history = { bundle: held.act.act, ground, hold };
       const barred =
         (versions === null ? null : barring(expungeHistory(state.given.record, tx, ctx, { ...history, versions }))) ??
-        forgetReasons(state, tx, ctx, held, "reasons", ground, hold);
-      if (barred === null) noteExpunged(state, tx, ctx, name, "earlier", ground);
+        forgetReasons(state, tx, ctx, held, ground, hold);
+      if (barred === null) noteExpunged(state, tx, ctx, name, ground);
       return barred;
-    },
-  };
-}
-
-/** The reason the record keeps for good with a deletion, which is a code. */
-const EXPUNGED = "expunged";
-
-/** All of an act: it stops, its bundle goes with every version it had, and with it all that is kept of it here and by
- *  its kind but who did what to it, when, and what tells who could see it. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function wholeOfAct(state: ActsState, ctx: CallContext, name: string, ground: ExpungeGround): Holding | null {
-  const held = seenAct(state, ctx, name);
-  if (held === null) return null;
-  const { record } = state.given;
-  const bundle = held.act.act;
-  return {
-    project: held.act.project,
-    over: overBundle(name),
-    take: (tx, hold) => {
-      if (stands(held.row)) stop(state, tx, ctx, held, { by: ctx.caller, reason: null, code: null });
-      const { version } = viewOf(state, ctx, name);
-      must(deleteBundle(record, tx, ctx, { bundle, base: version, reason: EXPUNGED }), "the deletion of an act");
-      const barred = barring(expungeHistory(record, tx, ctx, { bundle, versions: "every", ground, hold }));
-      if (barred !== null) return barred;
-      const stopped = heldAct(state, name);
-      if (stopped === null) throw new TypeError("standing acts: the row of an act is gone");
-      const forgotten = forgetReasons(state, tx, ctx, stopped, "whole", ground, hold);
-      if (forgotten !== null) return forgotten;
-      runIn(
-        tx,
-        sql`UPDATE ${ACT} SET state = 'expunged', recorded = 1, fields = 'null', began = NULL, over = ${stopped.act.over}, due = NULL, every_ms = NULL, untold = 0, never = NULL, ended_ms = NULL, blocked = NULL, idle = NULL WHERE act = ${name}`,
-      );
-      noteExpunged(state, tx, ctx, name, "whole", ground);
-      return null;
     },
   };
 }
@@ -322,20 +283,19 @@ const holdingOf = ({ project, take }: WordsHeld, ground: ExpungeGround, by: Acto
 const beneath = (state: ActsState, act: ActId): readonly WordsHeld[] =>
   [state.slots.proposal, state.slots.declined].flatMap((source) => source?.under(act) ?? []);
 
-/** Expunges an act's words, or all of it, then what it was taken up from. That goes with its project and is asked of the
+/** Expunges an act's words, then what it was taken up from. That goes with its project and is asked of the
  *  hold by that, so each takes a transaction of its own; that nothing bars it is asked first, and one left behind by a
  *  call cut short is taken by the same act asked again. */
 async function expungeAct(
   state: ActsState,
   ctx: CallContext,
   act: ActId,
-  what: "earlier" | "whole",
   own: () => Holding | null,
   ground: ExpungeGround,
 ): Promise<WordsExpunged> {
   const isLeft = beneath(state, act).length > 0;
   const hasOwn = own() !== null;
-  if (!hasOwn && !isLeft) return refuse(what === "whole" ? "act_unknown" : "nothing_to_expunge");
+  if (!hasOwn && !isLeft) return refuse("nothing_to_expunge");
   if (ground.ground === "confidential")
     for (const { project } of beneath(state, act)) {
       const stands = await askHold(state.given.store, overProject(project), (hold) => hold.stands);
@@ -347,17 +307,10 @@ async function expungeAct(
     const done = await take(state, ctx, ground, own, told);
     if (!done.ok) return done;
     isDone = true;
-    if (what === "whole") await armCapture(state.given.capturing);
     await state.arm();
   }
   for (let left = beneath(state, act).length; left > 0; left -= 1) {
-    const done = await take(
-      state,
-      ctx,
-      ground,
-      firstBeneath(state, ctx, act, what === "whole" || isDone, ground),
-      told,
-    );
+    const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, isDone, ground), told);
     // One that another call has expunged meanwhile is gone as asked.
     if (!done.ok && done.code !== "nothing_to_expunge") return done;
     isDone ||= done.ok;
@@ -384,7 +337,7 @@ function firstBeneath(
       ...from,
       take: (tx, hold) => {
         const barred = from.take(tx, hold);
-        if (barred === null && !isNoted) noteExpunged(state, tx, ctx, act, "earlier", ground);
+        if (barred === null && !isNoted) noteExpunged(state, tx, ctx, act, ground);
         return barred;
       },
     };
@@ -403,18 +356,7 @@ async function expungeEarlier(
   const fields = saying(held, instead);
   if (!fields.ok) return fields;
   const own = () => wordsOfAct(state, ctx, name, instead, ground);
-  return expungeAct(state, ctx, held.act.act, "earlier", own, ground);
-}
-
-/** Of one expunged whole before, whose history the call may read, what a call cut short left is taken still. */
-async function expungeWhole(
-  state: ActsState,
-  ctx: CallContext,
-  name: string,
-  ground: ExpungeGround,
-): Promise<WordsExpunged> {
-  if (historyOf(state, ctx, name) === null) return refuse("act_unknown");
-  return expungeAct(state, ctx, name as ActId, "whole", () => wholeOfAct(state, ctx, name, ground), ground);
+  return expungeAct(state, ctx, held.act.act, own, ground);
 }
 
 /** Expunges words of a sort that another package holds, answering the act that may still say them, where the call may
@@ -485,7 +427,6 @@ export async function expungeStandingWords(
   if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind))
     return refuse("demand_kind_unlisted");
   if ("act" in item) return expungeEarlier(state, ctx, item.act, item.instead, ground);
-  if ("whole" in item) return expungeWhole(state, ctx, item.whole, ground);
   if ("pausedAt" in item) return expungePause(state, ctx, item.pausedAt, ground);
   if ("proposal" in item) return expungeOther(state, ctx, () => state.slots.proposal?.find(ctx, item), ground);
   return expungeOther(state, ctx, () => state.slots.declined?.find(ctx, item), ground);

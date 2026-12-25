@@ -72,11 +72,3 @@ export const standingActsActEntryDid = vocabulary<Codes<At<StandingActs.ActEntry
   frequency_set: "How often it is looked at was set.",
   version_taken: "A new version was taken as the one to compare with.",
 });
-
-/** What of an act was removed for good. */
-export const standingActsWordsExpunged = vocabulary<
-  Codes<Extract<StandingActs.ActEntry, { readonly did: "words_expunged" }>["what"]>
->()({
-  earlier: "What it said before, and every reason written on it",
-  whole: "All that it said",
-});

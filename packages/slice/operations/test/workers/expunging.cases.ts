@@ -1,7 +1,6 @@
 // Expunging the words of real watches, requests and sweeps: what goes of each kind's own rows, and what stays in its
 // place. Who may, and what a litigation hold does, is proven in `slice/standing-acts`.
 import assert from "node:assert/strict";
-import { requestsUnder } from "@civicsmith/intake-gathering";
 import { type BundleView, bundleHistory } from "@civicsmith/kernel-record";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
@@ -21,7 +20,6 @@ import {
   changeSweep,
   declineStanding,
   declineWatch,
-  looksFor,
   namedRequests,
   openStandingProposals,
   proposedWatches,
@@ -32,13 +30,11 @@ import {
   sweepRuns,
   sweeps,
   watches,
-  watchInvestigation,
 } from "../../contract.ts";
-import { draft, looks, plant, wanted, watchOf } from "./acts.ts";
+import { draft, looks, wanted, watchOf } from "./acts.ts";
 import {
   type CallerName,
   DAY,
-  everyRow,
   id,
   linksPage,
   MINUTE,
@@ -202,62 +198,5 @@ export const Cases = casesObject({
       assert.equal(await proposed(), 0);
       assert.equal(await refused(w, item), "nothing_to_expunge");
       assert.deepEqual(holding(w, "Whistlejack"), []);
-    },
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  "the whole of a watch, a request and a sweep goes with every address its looks, its runs and its requests asked, and what each brought in stays":
-    async (state, env) => {
-      const w = await world(state, env);
-      const at = (name: string) => `${SITE}/council/whistlejack-${name}`;
-      const text = (body: string) => ({ type: "text/plain", body });
-      const document = await w.fetched("ann", at("minutes.txt"), TEXT);
-      w.pages.set(at("budget.txt"), text("The budget is adopted.\n"));
-      w.pages.set(at("away.txt"), "browser absent");
-      w.pages.set(at("agenda.txt"), text("The agenda of May.\n"));
-      w.pages.set(at("list"), { type: "text/html", body: linksPage([at("agenda.txt"), "Agenda"]) });
-      const { watch } = await watchOf(w, "ann", document, TIPS);
-      const { request: asks } = await plant(w, "ann", { addresses: [at("budget.txt")] }, TIPS);
-      const { request: waits } = await plant(w, "ann", { addresses: [at("away.txt")] }, TIPS);
-      const { sweep: swept, version } = await draft(w, "ann", { pages: [at("list")] });
-      await w.done("ann", ratifySweep, { sweep: swept, version });
-      await w.settle();
-      const brought = (await looks(w, "ann", asks))[0]?.document ?? assert.fail("the request brought nothing in");
-      const [run] = (await w.done("ann", sweepRuns, { sweep: swept, after: null, limit: 1 })).items;
-      const filed = run?.fetched[0]?.document ?? assert.fail("the sweep filed nothing");
-      assert.equal((await looks(w, "ann", waits))[0]?.found.found, "waiting");
-
-      const requests = (act: string, kind: "request" | "sweep") => {
-        const page = requestsUnder(w.start.gathering, { directed: "act", kind, act: id(act) }, null, 9);
-        return page.ok ? page.value.items.length : assert.fail(page.code);
-      };
-      for (const [act, kind] of [
-        [watch, "request"],
-        [asks, "request"],
-        [waits, "request"],
-        [swept, "sweep"],
-      ] as const) {
-        assert.ok(requests(act, kind) > 0);
-        assert.deepEqual(await expunge(w, { whole: act }), GONE);
-        assert.equal(requests(act, kind), 0);
-        assert.equal(await w.refused("ann", looksFor, { act, after: null, limit: 1 }), "act_unknown");
-      }
-      assert.ok(!everyRow(w).includes("whistlejack"), "an address stays in a row of an act expunged whole");
-      for (const one of [document, brought, filed]) assert.equal(w.sees(await w.as("ann"), one), true);
-
-      const asked = () => w.asked.filter((address) => address.includes("whistlejack")).length;
-      const made = asked();
-      w.pages.set(at("away.txt"), text("What was away.\n"));
-      await w.pass(2 * DAY);
-      assert.equal(asked(), made, "nothing asks for them any more");
-
-      // That the project's members ended its watch is known still, until one of them asks for another.
-      const investigate = async () => {
-        const ctx = await w.as("ann");
-        const done = watchInvestigation(w.operating, null, ctx, TIPS, [document]);
-        return done.ok ? done.value[0] : assert.fail(done.code);
-      };
-      assert.deepEqual(await investigate(), { document, why: "stopped_by_member" });
-      const again = await watchOf(w, "bo", document, TIPS);
-      assert.deepEqual([again.watch === watch, await investigate()], [false, { document, watch: again.watch }]);
     },
 });

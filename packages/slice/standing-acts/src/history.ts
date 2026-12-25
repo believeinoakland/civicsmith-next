@@ -1,15 +1,14 @@
 // An act's history: each thing done to it, added and never changed; and how it is read.
-import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { ActEntry, ActKind, ActUnknown, OperationsPage, PositionMalformed } from "../contract.ts";
+import type { ActEntry, ActUnknown, OperationsPage, PositionMalformed } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
-import { actRow, readable, seesAct, seesDocument, seesProject } from "./sight.ts";
+import { seenAct, seesDocument } from "./sight.ts";
 import { type ActsState, add, runIn } from "./state.ts";
 import { ENTRY } from "./tables.ts";
-import { json, pageOf, textOrNull } from "./values.ts";
+import { json, pageOf } from "./values.ts";
 
 /** One entry of an act's history short of who and when. */
 type Told<E> = E extends ActEntry ? Omit<E, "at" | "by"> : never;
@@ -34,28 +33,12 @@ const entryOf = (row: Row): ActEntry =>
 // canon:m3nb22 — A count is a disclosure
 const ENTRIES = 2 ** 24;
 
-/** The row of an act whose history the call may read: one it may see; or one expunged whole, by the project and the
- *  document kept of it, of which one that is held no more keeps nobody from it. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export function historyOf(state: ActsState, ctx: CallContext, act: string): Row | null {
-  const row = actRow(state, act);
-  if (row === null || !state.kinds.has(String(row.kind) as ActKind)) return null;
-  if (row.state !== "expunged") {
-    const held = readable(state, row);
-    return held !== null && seesAct(state, ctx, held) ? row : null;
-  }
-  if (row.project !== null && !seesProject(ctx, String(row.project))) return null;
-  const over = textOrNull<Id<string>>(row.over);
-  if (over === null || documentFacts(state.given.capturing, [over])[0] === null) return row;
-  return seesDocument(state, ctx, over) ? row : null;
-}
-
 export async function actHistory(
   state: ActsState,
   ctx: CallContext,
   { act, after, limit }: { readonly act: string; readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<ActEntry>, ActUnknown | PositionMalformed>> {
-  const seen = historyOf(state, ctx, act);
+  const seen = seenAct(state, ctx, act)?.row ?? null;
   if (seen === null) return refuse("act_unknown");
   const start = Number(seen.seq) * ENTRIES;
   const place = after === null ? start + ENTRIES : state.orderOf(after);

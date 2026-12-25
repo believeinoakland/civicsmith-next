@@ -72,28 +72,25 @@ function write(
   return Number(row?.look);
 }
 
-/** Writes a look and all that follows from it as far as can be told now, answering its row; or `null` where all of the
- *  act was expunged while it was asked, of which nothing is written any more. */
-async function record(state: OperationsState, ctx: CallContext, name: string, made: Made): Promise<Row | null> {
+/** Writes a look and all that follows from it as far as can be told now, answering its row. */
+async function record(state: OperationsState, ctx: CallContext, asking: Asking, made: Made): Promise<Row> {
   const { came, address } = made;
+  const name = asking.act.act;
   const key = String(address.address_key);
-  const before = heldAsking(state, name);
-  if (before === null) return null;
   const judged =
     came.came === "document"
-      ? await judge(state, ctx, before, textOrNull(before.row.against), {
+      ? await judge(state, ctx, asking, textOrNull(asking.row.against), {
           document: came.document,
           key,
           at: state.instant(),
         })
       : null;
   const number = state.write(null, (tx) => {
-    if (heldAct(state, name) === null) return null;
-    const look = write(state, tx, before, made);
+    const look = write(state, tx, asking, made);
     if (judged !== null) settle(state, tx, ctx, look, judged);
     else if (came.came !== "document") {
       const { found } = came;
-      const told = found.found === "removed" ? removedAs(state, before, { key, at: state.now() }, found.status) : found;
+      const told = found.found === "removed" ? removedAs(state, asking, { key, at: state.now() }, found.status) : found;
       settle(state, tx, ctx, look, { found: told, rendered: false });
     }
     if (came.came === "open") {
@@ -105,7 +102,7 @@ async function record(state: OperationsState, ctx: CallContext, name: string, ma
     }
     return look;
   });
-  return number === null ? null : state.row(sql`SELECT * FROM ${LOOK} WHERE look = ${number}`);
+  return state.row(sql`SELECT * FROM ${LOOK} WHERE look = ${number}`) as Row;
 }
 
 /** When a capture that goes on by itself is asked about again, if no feed tells of it first. */
@@ -160,12 +157,14 @@ export async function takeTurn(
   for (const address of addressesOf(state, name)) {
     const place = Number(address.place);
     if (place < from) continue;
-    const act = heldAct(state, name);
-    if (act === null) break;
+    const asking = heldAsking(state, name);
+    if (asking === null) break;
+    const { act } = asking;
     const by = because === "member_asked" ? ctx.caller : act.behind.member;
-    const took = async (came: Came): Promise<Row | null> => {
-      const look = await record(state, ctx, name, { of, by, because, address, came });
-      if (look !== null) looks.push(look);
+    /** Writes what an address came to, judged against the version that the act has by then. */
+    const took = async (came: Came): Promise<Row> => {
+      const look = await record(state, ctx, heldAsking(state, name) ?? asking, { of, by, because, address, came });
+      looks.push(look);
       return look;
     };
     if (because === "due") {
@@ -198,7 +197,7 @@ export async function takeTurn(
         : came;
     const look = await took(told);
     // The archive fallback is one address's own.
-    if (look === null || because === "archive_due" || gave(json<Found>(look.found))) break;
+    if (because === "archive_due" || gave(json<Found>(look.found))) break;
   }
   finish(state, of, looks, stopped, goesOn);
   return { looks, stopped };
@@ -260,12 +259,9 @@ export async function judgeAgain(state: OperationsState, ctx: CallContext, look:
   const key = String(look.address_key);
   const judged = await judge(state, ctx, asking, against, { document, key, at: at(Number(look.at_ms)) });
   state.write(null, (tx) => {
-    // All of the act may have been expunged meanwhile.
-    const act = heldAct(state, name);
-    if (act === null) return;
     settle(state, tx, ctx, Number(look.look), judged);
     noteKind(state, tx, ctx, name);
-    plan(state, tx, act);
+    plan(state, tx, asking.act);
   });
 }
 
@@ -307,7 +303,7 @@ export async function takeUp(state: OperationsState, ctx: CallContext, open: Row
   const by = presentedAs(state, act, open, ended);
   if (open.look !== null) await answer(state, ctx, asking, { number: Number(open.look), by, came: ended });
   else if (address !== undefined && !(ended.came === "found" && ended.found.found === "not_sent"))
-    await record(state, ctx, name, { of, by, because, address, came: ended });
+    await record(state, ctx, asking, { of, by, because, address, came: ended });
   gone();
   const next = Number(open.place) + 1;
   // What this address did not give, the next is asked for, where the turn ended here.
@@ -355,10 +351,11 @@ async function answer(
 async function again(
   state: OperationsState,
   ctx: CallContext,
-  { act }: Asking,
+  asking: Asking,
   open: Row,
   until: string | null,
 ): Promise<void> {
+  const { act } = asking;
   const now = state.now();
   const next = until === null ? null : Date.parse(until);
   const before = numberOrNull(open.until_ms);
@@ -371,7 +368,7 @@ async function again(
       sql`SELECT * FROM ${ADDRESS} WHERE act = ${act.act} AND place = ${Number(open.place)}`,
     );
     if (last !== null && address !== undefined)
-      await record(state, ctx, act.act, {
+      await record(state, ctx, asking, {
         of: json<TurnOf>(open.turn),
         by: presentedAs(state, act, open, null),
         because: String(open.because) as Because,

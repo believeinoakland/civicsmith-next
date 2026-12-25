@@ -50,7 +50,7 @@ function* actsFrom(state: ActsState, ctx: CallContext, asked: ActsAsked, from: P
   let { turn, seq } = from;
   for (;;) {
     const rows: readonly Row[] = state.rows(
-      sql`SELECT * FROM (SELECT *, CASE WHEN ${byTurn} = 0 THEN -seq WHEN due IS NULL OR (ended_ms IS NOT NULL AND ended_ms <= ${now}) THEN ${NEVER} ELSE due END AS turn FROM ${ACT} WHERE kind IN (SELECT value FROM json_each(${kinds})) AND state <> 'expunged' AND (${among} IS NULL OR act IN (SELECT value FROM json_each(${among ?? "[]"}))) AND (${project} IS NULL OR project = ${project}) AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${list})))) WHERE turn > ${turn} OR (turn = ${turn} AND seq > ${seq}) ORDER BY turn, seq LIMIT ${BATCH}`,
+      sql`SELECT * FROM (SELECT *, CASE WHEN ${byTurn} = 0 THEN -seq WHEN due IS NULL OR (ended_ms IS NOT NULL AND ended_ms <= ${now}) THEN ${NEVER} ELSE due END AS turn FROM ${ACT} WHERE kind IN (SELECT value FROM json_each(${kinds})) AND (${among} IS NULL OR act IN (SELECT value FROM json_each(${among ?? "[]"}))) AND (${project} IS NULL OR project = ${project}) AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${list})))) WHERE turn > ${turn} OR (turn = ${turn} AND seq > ${seq}) ORDER BY turn, seq LIMIT ${BATCH}`,
     );
     for (const row of rows) {
       const held = readable(state, row);

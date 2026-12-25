@@ -9,7 +9,6 @@ import {
   actRunning,
   actSeen,
   dueActs,
-  expungeStandingWords,
   haltAct,
   noteOn,
   noteTurn,
@@ -44,7 +43,6 @@ const did = async (w: World, act: string) =>
   (await w.done("ann", actHistory, { act, after: null, limit: 50 })).items.map((one) => one.did);
 const seen = async (w: World, act: string): Promise<StandingAct> =>
   actSeen(w.acts, await w.as("ann"), act) ?? assert.fail("the act is not seen");
-const WHOLE = { ground: { ground: "unlawful_to_hold" } } as const;
 
 /** Every move there is, each answering the code it was refused with. An act is taken over while its member is away. */
 const MOVES: Readonly<Record<string, (w: World, act: StandingAct) => Promise<string>>> = {
@@ -65,7 +63,6 @@ const MOVES: Readonly<Record<string, (w: World, act: StandingAct) => Promise<str
     w.here.left.clear();
     return answer;
   },
-  whole: (w, { act }) => w.refused("ann", expungeStandingWords, { item: { whole: act }, ...WHOLE }),
 };
 
 /** What each comes to: the state after it, and what it wrote in the act's history; or the code that refused it. */
@@ -77,7 +74,6 @@ const STANDING: Comes = {
   haltActUnseen: "stopped: stopped",
   reviseAct: "standing: changed",
   takeOverAct: "standing: taken_over",
-  whole: "expunged: words_expunged stopped",
 };
 const HALTED: Comes = {
   setGoing: "standing: set_going",
@@ -86,9 +82,7 @@ const HALTED: Comes = {
   haltActUnseen: "act_standing",
   reviseAct: "stopped: changed",
   takeOverAct: "act_standing",
-  whole: "expunged: words_expunged",
 };
-const UNKNOWN = Object.fromEntries(Object.keys(MOVES).map((move) => [move, "act_unknown"])) as Comes;
 const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
   [["watch", "request"], "standing", STANDING],
   [["watch", "request"], "stopped", HALTED],
@@ -97,7 +91,6 @@ const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
     "ended",
     { ...STANDING, setGoing: "standing: set_going", takeOverAct: "standing: taken_over" },
   ],
-  [["watch", "request", "sweep"], "expunged", UNKNOWN],
   [
     ["sweep"],
     "unratified",
@@ -118,7 +111,6 @@ const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
       haltActUnseen: "out_of_force: stopped",
       reviseAct: "in_force: ratified changed",
       takeOverAct: "in_force: taken_over",
-      whole: "expunged: words_expunged stopped",
     },
   ],
   [["sweep"], "out_of_force", { ...HALTED, setGoing: "in_force: ratified", reviseAct: "out_of_force: changed" }],
@@ -131,7 +123,6 @@ async function broughtTo(w: World, kind: ActKind, state: string): Promise<Standi
   if (state === "in_force" || state === "out_of_force") value(await w.go("ann", kind, act.act));
   if (state === "stopped" || state === "out_of_force")
     assert.equal(await w.refused("bo", stopAct, { act: act.act, reason: null }), "accepted");
-  if (state === "expunged") assert.equal(await MOVES.whole?.(w, act), "accepted");
   return act;
 }
 
@@ -153,15 +144,13 @@ export const Cases = casesObject({
           const wrote = after.slice(0, after.length - before.length).join(" ");
           assert.equal(answer === "accepted", wrote !== "", `${name} of a ${kind} ${from}: ${answer}, ${wrote}`);
           const now = actSeen(w.acts, await w.as("ann"), act.act);
-          came[name] = answer === "accepted" ? `${now?.state ?? "expunged"}: ${wrote}` : answer;
+          came[name] = answer === "accepted" ? `${now?.state}: ${wrote}` : answer;
           // The record says it as the row does, but for a stop that waits for the next run.
           const held = readBundle(w.aboveRecord, await w.as("ann"), act.act);
-          if (now === null) assert.equal(held.ok, false);
-          else
-            assert.equal(
-              held.ok && String(held.value.state),
-              name === "haltActUnseen" && wrote !== "" ? stood : now.state,
-            );
+          assert.equal(
+            held.ok && String(held.value.state),
+            name === "haltActUnseen" && wrote !== "" ? stood : now?.state,
+          );
         }
         assert.deepEqual(came, comes, `a ${kind} ${from}`);
       }
