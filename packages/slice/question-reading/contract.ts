@@ -125,12 +125,19 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import {
+  hunchesToClear as hunchesToClearImpl,
   INQUIRY_PAGE_MAX as INQUIRY_PAGE_MAXImpl,
   NAMING_MAX as NAMING_MAXImpl,
   QUESTION_READING_PACKAGE as QUESTION_READING_PACKAGEImpl,
 } from "./src/declare.ts";
+import {
+  citableStill as citableStillImpl,
+  judgeLeg as judgeLegImpl,
+  lettersJudged as lettersJudgedImpl,
+} from "./src/judge.ts";
 import { later } from "./src/later.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
+import { startQuestionReading as startQuestionReadingImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -218,7 +225,7 @@ export const startQuestionReading: (
   QuestionReading,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startQuestionReading");
+> = startQuestionReadingImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: the
  *  letters a search asks for, which never leave, are owed again for every question, so that its consumer works them
@@ -367,7 +374,7 @@ export const judgeLeg: <L extends LegToJudge>(
     L["as"] extends "standing" ? never : L["as"] extends "carried" ? LegUncitable : TargetRefused,
     OffendingItems
   >
-> = later("judgeLeg");
+> = judgeLegImpl;
 /** Takes the handle, the open transaction of the act, the call's context, the question as that transaction holds it, or
  *  `null` for one it is about to make, and a leg judged, or one carried on by an act that can wait for nothing, with
  *  whether something limited is cited knowingly; and answers whether it may rest there now, with its target, its key
@@ -389,7 +396,7 @@ export const citableStill: (
   Pick<HeldLeg, "leg" | "target" | "role"> & { readonly stood: LegStood },
   LegUncitable | NotCitableNow,
   OffendingItems
-> = later("citableStill");
+> = citableStillImpl;
 /** Takes a leg judged, the letters stated on it, whether it is a hunch and its note, and answers whether they may
  *  stand there, or refuses, the facts telling of a letter the `axis` and the letter `earned`, `null` for none. Pure. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
@@ -399,7 +406,7 @@ export const lettersJudged: (
   stated: LettersStated,
   hunch: boolean,
   note: string | null,
-) => Outcome<true, LettersRefused, OffendingItems> = later("lettersJudged");
+) => Outcome<true, LettersRefused, OffendingItems> = lettersJudgedImpl;
 
 // ---- hunches as they stand ----
 
@@ -442,7 +449,7 @@ export const hunchesToClear: Op<
   { readonly hunches: readonly HunchHeld[]; readonly whole: boolean },
   ArgumentsMalformed | QuestionUnknown | VersionUnknown,
   "look"
-> = later("hunchesToClear");
+> = hunchesToClearImpl;
 
 // ---- legs grouped, as asked ----
 
