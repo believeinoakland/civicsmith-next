@@ -27,9 +27,10 @@ const table = (
  *  body; its debt part; each party (as JSON) with the entity, fund and account it names for lookups; its balance
  *  class; what it buys (as JSON); its source (as JSON) with the document whose sight it follows, or the table and
  *  binding whose sight it follows, and the row's key for a fact from a table; how it was read; the inquiry it was
- *  recorded while asking; who recorded it and when; whether the machine wrote it; and the positions of its recording
- *  and of its withdrawal in the feed (`feed.ts`), `null` for what was done before there was one, which the feed places as
- *  it is read. */
+ *  recorded while asking; who recorded it and when; whether the machine wrote it; the positions of its recording and of
+ *  its withdrawal in the feed (`feed.ts`), `null` for what was done before there was one, which the feed places as it is
+ *  read; and the standing it was recorded with (`standing.ts`): its name, why it is undetermined, the source's words, and
+ *  their passage (as JSON), all `null` where nobody said, so that a fact from a table asks the table's at each read. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -54,6 +55,12 @@ export const FACT = table(
       sql`ALTER TABLE ${t} ADD COLUMN withdrawn_position INTEGER`,
       sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
       sql`CREATE INDEX ${t}_by_withdrawn_position ON ${t} (withdrawn_position)`,
+    ],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN standing TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN standing_why TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN standing_words TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN standing_passage TEXT`,
     ],
   ),
 );
@@ -89,6 +96,45 @@ export const ATTESTATION = table(
   "append-only",
   ["fact", "author"],
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`]),
+);
+
+/** Every statement a member made of a held fact's standing, numbered in the order made, in the columns the fact's own is
+ *  held in; the latest whose passage a reader may see governs. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export const STANDING_SAID = table(
+  "standing_said",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, fact TEXT NOT NULL, standing TEXT NOT NULL, standing_why TEXT, standing_words TEXT, standing_passage TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_fact ON ${t} (fact, seq)`,
+  ]),
+);
+
+/** Every act by which a member said whether facts state one figure (`same` is 1) or each its own, numbered in the order
+ *  made, with the reason; the latest on two facts governs. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export const SAME_SAID = table(
+  "same_said",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, same INTEGER NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** The facts each of those acts names, one row a fact, in the order given. */
+export const SAME_FACT = table(
+  "same_fact",
+  "exported",
+  "append-only",
+  ["said", "fact"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (said INTEGER NOT NULL, fact TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_fact ON ${t} (fact, said)`,
+  ]),
 );
 
 /** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when, and why, `null` for one
@@ -134,100 +180,6 @@ export const FUND_TYPE = table(
   ]),
 );
 
-/** Every statement of a check's parameter, numbered in the order made: its value and citation (as JSON), and the
- *  contract it is stated for (`''` for every contract). The latest for a contract governs, else the latest for all. */
-// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
-export const CHECK_PARAMETER = table(
-  "check_parameter",
-  "exported",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_name TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, cites TEXT NOT NULL, contract TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_check ON ${t} (check_name, name, contract, seq)`,
-  ]),
-);
-
-/** Every detector's version, never changed: its label, population, condition and parameters (as JSON), denominator,
- *  derivation, whether the machine ships it, who defined it and when. */
-// canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
-export const DETECTOR_VERSION = table(
-  "detector_version",
-  "exported",
-  "append-only",
-  ["detector", "version"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (detector TEXT NOT NULL, version INTEGER NOT NULL, label TEXT NOT NULL, population TEXT NOT NULL, condition TEXT NOT NULL, parameters TEXT NOT NULL, denominator TEXT NOT NULL, derivation TEXT NOT NULL, shipped INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
-);
-
-/** Every switch of a detector for a project, numbered in the order made; the latest for a project governs. */
-// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
-export const DETECTOR_SWITCH = table(
-  "detector_switch",
-  "exported",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, detector TEXT NOT NULL, project TEXT NOT NULL, switched_on INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, project, seq)`,
-  ]),
-);
-
-/** Every gate recorded for a detector's version, numbered in the order made; the latest governs. */
-// canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
-export const DETECTOR_GATE = table(
-  "detector_gate",
-  "exported",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, detector TEXT NOT NULL, version INTEGER NOT NULL, gold_set TEXT NOT NULL, rate REAL NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_version ON ${t} (detector, version, seq)`,
-  ]),
-);
-
-/** What the detectors noticed, held apart: one row per detector version and subject, keyed by both and the inputs read,
- *  so a run over unchanged inputs writes nothing; the result as answered (as JSON) but for its version and when it was
- *  found, which are the columns `version` and `made_at`; and why it is undetermined, `null` where it is noticed. A
- *  result whose subject no longer raises it is removed by the next run. */
-// canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
-export const DETECTOR_RESULT = table(
-  "detector_result",
-  "administrators_only",
-  "mutable",
-  [],
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, made_at TEXT NOT NULL)`,
-      sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, version, subject)`,
-    ],
-    (t) => [
-      sql`CREATE INDEX ${t}_by_found ON ${t} (detector, version, made_at, result_key) WHERE undetermined IS NULL`,
-    ],
-  ),
-);
-
-/** Whether the detectors must run again: a row while any fact, set act, detector or switch changed since the last run. */
-export const DETECTORS_DUE = table(
-  "detectors_due",
-  "exported",
-  "mutable",
-  [],
-  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), since TEXT NOT NULL)`]),
-);
-
-/** What the detectors' last run read the fiscal years by: one row once they have run, `years` the digest of it, or `null`
- *  where no fact's period was held undetermined, so that no year bears on the results. It never leaves the team, so a
- *  copy put back runs its detectors again. */
-export const DETECTORS_READ = table(
-  "detectors_read",
-  "never",
-  "mutable",
-  [],
-  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), years TEXT)`]),
-);
-
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
@@ -251,15 +203,11 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONCERN,
   WITHDRAWAL,
   ATTESTATION,
+  STANDING_SAID,
+  SAME_SAID,
+  SAME_FACT,
   MONEY_SET,
   SET_ACT,
   FUND_TYPE,
-  CHECK_PARAMETER,
-  DETECTOR_VERSION,
-  DETECTOR_SWITCH,
-  DETECTOR_GATE,
-  DETECTOR_RESULT,
-  DETECTORS_DUE,
-  DETECTORS_READ,
   PROPOSAL,
 ]);

@@ -1,10 +1,9 @@
 // Detectors: defined as data and versioned, switched per project, gated, run by the scheduler, read as "Noticed".
 import assert from "node:assert/strict";
 import type { Page } from "@civicsmith/substrate-entities";
+import { actInSet, createSet, withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  actInSet,
-  createSet,
   type DetectorId,
   defineDetector,
   detectorNoticedBy,
@@ -13,7 +12,6 @@ import {
   type Noticed,
   recordDetectorGate,
   switchDetector,
-  withdrawFact,
 } from "../../contract.ts";
 import {
   act,
@@ -28,6 +26,7 @@ import {
   PROJECT_B,
   party,
   refusedWith,
+  said,
   value,
   valueOf,
   type World,
@@ -107,6 +106,78 @@ export const Cases = casesObject({
       [2, "Payee share", false, null, "ann", [[first.detector, "share", "0.5"]]],
     );
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "whoever may not see the document that a detector's parameter cites is answered the detector, and not the passage":
+    async (s) => {
+      const w = await world(s);
+      const cites = { passage: onPage(document(w, true)) };
+      await wrote(w, defineDetector, definition({ parameters: [{ name: "share", value: "0.5", cites }] }));
+      const cited = async (ctx = w.ctx.ann) =>
+        (await looked(w, detectors, {}, ctx)).flatMap((one) => one.parameters.map((of) => of.cites));
+      assert.deepEqual([await cited(), await cited(w.ctx.bo)], [[cites], [null]]);
+    },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a run stops at its budget among a detector's subjects, and the next firings go on from there to its end": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    // Each payee's result reads every payment, so that these are more than one go of a run takes.
+    const paid: string[] = [];
+    for (let n = 0; n < 120; n += 1) {
+      const payee = party(await entity(w, "institution", `Vendor ${n}`));
+      paid.push(await fact(w, doc, { payee }));
+    }
+    const parameters = [{ name: "share", value: "0.001", cites: { memberWord: "Any share." } }];
+    const { detector } = await wrote(w, defineDetector, definition({ parameters }));
+    await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+    const slowly = async () => {
+      w.clock.tick = 4000;
+      const { next } = await fireOnce(w);
+      w.clock.tick = 0;
+      return next !== null;
+    };
+    const shown = async () => new Map((await results(w)).items.map((one) => [one.subject, one]));
+    assert.equal(await slowly(), true);
+    const partway = await shown();
+    assert.ok(partway.size > 0 && partway.size < paid.length, `${partway.size} results`);
+    for (let firing = 0; firing < 5 && (await slowly()); firing += 1);
+    const done = await shown();
+    assert.equal(done.size, paid.length);
+    for (const [subject, one] of partway) assert.deepEqual(done.get(subject), one, "found once");
+
+    // A run over other facts, stopped partway, has replaced the results that it came to, and no others.
+    await wrote(w, withdrawFact, { fact: paid[0], reason: "a duplicate" });
+    assert.equal(await slowly(), true);
+    const counted = [...(await shown()).values()].map((one) => one.facts.length);
+    assert.deepEqual([...new Set(counted)].sort(), [119, 120]);
+    for (let firing = 0; firing < 5 && (await slowly()); firing += 1);
+    assert.deepEqual([...new Set([...(await shown()).values()].map((one) => one.facts.length))], [119]);
+    assert.equal((await shown()).size, 119);
+  },
+
+  // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+  "two facts of one contract that may be one payment leave it undetermined, though their bases keep them out of one sum":
+    async (s) => {
+      const w = await world(s);
+      const contract = await entity(w, "contract", "Paving contract");
+      const population = { subject: "contract", kinds: null, phases: null };
+      const { detector } = await wrote(w, defineDetector, definition({ population, condition: OWN_FACTS }));
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      const a = await fact(w, document(w), { concerns: [contract] });
+      const b = await fact(w, document(w), { concerns: [contract], basis: "undetermined" });
+      const told = async () => {
+        await fireOnce(w);
+        const { items, undetermined } = await results(w);
+        return [items.map((one) => one.facts), undetermined];
+      };
+      assert.deepEqual(await told(), [[], 1]);
+      await said(w, false, [a, b]);
+      assert.deepEqual(await told(), [[[a], [b]], 0]);
+    },
 
   // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
   // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
@@ -334,7 +405,7 @@ export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   "a result reading a fact the call may not see is withheld and not counted, and the page is bounded": async (s) => {
     const w = await world(s);
-    await payments(w, document(w, true));
+    const { a, big } = await payments(w, document(w, true));
     const { detector } = await wrote(w, defineDetector, definition());
     await wrote(
       w,
@@ -345,6 +416,12 @@ export const Cases = casesObject({
     await fireOnce(w);
     assert.equal((await results(w)).items.length, 1);
     assert.deepEqual((await results(w, w.ctx.admin)).items.length, 1);
+    // Another state of one of the figures it read, in a document the member may not see.
+    const unseen = await fact(w, document(w, PROJECT_B), { figure: "$300", payee: party(big) }, w.ctx.admin);
+    await said(w, true, [a, unseen], w.ctx.admin);
+    await fireOnce(w);
+    assert.deepEqual(await results(w), { items: [], next: null, undetermined: 0 });
+    assert.equal((await results(w, w.ctx.admin)).items.length, 1);
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: "x", limit: 10 }), "position_malformed");
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: null, limit: 0 }), "arguments_malformed");
   },
@@ -406,7 +483,7 @@ export const Cases = casesObject({
     await paid("Beta Supply", PROJECT_B);
     await fireOnce(w);
     const page = (after: string | null, limit = 1, ctx = w.ctx.ann, project = PROJECT_A) =>
-      detectorNoticedBy(w.money, ctx, { project, detector, version: 1, after, limit });
+      detectorNoticedBy(w.sums, ctx, { project, detector, version: 1, after, limit });
     const read: Noticed[] = [];
     let after: string | null = null;
     do {

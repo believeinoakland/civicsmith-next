@@ -1,5 +1,5 @@
 // Starting money: its facts registered as a row kind with `kernel/record`, the flow kind, its read and find's with
-// `kernel/dimension`, the detectors' consumer with `kernel/scheduler`, every op provided, and its handle made.
+// `kernel/dimension`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -12,19 +12,10 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Money, MoneyStart, RegistrationRefused } from "../contract.ts";
-import { contractChecksRun, flowChecksRun, stateParameterRun } from "./checks.ts";
 import * as D from "./declare.ts";
-import {
-  defineDetectorRun,
-  detectorResultsRun,
-  detectorsConsumer,
-  detectorsRun,
-  recordGateRun,
-  switchDetectorRun,
-} from "./detectors.ts";
 import { seenRow } from "./facts.ts";
+import { sayWhetherSameRun } from "./figures.ts";
 import { moneyFind } from "./find.ts";
 import { authorityChainRun, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
@@ -35,9 +26,10 @@ import {
   proposeToMoneyRun,
   setAsideMoneyProposalRun,
 } from "./proposals.ts";
-import { factLabelsOfRun, factsFromPassageRun, moneyOfRun, readFactRun, reconcileRun, summableRun } from "./reads.ts";
+import { factLabelsOfRun, factsFromPassageRun, moneyOfRun, readFactRun } from "./reads.ts";
 import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun } from "./record.ts";
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
+import { stateStandingRun } from "./standing.ts";
 import { MoneyState } from "./state.ts";
 
 type Run<T extends JsonValue, C extends string> = (
@@ -51,7 +43,6 @@ type Run<T extends JsonValue, C extends string> = (
  *  applies to a bare sight, or a binding, which the resolver judges only for a call's context. Until the record gives
  *  a row kind's resolver the call's context, money's own reads apply the call's sight. Each handler marks money as
  *  serving, closing its slots, and runs its op's parser first. */
-// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function startMoney(
@@ -77,8 +68,6 @@ export function startMoney(
   const [flow] = registered.value;
   if (flow === undefined) throw new TypeError("money: the registry named no flow kind");
   state.flow = flow;
-  const consumer = registerConsumer(state.scheduler, detectorsConsumer(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,
@@ -87,13 +76,13 @@ export function startMoney(
     provide(D.recordFact, recordFactRun),
     provide(D.withdrawFact, withdrawFactRun),
     provide(D.attestFigure, attestFigureRun),
+    provide(D.stateStanding, stateStandingRun),
+    provide(D.sayWhetherSame, sayWhetherSameRun),
     provide(D.writeFactsFromTable, writeFactsFromTableRun),
     provide(D.readFact, readFactRun),
     provide(D.moneyOf, moneyOfRun),
     provide(D.factsFromPassage, factsFromPassageRun),
     provide(D.factLabelsOf, factLabelsOfRun),
-    provide(D.summable, summableRun),
-    provide(D.reconcile, reconcileRun),
     provide(D.createSet, createSetRun),
     provide(D.actInSet, actInSetRun),
     provide(D.readSet, readSetRun),
@@ -102,14 +91,6 @@ export function startMoney(
     provide(D.followFlow, followFlowRun),
     provide(D.setFundType, setFundTypeRun),
     provide(D.fundTypeOf, fundTypeOfRun),
-    provide(D.stateCheckParameter, stateParameterRun),
-    provide(D.contractChecks, contractChecksRun),
-    provide(D.flowChecks, flowChecksRun),
-    provide(D.defineDetector, defineDetectorRun),
-    provide(D.switchDetector, switchDetectorRun),
-    provide(D.recordDetectorGate, recordGateRun),
-    provide(D.detectors, detectorsRun),
-    provide(D.detectorResults, detectorResultsRun),
     provide(D.proposeToMoney, proposeToMoneyRun),
     provide(D.openMoneyProposals, openMoneyProposalsRun),
     provide(D.acceptMoneyProposal, acceptMoneyProposalRun),

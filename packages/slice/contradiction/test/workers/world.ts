@@ -735,6 +735,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   });
   const never = () => false;
   value(registerTimeHypothesisTest(time, never));
+  const whole: { ctx: CallContext | null } = { ctx: null };
   const money = value(
     startMoney({
       store: bound(MONEY_PACKAGE),
@@ -766,6 +767,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       jurisdiction,
       fiscalYear: () => null,
       contribute,
+      whole: () => {
+        if (whole.ctx === null) throw new Error("the whole object is not started yet");
+        return whole.ctx;
+      },
       clock,
     }),
   );
@@ -894,7 +899,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     displayName: () => "Oakland Team",
     projects: owners,
   });
-  const whole: { ctx: CallContext | null } = { ctx: null };
   const { inquiries, reading, citing, ...family } = startQuestionFamily({
     holds,
     recordOf: meaning,
