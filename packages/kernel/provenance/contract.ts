@@ -704,22 +704,28 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
  *  which address a run made the receipt's own goes too, since the two differ by a date or a number alone; and a giver
  *  stated as that address and nothing more is stated as the shorter. In the receipt of a redacted copy given beside
  *  them, and in each of a file cut from that copy, the shorter address takes the place of each removal's reason that is
- *  an address at which an arrival given came, or from which it was fetched, and nothing more, however it is spelled; a
- *  reason that holds more words stays, being its author's. A copy's receipt names its original by the bytes alone,
- *  which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each copy of what it
- *  cuts. All else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its
- *  address, another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the
- *  caller's to say. One given that has no receipt, or whose receipt states neither an address nor such a reason, is
- *  passed over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's
- *  part came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, it
- *  stays at its address, and only what it was fetched from is cut and what says from which address a run made it taken
- *  out: so is an arrival given whose own address keeps its words, but was made from the one cut back.
+ *  an address at which an arrival given came, or from which it was fetched, and nothing more; and so in each
+ *  determination, whichever member made it, of a document and capture whose receipt is reached here, for an issuer or
+ *  another origin that is one. A text is the address and nothing more whatever spaces stand around it, over http, https
+ *  or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has,
+ *  with or without empty parts of the query and a slash that closes the path or a part of the query, without the
+ *  address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its
+ *  page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt names its original
+ *  by the bytes alone, which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each
+ *  copy of what it cuts. A determination keeps its number too, so `authoritiesDetermined` doesn't tell it again. All
+ *  else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its address,
+ *  another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the caller's to
+ *  say. One given that has no receipt, or whose receipt and determinations state none of these, is passed over, and a
+ *  second cut may cut further. A file whose container is gone is given itself. The address a page's part came at is its
+ *  own arrival's, never its page's. Where the shorter address is the receipt's own already, it stays at its address,
+ *  and only what it was fetched from is cut and what says from which address a run made it taken out: so is an arrival
+ *  given whose own address keeps its words, but was made from the one cut back.
  *
  *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
  *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
- *  ground names each receipt by its number, beside the row that took its place. A shorter address that is not the
- *  receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so is an answer
- *  asked of one bundle when a receipt of another is given.
+ *  ground names each receipt or determination by its number, beside the row that took its place. A shorter address that
+ *  is not the receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so
+ *  is an answer asked of one bundle when a receipt of another is given.
  *  Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is
  *  open in provenance's scope: passing any other is a defect and throws. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

@@ -2,6 +2,7 @@
 // and whether a text is an address and nothing more, however it is spelled.
 
 type ParsedAddress = {
+  readonly protocol: string;
   readonly host: string;
   readonly username: string;
   readonly password: string;
@@ -39,14 +40,44 @@ export function isCutBack(address: string, kept: string): boolean {
   );
 }
 
-/** Whether a text is the address given and nothing more: spaces around it, its scheme or the want of one, the letter
- *  case of its host, the order of its query and what follows a `#` are set aside, as none of them hides what was
- *  searched for. */
+// The words an address holds, however its characters are encoded: `+` and `%20` are both a space. A `%` that is itself
+// encoded stays so, and a byte beyond ASCII is left as the parser writes one.
+const worded = (part: string): string =>
+  part.replaceAll("+", " ").replace(/%(?!25)[0-9a-f]{2}/gi, (one) => {
+    const code = Number.parseInt(one.slice(1), 16);
+    return code < 0x80 ? String.fromCharCode(code) : one.toUpperCase();
+  });
+const unslashed = (part: string): string => part.replace(/\/+$/, "");
+const queryOf = ({ search }: ParsedAddress): string =>
+  JSON.stringify(
+    search
+      .slice(1)
+      .split("&")
+      .map((part) => unslashed(worded(part)))
+      .filter((part) => part !== "")
+      .sort(),
+  );
+
+/** Whether a text is the address given and nothing more. Set aside are what neither adds words nor hides those
+ *  searched for: spaces around it, `http`, `https` or no scheme, the letter case of its host, how its characters are
+ *  encoded, the order of its query and the query's empty parts, and a slash that closes its path or a part of its query.
+ *  A login or a `#` part of the address may be wanting. A login of the text's own is more than the address, and so is a
+ *  `#` part of its own that holds a space, or that differs where the address names its page by that part. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function isSameAddress(text: string, address: string): boolean {
   if (text.trim() === address.trim()) return true;
   const [one, other] = [parsed(text), parsed(address)];
   if (one === null || other === null) return false;
-  const query = ({ search }: ParsedAddress): string => search.slice(1).split("&").sort().join("&");
-  return one.host === other.host && one.pathname === other.pathname && query(one) === query(other);
+  const isWeb = ({ protocol }: ParsedAddress): boolean => /^https?:$/.test(protocol);
+  const login = ({ username, password }: ParsedAddress): string => `${username}:${password}`;
+  // Read from the text itself, since the parser encodes a space.
+  const isAnchor = !/#.*\s/s.test(text.trim()) && !/^#[/!]/.test(other.hash);
+  return (
+    (one.protocol === other.protocol || (isWeb(one) && isWeb(other))) &&
+    one.host === other.host &&
+    (login(one) === ":" || login(one) === login(other)) &&
+    unslashed(worded(one.pathname)) === unslashed(worded(other.pathname)) &&
+    queryOf(one) === queryOf(other) &&
+    (one.hash === "" || worded(one.hash) === worded(other.hash) || isAnchor)
+  );
 }
