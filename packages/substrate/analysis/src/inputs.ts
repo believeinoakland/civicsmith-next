@@ -365,6 +365,17 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
   });
 }
 
+/** What each input that a calculation's grade facts name refers to, by that name; for a workbook, each binding's source
+ *  by the binding's id. */
+export const refsHeld = (state: AnalysisState, row: Row): ReadonlyMap<string, InputRef> =>
+  new Map(
+    row.workbook === null
+      ? inputsHeld(state, text(row.id)).map((input) => [input.name, input.ref] as const)
+      : state
+          .rows(sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${text(row.id)}`)
+          .map((binding) => [text(binding.id), json<InputRef>(binding.source)] as const),
+  );
+
 /** A held calculation's grade facts as the call reads them: as computed, save that a table input is graded by the
  *  declaration of it the call sees, and a calculation input by its own grade read so; so one made from a capture the
  *  call may not see grades nothing for it. */
@@ -373,13 +384,7 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
 export function gradeSeen(state: AnalysisState, ctx: CallContext, row: Row): GradeFacts {
   const id = text(row.id);
   const made = heldOf<GradeFacts>(state, heldAs.grade(id));
-  const refs = new Map(
-    row.workbook === null
-      ? inputsHeld(state, id).map((input) => [input.name, input.ref] as const)
-      : state
-          .rows(sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${id}`)
-          .map((binding) => [text(binding.id), json<InputRef>(binding.source)] as const),
-  );
+  const refs = refsHeld(state, row);
   const inputs = made.inputs.map((one) => {
     const ref = refs.get(one.name);
     if (ref !== undefined && "table" in ref) {

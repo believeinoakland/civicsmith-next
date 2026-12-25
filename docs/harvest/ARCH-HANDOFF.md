@@ -1,14 +1,14 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 21:01 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 21:06 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family` and `claude/fg-money` with `claude/fg-money-sums`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 18:41, and three questions were raised after it ("With Bob").
+**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family` and `claude/fg-money` with `claude/fg-money-sums`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 21:03, and no question is open.
 
 ## To do first
 
 1. Tell Port #19 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:41:13 UTC on 25 December is recorded (items 753 to 774), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 799.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771 and 772, are numbered; two are left out as not settled, one of 757 (item [786](rulings/786.md)) and one of 768 (item [795](rulings/795.md)), and both hang on `q82mhe2b5` (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December is recorded (items 753 to 774, and 799), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 800.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771 and 772, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
@@ -56,13 +56,9 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**Three questions are open in the viewer,** counted with `canon questions` at 20:57 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
+**No question is open in the viewer,** as `canon questions` said at 21:05 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
 
-- **`qbvwmqbbs`, on `jarf3z`** (raised by Port #18): may a member still remove, for good, an import from a public register, with the filter it was given? A filter can hold a private person's name. Recommended: no, as for a follow. *It holds:* how the code of `slice/register-imports` treats that act, which is to be written by the recommended option; the other two cost least if he answers before then. The canon already says it is never removed whole, by the session's reading in item [716](rulings/716.md) (2). **That part of `jarf3z` is left as it is until he answers.**
-- **`q82mhe2b5`, on `8gg67j`** (raised with pull request 757): does he agree that a project's watch of an address goes on where a member who sees less can tell from it that something withheld is still named there? Decided so while he was away, and built (item [786](rulings/786.md)). *It holds:* nothing now; `slice/projects` will be written on it. A decision of 768 hangs on it too (item [795](rulings/795.md) (5)). **`8gg67j` is left as it is until he answers.**
-- **`qp3e3yy3j`, on `qcd0r4`:** may a finding rest anew on an edition that the team has withdrawn? Decided while he was away: no, whether cited for the first time or carried into a new account of a question. *It holds:* nothing; it is built in `slice/question-reading`, on a branch, and another answer changes that package alone. **`qcd0r4` is left as it is until he answers.**
-
-He answered all before it by 18:41 UTC that day, the last ones each "As recommended." (items [769](rulings/769.md) to [774](rulings/774.md)).
+He answered the last three between 21:00 and 21:03 UTC that day, each "As recommended." (item [799](rulings/799.md)): how the code of `slice/register-imports` treats the removing of an import waits for nothing any more.
 
 **No cut waits for his eye.** *Not drawn:* `intake/capture` and `slice/find` have no room for an addition; `intake/interpretation` stands at 91,912 bytes. Each drawing goes to him first (528).
 
