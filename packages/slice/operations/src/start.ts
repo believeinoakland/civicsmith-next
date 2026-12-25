@@ -72,6 +72,7 @@ function register(state: OperationsState): Detail | null {
 
 export const registerMeetingClock = (operating: Operating, clock: MeetingClock): Outcome<true, SlotFilled> =>
   fill(operating, "meetings", clock);
+
 // ---- the ops ----
 
 /** A guard of an act: whether the call, and the act named, pass, or the code they are refused with. */
@@ -154,6 +155,7 @@ function provide(state: OperationsState): ProvisionCode | null {
   );
   op(D.setFrequency, [session, seen("watch")], ofWatch, (ctx, args) => watching.setFrequency(state, ctx, args));
   op(D.watches, [], null, (ctx, args) => watching.watches(state, ctx, args));
+  op(D.readWatch, [], null, (ctx, args) => watching.readWatch(state, ctx, args));
 
   // ---- named requests ----
 
@@ -165,6 +167,7 @@ function provide(state: OperationsState): ProvisionCode | null {
     requesting.resumeRequest(state, ctx, args),
   );
   op(D.namedRequests, [], null, (ctx, args) => requesting.namedRequests(state, ctx, args));
+  op(D.readNamedRequest, [], null, (ctx, args) => requesting.readNamedRequest(state, ctx, args));
 
   // ---- sources nobody watches ----
 

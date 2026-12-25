@@ -116,6 +116,8 @@ import {
   OPERATIONS_PACKAGE as OPERATIONS_PACKAGEImpl,
   plantRequest as plantRequestImpl,
   proposedWatches as proposedWatchesImpl,
+  readNamedRequest as readNamedRequestImpl,
+  readWatch as readWatchImpl,
   resumeRequest as resumeRequestImpl,
   setFrequency as setFrequencyImpl,
   setWatchEnd as setWatchEndImpl,
@@ -427,24 +429,27 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  answers "not found", that is a removal, first unconfirmed and then flagged, though a mirror still serves the
  *  document. An address the version did not come from flags nothing.
  *
- *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be
- *  concealment. The version judged against is never moved by a look (`takeVersion`), so a changed source goes on
- *  reading as changed, and raises nothing more until it serves something new, or goes back to that version and changes
- *  again, or serves a changed version after its removal was flagged. What cannot be told of a version is flagged once:
- *  another of which it can't be told either flags nothing more, while a change was flagged and the source has since
- *  neither been found to serve the version judged against nor had its removal flagged. One flagged so and then judged
- *  `changed` is flagged as that. An archive's copy no newer than the version judged against
- *  is no change of the source: it is kept, and flags and tells nothing.
+ *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
+ *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
+ *  and raises nothing more until it serves something new, or goes back to that version and changes again, or serves a
+ *  changed version after its removal was flagged. What cannot be told of a version is flagged once: another of which it
+ *  can't be told either flags nothing more, while a change was flagged and the source has since neither been found to
+ *  serve the version judged against nor had its removal flagged. One flagged so and then judged `changed` is flagged as
+ *  that. An archive's copy no newer than the version judged against is no change of the source: it is kept, and flags
+ *  and tells nothing. One that the archive took since the source last served another version, and that holds the
+ *  version judged against, shows that the source went back to it (`CopyServed` of `intake/capture`), as the source's
+ *  own answer would.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
  *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
- *  written for, or another copy that says the same. What cites either is flagged at the first two. These are facts of
- *  the source, and everyone who sees the document is told them, with their instant and never by whose look. An
- *  ordinary confirmation is written as `unchanged` only by an act made for no project: a project's own is kept with
- *  its looks, since a fresh date beside a document would tell others that someone watches it. No other finding writes
- *  anything there. */
+ *  written for, or another copy that says the same; an archive's copy writes it only on the version judged against,
+ *  taken since the other was written and since the source last answered otherwise. What cites either is flagged at the
+ *  first two. These are facts of the source, and everyone who sees the document is told them, with their instant and
+ *  never by whose look. An ordinary confirmation is written as `unchanged` only by an act made for no project: a
+ *  project's own is kept with its looks, since a fresh date beside a document would tell others that someone watches
+ *  it. No other finding writes anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source
@@ -638,13 +643,13 @@ export type DocumentLimited = "document_limited";
  *  looks are judged against that document. It answers the watch, and whether it `stood` already. Nothing is fetched by
  *  this act; it is due at once, unless what is held is an application's shell (`Schedule`).
  *
- *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is and
- *  nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that stood
- *  for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it stands
- *  again as now asked, judged against the document now given and the caller behind it; a frequency its owner set stays,
- *  and so does its history. It does so though it was judged, while it was stopped, against a document the caller may not
- *  see: which that was is not said. That another project watches the address is not said, and nothing one project does with its
- *  watch reaches another's.
+ *  An address has one watch in each project, and one of no project. Where that watch stood, it is answered as it is
+ *  and nothing else asked for here was taken: `changeWatch`, `setWatchEnd` and `takeVersion` change it; but one that
+ *  stood for an investigation's sake stands from now on because a member asked. Where it was stopped or has ended, it
+ *  stands again as now asked, judged against the document now given and the caller behind it; a frequency its owner
+ *  set stays, and so does its history. It does so though it was judged, while it was stopped, against a document the
+ *  caller may not see: which that was is not said. That another project watches the address is not said, and nothing
+ *  one project does with its watch reaches another's.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeStanding` of `slice/sweeps`). */
@@ -748,6 +753,12 @@ export const watches: Op<
   "look"
 > = watchesImpl;
 
+/** Takes a watch's id, and answers the watch as `watches` would, or `act_unknown`, alike for one not held and one the
+ *  call may not see. Admitted to a member's session and to the assistant. */
+// canon:8z4wzz — See every watched address, including unscheduled ones
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readWatch: Op<{ readonly watch: string }, Watch, ArgumentsMalformed | ActUnknown, "look"> = readWatchImpl;
+
 // ---- named requests ----
 
 /** What a member states of a named request. It names one document: `title`, one line, and `description`, `null` for
@@ -823,6 +834,23 @@ export const changeRequest: Op<
   "authored"
 > = changeRequestImpl;
 
+/** Takes a stopped request, and sets it going again as it says, the caller behind it. A stopped watch stands again by
+ *  `watchDocument`, and a sweep by `ratifySweep` of `slice/sweeps`. Admitted as `plantRequest`. */
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+export const resumeRequest: Op<
+  { readonly request: string },
+  NamedRequest,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ActUnknown
+  | AddressClosed
+  | DocumentLimited
+  | NotJoined
+  | ActStanding,
+  "authored"
+> = resumeRequestImpl;
+
 /** Takes which requests to read (all; those that run; whose turn has come, though they do not run; that do not run; or
  *  whose document the record does not have), a project (`null` for any), a position and a limit, and answers them,
  *  those due first, then by when they are next due, and last those with no turn to come. Admitted to a member's session
@@ -841,24 +869,12 @@ export const namedRequests: Op<
   "look"
 > = namedRequestsImpl;
 
-// ---- starting again ----
-
-/** Takes a stopped request, and sets it going again as it says, the caller behind it. A stopped watch stands again by
- *  `watchDocument`, and a sweep by `ratifySweep` of `slice/sweeps`. Admitted as `plantRequest`. */
-// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export const resumeRequest: Op<
-  { readonly request: string },
-  NamedRequest,
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | ActUnknown
-  | AddressClosed
-  | DocumentLimited
-  | NotJoined
-  | ActStanding,
-  "authored"
-> = resumeRequestImpl;
+/** Takes a named request's id, and answers the request as `namedRequests` would, or `act_unknown`, alike for one not
+ *  held and one the call may not see. Admitted to a member's session and to the assistant. */
+// canon:tk9pk1 — Watched addresses
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const readNamedRequest: Op<{ readonly request: string }, NamedRequest, ArgumentsMalformed | ActUnknown, "look"> =
+  readNamedRequestImpl;
 
 // ---- sources a finding or an objective rests on ----
 
@@ -1105,10 +1121,10 @@ export const registerMeetingClock: (operating: Operating, clock: MeetingClock) =
  *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads
  *  only the watches made for no project, and never a project's, whose watching would show by the verdict. It answers
  *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
- *  looks from the one to the other reached the source and found it unchanged; `false` where one of those looks found a
- *  change or a removal; and `null` for anything else. There is one such slot: the composition root joins this with the
- *  reader of `slice/following`, `false` where either says so, else `true` where either does, and registers the two as
- *  one. */
+ *  looks from the one to the other reached the source itself, never an archive's copy, and found it unchanged; `false`
+ *  where one of those looks found a change or a removal; and `null` for anything else. There is one such slot: the
+ *  composition root joins this with the reader of `slice/following`, `false` where either says so, else `true` where
+ *  either does, and registers the two as one. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:m3nb22 — A count is a disclosure
 export const watchedReader: (operating: Operating) => WatchedReader = watchedReaderImpl;
