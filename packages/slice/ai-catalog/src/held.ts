@@ -1,6 +1,7 @@
 // What this package answers to those whose accounts are on its plans and who use its AIs, and what they do in its acts.
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { leftAtGateway } from "./at-gateway.ts";
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { checksFor, checksOf } from "./checks.ts";
 import { allowedAt, reasonsOn, type Terms, termsFor } from "./offers.ts";
@@ -57,6 +58,14 @@ function now(state: AiState): C.CatalogNow {
           sql`SELECT test FROM ${OWN_AI_TEST} WHERE state = ${"found"} OR state = ${"failed"} ORDER BY made_ms, test`,
         )
         .map((row) => row.test as C.AiTestId);
+    },
+    get atGateway() {
+      return [
+        ...catalog.own.flatMap(({ ai: { ai, atGateway } }) =>
+          atGateway.state === "to_be_typed" ? [{ needs: "name", ai } as const] : [],
+        ),
+        ...leftAtGateway(state),
+      ];
     },
   };
 }

@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { goOnAtGateway, nextAtGateway } from "./at-gateway.ts";
 import { judgeShipped, takeList } from "./catalog.ts";
 import { DAY_MS, instantOf } from "./days.ts";
 import { type MarkName, mark, setMark } from "./marks.ts";
@@ -71,13 +72,19 @@ export const listConsumer = (state: AiState): ConsumerSpec =>
 // ---- the upkeep ----
 
 /** When there is next a test to read, or `null`. */
-function nextUpkeep(state: AiState, ran: number | null): number | null {
+function nextTest(state: AiState, ran: number | null): number | null {
   const newest = state.row(
     sql`SELECT MAX(made_ms) AS ms FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"})`,
   )?.ms;
   if (state.given.reach.tester === null || newest == null) return null;
   // A test is over within a day, so one still followed after that has a tester that cannot be reached.
   return ran === null ? 0 : ran + (state.nowMs() - Number(newest) > DAY_MS ? RETRY : READ_TESTS);
+}
+
+/** When there is next something to finish, a test or what the gateway is told, or `null`. */
+function nextUpkeep(state: AiState, ran: number | null): number | null {
+  const wants = [nextTest(state, ran), nextAtGateway(state)].filter((at) => at !== null);
+  return wants.length === 0 ? null : Math.min(...wants);
 }
 
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -88,4 +95,5 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
       sql`SELECT test FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"}) ORDER BY made_ms`,
     ))
       await followTest(state, row.test as C.AiTestId);
+    await goOnAtGateway(state);
   });

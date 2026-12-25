@@ -763,7 +763,7 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  save the address too (`ArchiveSaveChoice`: the member's choice either way for this capture, or `team_setting` where
  *  they made none), and how the fetch is signed in (`null` for not), and captures the address as the member's own act,
  *  answering how that came out. An archive save tells the public that someone is interested in the address, so the
- *  screen shows the setting (`intake/fetch`'s `archiveSaving`) before the member captures. A refusal is given before
+ *  screen shows the setting (`intake/attestations`' `archiveSaving`) before the member captures. A refusal is given before
  *  anything is sent; whatever the source answered is recorded, and is no refusal.
  *
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
@@ -3240,8 +3240,8 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport`), a name taken from it,
  *  the receipts of each document and of each cut from it (`kernel/provenance`'s `cutReceiptAddress`, given each arrival
- *  reached), the addresses beside it (`adjacentFrontier`), and what `intake/fetch` (its `cutAddress`) and the log of
- *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of that
+ *  reached), the addresses beside it (`adjacentFrontier`), and what `intake/attestations` (its `cutAddress`, for
+ *  `intake/fetch` too) and the log of looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of that
  *  address, in this document or another, that is the same member's, or came signed in, or of which that cannot be told.
  *  Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then fetch and
  *  the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The captured bytes

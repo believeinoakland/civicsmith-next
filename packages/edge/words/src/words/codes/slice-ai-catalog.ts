@@ -1,7 +1,7 @@
 // The words of `slice/ai-catalog`'s codes.
 
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
-import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
+import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -161,6 +161,33 @@ export const aiCatalogNotOfferedWhy = vocabulary<Codes<At<AiCatalog.NotOffered, 
   plan_ended: "the plan has ended",
   way_ended: "this way of connecting has ended",
   needs_newer_release: "it needs a newer release of Civicsmith",
+});
+
+export const aiCatalogAtGatewayState = vocabulary<Codes<At<AiCatalog.AtGateway, "state">>>()({
+  not_needed: "Needs no key",
+  to_be_told: "Your hosting provider is being told of it.",
+  told: "Added at your hosting provider",
+  to_be_typed: "It has to be added at your hosting provider by hand.",
+  typed: "Added at your hosting provider by hand",
+});
+
+export const aiCatalogAtGatewayBecause = vocabulary<Codes<At<AiCatalog.AtGateway, "because">>>()({
+  declined: "because your team has not given Civicsmith the permission to do it",
+  not_installed: "because this Civicsmith has nothing installed that may do it",
+  refused: "because your hosting provider did not take it",
+  changed_there: "because somebody has changed there what Civicsmith added",
+  put_back: "because this Civicsmith was made from your team's copy, and what the earlier one added is not in it",
+});
+
+export const aiCatalogRemoveOwnAiAtGateway = vocabulary<
+  Codes<At<AnswerOf<typeof AiCatalog.removeOwnAi>, "atGateway">>
+>()({
+  nothing: "Civicsmith had added nothing for it at your hosting provider.",
+  not_known:
+    "This Civicsmith was made from your team's copy. What the earlier one added for this AI may still be at your hosting provider: if so, delete it there by hand.",
+  gone: "What Civicsmith added for it at your hosting provider is deleted.",
+  to_be_taken_away: "What Civicsmith added for it at your hosting provider will be deleted soon.",
+  left: "What Civicsmith added for it at your hosting provider has to be deleted there by hand.",
 });
 
 export const aiCatalogUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

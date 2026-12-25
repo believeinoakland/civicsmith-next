@@ -13,13 +13,15 @@ import { ACCOUNT, KEY_PLACE } from "./tables.ts";
  *  makes a place takes to give it to an account, and longer than what a form sent takes to reach the store. */
 export const PLACE_GRACE = 10 * 60_000;
 
-/** Records a new place, drawn at random and used once, and has the alarm set for emptying it, so that however the
+/** Records a new place for a key of an account on a plan, drawn at random and used once, and has the alarm set for emptying it, so that however the
  *  connecting it is for ends, a key put in it goes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
+export async function newPlace(state: AiState, by: Actor, plan: Catalog.AiPlanId): Promise<C.KeyPlace> {
   const place = state.draw("key") as C.KeyPlace;
-  state.write(by, (put) => put(sql`INSERT INTO ${KEY_PLACE} (place, made_ms) VALUES (${place}, ${state.nowMs()})`));
+  state.write(by, (put) =>
+    put(sql`INSERT INTO ${KEY_PLACE} (place, made_ms, plan) VALUES (${place}, ${state.nowMs()}, ${plan})`),
+  );
   await wake(state);
   return place;
 }
@@ -34,7 +36,7 @@ export async function keyForm(
 ): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: Catalog.SecretForm }, C.KeyStoreUnavailable>> {
   const form = state.given.reach.keys?.form ?? null;
   if (form === null) return refuse("key_store_unavailable");
-  const place = await newPlace(state, by);
+  const place = await newPlace(state, by, plan.plan);
   const give = await form(place, plan);
   if (!give.ok) return give;
   // Recorded before the form is shown to anyone, so a place given up is emptied again once nothing more can be sent to it.
@@ -62,6 +64,15 @@ export const strayPlaces = (state: AiState): readonly { readonly place: C.KeyPla
       sql`SELECT place, MAX(made_ms, lapses_ms) AS last_ms FROM ${KEY_PLACE} p WHERE NOT EXISTS (SELECT 1 FROM ${ACCOUNT} a WHERE a.removed_at IS NULL AND (a.place = p.place OR a.key_due = p.place)) ORDER BY made_ms, place`,
     )
     .map((row) => ({ place: row.place as C.KeyPlace, due: Number(row.last_ms) + PLACE_GRACE }));
+
+/** Whether no key made for an account of a plan is left at the gateway, nor may still come by a form: a place is
+ *  forgotten only once it was emptied after its form lapsed. One recorded with no plan may be of any, unless an account
+ *  has it, whose plan is then known. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export const isEmptied = (state: AiState, plan: Catalog.AiPlanId): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${KEY_PLACE} p WHERE COALESCE(p.plan, (SELECT a.plan FROM ${ACCOUNT} a WHERE a.place = p.place OR a.key_due = p.place), ${plan}) = ${plan} LIMIT 1`,
+  ) === null;
 
 /** Empties a place no account has any more, and answers whether it is empty. One that cannot be now is found again, and
  *  so is one whose form may still bring a key. */

@@ -12,7 +12,8 @@ for (const cases of [
   "render",
   "sign-ins",
   "hand-over",
-  "attest",
+  "attestor",
+  "cut",
   "services",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
