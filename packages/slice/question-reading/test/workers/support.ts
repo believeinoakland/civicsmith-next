@@ -30,12 +30,12 @@ import { citableStill, judgeLeg, type LegShown, type LegToJudge, legRead } from 
 import { bytesOf, type CallerName, value } from "./callers.ts";
 import type { World } from "./world.ts";
 
-const statedOf = (bytes: Uint8Array): FileStated => ({
+const statedOf = (bytes: Uint8Array, address: string): FileStated => ({
   sha256: sha256(bytes),
   bytes: bytes.length,
   name: "letter.txt",
   mediaType: null,
-  arrival: { came: "given", from: "a clerk at the counter", where: { address: "https://port.example.org/letter" } },
+  arrival: { came: "given", from: "a clerk at the counter", where: { address } },
   evidence: "document",
   letter: "B",
   weighing: { classification: "fact", criticality: "supporting" },
@@ -90,10 +90,10 @@ export function using(w: World) {
     }
     if (clock.now() < until) clock.advance(until - clock.now());
   }
-  /** A text a member brought in, scanned and read. */
-  async function read(text: string): Promise<Id<string>> {
+  /** A text a member brought in, that came from an address, scanned and read. */
+  async function read(text: string, address = "https://port.example.org/letter"): Promise<Id<string>> {
     const body = bytesOf(text);
-    const { upload } = await done("ann", beginUpload, statedOf(body));
+    const { upload } = await done("ann", beginUpload, statedOf(body, address));
     for (let i = 0; i * UPLOAD_PART_BYTES < body.length; i += 1) {
       const bytes = body.slice(i * UPLOAD_PART_BYTES, (i + 1) * UPLOAD_PART_BYTES);
       await done("ann", putUploadPart, { upload, index: i, bytes });

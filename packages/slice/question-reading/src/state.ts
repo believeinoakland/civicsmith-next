@@ -13,6 +13,10 @@
 //   whether a leg may rest there                             `judge.ts`, by `refusalNow`
 //   the facts the grading method is given of a leg           `readLeg` (`legs.ts`)
 //   which findings a finding comes to rest on                `walk` (`walk.ts`)
+//   which legs are independent evidence beside each other    `independentWithin` (`origins.ts`)
+//   whether sets of reasons share an origin                  `originsWithin` (`origins.ts`)
+//   a chain, and what of it a call may see                   `chainRead` (`chain.ts`)
+//   the strength a call is given of a chain                  `strengthShown` (`strength.ts`)
 //   what of a leg a call is shown                            `basisShown` (`show.ts`)
 //
 // What goes through states here. A question's, a version's and a hunch's are `slice/question-keeping`'s.
@@ -29,9 +33,25 @@
 //   told                            a member's act writes the leg anew (`citableStill`)  no: `compared` has it now
 //   told                            its owner tells the move no longer                   no
 //   none, or told                   a later move of its kind                             yes, as another move
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  parseActor,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { PRODUCED_BY } from "./declare.ts";
+import { KEPT } from "./tables.ts";
+import { accept, must, refuse } from "./values.ts";
+
+/** Who the writes of this package are attributed to: no member makes one. */
+const ITSELF = must(parseActor("question-reading"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.QuestionReadingStart;
@@ -55,4 +75,85 @@ export class State {
   second(): string {
     return `${this.instant().slice(0, 19)}Z`;
   }
+
+  /** Rows a read answers; a statement the store refuses is a defect here. */
+  rows(statement: Statement): readonly Row[] {
+    return must(read(this.given.store, statement), "a statement");
+  }
+  /** Runs the work as one transaction of the package's own; a refusal it returns undoes it. */
+  transact<R extends Outcome<unknown, string, object>>(work: (tx: Transaction) => R): R {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ITSELF }, work) as R;
+  }
+  kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** The secret positions are sealed under, drawn where none is held: at the first asking, and in a copy put back. */
+  secret(): string {
+    const held = this.kept("secret");
+    if (held !== null) return held;
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    const made = sha256(bytes);
+    this.transact((tx) => accept(keep(tx, "secret", made)));
+    return made;
+  }
+}
+
+/** Runs a statement in a transaction. */
+export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+export const keep = (tx: Transaction, name: string, value: string | number): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
+
+// ---- a page of a read, and its positions ----
+
+/** How many items a page holds of those asked for. */
+export const pageOf = (limit: number, most: number): number =>
+  Number.isInteger(limit) && limit > 0 ? Math.min(limit, most) : 1;
+
+const toHex = (bytes: Uint8Array): string => [...bytes].map((one) => one.toString(16).padStart(2, "0")).join("");
+const fromHex = (text: string): Uint8Array =>
+  Uint8Array.from(text.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+/** Bytes crossed with a stream that only the secret and the mark give, the same way there and back. */
+function crossed(secret: string, mark: string, bytes: Uint8Array): Uint8Array {
+  const out = new Uint8Array(bytes.length);
+  for (let at = 0; at < bytes.length; at += 32) {
+    const stream = fromHex(sha256(JSON.stringify([secret, mark, at])));
+    for (const [place, byte] of bytes.subarray(at, at + 32).entries()) out[at + place] = byte ^ (stream[place] ?? 0);
+  }
+  return out;
+}
+const markOf = (secret: string, list: string, said: string): string =>
+  sha256(JSON.stringify([secret, list, said])).slice(0, 32);
+/** JSON in ASCII alone, so that each character is one byte. */
+const ascii = (place: JsonValue): string =>
+  JSON.stringify(place).replace(/[^ -~]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
+/** An opaque position in a list: where to read on after, sealed, so that it tells nothing of what was passed over. */
+export function positionAt(state: State, list: string, place: JsonValue): string {
+  const said = ascii(place);
+  const secret = state.secret();
+  const mark = markOf(secret, list, said);
+  return `${mark}${toHex(
+    crossed(
+      secret,
+      mark,
+      Uint8Array.from(said, (one) => one.charCodeAt(0)),
+    ),
+  )}`;
+}
+/** What a position of this list was made of, or a refusal of one it never gave; `null` for the start. */
+export function placeAfter(
+  state: State,
+  list: string,
+  position: string | null,
+): Outcome<JsonValue | null, C.PositionMalformed> {
+  if (position === null) return accept(null);
+  if (!/^[0-9a-f]{34,4096}$/.test(position) || position.length % 2 === 1) return refuse("position_malformed");
+  const secret = state.secret();
+  const mark = position.slice(0, 32);
+  const said = String.fromCharCode(...crossed(secret, mark, fromHex(position.slice(32))));
+  return markOf(secret, list, said) === mark ? accept(JSON.parse(said) as JsonValue) : refuse("position_malformed");
 }

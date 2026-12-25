@@ -124,11 +124,15 @@ import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import { chainOf as chainOfImpl } from "./src/chain.ts";
 import {
+  drawingsOf as drawingsOfImpl,
   hunchesToClear as hunchesToClearImpl,
   INQUIRY_PAGE_MAX as INQUIRY_PAGE_MAXImpl,
   NAMING_MAX as NAMING_MAXImpl,
   QUESTION_READING_PACKAGE as QUESTION_READING_PACKAGEImpl,
+  strengthOf as strengthOfImpl,
+  whatIf as whatIfImpl,
 } from "./src/declare.ts";
 import {
   citableStill as citableStillImpl,
@@ -138,7 +142,11 @@ import {
 import { later } from "./src/later.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
 import { legRead as legReadImpl } from "./src/show.ts";
-import { startQuestionReading as startQuestionReadingImpl } from "./src/start.ts";
+import {
+  registerSuggestedVersions as registerSuggestedVersionsImpl,
+  startQuestionReading as startQuestionReadingImpl,
+} from "./src/start.ts";
+import { basisRead as basisReadImpl, conclusionRead as conclusionReadImpl } from "./src/strength.ts";
 
 // ---- binding ----
 
@@ -760,7 +768,7 @@ export const strengthOf: Op<
   StrengthShown,
   ArgumentsMalformed | QuestionUnknown | VersionUnknown,
   "look"
-> = later("strengthOf");
+> = strengthOfImpl;
 
 /** Nobody has said yet how the legs belong together, and other sets of reasons were to be tried: that is said first,
  *  with `groupLegs` of `slice/citing`, and changed after as often as a member judges. */
@@ -783,7 +791,7 @@ export const whatIf: Op<
   StrengthShown,
   ArgumentsMalformed | QuestionUnknown | VersionUnknown | StructureUnstated | GroupingRefused,
   "look"
-> = later("whatIf");
+> = whatIfImpl;
 
 // ---- a question's own conclusion ----
 
@@ -816,14 +824,14 @@ export const basisRead: (
   ctx: CallContext,
   question: HeldQuestion,
   basis: "live" | HeldVersion | SuggestedAccount,
-) => Promise<{ readonly basis: BasisShown; readonly strength: StrengthShown }> = later("basisRead");
+) => Promise<{ readonly basis: BasisShown; readonly strength: StrengthShown }> = basisReadImpl;
 /** Takes the handle, the call's context and a question whose own conclusion stands, and answers that conclusion with
  *  what has become of its legs; one with none is a defect and throws. */
 export const conclusionRead: (
   reading: QuestionReading,
   ctx: CallContext,
   question: HeldQuestion,
-) => Promise<OwnConclusion> = later("conclusionRead");
+) => Promise<OwnConclusion> = conclusionReadImpl;
 
 /** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
@@ -850,7 +858,7 @@ export type SuggestedVersionsRegistered = "suggested_versions_registered";
 export const registerSuggestedVersions: (
   reading: QuestionReading,
   reader: SuggestedVersionReader,
-) => Outcome<true, SuggestedVersionsRegistered> = later("registerSuggestedVersions");
+) => Outcome<true, SuggestedVersionsRegistered> = registerSuggestedVersionsImpl;
 
 // ---- projects that draw on a question ----
 
@@ -869,7 +877,7 @@ export const drawingsOf: Op<
   InquiryPage<DrawingShown>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
-> = later("drawingsOf");
+> = drawingsOfImpl;
 
 // ---- reading questions ----
 
@@ -1134,7 +1142,7 @@ export const chainOf: (
   reading: QuestionReading,
   ctx: CallContext,
   asked: ChainAsked,
-) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = later("chainOf");
+) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
 
 // ---- the record's flag on a question ----
 

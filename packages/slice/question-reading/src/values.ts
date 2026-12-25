@@ -28,6 +28,10 @@ export const nullOr =
   (check: Check): Check =>
   (value) =>
     value === null || check(value);
+export const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the read judges what it holds. */
