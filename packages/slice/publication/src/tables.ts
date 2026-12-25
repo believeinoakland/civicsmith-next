@@ -134,23 +134,35 @@ export const MOVES = published("moves", ["seq"], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, case_id TEXT NOT NULL, project TEXT NOT NULL, at TEXT NOT NULL, happened TEXT NOT NULL)`,
 ]);
 
-/** Each archive of a case file whose bytes are held. */
-export const ARCHIVES = published("archives", ["case_id", "edition", "part"], (t) => [
+/** Each archive of a case file that was written: of a part, one of which `TAKEN` has no row, and any that did. */
+export const ARCHIVES = published("archives", ["case_id", "edition", "part", "sha256"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, part INTEGER NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256)`,
 ]);
 
-/** That an edition's archives are all written, or stopped at a lost file. An edition with no row here is still owed. */
+/** That an edition's archives are all written, or stopped at a lost file, since so many entries had each `taken` a
+ *  document from it. An edition with no row here for as many as have now is still owed. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-export const ARCHIVED = published("archived", ["case_id", "edition"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, lost TEXT, at TEXT NOT NULL)`,
+export const ARCHIVED = published("archived", ["case_id", "edition", "taken"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, taken INTEGER NOT NULL, lost TEXT, at TEXT NOT NULL)`,
 ]);
 
-/** What an entry deleted for cause, one row for each such entry (`by_case`, `by_entry`): an edition whole, or the copy
- *  that another entry of the same docket carried, by that entry and its `file`; the ground, with its order; the key that
- *  signed the deletion; and how far its destruction has come. It is `owed`, tried at `due` and again after so many
- *  `failures`; `under_way`, its files destroyed as far as `after`; or `destroyed`, at the instant given. */
+/** Each file that the deletion of a document took from an edition that stays, and each archive that held one, by its
+ *  digest; what the document went by there, `material`; and the entry of the same docket that did it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export const TAKEN = published("taken", ["case_id", "edition", "material", "sha256"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, material TEXT NOT NULL, sha256 TEXT NOT NULL, by_entry INTEGER NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256, case_id, edition)`,
+  sql`CREATE INDEX ${t}_by_entry ON ${t} (case_id, by_entry)`,
+]);
+
+/** What an entry deleted for cause, one row for each such entry (`by_case`, `by_entry`): an edition whole; the copy
+ *  that another entry of the same docket carried, by that entry and its `file`; or, where the row names neither, one
+ *  document, of which `TAKEN` says what went and from where; the ground, with its order; the key that signed the
+ *  deletion; and how far its destruction has come. It is `owed`, tried at `due` and again after so many `failures`;
+ *  `under_way`, its files destroyed as far as `after`; or `destroyed`, at the instant given. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export const DELETIONS = must(
   declareTable({
@@ -170,10 +182,11 @@ export const DELETIONS = must(
 );
 
 /** That what an entry deleted was destroyed while a litigation hold stood, or could not be asked: which, `in_place` or
- *  `unknown`; and when the first of it went so. */
+ *  `unknown`; and when the first of it went so. Of a document there is a row for each edition it went from and what it
+ *  went by there; of anything else one, with 0 and `''` in their place. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["by_case", "by_entry"], (t) => [
-  sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
+export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["by_case", "by_entry", "from_edition", "material"], (t) => [
+  sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, from_edition INTEGER NOT NULL, material TEXT NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
@@ -233,6 +246,7 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     MOVES,
     ARCHIVES,
     ARCHIVED,
+    TAKEN,
     DELETIONS,
     REMOVED_UNDER_HOLD,
     NAMINGS,

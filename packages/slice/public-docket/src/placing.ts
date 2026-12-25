@@ -15,7 +15,7 @@ import type {
   StoredFileAsked,
 } from "../contract.ts";
 import { Crossing, type EntryAct } from "./crossing.ts";
-import { keepBytes, type Ordered, ordered, otherFormsOf } from "./documents.ts";
+import { formsGoing, keepBytes, type Ordered, ordered, otherFormsOf } from "./documents.ts";
 import { fileOf, readDocketEntry, writeDocketEntry } from "./entry-format.ts";
 import { documentStated, type Effects, fittingFacts, judgeEntry } from "./judge.ts";
 import { add, change, inJson, Kernel, keyAsActor, text, whole } from "./kernel.ts";
@@ -144,6 +144,7 @@ const putStamp = (
   stamp: Stamp["is"],
   at: Instant,
   places: readonly number[] = [],
+  material: Sha256Hex | "" = "",
 ): void =>
   add(tx, STAMPS, {
     case_id: of,
@@ -151,6 +152,7 @@ const putStamp = (
     by_case: by.case,
     by_entry: by.entry,
     stamp,
+    material,
     places: canonicalJson(places),
     at,
   });
@@ -243,9 +245,11 @@ export const withholdArchives: typeof Contract.withholdArchives = (docket) => {
 function deletionOf(
   kernel: Kernel,
   { entry: { case: of, entry, edition, body }, key }: EntryAct,
+  { from }: Effects,
 ): DeletionPlaced | null {
-  if (body.kind !== "deletion" && body.kind !== "copy_deletion") return null;
+  if (body.kind !== "deletion" && body.kind !== "document_deletion" && body.kind !== "copy_deletion") return null;
   const placed = { by: { case: of, entry }, ground: body.ground, key };
+  if (body.kind === "document_deletion") return { ...placed, deletes: "document", from };
   if (body.kind === "deletion") return { ...placed, deletes: "edition", at: { case: of, edition: edition as number } };
   const target = kernel.one(
     sql`SELECT captured_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${body.entry}`,
@@ -322,6 +326,11 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (docket, rea
         moves.push({ case: of, at, happened, edition, entry: entry.entry });
       }
     }
+    if (body.kind === "document_deletion") {
+      for (const { at: ref, material } of effects.from) putStamp(tx, ref, by, "document_deleted", at, [], material);
+      for (const edition of new Set(effects.from.map((one) => one.at.edition)))
+        moves.push({ case: of, at, happened: "document_deleted", edition, entry: entry.entry });
+    }
     if (body.kind === "court_order") {
       const { order } = body;
       moves.push(
@@ -331,7 +340,7 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (docket, rea
       );
     }
     // canon:rmtktn — The consequences of a change are written before the record of the change
-    kernel.editions.written(tx, moves, deletionOf(kernel, act));
+    kernel.editions.written(tx, moves, deletionOf(kernel, act, effects));
     return accept({ entry: entry.entry, publishedAt: at, placed: "now" });
   });
   return done.ok ? done : refuse(done.code, detail);
@@ -364,10 +373,12 @@ export const foreseeEntry: typeof Contract.foreseeEntry = (docket, entry, signer
   );
   const parts =
     judged === "clear" && body.kind === "court_order" && body.order.effect !== "unseal" ? body.order.parts : [];
+  const editions = isStamping ? effects.concerned : new Set(effects.from.map((one) => one.at.edition));
   return accept({
-    stamps: isStamping ? effects.concerned.map((edition) => ({ case: of, edition })) : [],
+    stamps: [...editions].map((edition) => ({ case: of, edition })),
     reaches: [...reached.values()],
     entries: [...entries.values()],
-    otherForms: otherFormsOf(kernel, of, parts),
+    otherForms:
+      body.kind === "document_deletion" ? formsGoing(effects.from, body.material) : otherFormsOf(kernel, of, parts),
   });
 };

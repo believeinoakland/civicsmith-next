@@ -17,7 +17,7 @@ import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, sa
 import { editionRef, inJson, type Kernel, text } from "./kernel.ts";
 import { covers, valueAt } from "./paths.ts";
 import { deletedBy, documentAt } from "./standing.ts";
-import { ARCHIVES, DELETIONS, EDITIONS, FILES, NAMINGS, SIGNATURES, WORDS } from "./tables.ts";
+import { ARCHIVES, DELETIONS, EDITIONS, FILES, NAMINGS, SIGNATURES, TAKEN, WORDS } from "./tables.ts";
 import { wordsDigest, wordsOfDocument } from "./words.ts";
 
 // ---- what the editions state and carry ----
@@ -48,29 +48,26 @@ export function documentsStated(
     return rows.sort((a, b) => Number(a["write_order"]) - Number(b["write_order"])).map(statedBy);
   }
   const { at, path } = by;
-  let material: Sha256Hex | null = null;
-  if (path !== null) {
-    const entry = readCaseFilePath(path);
-    if (entry === null || !("material" in entry) || !OF_A_DOCUMENT.has(entry.is)) return [];
-    const held = kernel.one(
-      sql`SELECT 1 AS held FROM ${FILES} WHERE case_id = ${at.case} AND edition = ${at.edition} AND path = ${path}`,
-    );
-    if (held === null) return [];
-    material = entry.material;
-  }
+  const entry = readCaseFilePath(path);
+  if (entry === null || !("material" in entry) || !OF_A_DOCUMENT.has(entry.is)) return [];
+  const held = kernel.one(
+    sql`SELECT 1 AS held FROM ${FILES} WHERE case_id = ${at.case} AND edition = ${at.edition} AND path = ${path}`,
+  );
+  if (held === null) return [];
   return kernel
     .rows(
-      sql`SELECT id, named, case_id, edition FROM ${SIGNATURES} WHERE of_kind = 'material' AND case_id = ${at.case} AND edition = ${at.edition} AND (${material} IS NULL OR named = ${material}) ORDER BY place`,
+      sql`SELECT id, named, case_id, edition FROM ${SIGNATURES} WHERE of_kind = 'material' AND case_id = ${at.case} AND edition = ${at.edition} AND named = ${entry.material} ORDER BY place`,
     )
     .map(statedBy);
 }
 
-/** Every edition that stands and carries each file: in its case file, as its manifest or as an archive. */
+/** Every edition that stands and carries each file, and from which it wasn't taken: in its case file, as its manifest or
+ *  as an archive. */
 export const carrying = (kernel: Kernel, files: readonly Sha256Hex[]): ReturnType<EditionsAsked["carrying"]> => {
   const found = new Map<string, EditionRef[]>();
   for (const json of inJson(new Set(files)))
     for (const row of kernel.rows(
-      sql`SELECT c.sha256, c.case_id, c.edition FROM (SELECT sha256, case_id, edition FROM ${FILES} WHERE sha256 IN (SELECT value FROM json_each(${json})) UNION SELECT manifest, case_id, edition FROM ${EDITIONS} WHERE manifest IN (SELECT value FROM json_each(${json})) UNION SELECT sha256, case_id, edition FROM ${ARCHIVES} WHERE sha256 IN (SELECT value FROM json_each(${json}))) c JOIN ${EDITIONS} e ON e.case_id = c.case_id AND e.edition = c.edition WHERE NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = c.case_id AND d.edition = c.edition) ORDER BY e.write_order`,
+      sql`SELECT c.sha256, c.case_id, c.edition FROM (SELECT f.sha256, f.case_id, f.edition FROM ${FILES} f WHERE f.sha256 IN (SELECT value FROM json_each(${json})) AND (f.held = 'text' OR NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = f.case_id AND t.edition = f.edition AND t.sha256 = f.sha256)) UNION SELECT manifest, case_id, edition FROM ${EDITIONS} WHERE manifest IN (SELECT value FROM json_each(${json})) UNION SELECT a.sha256, a.case_id, a.edition FROM ${ARCHIVES} a WHERE NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = a.case_id AND t.edition = a.edition AND t.sha256 = a.sha256) AND a. sha256 IN (SELECT value FROM json_each(${json}))) c JOIN ${EDITIONS} e ON e.case_id = c.case_id AND e.edition = c.edition WHERE NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = c.case_id AND d.edition = c.edition) ORDER BY e.write_order`,
     )) {
       const file = text(row, "sha256");
       found.set(file, [...(found.get(file) ?? []), editionRef(row)]);
@@ -102,7 +99,8 @@ function filesUnder(
 /** The files that hold a document whole, or its words. */
 const IS_IT: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text", "container"]);
 
-/** Every file by which one edition carries a document it states, one deleted since too: the rows of its files stay. */
+/** Every file by which one edition carries, or carried, a document it states: the rows of its files stay, whatever was
+ *  deleted since. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export function documentFiles(kernel: Kernel, { case: of, edition }: EditionRef, material: Sha256Hex): Sha256Hex[] {
   const folder = folderOf(material);

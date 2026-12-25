@@ -7,13 +7,14 @@ import type * as Contract from "../contract.ts";
 import type { Stands } from "../contract.ts";
 import { editionRef, Kernel, text, whole } from "./kernel.ts";
 import { type EntryPlace, type Place, page } from "./positions.ts";
-import { DELETIONS, FILES, SIGNATURES } from "./tables.ts";
+import { DELETIONS, FILES, SIGNATURES, TAKEN } from "./tables.ts";
 
-/** The original an edition carries of a document, or the copy in its place, by the fingerprint it states. */
+/** The original an edition carries of a document, or the copy in its place, by the fingerprint it states; `null` for one
+ *  that was deleted from it too. */
 function fileIn(kernel: Kernel, { case: of, edition }: EditionRef, material: Sha256Hex): Sha256Hex | null {
   const [original, copy] = (["original", "copy"] as const).map((is) => caseFilePath({ is, material }));
   const row = kernel.one(
-    sql`SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND path IN (${original ?? ""}, ${copy ?? ""}) LIMIT 1`,
+    sql`SELECT f.sha256 FROM ${FILES} f WHERE f.case_id = ${of} AND f.edition = ${edition} AND f.path IN (${original ?? ""}, ${copy ?? ""}) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = f.case_id AND t.edition = f.edition AND t.sha256 = f.sha256) LIMIT 1`,
   );
   return row === null ? null : (text(row, "sha256") as Sha256Hex);
 }

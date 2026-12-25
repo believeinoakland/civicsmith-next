@@ -8,6 +8,7 @@ import type * as Contract from "../contract.ts";
 import type {
   ActBrings,
   BytesUnknown,
+  EditionRef,
   EntryRef,
   MaterialUnderOrder,
   MaterialUnlawful,
@@ -18,7 +19,7 @@ import type {
   WordsUnderOrder,
 } from "../contract.ts";
 import { add, inJson, Kernel, text, textOrNull, whole } from "./kernel.ts";
-import { firstWithheld, isDeleted } from "./orders.ts";
+import { documentsDeleted, firstWithheld, isDeleted } from "./orders.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { BYTES, ENDS, ENTRIES, HOLDS, LET_IN, STAMPS, SYSTEM } from "./tables.ts";
 import { wordsDigest } from "./words.ts";
@@ -216,7 +217,7 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
     Sha256Hex,
     {
       readonly part: number;
-      readonly editions: Map<string, Contract.EditionRef>;
+      readonly editions: Map<string, EditionRef>;
       readonly entries: Map<string, EntryRef>;
     }
   >();
@@ -229,7 +230,7 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
       return held;
     };
     for (const { material, at: ref } of kernel.editions.documentsStated({ documents: [...named.documents] }))
-      if (!isDeleted(kernel, ref)) at(material).editions.set(`${ref.case} ${ref.edition}`, ref);
+      if (!isDeleted(kernel, ref)) at(material).editions.set(keyOf(ref), ref);
     for (const row of entriesBringing(kernel, named)) {
       const ref = entryRef(row);
       at(text(row, "captured_named") as Sha256Hex).entries.set(`${ref.case} ${ref.entry}`, ref);
@@ -243,6 +244,75 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
       editions: [...editions.values()],
       entries: [...entries.values()],
     }));
+}
+
+// ---- what a document's deletion takes ----
+
+const keyOf = ({ case: of, edition }: EditionRef): string => `${of} ${edition}`;
+
+/** What the deletion of a document takes from some editions of a case, or why it takes nothing: the document, with every
+ *  other of the same bytes; and, for each edition that stands and carries anything of it, each fingerprint it states of
+ *  it, and each other file there that holds it, an archive that came with another document above all, by its digest. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export function documentGoing(
+  kernel: Kernel,
+  concerned: readonly EditionRef[],
+  material: Sha256Hex,
+): { readonly named: Alike; readonly from: DocumentPlaces } | "material_unknown" | "already_deleted" {
+  const { editions } = kernel;
+  const standing = concerned.filter((at) => !isDeleted(kernel, at));
+  const isStanding = (at: EditionRef): boolean => standing.some((one) => keyOf(one) === keyOf(at));
+  const stating = editions.documentsStated({ materials: [material] }).filter((one) => isStanding(one.at));
+  const archive = kernel.one(sql`SELECT 1 AS held FROM ${BYTES} WHERE archive = ${material} LIMIT 1`);
+  if (stating.length === 0 && archive === null) return "material_unknown";
+
+  const named = alike(kernel, [...new Set(stating.map((one) => one.document))], [material]);
+  const forms = editions
+    .documentsStated({ documents: [...named.documents] })
+    .filter((one) => isStanding(one.at))
+    .map(({ at, material: its }) => ({ at, material: its, files: editions.documentFiles(at, its) }));
+  const holding = [...new Set([...named.digests, ...named.archives])];
+  const carriers = new Map(
+    editions
+      .carrying([...new Set([...forms.flatMap(({ files }) => files), ...holding])])
+      .map(({ file, at }) => [file, new Set(at.map(keyOf))]),
+  );
+  const from = standing.flatMap((at) => {
+    const isHere = (file: Sha256Hex): boolean => carriers.get(file)?.has(keyOf(at)) === true;
+    const its = forms.filter((one) => keyOf(one.at) === keyOf(at) && one.files.some(isHere));
+    const beside = holding.filter((file) => isHere(file) && !its.some(({ files }) => files.includes(file)));
+    return [...new Set([...its.map((one) => one.material), ...beside])].map((one) => ({ at, material: one }));
+  });
+  if (from.length > 0) return { named, from };
+  const isGone =
+    forms.some(({ files }) => files.length > 0) ||
+    standing.some((at) => documentsDeleted(kernel, at).some((one) => one.material === material));
+  return isGone ? "already_deleted" : "material_unknown";
+}
+/** Each edition a document is deleted from, with what it goes by there. */
+export type DocumentPlaces = readonly { readonly at: EditionRef; readonly material: Sha256Hex }[];
+
+/** Whether a part of an order on a case's docket names a document, in whichever form, or is the path of an archive that
+ *  was named by its digest. */
+export function isDocumentNamed(kernel: Kernel, of: Id<"CASE">, part: OrderedPart, document: Alike): boolean {
+  if (part.part === "file") {
+    const file = digestAt(part.path);
+    if (file !== null && document.digests.has(file)) return true;
+  }
+  const named = documentsNamed(kernel, of, part);
+  return (
+    named !== null &&
+    ([...document.documents].some((one) => named.documents.has(one)) ||
+      [...document.digests].some((one) => holds(named, one)))
+  );
+}
+
+/** The other forms under which a document's deletion takes it. */
+export function formsGoing(from: DocumentPlaces, given: Sha256Hex): readonly OtherForm[] {
+  const forms = new Map<Sha256Hex, EditionRef[]>();
+  for (const { at, material } of from)
+    if (material !== given) forms.set(material, [...(forms.get(material) ?? []), at]);
+  return [...forms].map(([material, editions]) => ({ material, part: null, editions, entries: [] }));
 }
 
 // ---- what stands against a document ----
@@ -270,7 +340,7 @@ export function* ordered(kernel: Kernel): Generator<Ordered> {
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function* unlawful(kernel: Kernel): Generator<Against> {
   for (const row of kernel.rows(
-    sql`SELECT d.case_id, d.entry, d.kind, d.target, s.edition FROM ${ENTRIES} d LEFT JOIN ${STAMPS} s ON s.by_case = d.case_id AND s.by_entry = d.entry AND s.stamp = 'deleted' WHERE d.ground = 'unlawful_to_hold' AND NOT EXISTS (SELECT 1 FROM ${LET_IN} l WHERE l.case_id = d.case_id AND l.entry = d.entry) ORDER BY d.write_order`,
+    sql`SELECT d.case_id, d.entry, d.kind, d.target FROM ${ENTRIES} d WHERE d.ground = 'unlawful_to_hold' AND NOT EXISTS (SELECT 1 FROM ${LET_IN} l WHERE l.case_id = d.case_id AND l.entry = d.entry) ORDER BY d.write_order`,
   )) {
     const by = entryRef(row);
     if (row["kind"] === "copy_deletion") {
@@ -278,15 +348,19 @@ function* unlawful(kernel: Kernel): Generator<Against> {
       if (named !== null) yield { by, named };
       continue;
     }
-    const at = { case: by.case, edition: whole(row, "edition") };
+    const gone = kernel
+      .rows(sql`SELECT edition, material FROM ${STAMPS} WHERE by_case = ${by.case} AND by_entry = ${by.entry}`)
+      .map((one) => ({ edition: whole(one, "edition"), material: text(one, "material") as Sha256Hex }));
     const { editions } = kernel;
-    const stated = editions.documentsStated({ at, path: null });
     yield {
       by,
       named: alike(
         kernel,
-        stated.map((one) => one.document),
-        stated.flatMap(({ material }) => [material, ...editions.documentFiles(at, material)]),
+        editions.documentsStated({ materials: gone.map((one) => one.material) }).map((one) => one.document),
+        gone.flatMap(({ edition, material }) => [
+          material,
+          ...editions.documentFiles({ case: by.case, edition }, material),
+        ]),
       ),
     };
   }

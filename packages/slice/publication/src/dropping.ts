@@ -6,7 +6,7 @@ import { entriesCarrying } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
 import { change, inJson, Kernel, text, whole } from "./kernel.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { ARCHIVES, ARCHIVING, DELETIONS, DROPPING, FILES, SYSTEM } from "./tables.ts";
+import { ARCHIVES, ARCHIVING, DELETIONS, DROPPING, FILES, SYSTEM, TAKEN } from "./tables.ts";
 
 // ---- what carries a file ----
 
@@ -14,11 +14,16 @@ import { ARCHIVES, ARCHIVING, DELETIONS, DROPPING, FILES, SYSTEM } from "./table
 const isCopy = (kernel: Kernel, sha256: Sha256Hex): boolean =>
   entriesCarrying(kernel.start.docket, sha256).some((one) => one.as === "captured_copy" && one.deletedBy === null);
 
-/** Whether a standing edition, an archive of one, made or under way, or an entry whose copy stands carries a file. */
+/** Whether a standing edition from which it wasn't taken, an archive of one, or an entry whose copy stands carries a
+ *  file; an archive under way too, but for one of an edition that something taken is still to be destroyed of. */
 export const isCarried = (kernel: Kernel, sha256: Sha256Hex): boolean =>
   kernel.one(
-    sql`SELECT 1 AS held FROM (SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${sha256} AND held = 'file' UNION ALL SELECT case_id, edition FROM ${ARCHIVES} WHERE sha256 = ${sha256} UNION ALL SELECT case_id, edition FROM ${ARCHIVING} WHERE json_extract(step, '$.sha256') = ${sha256}) c WHERE NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = c.case_id AND d.edition = c.edition) LIMIT 1`,
-  ) !== null || isCopy(kernel, sha256);
+    sql`SELECT 1 AS held FROM (SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${sha256} AND held = 'file' UNION ALL SELECT case_id, edition FROM ${ARCHIVES} WHERE sha256 = ${sha256}) c WHERE NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = c.case_id AND d.edition = c.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = c.case_id AND t.edition = c.edition AND t.sha256 = ${sha256}) LIMIT 1`,
+  ) !== null ||
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${ARCHIVING} a WHERE json_extract(a.step, '$.sha256') = ${sha256} AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = a.case_id AND d.edition = a.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = a.case_id AND t.edition = a.edition AND d.state <> 'destroyed') LIMIT 1`,
+  ) !== null ||
+  isCopy(kernel, sha256);
 
 /** The ground on which something was deleted, as the store keeps it on each tombstone. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
@@ -32,15 +37,15 @@ export const groundOf = (deletion: Row): Extract<ExpungeGround, { ground: "court
 
 // ---- what is going ----
 
-/** Those of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or that a
- *  removal may still take. While one is, no act that carries it is committed, so nothing standing comes to need a file
+/** Those of some files that an edition, a document or an entry's copy, deleted and not yet destroyed, took along, or that
+ *  a removal may still take. While one is, no act that carries it is committed, so nothing standing comes to need a file
  *  that is about to go. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): readonly Sha256Hex[] {
   const going = new Set<string>();
   for (const json of inJson(new Set(files)))
     for (const row of kernel.rows(
-      sql`SELECT f.sha256 FROM ${DELETIONS} d JOIN ${FILES} f ON f.case_id = d.case_id AND f.edition = d.edition WHERE d.state <> 'destroyed' AND f.sha256 IN (SELECT value FROM json_each(${json})) UNION SELECT file FROM ${DELETIONS} WHERE state <> 'destroyed' AND file IN (SELECT value FROM json_each(${json})) UNION SELECT sha256 FROM ${DROPPING} WHERE (until IS NULL OR until > ${kernel.now()}) AND sha256 IN (SELECT value FROM json_each(${json}))`,
+      sql`SELECT f.sha256 FROM ${DELETIONS} d JOIN ${FILES} f ON f.case_id = d.case_id AND f.edition = d.edition WHERE d.state <> 'destroyed' AND f.sha256 IN (SELECT value FROM json_each(${json})) UNION SELECT t.sha256 FROM ${DELETIONS} d JOIN ${TAKEN} t ON t.case_id = d.by_case AND t.by_entry = d.by_entry WHERE d.state <> 'destroyed' AND t.sha256 IN (SELECT value FROM json_each(${json})) UNION SELECT file FROM ${DELETIONS} WHERE state <> 'destroyed' AND file IN (SELECT value FROM json_each(${json})) UNION SELECT sha256 FROM ${DROPPING} WHERE (until IS NULL OR until > ${kernel.now()}) AND sha256 IN (SELECT value FROM json_each(${json}))`,
     ))
       going.add(text(row, "sha256"));
   return [...new Set(files)].filter((file) => going.has(file));
@@ -147,7 +152,7 @@ export async function remove<C extends string>(
 /** The first deletion that took a file from what carried it, or `null` for a file that nothing published ever carried. */
 const deletionOf = (kernel: Kernel, sha256: Sha256Hex): Row | null =>
   kernel.one(
-    sql`SELECT d.ground, d.order_case, d.order_entry FROM ${DELETIONS} d WHERE d.file = ${sha256} OR EXISTS (SELECT 1 FROM ${FILES} f WHERE f.sha256 = ${sha256} AND f.held = 'file' AND f.case_id = d.case_id AND f.edition = d.edition) OR EXISTS (SELECT 1 FROM ${ARCHIVES} a WHERE a.sha256 = ${sha256} AND a.case_id = d.case_id AND a.edition = d.edition) ORDER BY d.at, d.by_case, d.by_entry LIMIT 1`,
+    sql`SELECT d.ground, d.order_case, d.order_entry FROM ${DELETIONS} d WHERE d.file = ${sha256} OR EXISTS (SELECT 1 FROM ${FILES} f WHERE f.sha256 = ${sha256} AND f.held = 'file' AND f.case_id = d.case_id AND f.edition = d.edition) OR EXISTS (SELECT 1 FROM ${ARCHIVES} a WHERE a.sha256 = ${sha256} AND a.case_id = d.case_id AND a.edition = d.edition) OR EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.sha256 = ${sha256} AND t.case_id = d.by_case AND t.by_entry = d.by_entry) ORDER BY d.at, d.by_case, d.by_entry LIMIT 1`,
   );
 
 // canon:2fvj3r — Expunging

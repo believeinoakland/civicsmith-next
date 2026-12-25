@@ -7,7 +7,6 @@ import type {
   DocketEntry,
   EditionRef,
   EditionStanding,
-  EntryBody,
   EntryRef,
   OrderedPart,
   OrderRef,
@@ -94,8 +93,6 @@ export const anyFindingWithheld: typeof Contract.anyFindingWithheld = (docket) =
 
 // ---- what was deleted ----
 
-type Deletion = Extract<EntryBody, { kind: "deletion" | "copy_deletion" }>;
-
 /** What an entry of the docket says. It is read whatever an order withholds of it. */
 function entryAt(kernel: Kernel, { case: of, entry }: EntryRef): DocketEntry {
   const row = kernel.one(sql`SELECT text_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`);
@@ -113,10 +110,28 @@ function deletedBy(kernel: Kernel, { case: of, edition }: EditionRef): EntryRef 
 }
 export const isDeleted = (kernel: Kernel, at: EditionRef): boolean => deletedBy(kernel, at) !== null;
 
+/** Each document deleted from an edition, by what it went by there, and the entry that deleted it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export const documentsDeleted = (
+  kernel: Kernel,
+  { case: of, edition }: EditionRef,
+): ReturnType<typeof Contract.deletionsOf>["documents"] =>
+  kernel
+    .rows(
+      sql`SELECT material, by_case, by_entry FROM ${STAMPS} WHERE case_id = ${of} AND edition = ${edition} AND stamp = 'document_deleted' ORDER BY write_order`,
+    )
+    .map((row) => ({
+      material: text(row, "material") as Sha256Hex,
+      by: { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") },
+    }));
+
 export const deletionsOf: typeof Contract.deletionsOf = (docket, at) => {
   const kernel = Kernel.of(docket);
   const by = deletedBy(kernel, at);
-  return { whole: by === null ? null : { by, on: entryAt(kernel, by).date } };
+  return {
+    whole: by === null ? null : { by, on: entryAt(kernel, by).date },
+    documents: documentsDeleted(kernel, at),
+  };
 };
 
 /** The entry that deleted the copy an entry carried, with its day, or `null` where none did. */
@@ -148,13 +163,14 @@ function stampOf(kernel: Kernel, row: Row): Stamp {
   const by: OrderRef = { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
   if (row["stamp"] !== "ordered") {
     const { body } = entryAt(kernel, by);
-    if (body.kind !== "withdrawal" && body.kind !== "deletion")
+    if (body.kind !== "withdrawal" && body.kind !== "deletion" && body.kind !== "document_deletion")
       throw new Error("public-docket: a stamp's entry is of another kind");
     const withheld = entryWithheldBy(kernel, by.case, by.entry);
-    const reason = withheld === null ? body.reason : { withheld };
-    return body.kind === "withdrawal"
-      ? { at, is: "withdrawn", entry: by.entry, reason }
-      : { at, is: "deleted", entry: by.entry, ground: (body as Deletion).ground.is, reason };
+    const said = { at, entry: by.entry, reason: withheld === null ? body.reason : { withheld } };
+    if (body.kind === "withdrawal") return { ...said, is: "withdrawn" };
+    if (body.kind === "deletion") return { ...said, is: "deleted", ground: body.ground.is };
+    const material = text(row, "material") as Sha256Hex;
+    return { ...said, is: "document_deleted", ground: body.ground.is, material };
   }
   const held = kernel.rows(
     sql`SELECT h.effect, h.part, e.by_entry FROM ${HOLDS} h LEFT JOIN ${ENDS} e ON e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place WHERE h.order_case = ${by.case} AND h.order_entry = ${by.entry} AND h.place IN (SELECT value FROM json_each(${canonicalJson(placesStamped(kernel, row))})) ORDER BY h.place`,
@@ -179,7 +195,7 @@ export const editionStanding: typeof Contract.editionStanding = (docket, at): Ed
   const newest = kernel.held(at.case).publishedAt.length;
   const stamps = kernel
     .rows(
-      sql`SELECT case_id, edition, stamp, by_case, by_entry, places, at FROM ${STAMPS} WHERE case_id = ${at.case} AND edition = ${at.edition} ORDER BY write_order`,
+      sql`SELECT case_id, edition, stamp, material, by_case, by_entry, places, at FROM ${STAMPS} WHERE case_id = ${at.case} AND edition = ${at.edition} ORDER BY write_order`,
     )
     .map((row) => stampOf(kernel, row));
   return {

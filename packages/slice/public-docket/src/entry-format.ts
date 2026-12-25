@@ -100,8 +100,12 @@ const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
 
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+const byOrder = object<Extract<DeletionGround, { is: "court_order" }>>({
+  is: word("court_order"),
+  order: object({ case: caseId, entry: ordinal }),
+});
 const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
-  court_order: object({ is: word("court_order"), order: object({ case: caseId, entry: ordinal }) }),
+  court_order: byOrder,
   unlawful_to_hold: object({ is: word("unlawful_to_hold") }),
 });
 
@@ -138,7 +142,9 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     captured: orNull(capture),
   }),
   withdrawal: object({ kind: word("withdrawal"), ...listed, reason: text }),
-  deletion: object({ kind: word("deletion"), ...listed, ground, reason: text }),
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  deletion: object({ kind: word("deletion"), ...listed, ground: byOrder, reason: text }),
+  document_deletion: object({ kind: word("document_deletion"), ...listed, material: digest, ground, reason: text }),
   copy_deletion: object({ kind: word("copy_deletion"), ...listed, entry: ordinal, ground, reason: text }),
   standing_granted: object({ kind: word("standing_granted"), ...listed, holder: text, reason: text }),
   standing_withdrawn: object({ kind: word("standing_withdrawn"), ...listed, grant: ordinal, reason: text }),
@@ -173,12 +179,15 @@ function capturedMisjoined({ sha256, sealed, copy, carried }: EntryCapture): str
 /** The file an entry carries of what it brings, or, where it carries none, the fingerprint it states. */
 export const fileOf = ({ sha256, copy }: EntryCapture): Sha256Hex => copy?.copy ?? sha256;
 
+/** The kinds of entry that may concern every edition through one. */
+const THROUGH: ReadonlySet<EntryBody["kind"]> = new Set(["withdrawal", "court_order", "document_deletion"]);
+
 /** What one field must be because of another, or the path of the one that is not. */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 function misjoined({ entry, previous, edition, body }: DocketEntry): string | null {
   if ((entry === 1) !== (previous === null)) return "previous";
-  if (typeof edition !== "number" && body.kind !== "withdrawal" && body.kind !== "court_order") return "edition";
+  if (typeof edition !== "number" && !THROUGH.has(body.kind)) return "edition";
   if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
   const captured = "captured" in body && body.captured !== null ? capturedMisjoined(body.captured) : null;
   if (captured !== null) return captured;
