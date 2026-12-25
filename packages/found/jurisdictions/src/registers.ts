@@ -1,9 +1,11 @@
 // What the profiles say of public registers: the shape of the entries of the section `public_registers`, and the
 // reading of them from a view. The validator and the reader go by the same faults, so a view given by hand is read of
-// its well-formed entries alone.
+// its well-formed entries alone. One limit is told of every view: the federal one, which is no profile's. A view
+// holds each profile's statement of a limit, and the reader tells those of one limit together.
 import type { RegisterFileWord, RegisterUseLimit, View } from "../contract.ts";
 import { isObj, isStr, kindRe, oneOf, type Raw } from "./checks.ts";
 import { registerWordSays } from "./lists.ts";
+import { federalCampaignFinance } from "./profiles/every-place.ts";
 
 const hostRe = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 
@@ -23,14 +25,21 @@ export function limitFaults(e: Raw): readonly string[] {
 
 /** One limit as every profile that states it does: each different citation and wording, one after another, and every
  *  host. Headings tell a register only all together, so sets that differ are not joined, which would ask for more of
- *  them: the limit stands once for each. */
-export function limitTogether(given: readonly Raw[]): readonly Raw[] {
+ *  them: the limit stands once for each, written as the first that gave it has it. */
+function limitTogether(given: readonly Raw[]): readonly Raw[] {
   const each = (field: string): Raw[] => [...new Set(given.flatMap((e) => e[field]))];
   const sets = new Map<string, Raw>();
   for (const { headings } of given)
-    if (headings.length > 0)
-      sets.set([...new Set(headings.map((h: string) => h.toLowerCase()))].sort().join("\u0000"), headings);
-  const told = { law: each("law").join("; "), words: each("words").join(" "), hosts: each("hosts") };
+    if (headings.length > 0) {
+      const key = [...new Set(headings.map((h: string) => h.toLowerCase()))].sort().join("\u0000");
+      if (!sets.has(key)) sets.set(key, [...headings]);
+    }
+  const told = {
+    limit: given[0]?.limit,
+    law: each("law").join("; "),
+    words: each("words").join(" "),
+    hosts: each("hosts"),
+  };
   return (sets.size === 0 ? [[]] : [...sets.values()]).map((headings) => ({ ...told, headings }));
 }
 
@@ -54,7 +63,30 @@ export const registerLists: readonly {
   { name: "words", key: "word", others: ["is"], faults: wordFaults },
 ];
 
-/** What a view says of public registers. */
+/** The federal limit, together with what profiles state of it by its key. The law's own citations are not repeated.
+ *  Its words are not told by themselves where a profile's wording holds them, since that wording is told whole, nor
+ *  again at the head of a later one. Within or at the end of a later wording they stay, for what leads up to them needs
+ *  them. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+function federalWith(given: readonly Raw[]): readonly Raw[] {
+  const { law, words } = federalCampaignFinance;
+  const cited = new Set(law.split("; "));
+  const wordings = [...new Set<string>(given.map((e) => e.words))].filter((wording) => wording !== words);
+  const holder = wordings.findIndex((wording) => ` ${wording} `.includes(` ${words} `));
+  const told = wordings.map((wording, at) =>
+    at > holder && wording.startsWith(`${words} `) ? wording.slice(words.length + 1) : wording,
+  );
+  return limitTogether([
+    { ...federalCampaignFinance, words: holder < 0 ? [words, ...told] : told },
+    ...given.map((e) => ({
+      ...e,
+      law: e.law.split("; ").filter((citation: string) => !cited.has(citation)),
+      words: [],
+    })),
+  ]);
+}
+
+/** What a view says of public registers, with the limit that holds in every place. */
 export function publicRegisters(view: View): {
   readonly limits: readonly RegisterUseLimit[];
   readonly words: readonly RegisterFileWord[];
@@ -62,14 +94,20 @@ export function publicRegisters(view: View): {
   const section: Raw = isObj(view) && isObj(view.public_registers) ? view.public_registers : {};
   const held = (name: string, faults: (e: Raw) => readonly string[]): readonly Raw[] =>
     Array.isArray(section[name]) ? section[name].filter((e: Raw) => isObj(e) && faults(e).length === 0) : [];
+  const limits = held("limits", limitFaults);
+  const federal = federalCampaignFinance.limit;
+  const others = [...new Set(limits.map((e): string => e.limit))].filter((limit) => limit !== federal);
+  const statedOf = (limit: string) => limits.filter((e) => e.limit === limit);
   return {
-    limits: held("limits", limitFaults).map(({ limit, law, words, hosts, headings }) => ({
-      limit,
-      law,
-      words,
-      hosts: [...hosts],
-      headings: [...headings],
-    })),
+    limits: [...federalWith(statedOf(federal)), ...others.flatMap((limit) => limitTogether(statedOf(limit)))].map(
+      ({ limit, law, words, hosts, headings }) => ({
+        limit,
+        law,
+        words,
+        hosts: [...hosts],
+        headings: [...headings],
+      }),
+    ),
     words: held("words", wordFaults).map(({ word, is }) => ({ word, is })),
   };
 }

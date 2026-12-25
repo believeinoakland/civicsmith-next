@@ -38,13 +38,15 @@ export type Lists = {
   readonly phases: readonly string[];
   readonly stages: readonly string[];
   readonly bases: readonly string[];
+  readonly standings: readonly string[];
   readonly purposes: readonly string[];
 };
 
 /** What each op tells a model, by the op's name, given money's closed lists. */
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
-    purpose: "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source.",
+    purpose:
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment.",
     args: oneFact,
   },
   money_of: {
@@ -66,18 +68,10 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   money_fact_labels: {
     purpose:
-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, sides and period.",
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period.",
     args: record("The facts.", {
       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
     }),
-  },
-  money_summable: {
-    purpose: "Find whether some money facts may be added together, and if not, why.",
-    args: record("The facts.", { facts: list("Their ids.", fact, { most: 500 }) }),
-  },
-  money_reconcile: {
-    purpose: "Compare two money facts and state how they differ.",
-    args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
   },
   fund_type_of: {
     purpose: "Read a fund's type, who set it and on what basis.",
@@ -113,22 +107,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       depth: orNull(whole("The most hops; null for the usual depth.", { least: 1, most: 10 })),
     }),
   },
-  contract_checks: {
-    purpose: "Check the amounts held for a contract against one another, such as payments over the sum committed.",
-    args: record("The contract.", { contract: text("The contract's entity id.") }),
-  },
-  flow_checks: {
-    purpose: "Check the amounts held for one instance of a declared flow against one another.",
-    args: record("The instance.", {
-      progression: text("The declared flow's key."),
-      entity: text("The entity id of the instance."),
-    }),
-  },
-  detectors: { purpose: "Read the detectors that look for unusual money facts.", args: record("Nothing.", {}) },
-  detector_results: {
-    purpose: "List what the detectors switched on for a project noticed. Each is a prompt to look, not a finding.",
-    args: record("The project.", { project: text("The project's id."), after, limit: limit(500) }),
-  },
   open_money_proposals: {
     purpose:
       "List the proposals of money facts and their inclusion in trails that no member has decided yet. None of them is held as fact.",
@@ -147,6 +125,23 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
             stage: orNull(word("How far an actual figure has gone; null for any other.", lists.stages)),
             basis: word("The basis of accounting; undetermined where the source does not say.", lists.bases),
             period: period("The accounting period it belongs to."),
+            standing: either("How settled the source says that the figure is.", [
+              record("Where the source says it, whatever document says it.", {
+                standing: word(
+                  "The standing the source states. Never final where the source does not say so.",
+                  lists.standings.filter((one) => one !== "undetermined"),
+                ),
+                words: text("The source's own words for it, exactly as written."),
+                passage: passage("The passage those words stand in."),
+              }),
+              record("Where the source does not say it.", {
+                standing: word("Undetermined.", ["undetermined"]),
+                why: word("not_stated where you looked and the source says nothing; not_read where you did not look.", [
+                  "not_stated",
+                  "not_read",
+                ]),
+              }),
+            ]),
             passage: passage("The passage that prints it."),
           }),
         }),

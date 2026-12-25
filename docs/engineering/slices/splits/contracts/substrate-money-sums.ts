@@ -28,7 +28,9 @@
 // - One withdrawn: it isn't counted, and the figure stands by the states that are left.
 // - One that the call may not see: as if it weren't held, and nothing tells of it; but see the rule on sight.
 // - Any of these in a detector's run, where nobody is there to choose: what would wait or is undetermined makes the
-//   subject undetermined, and it is counted apart.
+//   subject undetermined, and it is counted apart; and so do two facts of one subject that may be one payment, though
+//   their axes keep them out of one sum. Where each fact is a subject by itself nothing is added, and each of two that
+//   may be one payment is noticed by itself.
 //
 // Rule: over which period a sum is. Facts of one period are added as they stand. Facts of different ones are added
 // only over a longer period that a member asked for, or accepted when it was suggested, which holds each of them
@@ -119,7 +121,8 @@ export type MoneySums = Branded<object, "MoneySums">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
  *  of money, entities, time and traverse; the jurisdiction reader, for the day a week begins on and a body's fiscal
- *  year; the team's fiscal-year reader, the same that money is given; the contribute reader; and the clock. */
+ *  year; the team's fiscal-year reader, the same that money is given; the contribute reader; a function that gives the
+ *  scheduler's own context, for `moneyMoved`, asked for only once everything has started; and the clock. */
 export type MoneySumsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -132,6 +135,7 @@ export type MoneySumsStart = {
   readonly jurisdiction: JurisdictionReader;
   readonly fiscalYear: TeamFiscalYearReader;
   readonly contribute: ContributeReader;
+  readonly whole: () => CallContext;
   readonly clock: Clock;
 };
 
@@ -377,8 +381,11 @@ export declare const reconcile: Op<
 
 // ---- what an act is given ----
 
-/** What a parameter cites as an op is given it, unchecked: a held norm's passage, or the member's own word. */
+/** What a parameter cites as an op is given it, unchecked: a held norm's passage, or the member's own word, which is
+ *  the reason of the act and is refused as `text_malformed` where it begins with a web address, since nothing can cut it
+ *  later. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CitesAsked = { readonly passage: PassageAsked } | { readonly memberWord: string };
 
 /** A detector's population as an op is given it, unchecked: its subject, and the kinds and phases of its facts, each
@@ -425,13 +432,14 @@ export type Noticed = {
   readonly found: Instant | null;
 };
 
-/** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word. */
+/** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word; or
+ *  `null` where the call may not see the document cited. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type CheckParameter = {
   readonly check: string;
   readonly name: string;
   readonly value: AsJson<Figure>;
-  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string };
+  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string } | null;
   readonly contract: EntityId | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -450,7 +458,8 @@ export type AmountCheckName =
   | "flow_signed_against_award"
   | "flow_amendments_against_award";
 
-/** Why an amount check is undetermined: no share is stated for it, or no fact is held of a side it compares; the walk
+/** Why an amount check is undetermined: no share is stated for it; no fact is held of a side it compares, or each that is
+ *  held is left out, since the amount that it adjusts doesn't count (`nothing_counts`); the walk
  *  to the events its facts concern was cut by a hub or a bound; a fact's period is undetermined, or a side's facts are
  *  not summed, by the axis they differ in, or since their own periods overlap; a side waits for a member to say whether
  *  facts are one payment or two, or to choose among the states of a figure; the period asked for can't be placed, or
@@ -465,6 +474,7 @@ export type AmountCheckUndetermined =
   | "no_signed_held"
   | "no_award_held"
   | "no_change_order_held"
+  | "nothing_counts"
   | "concerning_events_cut"
   | "period_undetermined"
   | "sum_mixed_kind"
@@ -485,7 +495,7 @@ export type AmountCheckUndetermined =
 /** An amount check's answer, with what was chosen for its sums, the facts that these counted, each side's that was
  *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
- *  serves every such side. */
+ *  holds both sides' facts whole, or where none does, the shortest that serves every such side. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -522,6 +532,7 @@ export declare const stateCheckParameter: Op<
   CheckParameter,
   | ArgumentsMalformed
   | NotAMember
+  | TextMalformed
   | VocabularyUnknown
   | ParameterUnknown
   | FigureMalformed

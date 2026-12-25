@@ -8,14 +8,13 @@ import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmi
 import type {
   AccountingPeriod,
   FactLabel,
+  FactListed,
   FactRead,
   FactSource,
   MoneyFact,
   MoneyFactId,
   Party,
-  Reconciled,
   SideLabel,
-  Summable,
 } from "../contract.ts";
 import {
   MONEY_KINDS,
@@ -25,16 +24,15 @@ import {
   parseFactLabelsOf,
   parseFactsFromPassage,
   parseMoneyOf,
-  parseReconcile,
-  parseSummable,
 } from "./declare.ts";
 import { factSeen, factView, figureOf, seenRow, withdrawnOf } from "./facts.ts";
+import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
 import { refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
 import { idText, json, LIST_MAX, pageLimit, passage, text, textOrNull } from "./shapes.ts";
+import { standingOf, standingsSaid } from "./standing.ts";
 import type { MoneyState } from "./state.ts";
-import { reconciled, summableOf } from "./sums.ts";
 import { CONCERN, FACT } from "./tables.ts";
 import { fault, field, tells } from "./told.ts";
 
@@ -58,22 +56,73 @@ export function overlaps(
 const within = (row: Row, period: { readonly start: string | null; readonly end: string | null }): boolean =>
   rowUndetermined(row) || overlaps({ start: row.period_start, end: row.period_end }, period);
 
-/** The order facts are read in, oldest period first, a fact whose period is undetermined after every placed one, and
- *  the position after a fact. */
+/** Where a fact stands among facts read oldest period first, one whose period is undetermined after every placed one. */
 const startOf = (row: Row): string => (rowUndetermined(row) ? "~" : String(row.period_start ?? ""));
-const positionOf = (row: Row): string => `${startOf(row)}|${text(row.id)}`;
-function afterPosition(after: string | null): { readonly start: string; readonly id: string } | null | undefined {
-  if (after === null) return null;
-  const at = after.lastIndexOf("|");
-  return at < 0 ? undefined : { start: after.slice(0, at), id: after.slice(at + 1) };
-}
-const byPeriod = (a: Row, b: Row): number => {
-  const sa = startOf(a);
-  const sb = startOf(b);
-  return sa !== sb ? (sa < sb ? -1 : 1) : text(a.id) < text(b.id) ? -1 : text(a.id) > text(b.id) ? 1 : 0;
+const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const byPeriod = (a: Row, b: Row): number => order(startOf(a), startOf(b)) || order(text(a.id), text(b.id));
+
+/** Facts in the order a list answers them: by the period of their figure, and in one period by the first id of its
+ *  figure's states listed, so that those stand together, the later first and those out of order last. A figure lies where
+ *  its earliest placed state does. A withdrawn fact is no state, and stands by itself. */
+type Placed = {
+  readonly row: Row;
+  readonly start: string;
+  readonly lead: string;
+  readonly others: readonly MoneyFactId[];
 };
 
-/** One fact, with the signed adjustments of it beside it, never netted. */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+function inOrder(state: MoneyState, ctx: CallContext, rows: readonly Row[]): readonly Placed[] {
+  const figures = figuresSaid(state, ctx, rows);
+  const listed = new Map(rows.map((row) => [text(row.id), row]));
+  const placed: Placed[] = [];
+  const done = new Set<string>();
+  for (const row of [...rows].sort((a, b) => order(text(a.id), text(b.id)))) {
+    const lead = text(row.id);
+    if (done.has(lead)) continue;
+    const states = figures.holds(lead) ? figures.ordered(lead).map((one) => one.fact) : [];
+    const here = states.includes(lead as MoneyFactId) ? states.filter((one) => listed.has(one)) : [lead as MoneyFactId];
+    const members = here.map((id) => listed.get(id) as Row);
+    const start = members.map(startOf).sort(order)[0] ?? "";
+    for (const one of members) {
+      done.add(text(one.id));
+      placed.push({ row: one, start, lead, others: states.filter((other) => other !== text(one.id)) });
+    }
+  }
+  // Each figure's states were put in their own order, which a stable sort keeps.
+  return placed.sort((a, b) => order(a.start, b.start) || order(a.lead, b.lead));
+}
+
+/** The position after a page: where the figure that the page ends in lies, and its states told so far. By these the rest
+ *  of them is found whatever became of the figure since, as where one was withdrawn or its earliest changed. */
+function positionOf(page: readonly Placed[], told: ReadonlySet<string>): string | null {
+  const last = page.at(-1);
+  if (last === undefined) return null;
+  const { start, lead } = last;
+  const here = page.filter((one) => one.lead === lead).map((one) => text(one.row.id));
+  const before = last.others.filter((one) => told.has(one) && !here.includes(one));
+  return [start, lead, [...before, ...here].join(",")].join("|");
+}
+
+/** What follows a position: what isn't told yet of the figure it is in, then every later figure. */
+function following(
+  placed: readonly Placed[],
+  after: string | null,
+): { readonly rest: readonly Placed[]; readonly told: ReadonlySet<string> } | null {
+  if (after === null) return { rest: placed, told: new Set() };
+  const [start, lead, ids, ...more] = after.split("|");
+  if (start === undefined || lead === undefined || ids === undefined || more.length > 0) return null;
+  const told = new Set(ids.split(","));
+  const leads = new Set(placed.filter((one) => told.has(text(one.row.id))).map((one) => one.lead)).add(lead);
+  const rest = placed.filter(
+    (one) =>
+      !told.has(text(one.row.id)) && (leads.has(one.lead) || (order(one.start, start) || order(one.lead, lead)) > 0),
+  );
+  return { rest, told };
+}
+
+/** One fact, with the signed adjustments of it beside it, never netted; the states of its figure; and what was said of
+ *  its standing since. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
@@ -90,7 +139,14 @@ export async function readFactRun(
     .rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} ORDER BY made_at, id`)
     .filter((one) => factSeen(state, ctx, one))
     .map((one) => factView(state, ctx, rowNow(state, ctx, one)));
-  return accept({ fact: factView(state, ctx, row), adjustments });
+  const id = text(row.id);
+  return accept({
+    fact: factView(state, ctx, row),
+    adjustments,
+    states: new Figures(state, ctx, [id]).held(id),
+    mayBeOne: mayBeOneOfAll(state, ctx, row),
+    standings: standingsSaid(state, ctx, id),
+  });
 }
 
 /** The facts naming an entity as a party (its entity, fund or account) or among what they concern. */
@@ -100,14 +156,15 @@ function factsNaming(state: MoneyState, entity: string): readonly Row[] {
   );
 }
 
-/** A page of an entity's facts, oldest period first, filtered by period (overlapping it), kinds and phases. */
+/** A page of an entity's facts, oldest period first and the states of one figure together, filtered by period (overlapping
+ *  it), kinds and phases. */
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 export async function moneyOfRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Page<MoneyFact>,
+  Page<FactListed>,
   "arguments_malformed" | "entity_unknown" | "period_malformed" | "vocabulary_unknown" | "position_malformed"
 > {
   const args = parseMoneyOf(given);
@@ -127,22 +184,31 @@ export async function moneyOfRun(
     return refuse("vocabulary_unknown", tells(field("kind")));
   if (phases !== null && !phases.every((phase) => oneOf(PHASES, phase)))
     return refuse("vocabulary_unknown", tells(field("phase")));
-  const after = afterPosition(args.value.after);
-  if (after === undefined) return refuse("position_malformed");
   const rows = factsNaming(state, entity.value.id)
     .map((row) => rowNow(state, ctx, row))
     .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
     .filter((row) => phases === null || (phases as readonly string[]).includes(text(row.phase)))
     .filter((row) => period === null || within(row, period))
     .filter((row) => args.value.withdrawn || withdrawnOf(state, text(row.id)) === null)
-    .filter((row) => factSeen(state, ctx, row))
-    .sort(byPeriod)
-    .filter((row) => after === null || positionOf(row) > `${after.start}|${after.id}`);
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
+    .filter((row) => factSeen(state, ctx, row));
+  const follows = following(inOrder(state, ctx, rows), args.value.after);
+  if (follows === null) return refuse("position_malformed");
+  const { rest, told } = follows;
+  const page = rest.slice(0, limit);
+  const standing = rows.filter((row) => withdrawnOf(state, text(row.id)) === null);
+  const mayBeOne = mayBeOneAmong(
+    state,
+    ctx,
+    page.map((one) => one.row),
+    standing,
+  );
   return accept({
-    items: page.map((row) => factView(state, ctx, row)),
-    next: rows.length > limit && last !== undefined ? positionOf(last) : null,
+    items: page.map(({ row, others }) => ({
+      ...factView(state, ctx, row),
+      otherStates: others,
+      mayBeOne: mayBeOne(text(row.id)),
+    })),
+    next: rest.length > limit ? positionOf(page, told) : null,
   });
 }
 
@@ -175,39 +241,6 @@ export async function factsFromPassageRun(
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
     .map((row) => text(row.id) as MoneyFactId);
   return accept({ facts: ids.slice(0, limit), more: ids.length > limit });
-}
-
-/** The rows of facts named from outside, each held and seen, in the order named; or the first refusal. */
-export function namedRows(
-  state: MoneyState,
-  ctx: CallContext,
-  ids: readonly string[],
-  standing: boolean,
-): Outcome<readonly Row[], "fact_unknown" | "fact_withdrawn", OffendingItems> {
-  const rows: Row[] = [];
-  for (const id of ids) {
-    const row = seenRow(state, ctx, id);
-    if (row === null) return refuse("fact_unknown", idText(id) === null ? {} : { items: [id as never] });
-    if (standing && withdrawnOf(state, text(row.id)) !== null)
-      return refuse("fact_withdrawn", { items: [text(row.id) as never] });
-    rows.push(row);
-  }
-  return accept(rows);
-}
-
-/** Whether up to 500 facts may be summed; no total is answered. */
-// canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
-export async function summableRun(
-  state: MoneyState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<Summable, "arguments_malformed" | "facts_over" | "fact_unknown" | "fact_withdrawn"> {
-  const args = parseSummable(given);
-  if (!args.ok) return args;
-  if (args.value.facts.length > LIST_MAX) return refuse("facts_over");
-  if (args.value.facts.length === 0) return refuse("arguments_malformed");
-  const rows = namedRows(state, ctx, args.value.facts, true);
-  return rows.ok ? accept(summableOf(rows.value)) : rows;
 }
 
 /** One side as a short name says it. */
@@ -243,6 +276,7 @@ export async function factLabelsOfRun(
           kind: text(row.kind) as FactLabel["kind"],
           phase: text(row.phase) as FactLabel["phase"],
           stage: textOrNull(row.stage) as FactLabel["stage"],
+          standing: standingOf(state, ctx, row).standing,
           payer: sideLabel(json<Party>(row.payer)),
           payee: sideLabel(json<Party>(row.payee)),
           period: json<AccountingPeriod>(row.period),
@@ -251,21 +285,6 @@ export async function factLabelsOfRun(
       };
     }),
   );
-}
-
-/** Two facts set side by side. */
-// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-export async function reconcileRun(
-  state: MoneyState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<Reconciled, "arguments_malformed" | "fact_unknown"> {
-  const args = parseReconcile(given);
-  if (!args.ok) return args;
-  const a = seenRow(state, ctx, args.value.a);
-  const b = seenRow(state, ctx, args.value.b);
-  if (a === null || b === null) return refuse("fact_unknown");
-  return accept(reconciled(a, b));
 }
 
 /** One fact for the packages above. */

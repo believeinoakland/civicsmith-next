@@ -1,4 +1,4 @@
-// What obligations declares: its package and id kind, its closed lists, its work kinds, and its ops with the parsers
+// What obligations declares: its package and id kind, the places it lists by, its work kinds, and its ops with the parsers
 // their arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -25,6 +25,7 @@ import {
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
+import { MODALITIES } from "@civicsmith/substrate-obligation-forms";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
@@ -72,37 +73,6 @@ export const OBLIGATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.free
 }) as PackageDeclaration<MeaningScope>;
 
 // ---- closed lists ----
-
-// canon:75wxfn — Modality, of an obligation
-export const MODALITIES: readonly C.Modality[] = Object.freeze(["duty", "prohibition", "power"]);
-
-// canon:cenxbq — An obligation's source is a held norm, a court's or agency's order, a recommendation, measured practice, a dependency or a contract's clause
-export const SOURCE_KINDS: readonly C.SourceKind[] = Object.freeze([
-  "norm",
-  "court",
-  "recommendation",
-  "practice",
-  "dependency",
-  "clause",
-]);
-
-// canon:tkkqcg — State, of an occurrence
-export const OCCURRENCE_STATES: readonly C.OccurrenceState[] = Object.freeze([
-  "met",
-  "met_late",
-  "overdue",
-  "pending",
-  "discharged",
-  "undetermined",
-]);
-
-export const TRANSITION_CAUSES: readonly C.TransitionCause[] = Object.freeze([
-  "first_derived",
-  "due_passed",
-  "matched",
-  "evidence_read",
-  "source_changed",
-]);
 
 /** The places an entity has in the obligations listed. */
 export const PLACES: readonly C.Place[] = Object.freeze(["obligor", "obligee", "enforcer"]);
