@@ -16,6 +16,7 @@ import { formatsPdf } from "./found-formats-pdf.ts";
 import { htmlCapture } from "./found-html-capture.ts";
 import { idSpaces } from "./found-id-spaces.ts";
 import { images } from "./found-images.ts";
+import { partLocks } from "./found-part-locks.ts";
 import { passages, passagesContainerKind, passagesUnmet } from "./found-passages.ts";
 import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
@@ -213,6 +214,7 @@ export const VOCABULARIES = {
   "html-capture": htmlCapture,
   "id-spaces": idSpaces,
   images,
+  "part-locks": partLocks,
   passages,
   "passages.container-kind": passagesContainerKind,
   query,

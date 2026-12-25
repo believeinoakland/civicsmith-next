@@ -96,6 +96,7 @@ import {
 } from "./src/pauses.ts";
 import {
   activeMemberReader as activeMemberReaderImpl,
+  activeMembersReader as activeMembersReaderImpl,
   contributeReader as contributeReaderImpl,
   coverReader as coverReaderImpl,
   custodyReader as custodyReaderImpl,
@@ -367,6 +368,14 @@ export type ActiveMemberReader = (member: Actor) => boolean;
 /** Takes this package's hold, and returns the reader of whether a member is active. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const activeMemberReader: (root: MembersRoot) => ActiveMemberReader = activeMemberReaderImpl;
+
+/** Answers every member active on the team now, in order of handle. It asks no caller, and is for work done for each
+ *  member alone with no session behind it, as when each one's part of a team's copy is locked (`intake/source-parts`).
+ *  What a session is shown of the members is `membersByHandle`'s. */
+export type ActiveMembersReader = () => readonly Actor[];
+
+/** Takes this package's hold, and returns the reader of every active member. */
+export const activeMembersReader: (root: MembersRoot) => ActiveMembersReader = activeMembersReaderImpl;
 
 /** Answers the cover an administrator gave a member, or `null` for a handle no member holds. It asks no caller and
  *  judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their

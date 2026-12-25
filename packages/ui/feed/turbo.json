@@ -6,8 +6,11 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/tools/world/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**"
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**"
       ]
     }
   }

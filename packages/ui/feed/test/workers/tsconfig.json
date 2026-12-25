@@ -18,6 +18,15 @@
       "path": "../../../../../tools/world-norms"
     },
     {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {

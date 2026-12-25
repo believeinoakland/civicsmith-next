@@ -1,0 +1,19 @@
+{
+  "name": "@civicsmith/substrate-patterns",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/substrate-analysis": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

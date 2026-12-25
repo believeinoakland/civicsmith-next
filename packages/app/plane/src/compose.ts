@@ -28,7 +28,7 @@ import {
   useReader,
 } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
-import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
+import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -241,6 +241,7 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import { PUBLIC_DOCKET_PACKAGE, startPublicDocket } from "@civicsmith/slice-public-docket";
 import {
   claimedHost,
   displayNameOf,
@@ -895,7 +896,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       secretKey: env.KNOCK_KEY,
     }),
   );
-  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(sources, ctx, item)));
+  const inbox = kept(
+    startInbox({
+      ...holds(INBOX_PACKAGE),
+      ...common,
+      record: recordOf(INBOX_PACKAGE),
+      sources,
+      capturing,
+      gathering,
+      withholding,
+    }),
+  );
+  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(inbox, ctx, item)));
 
   // ---- the substrate ----
 
@@ -1029,6 +1041,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: owners,
     }),
   );
+  const publicDocket = startPublicDocket({
+    ...holds(PUBLIC_DOCKET_PACKAGE),
+    team,
+    projects: owners,
+    publication,
+  });
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
   const network = kept(
