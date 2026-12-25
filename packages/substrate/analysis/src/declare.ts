@@ -72,6 +72,7 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/substrate-organisations"),
     named("@civicsmith/substrate-obligations"),
     named("@civicsmith/substrate-norms"),
+    named("@civicsmith/substrate-norm-binding"),
     named("@civicsmith/substrate-policies"),
   ]),
 }) as PackageDeclaration<MeaningScope>;

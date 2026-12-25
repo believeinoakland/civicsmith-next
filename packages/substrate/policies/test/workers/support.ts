@@ -91,21 +91,18 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
-  NORM_BUNDLE,
   NORMS_PACKAGE,
   type Norm,
   type Norms,
-  type NormsStart,
   openNorms,
   registerLayer,
-  startNorms,
 } from "@civicsmith/substrate-norms";
 import {
   type Event,
@@ -117,6 +114,7 @@ import {
   TIME_WORK_KIND,
   type Time,
 } from "@civicsmith/substrate-time";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   POLICIES_PACKAGE,
   type Policies,
@@ -261,9 +259,17 @@ const inquiryType = value(
   declareBundleType("inquiry" as ObjectTypeName, PRJ, [{ version: 1, headings: [] as Heading[], machine }]),
 );
 
+/** What the core was given that the cases start a layer with. */
+export type Start = {
+  readonly ops: PackageOps;
+  readonly entities: Entities;
+  readonly jurisdiction: () => Jurisdiction;
+};
+
 export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly policies: Policies;
   readonly layers: Layers;
   /** Where each document came from, as the test origin checks answer it; a document not named is the body's. */
@@ -278,14 +284,14 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
   readonly passages: { holds: boolean | null; inUse: boolean };
-  readonly start: NormsStart;
+  readonly start: Start;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
 
 export type Options = {
   /** Runs after policies starts, before the checks are registered and the core opens. */
-  readonly before?: (policies: Policies, norms: Norms, start: NormsStart) => void;
+  readonly before?: (policies: Policies, norms: Norms, start: Start) => void;
   /** The origin checks to register; both by default. */
   readonly checks?: readonly ("team_sending" | "member_account")[];
   /** A check to register under its name in place of the test check that reads `origins`. */
@@ -392,19 +398,23 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerHypothesisTest(time, () => false));
-  const start: NormsStart = {
-    store: value(bindPackage(store, NORMS_PACKAGE)),
+  const start: Start = {
     ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-    record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-    dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
+    entities,
+    jurisdiction: () => current,
+  };
+  const { norms, bindings } = startNormsFamily({
+    storeOf: (of) => value(bindPackage(store, of)),
+    opsOf: (of) => (of === NORMS_PACKAGE ? start.ops : value(bindOpsPackage(ops, of))),
+    recordOf: (of, bundles) => value(bindRecordPackage(kernel, stores.meaning, of, bundles)),
+    dimensionOf: (of) => value(bindDimensionPackage(dimensions, of)),
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
     provenance,
     entities,
     time,
     jurisdiction: () => current,
     clock,
-  };
-  const norms = value(startNorms(start));
+  });
   const policiesOps = value(bindOpsPackage(ops, POLICIES_PACKAGE));
   const sight = (ctx: CallContext, document: Id<string>) => heldAndVisible(intakeHold, ctx, document).ok;
   const policies = value(startPolicies(policiesOps, norms, () => current, entities, sight));
@@ -425,7 +435,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scope: "meaning",
       tables: [],
       idKinds: [],
-      dependsOn: [POLICIES_PACKAGE.name, NORMS_PACKAGE.name, TIME_PACKAGE.name, ENTITIES_PACKAGE.name],
+      dependsOn: [POLICIES_PACKAGE, ...NORMS_FAMILY, TIME_PACKAGE, ENTITIES_PACKAGE].map(({ name }) => name),
     }),
   );
   const ctx: Contexts = {
@@ -440,6 +450,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     norms,
+    bindings,
     policies,
     layers,
     origins,

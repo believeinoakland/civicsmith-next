@@ -78,6 +78,7 @@ import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/s
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
@@ -126,6 +127,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   ORGANISATIONS_PACKAGE,
   INTEREST_CHECKS_PACKAGE,
   NORMS_PACKAGE,
+  NORM_BINDING_PACKAGE,
   LAW_PACKAGE,
   STANDARDS_PACKAGE,
   JUDGMENTS_PACKAGE,
@@ -183,6 +185,7 @@ export const READINGS: readonly OwnerReadings[] = [
   ORGANISATIONS_READINGS,
   INTEREST_CHECKS_READINGS,
   NORMS_READINGS,
+  NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
   OBLIGATIONS_READINGS,
   ANALYSIS_READINGS,

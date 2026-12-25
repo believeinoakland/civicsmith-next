@@ -60,7 +60,7 @@ export const Cases = casesObject({
       const board = await entity(w, "body", "Port Ellery Selectboard");
       const court = value(await act(w, declareNorm, declaration(captured(w)))).written;
       assert.equal(court.kind, "court");
-      const answer = value(binds(w.norms, w.ctx.ann, { norm: court.id, body: board, date: "2026-01-01" }));
+      const answer = value(binds(w.bindings, w.ctx.ann, { norm: court.id, body: board, date: "2026-01-01" }));
       assert.deepEqual([answer.answer, answer.restsOn], ["undetermined", [{ kindDefault: "undetermined" }]]);
       const doc = captured(w);
       const agency = value(

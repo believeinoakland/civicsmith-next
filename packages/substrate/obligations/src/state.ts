@@ -24,6 +24,7 @@ import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Contracts } from "@civicsmith/substrate-contracts";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
@@ -66,6 +67,7 @@ export class ObligationsState {
   readonly money: Money;
   readonly organisations: Organisations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly contracts: Contracts;
   readonly #jurisdiction: () => Jurisdiction;
   readonly #position: PositionReader;
@@ -88,6 +90,7 @@ export class ObligationsState {
     this.money = given.money;
     this.organisations = given.organisations;
     this.norms = given.norms;
+    this.bindings = given.bindings;
     this.contracts = given.contracts;
     this.#position = given.position;
     this.#jurisdiction = given.jurisdiction as unknown as () => Jurisdiction;
