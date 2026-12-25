@@ -59,11 +59,12 @@ type Given = {
   readonly subject?: string | null;
   /** The ops the program has not got. */
   readonly without?: readonly { readonly name: string }[];
+  readonly remember?: (some: object) => void;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
 function drawn<R, M>(
   screen: Screen<R, M>,
-  { me = MEMBER, memory, readings = {}, own = true, subject = null, without = [] }: Given = {},
+  { me = MEMBER, memory, readings = {}, own = true, subject = null, without = [], remember = () => {} }: Given = {},
 ) {
   const view = screen.draw({
     address: { subject, within: null, secret: null },
@@ -72,7 +73,7 @@ function drawn<R, M>(
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
-    remember: () => {},
+    remember,
     offers: ({ name }: { readonly name: string }) => !without.some((op) => op.name === name),
     go: () => {},
     print: () => {},
@@ -83,7 +84,13 @@ function drawn<R, M>(
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, text: JSON.stringify(view), says: (key: string) => keys.filter((one) => one === key).length };
+  return {
+    view,
+    keys,
+    acts,
+    text: JSON.stringify(view),
+    says: (key: string) => keys.filter((one) => one === key).length,
+  };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -127,6 +134,7 @@ test("what could not be read is never said to be none", () => {
     ],
     [drawn(bias, { readings: { lens: UNREAD } }), "screen.bias.none-team"],
     [drawn(places, { memory: { words: "clerk" }, readings: { found: UNREAD } }), "screen.places.office-none"],
+    [drawn(places, { readings: { offices: UNREAD } }), "screen.places.offices-none"],
   ] as const) {
     assert.ok(says("screen.shell.could-not-read") > 0, none);
     assert.ok(!keys.includes(none), none);
@@ -807,4 +815,88 @@ test("work made under an earlier lens is settled by whom it goes to, an administ
   assert.ok(settles(debt(["ben"]), ADMINISTRATOR));
   // Nothing is settled against a lens that can't be told.
   assert.ok(!settles(debt(["ana"], { project: null, lens: { inForce: null } })));
+});
+
+/** What an act was offered with, by its op, and by its label where the op alone doesn't tell it. */
+type Offered = {
+  readonly label?: string;
+  readonly args: (given: object) => object;
+  readonly first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
+};
+function offered(view: unknown, op: { readonly name: string }, label?: string): Offered | null {
+  if (typeof view !== "object" || view === null) return null;
+  const { is, op: its, options } = view as { is?: string; op?: string; options?: Offered };
+  if (is === "act" && its === op.name && options !== undefined && options.label === label) return options;
+  for (const inner of Object.values(view)) {
+    const found = offered(inner, op, label);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+const SPOKEN = { by: "rosa", at: AT };
+const SEEDED = { rule: { profile: "oak", entry: "clerk" }, machineWritten: true, at: AT };
+/** An office in each of the four states it can be in. */
+const STANDS = {
+  seeded: { office: "ENT-1", seeded: SEEDED, latest: null, readAs: null },
+  named: { office: "ENT-2", seeded: null, latest: null, readAs: null },
+  confirmed: { office: "ENT-3", seeded: null, latest: { ...SPOKEN, correctedTo: null }, readAs: null },
+  corrected: { office: "ENT-4", seeded: null, latest: { ...SPOKEN, correctedTo: "ENT-1" }, readAs: "ENT-1" },
+};
+const HELD_PLACES = yes([{ profile: "oak", name: "Oakland", covers: [], language: "en", test: false }]);
+const RIGHT = [{ id: "ENT-1", label: "City Clerk", kind: "office" }];
+
+// canon:8a58kc — Places and offices
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+// canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
+test("an office says how it stands to every member, and only an administrator is offered what may still be said of it", () => {
+  const shown = (me: object, stand: { readonly office: string }) => {
+    const items = [{ id: stand.office, label: "An office", kind: "office" }];
+    const offices = yes({ given: { items, next: null }, each: [each([stand], RIGHT)] });
+    return drawn(places, { me, readings: { held: HELD_PLACES, offices } });
+  };
+  for (const [stand, key, confirms, corrects] of [
+    [STANDS.seeded, "screen.places.office-filled", 1, true],
+    [STANDS.named, "screen.places.office-named", 1, true],
+    [STANDS.confirmed, "screen.places.office-confirmed", 0, true],
+    [STANDS.corrected, "screen.places.office-really", 1, false],
+  ] as const) {
+    const [member, administrator] = [shown(MEMBER, stand), shown(ADMINISTRATOR, stand)];
+    for (const { says } of [member, administrator]) assert.equal(says(key), 1, key);
+    assert.deepEqual(member.acts, [], key);
+    assert.equal(member.says("screen.places.office-correct"), 0, key);
+    // Beside the act that adds an office, which confirms it too.
+    assert.equal(administrator.acts.filter((op) => op === OPS.confirmOffices.name).length, confirms + 1, key);
+    assert.equal(administrator.says("screen.places.office-correct") > 0, corrects, key);
+  }
+  assert.ok(shown(MEMBER, STANDS.seeded).text.includes("Oakland"));
+  assert.ok(shown(MEMBER, STANDS.corrected).text.includes("City Clerk"));
+});
+
+// canon:8a58kc — Places and offices
+test("one press adds an office and confirms it, and where only confirming is left the same press sends nothing else", async () => {
+  const pressed = async (pending: object | null) => {
+    const sent: unknown[] = [];
+    const remembered: unknown[] = [];
+    const { view } = drawn(places, {
+      me: ADMINISTRATOR,
+      memory: { pending },
+      remember: (some) => remembered.push(some),
+    });
+    const add = offered(view, OPS.confirmOffices, "screen.setup.office-add");
+    assert.ok(add !== null);
+    const given = { typed: () => " Harbor Master " };
+    const args = await add.first(add.args(given), given, async (op, its) => {
+      sent.push([(op as { readonly name: string }).name, its]);
+      return { written: { entity: "ENT-9" } };
+    });
+    return { sent, remembered, args };
+  };
+  const pending = { office: "ENT-9", name: "Harbor Master" };
+  assert.deepEqual(await pressed(null), {
+    sent: [[OPS.createEntity.name, { kind: "office", label: "Harbor Master", aliases: [] }]],
+    remembered: [{ pending }],
+    args: { offices: ["ENT-9"] },
+  });
+  assert.deepEqual(await pressed(pending), { sent: [], remembered: [], args: { offices: ["ENT-9"] } });
 });

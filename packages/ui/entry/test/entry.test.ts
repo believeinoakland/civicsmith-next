@@ -42,16 +42,17 @@ type Given = {
   readonly secret?: string;
   readonly memory?: object;
   readonly readings?: Readonly<Record<string, Reading<never>>>;
+  readonly remember?: (some: object) => void;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers; and all it is made of, as text. */
-function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }: Given = {}) {
+function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {}, remember = () => {} }: Given = {}) {
   const view = screen.draw({
     address: { subject: null, within: null, secret: secret ?? null },
     beside: null,
     me: me ?? null,
     readings,
     memory: { ...screen.memory, ...memory },
-    remember: () => {},
+    remember,
     offers: () => true,
     go: () => {},
     print: () => {},
@@ -60,7 +61,7 @@ function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }
     device: { own: false, left: null },
     team: null,
   } as unknown as ScreenView<R, M>);
-  return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view) };
+  return { view, keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view) };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -199,7 +200,7 @@ test("the founder chooses how members reach the assistant, and nothing is asked 
 // canon:f02fb3 — Set up your team's Civicsmith
 test("a line that sends a member to a screen of the team's work leads there", () => {
   const { text } = drawn(setup, { me: FOUNDER, readings: { left: yes({ left: 3 }) } });
-  for (const address of ["/app/security", "/app/settings", "/app/account", "/app/people/offices"])
+  for (const address of ["/app/security", "/app/settings", "/app/account", "/app/places"])
     assert.ok(text.includes(address), address);
   assert.ok(drawn(forgot, { me: MEMBER }).text.includes("/app/account"));
   assert.ok(drawn(doorbell, { me: MEMBER }).text.includes("/app/add"));
@@ -307,4 +308,74 @@ test("the doorbell publishes its bounds, says when one is in effect, and shows a
   for (const part of ["id", "digest", "bytes", "at", "pseudonym"])
     assert.ok(after.keys.includes(`screen.doorbell.receipt-${part}`), part);
   assert.ok(!after.acts.includes(OPS.knock.name));
+});
+
+/** What an act was offered with, by its op, and by its label where the op alone doesn't tell it. */
+type Offered = {
+  readonly label?: string;
+  readonly args: (given: object) => object;
+  readonly first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
+};
+function offered(view: unknown, op: { readonly name: string }, label?: string): Offered | null {
+  if (typeof view !== "object" || view === null) return null;
+  const { is, op: its, options } = view as { is?: string; op?: string; options?: Offered };
+  if (is === "act" && its === op.name && options !== undefined && options.label === label) return options;
+  for (const inner of Object.values(view)) {
+    const found = offered(inner, op, label);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+const AT = "2026-12-24T00:00:00.000Z";
+const SPOKEN = { by: "rosa", at: AT };
+const SEEDED = { rule: { profile: "oak", entry: "clerk" }, machineWritten: true, at: AT };
+/** An office in each of the four states it can be in. */
+const STANDS = {
+  seeded: { office: "ENT-1", seeded: SEEDED, latest: null, readAs: null },
+  named: { office: "ENT-2", seeded: null, latest: null, readAs: null },
+  confirmed: { office: "ENT-3", seeded: null, latest: { ...SPOKEN, correctedTo: null }, readAs: null },
+  corrected: { office: "ENT-4", seeded: null, latest: { ...SPOKEN, correctedTo: "ENT-1" }, readAs: "ENT-1" },
+};
+
+// canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
+test("confirming the list confirms the offices shown that wait for it, and none that is really another or unread", () => {
+  const list = (stands: Reading<never>) => {
+    const items = Object.values(STANDS).map(({ office }) => ({ id: office, label: office }));
+    const readings = { offices: yes({ given: { items, next: "p2" }, each: [stands] }) };
+    const { view, keys } = drawn(setup, { me: FOUNDER, readings });
+    return { keys, confirm: offered(view, OPS.confirmOffices, "screen.setup.offices-confirm") };
+  };
+  const { keys, confirm } = list(yes({ given: Object.values(STANDS), each: [] }));
+  assert.deepEqual(confirm?.args({}), { offices: ["ENT-1", "ENT-2"] });
+  assert.ok(keys.includes("screen.setup.offices-confirm-more"));
+  assert.equal(list(UNREAD).confirm, null);
+});
+
+// canon:f02fb3 — Set up your team's Civicsmith
+test("one press adds an office and confirms it, and where only confirming is left the same press sends nothing else", async () => {
+  const pressed = async (pending: object | null) => {
+    const sent: unknown[] = [];
+    const remembered: unknown[] = [];
+    const { view } = drawn(setup, {
+      me: FOUNDER,
+      memory: { pending },
+      remember: (some) => remembered.push(some),
+    });
+    const add = offered(view, OPS.confirmOffices, "screen.setup.office-add");
+    assert.ok(add !== null);
+    const given = { typed: () => " Harbor Master " };
+    const args = await add.first(add.args(given), given, async (op, its) => {
+      sent.push([(op as { readonly name: string }).name, its]);
+      return { written: { entity: "ENT-9" } };
+    });
+    return { sent, remembered, args };
+  };
+  const pending = { office: "ENT-9", name: "Harbor Master" };
+  assert.deepEqual(await pressed(null), {
+    sent: [[OPS.createEntity.name, { kind: "office", label: "Harbor Master", aliases: [] }]],
+    remembered: [{ pending }],
+    args: { offices: ["ENT-9"] },
+  });
+  assert.deepEqual(await pressed(pending), { sent: [], remembered: [], args: { offices: ["ENT-9"] } });
 });

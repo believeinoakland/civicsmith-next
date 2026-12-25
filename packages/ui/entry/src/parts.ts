@@ -16,6 +16,7 @@ import {
   screenAddress,
   strong,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 
@@ -57,7 +58,6 @@ type IconName = Parameters<typeof withIcon>[0];
 const WORK = {
   account: ["/app/account", "screen.account.title", "subject"],
   add: ["/app/add", "screen.add.title", "add"],
-  people: ["/app/people/offices", "screen.people.title", "subject"],
   places: ["/app/places", "screen.places.title", "group"],
   providers: null,
   security: ["/app/security", "screen.security.title", "status"],
@@ -139,6 +139,11 @@ export const done = (is: View, ...then: readonly View[]): View =>
     "sheet",
     row({ mark: withIcon("accepted"), words: [strong(is), ...then.flatMap((one) => [called(" "), one])] }),
   );
+
+/** That an answer is kept, said beside it. */
+// canon:f02fb3 — Set up your team's Civicsmith
+export const saved = (...given: readonly ViewPart[]): View =>
+  row({ mark: withIcon("accepted"), words: [said("screen.setup.saved"), called(" "), ...given] });
 
 /** What a new password loses where the old one was forgotten, said before it is set. */
 // canon:91cyry — Choose a new password

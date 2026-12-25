@@ -156,9 +156,21 @@ export const SCREEN_WORDS = {
   "screen.setup.office-add": { en: "Add this office" },
   "screen.setup.office-help": { en: "By its name, never by who holds it." },
   "screen.setup.office-needed": { en: "Enter the office's name first." },
-  "screen.setup.offices-check": {
-    en: "Each was entered from what your places publish, with its source. Look through them under People before members rely on them, and correct what is wrong there.",
+  "screen.setup.office-unconfirmed": {
+    en: "{name} is in your team's record now, but isn't confirmed yet. Press again to confirm it.",
   },
+  "screen.setup.offices-check": {
+    en: "Look through the list before members rely on it. An office's name opens its own page, where you can enter who holds it. If one is really another office, say so under Places and offices.",
+  },
+  "screen.setup.offices-confirm": { en: "Confirm the list" },
+  "screen.setup.offices-confirm-corrected": { en: "Any that is really another office is left as it is." },
+  "screen.setup.offices-confirm-more": {
+    en: "More offices follow on the next page. Each page is confirmed by itself.",
+  },
+  "screen.setup.offices-confirm-says": {
+    en: "Shown here and not confirmed yet: {count}. Confirming the list confirms these and no others.",
+  },
+  "screen.setup.offices-confirmed": { en: "No office shown here waits to be confirmed." },
   "screen.setup.offices-entered": { en: "{created} entered now, {held} already there." },
   "screen.setup.offices-says": {
     en: "Requests go to offices, by their role. Civicsmith can enter the offices of the places you chose. For a place it doesn't hold, add them yourself, now or as they come up.",
@@ -4182,19 +4194,48 @@ export const SCREEN_WORDS = {
   "screen.places.holder-means": { en: "Shows who your team's record has as holding this office today." },
   "screen.places.no-holder": { en: "Nobody is recorded as holding it now." },
   "screen.places.none": { en: "Your team has chosen no place. Members enter due dates and offices themselves." },
-  "screen.places.office-added": { en: "Added:" },
+  "screen.places.office-added": { en: "Added and confirmed:" },
+  "screen.places.office-confirmed": { en: "Confirmed by the administrator {member}" },
+  "screen.places.office-correct": { en: "It is really another office" },
+  "screen.places.office-correct-says": {
+    en: "This one is then offered to nobody any more, and whoever meets it is shown the right one. What names it already stays as it was written. You can take this back by confirming it.",
+  },
+  "screen.places.office-corrected": { en: "as the administrator {member} said" },
+  "screen.places.office-filled": { en: "Filled in by Civicsmith from the rules of" },
   "screen.places.office-find": { en: "An office, by its name" },
+  "screen.places.office-from-gone": { en: "Filled in by Civicsmith from the rules of a place it no longer holds" },
+  "screen.places.office-from-unread": {
+    en: "Filled in by Civicsmith from the rules of a place whose name isn't known just now",
+  },
   "screen.places.office-look": { en: "Find an office" },
   "screen.places.office-look-means": {
     en: "Shows the offices of your team's record whose names hold these words.",
   },
   "screen.places.office-named": { en: "Named by a member" },
   "screen.places.office-none": { en: "No office of your team's record has these words in its name." },
+  "screen.places.office-really": { en: "It is really another office:" },
+  "screen.places.office-right": { en: "Which office it really is" },
+  "screen.places.office-right-find": { en: "The right office, by its name" },
+  "screen.places.office-right-left": {
+    en: "This office itself, and any that is really another, can't be chosen, so they are not listed.",
+  },
+  "screen.places.office-right-missing": {
+    en: "If your team's record doesn't hold the right office yet, add it first, below on this page.",
+  },
+  "screen.places.office-right-more": { en: "There are more than are listed here. Enter more of its name." },
+  "screen.places.office-right-needed": { en: "Choose the right office first." },
+  "screen.places.office-takes-back": { en: "Confirming this office takes that back." },
   "screen.places.offices": { en: "Offices and seats" },
+  "screen.places.offices-all": { en: "Show all offices" },
+  "screen.places.offices-all-means": { en: "Shows every office of your team's record again." },
   "screen.places.offices-fill": { en: "Fill in the offices again" },
   "screen.places.offices-filled": { en: "Filled in." },
+  "screen.places.offices-none": { en: "Your team's record holds no office yet." },
   "screen.places.offices-says": {
     en: "Offices come from the rules of your places. After you change places, fill them in again. Those your team added stay.",
+  },
+  "screen.places.offices-untold": {
+    en: "Where these offices came from, and whether each is confirmed, isn't known just now:",
   },
   "screen.places.places": { en: "Places" },
   "screen.places.places-help": {

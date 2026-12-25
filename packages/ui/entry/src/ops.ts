@@ -48,8 +48,8 @@ type Owned = Pick<
   > &
   Pick<typeof aiAccounts, "chooseAssistant" | "ownersAi"> &
   Pick<typeof aiCatalog, "keepFromAi" | "keptFromAi"> &
-  Pick<typeof entities, "createEntity"> &
-  Pick<typeof organisations, "seedOffices"> &
+  Pick<typeof entities, "createEntity" | "entityDirectory" | "labelsOf"> &
+  Pick<typeof organisations, "confirmOffices" | "holderAt" | "officesAsHeld" | "seedOffices"> &
   Pick<typeof credentials, "issueRecoveryCodes" | "recover" | "recoveryCodesLeft" | "resetPassword" | "signIn"> &
   Pick<
     typeof publicRead,
@@ -71,14 +71,17 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   chooseProfiles: opRef("choose_profiles"),
   claim: opRef("claim"),
   claimDomain: opRef("claim_domain"),
+  confirmOffices: opRef("confirm_offices"),
   courtNotice: opRef("court_notice"),
   createEntity: opRef("create_entity"),
   createWebsiteKey: opRef("create_website_key"),
   doorbell: opRef("doorbell"),
   endorseAdministrator: opRef("endorse_administrator"),
   enroll: opRef("enroll"),
+  entityDirectory: opRef("entity_directory"),
   finishUpload: opRef("finish_upload"),
   heldPlaces: opRef("held_places"),
+  holderAt: opRef("holder_at"),
   identitySettings: opRef("identity_settings"),
   inviteMember: opRef("invite_member"),
   inviteThroughJoinLink: opRef("invite_through_join_link"),
@@ -87,8 +90,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   keepFromAi: opRef("keep_from_ai"),
   keptFromAi: opRef("kept_from_ai"),
   knock: opRef("knock"),
+  labelsOf: opRef("labels_of"),
   listCases: opRef("list_cases"),
   nameWantedPlace: opRef("name_wanted_place"),
+  officesAsHeld: opRef("offices_as_held"),
   ownersAi: opRef("owners_ai"),
   profiles: opRef("team_profiles"),
   putUploadPart: opRef("put_upload_part"),
