@@ -1187,7 +1187,9 @@ export type SweepCondition = { readonly since: Instant } & (
   /** Its last run brought in far more, or far fewer, than its history: how many, and what is usual. */
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
   | { readonly condition: "yield_anomaly"; readonly filed: number; readonly usual: number }
-  /** Listing pages its last run could not read. */
+  /** Listing pages its last run could not read, without those that our own pacing held back, or that our own browser or
+   *  copy stopped at. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | { readonly condition: "pages_unreachable"; readonly pages: readonly string[] }
   /** Redirects its last run met that led out of its scope, each with its target. */
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
@@ -1978,7 +1980,7 @@ export const registerWorkOrder: (operating: Operating, order: WorkOrder) => Outc
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const standingBehind: (operating: Operating, kind: PauseKind) => PauseReader = standingBehindImpl;
 
-/** Takes the handle, and returns the reader by which `intake/capture` tells whether an address was watched from one
+/** Takes the handle, and returns the reader by which `intake/review` tells whether an address was watched from one
  *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads
  *  only the watches made for no project, and never a project's, whose watching would show by the verdict. It answers
  *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
@@ -2031,7 +2033,7 @@ export const newsAfter: (
   limit: number,
 ) => { readonly news: readonly SourceNews[]; readonly next: NewsPosition | null } = newsAfterImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the watches and requests that stand, for the team at large or for a project not
  *  named, whose looks are judged against one of them. So none is lost to its members without a word: whoever would
  *  limit the document stops those they see first. A stopped one holds nothing back, and is no longer shown to who may

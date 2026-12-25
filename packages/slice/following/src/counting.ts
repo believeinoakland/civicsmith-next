@@ -48,7 +48,7 @@ const isAnswered = (row: Row): boolean => {
 };
 
 /** What a look reached: something that can be read; nothing that can, whatever the source did; nothing, since our own
- *  pacing held it back; or it says nothing of the source, or nothing yet. */
+ *  pacing held it back or our own browser or copy stopped at it; or it says nothing of the source, or nothing yet. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
 export function reachOf(row: Row): "read" | "unread" | "held" | "silent" {
@@ -64,7 +64,7 @@ export function reachOf(row: Row): "read" | "unread" | "held" | "silent" {
     case "not_sent":
       return "silent";
     case "indeterminate":
-      return isAnswered(row) ? "unread" : "silent";
+      return isAnswered(row) ? "unread" : "held";
     case "waiting":
       return row.document === null ? "silent" : "read";
     default:

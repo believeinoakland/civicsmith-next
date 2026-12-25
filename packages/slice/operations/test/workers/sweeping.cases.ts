@@ -315,6 +315,18 @@ export const Cases = casesObject({
       ],
     );
   },
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a listing page the team's own browser stops at is not said to be out of reach": async (state, env) => {
+    const w = await world(state, env);
+    serve(w, "a.txt");
+    w.pages.set(at("more"), "browser stops");
+    const { sweep: name } = await inForce(w, { cadence: "weekly", pages: [LIST, at("more")] });
+    await w.pass(3 * DAY);
+    const [run] = await runs(w, name);
+    assert.deepEqual(run?.pages[1]?.found, { found: "indeterminate", why: "browser_stopped" });
+    assert.ok(run?.ended != null);
+    assert.deepEqual((await now(w, name)).conditions, []);
+  },
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
   // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
   "far more than usual is an anomaly once four runs were made, and four runs with nothing are silence": async (
