@@ -46,6 +46,7 @@ import {
   setOwnSettings,
   setPairingPublished,
   startAuthority,
+  unconfirmedExpertiseReader,
   withdrawConfirmation,
   withdrawInvitation,
 } from "../../contract.ts";
@@ -682,6 +683,33 @@ export const Cases = casesObject({
       label: label("notary public"),
     });
     assert.equal(again.confirmations.length, 2);
+  },
+
+  // canon:3praea — A member writes the label, an administrator the confirmation
+  "an administrator is told of each expertise nobody ever confirmed, of the members who are active": async (state) => {
+    const w = world(state);
+    await w.founded();
+    for (const handle of ["ann", "bea", "cy"]) await w.member(handle);
+    const read = unconfirmedExpertiseReader(w.root);
+    const told = async () => read(await w.admit("session:fay"));
+    const at = new Date(w.clock.now()).toISOString();
+    for (const [by, text] of [
+      ["cy", "Surveyor"],
+      ["ann", "Notary"],
+      ["bea", "Nurse"],
+      ["ann", "Diver"],
+    ] as const)
+      await w.done(`session:${by}`, declareExpertise, { label: label(text) });
+    const brief = async () => (await told()).map((one) => `${one.member} ${one.label}`);
+    assert.deepEqual((await told())[0], { member: "cy", label: "Surveyor", at });
+    assert.deepEqual(await brief(), ["cy Surveyor", "ann Notary", "bea Nurse", "ann Diver"]);
+    const notary = { member: actor("ann"), label: label("notary") };
+    await w.done("session:fay", confirmExpertise, notary);
+    await w.done("session:fay", withdrawConfirmation, notary);
+    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+    assert.deepEqual(await brief(), ["cy Surveyor", "ann Diver"], "a confirmation withdrawn is an answer too");
+    for (const other of ["session:ann", "away:fay", "ai:fay", "scheduler", "operator", undefined])
+      assert.deepEqual(read(await w.admit(other)), [], other);
   },
 
   // canon:v1cqjq — A project owner may ask for a check by naming an expertise

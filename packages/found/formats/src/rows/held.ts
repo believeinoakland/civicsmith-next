@@ -12,7 +12,7 @@ import { owned } from "../docx/kept.ts";
 import { Gathered, scanPart } from "../office/parts.ts";
 import type { PartReader } from "../office/scan.ts";
 import type { OfficeFile, Section } from "../reader.ts";
-import { type Element, isVisible, symbolsIn, symbolsUnread, unread } from "../units.ts";
+import { type Element, isVisible, symbolsIn, symbolsUnread, unread, unreadOf } from "../units.ts";
 import type { Block } from "./blocks.ts";
 
 /** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
@@ -231,9 +231,7 @@ export const refusesPart = (refusal: DocumentRefusal): boolean => refusal.code =
 
 /** A part's refusal as something not read. */
 export const lostPart = (refusal: DocumentRefusal, part: string): Unread =>
-  "part" in refusal
-    ? unread(refusal.code, true, { part: refusal.part, detail: refusal.detail })
-    : unread("part-unreadable", true, { part, detail: "over-limit" });
+  "part" in refusal ? unreadOf(refusal, part) : unread("part-unreadable", true, { part, detail: "over-limit" });
 
 // ---- a sheet's text by windows ----
 

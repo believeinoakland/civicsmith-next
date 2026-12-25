@@ -1,6 +1,7 @@
 // OpenDocument texts and decks written in memory for the tests, as LibreOffice writes them unless a test says otherwise.
 import assert from "node:assert/strict";
 import * as C from "../../contract.ts";
+import { statedOf } from "./unread.ts";
 import { type Member, zip } from "./zip.ts";
 
 const TYPES = {
@@ -92,12 +93,5 @@ export const units = (piece: C.UnitsPiece, ...kinds: readonly C.UnitKind[]): C.U
 /** How a place is named in its part. */
 export const named = (place: C.Unit["place"]): string => (place.kind === "doc-part" ? place.element : place.ref);
 
-export const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
-  code,
-  textLost: true,
-  part: "content.xml",
-  at: null,
-  detail: null,
-  count: null,
-  ...more,
-});
+export const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread =>
+  statedOf(code, { part: "content.xml", ...more });

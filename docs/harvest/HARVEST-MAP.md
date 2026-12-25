@@ -1406,6 +1406,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **539** [What destroys for good inside the record is `terminal` and says that it can never be undone](rulings/539.md). 24 December, a session, under Bob's delegation
 - **540** [How a docket entry says that it carries a cleaned copy](rulings/540.md). 24 December, a session, under Bob's delegation
 - **541** [A contract job checks its package's canon entries where that is necessary, and never where it is already clear that it isn't](rulings/541.md). 24 December, Bob
+- **542** [Sessions have Bob's standing permission to merge everything related to Civicsmith's development, and don't ask him](rulings/542.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

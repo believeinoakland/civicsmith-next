@@ -179,6 +179,23 @@ test("a document read whole again keeps the pages an engine read, and asks for t
   assert.equal(all.finished.completeness, "whole", "every page kept is a document with text");
 });
 
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+test("a page of which a part is held is asked for anew by a whole reading, and stands where that fails", async () => {
+  const held = heldOf(await earlier());
+  const part = held.pages.map((page) => (page.page === 1 ? { ...page, unread: "reader-ended" as const } : page));
+  const purpose: ReadingPurpose = { read: "whole", held: { ...held, pages: part } };
+  const again = await drive(told({ purpose }), { ...pdf(pages), ...ocr });
+  assert.deepEqual(again.asks, ["format", "pages 0+100", "ocr 1", "calibration", "ocr 3"]);
+  assert.equal(again.finished.completeness, "whole");
+  const down = await drive(told({ purpose }), { ...pdf(pages), "ocr-worker": () => failed() });
+  assert.deepEqual(
+    down.pieces.map(({ kept }) => kept),
+    [[1, 2], [1], []],
+  );
+  assert.equal(down.finished.chain && chainKindFor(down.finished.chain, at(1)), "ocr");
+  assert.equal(down.finished.completeness, "partial");
+});
+
 test("a page kept from an earlier reading gives way to text of its own that is now decoded", async () => {
   const before = await earlier();
   const now: MadePage[] = [

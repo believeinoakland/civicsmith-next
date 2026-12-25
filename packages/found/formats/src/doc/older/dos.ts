@@ -248,7 +248,7 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
   const unreadParts: Unread[] = [];
   // The form of the table of bookmarks is described nowhere.
   if (word(BOOKMARKS) !== 0 && word(BOOKMARKS) !== word(SECTIONS))
-    unreadParts.push(unread("part-not-opened", false, { part: MAIN_STREAM }));
+    unreadParts.push(unread("part-not-opened", false, { part: MAIN_STREAM, misses: [] }));
   // A page no DOS has is damage, and says no more than none does.
   const known = isNarrow(word(CODE_PAGE));
   if (!known) streams.broken(MAIN_STREAM);
