@@ -86,7 +86,7 @@ One: whether a step that waits for something may be started (15). The contract l
 - `intake/capture`: `heldAt` serves a wait for an address. A capture made for a step is tied by the screen with `tieProduct`, or, in a run, by the assistant.
 
 **What the packages above do**
-- `slice/projects`: milestones by `stepsChangedAfter` and `stepOf`; `workLeft` for "nothing is left to try".
+- `slice/projects`: milestones by `stepOf`, read when they are asked; `stepsChangedAfter` to say when a project's work went quiet; `workLeft` for "nothing is left to try".
 - `slice/action`: fills `registerActionReader`, `holdsDay` under the caller's sight; starts the step when a member starts a records request for it, since a reply is tied only to a started step; on a reply, `recordProduct` with the entry's id, again until it is answered, and `productWithdrawn` with the same id once the entry is taken back.
 - `slice/assistant`: `handToRun` at the member's start, `recordRunLook` for each look made for a step, `runLeft` at every end, `recordProduct` with the run's id, each again until it is answered; the run on a step it may show is its own read's; `toldOfFinds` before it raises a find.
 - Whoever keeps the holds: `stepsExpungedUnderHold`.

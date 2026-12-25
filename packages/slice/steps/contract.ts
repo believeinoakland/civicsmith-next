@@ -1408,7 +1408,6 @@ export type StepChanged = {
  *  as the start. It is for `slice/projects`, which says when a project's work went quiet, and for whoever counts the
  *  weeks in which a project's members worked. Internal: it applies no sight, and names hidden projects; a project or a
  *  question purged since is named no more. */
-// canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const stepsChangedAfter: (
