@@ -40,12 +40,19 @@ const table = (
  *  | The judge says of it                       | The same bytes come whole                   | They come in parts                          |
  *  |--------------------------------------------|---------------------------------------------|---------------------------------------------|
  *  | altered, of any document that names it so  | read; put again where wrong; given again    | `unread`, the parts kept; given again once it is `held` or `altered` |
- *  | nothing that can be told                   | read; put again, and given again, where wrong | `unread`, the parts kept; given again only where found wrong |
+ *  | nothing that can be told, or more documents name it than are asked about | read; put again, and given again, where wrong | `unread`, the parts kept; given again only where found wrong. In one part: kept once, as it was read when that came |
  *  | anything else                              | kept once                                   | kept once                                   |
+ *
+ *  It is not asked of a file found sound and given again since the last firing, which is kept once: whoever judges
+ *  files has not been woken for it yet, and would say what it said before (`sound_from`, the first position the file
+ *  had when it was last made `held`). So many documents are asked about that to read the file would cost no more
+ *  (`naming.ts`): one that more name is read whole at every arrival. One part is the whole itself, so it can't make the
+ *  file again: where that is altered by the end, the file is given as not sound until its bytes come again.
  *
  *  Bytes found wrong are removed only once their like stands in parts, the file being `unread` by then: so what is cut
  *  off leaves them as they were, or a file that `capture-read-back` makes of those parts. A file of one byte or none
- *  has no parts, and is `altered` meanwhile.
+ *  has no parts: it is `unread` meanwhile too, and what is cut off leaves it `altered`, with no bytes, until they come
+ *  again.
  *
  *  Whether it is named is what `named`, `work` and `outside` say, and when it is cleared is `clear_at`, in any state:
  *
@@ -66,7 +73,7 @@ const table = (
 export const FILE = table(
   "file",
   (t) => [
-    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT, turn INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, kind TEXT NOT NULL, format TEXT, state TEXT NOT NULL, since TEXT NOT NULL, kept_from TEXT, clear_at TEXT, read_to INTEGER NOT NULL DEFAULT 0, read_hash TEXT, turn INTEGER NOT NULL DEFAULT 0, sound_from INTEGER)`,
     sql`CREATE INDEX ${t}_by_clear ON ${t} (clear_at) WHERE clear_at IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_unread ON ${t} (since) WHERE state = 'unread'`,
   ],
@@ -97,6 +104,16 @@ export const PART = table(
   (t) => [
     sql`CREATE TABLE ${t} (begun TEXT NOT NULL, place INTEGER NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, held INTEGER NOT NULL, PRIMARY KEY (begun, place, capture))`,
     sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+  ],
+  { purge: "exempt" },
+);
+/** The digests whose bytes were removed, each until `clear_at`, a claim's term later, when they are removed once more
+ *  unless a row wants them then: a put begun before the removal may have landed after it, by a call cut off since. */
+export const REMOVED = table(
+  "removed",
+  (t) => [
+    sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, clear_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_clear ON ${t} (clear_at)`,
   ],
   { purge: "exempt" },
 );
@@ -156,6 +173,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FILE,
   BEGUN,
   PART,
+  REMOVED,
   NAMED,
   WORK,
   OUTSIDE,

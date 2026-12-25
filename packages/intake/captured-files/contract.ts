@@ -282,7 +282,8 @@ export type FileBegun = Branded<string, "FileBegun">;
  *  Keeping a file is no filing: until something names it (`nameFile`) it is no document's and is cleared a day after it
  *  was last kept, so one that is to wait longer is named. The same bytes kept again are kept once, and have that day
  *  anew, though whatever named them lets them go meanwhile; but a file held as altered is put again from them
- *  (`filesTaken`). Until it is, a read answers the old bytes, or that the files are unavailable. */
+ *  (`filesTaken`). Until it is, a read answers the old bytes, or that the files are unavailable. That holds of each read
+ *  by itself: it may be put again between two of them, so what is put together of several is held to the digest. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:57kkxv — An upload is one capture under the digest of the whole file

@@ -11,6 +11,9 @@ import type { What } from "./kinds.ts";
 import { BEGUN, FILE, GIVEN, KEPT, LAST, LONG_AGO, NAMED, OUTSIDE, WORK } from "./tables.ts";
 import { accept, DAY, must, type Row, textOrNull } from "./values.ts";
 
+/** The name under which the last position given at the last firing is kept. */
+export const FIRED = "position at the last firing";
+
 /** Who a write is attributed to that no call makes. */
 export const ITSELF = must(parseActor("captured-files"), "the package's own name as an actor");
 
@@ -45,6 +48,10 @@ export class State {
   /** The last position given, 0 for none. */
   lastGiven(): number {
     return Number(this.rows(sql`SELECT position FROM ${LAST}`)[0]?.position ?? 0);
+  }
+  /** The last position given at the last firing. A file given since then wants a firing, whoever judges it. */
+  lastFired(): number {
+    return Number(this.kept(FIRED) ?? 0);
   }
 }
 
@@ -85,6 +92,7 @@ export type FileRow = C.FileKept & {
   readonly turn: number;
   readonly readTo: number;
   readonly readHash: string | null;
+  readonly soundFrom: number | null;
 };
 export type Facts = What & { readonly capture: Sha256Hex; readonly bytes: number };
 
@@ -97,6 +105,7 @@ export const fileRow = (row: Row): FileRow => ({
   turn: Number(row.turn),
   readTo: Number(row.read_to),
   readHash: textOrNull(row.read_hash),
+  soundFrom: row.sound_from === null ? null : Number(row.sound_from),
 });
 /** A file's row in whatever state, or `null`. */
 export function fileOf(state: State, capture: string): FileRow | null {
@@ -111,14 +120,15 @@ export function knownOf(state: State, capture: string): C.FileKept | null {
   return isHeld(file) ? { capture: file.capture, bytes: file.bytes, kind: file.kind, format: file.format } : null;
 }
 
-/** Writes the row of a file before its bytes are put, or as they are found to be there. One held already stays as it
- *  is; so does the day of one that is named. */
+/** Writes the row of a file before its bytes are put, or as they are found to be there, and gives it its day anew, so
+ *  that it isn't cleared meanwhile. One held already stays as it is otherwise. */
 export function expect(state: State, tx: Transaction, facts: Facts, as: "coming" | "making"): void {
   const now = state.instant();
   runIn(
     tx,
     sql`INSERT INTO ${FILE} (capture, bytes, kind, format, state, since, kept_from, clear_at, turn) VALUES (${facts.capture}, ${facts.bytes}, ${facts.kind}, ${facts.format}, ${as}, ${now}, ${now}, ${state.instant(DAY)}, ${nextNumber(tx)}) ON CONFLICT (capture) DO UPDATE SET turn = CASE state WHEN 'going' THEN excluded.turn ELSE turn END, state = excluded.state, since = excluded.since, kept_from = excluded.kept_from, clear_at = excluded.clear_at WHERE state IN ('coming', 'going')`,
   );
+  keptAgain(state, tx, facts.capture);
 }
 
 /** Whether anything names a file. */
@@ -161,6 +171,10 @@ export function settle(state: State, tx: Transaction, file: FileRow, as: "held" 
     sql`SELECT document, named_as, min(at) AS first FROM ${NAMED} WHERE capture = ${capture} AND named_as <> 'entry' GROUP BY document, named_as ORDER BY first, document, named_as`,
   );
   for (const row of naming) give(state, tx, capture, String(row.document), String(row.named_as));
+  runIn(
+    tx,
+    sql`UPDATE ${FILE} SET sound_from = ${as === "held" ? firstGiven(state, capture) : null} WHERE capture = ${capture}`,
+  );
 }
 
 /** Lets a file be given anew once it is settled, its bytes being found or said to be altered. */
@@ -169,6 +183,12 @@ export const giveAnew = (tx: Transaction, capture: string): void =>
 /** The last position at which a file was given, 0 for none. */
 export const givenAt = (state: State, capture: string): number =>
   Number(state.rows(sql`SELECT max(position) AS last FROM ${GIVEN} WHERE capture = ${capture}`)[0]?.last ?? 0);
+
+/** The first position at which a file was given that still stands, `null` for none. */
+function firstGiven(state: State, capture: string): number | null {
+  const first = state.rows(sql`SELECT min(position) AS first FROM ${GIVEN} WHERE capture = ${capture}`)[0]?.first;
+  return first === null || first === undefined ? null : Number(first);
+}
 
 /** Gives a file to be judged as what one document names it, once. */
 export function give(state: State, tx: Transaction, capture: string, document: string, as: string): void {

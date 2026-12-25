@@ -88,20 +88,27 @@ function heldFrom({ use }: State, document: Id<string>, capture: Sha256Hex): C.H
 export const whyOutOfUse: typeof C.whyOutOfUse = (hold, document, capture) =>
   heldFrom(Hold.of(hold), document, capture);
 
-/** The most documents asked about for one file: to read the file costs less than to ask of more. */
-const ASKED = 20;
+/** The most documents asked about for one file: to ask of more would cost more than to read the file. Each is answered
+ *  from rows at hand, so there may be the more of them the larger the file. */
+const mostAsked = (bytes: number): number => Math.max(20, Math.ceil(bytes / (16 * 1024)));
 /** What the judge's word leaves of a file's bytes: `altered`; `in_doubt`, where they must be read to tell, since it
  *  could not read them or can't be asked, or since no document names the file or too many do; or `sound`, as far as it
  *  knows. */
 export type Word = "altered" | "in_doubt" | "sound";
-/** Asks whoever judges files whether one is altered, of each document that names it as something judged: each is judged
- *  apart, so one may know before another. Altered bytes are the first cause the judge gives, so none hides them. */
-export function wordOn(state: State, capture: Sha256Hex): Word {
+/** Asks whoever judges files whether one that is `held` is altered, of each document that names it as something judged:
+ *  each is judged apart, so one may know before another. Altered bytes are the first cause the judge gives, so none
+ *  hides them. What it says of a file found sound and given again since the last firing is from before that. It is
+ *  `null` for a file in another state. */
+export function wordOn(state: State, capture: Sha256Hex): Word | null {
+  const file = fileOf(state, capture);
+  if (file?.state !== "held") return null;
+  if (file.soundFrom !== null && file.soundFrom > state.lastFired()) return "sound";
+  const most = mostAsked(file.bytes);
   const naming = state.rows(
-    sql`SELECT DISTINCT document FROM ${NAMED} WHERE capture = ${capture} AND named_as <> 'entry' ORDER BY document LIMIT ${ASKED + 1}`,
+    sql`SELECT DISTINCT document FROM ${NAMED} WHERE capture = ${capture} AND named_as <> 'entry' ORDER BY document LIMIT ${most + 1}`,
   );
-  let isInDoubt = naming.length === 0 || naming.length > ASKED;
-  for (const { document } of naming.slice(0, ASKED)) {
+  let isInDoubt = naming.length === 0 || naming.length > most;
+  for (const { document } of naming.slice(0, most)) {
     const why: string | null = heldFrom(state, String(document) as Id<string>, capture);
     if (why === "file_altered") return "altered";
     isInDoubt ||= why === UNREADABLE || why === "file_unreadable";

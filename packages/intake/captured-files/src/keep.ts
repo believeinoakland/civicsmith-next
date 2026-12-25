@@ -32,7 +32,8 @@ type Kept = Outcome<C.FileKept, C.OverLimit | C.DigestMismatch | C.FilesUnavaila
 
 // ---- reading ----
 
-/** Asks the store of a file held. One whose bytes are being put again is without them for a moment, and is not absent. */
+/** Asks the store of a file held. One whose bytes are being put again is without them for a moment, or until they come
+ *  again where that was cut off, and is not absent. */
 async function ofHeld<T, R extends string>(
   state: State,
   capture: Sha256Hex,
@@ -42,7 +43,7 @@ async function ofHeld<T, R extends string>(
   const answer = await ask();
   if (answer.ok || answer.code !== "file_absent") return answer;
   const now = fileOf(state, capture);
-  if (now?.state === "unread" || (isHeld(now) && !isFree(state, capture))) return refuse("files_unavailable");
+  if (isHeld(now) && (now.state !== "held" || !isFree(state, capture))) return refuse("files_unavailable");
   // They may have been put again since it was asked.
   return isHeld(now) ? ask() : answer;
 }
@@ -70,7 +71,7 @@ async function keepWhole(
   const { capture } = facts;
   for (let puts = 0; puts < PUTS; puts += 1) {
     let turn: number | undefined;
-    const word = fileOf(state, capture)?.state === "held" ? wordOn(state, capture) : null;
+    const word = wordOn(state, capture);
     const given = givenAt(state, capture);
     if (word !== "sound") {
       turn = state.write((tx) => {
@@ -250,17 +251,19 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     if (made === "mismatch") return mismatched();
     if (made === "files_unavailable") return refuse(made);
   }
-  const word = fileOf(state, capture)?.state === "held" ? wordOn(state, capture) : null;
+  const word = wordOn(state, capture);
   state.write((tx) => {
     if (begunOf(state, begun)?.state !== "coming") return;
     expect(state, tx, facts, "coming");
     const file = fileOf(state, capture);
     if (file === null) return;
     if (word === "altered") giveAnew(tx, capture);
-    if (before.parts === 1) {
-      if (word === null || word === "altered") settle(state, tx, file, "held");
-    } else if (file.state !== "unread" && word !== "sound") settle(state, tx, file, "unread");
-    keptAgain(state, tx, capture);
+    // One part was held to the digest as it was put, which may be long ago: what is known since against a file that is
+    // held already is looked into.
+    const isPut = before.parts === 1 && !isHeld(file);
+    const isDoubted = file.state !== "held" || word === "altered" || (word === "in_doubt" && before.parts > 1);
+    if (isPut) settle(state, tx, file, "held");
+    else if (file.state !== "unread" && isDoubted) settle(state, tx, file, "unread");
     end(tx);
   });
   return finished(state, begunOf(state, begun));
