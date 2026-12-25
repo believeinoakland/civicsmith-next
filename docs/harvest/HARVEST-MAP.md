@@ -1550,6 +1550,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **684** [The ties of a step's product stand in its row, and each is taken back by whoever made it](rulings/684.md). 25 December, a session, under Bob's delegation
 - **685** [`slice/contradiction-acts` is started before its code moves, and tests start contradiction's family by one starter](rulings/685.md). 25 December, a session, under Bob's delegation
 - **686** [In `slice/escalation` a reply waits until a judgment names it, and an escalation has two endings](rulings/686.md). 25 December, a session, under Bob's delegation
+- **687** [What stands overdue is worked out as it is asked, and what was done to an obligation is a feed of its own](rulings/687.md). 25 December, a session, under Bob's delegation
+- **688** [The users of `slice/operations` take the handle of `slice/standing-acts` before its code moves, and tests start the family by one starter](rulings/688.md). 25 December, a session, under Bob's delegation
+- **689** [Letters and counsel's packets are two packages, and a letter tells no reader what is hidden from them](rulings/689.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
