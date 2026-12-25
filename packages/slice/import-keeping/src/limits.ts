@@ -1,4 +1,8 @@
-// The figures the contract states, and those that bound one run of a consumer.
+// The figures and the lists the contract states, and the figures that bound one run of a consumer.
+import type { CheckList } from "../contract.ts";
+
+/** The lists of a check of the case as a whole. */
+export const CHECK_LISTS: readonly CheckList[] = ["signatures", "differs", "missing", "otherCopies", "restsOn"];
 export const IMPORT_PAGE_MAX = 200;
 export const IMPORT_LIMITS = Object.freeze({
   pieceBytes: 8_388_608,
@@ -9,6 +13,9 @@ export const IMPORT_LIMITS = Object.freeze({
 } as const);
 
 export const MINUTE_MS = 60_000;
+export const DAY_MS = 86_400_000;
+/** The most a page's items may take together, in characters of their JSON, before the rest is left to the next. */
+export const PAGE_CHARS = 4_000_000;
 /** The longest text one row holds, in UTF-16 units: a row holds 2 MB, and a unit takes at most three bytes. */
 export const PIECE_UNITS = 600_000;
 /** How many paths a gap names of the files that did not come. */
@@ -21,3 +28,5 @@ export const CLAIM_MS = 20 * MINUTE_MS;
 export const RUN_MS = 20_000;
 /** The most pieces of work one run does: the platform's clock stands still while nothing is awaited. */
 export const RUN_PIECES = 40;
+/** The first wait before what the platform did not give is asked for again. */
+export const RETRY_MS = 5 * MINUTE_MS;

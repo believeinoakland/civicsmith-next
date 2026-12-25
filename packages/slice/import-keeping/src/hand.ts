@@ -20,7 +20,7 @@ import {
 } from "./editions.ts";
 import { findingsHeld, markOf, marksOf } from "./findings.ts";
 import { gapRead } from "./gaps.ts";
-import { isMarked } from "./gone.ts";
+import { isMarked, REMOVED } from "./gone.ts";
 import { hasUnknownKey, keysOf } from "./keys.ts";
 import { announcedIn, publisherStanding, readWhole, statedAs, unverifiedPast } from "./moves.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
@@ -196,10 +196,10 @@ export const gapsRead = (state: HeldState, edition: string, finding: string): Re
  *  and does not carry, known by its digest alone. */
 export function wantedOf(state: HeldState, edition: string): readonly C.FileWanted[] {
   const files = state.rows(
-    sql`SELECT f.path, f.sha, f.bytes, f.part FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition} AND (h.sha IS NULL OR h.sha <> f.sha) ORDER BY f.n`,
+    sql`SELECT f.path, f.sha, f.bytes, f.part, f.cause FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition} AND (h.sha IS NULL OR h.sha <> f.sha) ORDER BY f.n`,
   );
   const originals = state.rows(
-    sql`SELECT m.sha FROM ${MATERIAL} m WHERE m.edition = ${edition} AND m.path IS NULL AND NOT EXISTS (SELECT 1 FROM ${HELD} h WHERE h.edition = m.edition AND h.path = m.sha) ORDER BY m.n`,
+    sql`SELECT m.sha, m.removed FROM ${MATERIAL} m WHERE m.edition = ${edition} AND m.path IS NULL AND NOT EXISTS (SELECT 1 FROM ${HELD} h WHERE h.edition = m.edition AND h.path = m.sha) ORDER BY m.n`,
   );
   return [
     ...files.map((row) => ({
@@ -208,9 +208,10 @@ export function wantedOf(state: HeldState, edition: string): readonly C.FileWant
       sha256: String(row.sha) as Sha256Hex,
       bytes: Number(row.bytes),
       part: Number(row.part),
-      expunged: isMarked(state, String(row.path), String(row.sha)),
+      // Gone from this very edition, it is not asked for though a member has given it for another.
+      expunged: row.cause === REMOVED || isMarked(state, String(row.path), String(row.sha)),
     })),
-    ...originals.map(({ sha }) => {
+    ...originals.map(({ sha, removed }) => {
       const digest = String(sha) as Sha256Hex;
       return {
         path: digest,
@@ -218,7 +219,7 @@ export function wantedOf(state: HeldState, edition: string): readonly C.FileWant
         sha256: digest,
         bytes: 0,
         part: 0,
-        expunged: isMarked(state, digest, digest),
+        expunged: removed !== null || isMarked(state, digest, digest),
       };
     }),
   ];

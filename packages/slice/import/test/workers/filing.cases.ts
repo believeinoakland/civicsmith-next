@@ -1,13 +1,11 @@
 // The documents of a case as the team's own captures: when they are filed, what is said of each, and what follows here
 // when one is expunged there.
 import assert from "node:assert/strict";
-import { heldDocuments } from "@civicsmith/intake-review";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
-  asId,
   bytesOf,
   type CasesEnv,
   caseOf,
@@ -24,7 +22,6 @@ import {
   Publisher,
   pack,
   pathOf,
-  TIPS,
   type World,
   world,
 } from "./support.ts";
@@ -35,36 +32,6 @@ const documentsOf = async (w: World, at: C.ImportedRef): Promise<readonly string
   (await w.materials(at)).flatMap(({ held }) => (held.state === "filed" ? [held.document] : []));
 
 export const Cases = casesObject({
-  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  "the documents of a case shown to be its team's are filed by themselves, at B at most, open to all": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const theirs = await Publisher.at(w);
-    theirs.publish(await pack(caseOf(), theirs.key));
-    const at = w.editionIn(await w.bring(theirs.casePage(), {}, "bo"));
-    assert.deepEqual(await states(w, at), ["filed", "filed"]);
-    const documents = await documentsOf(w, at);
-    const held = heldDocuments(w.reviewing, await w.as("cy"), documents.map(asId));
-    assert.deepEqual(
-      held.map((one) => [one?.grade.letter, one?.limitedTo, one?.heldFrom]),
-      [
-        ["B", null, null],
-        ["B", null, null],
-      ],
-    );
-    assert.deepEqual(
-      held.map((one) => one?.address).every((one) => one?.startsWith("https://harbor.example.org/")),
-      true,
-    );
-    assert.equal(await w.refused("ann", C.fileMaterials, { at, reason: REASON }), "filed_already");
-    assert.deepEqual(await C.importsResting(w.importing)([asId(documents[0] ?? "")], [TIPS], [TIPS]), [
-      (await w.shown(at)).id,
-    ]);
-  },
-
   // canon:bdshj6 — A package from another team proves integrity, not authorship
   "those of a case not shown to be its team's are filed by a member's act alone, which says why": async (
     state,
@@ -175,7 +142,7 @@ export const Cases = casesObject({
     // Another copy has the same documents, filed by nobody; and a later edition waits on a page that doesn't answer.
     const other = await pack(caseOf({ title: "Another lease" }), await newKey());
     const apart = w.editionIn(await w.send(other.parts, { for: "edition", into: "apart", again: false }));
-    assert.deepEqual(await states(w, apart), ["held_back", "held_back"]);
+    await assert.deepEqual(await states(w, apart), ["held_back", "held_back"]);
     const next = await pack(caseOf({}, first.document), theirs.key);
     const { bringing } = await w.done("ann", C.openBringing, {
       what: { for: "edition", into: { into: at.imported }, again: false },

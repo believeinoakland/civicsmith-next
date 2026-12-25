@@ -96,8 +96,9 @@ export const Cases = casesObject({
     digests.delete(LEASE);
     assert.deepEqual((await w.filesHeld()).toSorted(), [...digests].sort());
 
+    const told = w.told.length;
     const again = value(w.keep(await w.coming(NEXT, packed, key)));
-    assert.deepEqual([again.held, again.edition.id, w.told.length], ["already", id, 1]);
+    assert.deepEqual([again.held, again.edition.id, w.told.length], ["already", id, told]);
     const given = async (files: readonly C.FileCome[]) =>
       value(
         w.within((tx) =>

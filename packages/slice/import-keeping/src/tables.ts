@@ -81,14 +81,15 @@ export const FILE = table(
 /** The files held, by their path in the case, or by their digest for the original of something the case does not carry.
  *  `sha` and `crc` are of the bytes held, which are not the listed ones where they came altered. `got` is the address
  *  they were served from, `null` for one a member gave; `act` the act each came by, and `by_actor` the member it
- *  was done for when it came. */
+ *  was done for when it came. `document` is the team's own document whose bytes a member gave for it. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 export const HELD = table(
   "held",
   (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, crc INTEGER NOT NULL, got TEXT, listed INTEGER NOT NULL, act TEXT NOT NULL, by_actor TEXT NOT NULL, PRIMARY KEY (edition, path))`,
+    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, crc INTEGER NOT NULL, got TEXT, listed INTEGER NOT NULL, act TEXT NOT NULL, by_actor TEXT NOT NULL, document TEXT, PRIMARY KEY (edition, path))`,
     sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["edition", "path"] },
 );
@@ -109,21 +110,27 @@ export const CALCULATION = table(
   OF_EDITION,
 );
 /** What the case rests on: the path its file is carried at, `null` where it carries none; the document this team keeps
- *  it as; and `removed`, 1 where a member gave the original of what the case only names and it was expunged since. */
+ *  it as; and `removed`, once the edition lost a file of it to an expunging, or was brought in without: when, on what
+ *  ground and, where that was here, by whom. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const MATERIAL = table(
   "material",
   (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, sha TEXT NOT NULL, title TEXT, letter TEXT, path TEXT, text_path TEXT, document TEXT, removed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (edition, n))`,
+    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, sha TEXT NOT NULL, title TEXT, letter TEXT, path TEXT, text_path TEXT, document TEXT, removed TEXT, PRIMARY KEY (edition, n))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
   ],
   OF_EDITION,
 );
-/** The digests by which the files of each document filed from a case are known: the document itself, the file it was
- *  filed from, and its text. They outlast the edition, so that what is expunged where it is filed is known here still. */
+/** The digests by which the files of each document filed from a case are known: the document itself (`own` is 1), and
+ *  whatever else holds a copy or a text of it. They outlast the edition, so that what is expunged where it is filed is
+ *  known here still. */
 export const FILED = table(
   "filed",
-  (t) => [sql`CREATE TABLE ${t} (document TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (document, sha))`],
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, sha TEXT NOT NULL, own INTEGER NOT NULL, PRIMARY KEY (document, sha))`,
+    sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
+  ],
   { key: ["document"] },
 );
 /** The digests of what was expunged, here (`here` is 1) or where it was filed, by which no edition brings it in again. One
@@ -329,7 +336,7 @@ export const FILING = table(
 export const GONE = table(
   "gone",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, due INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, due INTEGER NOT NULL)`,
   ],
   NEVER,
 );

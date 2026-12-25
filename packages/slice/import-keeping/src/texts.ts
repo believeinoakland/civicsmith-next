@@ -1,6 +1,6 @@
 // The long texts kept here, cut to what a row holds; and what stands where words were that were expunged.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type { WordsExpunged } from "../contract.ts";
 import { PIECE_UNITS } from "./limits.ts";
 import { type HeldState, runIn } from "./state.ts";
@@ -46,3 +46,8 @@ export function keepProgress(tx: Transaction, edition: string, text: string | nu
 }
 export const progressOf = (state: HeldState, edition: string): string | null =>
   whole(state.rows(sql`SELECT words FROM ${PROGRESS} WHERE edition = ${edition} ORDER BY place`));
+
+/** Clears a table's rows of one edition. */
+export const clearOf = (tx: Transaction, table: TableDeclaration, edition: string): void => {
+  runIn(tx, sql`DELETE FROM ${table} WHERE edition = ${edition}`);
+};

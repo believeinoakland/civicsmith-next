@@ -17,6 +17,15 @@
       "path": "../../../../kernel/grammar"
     },
     {
+      "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
       "path": "../../../../kernel/ops"
     },
     {

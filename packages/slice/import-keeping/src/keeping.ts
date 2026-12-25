@@ -5,10 +5,11 @@ import { type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { queueCheck } from "./checks.ts";
 import { type Edition, editionOf, editionsOf } from "./editions.ts";
 import { mayDrop } from "./files.ts";
 import { keepFacts, whatChanged } from "./findings.ts";
-import { isMarked, keepFiled, unmark } from "./gone.ts";
+import { isMarked, keepFiled, REMOVED, type Removed, removedAt, unmark } from "./gone.ts";
 import { inHand } from "./hand.ts";
 import { IMPORT_ID, IMPORTED_EDITION_ID } from "./ids.ts";
 import { betterKeys, keysOf, teamOf, writeKeys } from "./keys.ts";
@@ -18,15 +19,14 @@ import { accept, must, refuse } from "./outcome.ts";
 import { type Placed, placeOf } from "./placing.ts";
 import { keepPage } from "./saying.ts";
 import { type HeldState, runIn } from "./state.ts";
-import { CHECKING, EDITION, FILE, HELD, IMPORTED, MATERIAL, PROGRESS } from "./tables.ts";
+import { EDITION, FILE, HELD, IMPORTED, MATERIAL } from "./tables.ts";
 import { textOrNull, written } from "./values.ts";
 
 /** The year an id is drawn in. */
 const yearOf = (state: HeldState): number => Number(state.instant().slice(0, 4));
 
-/** Why a file is not here, as it is written: it was in nothing sent, or it was expunged from here. */
+/** Why a file is not here that nobody sent, as it is written. */
 const NOT_SENT = written({ why: "not_sent" });
-export const REMOVED = written({ why: "removed_here" });
 
 /** Where an edition goes as it was asked to, with what a refusal tells. */
 export function placed(
@@ -71,8 +71,12 @@ export function keepNew(state: HeldState, tx: Transaction, ctx: CallContext, of:
       sql`UPDATE ${IMPORTED} SET latest = (SELECT max(latest) + 1 FROM ${IMPORTED}) WHERE imported = ${imported}`,
     );
   // What its pages said is kept first: it is told of the editions that stood before.
-  if (of.keys !== null) keepRead(state, tx, imported, of.keys);
-  if (of.said !== null) keepPage(state, tx, imported, of.said);
+  const { keys, said } = of;
+  if (keys !== null || said !== null)
+    comparing(state, tx, imported, () => {
+      if (keys !== null) keepRead(state, tx, imported, keys);
+      if (said !== null) keepPage(state, tx, imported, said);
+    });
   const id = must(allocateId(tx, IMPORTED_EDITION_ID, yearOf(state), null), "an imported edition's id");
   const { previous } = document;
   const before = previous === null ? null : written({ edition: previous.edition, document: previous.document });
@@ -100,12 +104,11 @@ function newCase(state: HeldState, tx: Transaction, coming: C.EditionComing): C.
   );
   return imported;
 }
-/** Keeps the keys a page listed, where they are to go by, telling of what stands otherwise by them. */
+/** Keeps the keys a page listed, where they are to go by. Its caller tells of what then stands otherwise. */
 export function keepRead(state: HeldState, tx: Transaction, imported: C.ImportId, read: C.KeysRead): void {
   const before = keysOf(state, imported);
   const now = betterKeys(before, read);
-  if (now === null || now === before) return;
-  comparing(state, tx, imported, () => writeKeys(tx, imported, teamOf(state, imported), now));
+  if (now !== null && now !== before) writeKeys(tx, imported, teamOf(state, imported), now);
 }
 
 /** Writes each file the manifest lists, with those that came: the act's marks on them end, and the edition has them. A
@@ -136,13 +139,28 @@ function keepFiles(state: HeldState, tx: Transaction, id: string, of: C.EditionT
   }
   const held = new Set(runIn(tx, sql`SELECT path FROM ${HELD} WHERE edition = ${id}`).map((row) => String(row.path)));
   for (const [n, { path, sha256: sha, bytes, part }] of manifest.files.entries()) {
-    const cause = held.has(path) ? null : (cameNot.get(path) ?? NOT_SENT);
+    let cause: string | null = null;
+    if (!held.has(path)) cause = isMarked(state, path, sha) ? REMOVED : (cameNot.get(path) ?? NOT_SENT);
+    // The edition says so of itself from then on, though a member gives the file for another.
+    if (cause === REMOVED) sayRemoved(tx, id, [path], removedAt(state, path, sha));
     runIn(
       tx,
       sql`INSERT INTO ${FILE} (edition, n, path, sha, bytes, part, cause) VALUES (${id}, ${n + 1}, ${path}, ${sha}, ${bytes}, ${part}, ${cause})`,
     );
   }
+  // An original that was given is no file the manifest lists.
+  for (const [path, cause] of cameNot)
+    if (cause === REMOVED && !listed.has(path)) sayRemoved(tx, id, [path], removedAt(state, path, path));
   letGo(state, tx, act, named);
+}
+/** Says of the documents and observations whose files stood at some paths of an edition that they were expunged. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function sayRemoved(tx: Transaction, edition: string, paths: readonly string[], removed: Removed | null): void {
+  if (removed === null) return;
+  runIn(
+    tx,
+    sql`UPDATE ${MATERIAL} SET removed = ${written(removed)} WHERE edition = ${edition} AND removed IS NULL AND coalesce(path, sha) IN (SELECT value FROM json_each(${JSON.stringify(paths)}))`,
+  );
 }
 /** Whether a path is the digest of a document or observation that the case names and does not carry. */
 const isOriginal = (state: HeldState, edition: string, path: string): boolean =>
@@ -155,10 +173,11 @@ function take(
   sha: Sha256Hex,
   { bytes, crc }: { readonly bytes: number; readonly crc: number },
   isListed: boolean,
+  document: string | null = null,
 ): void {
   runIn(
     tx,
-    sql`INSERT OR REPLACE INTO ${HELD} (edition, path, sha, bytes, crc, got, listed, act, by_actor) VALUES (${edition}, ${path}, ${sha}, ${bytes}, ${crc}, ${from}, ${isListed ? 1 : 0}, ${act}, ${by})`,
+    sql`INSERT OR REPLACE INTO ${HELD} (edition, path, sha, bytes, crc, got, listed, act, by_actor, document) VALUES (${edition}, ${path}, ${sha}, ${bytes}, ${crc}, ${from}, ${isListed ? 1 : 0}, ${act}, ${by}, ${document})`,
   );
 }
 
@@ -187,20 +206,6 @@ function showNewer(
   }
 }
 
-/** Asks for an edition to be checked, anew where a check of it was under way, since what it is made from changed; and
- *  answers which asking that is. */
-export function queueCheck(state: HeldState, tx: Transaction, edition: string): C.CheckTurn {
-  const now = state.now();
-  runIn(tx, sql`DELETE FROM ${PROGRESS} WHERE edition = ${edition}`);
-  runIn(
-    tx,
-    sql`INSERT INTO ${CHECKING} (edition, since, tries, due) VALUES (${edition}, ${now}, 0, ${now}) ON CONFLICT (edition) DO UPDATE SET tries = 0, due = excluded.due`,
-  );
-  const [row] = runIn(tx, sql`UPDATE ${EDITION} SET asked = asked + 1 WHERE edition = ${edition} RETURNING asked`);
-  if (row === undefined) throw new TypeError("import-keeping: a check asked for of an edition that is not held");
-  return Number(row.asked) as C.CheckTurn;
-}
-
 // ---- giving one held what it lacks ----
 
 type Added = Parameters<typeof C.addToEdition>[2];
@@ -225,44 +230,68 @@ export function addFiles(state: HeldState, tx: Transaction, edition: Edition, ad
     // digest alone.
     if (held !== lacking.wanted && (lacking.now !== null || !lacking.isListed)) continue;
     if (given) unmark(tx, file.path, held);
-    else if (isMarked(state, file.path, held)) continue;
-    take(tx, id, act, file, held, put, lacking.isListed);
+    else if (lacking.isRemoved || isMarked(state, file.path, held)) continue;
+    take(tx, id, act, file, held, put, lacking.isListed, document);
     if (lacking.now !== null) mayDrop(state, tx, [lacking.now]);
     runIn(tx, sql`UPDATE ${FILE} SET cause = NULL WHERE edition = ${id} AND path = ${file.path}`);
-    runIn(tx, sql`UPDATE ${MATERIAL} SET removed = 0 WHERE edition = ${id} AND path IS NULL AND sha = ${file.path}`);
+    runIn(tx, sql`UPDATE ${MATERIAL} SET removed = NULL WHERE edition = ${id} AND coalesce(path, sha) = ${file.path}`);
     taken.push(file);
   }
   if (taken.length === 0) return null;
   letGo(state, tx, act, named);
-  if (document !== null) keepAsFiled(tx, id, document, taken);
+  if (document !== null) keepAsFiled(state, tx, id, document, taken);
   const turn = queueCheck(state, tx, id);
   state.tell(tx, { imported, by, happened: document === null ? "files_added" : "document_added", edition: id });
   return turn;
 }
-type Lacking = { readonly wanted: string; readonly now: string | null; readonly isListed: boolean };
+type Lacking = {
+  readonly wanted: string;
+  readonly now: string | null;
+  readonly isListed: boolean;
+  /** Whether it went from this very edition by an expunging. */
+  readonly isRemoved: boolean;
+};
 /** What an edition wants at a path and does not hold sound: a file it lists, or the original of what it does not
  *  carry. */
 function lackingAt(tx: Transaction, edition: string, path: string): Lacking | null {
   const [listed] = runIn(
     tx,
-    sql`SELECT f.sha, h.sha AS now FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition} AND f.path = ${path}`,
+    sql`SELECT f.sha, f.cause, h.sha AS now FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition} AND f.path = ${path}`,
   );
   if (listed !== undefined)
     return listed.now === listed.sha
       ? null
-      : { wanted: String(listed.sha), now: textOrNull(listed.now), isListed: true };
+      : {
+          wanted: String(listed.sha),
+          now: textOrNull(listed.now),
+          isListed: true,
+          isRemoved: listed.cause === REMOVED,
+        };
   const [original] = runIn(
     tx,
-    sql`SELECT m.sha FROM ${MATERIAL} m WHERE m.edition = ${edition} AND m.path IS NULL AND m.sha = ${path} AND NOT EXISTS (SELECT 1 FROM ${HELD} h WHERE h.edition = m.edition AND h.path = m.sha)`,
+    sql`SELECT m.removed FROM ${MATERIAL} m WHERE m.edition = ${edition} AND m.path IS NULL AND m.sha = ${path} AND NOT EXISTS (SELECT 1 FROM ${HELD} h WHERE h.edition = m.edition AND h.path = m.sha)`,
   );
-  return original === undefined ? null : { wanted: path, now: null, isListed: false };
+  return original === undefined
+    ? null
+    : { wanted: path, now: null, isListed: false, isRemoved: original.removed != null };
 }
-/** Says of the case's documents whose files a document of this team's own was that they are filed as that one. */
-function keepAsFiled(tx: Transaction, edition: string, document: string, taken: readonly C.FileCome[]): void {
+/** Says of the case's documents whose files a document of this team's own was that they are filed as that one; and by
+ *  which bytes it is known here, so that they go with it. */
+function keepAsFiled(
+  state: HeldState,
+  tx: Transaction,
+  edition: string,
+  document: string,
+  taken: readonly C.FileCome[],
+): void {
   const paths = JSON.stringify(taken.map(({ path }) => path));
   const filed = runIn(
     tx,
-    sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition} AND document IS NULL AND coalesce(path, sha) IN (SELECT value FROM json_each(${paths})) AND NOT EXISTS (SELECT 1 FROM ${HELD} h JOIN ${FILE} f ON f.edition = h.edition AND f.path = h.path WHERE h.edition = ${edition} AND h.path = ${MATERIAL}.path AND h.sha <> f.sha) RETURNING n`,
+    sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition} AND document IS NULL AND coalesce(path, sha) IN (SELECT value FROM json_each(${paths})) AND NOT EXISTS (SELECT 1 FROM ${HELD} h JOIN ${FILE} f ON f.edition = h.edition AND f.path = h.path WHERE h.edition = ${edition} AND h.path = ${MATERIAL}.path AND h.sha <> f.sha) RETURNING sha`,
   );
-  for (const { n } of filed) keepFiled(tx, document, edition, Number(n));
+  const own = new Set([
+    ...filed.map(({ sha }) => String(sha)),
+    ...taken.flatMap(({ is }) => ("held" in is ? [is.held] : [])),
+  ]);
+  for (const sha of own) keepFiled(state, tx, document, sha);
 }

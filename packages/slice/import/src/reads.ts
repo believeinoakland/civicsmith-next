@@ -1,7 +1,4 @@
-// What members read of imported cases: the cases, their editions, what the check came to, the findings, what each
-// lacks, the calculations, what the case rests on, and what was done.
-import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { FindingCheck } from "@civicsmith/tool-case-checker";
@@ -22,35 +19,16 @@ import {
   isChecking,
   shownOf,
 } from "./editions.ts";
-import { FilesDown } from "./files.ts";
-import { findingHeld, findingRead, markOf, marksOf } from "./findings.ts";
+import { findingRead, markOf, marksOf } from "./findings.ts";
 import { Eyes, flagsNow } from "./flags.ts";
-import { gapRead, gapsShown } from "./gaps.ts";
-import { isMarked } from "./gone.ts";
+import { gapsShown } from "./gaps.ts";
 import { moveAt, publisherStanding } from "./moves.ts";
-import { documentOf, manifestOf } from "./opening.ts";
-import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
+import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf } from "./positions.ts";
 import { ImportState } from "./state.ts";
-import {
-  ACCEPTED,
-  CALCULATION,
-  CHECK_ITEM,
-  DONE,
-  EDITION,
-  FILE,
-  FILING,
-  FINDING,
-  FINDING_GAP,
-  GAP,
-  GONE_EDITION,
-  HELD,
-  IMPORTED,
-  MATERIAL,
-  WATCHER,
-} from "./tables.ts";
+import { ACCEPTED, CHECK_ITEM, DONE, EDITION, FINDING, GONE_EDITION, IMPORTED, WATCHER } from "./tables.ts";
 import { goneAs, piecesOf, wordsOfAct } from "./texts.ts";
-import { bit, json, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
+import { json, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
 
 type Paged = { readonly after: string | null; readonly limit: number };
 type OfEdition = Paged & { readonly at: C.ImportedAsked };
@@ -211,26 +189,6 @@ function checkShown(state: ImportState, { id }: Edition): C.EditionShown["check"
   };
 }
 
-export async function checkRun(
-  state: ImportState,
-  _ctx: CallContext,
-  { at, list, after, limit }: OfEdition & { readonly list: C.CheckList },
-): Answer<C.ImportPage<C.CheckItem>, C.EditionRefused | C.NotYetChecked | C.PositionMalformed> {
-  const edition = editionAsked(state, at);
-  if (!edition.ok) return edition;
-  const { id } = edition.value;
-  if (checkedOf(state, id) === null) return refuse("not_yet_checked");
-  const named = ["check", id, list];
-  const from = orderAfter(state, named, after, 0);
-  if (!from.ok) return from;
-  const rows = batches(from.value, (last) =>
-    state.rows(
-      sql`SELECT n, item FROM ${CHECK_ITEM} WHERE edition = ${id} AND list = ${list} AND n > ${last} ORDER BY n LIMIT 200`,
-    ),
-  );
-  return accept(await pageOf(state, named, rows, limitOf(limit), (row) => json<C.CheckItem>(row.item)));
-}
-
 // ---- findings ----
 
 export async function findingsRun(
@@ -269,148 +227,6 @@ export async function findingsRun(
       };
     }),
   );
-}
-
-export async function gapsRun(
-  state: ImportState,
-  _ctx: CallContext,
-  { at, finding, after, limit }: OfEdition & { readonly finding: string | null },
-): Answer<C.ImportPage<C.Gap>, C.EditionRefused | C.NotYetChecked | C.ImportedFindingUnknown | C.PositionMalformed> {
-  const edition = editionAsked(state, at);
-  if (!edition.ok) return edition;
-  const { id } = edition.value;
-  if (checkedOf(state, id) === null) return refuse("not_yet_checked");
-  if (finding !== null && findingHeld(state, id, finding) === null)
-    return refuseOf("imported_finding_unknown", [finding]);
-  const list = ["gaps", id, finding];
-  const from = orderAfter(state, list, after, 0);
-  if (!from.ok) return from;
-  const rows = batches(from.value, (last) =>
-    state.rows(
-      sql`SELECT * FROM ${GAP} g WHERE edition = ${id} AND n > ${last} AND n IN (SELECT n FROM ${FINDING_GAP} WHERE edition = ${id} AND (${finding} IS NULL OR finding = ${finding})) ORDER BY n LIMIT 200`,
-    ),
-  );
-  return accept(await pageOf(state, list, rows, limitOf(limit), gapRead));
-}
-
-// canon:bkm3w8 — Civicsmith recreates each finding and calculation from the case file
-export async function calculationsRun(
-  state: ImportState,
-  _ctx: CallContext,
-  { at, after, limit }: OfEdition,
-): Answer<C.ImportPage<C.ImportedCalculation>, C.EditionRefused | C.PositionMalformed> {
-  const edition = editionAsked(state, at);
-  if (!edition.ok) return edition;
-  const { id } = edition.value;
-  const list = ["calculations", id];
-  const from = orderAfter(state, list, after, 0);
-  if (!from.ok) return from;
-  const rows = batches(from.value, (last) =>
-    state.rows(sql`SELECT n FROM ${CALCULATION} WHERE edition = ${id} AND n > ${last} ORDER BY n LIMIT 50`),
-  );
-  return accept(
-    await pageOf(
-      state,
-      list,
-      rows,
-      limitOf(limit),
-      ({ n }): C.ImportedCalculation => ({
-        states: json(piecesOf(state, id, `states:${n}`)),
-        check: jsonOrNull(piecesOf(state, id, `check:${n}`)),
-      }),
-    ),
-  );
-}
-
-// ---- what the case rests on ----
-
-/** Where a document or observation of a case stands here. One that was expunged where it is filed is gone from here
- *  from then on, though its file is removed a moment after. */
-// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-function heldAs(state: ImportState, edition: Edition, row: Row): C.ImportedMaterial["held"] {
-  const document = textOrNull<Id<string>>(row.document);
-  if (document !== null) {
-    const [facts = null] = documentFacts(state.given.capturing, [document]);
-    return facts === null ? { state: "removed" } : { state: "filed", document: facts.document };
-  }
-  const path = textOrNull(row.path);
-  const sha = String(row.sha);
-  if (path === null) {
-    const isHeld = state.has(
-      sql`SELECT 1 AS held FROM ${HELD} WHERE edition = ${edition.id} AND listed = 0 AND sha = ${sha}`,
-    );
-    if (bit(row.removed) || (isHeld && isMarked(state, sha, sha))) return { state: "removed" };
-    return { state: isHeld ? waitingAs(edition) : "not_carried" };
-  }
-  const file = state.row(
-    sql`SELECT f.sha AS wanted, f.cause, h.sha AS held FROM ${FILE} f LEFT JOIN ${HELD} h ON h.edition = f.edition AND h.path = f.path WHERE f.edition = ${edition.id} AND f.path = ${path}`,
-  );
-  const cause = jsonOrNull<C.NotCome>(file?.cause);
-  if (file?.held == null)
-    return cause?.why === "removed_here"
-      ? { state: "removed" }
-      : { state: "not_come", cause: cause ?? { why: "not_sent" } };
-  if (file.held !== file.wanted) return { state: "differs" };
-  if (isMarked(state, path, String(file.held))) return { state: "removed" };
-  const refused = jsonOrNull<C.NotCome>(
-    state.row(sql`SELECT cause FROM ${FILING} WHERE edition = ${edition.id} AND n = ${row.n ?? null}`)?.cause,
-  );
-  return refused === null ? { state: waitingAs(edition) } : { state: "not_come", cause: refused };
-}
-const waitingAs = ({ filing }: Edition): "waits" | "held_back" => (filing === "held_back" ? "held_back" : "waits");
-
-export async function materialsRun(
-  state: ImportState,
-  _ctx: CallContext,
-  { at, after, limit }: OfEdition,
-): Answer<C.ImportPage<C.ImportedMaterial>, C.EditionRefused | C.PositionMalformed> {
-  const asked = editionAsked(state, at);
-  if (!asked.ok) return asked;
-  const edition = asked.value;
-  const list = ["materials", edition.id];
-  const from = orderAfter(state, list, after, 0);
-  if (!from.ok) return from;
-  const rows = batches(from.value, (last) =>
-    state.rows(sql`SELECT * FROM ${MATERIAL} WHERE edition = ${edition.id} AND n > ${last} ORDER BY n LIMIT 200`),
-  );
-  return accept(
-    await pageOf(
-      state,
-      list,
-      rows,
-      limitOf(limit),
-      (row): C.ImportedMaterial => ({
-        sha256: String(row.sha) as Sha256Hex,
-        title: textOrNull(row.title),
-        held: heldAs(state, edition, row),
-      }),
-    ),
-  );
-}
-
-// ---- for the edge ----
-
-// canon:hps4gm — No case file is "import-only": it always carries the complete edition
-export const importedDocument: typeof C.importedDocument = async (importing, _ctx, at) => {
-  const state = ImportState.of(importing);
-  const edition = editionAsked(state, at);
-  if (!edition.ok) return edition;
-  const read = await reading(async () => ({
-    document: await documentOf(state, edition.value),
-    manifest: await manifestOf(state, edition.value.manifest),
-  }));
-  if (!read.ok) return read;
-  const { document, manifest } = read.value;
-  return document === null || manifest === null ? refuse("text_lost") : accept({ document, manifest });
-};
-/** Reads from the file store, a failure of which is told and is no defect here. */
-export async function reading<T>(work: () => Promise<T>): Promise<Judged<T, "files_unavailable">> {
-  try {
-    return accept(await work());
-  } catch (error) {
-    if (error instanceof FilesDown) return refuse("files_unavailable");
-    throw error;
-  }
 }
 
 // ---- what was done ----

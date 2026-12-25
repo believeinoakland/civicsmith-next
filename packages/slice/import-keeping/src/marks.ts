@@ -181,9 +181,9 @@ const forgetSet = (tx: Transaction, holds: string): void => {
 };
 
 /** Ends every act's mark on each file known to hold one of these digests, whatever else it holds. The mark stays to
- *  tell its act so. */
+ *  tell its act so. It answers whether there was any. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function endHolding(state: HeldState, tx: Transaction, digests: Iterable<string>): void {
+export function endHolding(state: HeldState, tx: Transaction, digests: Iterable<string>): boolean {
   const which = JSON.stringify([...digests]);
   const ended = runIn(
     tx,
@@ -194,6 +194,7 @@ export function endHolding(state: HeldState, tx: Transaction, digests: Iterable<
     tx,
     ended.map((row) => String(row.sha)),
   );
+  return ended.length > 0;
 }
 
 /** Hands a file put for an act over to an edition: its size and checksum, or `null` where a document it holds was

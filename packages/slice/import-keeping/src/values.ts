@@ -1,5 +1,10 @@
 // Readers of values from rows, and the one text a value has. Pure.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { IMPORT_PAGE_MAX } from "./limits.ts";
+
+/** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
+export const limitOf = (value: number): number =>
+  Number.isSafeInteger(value) && value >= 1 ? Math.min(value, IMPORT_PAGE_MAX) : 1;
 
 export const textOrNull = <T extends string = string>(value: unknown): T | null =>
   value === null || value === undefined ? null : (String(value) as T);

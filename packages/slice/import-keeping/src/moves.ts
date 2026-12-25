@@ -90,7 +90,7 @@ export function keepMove(
   imported: ImportId,
   move: MoveShown,
 ): void {
-  if (move.happened === "new_edition" && isKnown(state, tx, imported, move)) return;
+  if (isKept(state, imported, move) || (move.happened === "new_edition" && isKnown(state, tx, imported, move))) return;
   const { first, through } = reachOf(move);
   const isNew = move.happened === "new_edition";
   const material = move.happened === "document_deleted" ? move.material : null;
@@ -118,6 +118,12 @@ export function keepMove(
       "a cascade from an edition held",
     );
 }
+/** Whether an entry's withdrawal or deletion is kept already, as where the entry was read twice. */
+const isKept = (state: HeldState, imported: string, move: MoveShown): boolean =>
+  move.happened !== "new_edition" &&
+  state.has(
+    sql`SELECT 1 AS kept FROM ${MOVE} WHERE imported = ${imported} AND entry = ${move.entry} AND happened = ${move.happened} AND material IS ${move.happened === "document_deleted" ? move.material : null}`,
+  );
 function isKnown(
   state: HeldState,
   tx: Transaction,
@@ -125,12 +131,12 @@ function isKnown(
   move: MoveShown & { readonly happened: "new_edition" },
 ): boolean {
   const known = state.row(
-    sql`SELECT n, entry FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${move.edition} AND taken_back IS NULL ORDER BY n LIMIT 1`,
+    sql`SELECT n, entry, taken_back FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${move.edition} AND (taken_back IS NULL OR verified_by = 'signed_text') ORDER BY n LIMIT 1`,
   );
   if (known === null) return false;
   const n = Number(known.n);
-  if (known.entry === null && move.entry !== null)
-    runIn(tx, sql`UPDATE ${MOVE} SET entry = ${move.entry} WHERE n = ${n}`);
+  if ((known.entry === null || known.taken_back !== null) && move.entry !== null)
+    runIn(tx, sql`UPDATE ${MOVE} SET entry = ${move.entry}, taken_back = NULL WHERE n = ${n}`);
   if (move.verifiedBy === "signed_text") runIn(tx, sql`UPDATE ${MOVE} SET verified_by = 'signed_text' WHERE n = ${n}`);
   keepMoveWords(state, tx, imported, n, move);
   return true;

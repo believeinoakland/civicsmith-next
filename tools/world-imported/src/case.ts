@@ -494,6 +494,8 @@ export async function pack(document: CaseDocument, by: Key, { partOf = () => 1, 
     if (travels.as === "whole") {
       files.set(pathOf({ is: "original", material: sha }), bytesOf(sha));
       if (extracted !== null) files.set(pathOf({ is: "extracted_text", material: sha }), bytesOf(extracted));
+      if (travels.container !== null)
+        files.set(pathOf({ is: "container", material: sha, sha256: travels.container }), bytesOf(travels.container));
     }
     await put({ is: "material_signature", material: sha }, ratifyStatement(id, overDigest(sha)));
   }

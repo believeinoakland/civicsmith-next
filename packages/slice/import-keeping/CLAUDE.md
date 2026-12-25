@@ -39,13 +39,17 @@ Rules a change must keep:
 ## How it is built
 
 - `tables.ts`: the storage. What is of one edition has its id in `edition` and goes with it (`OF_ONE`); a publisher's words stand apart from what it did.
-- `state.ts`: the state behind both handles, transactions, and who is told. `handles.ts` binds what the handles offer to the modules below; `start.ts` starts it; `consumer.ts` holds what runs by itself.
+- `state.ts`: the state behind both handles, transactions, and who is told. `handles.ts` binds what the handles offer to the modules below; `declare.ts`, `shapes.ts` and `model-uses.ts` declare the ops; `start.ts` starts it all.
 - `files.ts`, `zip.ts`: the one store. `marks.ts`: the marks of the acts that files come by. Each says after which digest expunged its file was put (`GONE_FILE` orders them), so that a later keeping knows what was expunged since; the clock can't tell two acts of one millisecond apart. Of an archive and its pieces it says once what they carry (`CARRIED`).
-- `gone.ts`: by which digests a document expunged is known.
+- `gone.ts`: by which digests a document expunged is known, in each form a case carries it in, and what is said of it.
 - `placing.ts`: which project an edition goes into. `keeping.ts`: keeping an edition, and giving one what it lacks.
 - `findings.ts`, `gaps.ts`: what is taken from the signed text, and what each finding lacks. What a finding rests on is found by whatever its legs name, by an id or a fingerprint of the case's own, whatever kind of leg says it.
-- `keys.ts`, `moves.ts`, `saying.ts`: whose a key is; what the publisher did, and how an edition stands with it; and what its pages say unsigned.
-- `hand.ts`: what the packages above read.
+- `checks.ts`: asking for a check, and how far it has come. `checking.ts`: the consumer `import-check`, over the archives that `opening.ts` lays out from the files held.
+- `keys.ts`, `moves.ts`, `saying.ts`: whose a key is; what the publisher did, and how an edition stands with it; and what its pages say unsigned. Whatever changes how an edition stands with its publisher, but a move, is wrapped in `comparing` by whoever begins it, once for the whole call, so that it is told once.
+- `filing.ts`: filing a case's documents with capture. `removing.ts`: every removing, a member's here and what was expunged where it was filed. `consumer.ts`: the consumer `import-file`, which does both and drops files.
+- `hand.ts`: what the packages above read. `reads.ts`: what a member reads here, and what tells of a filed document.
+
+An edition that lost a document says so itself (`MATERIAL.removed`), and its wanted files with it: `GONE_FILE` stops saying it once a member gives the file for any one edition. A removing judges its ground and the hold before it writes anything (`refusedBy`).
 
 Whether a check of an edition is due is told by its `asked` against the `turn` of its last check, both of which travel, so a copy put back goes on with one that was waiting.
 

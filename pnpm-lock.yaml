@@ -6146,6 +6146,9 @@ importers:
         specifier: workspace:*
         version: link:../../tool/case-checker
     devDependencies:
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

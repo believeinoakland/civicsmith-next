@@ -2,13 +2,14 @@
 // brings files in and has editions kept; and all that is told of a change, in order.
 import assert from "node:assert/strict";
 import { type Id, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { parsePackageName, type Transaction, transact } from "@civicsmith/kernel-store";
+import { registerActReader } from "@civicsmith/kernel-provenance";
+import { askHold, type HoldAnswer, parsePackageName, type Transaction, transact } from "@civicsmith/kernel-store";
 import { MANIFEST_PATH } from "@civicsmith/slice-case-judging";
 import {
   actor,
-  at,
   type CasesEnv,
   id,
+  at as instantOf,
   type Key,
   type Packed,
   pathOf,
@@ -31,6 +32,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const { held, writing } = value(C.startImportKeeping({ ...w.gives, ...w.holdsOf(C.IMPORT_KEEPING_PACKAGE) }));
   const told: C.ImportsHeldChange[] = [];
   value(C.registerImportsHeldTold(writing, (_tx, change) => void told.push(change)));
+  // The package that brings cases in answers for the acts that fetch their files.
+  value(registerActReader(w.provenance, "import", () => true));
   await w.open();
   const ctx = await w.as("ann");
   const component = value(parsePackageName("@civicsmith/slice-above"));
@@ -77,7 +80,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     });
     return {
       act,
-      since: at(w.clock.now()),
+      since: instantOf(w.clock.now()),
       by: actor("ann"),
       from: null,
       manifest,
@@ -97,8 +100,48 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   async function kept(...given: Parameters<typeof coming>): Promise<C.EditionInHand> {
     return value(keep(await coming(...given))).edition;
   }
+  /** Runs a removing as one transaction under what is answered now of a hold, and undoes it where it is refused. */
+  const removes = (work: (tx: Transaction, hold: HoldAnswer) => string | null): Promise<string | null> =>
+    askHold(w.aboveStore, { form: "whole" }, (hold) => {
+      const gone = within((tx): Outcome<null, string> => {
+        const code = work(tx, hold);
+        return code === null ? { ok: true, value: null } : { ok: false, code };
+      });
+      return gone.ok ? null : gone.code;
+    });
+  const at = ({ imported, edition }: C.EditionInHand): C.ImportedAsked => ({ imported, edition });
+  const page = { after: null, limit: 200 };
+  const materials = async (of: C.EditionInHand) =>
+    (await w.done("ann", C.importedMaterials, { at: at(of), ...page })).items.map(({ held: its }) => its);
+  const gaps = async (of: C.EditionInHand, named: string | null = null) =>
+    (await w.done("ann", C.importedGaps, { at: at(of), finding: named, ...page })).items;
+  const outcome = (edition: C.ImportedEditionId): C.CheckOutcome => value(C.checkOutcome(held, edition));
+  /** Has what is due run, as the package above does once it has committed. */
+  const settled = async (): Promise<void> => {
+    await C.armImportsHeld(writing);
+    await w.settle();
+  };
   const inHand = (edition: C.ImportedEditionId): C.EditionInHand => value(C.editionInHand(held, edition));
-  return Object.assign(w, { held, writing, told, ctx, within, write, put, reads, coming, keep, kept, inHand });
+  return Object.assign(w, {
+    held,
+    writing,
+    told,
+    ctx,
+    within,
+    write,
+    put,
+    reads,
+    coming,
+    keep,
+    kept,
+    removes,
+    at,
+    materials,
+    gaps,
+    outcome,
+    settled,
+    inHand,
+  });
 }
 /** The act of each bringing in here. */
 export const ACT = id("BRING-one");

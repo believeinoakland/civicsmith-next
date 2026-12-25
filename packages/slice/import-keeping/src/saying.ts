@@ -4,23 +4,22 @@ import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import type { ImportId, PageSaid, PublisherSays, WordsExpunged } from "../contract.ts";
-import { comparing, entryUnsaid, WITHDRAWAL } from "./moves.ts";
+import { entryUnsaid, WITHDRAWAL } from "./moves.ts";
 import { type HeldState, runIn } from "./state.ts";
 import { LISTED, LISTED_REASON, LISTED_STAMP, PAGES, SAYS, UNSAID } from "./tables.ts";
 import { goneAs } from "./texts.ts";
 import { json, written } from "./values.ts";
 
 /** Keeps what a page said, in place of what was said before. Of an identity or a stake that still gives words expunged
- *  here, only that they were is kept; and where that leaves nothing, nothing is. */
+ *  here, only that they were is kept; and where that leaves nothing, nothing is. Its caller tells of what then stands
+ *  otherwise (`comparing`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, said: PageSaid): void {
-  comparing(state, tx, imported, () => {
-    runIn(
-      tx,
-      sql`INSERT INTO ${PAGES} (imported, listed, last_whole) VALUES (${imported}, ${said.editions === null ? 0 : 1}, ${said.docketWhole ? said.readAt : null}) ON CONFLICT (imported) DO UPDATE SET listed = max(listed, excluded.listed), last_whole = coalesce(excluded.last_whole, last_whole)`,
-    );
-    if (said.editions !== null) keepListed(state, tx, imported, said.editions);
-  });
+  runIn(
+    tx,
+    sql`INSERT INTO ${PAGES} (imported, listed, last_whole) VALUES (${imported}, ${said.editions === null ? 0 : 1}, ${said.docketWhole ? said.readAt : null}) ON CONFLICT (imported) DO UPDATE SET listed = max(listed, excluded.listed), last_whole = coalesce(excluded.last_whole, last_whole)`,
+  );
+  if (said.editions !== null) keepListed(state, tx, imported, said.editions);
   const { identity, matterStake, address, readAt } = said;
   // A page that does not give the case's own stake says nothing against what one that does gave before.
   const before = state.row(sql`SELECT stake FROM ${SAYS} WHERE imported = ${imported}`)?.stake;
