@@ -60,8 +60,10 @@ async function evidenceRead(
   if (cited.ok) return accept({ passage: { document: cited.value.document, address: cited.value.address } });
   const { code, outside, facts: told } = cited;
   if (code === "document_unknown") return refuse("shows_nothing");
+  const heldFor = code === "document_not_in_use" ? eyes.heldFor(document) : null;
   return refuse(code, {
     items: [document as Id<string>],
+    ...(heldFor === null ? {} : { heldFor }),
     ...(outside === undefined ? {} : { outside }),
     ...(told === undefined ? {} : { facts: told }),
   });

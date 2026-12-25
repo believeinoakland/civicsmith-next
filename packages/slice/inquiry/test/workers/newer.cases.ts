@@ -1,8 +1,12 @@
 // A leg on a passage as its document is published again or read again, and as a member narrows it.
 import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { forgetText, type ReadingId } from "@civicsmith/intake-text";
+import { askHold, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import { pairReadAnew } from "../../src/consumers.ts";
+import { InquiryState } from "../../src/state.ts";
 import { DAY, inDocument, onQuestion, PARA, text, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
@@ -220,5 +224,48 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual((await w.shown(question)).basis.legs[0]?.conditions, []);
     assert.deepEqual(await codes(w, "ann"), ["not_found"]);
+  },
+  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  "a text cleared is told of as that, never as read again, and the next reading is compared anew": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const inquiry = InquiryState.of(w.inquiries);
+    const document = await w.read(text(VOTE, FEES));
+    const { question } = await w.open(LEASE, { about: [{ document }] });
+    const { leg } = await w.cite(question, inDocument(document, PARA(0)));
+    await w.settle();
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const { store } = w.capture;
+    const by = {
+      producedBy: { component: C.INQUIRY_PACKAGE.name, version: "1.0.0" },
+      actor: (await w.as("ann")).caller,
+    };
+    const forgotten = await askHold(store, { form: "bundle", bundle: document }, (hold) =>
+      transact(store, by, (tx) => forgetText(inquiry.given.text, tx, document, ground, by.actor, hold)),
+    );
+    assert.ok(forgotten.ok);
+    w.readOtherwise(document);
+    await w.settle();
+    const told = async () =>
+      (await w.items("ann")).map((one) => [one.summary.code, one.detail?.code, one.door?.length]);
+    const conditions = async () => (await w.shown(question)).basis.legs[0]?.conditions.map((one) => one.what);
+    const cleared = ["undetermined", "text_cleared", 1];
+    assert.deepEqual([await told(), await conditions()], [[cleared], ["text_cleared"]]);
+    // The consumer's own step is told of the first reading after, as no contract can have a text cleared here.
+    const anew = async (reading: string) => {
+      const ctx = inquiry.given.whole();
+      const readings = [{ document, reading: reading as ReadingId, before: null }];
+      inquiry.write(null, (tx) => pairReadAnew(inquiry, tx, ctx, readings));
+      await w.settle();
+    };
+    await anew("reading-1");
+    assert.deepEqual(await told(), [cleared]);
+    assert.equal(await w.refused("ann", C.keepCited, { question, leg, document, reason }), "accepted");
+    assert.deepEqual(await told(), []);
+    await anew("reading-2");
+    assert.deepEqual(await told(), [cleared]);
   },
 });

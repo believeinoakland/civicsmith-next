@@ -331,6 +331,7 @@ export const ITEMS = {
       undetermined: "It can't be told whether a passage this question rests on is still there.",
       newer_copy: "There is a newer copy of its document. Take the newer copy, or keep the one cited.",
       read_again: "Its document was read again. Take the new reading, or keep the one cited.",
+      text_cleared: "Its document's text can't be read any more, so there is nothing to compare the passage with.",
       by_comparison: "Found by comparing the passage with the newer text.",
     },
   },

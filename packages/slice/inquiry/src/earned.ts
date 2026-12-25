@@ -213,8 +213,12 @@ export class Reading {
         condition("out_of_use", null, [document, held.value.held === "bundle" ? held.value.heldFor : ""]),
       );
     if (piece.stale && !piece.current) {
-      const reading = citedFacts(text, document);
-      conditions.push(condition("read_again", null, [document, reading.ok ? reading.value.reading : null]));
+      const read = citedFacts(text, document);
+      conditions.push(
+        read.ok
+          ? condition("read_again", null, [document, read.value.reading])
+          : condition("text_cleared", null, [document]),
+      );
     }
     const { through, relies } = isOut ? { through: [], relies: [] } : await this.#through(piece, about);
     const best = through.reduce<GradeLetter | null>((so, one) => stronger(so, one.letter), null);

@@ -4,7 +4,7 @@
 import { type CaptureFeedPosition, documentFacts, documentsAt, factsChanged } from "@civicsmith/intake-capture";
 import { interpretCited } from "@civicsmith/intake-interpretation";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-text";
+import { type AcquisitionFeedPosition, type ReadingId, readingsAfter } from "@civicsmith/intake-text";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -229,11 +229,38 @@ function takeFeeds(state: InquiryState, ctx: CallContext): boolean {
     }
     for (const { document, address, position } of stale.stale)
       pair(state, tx, document, document, String(position), address);
+    pairReadAnew(state, tx, ctx, read.readings);
     if (read.next !== null) setReached(tx, READINGS, String(read.next));
     if (facts.next !== null) setReached(tx, FACTS, String(facts.next));
     if (stale.next !== null) setReached(tx, STALE, String(stale.next));
   });
   return true;
+}
+/** Has each piece cited of a document set against a reading that had none before it, as the first after the text was
+ *  cleared, where the piece is not of its chain. The piece was stale since the clearing, so content tells of it no more,
+ *  and what its holder was told then is not what the new reading says. */
+export function pairReadAnew(
+  state: InquiryState,
+  tx: Transaction,
+  ctx: CallContext,
+  readings: readonly {
+    readonly document: Id<string>;
+    readonly reading: ReadingId | null;
+    readonly before: ReadingId | null;
+  }[],
+): void {
+  for (const { document, reading, before } of readings) {
+    if (reading === null || before !== null) continue;
+    const cited = runIn(
+      tx,
+      sql`SELECT DISTINCT address FROM ${LEG} WHERE kind = 'content' AND target = ${document} AND stands <> 'withdrawn'`,
+    );
+    for (const row of cited) {
+      const address = String(row.address);
+      const [piece = null] = contentNamed(state.given.contents, ctx, [{ document, address: address as never }]);
+      if (piece?.stale && !piece.current) pair(state, tx, document, document, reading, address);
+    }
+  }
 }
 const isCited = (tx: Transaction, document: string): boolean =>
   runIn(tx, sql`SELECT 1 AS held FROM ${LEG} WHERE kind = 'content' AND target = ${document} LIMIT 1`).length > 0;

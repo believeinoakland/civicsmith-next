@@ -74,6 +74,12 @@ export class Eyes {
   thing(id: string): boolean {
     return this.#held(id) !== null;
   }
+  /** Why a document the call may see is out of use, or `null`. */
+  // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  heldFor(document: string): string | null {
+    const held = this.#held(document);
+    return held?.held === "bundle" ? held.heldFor : null;
+  }
   /** Whether a document is held that the call may see and that is in use. */
   inUse(document: string): boolean {
     const held = this.#held(document);

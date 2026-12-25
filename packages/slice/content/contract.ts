@@ -435,7 +435,7 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
  *  of a page are the whole page's where no reading tells which of them stand in it, so that whoever quotes or attests
  *  them is told that some may stand outside; its chain, `null` where there is none, and how its place was read, `null` where
  *  that cannot be told; whether a machine read or wrote any of its text; whether a member typed it; who had it made;
- *  whether the document has been read otherwise since it was made (`stale`); whether its text is that of the document's
+ *  whether the text it rests on was read otherwise, or cleared, since it was made, which is never undone (`stale`); whether its text is that of the document's
  *  current reading, or rests on none (`current`), which a stale piece's is again where the document came back to its
  *  chain; when and why the observation it is of was withdrawn, `null` where it stands or is a document; any bound of
  *  its place left unchecked; its standing; the limit the law or a register's terms put on the use of what stands in
@@ -649,7 +649,7 @@ export const typingsOf: Op<
 export type AttestationId = Branded<string, "AttestationId">;
 
 /** A member's statement that a text matches the page: its id; who and when; the place it is of; what they compared, in
- *  their words; whether it is stale, the document having been read otherwise since; when and why its author withdrew
+ *  their words; whether it is stale, the text it was of having been read otherwise, or cleared, since, which is never undone; when and why its author withdrew
  *  it, `null` while they have not; and whether it covers the piece it is answered with. Only one that is neither stale
  *  nor withdrawn, and whose place covers the whole of the piece, raises what a leg may claim. */
 // canon:hg809e — Attestation

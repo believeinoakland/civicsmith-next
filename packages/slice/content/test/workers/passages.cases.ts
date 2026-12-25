@@ -21,6 +21,7 @@ import {
   survivesIn,
   translateContent,
   typePart,
+  withdrawMark,
 } from "../../contract.ts";
 import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
@@ -404,5 +405,6 @@ export const Cases = casesObject({
       TypeError,
     );
     await assert.rejects(w.ask("ann", markPhoto, { document, areas: [] }), TypeError);
+    await assert.rejects(w.ask("ann", withdrawMark, { mark: "mark-none", reason: "Not a plate" }), TypeError);
   },
 });

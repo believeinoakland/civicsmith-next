@@ -1126,6 +1126,9 @@ export type LegConditionCode =
   | "out_of_use"
   /** Its document was read again otherwise: it counts as cited. */
   | "read_again"
+  /** The text of its document was cleared and none is held now, as where its file was found altered: it counts as
+   *  cited. */
+  | "text_cleared"
   /** Its author took the observation back: it counts for nothing. */
   | "account_withdrawn"
   /** What it names was removed or expunged, or cannot be read now: a passage counts for nothing, any other is
@@ -2489,10 +2492,11 @@ export const INQUIRY_FIND_FIELDS: readonly FindField[] = INQUIRY_FIND_FIELDSImpl
 /** What an item about a surfaced question says: that the machine raised it, and that nobody has judged it. */
 export type SurfacedCode = "surfaced" | "unjudged";
 /** What an item about a cited passage says: that a newer copy of its document, or a new reading of it, no longer holds
- *  it, holds it changed, or cannot be told to hold it; and how that was worked out. */
+ *  it, holds it changed, or cannot be told to hold it, as where its document's text was cleared (`text_cleared`); and
+ *  how that was worked out. */
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 export type CitationMovedCode =
-  "changed" | "not_found" | "undetermined" | "newer_copy" | "read_again" | "by_comparison";
+  "changed" | "not_found" | "undetermined" | "newer_copy" | "read_again" | "text_cleared" | "by_comparison";
 /** What an item about a wait says: that its day has come, or that it is the reminder the member asked for. */
 export type WaitDueCode = "due" | "reminder";
 
@@ -2507,7 +2511,8 @@ export type WaitDueCode = "due" | "reminder";
  *  leaves the passage changed, not found or undetermined, to one member, once: who cited it, or, for a leg of a version
  *  taken up as the machine proposed it, who took that up; where they have left the team, the question's asker; and
  *  where the asker has too, every member who sees the question. While the passage stands, nothing is said. Its doors
- *  are `adoptNewerCopy` and `keepCited`. A leg is of the live basis or of a version neither rejected nor hidden. A
+ *  are `adoptNewerCopy` and `keepCited`. Where its own document's text was cleared the passage is undetermined, and only
+ *  `keepCited` is offered; the first reading after is a new pairing, and takes the place of that notice. A leg is of the live basis or of a version neither rejected nor hidden. A
  *  published case is not told of here.
  *
  *  A To-do for each wait whose day has come, to the member who set it alone, once; it leaves by `answerWait`. One for

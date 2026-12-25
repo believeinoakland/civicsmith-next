@@ -160,6 +160,11 @@ function provide(state: ContentState): ProvisionCode | null {
     if (!provided.ok) refusals.push(provided.code);
   };
 
+  // An op of a copy asks for what makes copies before any other guard, which could answer as if the act could be done.
+  const copying = () => {
+    state.copies();
+    return null;
+  };
   const session = (ctx: CallContext) => (ownSession(ctx) ? null : ("not_a_session" as const));
   const contributes = (ctx: CallContext) => (state.given.contribute(ctx) ? null : ("capability_missing" as const));
   const seen = (ctx: CallContext, document: string) =>
@@ -224,15 +229,15 @@ function provide(state: ContentState): ProvisionCode | null {
 
   // ---- photos, and how a document travels ----
 
-  op(D.photoMarks, [session], null, (ctx, args) => marks.photoMarks(state, ctx, args));
-  op(D.markPhoto, [session, seen], onDocument, (ctx, args) => marks.markPhoto(state, ctx, args));
+  op(D.photoMarks, [copying, session], null, (ctx, args) => marks.photoMarks(state, ctx, args));
+  op(D.markPhoto, [copying, session, seen], onDocument, (ctx, args) => marks.markPhoto(state, ctx, args));
   op(
     D.withdrawMark,
-    [session, (ctx, one) => marks.whyNotUnmarked(state, ctx, one)],
+    [copying, session, (ctx, one) => marks.whyNotUnmarked(state, ctx, one)],
     ({ mark: one }) => one,
     (ctx, args) => marks.withdrawMark(state, ctx, args),
   );
   op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
-  op(D.howItTravels, [session], null, (ctx, args) => howItTravels(state, ctx, args));
+  op(D.howItTravels, [copying, session], null, (ctx, args) => howItTravels(state, ctx, args));
   return refusals[0] ?? null;
 }

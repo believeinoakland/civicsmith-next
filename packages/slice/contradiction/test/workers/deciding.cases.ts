@@ -344,7 +344,13 @@ export const Cases = casesObject({
     assert.equal(await refused("ann", shown(report, { kind: "nowhere" })), "place_malformed");
     const threat = "A file with something in it.\n";
     w.verdicts.set(sha256(new TextEncoder().encode(threat)), ["Win.Test"]);
-    assert.equal(await refused("ann", shown(await w.read(threat), null)), "document_not_in_use");
+    const held = await w.read(threat);
+    assert.deepEqual(await w.ask("ann", C.sayHowTheyDiffer, { ...say, ...shown(held, null) }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [held],
+      heldFor: "scan_hold",
+    });
     const { observation } = await w.done("ann", recordObservation, {
       words: "I counted them.",
       observedAt: "2026-05-01",
