@@ -13,6 +13,7 @@ import {
   noteOn,
   noteTurn,
   reviseAct,
+  reviseActUnseen,
   type StandingAct,
   setGoing,
   stopAct,
@@ -56,6 +57,10 @@ const MOVES: Readonly<Record<string, (w: World, act: StandingAct) => Promise<str
     const change = { fields: FIELDS[kind], version: null, from: null, behind: "caller" } as const;
     return code(await w.through("ann", (tx, ctx) => reviseAct(w.holds[kind], tx, ctx, act, change)));
   },
+  reviseActUnseen: async (w, { kind, act }) => {
+    const change = { fields: FIELDS[kind], from: null };
+    return code(await w.through("ann", (tx, ctx) => reviseActUnseen(w.holds[kind], tx, ctx, act, change)));
+  },
   takeOverAct: async (w, { act }) => {
     const isAnns = actSeen(w.acts, await w.as("ann"), act)?.behind.member === "ann";
     w.here.left.add(isAnns ? "ann" : "bo");
@@ -73,6 +78,7 @@ const STANDING: Comes = {
   haltAct: "stopped: stopped",
   haltActUnseen: "stopped: stopped",
   reviseAct: "standing: changed",
+  reviseActUnseen: "standing: changed",
   takeOverAct: "standing: taken_over",
 };
 const HALTED: Comes = {
@@ -81,6 +87,7 @@ const HALTED: Comes = {
   haltAct: "act_standing",
   haltActUnseen: "act_standing",
   reviseAct: "stopped: changed",
+  reviseActUnseen: "stopped: changed",
   takeOverAct: "act_standing",
 };
 const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
@@ -98,6 +105,7 @@ const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
       ...HALTED,
       setGoing: "in_force: ratified",
       reviseAct: "unratified: changed",
+      reviseActUnseen: "unratified: changed",
       takeOverAct: "unratified: taken_over",
     },
   ],
@@ -110,10 +118,20 @@ const TABLE: readonly (readonly [readonly ActKind[], string, Comes])[] = [
       haltAct: "out_of_force: stopped",
       haltActUnseen: "out_of_force: stopped",
       reviseAct: "in_force: ratified changed",
+      reviseActUnseen: "in_force: ratified changed",
       takeOverAct: "in_force: taken_over",
     },
   ],
-  [["sweep"], "out_of_force", { ...HALTED, setGoing: "in_force: ratified", reviseAct: "out_of_force: changed" }],
+  [
+    ["sweep"],
+    "out_of_force",
+    {
+      ...HALTED,
+      setGoing: "in_force: ratified",
+      reviseAct: "out_of_force: changed",
+      reviseActUnseen: "out_of_force: changed",
+    },
+  ],
 ];
 
 /** An act of bo's, brought to a state. */

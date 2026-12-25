@@ -16,6 +16,7 @@ import {
   projectJoined,
   type ReasonMalformed,
   type SlotFilled,
+  type StandingAct,
   type WatchId,
 } from "@civicsmith/slice-standing-acts";
 import type {
@@ -189,6 +190,18 @@ const UNNAMED = "no_longer_named" as string as ForeignCode;
  *  investigation's sake. */
 const isTheirStop = ({ act }: Asking): boolean => act.stopped?.code == null;
 
+/** What is answered of a source whose address a watch looks at already, whose id is told to who may see it alone. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+const watchedBy = (
+  state: OperationsState,
+  ctx: CallContext,
+  document: Id<string>,
+  { act }: StandingAct,
+): InvestigationSource => ({
+  document,
+  watch: seenAct(state, ctx, act, "watch") === null ? null : (act as WatchId),
+});
+
 /** What becomes of a source that an investigation names: a watch of it stands, or is to be stood up at an address
  *  judged fit, or none may be; or, of one the call may not see, whatever stands at its address is left as it is. */
 type Named = { readonly key: string | null } & (
@@ -205,7 +218,7 @@ function named(state: OperationsState, ctx: CallContext, project: Id<string>, do
   }
   const { key } = watched.value;
   const stood = watchAt(state, project, key);
-  if (stood !== null && isLive(state, stood)) return { key, source: { document, watch: stood.act.act as WatchId } };
+  if (stood !== null && isLive(state, stood)) return { key, source: watchedBy(state, ctx, document, stood.act) };
   return stood !== null && isTheirStop(stood)
     ? { key, source: { document, why: "stopped_by_member" } }
     : { key, document, fit: watched.value };
@@ -236,7 +249,7 @@ export function watchInvestigation(
       const { document, fit } = one;
       // Another of the documents may have been at the same address, whose watch then stands by now.
       const stood = watchAt(state, project, fit.key);
-      if (stood !== null && isLive(state, stood)) return { document, watch: stood.act.act as WatchId };
+      if (stood !== null && isLive(state, stood)) return watchedBy(state, ctx, document, stood.act);
       const watch = standUp(state, tx, ctx, fit, { ...asked, document, basis: "investigation" }, null);
       return { document, watch: watch as WatchId };
     });

@@ -42,6 +42,7 @@ import {
   seenAct,
   seesAct,
   seesHeldProject,
+  seesProject,
   stands,
   type TakenOut,
 } from "./sight.ts";
@@ -80,6 +81,13 @@ const isOwner = (state: ActsState, ctx: CallContext, { project }: StandingAct): 
 function seenOf(state: ActsState, ctx: CallContext, spec: ActKindSpec, act: string): Held | null {
   const held = heldAct(state, act);
   return held !== null && held.spec === spec && seesAct(state, ctx, held) ? held : null;
+}
+
+/** An act of one kind as a write finds it, where the call sees its project, whatever document it is judged against. */
+function heldOf(state: ActsState, ctx: CallContext, spec: ActKindSpec, act: string): Held | null {
+  const held = heldAct(state, act);
+  if (held === null || held.spec !== spec) return null;
+  return held.act.project === null || seesProject(ctx, held.act.project) ? held : null;
 }
 
 /** What is wrong with fields, or that one of the addresses they name is closed; but for those in `named`. */
@@ -186,22 +194,24 @@ const labeled = (from: ActUptake | null): Partial<Said> => (from === null ? {} :
 const ratifies = (state: ActsState, tx: Transaction, ctx: CallContext, act: string): void =>
   void runIn(tx, sql`UPDATE ${ACT} SET set_by = ${ctx.caller}, set_at = ${state.instant()} WHERE act = ${act}`);
 
+type ReviseCode =
+  NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ActUnknown | NotJoined | NotAnOwner | ActMovedOn;
+
+/** Changes what an act says; `find` answers the act where the call may reach it. */
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 // canon:nnapet — The store is accretive
-export function reviseAct(
+function revise(
   hold: ActKindHold,
   open: Transaction,
   ctx: CallContext,
   act: string,
   { fields, version, from, behind }: ActChange,
-): Outcome<
-  StandingAct,
-  NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ActUnknown | NotJoined | NotAnOwner | ActMovedOn
-> {
+  find: typeof seenOf,
+): Outcome<StandingAct, ReviseCode> {
   const { state, spec } = KindHold.of(hold);
   const barred = mayAct(ctx) ?? mayContribute(state, ctx);
   if (barred !== null) return refuse(barred);
-  const held = seenOf(state, ctx, spec, act);
+  const held = find(state, ctx, spec, act);
   if (held === null) return refuse("act_unknown");
   const joined = hasJoined(state, ctx, held);
   if (joined !== null) return refuse(joined);
@@ -227,6 +237,27 @@ export function reviseAct(
     note(state, tx, act, ctx.caller, { did: "ratified", version: revised, from: null });
   }
   return accept(follow(state, tx, act, "changed"));
+}
+
+export const reviseAct = (
+  hold: ActKindHold,
+  open: Transaction,
+  ctx: CallContext,
+  act: string,
+  change: ActChange,
+): Outcome<StandingAct, ReviseCode> => revise(hold, open, ctx, act, change, seenOf);
+
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export function reviseActUnseen(
+  hold: ActKindHold,
+  open: Transaction,
+  ctx: CallContext,
+  act: string,
+  { fields, from }: Pick<ActChange, "fields" | "from">,
+): Outcome<true, Exclude<ReviseCode, ActMovedOn>> {
+  const done = revise(hold, open, ctx, act, { fields, version: null, from, behind: "as_it_was" }, heldOf);
+  // With no version given, none can have moved on.
+  return done.ok ? accept(true) : (done as Outcome<never, Exclude<ReviseCode, ActMovedOn>>);
 }
 
 type GoingCode =
