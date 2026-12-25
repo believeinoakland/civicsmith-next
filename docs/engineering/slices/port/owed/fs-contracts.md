@@ -5,7 +5,7 @@ The papers are in [`../../splits/contracts/`](../../splits/contracts/), made by 
 | Paper | Formatted | Bound | Drawn | Checkers |
 |---|---|---|---|---|
 | `intake-file-safety.ts` | 84,287 | about 86,500 | 80 | two |
-| `intake-safe-views.ts` | 22,330 | about 23,000 | 19 | one |
+| `intake-safe-views.ts`, now [the contract](../../../../../packages/intake/safe-views/contract.ts) | 22,330 | about 23,000 | 19 | one |
 | `intake-file-tools.ts` | 25,891 | about 26,500 | 22 | one |
 
 `intake/file-safety` stands some 3,500 under the 90,000 past which a contract is cut again. It has about 6,500 more than was drawn: the table of what follows when a tool was sent nothing (2,200), the slot's own words and types, which say what must never be sent, and `armFileSafety`. If it has to be cut again, the drawing says where.
@@ -71,6 +71,8 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 - `nn2np0016` (`153d8a`): cited nowhere in the package, so it seems to ask nothing.
 
 ### `claude/fs-safe-views`, first: `intake/safe-views`, `intake/file-safety`, `app/plane`, `edge/words`, `ui/intake`
+
+Built: [`fs-safe-views.md`](fs-safe-views.md) says what was done otherwise, and what the second job has to know.
 
 **What the contract of `intake/file-safety` holds between the two landings:** today's less the views, with the first five new items, some 88,600 bytes formatted and about 90,800 bound. That is over 90,000, so nothing else goes into it until the second job has landed, which takes 5,400 out. By item:
 

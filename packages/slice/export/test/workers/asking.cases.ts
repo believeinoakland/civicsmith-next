@@ -231,7 +231,7 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await refused({}, "operator"), ["session_required"]);
       assert.deepEqual(await refused({}, "member"), ["not_an_administrator"]);
-      for (const reason of ["", " ", "\u200b", "x".repeat(1001)])
+      for (const reason of ["", " ", "\u200b", "x".repeat(1001), "https://news.example/search?q=mayor"])
         assert.deepEqual(await refused({ reason }), ["reason_malformed"]);
       assert.deepEqual(await refused({ asking: 2 }), ["asking_other", 1]);
       for (const day of ["2026-12-23", "2027-01-01", "2026-12-32", "soon"])
@@ -294,7 +294,7 @@ export const Cases = casesObject({
 
       const args = { asking: 1, reason: "It was the wrong week." };
       refusedWith(await act(w, withdrawCompleteCopy, args, "member"), "not_an_administrator");
-      for (const reason of [" ", "\u200b\u2060\u00ad"])
+      for (const reason of [" ", "\u200b\u2060\u00ad", "news.example/search?q=mayor"])
         refusedWith(await act(w, withdrawCompleteCopy, { ...args, reason }, "admin"), "reason_malformed");
       value(await act(w, withdrawCompleteCopy, args, "admin"));
       const [entry] = (await looked(w, exportLog, { after: null }, "admin")).entries;

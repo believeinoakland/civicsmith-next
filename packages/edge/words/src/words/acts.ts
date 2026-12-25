@@ -955,7 +955,7 @@ export const WARNED_ACTS = {
   ],
   expunge_people_item: [
     "Remove this for good",
-    "What was said is destroyed. That something was removed stays. This can never be undone.",
+    "What was said is destroyed. That something was removed stays. This can never be undone. If it is a link between a source and a person: in a copy put back in another Civicsmith, a link removed after that copy was made comes back when somebody who could read it opens their part of it.",
   ],
   transcribe_pages: [
     "Have pages typed out",

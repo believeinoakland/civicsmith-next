@@ -30,11 +30,10 @@ import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
   type FileKeyReader,
-  forgetWaiting,
-  registerWaitingFiles,
   startFileSafety,
   TOOL_KEY,
   useReader,
+  viewedFiles,
 } from "@civicsmith/intake-file-safety";
 import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
@@ -58,6 +57,7 @@ import {
   reviewLocked,
   startReview,
 } from "@civicsmith/intake-review";
+import { forgetWaiting, registerWaitingFiles, SAFE_VIEWS_PACKAGE, startSafeViews } from "@civicsmith/intake-safe-views";
 import {
   registerLockedOwner,
   SOURCE_PARTS_ITEMS,
@@ -884,6 +884,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const forgetters = [
     LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
+    SAFE_VIEWS_PACKAGE,
     INTERPRETATION_PACKAGE,
     ACQUISITION_PACKAGE,
     TEXT_PACKAGE,
@@ -936,6 +937,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerUseReader(record, useReader(safety)));
+  // The files as they are go to the package that draws safe views, and to no other.
+  const views = kept(
+    startSafeViews({
+      ...holds(SAFE_VIEWS_PACKAGE),
+      ...common,
+      safety,
+      files: viewedFiles(safety),
+      withholding,
+      derived: derivedOf(SAFE_VIEWS_PACKAGE),
+      scanner: fleet.scanner,
+    }),
+  );
   const { text, landing } = kept(
     startText({
       ...holds(TEXT_PACKAGE),
@@ -1038,7 +1051,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(INBOX_PACKAGE),
       ...common,
       waiting: waitingFiles(capturing),
-      forgetWaiting: (tx, item) => forgetWaiting(safety, tx, item),
+      forgetWaiting: (tx, item) => forgetWaiting(views, tx, item),
       record: recordOf(INBOX_PACKAGE),
       items: itemsOf(INBOX_PACKAGE, SOURCES_ITEMS),
       capturing,
@@ -1060,7 +1073,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       localDay: teamDay,
     }),
   );
-  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(inbox, ctx, item)));
+  kept(registerWaitingFiles(views, (ctx, item) => waitingFile(inbox, ctx, item)));
 
   // ---- the substrate ----
 
@@ -1874,6 +1887,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     publicRead,
     signIns,
     safety,
+    views,
     renditions,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),

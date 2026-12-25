@@ -59,7 +59,6 @@ const isObject = (value: unknown): value is { readonly [key: string]: unknown } 
 const text: Check = (value) => typeof value === "string" && !/\p{Surrogate}/u.test(value);
 const flag: Check = (value) => typeof value === "boolean";
 const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
-const row: Check = (value) => Number.isSafeInteger(value) && (value as number) >= 1;
 const orNull =
   (check: Check): Check =>
   (value) =>
@@ -97,7 +96,6 @@ const plain =
 const asked = { document: text, file: orNull(text) };
 export const isFileAsked: Check = fields(asked);
 const paged = { after: orNull(text), limit: (value: unknown) => typeof value === "number" };
-const from = orNull(fields({ sheet: text, row }));
 
 function parser<A>(checks: Readonly<Record<string, Check>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   const check = fields(checks);
@@ -192,23 +190,6 @@ export const fileSafetyOf: typeof C.fileSafetyOf = lookOp({
   name: "file_safety_of",
   args: asked,
   model: uses.FILE_SAFETY_OF_USE,
-});
-
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export const safeView: typeof C.safeView = lookOp({ name: "safe_view", args: { ...asked, from } });
-
-export const askSafeView: typeof C.askSafeView = authoredOp({
-  name: "ask_safe_view",
-  weighs: without("machinery", false),
-  args: asked,
-});
-
-export const waitingView: typeof C.waitingView = lookOp({ name: "waiting_view", args: { item: text, from } });
-
-export const askWaitingView: typeof C.askWaitingView = authoredOp({
-  name: "ask_waiting_view",
-  weighs: without("machinery", false),
-  args: { item: text },
 });
 
 export const askDeeperCheck: typeof C.askDeeperCheck = authoredOp({
