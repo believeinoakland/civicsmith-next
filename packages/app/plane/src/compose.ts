@@ -159,6 +159,7 @@ import {
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -359,7 +360,12 @@ import {
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import {
+  NORM_BINDING_PACKAGE,
+  NORMS_WORK_KIND,
+  registerCommitmentsReader,
+  startNormBinding,
+} from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
   NORM_BUNDLE,
@@ -570,6 +576,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const send = service === null ? null : sendToService(service);
   const aiCatalog = kept(
     startAiCatalog({
       ...holds(AI_CATALOG_PACKAGE),
@@ -578,7 +585,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         fetchList: service === null ? null : listSource(service),
         gateway: fleet.keyholder,
         tester: fleet.tester,
-        send: service === null ? null : sendToService(service),
+        send,
       },
       // With no adapter no AI is offered for any work.
       adapters: [],
@@ -605,8 +612,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        send: service === null ? null : sendToService(service),
       },
+    }),
+  );
+  kept(
+    startAiUse({
+      ...holds(AI_USE_PACKAGE),
+      ...common,
+      catalog: aiCatalog,
+      accounts: aiAccounts,
+      projects: owners,
+      send,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -896,8 +912,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const norms = kept(
     startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
   );
+  const bindings = kept(
+    startNormBinding({
+      ...holds(NORM_BINDING_PACKAGE),
+      ...common,
+      record: recordOf(NORM_BINDING_PACKAGE),
+      norms,
+      entities,
+      time,
+    }),
+  );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms));
+  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -920,6 +946,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       money,
       organisations,
       norms,
+      bindings,
       contracts,
     }),
   );
@@ -932,6 +959,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       obligations,
       norms,
+      bindings,
       policies,
       captures: captureReader(safety),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
@@ -1308,7 +1336,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerBindingReader(organisations, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
     () => registerSourceReader(organisations, sourceReader(sources)),
-    () => registerCommitmentsReader(norms, commitmentsReader(obligations)),
+    () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),

@@ -86,20 +86,16 @@ import {
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerRegistration,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
   type Norm,
   type Norms,
-  type NormsStart,
   openNorms,
   registerLayer,
-  startNorms,
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
@@ -121,6 +117,7 @@ import {
   registerHypothesisTest as timeHypotheses,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   JUDGMENTS_PACKAGE,
   type Judgments,
@@ -236,6 +233,7 @@ const documentType = value(
 export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly judgments: Judgments;
   readonly organisations: Organisations;
   readonly time: Time;
@@ -389,19 +387,18 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(organisationsHypotheses(organisations, () => false));
-  const normsStart: NormsStart = {
-    store: value(bindPackage(store, NORMS_PACKAGE)),
-    ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-    record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-    dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
+  const { norms, bindings } = startNormsFamily({
+    storeOf: (of) => value(bindPackage(store, of)),
+    opsOf: (of) => value(bindOpsPackage(ops, of)),
+    recordOf: (of, bundles) => value(bindRecordPackage(kernel, stores.meaning, of, bundles)),
+    dimensionOf: (of) => value(bindDimensionPackage(dimensions, of)),
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
     provenance,
     entities,
     time,
     jurisdiction: () => current,
     clock,
-  };
-  const norms = value(startNorms(normsStart));
+  });
   const start: JudgmentsStart = {
     store: value(bindPackage(store, JUDGMENTS_PACKAGE)),
     ops: value(bindOpsPackage(ops, JUDGMENTS_PACKAGE)),
@@ -427,7 +424,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       idKinds: [],
       dependsOn: [
         JUDGMENTS_PACKAGE.name,
-        NORMS_PACKAGE.name,
+        ...NORMS_FAMILY.map(({ name }) => name),
         ORGANISATIONS_PACKAGE.name,
         TIME_PACKAGE.name,
         ENTITIES_PACKAGE.name,
@@ -444,6 +441,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     norms,
+    bindings,
     passages,
     judgments: judgments as Judgments,
     organisations,

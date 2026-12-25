@@ -37,7 +37,7 @@ const ops = Object.values(contract as Record<string, unknown>).filter(
 );
 
 test("every op is a member's own session's to call, and no assistant's", () => {
-  assert.equal(ops.length, 32);
+  assert.equal(ops.length, 26);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
 
@@ -49,9 +49,4 @@ test("the acts that connect an account ask for the member's password again, and 
     ["connect_ai_account", "always"],
     ["reconnect_ai_account", "always"],
   ]);
-});
-
-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-test("sharing counts, by which something leaves the team for good, says so", () => {
-  assert.equal(describeOp(contract.shareCounts).weight?.effectOutside, true);
 });

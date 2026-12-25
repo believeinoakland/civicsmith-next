@@ -91,21 +91,18 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
-  NORM_BUNDLE,
   NORMS_PACKAGE,
   type Norm,
   type Norms,
-  type NormsStart,
   openNorms,
   registerLayer,
-  startNorms,
 } from "@civicsmith/substrate-norms";
 import {
   type Event,
@@ -117,6 +114,7 @@ import {
   TIME_WORK_KIND,
   type Time,
 } from "@civicsmith/substrate-time";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { STANDARDS_PACKAGE, type Standards, startStandards } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -249,6 +247,7 @@ const inquiryType = value(
 export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly standards: Standards;
   /** The test law layer's hold on the core. */
   readonly law: LayerHold;
@@ -262,14 +261,21 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
   readonly passages: { holds: boolean | null; inUse: boolean };
-  readonly start: NormsStart;
+  /** Norms' own hold on ops: another package's, for standards. */
+  readonly normsOps: PackageOps;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
 
 export type Options = {
-  /** Runs before standards starts, the law layer registers and the core opens. */
-  readonly before?: (norms: Norms, start: NormsStart, ops: PackageOps) => void;
+  /** Runs before standards starts, the law layer registers and the core opens, given standards' own hold on ops and
+   *  norms'. */
+  readonly before?: (given: {
+    readonly norms: Norms;
+    readonly bindings: NormBindings;
+    readonly ops: PackageOps;
+    readonly normsOps: PackageOps;
+  }) => void;
   /** Leaves standards unstarted: the core opens with the law and policies layers alone. */
   readonly unstarted?: boolean;
 };
@@ -372,22 +378,22 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerHypothesisTest(time, () => false));
-  const start: NormsStart = {
-    store: value(bindPackage(store, NORMS_PACKAGE)),
-    ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-    record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-    dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
+  const normsOps = value(bindOpsPackage(ops, NORMS_PACKAGE));
+  const { norms, bindings } = startNormsFamily({
+    storeOf: (of) => value(bindPackage(store, of)),
+    opsOf: (of) => (of === NORMS_PACKAGE ? normsOps : value(bindOpsPackage(ops, of))),
+    recordOf: (of, bundles) => value(bindRecordPackage(kernel, stores.meaning, of, bundles)),
+    dimensionOf: (of) => value(bindDimensionPackage(dimensions, of)),
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
     provenance,
     entities,
     time,
     jurisdiction: () => current,
     clock,
-  };
-  const norms = value(startNorms(start));
+  });
   const standardsOps = value(bindOpsPackage(ops, STANDARDS_PACKAGE));
-  options.before?.(norms, start, standardsOps);
-  const standards = options.unstarted === true ? (null as never) : value(startStandards(standardsOps, norms));
+  options.before?.({ norms, bindings, ops: standardsOps, normsOps });
+  const standards = options.unstarted === true ? (null as never) : value(startStandards(standardsOps, norms, bindings));
   const law = value(registerLayer(norms, LAW));
   value(registerLayer(norms, POLICIES));
   value(openNorms(norms));
@@ -398,7 +404,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scope: "meaning",
       tables: [],
       idKinds: [],
-      dependsOn: [STANDARDS_PACKAGE.name, NORMS_PACKAGE.name, TIME_PACKAGE.name, ENTITIES_PACKAGE.name],
+      dependsOn: [STANDARDS_PACKAGE, ...NORMS_FAMILY, TIME_PACKAGE, ENTITIES_PACKAGE].map(({ name }) => name),
     }),
   );
   const ctx: Contexts = {
@@ -411,6 +417,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     norms,
+    bindings,
     standards,
     law,
     time,
@@ -422,7 +429,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
-    start,
+    normsOps,
     setJurisdiction(j) {
       current = j;
     },

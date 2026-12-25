@@ -37,6 +37,7 @@
     "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
-    "@civicsmith/world-capture": "workspace:*"
+    "@civicsmith/world-capture": "workspace:*",
+    "@civicsmith/world-norms": "workspace:*"
   }
 }

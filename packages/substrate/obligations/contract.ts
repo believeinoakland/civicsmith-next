@@ -11,7 +11,7 @@
 // proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
 // Team-wide, in the meaning scope.
 
-import type { DateTime, Lead } from "@civicsmith/found-civil-time";
+import type { DateTime, Lead, StatedBy } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
@@ -61,7 +61,7 @@ import type {
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { CommitmentsReader, Binding as NormBinding } from "@civicsmith/substrate-norm-binding";
+import type { CommitmentsReader, Binding as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
@@ -151,9 +151,9 @@ export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities, time, calendar, money, organisations, the norms core and
- *  contracts; the jurisdiction reader; the reader of a caller's position in a project, which alone says who has joined one
- *  (`kernel/authority`'s `positionReader`); and the clock. */
+ *  scheduler and work; the handles of entities, time, calendar, money, organisations, the norms core,
+ *  `substrate/norm-binding` and contracts; the jurisdiction reader; the reader of a caller's position in a project,
+ *  which alone says who has joined one (`kernel/authority`'s `positionReader`); and the clock. */
 // canon:8djv71 — What obligations need first from other dimensions
 // canon:dhg5qm — What each dimension supplies to an obligation
 export type ObligationsStart = {
@@ -169,6 +169,7 @@ export type ObligationsStart = {
   readonly money: Money;
   readonly organisations: Organisations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly contracts: Contracts;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
@@ -344,11 +345,11 @@ export const registerHypothesisTest: (obligations: Obligations, test: Hypothesis
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 export const bindingReader: (obligations: Obligations) => BindingReader = bindingReaderImpl;
 
-/** Takes the handle, and answers the reader `substrate/norms`' `registerCommitmentsReader` is filled with: for a norm,
- *  each standing obligation whose source is a contract's clause and which commits its obligor to that norm, as a
- *  commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never as
- *  the norm binding the party; a clause of an instrument unpublished at source is answered with that instrument, which
- *  names its contract. */
+/** Takes the handle, and answers the reader `substrate/norm-binding`'s `registerCommitmentsReader` is filled with:
+ *  for a norm, each standing obligation whose source is a contract's clause and which commits its obligor to that norm,
+ *  as a commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never
+ *  as the norm binding the party; a clause of an instrument unpublished at source is answered with that instrument,
+ *  which names its contract. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 
@@ -420,14 +421,39 @@ export type Trigger =
 
 /** How each occurrence's due date is counted, one of the four basis kinds a duty takes, from the occurrence's trigger:
  *  a rule of the jurisdiction's deadlines (by its key) counted on an office's calendar, or the trigger's office when
- *  `null`; the body's own stated date with its citation, or the trigger's date when no date is stated; the team's own
- *  date; or a lead before the trigger's event, with why. The other side's stated deadline is never a duty's basis. */
+ *  `null`; a day that a law or an order states itself, with its citation, which is a rule's too (`statedBy` is `law`);
+ *  the body's own stated date with its citation; a day that a report recommends or that a contract states, with its
+ *  citation, told as the report's or the contract's and set by no law (`statedBy` is `report` or `contract`); the
+ *  team's own date; or a lead before the trigger's event, with why. A stated date of `null` is the trigger's own. The
+ *  other side's stated deadline is never a duty's basis.
+ *
+ *  A day is taken as law's only where a held norm that is a law or an order (a statute, a regulation, an ordinance, or a
+ *  court's or an agency's) states it: the obligation's source, where `norm` is `null`; else the norm that `norm` names,
+ *  whatever the source, as where a law makes a contract's deadline a legal one or sets the day by which a report's
+ *  recommendation is answered. So a contract's clause alone sets no legal deadline. A day is taken as a report's only of
+ *  an obligation whose source is a recommendation, and as a contract's only of one whose source is a clause
+ *  (`StatedDayRefused`). That the passage cited states the day is the member's to say, as of every citation. The day
+ *  stands though the law or order is no longer in force, which `InForceRead` says beside it of a source, and
+ *  `substrate/norms` of a norm named here. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 export type DueBasis =
   | { readonly basis: "rule"; readonly rule: string; readonly office: EntityId | null }
+  | {
+      readonly basis: "rule";
+      readonly statedBy: "law";
+      readonly norm: NormId | null;
+      readonly date: AsJson<DateTime> | null;
+      readonly cites: CitedPassage;
+    }
   | { readonly basis: "commitment"; readonly date: AsJson<DateTime> | null; readonly cites: CitedPassage }
+  | {
+      readonly basis: "commitment";
+      readonly statedBy: "report" | "contract";
+      readonly date: AsJson<DateTime> | null;
+      readonly cites: CitedPassage;
+    }
   | { readonly basis: "window"; readonly date: AsJson<DateTime> | null }
   | { readonly basis: "dependency"; readonly lead: AsJson<Lead>; readonly why: string };
 
@@ -612,6 +638,11 @@ export type AmountHeld = "amount_held";
 export type RecurrenceMalformed = "recurrence_malformed";
 /** A due date's rule is not in the jurisdiction's deadlines. */
 export type RuleUnknown = "rule_unknown";
+/** A due date is said to be a day that a law or an order states, and the norm named as stating it, or the obligation's
+ *  source where none is named, is no held law or order; or one that a report recommends, and the source is no
+ *  recommendation; or one that a contract states, and the source is no clause (`DueBasis`). */
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+export type StatedDayRefused = "stated_day_refused";
 /** A reported status is not in the jurisdiction's response vocabulary. */
 export type StatusUnknown = "status_unknown";
 /** The matter named is neither a proceeding the proceeding reader finds nor a held document. */
@@ -675,6 +706,7 @@ export const declareObligation: Op<
   | AmountHeld
   | RecurrenceMalformed
   | RuleUnknown
+  | StatedDayRefused
   | StatusUnknown
   | MatterUnknown
   | ProceedingsUnreadable
@@ -714,6 +746,7 @@ export const reviseObligation: Op<
   | AmountHeld
   | RecurrenceMalformed
   | RuleUnknown
+  | StatedDayRefused
   | StatusUnknown
   | MatterUnknown
   | ProceedingsUnreadable
@@ -913,8 +946,9 @@ export type Transition = {
 };
 
 /** The derivation an occurrence is shown with, a met one too: the source's in-force answer, the trigger's date, the
- *  due date (`null` when undetermined), its basis kind, whether law sets it, the level searched for a match, and the
- *  evidence sources read. */
+ *  due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it,
+ *  and, for a date stated and not counted, whose it is), the level searched for a match, and the evidence sources
+ *  read. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 // canon:3aaev4 — "No reply came" is an occurrence's state with its search level, never stored as an event
 export type Derivation = {
@@ -923,6 +957,7 @@ export type Derivation = {
   readonly dueDate: AsJson<DateTime> | null;
   readonly basis: DueBasis["basis"];
   readonly lawSet: boolean;
+  readonly statedBy?: StatedBy;
   readonly level: SearchLevel;
   readonly evidenceRead: readonly string[];
 };
@@ -1406,9 +1441,10 @@ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A project it names as focus is one the proposer has joined, and is shown, and taken up,
  *  only to who may see it. A source still a proposal in the norms is held only as a proposal here, and its uptake
- *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. The passages it cites are
- *  asked of the record as a declaration's are, one it cannot place stated with the open proposal, and again when it is
- *  taken up. */
+ *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. A day said to be law's
+ *  (`DueBasis`) is judged under such a source by the kind of norm proposed, where it states one, and again by the norm
+ *  adopted. The passages it cites are asked of the record as a declaration's are, one it cannot place stated with the
+ *  open proposal, and again when it is taken up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
@@ -1420,6 +1456,7 @@ export const proposeToObligations: Op<
   | NormUnknown
   | ClauseUnknown
   | EntityUnknown
+  | StatedDayRefused
   | FocusRefused,
   "propose"
 > = proposeToObligationsImpl;
@@ -1471,6 +1508,7 @@ export const acceptObligationsProposal: Op<
   | AmountHeld
   | RecurrenceMalformed
   | RuleUnknown
+  | StatedDayRefused
   | StatusUnknown
   | MatterUnknown
   | ProceedingsUnreadable

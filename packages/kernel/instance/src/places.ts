@@ -1,6 +1,6 @@
 // The places `found/jurisdictions` holds, as a team chooses among them; the place a team named that it did not find; and
 // whom the places chosen list to turn to.
-import { combine, get, list, type ProfileId } from "@civicsmith/found-jurisdictions";
+import { type Combination, combine, get, list, type ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemHold, registerItemProducer } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
@@ -39,21 +39,30 @@ type Pointer = Omit<C.TurnTo, "hours" | "languages"> & {
   readonly languages?: readonly string[];
 };
 
-const basesOf = (bases: readonly C.PlaceBasis[]): readonly C.PlaceBasis[] =>
+export const basesOf = (bases: readonly C.PlaceBasis[]): readonly C.PlaceBasis[] =>
   bases.map(({ profile, basis }) => ({ profile, basis }));
+
+/** The names of the places chosen that this release holds, and what they give read as one, `null` where it holds none. */
+export function chosenPlaces(choice: readonly ProfileId[]): {
+  readonly places: readonly string[];
+  readonly given: Extract<Combination, { readonly ok: true }> | null;
+} {
+  const chosen = choice.flatMap((id) => list().filter((held) => held.id === id));
+  if (chosen.length === 0) return { places: [], given: null };
+  const made = combine(chosen.map(({ id }) => id));
+  if (!made.ok) throw new Error(`instance: the held profiles do not combine (${made.errors[0]?.code})`);
+  return { places: chosen.map(({ name }) => name), given: made };
+}
 
 /** The names of the places chosen, and whom they list to turn to. A choice this release no longer holds lists nobody. */
 export function turnToOf(choice: readonly ProfileId[]): {
   readonly places: readonly string[];
   readonly turnTo: readonly C.TurnTo[];
 } {
-  const chosen = choice.flatMap((id) => list().filter((held) => held.id === id));
-  if (chosen.length === 0) return { places: [], turnTo: [] };
-  const made = combine(chosen.map(({ id }) => id));
-  if (!made.ok) throw new Error(`instance: the held profiles do not combine (${made.errors[0]?.code})`);
-  const pointers = (made.view.pointers ?? []) as unknown as readonly Pointer[];
+  const { places, given } = chosenPlaces(choice);
+  const pointers = (given?.view.pointers ?? []) as unknown as readonly Pointer[];
   return {
-    places: chosen.map(({ name }) => name),
+    places,
     turnTo: pointers.map(({ kind, name, does, contacts, hours, languages, source, bases }) => ({
       kind,
       name,

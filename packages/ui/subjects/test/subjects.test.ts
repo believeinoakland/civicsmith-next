@@ -5,6 +5,7 @@ import { evaluate } from "@civicsmith/found-calc";
 import * as capture from "@civicsmith/intake-capture";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
+import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
@@ -110,6 +111,7 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }
     remember: (more: object) => remembered.push(more),
     offers: () => true,
     go: () => {},
+    liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     now: () => NOW,
   } as unknown as ScreenView<R, M>);
   const offers = offered(view);
@@ -179,6 +181,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
+    ...instance,
     ...capture,
     ...find,
     ...following,
@@ -937,16 +940,17 @@ test("a due date says its rule, what was counted and why the day moved, and wher
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 test("a day that a body states and the team's own are neither of them said to be set by the law", () => {
-  const due = (basisKind: string) => ({
+  const due = (basisKind: string, statedBy: string) => ({
     due: day("2026-10-30"),
     basisKind,
     lawSet: false,
-    trace: { basisKind, date: day("2026-10-30"), runtime: TRACE.runtime },
+    statedBy,
+    trace: { basisKind, statedBy, date: day("2026-10-30"), runtime: TRACE.runtime },
   });
   const occurrence = {
     key: "OCC-1",
     trigger: { kind: "date", ref: "2026-10-30", when: day("2026-10-30"), label: null },
-    due: due("commitment"),
+    due: due("commitment", "body"),
     state: "overdue",
     reason: null,
     met: null,
@@ -975,12 +979,12 @@ test("a day that a body states and the team's own are neither of them said to be
       occurrences: yes(none),
     },
   });
-  assert.ok(held.includes("screen.due-date.set-by-commitment") && held.includes("obligations.overdue"));
+  assert.ok(held.includes("civil-time.body") && held.includes("obligations.overdue"));
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
-  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window")) } }).keys;
-  assert.ok(own.includes("screen.due-date.set-by-window"));
+  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window", "team")) } }).keys;
+  assert.ok(own.includes("civil-time.team"));
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
 });
 
@@ -1024,6 +1028,13 @@ const FACET = {
   caption: null,
   placeUndetermined: [],
 };
+const OAKLAND = { profile: "oakland", basis: "2026-12-23 https://law.example/1" };
+const PORT = { profile: "port", basis: "NOT_YET_REREAD" };
+const PLACES = yes([
+  { profile: "oakland", name: "Oakland" },
+  { profile: "port", name: "Port Ellery" },
+]);
+const WRIT = { kind: "writ", differs: false, label: "Petition for a writ", forum: "court", bases: [OAKLAND] };
 const matter = (read: Reading<never>, memory: object = {}, readings: object = {}) =>
   drawn(proceeding, { subject: "ENT-5", memory, readings: { entity: yes(CASE), read, ...readings } });
 const registered = named({
@@ -1035,11 +1046,65 @@ const registered = named({
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 test("a proceeding not registered yet offers that alone, and its court is chosen and not typed", () => {
   const absent: Reading<never> = { is: "refused", refusal: { code: "proceeding_absent" }, op: null } as never;
-  const { acts, act } = matter(absent);
+  const kinds = yes({ places: ["Oakland"], kinds: [WRIT] });
+  const { acts, act } = matter(absent, { kind: "writ" }, { kinds });
   assert.deepEqual(acts, [OPS.registerProceeding.name]);
-  const typed = { "number-0": "RG26-114502", "kind-0": "writ", "description-0": "the lease rent case" };
-  assert.deepEqual(act(OPS.registerProceeding)?.args(typing(typed)), { missing: "screen.proceeding.forum-needed" });
+  const given = typing({ "number-0": "RG26-114502", "description-0": "the lease rent case" });
+  assert.deepEqual(act(OPS.registerProceeding)?.args(given), { missing: "screen.proceeding.forum-needed" });
   assert.ok(!matter(UNREAD).acts.includes(OPS.registerProceeding.name));
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a rule and a kind that the places differ on are shown with what each place says, and such a kind can't be chosen", () => {
+  const says = (amount: number) => ({ amount, units: "days", count: "calendar" });
+  const rule = {
+    rule: "records_answer",
+    label: null,
+    appliesTo: { what: "action_kind", kind: "records_request", label: "public records request" },
+    binds: "body",
+    time: null,
+    direction: "forward",
+    countedFrom: { start: "received", office: null },
+    onlyOn: null,
+    changes: null,
+    citation: "Records Act § 1",
+    bases: [OAKLAND, PORT],
+    withheld: [
+      {
+        fact: "time",
+        places: [
+          { ...OAKLAND, says: says(28) },
+          { ...PORT, says: says(30) },
+        ],
+      },
+    ],
+    passedOver: [],
+  };
+  const ruled = drawn(dueDate, {
+    memory: { basis: "rule" },
+    readings: { ...FACTS, places: PLACES, rules: yes({ places: ["Oakland", "Port Ellery"], rules: [rule] }) },
+  });
+  pressed(ruled.view, "due-rule-records_answer")(typing());
+  assert.deepEqual(ruled.remembered, [{ rule: "records_answer", asked: null, missing: null }]);
+  for (const part of ["Oakland", "Port Ellery", "28", "30", rule.citation]) assert.ok(ruled.text.includes(part), part);
+  for (const key of ["instance.time", "screen.subject.places-differ", "screen.subject.current-not-reread"])
+    assert.ok(ruled.keys.includes(key), key);
+
+  const meaning = (label: string, forum: string, basis: object) => ({ label, forum, bases: [basis] });
+  const inquiry = {
+    kind: "harbour_inquiry",
+    differs: true,
+    meanings: [meaning("harbour inquiry", "commission", OAKLAND), meaning("harbour suit", "court", PORT)],
+  };
+  const absent: Reading<never> = { is: "refused", refusal: { code: "proceeding_absent" }, op: null } as never;
+  const kinds = yes({ places: ["Oakland", "Port Ellery"], kinds: [WRIT, inquiry] });
+  const chosen = matter(absent, {}, { kinds, places: PLACES });
+  pressed(chosen.view, "kind-writ")(typing());
+  assert.deepEqual(chosen.remembered, [{ kind: "writ" }]);
+  assert.ok(chosen.keys.includes("screen.proceeding.kinds-differ"));
+  for (const part of ["harbour inquiry", "harbour suit", "Port Ellery"]) assert.ok(chosen.text.includes(part), part);
+  // Its key is nowhere on the page, so nothing chooses it.
+  assert.ok(!chosen.text.includes(inquiry.kind));
 });
 
 test("the roles a party may take are those a line of it may carry", () => {
@@ -1062,7 +1127,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
 
 // canon:ss9p66 — Proceeding
 test("a duty still to fall due has its day, and what beside it could not be read is said", () => {
-  const due = { due: day("2027-03-15"), basisKind: "commitment", lawSet: false, trace: {} };
+  const due = { due: day("2027-03-15"), basisKind: "commitment", lawSet: false, statedBy: "body", trace: {} };
   const duty = { obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] };
   const orders = (ahead: Reading<never>) =>
     matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });

@@ -612,6 +612,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["SizedKind", "StandingOrder"],
     between_packages: ["Arrived", "ContentHash", "FileAbsent", "FileArrived", "HolderTold"],
   },
+  "intake/captured-files": {
+    starting: ["FilesUnstartable"],
+    names: ["SizedKind"],
+    between_packages: ["FileAbsent", "FileArrived", "FileNaming"],
+  },
   "intake/attestations": {
     between_packages: ["SigningKeyMissing", "StatementKindMalformed", "TeamReceipt", "TokenUnknown"],
     starting: ["ConsumerUnregistered"],
@@ -622,6 +627,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AttestorAnswer",
       "AttestorAsked",
       "FetchBounds",
+      "FetchPurpose",
       "Mandate",
       "NoPartLeft",
       "NotOwnHost",
@@ -631,6 +637,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Served",
       "ServiceHeaderRefused",
       "ServiceOtherHost",
+      "SourceAsked",
       "Unchanged",
       "VisitOver",
     ],
@@ -1066,19 +1073,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "slice/ai-accounts": {
-    between_packages: [
-      "CallCredential",
-      "CallMade",
-      "HoldAbsent",
-      "NotAnswered",
-      "NotThisAccounts",
-      "ProviderTrouble",
-      "QuestionHidden",
-    ],
+    between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],
+    starting: ["UseRegistered"],
   },
   "slice/ai-catalog": {
     between_packages: ["ChangesFrom", "GatewayByHand", "ListFormatUnknown", "ListMalformed", "SendToService"],
     starting: ["AccountsRegistered"],
+  },
+  "slice/ai-use": {
+    between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
   "slice/basis": {
     between_packages: [
@@ -1346,6 +1349,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/money": {
     between_packages: ["FactChanged", "PositionReader", "TeamFiscalYearReader"],
     starting: ["RegistrationRefused", "SlotClosed"],
+  },
+  "substrate/norm-binding": {
+    starting: ["RegistrationRefused"],
   },
   "substrate/norms": {
     starting: ["RegistrationRefused", "SlotClosed"],

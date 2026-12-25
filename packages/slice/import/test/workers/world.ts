@@ -119,16 +119,7 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
-import {
-  type KindRegistration,
-  type LayerRegistration,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
-  openNorms,
-  registerLayer,
-  startNorms,
-} from "@civicsmith/substrate-norms";
+import { type KindRegistration, type LayerRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
 import {
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
@@ -152,6 +143,7 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   acceptedFindings,
   IMPORT_ITEMS,
@@ -198,7 +190,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     TIES_PACKAGE,
     TIME_PACKAGE,
     BIAS_PACKAGE,
-    NORMS_PACKAGE,
+    ...NORMS_FAMILY,
     POLICIES_PACKAGE,
     OBLIGATIONS_PACKAGE,
     ANALYSIS_PACKAGE,
@@ -814,20 +806,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(registerOrganisationsHypothesisTest(organisations, never));
-  const norms = value(
-    startNorms({
-      store: bound(NORMS_PACKAGE),
-      ops: holdOf(NORMS_PACKAGE),
-      record: meaning(NORMS_PACKAGE, [NORM_BUNDLE]),
-      dimension: dimensionOf(NORMS_PACKAGE),
-      work: workOf(NORMS_PACKAGE, [NORMS_WORK_KIND]),
-      provenance,
-      entities,
-      time,
-      jurisdiction,
-      clock,
-    }),
-  );
+  const { norms, bindings } = startNormsFamily({
+    storeOf: bound,
+    opsOf: holdOf,
+    recordOf: meaning,
+    dimensionOf,
+    workOf,
+    provenance,
+    entities,
+    time,
+    jurisdiction,
+    clock,
+  });
   const laws = value(registerLayer(norms, LAW));
   value(registerLayer(norms, JUDGMENTS));
   const policies = value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sight));
@@ -846,6 +836,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       money,
       organisations,
       norms,
+      bindings,
       contracts,
       jurisdiction,
       position,
@@ -869,6 +860,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       organisations,
       obligations,
       norms,
+      bindings,
       policies,
       jurisdiction,
       contribute,

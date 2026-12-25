@@ -12,16 +12,5 @@ for (const cases of [
   "own-ai",
   "upkeep",
   "migrating",
-  "use/choosing",
-  "use/unattended",
-  "use/doors",
-  "use/forms",
-  "use/limits",
-  "use/budgets",
-  "use/free",
-  "use/lent",
-  "use/calls",
-  "use/waiting",
-  "use/openai",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

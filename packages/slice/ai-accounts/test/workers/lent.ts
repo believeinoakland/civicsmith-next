@@ -1,6 +1,6 @@
-// A project with an account lent to it, as the cases of lending and of its use both begin.
+// A project with an account lent to it, as the cases of lending begin.
 import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
-import { agreeToRecipient, type LoanLimit, lendAccount, ownersAi, type UseAsked } from "../../contract.ts";
+import { agreeToRecipient, type LoanLimit, lendAccount, ownersAi, type WorkToPay } from "../../contract.ts";
 import { listOf, NORTH } from "./lists.ts";
 import { world } from "./support.ts";
 
@@ -21,8 +21,8 @@ export async function lent(state: DurableObjectState, limit: LoanLimit = calls(2
   const { account } = await w.account(bob, OWN, { name: "Bob's key" });
   const lend = (change: object = {}, session = bob) =>
     w.act(session, lendAccount, { account, project, limit, toldTheyPay: true, ...change });
-  const ask = (session: string, who: string, change: Partial<UseAsked> = {}) =>
-    w.choose(session, w.asked(who, { project, ...change }));
+  /** The first account that may pay for a member's work in the project. */
+  const ask = (who: string, change: Partial<WorkToPay> = {}) => w.pays(who, { project, ...change });
   const owner = { kind: "project", project } as const;
   const listed = async (session = ann) => (await w.look(session, ownersAi, { of: owner })).order.accounts;
   return { w, ann, bob, cyd, project, owner, account, lend, ask, listed };

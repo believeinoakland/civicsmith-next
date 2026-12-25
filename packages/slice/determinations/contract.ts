@@ -80,7 +80,7 @@ import type { FindingUnknown, Publication } from "@civicsmith/slice-publication"
 import type { Analysis, CalculationId, CalculationUnknown, Value } from "@civicsmith/substrate-analysis";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { FactUnknown, Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { Binding } from "@civicsmith/substrate-norm-binding";
+import type { Binding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/substrate-time";
 
@@ -185,6 +185,7 @@ export type DeterminationsStart = {
   readonly importing: Importing;
   readonly contents: Contents;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly time: Time;
   readonly entities: Entities;
   readonly analysis: Analysis;

@@ -50,6 +50,9 @@
       "path": "../../../../../tools/world-capture"
     },
     {
+      "path": "../../../../../tools/world-norms"
+    },
+    {
       "path": "../../../../substrate/policies"
     },
     {

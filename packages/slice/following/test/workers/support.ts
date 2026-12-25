@@ -136,8 +136,7 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, NORM_BUNDLE, NORMS_PACKAGE, type Norm, openNorms, startNorms } from "@civicsmith/substrate-norms";
+import { declareNorm, type Norm, openNorms } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
   OBLIGATIONS_PACKAGE,
@@ -164,6 +163,7 @@ import {
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   FOLLOW_BUNDLE,
   FOLLOW_WORK,
@@ -233,7 +233,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   dependsOn: [
     FOLLOWING_PACKAGE.name,
     OPERATIONS_PACKAGE.name,
-    NORMS_PACKAGE.name,
+    ...NORMS_FAMILY.map(({ name }) => name),
     OBLIGATIONS_PACKAGE.name,
     ORGANISATIONS_PACKAGE.name,
     ACQUISITION_PACKAGE.name,
@@ -576,22 +576,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(registerOrganisationsHypothesisTest(organisations, () => false));
-  const norms = value(
-    startNorms({
-      store: bound(NORMS_PACKAGE),
-      ops: holdOf(NORMS_PACKAGE),
-      record: value(bindRecordPackage(record, scopes.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-      dimension: dimensionOf(NORMS_PACKAGE),
-      work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
-      provenance,
-      entities,
-      time,
-      jurisdiction: jurisdiction as never,
-      clock,
-    }),
-  );
+  const { norms, bindings } = startNormsFamily({
+    storeOf: bound,
+    opsOf: holdOf,
+    recordOf: (of, bundles) => value(bindRecordPackage(record, scopes.meaning, of, bundles)),
+    dimensionOf,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
+    provenance,
+    entities,
+    time,
+    jurisdiction: jurisdiction as never,
+    clock,
+  });
   value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction as never, entities, sees));
-  value(startStandards(holdOf(STANDARDS_PACKAGE), norms));
+  value(startStandards(holdOf(STANDARDS_PACKAGE), norms, bindings));
   value(openNorms(norms));
   const obligations = value(
     startObligations({
@@ -607,6 +605,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       money,
       organisations,
       norms,
+      bindings,
       contracts,
       jurisdiction: jurisdiction as never,
       position,

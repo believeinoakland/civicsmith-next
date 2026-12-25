@@ -111,20 +111,17 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import { registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
   type Norm,
   type Norms,
   openNorms,
   registerLayer,
-  startNorms,
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
@@ -149,6 +146,7 @@ import {
   type Time,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   bindingReader,
   commitmentsReader,
@@ -541,20 +539,18 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(registerOrganisationsHypothesisTest(organisations, () => false));
-  const norms = value(
-    startNorms({
-      store: value(bindPackage(store, NORMS_PACKAGE)),
-      ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-      record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-      dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-      work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
-      provenance,
-      entities,
-      time,
-      jurisdiction: () => current,
-      clock,
-    }),
-  );
+  const { norms, bindings } = startNormsFamily({
+    storeOf: (of) => value(bindPackage(store, of)),
+    opsOf: (of) => value(bindOpsPackage(ops, of)),
+    recordOf: (of, bundles) => value(bindRecordPackage(kernel, stores.meaning, of, bundles)),
+    dimensionOf: (of) => value(bindDimensionPackage(dimensions, of)),
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
+    provenance,
+    entities,
+    time,
+    jurisdiction: () => current,
+    clock,
+  });
   value(registerLayer(norms, LAW));
   const policies = value(registerLayer(norms, POLICIES));
   value(registerLayer(norms, JUDGMENTS));
@@ -572,6 +568,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     money,
     organisations,
     norms,
+    bindings,
     contracts,
     jurisdiction: () => current,
     position: (ctx, project) =>
@@ -622,7 +619,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
   options.before?.(obligations, start, fresh);
   value(registerBindingReader(organisations, bindingReader(obligations)));
-  value(registerCommitmentsReader(norms, commitmentsReader(obligations)));
+  value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
   value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
   await startScheduler(scheduler);
   const caller = value(
@@ -633,7 +630,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       idKinds: [],
       dependsOn: [
         OBLIGATIONS_PACKAGE.name,
-        NORMS_PACKAGE.name,
+        ...NORMS_FAMILY.map(({ name }) => name),
         CONTRACTS_PACKAGE.name,
         ORGANISATIONS_PACKAGE.name,
         MONEY_PACKAGE.name,

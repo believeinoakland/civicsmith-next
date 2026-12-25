@@ -3,12 +3,17 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "!test/**/{deciding,leaving,pairing,questions}.{test,cases}.ts"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "!test/**/{deciding,leaving,pairing,questions}.{test,cases}.ts"
+      ]
     },
     "test:leaving": {
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{contradiction,deciding,declared,hidden,judging,pairing,projects,questions,shapes,starting,telling}.{test,cases}.ts"
       ]
@@ -17,6 +22,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{contradiction,deciding,declared,hidden,judging,leaving,projects,questions,shapes,starting,telling}.{test,cases}.ts"
       ]
@@ -25,6 +31,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{contradiction,declared,hidden,judging,leaving,pairing,projects,questions,shapes,starting,telling}.{test,cases}.ts"
       ]
@@ -33,6 +40,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{contradiction,deciding,declared,hidden,judging,leaving,pairing,projects,shapes,starting,telling}.{test,cases}.ts"
       ]
