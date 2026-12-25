@@ -1,6 +1,6 @@
 # `tc-names-contracts`: words that may name who gave something are locked with the source part
 
-Harvest map §6 item 556; `5871np`, `j69h1r`, `m99y27`, `j3d8gp`. Bob answered `qs50tj6m6` on 25 December 2026, 17:34 UTC: "As recommended.", which is option 1. So these words leave in a complete copy, locked, and after a move they stay closed until a member who may read them opens their part. This page is on paper alone: nothing under `packages/` changes. Where it differs from an earlier page of this run, this one governs. [`tc-source-key.md`](tc-source-key.md) governs on the key by which sources are known.
+Harvest map §6 items 556 and 753; `5871np`, `j69h1r`, `m99y27`, `j3d8gp`. Bob answered `qs50tj6m6` on 25 December 2026, 17:34 UTC: "As recommended.", which is option 1. So these words leave in a complete copy, locked, and after a move they stay closed until a member who may read them opens their part. This page is on paper alone: nothing under `packages/` changes. Where it differs from an earlier page of this run, this one governs. [`tc-source-key.md`](tc-source-key.md) governs on the key by which sources are known.
 
 ## What it comes to
 
@@ -41,6 +41,7 @@ After a reduced copy the middle column holds for good. So whoever reads a docume
 11. **`part_page` of `intake/source-parts`** stays `never`, and `earlier_parts` stays in both lists. A class `complete_copy_only` isn't built, nor is `ofCompleteCopy`, and `TeamCopyKind` stays where it is.
 12. **That a stranger sent a note travels open,** in a table of its own that holds the arrival and the document. Without it nobody could say after a move that there was one, since `note` comes empty. It is filled from `note` as it is made. *Alternative left:* a column in `arrival`: it can't be filled there, since on a new store that table is made before `note`. *Tradeoff:* a reduced copy tells too that a stranger sent a note with a document, and never what it says.
 13. **A purge of one bundle counts as an expunging does.** `givers`, `note` and `account_words` are cleared by one, unlike the tables that left locked before, and a purge leaves no tombstone. So `kernel/store` tells how many purges changed a scope (`purgesSoFar`), and the three owners add it to their count: parts read before are made anew. *Tradeoff:* any purge of a bundle in the corpus does so, whether or not it took such words; it costs one more making.
+14. **Whose words a member's own account relays stays open,** in `observed` of `slice/content`, though it may name who told the member something. [`w7-content-contracts.md`](w7-content-contracts.md) left that to this unit. It is evidence a member wrote for the team to read, and no document that somebody gave; somebody who asked not to be named isn't named there. Bob is asked whether he agrees (`q8mcrynqk`). *Tradeoff:* whoever gets hold of a copy, a reduced one too, can read the name.
 
 ## The items, before and after
 
@@ -250,6 +251,7 @@ Neither adds a code; the second changes `edge/words`, and runs its tests for tha
 - `slice/export`, claude/tc-program, once both units are in: `giver_words` leaves the complete list of `COPY_LACKS`, in the same merge as the words of its contract above. The code stays, for the reduced list and for copies made before.
 - `slice/restore`, claude/tc-program: the words of its contract above. `kept_closed` and `only_locked` go by the class, so no code changes.
 - `tool/team-copy`: nothing of its own.
+- `slice/content`: nothing, unless Bob answers `q8mcrynqk` otherwise than point 14 has it.
 - `edge/words`, claude/tc-program, with the line above, since nobody can take a complete copy before it lands:
   - `ask_for_complete_copy`, its middle: "Who your sources are and what is held of them leaves too, and so do words that may name who gave something, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared."
   - `begin_export`: "A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for."
