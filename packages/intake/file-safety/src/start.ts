@@ -36,8 +36,6 @@ import * as original from "./original.ts";
 import { accept, refuse } from "./outcome.ts";
 import { fetchSignatures, scannerState } from "./scanner-state.ts";
 import { SafetyState } from "./state.ts";
-import { toolRow } from "./tool-rows.ts";
-import * as tools from "./tools.ts";
 import { plain, said } from "./values.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
@@ -153,25 +151,6 @@ function provide(state: SafetyState): Exclude<StartCode, RegistrationRefused> | 
   op(D.askSafeCopy, SESSION, null, (ctx, asked) => copy.askCopy(state, ctx, asked));
   op(D.safeCopyOf, SESSION, null, (ctx, asked) => copy.safeCopyOf(state, ctx, asked));
 
-  op(D.toolCatalog, ADMINISTERING, null, () => tools.toolCatalog(state));
-  op(D.securityTools, ADMINISTERING, null, (ctx) => accept(tools.securityTools(state, ctx)));
-  op(D.addSecurityTool, ADMINISTERING, null, (ctx, asked) => tools.addTool(state, ctx, asked));
-  const ON_TOOL: Guards<NotASession | NotAnAdministrator | "tool_unknown"> = [
-    ...ADMINISTERING,
-    ["tool_unknown", (_, tool) => toolRow(state, tool) !== null],
-  ];
-  op(
-    D.testSecurityTool,
-    ON_TOOL,
-    ({ tool }) => tool,
-    (ctx, { tool }) => tools.testTool(state, ctx, tool),
-  );
-  op(
-    D.removeSecurityTool,
-    ON_TOOL,
-    ({ tool }) => tool,
-    (ctx, { tool }) => tools.removeTool(state, ctx, tool),
-  );
   op(D.scannerState, ADMINISTERING, null, async (ctx) => accept(await scannerState(state, ctx)));
   op(D.fetchSignatures, ADMINISTERING, null, () => fetchSignatures(state));
   return refusals[0] ?? null;

@@ -2,33 +2,28 @@
 import type { ToolKind } from "@civicsmith/fleet-file-scanner";
 import { type MayOpen, whoMayOpen } from "@civicsmith/intake-withholding";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { NoTool, ToolAsked, ToolsAsked } from "../contract.ts";
+import type { NoTool, OutsideTool, ToolAsked, ToolsAsked } from "../contract.ts";
 import { type FileRow, ownSession } from "./files.ts";
 import type { SafetyState } from "./state.ts";
-import { isOutsideCompany, isSpent, type ToolRow, toolsOn } from "./tool-rows.ts";
 
 /** The kinds a deeper check asks, and the kind that rebuilds a copy. */
 export const CHECKING: readonly ToolKind[] = ["scan", "sandbox"];
 export const REBUILDING: readonly ToolKind[] = ["rebuild"];
 
-const asAsked = ({ tool, offered, handling }: ToolRow): ToolAsked => ({ tool, offered, handling });
+const asAsked = ({ tool, offered, handling }: OutsideTool): ToolAsked => ({ tool, offered, handling });
 
 /** The tools on of the kinds given, each with why it would be passed over for the file, `null` for none. */
 export const toolsFor = (
   state: SafetyState,
   { bytes }: FileRow,
   kinds: readonly ToolKind[],
-): readonly { readonly tool: ToolRow; readonly why: Exclude<NoTool, "no_tool_on"> | null }[] => {
-  const on = kinds.flatMap((kind) => toolsOn(state, kind));
+): readonly { readonly tool: OutsideTool; readonly why: Exclude<NoTool, "no_tool_on"> | null }[] => {
+  const on = kinds.flatMap((kind) => state.tools.on(kind));
   return on
     .filter((tool, at) => on.findIndex((one) => one.tool === tool.tool) === at)
     .map((tool) => ({
       tool,
-      why: isSpent(state, tool)
-        ? "budget_spent"
-        : tool.maxBytes !== null && bytes > tool.maxBytes
-          ? "over_tools_size"
-          : null,
+      why: tool.spent ? "budget_spent" : tool.maxBytes !== null && bytes > tool.maxBytes ? "over_tools_size" : null,
     }));
 };
 
@@ -53,7 +48,7 @@ export function toolsAsked(state: SafetyState, ctx: CallContext, row: FileRow, k
     return { tools: null, why, askInstead: null };
   }
   const may = mayOpen(state, ctx, row);
-  const isKept = (tool: ToolRow) => may !== null && !may.caller && isOutsideCompany(tool.handling);
+  const isKept = (tool: OutsideTool) => may !== null && !may.caller && tool.outsideCompany;
   const [first, ...rest] = would.filter((tool) => !isKept(tool)).map(asAsked);
   const askInstead = may !== null && would.some(isKept) ? may.ask : null;
   return first === undefined
@@ -77,5 +72,5 @@ export function isNotTheirs(
 ): boolean {
   const may = mayOpen(state, ctx, row);
   if (may === null || may.caller) return false;
-  return toolsFor(state, row, kinds).some(({ tool }) => given.includes(tool.tool) && isOutsideCompany(tool.handling));
+  return toolsFor(state, row, kinds).some(({ tool }) => given.includes(tool.tool) && tool.outsideCompany);
 }

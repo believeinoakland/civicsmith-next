@@ -160,7 +160,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const core = await w.tool("metadefender-core", { host: "scan.city.example" });
+    const core = w.tools.set("metadefender-core");
     const document = await w.scanned("ann", LARGE);
     const stored = storage(w, LARGE);
     assert.equal(value(await judge(w, document, w.clock.now())), "under_way");

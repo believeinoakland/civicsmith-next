@@ -13,7 +13,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { FileSafety, FileSafetyStart } from "../contract.ts";
+import type { FileSafety, FileSafetyStart, NotSent, OutsideTools } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { timer } from "./platform.ts";
@@ -35,8 +35,21 @@ export type OwnFigure =
 /** What came of waiting for a piece of work: its value, or that it goes on. */
 export type Waited<T> = { readonly late: false; readonly value: T } | { readonly late: true };
 
+/** What stands for the outside tools until the door to them is registered: none is on, and nothing is sent. */
+const nothingSent = async (): Promise<{ readonly sent: false; readonly why: Extract<NotSent, "no_longer_on"> }> => ({
+  sent: false,
+  why: "no_longer_on",
+});
+const NO_TOOLS: OutsideTools = Object.freeze({
+  on: () => [],
+  send: nothingSent,
+  resultOf: nothingSent,
+  left: () => undefined,
+});
+
 export class SafetyState {
   readonly given: FileSafetyStart;
+  readonly slots: { tools: OutsideTools | null } = { tools: null };
   /** The work that outlasted its wait, by what it is on. It is kept so that it isn't lost, and is joined by whoever
    *  asks for the same meanwhile; should the object end, its claim in storage expires and it is done again. */
   readonly #going = new Map<string, Promise<unknown>>();
@@ -53,6 +66,11 @@ export class SafetyState {
 
   get scanner(): FileScanner {
     return this.given.scanner;
+  }
+
+  /** The one door to the outside tools. */
+  get tools(): OutsideTools {
+    return this.slots.tools ?? NO_TOOLS;
   }
 
   /** The present as milliseconds since the epoch. */
@@ -143,7 +161,7 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
   return rowsOf(run(tx, statement));
 }
 
-/** How long an hour's figures are kept for a log tool that could not be reached. */
+/** How long an hour's figures are kept once it is over, for a log tool that could not be reached. */
 export const FIGURES_KEPT_MS = 48 * HOUR;
 
 /** Adds to a figure of the present hour, and drops those of hours no log tool is sent any longer. */

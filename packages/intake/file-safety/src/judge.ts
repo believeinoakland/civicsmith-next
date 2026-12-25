@@ -5,11 +5,11 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { cascade, type UseReader } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FileSafety, FileUse, HeldWhy, HoldRelease, UncheckedWhy } from "../contract.ts";
+import { isOn } from "./door.ts";
 import { type FileRow, fileOf } from "./files.ts";
 import { type Hold, holdOf, isCovered } from "./hold-rows.ts";
 import { runIn, SafetyState } from "./state.ts";
 import { CHANGE, FILE, HOLD, NOTE, TELL } from "./tables.ts";
-import { isOn } from "./tool-rows.ts";
 import { json, msOf, textOrNull } from "./values.ts";
 
 export const HELD_WHYS: readonly HeldWhy[] = Object.freeze([
