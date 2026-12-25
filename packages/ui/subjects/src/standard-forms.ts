@@ -12,6 +12,7 @@ import {
   type Given,
   layout,
   type Phrase,
+  type Reading,
   said,
   state,
   together,
@@ -109,6 +110,21 @@ const editionOf = ({ kind, detail }: Norm): string | null =>
     ? String(detail.edition)
     : null;
 
+/** The edition that was adopted and how, asked of a standard alone. */
+const modeIn = (name: string, edition: string | null): View | null =>
+  edition === null
+    ? null
+    : together(
+        said({ key: "screen.standard.edition-is", values: { edition } }),
+        menu(
+          name,
+          "screen.standard.mode",
+          MODES.map((value) => ({ value, words: said(codeWord("standards", value)) })),
+        ),
+      );
+const adoptionDetail = (edition: string | null, mode: string | null) =>
+  edition === null ? null : { edition, localAmendments: [], mode };
+
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export function adopted(view: StandardView, norm: Norm): View {
   const { memory, remember, readings } = view;
@@ -145,16 +161,7 @@ export function adopted(view: StandardView, norm: Norm): View {
               ),
         ),
     dayField(at("from"), "screen.standard.adopted-from"),
-    edition === null
-      ? null
-      : together(
-          said({ key: "screen.standard.edition-is", values: { edition } }),
-          menu(
-            at("mode"),
-            "screen.standard.mode",
-            MODES.map((value) => ({ value, words: said(codeWord("standards", value)) })),
-          ),
-        ),
+    modeIn(at("mode"), edition),
     sourceIn(view, "adopt", "screen.subject.source"),
     layout(
       "acts",
@@ -176,7 +183,7 @@ export function adopted(view: StandardView, norm: Norm): View {
             act: by === "rule" ? { norm: law?.id ?? "" } : { event: event ?? "" },
             cites: source.passage,
             from: from === "" ? { event: event ?? "" } : { date: from },
-            detail: edition === null ? null : { edition, localAmendments: [], mode },
+            detail: adoptionDetail(edition, mode),
             reason,
           };
         },
@@ -571,4 +578,82 @@ export function takingUp(view: StandardView, proposal: string, proposed: Propose
       }),
     ),
   );
+}
+
+/** Whether a proposal leaves something open, which its op takes as the declaration: of a rule, much; of an adoption, its
+ *  start, the body where something that happened adopted it, and how a standard was adopted; of a discretion, who holds
+ *  it and whether the provision says by what they decide. The rest leave nothing open. */
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+export const leavesOpen = (proposal: NormsProposal): boolean =>
+  "norm" in proposal || "adoption" in proposal || ("force" in proposal && proposal.force.force === "discretionary");
+
+/** Taking up a proposed adoption or discretion: what the proposal says stands, and the member gives the rest. */
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+export function takingUpOpen(
+  view: StandardView,
+  id: string,
+  proposal: Extract<NormsProposal, { readonly adoption: unknown } | { readonly force: unknown }>,
+  rule: Reading<Norm> | undefined,
+): View {
+  const { memory, remember } = view;
+  const at = (name: string): string => `take-${name}-${memory.made.adopt}`;
+  const body = memory.whom.adopt.chosen;
+  const take = (declared: (given: Given) => object): View =>
+    layout(
+      "acts",
+      act(OPS.acceptNormsProposal, {
+        label: "screen.standard.adopt-proposed",
+        tone: "primary",
+        args: (given) => {
+          const declaration = declared(given);
+          return (
+            "missing" in declaration
+              ? declaration
+              : { proposal: id, taken: { uptake: "as_proposed" }, declaration, reason: given.reason }
+          ) as never;
+        },
+        then: () => remember({ ...sent(memory, "adopt"), proposal: "" }),
+      }),
+    );
+  if ("force" in proposal)
+    // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+    return form(
+      note("screen.standard.adopting-says"),
+      whomIn(view, "adopt", "screen.standard.holder", "screen.standard.holder-help"),
+      menu(at("criteria"), "screen.standard.criteria", [
+        { value: "cited", words: said("screen.standard.criteria-cited") },
+        { value: "none", words: said("screen.standard.criteria-unstated") },
+      ]),
+      take(({ chosen }) => {
+        const criteria = chosen(at("criteria"));
+        if (body === null) return { missing: "screen.standard.holder-needed" };
+        if (!criteria) return { missing: "screen.standard.criteria-needed" };
+        return {
+          detail: { holder: body.id, criteria: criteria === "cited" ? [proposal.force.cites] : { stated: false } },
+        };
+      }),
+    );
+  const { act: by } = proposal.adoption;
+  const event = "event" in by ? by.event : null;
+  return state(atTimes(rule) ?? { is: "waiting" }, (norm) => {
+    const edition = editionOf(norm);
+    return form(
+      note("screen.standard.adopting-says"),
+      event === null ? null : whomIn(view, "adopt", "screen.standard.body", "screen.standard.body-help"),
+      dayField(at("from"), "screen.standard.adopted-from"),
+      modeIn(at("mode"), edition),
+      take(({ typed, chosen }) => {
+        const [from, mode] = [typed(at("from")), chosen(at("mode"))];
+        if (event !== null && body === null) return { missing: "screen.standard.body-needed" };
+        // One that happened gives its own day; a rule's start is stated.
+        if (event === null && from === "") return { missing: "screen.standard.day-needed" };
+        if (edition !== null && !mode) return { missing: "screen.standard.mode-needed" };
+        return {
+          body: event === null ? null : (body?.id ?? null),
+          from: from === "" ? { event } : { date: from },
+          detail: adoptionDetail(edition, mode),
+        };
+      }),
+    );
+  });
 }

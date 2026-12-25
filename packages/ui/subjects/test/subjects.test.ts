@@ -1537,6 +1537,54 @@ test("a proposed rule is taken up with what it leaves open alone, and one about 
   assert.ok(force.acts.includes(OPS.acceptNormsProposal.name));
 });
 
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+test("a proposed adoption or discretion asks for what its op needs and the proposal doesn't say", () => {
+  const taking = (proposal: object, chosen: object | null, detail: object = {}) =>
+    drawn(standard, {
+      memory: {
+        proposal: "p1",
+        whom: { ...standard.memory.whom, adopt: { words: "", chosen } },
+      },
+      readings: {
+        list: named(page()),
+        projects: yes([]),
+        proposals: yes({
+          given: page({ id: "p1", proposal, by: "ana", machine: false, placeUndetermined: [] }),
+          more: { "STD-1": yes(norm(detail)) },
+        }),
+      },
+    }).act(OPS.acceptNormsProposal);
+  const given = (typed: string, picked: string | null = null) => ({
+    typed: () => typed,
+    chosen: () => picked,
+    reason: "why",
+  });
+  const adoption = (by: object) => ({ adoption: { norm: "STD-1", act: by, cites: PASSAGE, why: "" } });
+  const byRule = taking(adoption({ norm: "STD-2" }), null, { kind: "policy", detail: null });
+  assert.deepEqual(byRule?.args(given("")), { missing: "screen.standard.day-needed" });
+  assert.deepEqual((byRule?.args(given("2024-07-01")) as { declaration: object }).declaration, {
+    body: null,
+    from: { date: "2024-07-01" },
+    detail: null,
+  });
+  const vote = adoption({ event: "EVT-1" });
+  const code = { kind: "standard", detail: { edition: "2021" } };
+  assert.deepEqual(taking(vote, null, code)?.args(given("")), { missing: "screen.standard.body-needed" });
+  const byVote = taking(vote, { id: "ENT-2", label: "City Council", kind: "body" }, code);
+  assert.deepEqual(byVote?.args(given("")), { missing: "screen.standard.mode-needed" });
+  assert.deepEqual((byVote?.args(given("", "by_reference")) as { declaration: object }).declaration, {
+    body: "ENT-2",
+    from: { event: "EVT-1" },
+    detail: { edition: "2021", localAmendments: [], mode: "by_reference" },
+  });
+  const left = { force: { norm: "STD-1", path: "3", force: "discretionary", cites: PASSAGE, why: "" } };
+  assert.deepEqual(taking(left, null)?.args(given("", "none")), { missing: "screen.standard.holder-needed" });
+  const holder = taking(left, { id: "ENT-3", label: "City Clerk", kind: "office" });
+  assert.deepEqual((holder?.args(given("", "cited")) as { declaration: object }).declaration, {
+    detail: { holder: "ENT-3", criteria: [PASSAGE] },
+  });
+});
+
 // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
 test("a rule is entered as what it is: only a code is called a standard, and access that isn't known is held as not known", () => {
   const enter = (kind: string) =>

@@ -73,7 +73,18 @@ import {
   timelineOf,
   wordFor,
 } from "./parts.ts";
-import { adopted, benchmark, entering, imposed, kindsOf, related, stillInForce, takingUp } from "./standard-forms.ts";
+import {
+  adopted,
+  benchmark,
+  entering,
+  imposed,
+  kindsOf,
+  leavesOpen,
+  related,
+  stillInForce,
+  takingUp,
+  takingUpOpen,
+} from "./standard-forms.ts";
 import {
   BEGUN,
   type Cited,
@@ -990,7 +1001,7 @@ function proposedOn(view: StandardView): ViewPart {
               );
               const acts = layout(
                 "acts",
-                norm === null
+                !leavesOpen(proposal)
                   ? act(OPS.acceptNormsProposal, {
                       key: `take-${id}`,
                       label: "screen.standard.adopt-proposed",
@@ -1001,14 +1012,17 @@ function proposedOn(view: StandardView): ViewPart {
                       key: `adopt-${id}`,
                       label: "screen.standard.adopt-proposed",
                       means: "screen.standard.adopt-means",
-                      does: () =>
+                      does: () => {
+                        const emptied = { ...memory, ...sent(memory, "declare") };
                         remember({
-                          ...sent(memory, "declare"),
+                          ...emptied,
+                          ...sent(emptied, "adopt"),
                           proposal: memory.proposal === id ? "" : id,
-                          kind: norm.kind ?? "",
+                          kind: norm?.kind ?? "",
                           // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
-                          held: "text",
-                        }),
+                          held: norm === null ? "" : "text",
+                        });
+                      },
                     }),
                 act(OPS.setAsideNormsProposal, {
                   key: id,
@@ -1019,9 +1033,23 @@ function proposedOn(view: StandardView): ViewPart {
               );
               return together(
                 machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
-                memory.proposal === id && norm !== null
-                  ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
-                  : null,
+                memory.proposal !== id
+                  ? null
+                  : norm !== null
+                    ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
+                    : "adoption" in proposal || "force" in proposal
+                      ? section(
+                          "screen.standard.adopt-proposed",
+                          takingUpOpen(
+                            view,
+                            id,
+                            proposal,
+                            "adoption" in proposal
+                              ? (more[proposal.adoption.norm] as Reading<Norm> | undefined)
+                              : undefined,
+                          ),
+                        )
+                      : null,
               );
             }),
             next === null ? null : note("screen.standard.proposals-more"),
