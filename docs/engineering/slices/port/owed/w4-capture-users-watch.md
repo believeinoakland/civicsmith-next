@@ -37,7 +37,7 @@ From `w4-capture-starts.md`, "Owes": the steps for `slice/following` and `slice/
 - `slice/operations` `SweepCondition` -> none: `pages_unreachable` no longer names a page that our own browser or copy stopped at, and the screens' words fit.
 - `slice/operations` `actsResting`, `watchedReader` -> none: their comments name the package that asks them now.
 - `slice/following` `FollowUnreadCode`, `FOLLOW_UNREAD`, `Follow` -> none: a stop of our own is told as `stopped_here`, which `edge/words` words, and is counted in `failing.heldBack`. That three screens list follows without saying so is a flaw notice on each.
-- `slice/following` `followsResting`, `watchedReader` -> none: their comments name the package that asks them now.
+- `slice/following` `followsResting`, `watchedReader`, `giveReading` -> none: their comments name the package that now has what they speak of.
 - `slice/following` `FollowingStart`, `startFollowing` -> none: the composition root and every world that starts it are in step.
 - `intake/capture` `CaptureStopped`, `NotCaptured` -> none: nothing answers the new code yet, whoever tells the codes apart takes it, and the screens say each by its words.
 - `intake/capture` `armCapture` -> none: it is new, and `intake/sources`, whose call the papers ask for on `main`, makes it.
