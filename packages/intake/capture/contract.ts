@@ -1071,11 +1071,12 @@ export const fileCitation: (
 // ---- what a document says, for the packages of this family ----
 
 /** What capture holds of a document, as the call may see it: its id, its capture and size (`null` for a source cited
- *  and not captured, with why); the name and media type it came with; the first note a stranger sent with it, or
- *  that its words aren't here (`NoteNotHere`), `null` for none; its address, and whether that was cut back; when it entered; its state; its weighing; its grade note; how its source
- *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
- *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
- *  itself, and its original's name where the call may see that. */
+ *  and not captured, with why); the name and media type it came with; the first note a stranger sent with it, or that
+ *  its words aren't here (`NoteNotHere`), `null` for none; its address, and whether that was cut back; when it entered;
+ *  its state; its weighing; its grade note; how its source stands; why it is out of use, `null` where it is not; the
+ *  projects it is limited to that the call sees, `null` where it is open; what it was cut or made from, where the call
+ *  may see that; and, for a redacted copy, what that says of itself, and its original's name where the call may see
+ *  that. */
 export type DocumentSeen = {
   readonly document: InformationId;
   readonly capture: Sha256Hex | null;

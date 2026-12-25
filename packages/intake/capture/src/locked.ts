@@ -16,7 +16,7 @@ import { putNote } from "./arrivals.ts";
 import { ARRIVAL_ID, INFORMATION_ID, PACKAGE_NAME } from "./declare.ts";
 import { arrivalsSeen } from "./grade.ts";
 import { runIn, State, seesDocument } from "./state.ts";
-import { ARRIVAL, NOTE } from "./tables.ts";
+import { ARRIVAL, NOTE, NOTED } from "./tables.ts";
 import { accept } from "./values.ts";
 
 /** A note as a part holds it: the arrival it came with, that one's document, and its words. */
@@ -32,7 +32,9 @@ function* notesSeen(state: State, ctx: CallContext): Generator<Held> {
     const document = String(held);
     if (!seesDocument(state, ctx, document)) continue;
     const told = new Set<string>(arrivalsSeen(state, ctx, document).map(({ arrival }) => arrival));
-    const notes = state.rows(sql`SELECT arrival, words FROM ${NOTE} WHERE document = ${document} ORDER BY arrival`);
+    const notes = state.rows(
+      sql`SELECT d.arrival, n.words FROM ${NOTED} AS d JOIN ${NOTE} AS n ON n.arrival = d.arrival WHERE d.document = ${document} ORDER BY d.arrival`,
+    );
     for (const { arrival, words } of notes)
       if (told.has(String(arrival))) yield { arrival: String(arrival), document, words: String(words) };
   }
