@@ -348,9 +348,8 @@ export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
- *  than one line; or one no cut reaches is an address and nothing more, or can't be told from one
- *  (`isAddressAlone` of `kernel/provenance`), a document's in any spelling (`addressSaid`); or words are what was cut
- *  off its document's address. */
+ *  than one line; or one no cut reaches begins with an address, or is a document's in any spelling (`addressSaid`); or
+ *  words begin with their document's address as it was cut back, and go on. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -1159,9 +1158,9 @@ export const addressServings: (
   of: { readonly address: string } | { readonly document: Id<string> },
 ) => readonly AddressServed[] = addressServingsImpl;
 /** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
- *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they are an address
- *  alone that goes on past one cut back, which no later cut would reach, or can't be told from one, as words with a
- *  space in what goes on that don't close as a sentence; else `whole` where they are what is left of one cut back; else
+ *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they begin with one
+ *  cut back and go on, which may be what was cut off and no later cut would reach, a sentence that begins so among them,
+ *  since the two can't be told apart; else `whole` where they are what is left of one cut back; else
  *  `elsewhere` where another document that the call may see stands at them in any spelling; else `null`, as for a
  *  document or an arrival that the call may not see. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

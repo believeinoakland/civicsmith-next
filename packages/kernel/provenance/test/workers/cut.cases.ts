@@ -7,10 +7,10 @@ import { askHold, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   authoritiesRecorded,
+  beginsWithAddress,
   cutReceiptAddress,
   type DetermineAuthorityArgs,
   determineAuthority,
-  isAddressAlone,
   isCutBack,
   type Observation,
   type Receipt,
@@ -439,26 +439,17 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "a reason that is an address and nothing more is told from one with other words": () => {
+  "a reason that begins with an address is told from one that begins with a word": () => {
     const addresses = [
       PAID,
-      ` ${PAID} `,
+      ` ${PAID} doe`,
       PAID.replace("https://", ""),
       "HTTP://Paid.example.org",
       "https://intranet/x",
-      PAID.replace("+", " "),
     ];
-    for (const reason of addresses) assert.equal(isAddressAlone(reason), true, reason);
-    for (const reason of [
-      "Approved.",
-      "and/or",
-      "e.g. page 3",
-      `It matches ${PAID}`,
-      `${PAID} shows the seal.`,
-      "",
-      "1.5 pages longer",
-    ])
-      assert.equal(isAddressAlone(reason), false, reason);
+    for (const reason of addresses) assert.equal(beginsWithAddress(reason), true, reason);
+    for (const reason of ["Approved.", "and/or", "e.g. page 3", `It matches ${PAID}`, "", "1.5 pages longer"])
+      assert.equal(beginsWithAddress(reason), false, reason);
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

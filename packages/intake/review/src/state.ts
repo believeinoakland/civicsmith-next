@@ -230,9 +230,9 @@ export function positionRead(
   const plain = new TextDecoder().decode(crossed(state.secret(), mark, sealed));
   return markOf(state.secret(), list, plain) === mark ? accept(plain) : refuse("position_malformed");
 }
-/** Whether words given with a document are its own address, what was cut off that, or another's address
+/** Whether words given with a document are its own address, begin with one cut back, or are another's address
  *  (`addressSaid` of `intake/capture`). An address can be cut later where this package cuts the words of an act, so
- *  only an act whose words it never cuts asks for one; what was cut off is reached by no cut, so each asks for it. */
+ *  only an act whose words it never cuts asks for one; what may have been cut off is reached by no cut, so each asks for it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const addressIn = (
   state: State,

@@ -173,10 +173,11 @@ export const Cases = casesObject({
     assert.deepEqual(await reasons(typed), [PATH.replace("https://", "")]);
     assert.deepEqual(await made(), before);
     assert.equal(w.finds("Doe"), 0);
-    // No later cut would reach the longer address, given again; a sentence that begins with it is a sentence.
+    // No later cut would reach the longer address, given again, with words after it or without.
     const again = { held: typed, posted, reason: `${search}+J` };
     assert.equal(await w.refused("ann", corroborateCopy, again), "words_malformed");
-    await w.done("ann", corroborateCopy, { ...again, reason: `${search} shows the seal.` });
+    const sentence = { ...again, reason: `${search} shows the seal.` };
+    assert.equal(await w.refused("ann", corroborateCopy, sentence), "words_malformed");
     const flag = { place: { at: "page", page: 1 }, class: "other", reason: search } as const;
     assert.equal(await w.refused("ann", flagForRedaction, { document: posted, removals: [flag] }), "words_malformed");
     assert.equal(await w.refused("ann", setAsideDocuments, { documents: [posted], reason: search }), "words_malformed");
@@ -230,7 +231,7 @@ export const Cases = casesObject({
       w.refused("ann", expungeDocument, { document, ground, reason }),
     ])
       assert.equal(await refused, "words_malformed");
-    const sentence = "https://records.example.com/list J Doe is named.";
+    const sentence = "J Doe is named at https://records.example.com/list";
     await w.done("ann", weighDocument, { document, weighing, reason: sentence });
   },
 
@@ -243,7 +244,8 @@ export const Cases = casesObject({
       const held = await w.bring("bo", "in hand", { limitedTo: [TIPS] });
       const weighing = { classification: "fact", criticality: "supporting" } as const;
       const weigh = (reason: string) => w.refused("ann", weighDocument, { document, weighing, reason });
-      assert.equal(await weigh("https://db.example.com/?q=J Doe"), "words_malformed");
+      for (const kept of ["https://db.example.com/find/J Doe", "https://db. example.com/?q=Doe Inc."])
+        assert.equal(await weigh(kept), "words_malformed");
       for (const spelled of ["https://records.example.com/find/J Doe", "records.example.com/find/J  Doe/"])
         assert.equal(await weigh(spelled), "words_malformed");
       await w.done("bo", corroborateCopy, { held, posted: document, reason: `${PATH} ?name=J  Doe& page=2` });
@@ -252,7 +254,7 @@ export const Cases = casesObject({
       assert.equal(match?.edge.note, PATH);
       for (const past of [`${PATH}?name=J Doe`, `${PATH} ?name=J  Doe& page=2`])
         assert.equal(await weigh(past), "words_malformed");
-      await w.done("ann", weighDocument, { document: other, weighing, reason: `${PATH}?page=2 names J Doe.` });
+      await w.done("ann", weighDocument, { document: other, weighing, reason: `J Doe is named at ${PATH}?page=2` });
       value(await cut(w, "ann", other, "https://records.example.com/find"));
       const again = { document: other, weighing, reason: "https://records.example.com/find/J Doe" };
       assert.equal(await w.refused("ann", weighDocument, again), "words_malformed");

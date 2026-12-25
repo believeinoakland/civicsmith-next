@@ -43,16 +43,12 @@ export function isCutBack(address: string, kept: string): boolean {
 const isSpaced = (text: string): boolean => /\S\s+\S/.test(text);
 const unspaced = (text: string): string => text.replace(/\s+/g, "");
 
-/** Whether a text is a web address and nothing more, with its scheme or without. One with a space between two words is
- *  one still where the space stands in its query, or in a `#` part that names a page, as between words searched for:
- *  those can't be told from words that follow the address, unless they close as a sentence does. A space before the
- *  query itself is a slip of the typing. */
+/** Whether a text begins with a web address, with its scheme or without. What follows may be words searched for, which
+ *  an address may hold with a space between them, so the two can't be told apart. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function isAddressAlone(given: string): boolean {
-  const text = given.replace(/\s+(?=\?[^\s?=]+=|#[/!])/, "");
-  if (isSpaced(text) && (!/^\s*\S*(?:\?|#[/!])\S/.test(text) || /[.!?]["')\]]*\s*$/.test(text))) return false;
-  const one = parsed(unspaced(text));
-  return one !== null && (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(one.host));
+export function beginsWithAddress(text: string): boolean {
+  // One with its scheme is an address whatever follows, a space typed in its host included, which no parser reads.
+  return /^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(parsed(text)?.host ?? "");
 }
 
 // The words an address holds, however its characters are encoded: `+` and `%20` are both a space. A `%` that is itself
