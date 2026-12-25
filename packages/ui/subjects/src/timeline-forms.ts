@@ -284,6 +284,8 @@ function whoTookPart(view: TimelineView): View {
   const { made, role } = memory;
   const event = memory.event;
   const behind = atTimes(readings.behind);
+  // By the event: a record chosen of one is never taken for another's.
+  const recordOf = `attestation-${event}-${made}`;
   return form(
     chooseEvent(view, "screen.timeline.which-event"),
     chooseWhom({
@@ -317,7 +319,7 @@ function whoTookPart(view: TimelineView): View {
       ? null
       : state(behind, ({ given: { attestations }, names }) =>
           menu(
-            `attestation-${made}`,
+            recordOf,
             "screen.timeline.which-source",
             attestations.map((one) => ({ value: one.id, words: restsOn(one, names) })),
             "screen.timeline.which-source-help",
@@ -332,7 +334,7 @@ function whoTookPart(view: TimelineView): View {
           if (event === "") return { missing: "screen.timeline.event-needed" };
           if (memory.whom.chosen === null) return { missing: "screen.timeline.who-needed" };
           if (role === "") return { missing: "screen.timeline.role-needed" };
-          const attestation = chosen(`attestation-${made}`);
+          const attestation = chosen(recordOf);
           if (attestation === null || attestation === "") return { missing: "screen.timeline.which-source-needed" };
           const vote = role === "voted" ? typed(`vote-${made}`).trim() : "";
           return {
@@ -383,7 +385,8 @@ function aLink(view: TimelineView): View {
         tone: "primary",
         args: (given) => {
           const to = given.chosen(`other-${made}`);
-          if (memory.event === "" || to === null || to === "") return { missing: "screen.timeline.two-needed" };
+          if (memory.event === "" || to === null || to === "" || to === memory.event)
+            return { missing: "screen.timeline.two-needed" };
           if (relation === "") return { missing: "screen.timeline.relation-needed" };
           const attestation = rests.taken(given);
           if ("missing" in attestation) return attestation as Missing;

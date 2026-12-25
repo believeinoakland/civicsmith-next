@@ -130,6 +130,8 @@ export function adopted(view: StandardView, norm: Norm): View {
   const { memory, remember, readings } = view;
   const { adoptedBy: by, made } = memory;
   const at = (name: string): string => `adopt-${name}-${made.adopt}`;
+  // By the body: what one did is never taken for another's.
+  const eventOf = at(`event-${memory.whom.adopt.chosen?.id ?? ""}`);
   const edition = editionOf(norm);
   return form(
     menuAtOnce(
@@ -153,7 +155,7 @@ export function adopted(view: StandardView, norm: Norm): View {
             ? note("screen.money.moved-none")
             : together(
                 menu(
-                  at("event"),
+                  eventOf,
                   "screen.standard.adopting-event",
                   items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
                 ),
@@ -169,7 +171,7 @@ export function adopted(view: StandardView, norm: Norm): View {
         label: "screen.standard.record-adoption",
         tone: "primary",
         args: ({ typed, chosen, reason }) => {
-          const [event, mode, from] = [chosen(at("event")), chosen(at("mode")), typed(at("from"))];
+          const [event, mode, from] = [chosen(eventOf), chosen(at("mode")), typed(at("from"))];
           const { chosen: law } = memory.law.adopt;
           const { chosen: source } = memory.source.adopt;
           if (by === "" || (by === "rule" ? law === null : !event)) return { missing: "screen.standard.act-needed" };
