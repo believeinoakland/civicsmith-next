@@ -361,15 +361,21 @@ export type WatchReliedOn = "watch_relied_on";
  *
  *  The question is due once the plan is closed, or every promise the link's matters rest on is met, and while the watch
  *  runs. None is ever due of a policy's watch, which ends with the policy alone. It is put to the member who linked the
- *  watch; once they have left the team or see the plan no longer, to those owners of the plan's project who may see the
- *  watch; and where none active may, to the administrators who see both. While nobody left may see both it waits, and
- *  the watch goes on. A standing question's is put to its own member alone. A watch that another open plan or project
- *  relies on, as far as whoever would be asked may see, is shown and not asked about, until none does.
+ *  watch; once they have left the team or may see the link no longer, to those owners of the plan's project who may see
+ *  it; and where none active may, to the administrators who may. A link is seen by whoever sees its plan, its watch
+ *  and, where it serves only some matters, one of these. While nobody left may see it the question waits, and the watch
+ *  goes on. A standing question's is put to its own member alone. A watch that another open plan or project relies on,
+ *  as far as whoever would be asked may see, is shown and not asked about, until none does.
  *
  *  Keeping sets the watch's last day, and stopping ends it now, by the owner's own act and in the caller's name: by
  *  `slice/following`, in this act's transaction, for what is followed (`stopOrKeep`); by `setWatchEnd` of
  *  `slice/operations` and `stopAct` of `slice/standing-acts` for an address; by its owner for a standing question.
- *  Where that owner refuses, its code is passed on and nothing is answered.
+ *  Where that owner refuses, its code is passed on and nothing is answered. An address's and a standing question's
+ *  owner can't act in this act's transaction, so the answer is written first, as being carried out, under a claim that
+ *  expires by itself, and stands once the owner has acted. Where the program stopped between, it counts at every later
+ *  reading as given if the watch has ended, or if its last day is the one answered or was stated anew since by the same
+ *  member; else as never given, and the question stands as before. So nobody is asked twice about what was done, and
+ *  nothing is told as done that wasn't.
  *
  *  A duty is the team's and stays held with all its occurrences: only the caller's own being told of it ends, after the
  *  day or today (`dutyTold`), and every other member is told of it as before.
@@ -555,17 +561,19 @@ export declare const notesExpungedUnderHold: (
 // ---- the slots ----
 
 /** What this package reads of plans. `seen` answers whether the call may see a plan, and `mattersSeen` those of its
- *  matters that the call may see. `standing` answers a plan's project, `null` for none, its matters, and when it was
- *  closed, `null` while it is open; or `null` for a plan not held or that cannot be read. `met` answers since when
- *  every promise that the matters given rest on (`null` for all of the plan's) has been met: `null` while one is not,
- *  where they rest on none, and where that cannot be told. The last two apply no sight. */
+ *  matters that the call may see. `standing` answers a plan's project, `null` for none; its matters, each with the
+ *  projects by which it is seen (`seenBy`), or `null` where whoever sees the plan sees it, by which it is judged
+ *  whether a member may see it whose call this is not; and when it was closed, `null` while it is open; or `null` for a
+ *  plan not held or that cannot be read. `met` answers since when every promise that the matters given rest on (`null`
+ *  for all of the plan's) has been met: `null` while one is not, where they rest on none, and where that cannot be
+ *  told. The last two apply no sight. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export type PlanReader = {
   readonly seen: (ctx: CallContext, plan: Id<string>) => boolean;
   readonly mattersSeen: (ctx: CallContext, plan: Id<string>) => readonly Id<string>[];
   readonly standing: (plan: Id<string>) => {
     readonly project: Id<string> | null;
-    readonly matters: readonly Id<string>[];
+    readonly matters: readonly { readonly matter: Id<string>; readonly seenBy: readonly Id<string>[] | null }[];
     readonly closed: Instant | null;
   } | null;
   readonly met: (plan: Id<string>, matters: readonly Id<string>[] | null) => Instant | null;

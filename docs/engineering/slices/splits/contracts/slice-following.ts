@@ -335,10 +335,10 @@ export type FollowState = "standing" | "stopped" | "ended" | "over" | "expunged"
 /** One follow: its id and the version of its record; what is followed and how; its project, `null` for none; how it was
  *  taken up from a proposal, `null` for one a member wrote; the member behind it; whether it is being read, or why not;
  *  its last day, `null` stating that none is set; its last reading, `null` for none yet; when it last reached the
- *  source; how many readings in a row reached nothing that could be read (`FollowUnreadCode`), since when, those that
- *  the team's own pacing held back, or its own browser or copy stopped at, counted apart (`heldBack`); for a body how
- *  far its reading has come; and whether an open plan, or a project other than its own, that the call may see relies on
- *  it, which is said and never whose. */
+ *  source; how many readings in a row reached nothing that could be read (`ReadingsTold` of `slice/follow-readings`),
+ *  since when, those that the team's own pacing held back, or its own browser or copy stopped at, counted apart
+ *  (`heldBack`); for a body how far its reading has come; and whether an open plan, or a project other than its own,
+ *  that the call may see relies on it, which is said and never whose. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -365,13 +365,12 @@ export type Follow = {
  *  `null`), and follows it. It answers the follow, and whether it `stood` already. Nothing is fetched by this act; it
  *  is due at once.
  *
- *  One subject has one follow in each project, and one of no project. A body is one subject whatever the period; a
- *  register or a dataset is known by its address, compared as `intake/capture` normalizes it; a register's answer by
- *  its address and identifier; and a portal by the first of its listing pages, since many publishers share one host.
- *  Where that follow stood, it is answered as it is and nothing else asked for here was taken: `changeFollow` and
- *  `setFollowEnd` change it. Where it was stopped or has ended, it stands again as now asked, the caller behind it, its
- *  history kept. That another project follows the same thing is not said, and no two follows share a fetch. One
- *  expunged whole never stands again: to follow the same thing is then another follow, under another id.
+ *  One subject, as `subjectKey` of `slice/follow-readings` tells subjects apart, has one follow in each project, and
+ *  one of no project. Where that follow stood, it is answered as it is and nothing else asked for here was taken:
+ *  `changeFollow` and `setFollowEnd` change it. Where it was stopped or has ended, it stands again as now asked, the
+ *  caller behind it, its history kept. That another project follows the same thing is not said, and no two follows
+ *  share a fetch. One expunged whole never stands again: to follow the same thing is then another follow, under another
+ *  id.
  *
  *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it: never to a
  *  machine, which may propose one (`proposeFollow`). */
@@ -572,13 +571,14 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *
  *  Of the whole of a follow all that goes too, with what it says now, the notes of flags on it, and every address in
  *  the looks and requests that `slice/follow-readings` and `intake/gathering` keep of it: all in one transaction, or
- *  nothing goes. The log of looks (`slice/looks`) stays as it is, each row with the address that was asked. The follow
- *  ends there, for everybody, and is never read or set going again: it is in no list, count, item or search, and every
- *  act and read answers `follow_unknown` of it but `followHistory`, which still says who did what to it and when, this
- *  act last; and a plan's link to it stays, as ended. Nobody is sent a notice. The documents it brought in are the
- *  team's and stay, each with the address it was captured at, until it is expunged itself; so a screen shows them
- *  before the act (`followLooks` of `slice/follow-readings`), since nothing here names them after it. What its readings
- *  handed on stays.
+ *  nothing goes. The log of looks (`slice/looks`) stays as it is, each row with the address that was asked; so do the
+ *  attempts of `intake/fetch`, which name the address and no member, project or act, and a request for the same address
+ *  that a member or another act made. The follow ends there, for everybody, and is never read or set going again: it is
+ *  in no list, count, item or search, and every act and read answers `follow_unknown` of it but `followHistory`, which
+ *  still says who did what to it and when, this act last; and a plan's link to it stays, as ended. Nobody is sent a
+ *  notice. The documents it brought in are the team's and stay, each with the address it was captured at, until it is
+ *  expunged itself; so a screen shows them before the act (`followLooks` of `slice/follow-readings`), since nothing
+ *  here names them after it. What its readings handed on stays.
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
@@ -775,13 +775,17 @@ export declare const openFollowProposals: Op<
 /** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
+/** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of
+ *  whether that project is held. */
+export type OtherProject = "other_project";
+
 /** Takes the acceptance of a proposal and follows what it proposes as the member's own act, as `followSubject` would;
  *  the uptake is kept in the follow's history and, where the follow was made or set going by it, told with it. Admitted
  *  as `followSubject` is.
  *
  *  What is taken up, edited or in the member's own words too, is for the same project as proposed, or for none as it
- *  was: another project is refused `project_unknown`. Else a proposal that everybody sees could leave their list for a
- *  follow they may not see. For another project the member follows it by an act of their own. */
+ *  was: any other project, held or not, is refused `other_project`. Else a proposal that everybody sees could leave
+ *  their list for a follow they may not see. For another project the member follows it by an act of their own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export declare const acceptFollow: Op<
@@ -793,7 +797,7 @@ export declare const acceptFollow: Op<
   | ProposalUnknown
   | SubjectRefused
   | AddressClosed
-  | ProjectUnknown
+  | OtherProject
   | NotJoined
   | DayRefused,
   "authored"
@@ -885,7 +889,8 @@ export declare const stopOrKeep: (
 /** Takes the handle, the call's context, something followed and an instant, and answers when, after it, its readings
  *  found a change that the call may see and that `FOLLOW_CHANGED` and `POLICY_CHANGED` do not tell the caller, each
  *  once, with how it was found: by comparing two held versions, or by two looks a day apart. A difference between two
- *  versions of a dataset, or in a body's records, is none. It says nothing of why one is left out. */
+ *  versions of a dataset is none; one in a body's records is among them, since neither item tells it. It says nothing
+ *  of why one is left out. */
 // canon:yjtmcf — Watch mark
 // canon:m3nb22 — A count is a disclosure
 export declare const changesUntold: (
@@ -947,9 +952,9 @@ export type CopyDueCode = "copy_due" | "account" | "fee";
 
 /** What an item about something not read says: that it is overdue; that its source does not answer or refuses; that it
  *  leads to an address the follow does not cover, which is stated; that it serves only an application's shell; that
- *  what it serves is held from use, or could not be taken in; that the team's own pacing holds it back; that the
- *  team's own browser or copy stopped at it each time (`stopped_here`); or why it is not being read, where a member can
- *  end that. */
+ *  what it serves is held from use, or could not be taken in; that the team's own pacing holds it back; that the team's
+ *  own browser or copy stopped at it each time, or sent nothing (`stopped_here`); or why it is not being read, where a
+ *  member can end that. */
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export type FollowUnreadCode =
@@ -1011,12 +1016,13 @@ export declare const FOLLOW_PAUSED: ItemKind<FollowPausedCode>;
 export declare const COPY_DUE: ItemKind<CopyDueCode>;
 
 /** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
- *  one whole cadence; whose last reading reached nothing it could read, at any address, was held back, or was stopped
- *  by the team's own browser or copy; or that is not read for a reason a member can end. It offers `readFollowNow` and
- *  `followLooks` of `slice/follow-readings`, for a follow that leads elsewhere `followSubject`, by which a member
- *  follows the address it leads to, and where the browser of the member behind it was never read `takeOverFollow`. None
- *  is raised while fetching is paused, nor beside `FOLLOW_PAUSED`, `COPY_DUE` or, for a caller asked whether to keep
- *  it, `KEEP_OR_STOP` of `slice/watches`. */
+ *  one whole cadence; whose last reading reached nothing it could read, at any address (`ReadingsTold.failing` of
+ *  `slice/follow-readings`, so not for an answer that it is gone), was held back, or was stopped by the team's own
+ *  browser or copy; or that is not read for a reason a member can end. It offers `readFollowNow` and `followLooks` of
+ *  `slice/follow-readings`, for a follow that leads elsewhere `followSubject`, by which a member follows the address it
+ *  leads to, and where the browser of the member behind it was never read `takeOverFollow`. None is raised while
+ *  fetching is paused, nor beside `FOLLOW_PAUSED`, `COPY_DUE` or, for a caller asked whether to keep it, `KEEP_OR_STOP`
+ *  of `slice/watches`. */
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move

@@ -15,7 +15,15 @@
 import type { RowChanged, RowCounts } from "@civicsmith/found-row-changes";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
-import type { ArchiveSaveChoice, Fetching, Mandate, OtherRoutes, Through } from "@civicsmith/intake-fetch";
+import type {
+  AddressCode,
+  ArchiveSaveChoice,
+  Fetching,
+  Mandate,
+  OtherRoutes,
+  OwnHost,
+  Through,
+} from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
@@ -345,8 +353,8 @@ export type BodyUnread = "body_unread";
 /** Takes a subject, and answers the key it is known by, the same for two exactly where they are one subject, for the
  *  package that keeps one follow of each in a project: its kind; with it a body's id, whatever the period; the address
  *  of a register or a dataset, and of a register's answer that with the identifier; and the first listing page of a
- *  portal. Addresses are compared in either scheme, as `found/html-capture` normalizes them, and an identifier trimmed,
- *  unescaped and with its letters folded. Pure. */
+ *  portal, since many publishers share one host. Addresses are compared by `addressKey` of `slice/standing-acts`, so
+ *  alike in either scheme, and an identifier trimmed, unescaped and with its letters folded. Pure. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 export declare const subjectKey: (subject: FollowSubject) => string;
 
@@ -357,9 +365,14 @@ export declare const subjectKey: (subject: FollowSubject) => string;
 export type SubjectCovered = { readonly addresses: readonly [string, ...string[]]; readonly closed: boolean };
 
 /** Takes the handle and a subject, followed or not yet, and answers which addresses it covers, by the same table by
- *  which fetch is told what a follow may ask; or that the body is not read here. Internal: it applies no sight. */
+ *  which fetch is told what a follow may ask; or that the body is not read here; or, of the first address that
+ *  `intake/fetch` would not ask now, why: it is none that is fetched, or one of the team's own hosts, or those cannot
+ *  be read (`fenceOf`). Internal: it applies no sight. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export declare const covers: (readings: FollowReadings, subject: FollowSubject) => Outcome<SubjectCovered, BodyUnread>;
+export declare const covers: (
+  readings: FollowReadings,
+  subject: FollowSubject,
+) => Outcome<SubjectCovered, BodyUnread | AddressCode | OwnHost>;
 
 // ---- whether a thing is being read ----
 
@@ -507,13 +520,18 @@ export declare const registerFollowed: (
  *
  *  | Move | Its next turn | A reading under way |
  *  |---|---|---|
- *  | `made`, `set_going` | due at once | there is none |
- *  | `changed` | counted from its last reading by what it now says; at once where it has none | a body's is cut; any other goes on |
+ *  | `made` | due at once | there is none |
+ *  | `set_going` | due at once | one begun while it was stopped, by a member: as at `changed` |
+ *  | `changed` | where it stands, counted from its last reading by what it now says, or at once where it has none; else none | a body's is cut; any other goes on by what the follow now says |
  *  | `end_set` | as it was, and none after the last day | goes on |
  *  | `taken_over` | as it was, whatever kept the browser of the member before from being read | goes on, its next looks as the new member |
  *  | `stopped`, `ended`, `over` | none | is cut |
  *
- *  At `changed`, what a listing page lists that the portal names no longer is listed no longer (`PortalEntry`). */
+ *  At `changed` and `set_going`, what a listing page lists that the portal names no longer is listed no longer
+ *  (`PortalEntry`). A reading that goes on asks from then only what the follow now names and lets be asked
+ *  (`FollowAccess`), and what is not yet judged is judged and handed on by what it now says, its key and what it is
+ *  about among it. A look not yet judged at an address it names no longer is gone, as of a reading that is cut, and
+ *  lists nothing. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 export type FollowMove = "made" | "set_going" | "changed" | "end_set" | "taken_over" | "stopped" | "ended" | "over";
 
@@ -537,9 +555,10 @@ export declare const runningOf: (
 ) => readonly (FollowRunning | null)[];
 
 /** Why the last settled reading read nothing at any address, as `Found` of `slice/operations` tells the looks apart:
- *  the source does not answer, or refuses; it leads to an address not covered; it serves only an application's shell;
- *  what it serves is held from use, or could not be taken in; the team's own pacing held it back; or the team's own
- *  browser or copy stopped at it. Where the looks differ, the first of these that is the source's or the file's. */
+ *  the source does not answer, or refuses; it leads to an address not covered; it serves only an application's shell,
+ *  or a page that no browser could show; what it serves is held from use, or could not be taken in; the team's own
+ *  pacing held it back; or the team's own browser or copy stopped at it, or sent nothing (`not_sent`). Where the looks
+ *  differ, the first of these that is the source's or the file's. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type WhyNothingRead =
   | "unreachable"
@@ -553,13 +572,16 @@ export type WhyNothingRead =
 
 /** What is told a call of the readings of one thing followed: how its turn stands; its last reading, `null` for none;
  *  when it last reached the source; whether its last whole reading found a change; how many versions were served there,
- *  a policy's own copy counted; for a body how far its reading has come; and `failing`, `null` while the last settled
- *  reading read any address.
+ *  a policy's own copy counted; for a body how far its reading has come; and `failing`, `null` while none is settled,
+ *  or the last read any address.
  *
  *  `failing` counts readings in a row that read nothing at any address: `times` for the source's reasons or the file's,
  *  since when, and `heldBack` for the team's own pacing, browser or copy; with why the last did (`WhyNothingRead`) and
  *  the address it led to, `null` for none. Both counts go back to none with any reading that read one address, one a
- *  member made or gave included.
+ *  member made or gave included. An address counts as read here where the source served what may be used, whatever it
+ *  was judged; where it answered that the address is gone (`removed`), which is an answer, and is told as a removal;
+ *  and where what it served was expunged before it was judged (`version_removed`). A reading cut before any look of it
+ *  was judged counts for nothing in this.
  *
  *  All but the turn is of the looks the call may see (`FollowReading`). */
 // canon:m3nb22 — A count is a disclosure
@@ -666,21 +688,22 @@ export type FollowReadingId = Branded<string, "FollowReadingId">;
 
 /** One reading of what is followed: its id; when it began and when it was settled, `null` while it goes on or waits for
  *  a safety check; as whom it began to present, or who gave it, and why it was begun: its turn came, a member asked
- *  there and then, or a member gave a copy they brought in; whether every address of the subject was read; how many
- *  addresses were asked, and how many served something new; what its rows show against the last whole reading, or why
- *  that cannot be told, `null` where nothing new was served or nothing was read before; and what it handed on, `null`
- *  for nothing to hand on.
+ *  there and then, or a member gave a copy they brought in; whether every address of the subject, as the follow named
+ *  them when it was settled, was read; how many addresses were asked, and how many served something new; what its rows
+ *  show against the last whole reading, or why that cannot be told, `null` where nothing new was served or nothing was
+ *  read before; and what it handed on, `null` for nothing to hand on.
  *
  *  A body's reading may go on for days, and the member behind the follow may change meanwhile: each look says as whom
  *  it was made itself (`FollowLook.as`). It asks for the lists of meetings, matters and seats each time. A meeting's
  *  items, an item's votes and a matter's own record it asks for where the list says otherwise than when they were last
  *  read, where the meeting was in the last thirty days or is to come, and else once in thirty days; what it does not
  *  ask for again is taken as it was read. An item on which nothing was moved, decided or filed has no votes to ask for.
- *  Readings of one thing are settled in the order they began.
+ *  Readings of one thing are settled in the order they began, a copy that was given standing in it by when it was
+ *  taken.
  *
  *  A reading is under way, then waits for what is not yet judged, then is settled; or it is cut, as its follow is
- *  stopped, changed (a body's) or ends (`FollowMove`), when it is settled as not whole. Settled or cut, it stays so. A
- *  turn is taken though an earlier reading still waits.
+ *  stopped, changed or set going again (a body's) or ends (`FollowMove`), when it is settled as not whole. Settled or
+ *  cut, it stays so. A turn is taken though an earlier reading still waits.
  *
  *  Every figure is of the looks the call may see (`followLooks`), and so is every count drawn from readings, an item's
  *  included. A document expunged since counts as seen by whoever could see it, and is named by its id alone, so that
@@ -760,6 +783,7 @@ export type FollowWrote = "modified" | "removed" | "unchanged";
  *  | A look | With | Then |
  *  |---|---|---|
  *  | asked | the bytes served before | judged at once, `unchanged` |
+ *  | asked | the bytes served before, still held from use | judged at once, `held_from_use`, as that version was |
  *  | asked | other bytes | waits: for the capture, then its safety check, then, for a policy or a page, its reading |
  *  | waits | its file released | judged, as `FollowJudged` says |
  *  | waits | a threat found, or no scanner able to clear it | judged, `held_from_use` |
@@ -870,8 +894,9 @@ export declare const readFollowNow: Op<
  *  alone. */
 export type NotAReading = "not_a_reading";
 
-/** The copy was not taken after the last one served or given here, being an earlier copy or one given already. It stays
- *  held, and nothing is judged by it. */
+/** The copy was not taken after the last one judged here, whether served or given, being an earlier copy or one given
+ *  already. A look still waiting to be judged counts for nothing in this: it is judged after the copy, and against it.
+ *  The copy stays held, and nothing is judged by it. */
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
 export type NotLater = "not_later";
@@ -887,11 +912,11 @@ export type NotOneDocument = "not_one_document";
  *  and counts the document as a reading of it, settled as any other: how a register behind an account or a fee is read.
  *  The instant is the caller's word for a file they gave, and is `null` for the instant they last brought the document
  *  in; one later than that is malformed. The reading's looks stand at that instant, and the next turn is counted from
- *  it, or from a later look. Given while a reading goes on it is taken at once, in its place by when it was taken. A
- *  copy whose bytes equal the last one's is a confirmation, a teammate's document included. The document is the capture
- *  the member's own act made, with the price shown first there (`intake/gathering`'s `captureAddress`), and nothing is
- *  fetched here. Admitted to a session of a member who holds contribute and, where the follow is a project's, has
- *  joined it. */
+ *  it, or from a later look. Given while a reading goes on it is taken at once, in its place by when it was taken,
+ *  before a look that is not yet judged and was made later. A copy whose bytes equal the last one's is a confirmation,
+ *  a teammate's document included. The document is the capture the member's own act made, with the price shown first
+ *  there (`intake/gathering`'s `captureAddress`), and nothing is fetched here. Admitted to a session of a member who
+ *  holds contribute and, where the follow is a project's, has joined it. */
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
@@ -1023,8 +1048,9 @@ export type PortalEntry = {
 };
 
 /** Takes a follow of a policy portal, which entries to read (all listed now; those listed now with nothing held; those
- *  listed no longer, or whose listing page was taken out of the portal), a position (or `null`) and a limit, and answers them, the latest listed first. A member brings
- *  one in by capturing it, or drafts a sweep over the listing. Admitted to a member's session and to the assistant. */
+ *  listed no longer, or whose listing page was taken out of the portal), a position (or `null`) and a limit, and
+ *  answers them, the latest listed first. A member brings one in by capturing it, or drafts a sweep over the listing.
+ *  Admitted to a member's session and to the assistant. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export declare const portalEntries: Op<
   {
@@ -1206,8 +1232,8 @@ export declare const interestTurns: (readings: FollowReadings) => InterestTurns;
 
 /** What a reading serves now: a project's open gap, an aspiration in force, or neither; for the order of work alone,
  *  and never told. It is asked with the follow, the policy's watch or the stated interest (`InterestSource`), its
- *  project, and the entry of the registry or the norms core it is over: the body followed; what a register is about; whom or what a followed identifier belongs to;
- *  the policy watched; and `null` where the subject names none. */
+ *  project, and the entry of the registry or the norms core it is over: the body followed; what a register is about;
+ *  whom or what a followed identifier belongs to; the policy watched; and `null` where the subject names none. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export type FollowOrder = (followed: {
   readonly followed: FollowedId | Id<string>;

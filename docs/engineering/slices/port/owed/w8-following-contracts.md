@@ -4,12 +4,12 @@ The papers are [`slice-follow-readings.ts`](../../splits/contracts/slice-follow-
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|
-| `slice-follow-readings.ts` | 77,911 | 79,757 | two |
-| `slice-following.ts` | 61,774 | 64,131 | one |
-| `slice-watches.ts` | 39,944 | 41,652 | one |
+| `slice-follow-readings.ts` | 79,585 | 81,431 | two |
+| `slice-following.ts` | 62,125 | 64,482 | one |
+| `slice-watches.ts` | 40,864 | 42,572 | one |
 | `found-row-changes.ts` | 6,975 | 7,404 | one |
 
-`main` has the drawing's 175 items, none more and none fewer. Each stands in exactly one paper, where it was drawn, but for `RowCounts` and `RowChanged`: they are declared in `found/row-changes`, and `slice/follow-readings` passes them on. 112 read as they did, but for the handle and where lines break; 63 differ, each for a reason under "Met" or because it names an item that another package declares now. 66 items are new. What stands under "Met" holds on `main` once the code has landed.
+`main` has the drawing's 175 items, none more and none fewer. Each stands in exactly one paper, where it was drawn, but for `RowCounts` and `RowChanged`: they are declared in `found/row-changes`, and `slice/follow-readings` passes them on. 108 read as they did, but for the handle; 67 differ, each for a reason under "Met", because it names an item that another package declares now, or (`portalEntries`, `FollowOrder`) in its line breaks alone. 67 items are new. What stands under "Met" holds on `main` once the code has landed.
 
 ## Met
 
@@ -37,27 +37,35 @@ On paper, for the units that write the code to make true:
 - Item 556 (`j69h1r`): each package says which of its tables travel. None is a source's.
 - `p16-refusal-facts`: `IdentifierUnnamed`, `KeyMalformed`, `PortalMalformed`, `NoteMalformed` and `RowsUnread` tell a size and its bound, and a portal which list. `AsksByName` tells no name: the registry may hold it out of the caller's sight.
 
-Two points on which the contract was silent, or said otherwise than the canon:
+Points on which the contract was silent, or said otherwise than the canon:
 
 - `m3nb22`, "relied on". `main` tells whoever sees a watch that another plan or project relies on it, one they can't see included. So a hidden project's link changes what an outsider reads. `reliedOn`, `watch_relied_on`, the question and its item now count only what the call may see. See "Asked of Bob".
-- `9jg1bq`, a removal: an archive's copy confirms none and undoes none.
+- `9jg1bq`, a removal: an archive's copy confirms none and undoes none. An answer that the address is gone is an answer: it never counts as failing (`ReadingsTold`), and is told as a removal alone.
+- `e7asd4`, a reading under way as its follow is changed or set going again: a body's is cut, any other goes on by what the follow now says (`FollowMove`).
+- `8ghvb1`, a file held from use that is served again: held from use still, never `unchanged` (`FollowLook`).
+- `xrm1nx`, a copy given while a look waits: the copy is judged first, and the look against it (`NotLater`).
+- `19f91f`: what is taken up for another project is refused `other_project`, a code of its own, since `project_unknown` says that none is held or seen (`acceptFollow`).
+- `xjs68v`: a link's question passes on once its member may no longer see the link, the matters it serves among it; and an answer that a stop left half done is found again by what its watch's owner shows (`answerWatchQuestion`).
 
 ## Owed by others
 
 - `slice/action`, then `slice/litigation-holds`: `holdCheck` answers that a hold stands, while any stands in the team, of a bundle that belongs to no project and is neither a document nor an action (`nzpr2d8jd`; `action-build.md`, C1). By that alone a follow or a flagged item of no project is kept. `RemovedUnderHold` takes `over`.
+- `intake/gathering`, on `claude/w4-gathering` and `claude/w4-capture-pieces`, before it lands: the comment of `forgetRequestsUnder` says that what the log of looks keeps under the act is "`forgetLookWords`' of `slice/looks`, called in the same transaction". By item 624 nobody calls it for a standing act or a follow. It should read: "What the log of looks keeps under the act stays too, each row with the address that was asked." The paper says the same, and goes as the package lands.
+- `slice/sweeps`, as its code is written: `acceptStanding` refuses another project `project_unknown`, which says something false of one the caller sees. It takes a code of its own, as `acceptFollow` has (`other_project`).
 - `slice/find`: `Marks.flagged` gets `readonly note: string | null` and `readonly expunged: { readonly by: Actor; readonly at: Instant; readonly ground: ExpungeGround["ground"] } | null`, as `MarksTold` has them; the comment of `registerMarks` names `slice/watches`. **Before the landing.**
 - `ui/find`: `src/find-browse.ts` shows of a note that is `null` that it was expunged, by whom, when and on what ground, in place of an empty one. With `slice/find`.
 - `slice/registers`: no line of its code changes. Its start keeps `following: Following`, since the act of following stays there, and its slot is filled by the root. Its tests' world starts following by hand (`test/workers/support.ts`) and takes the starter. Its comments that name `slice/following` for the turns come right as it is written anew, in wave 9.
-- `slice/plans`, a contract alone: `readonly watches: Watches` from `slice/watches` in place of `following: Following`, `dependsOn` with it; `planReader` answers `mattersSeen`; its three comments name `slice/watches`. At its own job.
+- `slice/plans`, a contract alone: `readonly watches: Watches` from `slice/watches` in place of `following: Following`, `dependsOn` with it; `planReader` answers `mattersSeen`, and in `standing` by which projects each matter is seen (`seenBy`); its three comments name `slice/watches`. At its own job.
 - `slice/standing`: takes no handle and imports the right package. The comment of `standingWatches` names `slice/watches`, at its next change.
 - `slice/inquiry`, `slice/action`, `slice/plans`: fill `registerMarkable` of `slice/watches`, as before of `slice/following`.
 - `slice/operations`, on paper: `watchedReader` names `slice/follow-readings` as whose reader the root joins it with.
 - `app/plane`: `startFollowReadings`, then `startFollowing` (with `readings`), then `startWatches` (with `following`), each with its own holds; `FOLLOW_BUNDLE` and `FOLLOW_WORK` for the second; `FOLLOWING_ITEMS` and `WATCHES_ITEMS`. `followsResting`, `watchedReader`, `registerInterestSource`, `interestTurns` and `registerFollowOrder` take `readings`; `standingBehind` and `followWordsExpungedUnderHold` `following`; `marksReader`, `registerStandingQuestions` and `notesExpungedUnderHold` `watches`. `FOLLOW_READINGS_PACKAGE` takes `FOLLOWING_PACKAGE`'s place in `RESTING`; it and `WATCHES_PACKAGE` stand among `forgetters` and `FOLLOWING_PACKAGE` no longer does, since it keeps no document. The three packages, their readings and rebuilds stand in its lists; `followingRebuild` runs before `followReadingsRebuild`. **In the landing.**
-- `edge/words`: `codes/slice-following.ts` is parted in three, each code under its package; the act `expunge_second_look_notes` with its refusals; `whole` of `words_expunged`; `row_changes` needs none. `NotRead` keeps its words under `slice/following` as well, since `Follow.running` answers with it: `ui/find` and `ui/intake` ask for them there. **In the landing.**
+- `edge/words`: `codes/slice-following.ts` is parted in three, each code under its package; the act `expunge_second_look_notes` with its refusals; `other_project`, in place of `project_unknown` at `accept_follow`; `whole` of `words_expunged`; `row_changes` needs none. `NotRead` keeps its words under `slice/following` as well, since `Follow.running` answers with it: `ui/find` and `ui/intake` ask for them there. **In the landing.**
 - `ui/intake`, `ui/subjects`: nothing. Each imports the right package already. No screen offers `expunge_follow_words` yet; the one that will shows the documents a follow brought in first (`followLooks`).
 - **The plan of the splits, for the coordinator:**
-  - `splits/ORDER.md`, wave 8: `found/row-changes` before `follow-readings`; 2 + 7 + 2, the two for the users of this family; "What each wave makes stale": before `following`, the world of `registers`, and `find` with `ui/find`. In "The likeliest to be compacted", `follow-readings` 275 becomes about 195, with 78 of contract, and `row-changes` (about 80) stands beside it.
-  - `splits/README.md`, the row of following: `follow-readings` 78 (80 bound), `following` 62 (64 bound), `watches` 40 (42 bound), and `found/row-changes` 7, measured on the contracts. Under "Open" the point on `follows` is settled as recommended.
+  - **`found/row-changes` is not in the plan.** `splits/following.md` allows it where a builder would compact, and `follow-readings` is the largest source `ORDER.md` names. It needs a canon entry, which Bob approves in the viewer. If it isn't wanted, its items go back into `slice-follow-readings.ts`, which then binds at about 89,000 bytes, and pull request 1 below falls away; no promise changes.
+  - `splits/ORDER.md`, wave 8: `found/row-changes` before `follow-readings`; 2 + 7 + 2, the two for the users of this family; "What each wave makes stale": before `following`, the world of `registers`, and `find` with `ui/find`. In "The likeliest to be compacted", `follow-readings` 275 becomes about 195, with 80 of contract, and `row-changes` (about 80) stands beside it.
+  - `splits/README.md`, the row of following: `follow-readings` 80 (81 bound), `following` 62 (64 bound), `watches` 41 (43 bound), and `found/row-changes` 7, measured on the contracts. Under "Open" the point on `follows` is settled as recommended.
   - `splits/following.md`, at its head: "The contracts are in `contracts/`. Reading and comparing rows is a package of its own, `found/row-changes`; `readingCut` is part of `followMoved`; each consumer stands in the package that does its work: see [`w8-following-contracts.md`](../port/owed/w8-following-contracts.md)."
 
 ## Owes
@@ -71,9 +79,10 @@ For whoever writes the code, by piece. All are written from the papers alone.
 - `slice/follow-readings`, a reading that goes on in a later call: it finds itself cut, or its follow gone, by its own row and the slot, and writes nothing.
 - `slice/following`, `{ whole }`: `askHold` of the follow; then in one transaction `forgetReadings`, `FollowReliers.forget`, the reasons, the proposal it was taken up from, `deleteBundle` with a code for its reason, `expungeHistory` of every version, and the line in the history; then `armFollowing`. The row stays, `expunged`, with its project. A proposal's row has the follow as its bundle column once it is taken up.
 - `slice/following`: tables `followed` (follows and policies' watches), `entry`, `proposal`, `under_hold`, `norms_read` (the position in the feed of norms).
+- `slice/following`, `SubjectRefused`: `own_host` and `AddressCode` are answered by `covers` of `slice/follow-readings`, which holds the handle of fetch; `slice/following` takes none.
 - `slice/following`, items: each is worked out as it is read, from `readingsSettledAfter` and `toldOf` in the reader's own call. The producers' order is by id or by the feed's position, never by the turn, which moves.
-- `slice/watches`: tables `link`, `answer`, `mark` (never exported), `flag`, `meetings`, `under_hold`. `asked` and `reliedOn` are worked out at each reading. Whether another member may be asked is judged by `joined`, `owners` and `custody` with `WatchStands.seenBy`, for no call is theirs.
-- `slice/watches`: an address or a standing question is stopped by its owner's own act, outside this package's transaction. If the program stops between the two, the link's question goes away by itself, since the watch has ended.
+- `slice/watches`: tables `link`, `answer`, `mark` (never exported), `flag`, `meetings`, `under_hold`. `asked` and `reliedOn` are worked out at each reading. Whether another member may be asked is judged by `joined`, `owners` and `custody` with `WatchStands.seenBy` and the `seenBy` of the matters (`PlanReader.standing`), for no call is theirs.
+- `slice/watches`: an address or a standing question is stopped by its owner's own act, outside this package's transaction. So the answer is written first, as being carried out, with the member, the day asked and the watch's last day as it was; then the owner acts; then it is marked. If the program stops between, each later reading works out whether it was given: the watch has ended, or its day is the one answered, or was stated anew since by the same member. For an address that is read from its history; for a standing question from its day, which only its own member sets. Else it was never given, and is overwritten by the next answer. The row is a claim until it is marked and doesn't travel.
 - `found/row-changes`: about 80 KB of source, no table, no sight, no clock. `slice/follow-readings` gives it the bytes once released, and rows that `found/readers-civic` read of a court's register or a portal's page.
 - *Tests:* `slice/follow-readings` fills the slot by hand; `slice/following` starts it, and `slice/watches` both, by hand, for the starter rests on them. One test walks each table.
 - *A starter for the tests' worlds* is worth it, though one world alone needs it today. With it the landing leaves `slice/registers` alone; without it that would be a sixth package. In wave 9 `register-imports` has a second such world. It is `tools/world-following`, beside `tools/world-standing-acts`, on which it rests.
