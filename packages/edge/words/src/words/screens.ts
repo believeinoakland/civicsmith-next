@@ -5220,7 +5220,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.kind": { en: "What is to be worked out?" },
   "screen.calculation.kind-needed": { en: "Say what is to be worked out." },
   "screen.calculation.lint": { en: "What often goes wrong in spreadsheets" },
-  "screen.calculation.lint-none": { en: "None of the faults looked for was found." },
+  "screen.calculation.lint-none": { en: "Nothing in it was remarked on. That doesn't mean that it has no faults." },
   "screen.calculation.lint-note": { en: "Your note on this" },
   "screen.calculation.lint-note-needed": { en: "Write your note first." },
   "screen.calculation.lint-says": { en: "These are remarks. They change nothing and stop nothing." },
