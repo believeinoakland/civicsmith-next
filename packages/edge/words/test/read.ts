@@ -321,7 +321,6 @@ export const READ_AS: Readonly<
   "substrate/obligation-forms": {
     // `substrate/obligations` passes them on, and answers and refuses with them.
     obligations: [
-      "Derivation",
       "DueBasis",
       "InForceRead",
       "Modality",
