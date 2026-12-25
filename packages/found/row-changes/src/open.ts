@@ -7,7 +7,7 @@ import { Markup, type MarkupMeets } from "./markup.ts";
 import { PlainProbe } from "./plain.ts";
 import { TableProbe } from "./table.ts";
 import { headOf, isUtf8, newTally, OTHERWISE, slicesOf, type Tally } from "./text.ts";
-import type { Plan, Reading, Stand, Way } from "./walk.ts";
+import type { OfTables, Plan, Reading, Stand, TableTold, Way } from "./walk.ts";
 import { XmlProbe } from "./xml.ts";
 
 /** What a first reading came to: how the text is read; that it is of this form and holds no rows; or that it is not of
@@ -95,9 +95,9 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
         probe,
         came: () => {
           if (probe.isOver) return "no_rows";
-          const walk = probe.chosen();
-          if (walk === null) return isPage ? "no_rows" : "another_form";
-          return { form: "table", walk, stand: null };
+          const reading = probe.chosen();
+          if (reading === null) return isPage ? "no_rows" : "another_form";
+          return { form: "table", ...reading };
         },
       };
     };
@@ -116,15 +116,67 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
 const planned = (form: Plan["form"], reading: Reading | null): Tried =>
   reading === null ? "no_rows" : { form, ...reading };
 
-const stands = new WeakMap<RowsGiven["rows"], Stand>();
+const stands = new WeakMap<RowsGiven["rows"], Stand | OfTables>();
 
 /** Whether the rows of one version stand nowhere in the other: within what that one gives as its only row, which is then
  *  no row of theirs but what was around them; or in a list that it has too, but passed by for another, since it is empty
- *  there or the other has more. A key that both have is then no key in common. */
+ *  there or the other has more; or in a table of a page that can't be shown to be the one read of the other. A key that
+ *  both have is then no key in common. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function areApart(one: RowsGiven, other: RowsGiven): boolean {
   const [a, b] = [stands.get(one.rows), stands.get(other.rows)];
-  return a !== undefined && b !== undefined && (lacks(a, b.way) || lacks(b, a.way));
+  if (a === undefined || b === undefined) return false;
+  if ("tables" in a) return "tables" in b && !isOneTable(a, b);
+  return !("tables" in b) && (lacks(a, b.way) || lacks(b, a.way));
+}
+
+/** Whether the table read of one page is shown to be the one read of the other: by its words, all the same; by headings
+ *  or words before it that no other table has, unless the other of the two tells of another table; or, where both have
+ *  the same words before them or none, by the tables around it, which stand as they did. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isOneTable(a: OfTables, b: OfTables): boolean {
+  if (a.read.words === b.read.words) return true;
+  const isHeadedAlike = a.read.headings === b.read.headings;
+  const isTitledAlike = a.read.title === b.read.title;
+  if (isHeadedAlike && isTitledAlike) return isAmongTheSame(a, b, (one) => isToldAlike(one, a.read));
+  if (isHeadedAlike) return isAlone("headings", a, b) && !isElsewhere("title", a, b) && !isElsewhere("title", b, a);
+  if (!isTitledAlike) return false;
+  const isTitleItsOwn = a.read.title !== "" && isAlone("title", a, b);
+  if (isTitleItsOwn && !isElsewhere("headings", a, b) && !isElsewhere("headings", b, a)) return true;
+  return isAmongTheSame(a, b, () => true);
+}
+
+const isToldAlike = (one: TableTold, other: TableTold): boolean =>
+  one.headings === other.headings && one.title === other.title;
+
+/** Whether no other table of either page has the headings, or the title, of the one read. */
+const isAlone = (by: "headings" | "title", ...pages: readonly OfTables[]): boolean =>
+  pages.every(({ tables, read }) => tables.every((one) => one === read || one[by] !== read[by]));
+
+/** Whether another table of the later page has the headings, or the title, of the one read of the earlier, and is none
+ *  that stood beside it there already; and so the other way about. */
+const isElsewhere = (by: "headings" | "title", { tables, read }: OfTables, other: OfTables): boolean =>
+  read[by] !== "" &&
+  other.tables.some(
+    (one) =>
+      one !== other.read &&
+      one[by] === read[by] &&
+      !tables.some((before) => before !== read && isToldAlike(before, one)),
+  );
+
+/** Whether the two read stand at one place among as many tables, and each of the others is told alike on both pages.
+ *  One that nothing tells from those read but its rows must have the same words too: otherwise it could be either. */
+function isAmongTheSame(a: OfTables, b: OfTables, isCounted: (one: TableTold) => boolean): boolean {
+  const [ofA, ofB] = [a.tables.filter(isCounted), b.tables.filter(isCounted)];
+  return (
+    ofA.length === ofB.length &&
+    ofA.every((one, at) => {
+      const other = ofB[at] as TableTold;
+      if (one === a.read || other === b.read) return one === a.read && other === b.read;
+      const isLikeThoseRead = isToldAlike(one, a.read) || isToldAlike(one, b.read);
+      return isToldAlike(one, other) && (!isLikeThoseRead || one.words === other.words);
+    })
+  );
 }
 
 function lacks({ way, isAlone, passesBy }: Stand, rows: Way): boolean {

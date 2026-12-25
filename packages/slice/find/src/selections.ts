@@ -115,7 +115,7 @@ function everything(call: Call, ready: Extract<Ready, { asks: true }>): Found | 
   if ("not" in read) return null;
   if (read.stopped === true) return { picks, undetermined, bounded: true, isOver: true };
   for (const group of inGroups(units, DOCUMENTS_AT_ONCE))
-    for (const [n, unit] of unitsNamed(call.state.given.acquiring, call.ctx, group).entries()) {
+    for (const [n, unit] of unitsNamed(call.state.given.text, call.ctx, group).entries()) {
       const document = group[n]?.document;
       if (unit === null || document === undefined) continue;
       picks.push({ match: passageKey(document, unit.place), held: { document: document as never, place: unit.place } });

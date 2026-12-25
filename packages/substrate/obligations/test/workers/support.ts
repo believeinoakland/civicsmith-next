@@ -221,7 +221,7 @@ export function portEllery(): Profile {
   return profile;
 }
 
-function jurisdiction(...profiles: Profile[]): Jurisdiction {
+export function jurisdiction(...profiles: Profile[]): Jurisdiction {
   const combined = combine(profiles);
   if (!combined.ok) throw new Error(`a test profile is refused: ${JSON.stringify(combined.errors)}`);
   return { view: combined.view, conflicts: combined.conflicts };
@@ -326,6 +326,8 @@ export type Fakes = {
   readonly notInUse: Set<string>;
   /** What the passage reader answers of a document's passages; `true` where none is given. */
   readonly holds: Map<string, boolean | null>;
+  /** What the jurisdiction in force holds; a case replaces it as the team's profiles would change. */
+  jurisdiction: Jurisdiction;
 };
 
 /** Makes holds for obligations in kernels where it has registered nothing yet. */
@@ -567,7 +569,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     bindings,
     contracts,
-    jurisdiction: () => current,
+    jurisdiction: () => fakes.jurisdiction,
     position: (ctx, project) =>
       fakes.positions.get(`${ctx.caller} ${project}`) ??
       (ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project) ? "joined" : null),
@@ -583,6 +585,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     withheldFrom: new Set(),
     notInUse,
     holds,
+    jurisdiction: current,
   };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(obligations, (id) => fakes.hypotheses.has(id)));
   if (options.proceedingReader !== false)

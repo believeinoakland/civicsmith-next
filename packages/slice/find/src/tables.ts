@@ -1,4 +1,4 @@
-// Find's tables, in the corpus. The index is made from acquisition's text, capture's facts and the record, and a
+// Find's tables, in the corpus. The index is made from the documents' text, capture's facts and the record, and a
 // selection ends within minutes: none of them is ever exported. Every row about a document or a bundle names it, so a
 // purge of it takes them all.
 import {
@@ -39,6 +39,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
 
 const CAPTURE = "@civicsmith/intake-capture";
 const ACQUISITION = "@civicsmith/intake-acquisition";
+const TEXT = "@civicsmith/intake-text";
 const PROVENANCE = "@civicsmith/kernel-provenance";
 const RECORD = "@civicsmith/kernel-record";
 
@@ -46,7 +47,7 @@ const RECORD = "@civicsmith/kernel-record";
  *  `judged`, whether that is known, without which nobody finds it; what is said of it (`told`, whether that was taken
  *  in): its name, address, host, issuing body (`NULL` where it is not determined), state, whether it is set aside, when
  *  it entered and last changed, its name and issuing body as they are ordered by; the reading whose text is searched;
- *  `owes`, whether its units are to be held against what acquisition holds (1) or all taken from it anew (2), with how
+ *  `owes`, whether its units are to be held against what `intake/text` holds (1) or all taken from it anew (2), with how
  *  far that came (`brought`, `NULL` before it begins) and the number of that going through (`pass`); and which making
  *  of the index the row is of. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
@@ -75,19 +76,24 @@ export const DOCUMENT_WORDS = table(
 
 /** The units of documents' text: which reading each is of, its number, what kind of part it is, whether it is the
  *  file's envelope, hidden, or read by a machine, how many of its words stand before it and not in it (`lead`), and the
- *  going through of its document's text in which it was last written. */
+ *  going through of its document's text in which it was last written. `intake/text` gives the units, and a copy put back
+ *  has them whole once `intake/acquisition` has ended the readings it left open: so they are made from both. */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:bjba2f — The index holds the text of the capture's current chain only
-export const UNIT = table("unit", { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION] }, (t) => [
-  sql`CREATE TABLE ${t} (unit_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, unit INTEGER NOT NULL, reading TEXT NOT NULL, kind TEXT NOT NULL, envelope INTEGER NOT NULL, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, lead INTEGER NOT NULL, pass INTEGER NOT NULL, UNIQUE (document, unit))`,
-]);
+export const UNIT = table(
+  "unit",
+  { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION, TEXT] },
+  (t) => [
+    sql`CREATE TABLE ${t} (unit_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, unit INTEGER NOT NULL, reading TEXT NOT NULL, kind TEXT NOT NULL, envelope INTEGER NOT NULL, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, lead INTEGER NOT NULL, pass INTEGER NOT NULL, UNIQUE (document, unit))`,
+  ],
+);
 
 /** The words of each unit, as `indexed` writes them, under the unit's own number. */
 // canon:cn8n77 — The text index
 // canon:sp4px8 — The text index is kept inside the protected store
 export const UNIT_WORDS = table(
   "unit_words",
-  { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION] },
+  { key: ["document", "unit"], of: "document", derivedFrom: [ACQUISITION, TEXT] },
   (t) => [
     sql`CREATE VIRTUAL TABLE ${t} USING fts5(words, document UNINDEXED, unit UNINDEXED, tokenize = 'ascii')`,
     // Without this a word removed would stand in the index's own tables until it next merged them.

@@ -37,9 +37,11 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |
 | [analysis](analysis.md) | 105 | `datasets` 55 (56 bound), `analysis` 69 (71 bound), `patterns` 13 (14 bound), measured on the contracts |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
+| [file-safety](file-safety.md) | 99.5 | `file-safety` 80, `safe-views` 19, `file-tools` 22 (all bound, on drafts of the contracts); Bob is to see it first |
 
 **Read together** (24 December 2026)
 
+- **`file-safety` was drawn last,** a day later, and put into the same kind of script over the packages then on `main`: 171, no circle, with the tests' uses too.
 - **`norms` was drawn after this reading,** and put into the same script: 156 packages, no circle, no new name used twice. No second reader has read it.
 - **No cycle.** By script over all 117 packages and the five held branches, the 23 divided anew replaced by their pieces: 155 packages, no circle in what they run on, none with the tests' uses added, none on a higher tier. Each user was taken to use from *every* piece of its own whatever the whole uses today, so the answer holds however the source is divided. New uses that only the drawings state were added by hand. One name still pointed upward inside a package (`FollowedId`, in `following.md`), and is moved.
 - **`docket-inbox` was taken out later the same day,** and put into the same script: 156 packages with `norms` counted whole, no circle, with the tests' uses too, though every user of the docket was taken to use the new piece as well. The names it needs (`docket.md`) are used nowhere else in the contracts, the docket's branches or the drawings.
@@ -53,7 +55,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 - **`follows` in the order of what is due** (`following.md`): settled as recommended (586), `follow-readings` gives the order and `following` filters it.
 - **`analysis`, `publication` and `sources` share their users,** so these are brought into step by one chain of three jobs for all three, before any of their code moves: six of the nine worlds stand in all three lists (`ORDER.md`, wave 5).
 - **The slot between `public-docket` and `publication`** is written out in full, and was read, in their contracts (549): 9.3 KB with its types.
-- **`intake/file-safety`** stands at 99,472 of 100,000 bytes since 599. **Its split must be drawn before its next change;** none is drawn yet. **`slice/assistant`** (95,479) is close too and is asked for more: measure it before anything is added. **`kernel/record`** has 92,094.
+- **`intake/file-safety`** stands at 99,472 of 100,000 bytes since 599. Its split is drawn (25 December 2026): [`file-safety.md`](file-safety.md). No second reader has read it, and nothing is built from it until Bob has seen it. Till then nothing is added to it but what the landing of capture's family brings (142 bytes). **`slice/assistant`** (95,479) is close too and is asked for more: measure it before anything is added. **`kernel/record`** has 92,094.
 - **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.
 - Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
 - The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.

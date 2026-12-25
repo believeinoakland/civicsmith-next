@@ -186,7 +186,7 @@ export const Cases = casesObject({
     assert.deepEqual(startFind(w.start), {
       ok: false,
       code: "registration_refused",
-      package: "@civicsmith/intake-acquisition",
+      package: "@civicsmith/intake-text",
       packageCode: "text_index_registered",
     });
     assert.deepEqual(

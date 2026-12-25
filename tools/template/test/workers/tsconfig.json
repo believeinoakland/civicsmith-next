@@ -30,6 +30,9 @@
       "path": "../../../world-sources"
     },
     {
+      "path": "../../../world-questions"
+    },
+    {
       "path": "../../../../packages/fleet/file-scanner"
     },
     {

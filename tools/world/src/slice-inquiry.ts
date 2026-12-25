@@ -2,30 +2,12 @@ import { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { registerQuestionCheck } from "@civicsmith/kernel-credentials";
 import type { Id } from "@civicsmith/kernel-grammar";
-import {
-  citeLeg,
-  concludeQuestion,
-  moveVersion,
-  readVersion,
-  VERSION_WORK,
-  writeVersion,
-} from "@civicsmith/slice-citing";
+import type { PackageDeclaration } from "@civicsmith/kernel-store";
+import { citeLeg, concludeQuestion, moveVersion, readVersion, writeVersion } from "@civicsmith/slice-citing";
 import { registerCited } from "@civicsmith/slice-content";
-import {
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
-  INQUIRY_TYPES,
-  openQuestion,
-  receiveDrawings,
-  startInquiry,
-} from "@civicsmith/slice-inquiry";
-import {
-  citedReader,
-  purposeWordsReader,
-  questionCheck,
-  readQuestion,
-  restingReader,
-} from "@civicsmith/slice-question-reading";
+import { openQuestion, receiveDrawings } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { interpretingOf, textKeepingOf } from "./intake-acquisition.ts";
 import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";
@@ -40,51 +22,56 @@ import { obligationsOf } from "./substrate-obligations.ts";
 import { normsOf } from "./substrate-policies.ts";
 import { type ArgsOf, actor, at, SCHEDULER, starter, value, type Who, type World } from "./world.ts";
 
-export const inquiriesOf = starter("slice-inquiry", (w) => {
-  const own = w.holds(INQUIRY_PACKAGE);
-  const inquiries = value(
-    startInquiry({
-      store: own.store,
-      ops: own.ops,
-      record: own.record(INQUIRY_TYPES),
-      scheduler: own.scheduler,
-      work: own.work([VERSION_WORK]),
-      items: own.items(INQUIRY_ITEMS),
-      dimension: dimensionOf(w, INQUIRY_PACKAGE),
-      dimensions: everyDimension(w),
-      contents: contentsOf(w),
-      capturing: capturingOf(w),
-      reviewing: reviewingOf(w),
-      text: textKeepingOf(w),
-      interpreting: interpretingOf(w),
-      sources: sourcesOf(w),
-      bias: biasOf(w),
-      publication: publicationOf(w),
-      entities: entitiesOf(w),
-      norms: normsOf(w),
-      obligations: obligationsOf(w),
-      analysis: analysisOf(w),
-      contribute: w.authority.contribute,
-      position: w.authority.position,
-      fence: w.authority.fence,
-      hidden: w.authority.hidden,
-      owners: w.authority.owners,
-      activeMember: w.authority.activeMember,
-      ownMatter: w.authority.ownMatter,
-      demandKinds: w.demandKinds,
-      jurisdiction: w.jurisdiction,
-      clock: w.clock,
-      randomness: w.randomness,
-      whole: w.whole,
-    }),
-  );
-  if (w.resting.includes(INQUIRY_PACKAGE.name))
-    value(registerRestingReader(withholdingOf(w), INQUIRY_PACKAGE.name, restingReader(inquiries)));
-  value(registerQuestionCheck(credentialsOf(w).root, questionCheck(inquiries)));
-  value(registerPurposeWords(interpretingOf(w), purposeWordsReader(inquiries)));
-  value(registerCited(contentsOf(w), citedReader(inquiries)));
-  return inquiries;
+/** Inquiry and the packages that share its work, with what they make for the packages beneath registered. */
+const started = starter("slice-inquiry", (w) => {
+  const { authority } = w;
+  const family = startQuestionFamily({
+    holds: (of) => w.holds(of),
+    recordOf: (of, types) => w.holds(of).record(types),
+    dimensionOf: (of) => dimensionOf(w, of),
+    workOf: (of, kinds) => w.holds(of).work(kinds),
+    itemsOf: (of, kinds) => w.holds(of).items(kinds),
+    dimensions: everyDimension(w),
+    contents: contentsOf(w),
+    capturing: capturingOf(w),
+    reviewing: reviewingOf(w),
+    text: textKeepingOf(w),
+    interpreting: interpretingOf(w),
+    sources: sourcesOf(w),
+    bias: biasOf(w),
+    publication: publicationOf(w),
+    entities: entitiesOf(w),
+    norms: normsOf(w),
+    obligations: obligationsOf(w),
+    analysis: analysisOf(w),
+    contribute: authority.contribute,
+    position: authority.position,
+    fence: authority.fence,
+    hidden: authority.hidden,
+    owners: authority.owners,
+    activeMember: authority.activeMember,
+    ownMatter: authority.ownMatter,
+    demandKinds: w.demandKinds,
+    jurisdiction: w.jurisdiction,
+    clock: w.clock,
+    randomness: w.randomness,
+    whole: w.whole,
+  });
+  for (const name of QUESTION_FAMILY_RESTING)
+    if (w.resting.includes(name)) value(registerRestingReader(withholdingOf(w), name, family.resting));
+  value(registerQuestionCheck(credentialsOf(w).root, family.questionCheck));
+  value(registerPurposeWords(interpretingOf(w), family.purposeWords));
+  value(registerCited(contentsOf(w), family.cited));
+  return family;
 });
+/** Questions: asking one, and what the team does with it as a whole. */
+export const inquiriesOf = (w: World) => started(w).inquiries;
+/** What a question is worth, and what a member reads of it. */
+export const questionReadingOf = (w: World) => started(w).reading;
+/** What members do with a question's evidence. */
+export const citingOf = (w: World) => started(w).citing;
+/** Makes a package's hold on the questions it opens, by its declared name. Asked once for each package. */
+export const openerOf = (w: World, owner: PackageDeclaration["name"]) => started(w).openerOf(owner);
 
 /** Has a member ask a question, in a project or in none, and answers its id. */
 export const opened = async (
