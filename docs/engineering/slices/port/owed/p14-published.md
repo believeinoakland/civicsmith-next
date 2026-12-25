@@ -7,8 +7,8 @@
 
 ## Owed by others
 
-- `app/plane` `PageUndrawn`: a public address asked for as it is drawn (`readPublicPath`'s form for a person) still answers `page_undrawn` in place of the interface's page. Until it answers `pageHtml` for `/public/cases`, a case, an edition of it, its docket and an entry of that, these screens open only by a link from another page of the interface, and an address somebody was sent opens none. On `main`: the item and its code, nothing else.
-- `app/plane`, with `ui/interface`: the addresses `publicPath` gives a page and no screen draws are `/public/findings/<question>`, `/public/fingerprints/<sha256>`, `/public/checker` and an edition's `/seals`. What each says stands on the case's own page, and nothing in the interface leads to them.
+- `ui/published`, if anything comes to lead there: the addresses `publicPath` gives a page and no screen draws are `/public/findings/<question>`, `/public/fingerprints/<sha256>`, `/public/checker` and an edition's `/seals`. What each says stands on the case's own page, and nothing in the interface leads to them.
+- `slice/docket`, in wave 10, and then `ui/published`: what item 546 asks of the form for a response and of the public docket (`qvby4n`, `39yen6`; the row in `OWED.md`). The form says whatever `docketDoor` tells, so a new `SenderTold` needs its words alone; an entry of a new kind needs its drawing in `src/docket.ts`.
 - `ui/case`, when it is built: it makes a reader's link by `handedAddress("review_copy", reviewSecret({ project, grant, secret }))`.
 
 ## Must act
