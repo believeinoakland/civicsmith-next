@@ -271,7 +271,7 @@ const feedsOf = (state: OperationsState): Readonly<Record<keyof typeof FEEDS, Fe
   });
   return {
     ended: (after, limit) => {
-      const { ended, next } = requestsEnded(state.given.capturing, from<CaptureFeedPosition>(after), limit);
+      const { ended, next } = requestsEnded(state.given.gathering, from<CaptureFeedPosition>(after), limit);
       return told(ended, next);
     },
     uses: (after, limit) => {

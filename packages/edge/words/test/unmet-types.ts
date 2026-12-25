@@ -819,7 +819,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/passages": {
     starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
-    between_packages: ["NotCitableYet"],
   },
   "kernel/provenance": {
     starting: [

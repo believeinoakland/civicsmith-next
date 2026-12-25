@@ -97,7 +97,7 @@ export const READ_AS: Readonly<
     refusal: ["InstantMalformed", "TeamSlugMalformed"],
   },
   "kernel/passages": {
-    refusal: ["DocumentNotInUse", "ObservationWithdrawn", "PassageUnknown", "PassagesUnreadable"],
+    refusal: ["DocumentNotInUse", "PassageUnknown", "PassagesUnreadable"],
   },
   "kernel/provenance": {
     provenance: [

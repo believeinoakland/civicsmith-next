@@ -5,7 +5,17 @@ import { fallbackFigures } from "@civicsmith/intake-fetch";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { ActUnknown, Found, FoundRemoved, Look, OperationsPage, PositionMalformed, Watch } from "../contract.ts";
+import type {
+  ActUnknown,
+  CannotTell,
+  Found,
+  FoundIndeterminate,
+  FoundRemoved,
+  Look,
+  OperationsPage,
+  PositionMalformed,
+  Watch,
+} from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { seenAct, seesDocument } from "./sight.ts";
@@ -14,6 +24,11 @@ import { LOOK } from "./tables.ts";
 import { at, DAY, HOUR, isSet, json, pageOf, REMOVAL_WINDOW_HOURS, textOrNull } from "./values.ts";
 
 export const foundOf = (row: Row): Found => json<Found>(row.found);
+
+/** The stops of the team's own browser, or of its own copy, which say nothing of the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export const OWN_STOPS: readonly CannotTell[] = ["browser_stopped", "capture_stopped"];
+export const isOwnStop = ({ why }: FoundIndeterminate): boolean => OWN_STOPS.includes(why);
 
 /** A look as the call is told it, or `null` where it names a document the call may not see. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
@@ -99,11 +114,11 @@ const countOf = (row: Row): "failed" | "held" | "silent" | "reached" => {
   return word === "waiting" && row.document === null ? "silent" : "reached";
 };
 
-/** Whether what could not be told was the source's answer: that the team's own browser stopped is none. */
+/** Whether what could not be told was the source's answer: that the team's own browser or copy stopped is none. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 const isAnswered = (row: Row): boolean => {
   const found = foundOf(row);
-  return found.found === "indeterminate" && found.why !== "browser_stopped";
+  return found.found === "indeterminate" && !isOwnStop(found);
 };
 
 const SERVED: readonly string[] = ["first", "unchanged", "changed", "not_taken"];
