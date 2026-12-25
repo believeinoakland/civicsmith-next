@@ -2,15 +2,31 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types"]
   },
   "include": ["contract.ts", "src"],
   "references": [
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/signatures"
+    },
     {
       "path": "../attestations"
     },
     {
       "path": "../capture"
+    },
+    {
+      "path": "../captured-files"
     },
     {
       "path": "../fetch"
@@ -20,6 +36,9 @@
     },
     {
       "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/grammar"

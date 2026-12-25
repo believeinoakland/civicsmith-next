@@ -29,6 +29,7 @@
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",

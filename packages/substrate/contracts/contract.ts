@@ -626,8 +626,8 @@ export const debtService: Op<
  *  every clause lies, or as what amended it. A contract's record is seen by its entity, so it is seen still once such a
  *  document is not, without what was read there. A subcontract's join is seen only with the document stating it, so it
  *  goes with that and is not told. The context, which sees the whole record, only reads the files that name them. The
- *  composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
- *  `CaptureStart.resting`. */
+ *  composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
+ *  `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const contractsResting: (contracts: Contracts, whole: () => CallContext) => RestingReader = contractsRestingImpl;

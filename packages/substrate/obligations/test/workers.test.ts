@@ -6,6 +6,7 @@ workersSuite(new URL("./workers/occurrence-at.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/acts.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/transitions.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/now-and-since.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/powers.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/slots.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/proposals.cases.ts", import.meta.url));

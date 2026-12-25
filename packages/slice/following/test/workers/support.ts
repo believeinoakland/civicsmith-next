@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name; an internet and a scanner that answer as a case
 // has it; a stand-in for the text index, without which nothing is read; and following started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -104,14 +105,6 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import {
-  OPERATIONS_ITEMS,
-  OPERATIONS_PACKAGE,
-  type OperationsStart,
-  startOperations,
-} from "@civicsmith/slice-operations";
-import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
@@ -163,6 +156,11 @@ import {
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
+  STANDING_ACTS_FAMILY,
+  STANDING_ACTS_FAMILY_FORGETTERS,
+  startStandingActsFamily,
+} from "@civicsmith/world-standing-acts";
+import {
   FOLLOW_BUNDLE,
   FOLLOW_WORK,
   FOLLOWING_ITEMS,
@@ -186,9 +184,8 @@ import {
   startFollowing,
   watchedReader,
 } from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -230,7 +227,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   idKinds: [FIND],
   dependsOn: [
     FOLLOWING_PACKAGE.name,
-    OPERATIONS_PACKAGE.name,
+    ...STANDING_ACTS_FAMILY.map(({ name }) => name),
     ...NORMS_FAMILY.map(({ name }) => name),
     OBLIGATIONS_PACKAGE.name,
     ORGANISATIONS_PACKAGE.name,
@@ -291,7 +288,9 @@ export type Answers =
   | { readonly to: string }
   | "down"
   | "browser absent"
-  | "browser stops";
+  | "browser stops"
+  /** The bytes come so slowly that the team's own call ends before any part of them is kept. */
+  | "never ends";
 
 // ---- the world ----
 
@@ -660,6 +659,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (page === "browser stops") return { ok: false, code: "browser-stopped" };
       if (page === "down") return { ok: false, code: "unreachable" };
       const at_ = at(clock.now());
+      if (page === "never ends") {
+        const pull = (to: ReadableStreamDefaultController<Uint8Array>) => {
+          clock.advance(5 * MINUTE);
+          to.enqueue(bytesOf("x"));
+        };
+        const headers = [{ name: "content-type", value: "text/html" }];
+        return { ok: true, status: 200, headers, body: new ReadableStream({ pull }, { highWaterMark: 0 }), at: at_ };
+      }
       if ("to" in page)
         return { ok: true, status: 302, headers: [{ name: "location", value: page.to }], body: null, at: at_ };
       if ("status" in page) return { ok: true, status: page.status, headers: [], body: null, at: at_ };
@@ -732,7 +739,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { capturing, gathering, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const { keeping, capturing, gathering, reviewing, withholding, rawFiles } = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -761,7 +768,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     forgetters: [
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
-      OPERATIONS_PACKAGE.name,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
       FOLLOWING_PACKAGE.name,
     ],
     resting: [FOLLOWING_PACKAGE.name],
@@ -802,6 +809,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
@@ -851,21 +859,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerReadingListener(text, nothing));
   value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
-  const operations: OperationsStart = {
-    store: bound(OPERATIONS_PACKAGE),
-    ops: holdOf(OPERATIONS_PACKAGE),
-    record: corpus(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
-    scheduler: schedulerOf(OPERATIONS_PACKAGE),
-    work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
-    items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
+  const { acts, operating } = startStandingActsFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering, reviewing, withholding },
+    acquisition: { text, interpreting },
     fetching,
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
     safety,
-    text,
-    interpreting,
     provenance,
     looks,
     contribute,
@@ -876,8 +878,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: (kind) => kind === "official_contact",
     zone: () => here.zone,
     clock,
-  };
-  const operating = value(startOperations(operations));
+  });
 
   const start: FollowingStart = {
     store: bound(FOLLOWING_PACKAGE),
@@ -895,6 +896,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     text,
     provenance,
     looks,
+    acts,
     operating,
     entities,
     time,

@@ -89,7 +89,7 @@ import type {
 } from "@civicsmith/slice-follow-readings";
 import type { Following } from "@civicsmith/slice-following";
 import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
-import type { DayRefused, Operating, WatchEnd } from "@civicsmith/slice-operations";
+import type { DayRefused, WatchEnd } from "@civicsmith/slice-operations";
 import type {
   ActStanding,
   Behind,
@@ -99,6 +99,7 @@ import type {
   ProjectUnknown,
   ReasonMalformed,
   SlotFilled,
+  StandingActs,
 } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@civicsmith/substrate-entities";
 import {
@@ -280,10 +281,11 @@ export type ListedReader = (view: View) => {
  *  (with `REGISTER_WORK`), the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the
  *  handles of fetch, capture, gathering (by which a part of a register is kept), review (the documents held),
  *  withholding (a document that gives way to its copy, or is expunged), file safety, provenance, the log of looks,
- *  operations, content, following and entities; the reader of the active profiles' view, and of the registers they
- *  list; the team's time zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of
- *  a caller's position in a project, of whether a member has joined one, of a project's owners, of whether it is active
- *  and of who is active; whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
+ *  standing acts (which tells whether unattended fetching is paused), content, following and entities; the reader of
+ *  the active profiles' view, and of the registers they list; the team's time zone, `null` for none, when days are read
+ *  in UTC; the readers of the contribute capability, of a caller's position in a project, of whether a member has
+ *  joined one, of a project's owners, of whether it is active and of who is active; whether a kind of lawful demand is
+ *  one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegistersStart = {
   readonly store: PackageStore;
@@ -302,7 +304,7 @@ export type RegistersStart = {
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
-  readonly operating: Operating;
+  readonly acts: StandingActs;
   readonly contents: Contents;
   readonly following: Following;
   readonly entities: Entities;
@@ -1533,7 +1535,8 @@ export type RowRemoved = {
  *  redacted copy in which the row's cells are empty, so that every other row keeps its place, and whatever cites the
  *  file is flagged. A mark stays, with the ground, by whom and when, and no later reading brings that row in again
  *  (`RowRemovedAlready`). The file at the source is not reached, nor a document of the record it was taken from, which
- *  is answered. The reason is kept for good, so it never holds what was removed. Under a litigation hold the
+ *  is answered. The reason is kept for good, so it never holds what was removed, and one that begins with a web address, which
+ *  might be a paid result's and nothing more, is refused (`reason_malformed`). Under a litigation hold the
  *  confidential ground is refused, and the others proceed, as `intake/withholding`'s `expungeDocument` has it, whoever
  *  placed the hold and the administrators being told where the material is unlawful to hold (`rowsRemovedUnderHold`).
  *  Admitted to a session of a member who holds contribute; it cannot be taken back. */
@@ -1564,7 +1567,7 @@ export type NothingToExpunge = "nothing_to_expunge";
 /** Takes words members wrote here, a ground and a reason, and removes them. Of a register: every version of what was said
  *  of it before the one that stands. Of an import: the import itself, with its filter, its history and its turns, which
  *  no answer then tells of; the rows it brought in stay. A mark stays, with the ground, by whom and when, and the reason
- *  is kept for good, so it never holds what was removed. Under a litigation hold the confidential ground is refused, and
+ *  is kept for good, so it never holds what was removed, nor begins with a web address (`reason_malformed`). Under a litigation hold the confidential ground is refused, and
  *  the others proceed; a lawful demand only of a kind an active profile lists. Admitted to a session of a member who
  *  holds contribute and, for an import of a project, has joined it; it cannot be taken back. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

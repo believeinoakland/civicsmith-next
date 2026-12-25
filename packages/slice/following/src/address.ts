@@ -25,8 +25,7 @@ export function isUnder(address: string, prefixes: readonly string[]): boolean {
 /** Whether a document that the whole team could see was expunged at an address, and nothing a member asked for since has
  *  brought one in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const isClosed = (state: FollowingState, address: string): boolean =>
-  addressClosed(state.given.operating, address);
+export const isClosed = (state: FollowingState, address: string): boolean => addressClosed(state.given.acts, address);
 
 /** An address decoded for reading what it asks, its escapes and plus signs undone; as written where they don't
  *  decode. */

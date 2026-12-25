@@ -29,7 +29,7 @@ import {
   textOf,
   versionRow,
 } from "./rows.ts";
-import { PURGED, VERSIONS } from "./tables.ts";
+import { PURGED, RECORD_PACKAGE, VERSIONS } from "./tables.ts";
 import { viewIn, writerReader } from "./write.ts";
 
 /** The kernel a projector reads through and the reach of the record's handle on the place, or throws for a place the
@@ -84,7 +84,10 @@ export function projectedChanges(
   }
   const removed = tombstones(reach.store, expunged, size - happened.length);
   for (const { owner, table, key } of removed.tombstones) {
-    happened.push(Object.freeze({ happened: "expunged", owner, table, key }));
+    // A version cut is named by its own key alone (`cutIn`), which begins with its bundle's id.
+    const cut = owner === RECORD_PACKAGE.name && table === VERSIONS.name && key.bundle === undefined;
+    const named = cut ? { bundle: String(key.version).replace(/#\d+$/, ""), ...key } : key;
+    happened.push(Object.freeze({ happened: "expunged", owner, table, key: named }));
   }
   expunged = removed.next;
   for (const change of changesHeld(kernel, reach, changes, size - happened.length)) {

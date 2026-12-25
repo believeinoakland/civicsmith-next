@@ -28,6 +28,9 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/captured-files"
+    },
+    {
       "path": "../../intake/fetch"
     },
     {

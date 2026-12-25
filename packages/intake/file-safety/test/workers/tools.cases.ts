@@ -410,7 +410,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     assert.equal(w.alarm(), null);
     refusedWith(startFileSafety(w.start), "registration_refused", {
-      package: "@civicsmith/intake-capture",
+      package: "@civicsmith/intake-captured-files",
       packageCode: "use_reader_registered",
     });
     await w.fetched("ann", PAGE, "the minutes");

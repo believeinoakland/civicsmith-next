@@ -1545,6 +1545,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **679** [`slice/action` is divided into four: `slice/action-keeping`, `slice/action`, `slice/litigation-holds` and `slice/action-dates`](rulings/679.md). 25 December, a session, under Bob's delegation
 - **680** [`substrate/analysis` is three packages in code: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/680.md). 25 December, a session, under Bob's delegation
 - **681** [The users of inquiry's family take the handle of the package each item will come from, and a conclusion on what became a hunch is refused already](rulings/681.md). 25 December, a session, under Bob's delegation
+- **682** [`slice/case-signing` publishes while its signer is there, and keeps what tells of a withheld source by digest](rulings/682.md). 25 December, a session, under Bob's delegation
+- **683** [`slice/determinations` is cut in two, with `slice/success-records` above it, and what fell and was put back waits for a look](rulings/683.md). 25 December, a session, under Bob's delegation
+- **684** [The ties of a step's product stand in its row, and each is taken back by whoever made it](rulings/684.md). 25 December, a session, under Bob's delegation
+- **685** [`slice/contradiction-acts` is started before its code moves, and tests start contradiction's family by one starter](rulings/685.md). 25 December, a session, under Bob's delegation
+- **686** [In `slice/escalation` a reply waits until a judgment names it, and an escalation has two endings](rulings/686.md). 25 December, a session, under Bob's delegation
+- **687** [What stands overdue is worked out as it is asked, and what was done to an obligation is a feed of its own](rulings/687.md). 25 December, a session, under Bob's delegation
+- **688** [The users of `slice/operations` take the handle of `slice/standing-acts` before its code moves, and tests start the family by one starter](rulings/688.md). 25 December, a session, under Bob's delegation
+- **689** [Letters and counsel's packets are two packages, and a letter tells no reader what is hidden from them](rulings/689.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

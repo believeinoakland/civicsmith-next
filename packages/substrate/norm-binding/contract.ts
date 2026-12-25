@@ -453,8 +453,8 @@ export const whomItBinds: Op<{ readonly norm: string }, WhomItBinds, ArgumentsMa
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
  *  to some projects, by no edge of the record: each norm of which a standing adoption or imposition, seen outside those
  *  projects with every norm it names, names a passage of one of them, or an event that goes with them. What was
- *  withdrawn, and what was only proposed, rests on nothing. The composition root gives the reader to `intake/capture`'s
- *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  withdrawn, and what was only proposed, rests on nothing. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const bindingResting: (bindings: NormBindings) => RestingReader = bindingRestingImpl;
 

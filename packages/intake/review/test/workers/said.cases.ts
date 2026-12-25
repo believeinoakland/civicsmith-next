@@ -1,0 +1,171 @@
+// What is said of a document: a suggestion that it bears on a question, its origin, its match with a posted copy, and a
+// signed account of its capture.
+import assert from "node:assert/strict";
+import { captureAccountStatement } from "@civicsmith/found-signatures";
+import type { SigningKey } from "@civicsmith/kernel-credentials";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addCaptureAccount,
+  answerSuggestion,
+  captureAccounts,
+  corroborateCopy,
+  corroborationOf,
+  declareOrigin,
+  heldAt,
+  heldSuggestions,
+  originReader,
+  originsDeclared,
+  releaseDocuments,
+  suggestHeldCapture,
+  suggestionsAnswered,
+  wantSuggestions,
+} from "../../contract.ts";
+import { zip } from "./archive.ts";
+import { bytesOf, codeOf, DUES, TIPS, value, world } from "./world.ts";
+
+const PLAN = "https://city.example.org/plan.pdf";
+
+export const Cases = casesObject({
+  // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+  "a suggestion stands until a member answers it, and one dismissed comes back only for something new": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [document, question] = [await w.bring("ann", "a lease"), await w.question()];
+    const suggested = { document, question, reason: "Both name the lessee.", connects: ["the lessee"] };
+    assert.equal(await w.refused("ann", suggestHeldCapture, suggested), "class_refused");
+    const standing = await w.done("assistant", suggestHeldCapture, suggested);
+    const { suggestion } = standing;
+    assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [standing]);
+    // One that stands is answered again, whatever more is named.
+    const more = { ...suggested, connects: ["the lessee", "the year"] };
+    assert.deepEqual(await w.done("assistant", suggestHeldCapture, more), standing);
+
+    // A member who wants none is shown none, and nobody else's are changed.
+    await w.done("bo", wantSuggestions, { wanted: false });
+    assert.deepEqual(await w.done("bo", heldSuggestions, { question }), []);
+    assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [standing]);
+    await w.done("bo", wantSuggestions, { wanted: true });
+
+    assert.deepEqual(await w.done("bo", answerSuggestion, { suggestion, taken: false }), { ended: true });
+    assert.equal(await w.refused("cy", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.equal(await w.refused("assistant", suggestHeldCapture, suggested), "suggestion_dismissed");
+    assert.equal(
+      await w.refused("assistant", suggestHeldCapture, { ...suggested, connects: [] }),
+      "suggestion_dismissed",
+    );
+    const second = await w.done("assistant", suggestHeldCapture, more);
+    assert.notEqual(second.suggestion, suggestion);
+    await w.done("ann", answerSuggestion, { suggestion: second.suggestion, taken: true });
+    assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), second, "it was taken up");
+    assert.deepEqual(await w.done("ann", heldSuggestions, { question }), []);
+    assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 1 });
+  },
+
+  // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
+  "a suggestion is known only to who sees its document and its question": async (state, env) => {
+    const w = await world(state, env);
+    const [open, hidden] = [await w.question(), await w.question([DUES])];
+    const document = await w.bring("ann", "a lease", { limitedTo: [DUES] });
+    const words = { reason: "Both name the lessee.", connects: [] };
+    const { suggestion } = await w.done("assistant", suggestHeldCapture, { document, question: open, ...words });
+    assert.deepEqual(await w.done("bo", heldSuggestions, { question: open }), []);
+    assert.equal(await w.refused("bo", heldSuggestions, { question: hidden }), "purpose_unknown");
+    assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.equal((await w.done("cy", heldSuggestions, { question: open })).length, 1);
+    const other = { document, question: document, ...words };
+    assert.equal(await w.refused("assistant", suggestHeldCapture, other), "purpose_unknown");
+    // Once released it is no held capture, and nothing more is suggested of it.
+    const release = { documents: [{ document, seen: null }], reason: "I read it.", alike: null };
+    assert.equal((await w.done("ann", releaseDocuments, release))[0]?.outcome.ok, true);
+    assert.deepEqual(await w.done("cy", heldSuggestions, { question: open }), []);
+    assert.equal(
+      await w.refused("assistant", suggestHeldCapture, { document, question: hidden, ...words }),
+      "not_collected",
+    );
+  },
+
+  // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
+  "a document's origin is what a member last declared, else what its address names": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", "https://agendas.example.org/today", "an agenda");
+    const [given, limited] = [await w.bring("ann", "given"), await w.bring("ann", "l", { limitedTo: [DUES] })];
+    const originOf = originReader(w.reviewing);
+    const ann = await w.as("ann");
+    assert.deepEqual([originOf(ann, document), originOf(ann, given)], [{ origin: "agendas" }, { origin: null }]);
+    const says = { document, system: "permits", reason: "Its number is a permit's." };
+    assert.equal(await w.refused("ann", declareOrigin, { ...says, system: "tides" }), "system_unknown");
+    assert.equal(await w.refused("dee", declareOrigin, says), "capability_missing");
+    await w.done("bo", declareOrigin, says);
+    assert.deepEqual(originOf(ann, document), { origin: "permits" });
+    await w.done("ann", declareOrigin, { ...says, system: "agendas", reason: "It is an agenda after all." });
+    const { origin, declared } = await w.done("dee", originsDeclared, { document });
+    assert.deepEqual(
+      [origin, declared.map((one) => [one.system, one.by])],
+      [
+        { system: "agendas", by: "declaration" },
+        [
+          ["agendas", "ann"],
+          ["permits", "bo"],
+        ],
+      ],
+    );
+    await w.done("ann", declareOrigin, { document: limited, system: "permits", reason: "It says so." });
+    assert.deepEqual(originOf(await w.as("bo"), limited), { origin: null });
+  },
+
+  // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+  // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
+  "a member's match of a document in hand with a posted copy corroborates each": async (state, env) => {
+    const w = await world(state, env);
+    const archive = await w.bring("ann", zip({ "plan.pdf": "%PDF-1.7\nin hand\n%%EOF" }), { name: "all.zip" });
+    await w.settle();
+    const capture = sha256(bytesOf("%PDF-1.7\nin hand\n%%EOF"));
+    const [cut] = (await w.done("ann", heldAt, { at: { capture }, after: null, limit: 1 })).items;
+    const held = cut?.document ?? assert.fail("the archive's file is held");
+    const posted = await w.fetched("ann", PLAN, "as posted");
+    const other = await w.fetched("ann", `${PLAN}/2`, "another");
+    const limited = await w.bring("ann", "l", { limitedTo: [TIPS] });
+    const match = { held, posted, reason: "Page by page." };
+    assert.equal(await w.refused("ann", corroborateCopy, { ...match, held: other }), "not_in_hand");
+    for (const wrong of [archive, limited, held])
+      assert.equal(await w.refused("ann", corroborateCopy, { ...match, posted: wrong }), "not_posted");
+    assert.equal(await w.refused("cy", corroborateCopy, { ...match, held: limited }), "document_unknown");
+    assert.equal(await w.refused("bo", corroborateCopy, { ...match, reason: "" }), "words_malformed");
+    // The record keeps the reason for good, so it is never an address that may have to be cut back.
+    const bare = { ...match, reason: "https://db.example.com/?q=jane doe" };
+    assert.equal(await w.refused("bo", corroborateCopy, bare), "words_malformed");
+    w.use(posted, "scan_threat");
+    assert.equal(await w.refused("bo", corroborateCopy, match), "document_not_in_use");
+    w.use(posted, null);
+    await w.done("bo", corroborateCopy, { ...match, reason: "Page by page.\nThe seals too." });
+    await w.done("bo", corroborateCopy, { ...match, held: limited });
+    const of = async (who: "ann" | "cy", document: typeof held) =>
+      value(corroborationOf(w.reviewing, await w.as(who), document)).map((one) => one.record);
+    assert.deepEqual([await of("ann", held), await of("ann", other)], [[posted], []]);
+    assert.deepEqual([(await of("ann", posted)).sort(), await of("cy", posted)], [[held, limited].sort(), [held]]);
+    assert.equal(codeOf(corroborationOf(w.reviewing, await w.as("cy"), limited)), "document_unknown");
+  },
+
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  "the member who captured a document signs an account of it, over its words and its bytes": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "a lease");
+    const words = "The clerk copied it while I waited.";
+    const capture = sha256(bytesOf("a lease")) as unknown as Parameters<typeof captureAccountStatement>[0];
+    const { key, signature } = await w.sign("ann", captureAccountStatement(capture, words));
+    const account = { document, words, signature, key: key as SigningKey };
+    assert.equal(await w.refused("bo", addCaptureAccount, account), "not_the_capturer");
+    const altered = { ...account, words: `${words} Twice.` };
+    assert.equal(await w.refused("ann", addCaptureAccount, altered), "signature_refused");
+    w.keys.delete("ann");
+    assert.equal(await w.refused("ann", addCaptureAccount, account), "signature_refused");
+    w.keys.set("ann", key);
+    const added = await w.done("ann", addCaptureAccount, account);
+    assert.deepEqual([added.by, added.words, added.signature, added.key], ["ann", words, signature, key]);
+    assert.deepEqual(await w.done("ann", addCaptureAccount, account), added, "given twice, it is held once");
+    assert.deepEqual(await w.done("dee", captureAccounts, { document }), [added]);
+  },
+});

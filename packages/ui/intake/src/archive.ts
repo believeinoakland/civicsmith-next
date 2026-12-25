@@ -120,7 +120,7 @@ function entryRow({ index, name, bytes, state: stands }: ArchiveEntry): RowParts
         ),
       };
     case "no_file":
-      return { ...line, mark: withIcon("project"), beneath: said(codeWord("capture", stands.what)) };
+      return { ...line, mark: withIcon("project"), beneath: said(codeWord("gathering", stands.what)) };
     case "waiting":
       return { ...line, mark: withIcon("clock"), beneath: [said("screen.archive.entry-waiting"), sizeOf(bytes)] };
   }
@@ -190,14 +190,18 @@ function opened(view: Archive, document: string, given: Entries): View {
     );
   // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
   if (waits !== null)
-    return layout(
-      "box",
-      wait({
-        what: said("screen.archive.its-files"),
-        from: said("screen.archive.from-civicsmith"),
-        by: null,
-      }),
-      layout("small", said(codeWord("capture", waits.why))),
+    return together(
+      layout(
+        "box",
+        wait({
+          what: said("screen.archive.its-files"),
+          from: said("screen.archive.from-civicsmith"),
+          by: null,
+        }),
+        layout("small", said(codeWord("gathering", waits.why))),
+      ),
+      // One may wait with its files listed, and some of them cut.
+      given.entries.items.length === 0 ? null : files(view, given),
     );
   const all = STANDS.filter((one) => counts[one] > 0);
   return together(

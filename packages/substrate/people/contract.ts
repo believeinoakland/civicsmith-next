@@ -622,7 +622,7 @@ export const peopleLocked: (people: People) => OwnerLocked<CallContext> = people
  *  with the documents. What counts is what is left behind: each standing claim that names one of them, or a line that
  *  goes with them, beside something that does not, a line since expunged not being left behind; and what cites,
  *  outside those projects, a claim or a person fact that goes. The composition root gives the reader to
- *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const peopleResting: (people: People) => RestingReader = peopleRestingImpl;

@@ -343,7 +343,8 @@ export const Cases = casesObject({
     const jane = await rowOf(w, "Jane");
     const edgar = await rowOf(w, "Edgar");
     const asked = { row: jane.row, ground: { ground: "court_order", order: "No. 5" }, reason: "An order." } as const;
-    assert.equal(await w.refused("ann", removeRow, { ...asked, reason: " " }), "reason_malformed");
+    for (const reason of [" ", "https://db.example.com/?q=jane+doe"])
+      assert.equal(await w.refused("ann", removeRow, { ...asked, reason }), "reason_malformed");
     assert.equal(
       await w.refused("ann", removeRow, { ...asked, ground: { ground: "court_order", order: "" } }),
       "ground_incomplete",
@@ -430,8 +431,8 @@ export const Cases = casesObject({
     assert.equal(rowsTakenFrom(w.registers)(document), true);
     assert.deepEqual(registersResting(w.registers)([document], [TIPS], null as never), [document]);
     assert.deepEqual(rowPlaces(w.registers).limitOn(document), USE);
-    const limit = { documents: [document], limitedTo: [TIPS], reason: "It was given in confidence." };
-    assert.equal(await w.refused("ann", limitToProjects, limit as never), "rests_elsewhere");
+    const limit = { documents: [document], projects: [TIPS], reason: "It was given in confidence." };
+    assert.equal(await w.refused("ann", limitToProjects, limit), "rests_elsewhere");
     const confided = await w.read(`${filed(...THREE)}\n`, { limitedTo: [DUES] } as never);
     assert.equal(refusedCode(await w.planned({ document: confided })), "document_limited");
     const row = await rowOf(w, "Jane");

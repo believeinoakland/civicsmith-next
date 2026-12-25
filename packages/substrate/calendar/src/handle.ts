@@ -1,8 +1,9 @@
 // The slots higher packages fill at startup, and the reads calendar offers through its handle to the packages above.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { SourceNameTaken } from "@civicsmith/substrate-time";
+import { sql } from "@civicsmith/kernel-store";
+import { eventListed, type SourceNameTaken } from "@civicsmith/substrate-time";
 import type {
   Calendar,
   DueAsk,
@@ -11,13 +12,16 @@ import type {
   LiveDeadlineSource,
   OverduePosition,
   OverdueRaised,
+  ProgressionKey,
   SlotClosed,
 } from "../contract.ts";
 import { dueDateRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
+import { text } from "./shapes.ts";
 import { CalendarState } from "./state.ts";
+import { PLACEMENT } from "./tables.ts";
 
 const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
@@ -66,6 +70,19 @@ export const stageKinds = (calendar: Calendar): { readonly placed: RelationshipK
 export function lateStage(calendar: Calendar): LateStageMeasure {
   const state = CalendarState.of(calendar);
   return lateStageOf(() => state.serve());
+}
+
+/** The progressions in a stage of which the item stands, by every id an event the call sees answers to, from the index
+ *  on the item placed. */
+export function progressionsHolding(calendar: Calendar, ctx: CallContext, item: Id<string>): readonly ProgressionKey[] {
+  const state = CalendarState.of(calendar).serve();
+  const event = eventListed(state.time, ctx, item);
+  const placedAs = event === null ? [item] : [event.id, ...event.aliases];
+  return state
+    .rows(
+      sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson(placedAs)})) ORDER BY progression`,
+    )
+    .map((row) => text(row.progression) as ProgressionKey);
 }
 
 export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk) {

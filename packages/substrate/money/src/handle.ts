@@ -8,6 +8,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import { eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import type {
   AccountingPeriod,
   BindingResolver,
@@ -22,6 +23,7 @@ import type {
 } from "../contract.ts";
 import { contractMoney, dateOf, debtService } from "./checks.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
+import { detectorNoticedByRead } from "./detectors.ts";
 import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
@@ -115,6 +117,9 @@ export function factsListed(
   const items = seen.slice(0, limit).map((row) => factView(state, ctx, row));
   return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
+
+export const detectorNoticedBy: typeof C.detectorNoticedBy = (money, ctx, asked) =>
+  detectorNoticedByRead(MoneyState.of(money).serve(), ctx, asked);
 
 export function flowKind(money: Money): RelationshipKindName {
   return MoneyState.of(money).flowKind();

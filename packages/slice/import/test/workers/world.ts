@@ -77,14 +77,6 @@ import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@c
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import {
-  OPERATIONS_ITEMS,
-  OPERATIONS_PACKAGE,
-  type OperationsStart,
-  startOperations,
-} from "@civicsmith/slice-operations";
-import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -131,6 +123,11 @@ import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-publis
 import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
+  STANDING_ACTS_FAMILY,
+  STANDING_ACTS_FAMILY_FORGETTERS,
+  startStandingActsFamily,
+} from "@civicsmith/world-standing-acts";
+import {
   acceptedFindings,
   IMPORT_ITEMS,
   IMPORT_PACKAGE,
@@ -164,7 +161,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   idKinds: [],
   dependsOn: [
     IMPORT_PACKAGE,
-    OPERATIONS_PACKAGE,
+    ...STANDING_ACTS_FAMILY,
     ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
@@ -584,7 +581,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const { capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
+  const { keeping, capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: (of, types) => corpus(of, types),
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
@@ -611,7 +608,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
-      OPERATIONS_PACKAGE.name,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
     ],
     resting: [...QUESTION_FAMILY_RESTING, IMPORT_PACKAGE.name],
     clock,
@@ -648,6 +645,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
@@ -874,21 +872,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     projects: active,
   });
   const whole: { ctx: CallContext | null } = { ctx: null };
-  const operations: OperationsStart = {
-    store: bound(OPERATIONS_PACKAGE),
-    ops: holdOf(OPERATIONS_PACKAGE),
-    record: corpus(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
-    scheduler: schedulerOf(OPERATIONS_PACKAGE),
-    work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
-    items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
+  const { acts } = startStandingActsFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering, reviewing, withholding },
+    acquisition: { text, interpreting },
     fetching,
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
     safety,
-    text,
-    interpreting,
     provenance,
     looks,
     contribute,
@@ -899,8 +891,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: () => true,
     zone: () => "America/Los_Angeles",
     clock,
-  };
-  const operating = value(startOperations(operations));
+  });
   const { reading, ...family } = startQuestionFamily({
     holds,
     recordOf: meaning,
@@ -967,7 +958,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     withholding,
     safety,
     provenance,
-    operating,
+    acts,
     reading,
     bias,
     publication,

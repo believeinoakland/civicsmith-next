@@ -40,6 +40,19 @@ const only = async (w: World) =>
 const codes = async (w: World, kind: string) =>
   (await w.items("ann")).filter((one) => String(one.kind.name) === kind).map(({ summary }) => summary.code);
 
+/** Has the team's own copy stop at a follow's page each time, and holds that it says so, and nothing of the source. */
+async function stopsAt(w: World, stops: "browser stops" | "never ends", why: string): Promise<void> {
+  w.pages.set(PAGE, stops);
+  const { follow } = await following(w, "ann", page);
+  await w.wake();
+  await w.pass(3 * DAY);
+  const [look] = await looksAt(w, follow);
+  assert.deepEqual(look?.found, { found: "indeterminate", why });
+  const stopped = await only(w);
+  assert.deepEqual([stopped?.failing?.times, (stopped?.failing?.heldBack ?? 0) > 0], [0, true]);
+  assert.deepEqual(await codes(w, "follow_unread"), ["stopped_here"]);
+}
+
 export const Cases = casesObject({
   // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
   // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
@@ -91,16 +104,11 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const w = await world(state, env);
-    w.pages.set(PAGE, "browser stops");
-    const { follow } = await following(w, "ann", page);
-    await w.wake();
-    await w.pass(3 * DAY);
-    const [look] = await looksAt(w, follow);
-    assert.deepEqual(look?.found, { found: "indeterminate", why: "browser_stopped" });
-    const stopped = await only(w);
-    assert.deepEqual([stopped?.failing?.times, (stopped?.failing?.heldBack ?? 0) > 0], [0, true]);
-    assert.deepEqual(await codes(w, "follow_unread"), ["stopped_here"]);
+    await stopsAt(await world(state, env), "browser stops", "browser_stopped");
+  },
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a follow whose page the team's own copy stops at says the same": async (state, env) => {
+    await stopsAt(await world(state, env), "never ends", "capture_stopped");
   },
 
   "a reading whose browser is away waits for its capture, and settles though the follow was stopped": async (
@@ -130,7 +138,8 @@ export const Cases = casesObject({
     w.pages.set(PAGE, { type: "text/html", body: SHELL });
     const { follow } = await following(w, "ann", page);
     await w.wake();
-    await w.pass(20 * HOUR);
+    // The team's browser is asked for a shell three times, the last a day after the second.
+    await w.pass(DAY + 3 * HOUR);
     const [look] = await looksAt(w, follow);
     assert.deepEqual(look?.found, { found: "indeterminate", why: "not_rendered" });
     assert.deepEqual(await codes(w, "follow_unread"), ["shell_only"]);
