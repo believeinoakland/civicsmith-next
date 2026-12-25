@@ -4,13 +4,13 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
-import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
+import { createEntity, type EntityId, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { CitationRefused, Sector, SectorHeld, SeededOffice } from "../contract.ts";
 import { administers, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
 import { entityAt, moveLinesMark } from "./lines.ts";
-import { accept, refuse } from "./outcome.ts";
+import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { SECTOR, SEEDED_OFFICE } from "./tables.ts";
@@ -38,7 +38,7 @@ export async function setSectorRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   const sector = args.value.sector;
-  if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", { detail: "sector" });
+  if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", aboutField("sector"));
   const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
   if (cited !== null && !cited.ok) return cited;
   const basis = cited === null ? null : cited.value;
@@ -105,8 +105,19 @@ function officeEntries(
   return out;
 }
 
-/** How long a claim on an entry stands before a later call takes it over: far longer than one entity's creation. */
-const CLAIM_STALE_MS = 60_000;
+/** The entity made for an entry whose claim was left open since the time given, by a call that stopped before it filled
+ *  the row, or `null`: an office of the entry's label that was registered since and that no row keys. */
+function madeFor(state: OrgState, ctx: CallContext, label: string, since: Instant): EntityId | null {
+  // An entity's instant may be kept to the second.
+  const from = Math.floor(Date.parse(since) / 1000) * 1000;
+  const found = entitiesNamed(state.entities, ctx, [label]).find(
+    ({ id, kind, registered }) =>
+      kind === "office" &&
+      Date.parse(registered) >= from &&
+      state.rows(sql`SELECT 1 AS k FROM ${SEEDED_OFFICE} WHERE office = ${id}`).length === 0,
+  );
+  return found?.id ?? null;
+}
 
 /** Creates an office entity, with its row, for each office entry the active profiles hold that no row keys yet:
  *  machine-written and asserted by the profile's rule; idempotent. An administrator's act at setup and after a profile
@@ -127,46 +138,60 @@ export async function seedOfficesRun(
   const created: SeededOffice[] = [];
   let held = 0;
   for (const entry of officeEntries(state)) {
-    // The entry is claimed before its entity is created, in a call of its own to entities, so a second call meanwhile
-    // finds it held and never creates the office twice; a claim left by a call that stopped is taken over once stale.
-    const claimed = inTransaction(state, ctx, (tx) => {
-      const [row] = runIn(
-        tx,
-        sql`SELECT office, made_at FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
-      );
-      if (row !== undefined && (row.office !== null || Date.parse(text(row.made_at)) > state.nowMs() - CLAIM_STALE_MS))
-        return accept(false);
-      runIn(
-        tx,
-        sql`INSERT INTO ${SEEDED_OFFICE} (profile, entry, office, made_at) VALUES (${entry.profile}, ${entry.entry}, NULL, ${state.now()}) ON CONFLICT (profile, entry) DO UPDATE SET made_at = excluded.made_at`,
-      );
-      return accept(true);
-    });
-    if (!claimed.ok || !claimed.value) {
+    const name = JSON.stringify([entry.profile, entry.entry]);
+    const [row] = state.rows(
+      sql`SELECT office, made_at FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
+    );
+    // A claim held by no call going on now is one that a call left as it stopped, and is taken over at once.
+    if ((row !== undefined && row.office !== null) || state.seeding.has(name)) {
       held += 1;
       continue;
     }
-    const made = await call(state.ops, ctx, createEntity, { kind: "office", label: entry.label, aliases: [] });
-    if (!made.ok) {
+    state.seeding.add(name);
+    try {
+      // The entry is claimed before its entity is created, in a call of its own to entities, so a second call meanwhile
+      // finds it held; and the claim keeps its first time, by which an entity already made for it is found.
+      if (row === undefined)
+        inTransaction(state, ctx, (tx) => {
+          runIn(
+            tx,
+            sql`INSERT INTO ${SEEDED_OFFICE} (profile, entry, office, made_at) VALUES (${entry.profile}, ${entry.entry}, NULL, ${state.now()})`,
+          );
+          return accept(true);
+        });
+      let office = row === undefined ? null : madeFor(state, ctx, entry.label, text(row.made_at) as Instant);
+      if (office === null) {
+        const made = await call(state.ops, ctx, createEntity, { kind: "office", label: entry.label, aliases: [] });
+        if (!made.ok) {
+          inTransaction(state, ctx, (tx) => {
+            runIn(tx, sql`DELETE FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`);
+            return accept(true);
+          });
+          // The label is the profile's words; any other refusal of these fixed arguments is a defect here.
+          // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+          if (made.code === "text_malformed") return refuse("text_malformed", aboutField(entry.entry));
+          throw new TypeError(`organisations: seeding an office was refused (${made.code})`);
+        }
+        office = made.value.written.entity;
+      }
+      const seeded = office;
+      const now = state.now();
       inTransaction(state, ctx, (tx) => {
-        runIn(tx, sql`DELETE FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`);
+        runIn(
+          tx,
+          sql`UPDATE ${SEEDED_OFFICE} SET office = ${seeded}, made_at = ${now} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
+        );
         return accept(true);
       });
-      // The label is the profile's words; any other refusal of these fixed arguments is a defect here.
-      // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-      if (made.code === "text_malformed") return refuse("text_malformed", { detail: entry.entry });
-      throw new TypeError(`organisations: seeding an office was refused (${made.code})`);
+      created.push({
+        office: seeded,
+        rule: { profile: entry.profile, entry: entry.entry },
+        machineWritten: true,
+        at: now,
+      });
+    } finally {
+      state.seeding.delete(name);
     }
-    const office = made.value.written.entity;
-    const at = state.now();
-    inTransaction(state, ctx, (tx) => {
-      runIn(
-        tx,
-        sql`UPDATE ${SEEDED_OFFICE} SET office = ${office}, made_at = ${at} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
-      );
-      return accept(true);
-    });
-    created.push({ office, rule: { profile: entry.profile, entry: entry.entry }, machineWritten: true, at });
   }
   return accept({ created, held });
 }

@@ -1373,8 +1373,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
-    between_packages: ["ExpungedDespiteHold", "SignatoriesUnread"],
-    shape: ["proceedingLinks"],
+    between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
+    shape: ["BoundAsked", "proceedingLinks"],
   },
   "substrate/people": {
     starting: ["RegistrationRefused", "SlotClosed"],

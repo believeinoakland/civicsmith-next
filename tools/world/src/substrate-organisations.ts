@@ -26,7 +26,6 @@ export const organisationsOf = starter("substrate-organisations", (w) => {
       time: timeOf(w),
       money: moneyOf(w),
       jurisdiction: w.jurisdiction,
-      contribute: w.authority.contribute,
       cover: w.authority.cover,
       clock: w.clock,
     }),

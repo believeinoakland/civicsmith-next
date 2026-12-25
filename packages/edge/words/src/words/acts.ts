@@ -804,6 +804,11 @@ export const ACTS = {
     "Enter a position, membership or tie",
     "It is part of your team's record from now on, with where it comes from.",
   ],
+  confirm_offices: ["Confirm this office", "It is no longer marked as named by a member."],
+  correct_office: [
+    "Say which office this really is",
+    "This one is offered no more, and what your team recorded with it stays as it is.",
+  ],
   seed_offices: ["Enter the offices of your places", "The offices your places are known to have are entered."],
   set_aside_organisations_proposal: ["Set aside", "The proposal is kept and never taken up."],
   set_sector: ["Say what kind of organization this is", "It holds from now on."],
