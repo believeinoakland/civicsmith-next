@@ -28,6 +28,24 @@ export function tell(state: ContradictionState, tx: Transaction, candidate: stri
   );
 }
 
+/** Looks again at whether the sides of candidates are held and where each stands, and tells of what is otherwise than
+ *  was told last. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:y69pab — A candidate is append-only
+export function lookAgain(eyes: Eyes, tx: Transaction, candidates: readonly string[]): void {
+  const { state } = eyes;
+  for (const id of new Set(candidates)) {
+    const one = candidateHeld(state, id);
+    if (one === null) continue;
+    const now = { a: eyes.isHeld(one.a), b: eyes.isHeld(one.b) };
+    runIn(
+      tx,
+      sql`UPDATE ${CANDIDATE} SET held_a = ${now.a ? 1 : 0}, held_b = ${now.b ? 1 : 0}, looked = ${state.now()} WHERE candidate = ${id}`,
+    );
+    const { told } = one;
+    if (now.a !== told.a || now.b !== told.b || standingOf(eyes, one).state !== told.state) tell(state, tx, id);
+  }
+}
 export type Wrote = { readonly words: string | null; readonly a?: string | null; readonly b?: string | null };
 type Kept = {
   readonly did: Did;

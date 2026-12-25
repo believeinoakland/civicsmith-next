@@ -1,28 +1,24 @@
 // Conflicts between projects: two conclusions on one question, and a conflict with a record a member may not see, told
 // with nothing of the other side.
 import assert from "node:assert/strict";
-import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DIFFERS, DUES, id, MINE, PAGE, TIPS, type World, world } from "./support.ts";
+import {
+  type CallerName,
+  concluded,
+  DIFFERS,
+  DUES,
+  id,
+  LAWFUL,
+  MINE,
+  NOT_LAWFUL,
+  PAGE,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
-const LAWFUL = "The lease was lawful.";
-const UNLAWFUL = "The lease was unlawful.";
-/** Two projects that conclude otherwise on one question, and a member who sees both saying that they conflict. */
-async function concluded(w: World) {
-  const question = await w.open("Was the lease lawful?");
-  await w.cite(question, { document: await w.read("The lease, signed.\n"), place: null });
-  for (const [name, claim] of [
-    ["yes", LAWFUL],
-    ["no", UNLAWFUL],
-  ] as const) {
-    await w.version(question, name, claim);
-    await w.move(question, name, "accepted");
-  }
-  const tips = await w.concludes(TIPS, question, "yes", LAWFUL, "bo");
-  const dues = await w.concludes(DUES, question, "no", UNLAWFUL, "cy");
-  return { question, tips, dues, candidate: await w.flag(tips, dues) };
-}
 const told = async (w: World, project: string, who: CallerName) =>
   (await w.done(who, C.unseenConflicts, { project, ...PAGE })).items as readonly C.UnseenConflict[];
 const askFor = (w: World, project: string, candidate: string, who: CallerName, words: string | null = null) =>
@@ -31,6 +27,14 @@ const respond = (w: World, project: string, candidate: string, who: CallerName, 
   w.done(who, C.respondToConflict, { project, candidate, text, share: { cover: false, reach: null } });
 const responses = async (w: World, project: string, candidate: string, who: CallerName) =>
   (await w.done(who, C.conflictResponses, { project, candidate, ...PAGE })).items as readonly C.ConflictResponse[];
+const refusal = (answer: { readonly ok: boolean }) => {
+  const { code, facts = [] } = answer as { code?: string; facts?: readonly { name: string; value: unknown }[] };
+  return [code, facts.map(({ name, value: told }) => `${name}: ${told}`)];
+};
+/** Has a member say in what respect the two differ, which between two conclusions is enough. */
+const differ = async (w: World, candidate: string, respect: C.Respect) =>
+  value(await w.act(candidate, { ...DIFFERS, respects: [{ respect, accepted: null, shownBy: [] }] }));
+const NO_DIFFERENCE = { did: "no_difference_found", words: "Both speak of the one lease." } as const;
 const inLines = (candidate: string) =>
   ({ project: TIPS, candidate, text: "Two\nlines.", share: { cover: false, reach: null } }) as const;
 /** An answer with the candidate's own names taken out, so that two worlds' answers can be set side by side. */
@@ -52,24 +56,15 @@ export const Cases = casesObject({
     assert.deepEqual(await w.marks(tips), [{ candidate, mark: "plurality" }]);
     // The mark is the conclusion's alone, and not the version's, whose other readers are no party to it.
     assert.deepEqual(await w.marks({ claim: { question, version: "yes" } }), []);
-    assert.deepEqual(await w.items("ann"), []);
-    for (const wrong of ["a", "b"] as const)
-      assert.equal(await w.refused("ann", C.sayOneIsWrong, { candidate, wrong, reason: "It is." }), "no_wrong_side");
-    assert.equal(
-      await w.refused("ann", C.dismissLead, { candidate, as: "real_not_pursued", words: null }),
-      "not_a_lead",
-    );
-
-    const duty = await w.done("ann", C.sayNoDifference, { candidate, reason: "Both speak of the one lease." });
+    value(await w.act(candidate, NO_DIFFERENCE));
+    const duty = await w.shown(candidate);
     assert.deepEqual([duty.weight, duty.state, [...duty.waitsFor].sort()], ["duty", "open", [TIPS, DUES].sort()]);
     assert.deepEqual(await w.marks(dues), [{ candidate, mark: "in_tension" }]);
-    assert.deepEqual(await w.told("ann"), [["member_duties", "no_difference_found"]]);
-    assert.equal(await w.refused("ann", C.sayNoDifference, { candidate, reason: "Again." }), "not_plurality");
-    const lead = await w.done("ann", C.reopenCandidate, { candidate, reason: "One is of the pier." });
-    assert.equal(lead.weight, "plurality");
+    value(await w.act(candidate, { did: "reopened", words: "One is of the pier." }));
+    assert.equal((await w.shown(candidate)).weight, "plurality");
 
-    const named = { ...DIFFERS, candidate, respects: [{ respect: "standard", accepted: null, shownBy: [] }] } as const;
-    const cleared = await w.done("ann", C.sayHowTheyDiffer, named);
+    await differ(w, candidate, "standard");
+    const cleared = await w.shown(candidate);
     assert.deepEqual([cleared.state, cleared.difference?.shown], ["resolved", true]);
     assert.deepEqual(
       (await w.marks(tips)).map((mark) => mark.mark),
@@ -77,46 +72,17 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
-  // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
-  "two conclusions taken up are cited as their one question in each role, and neither project's is found wrong": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const { question, candidate } = await concluded(w);
-    const taken = await w.takeUp(candidate);
-    const { basis } = await w.done("ann", readQuestion, { question: taken });
-    assert.deepEqual(
-      basis.legs.map((leg) => [leg.role, "inquiry" in leg.target && leg.target.inquiry]),
-      [
-        ["supports", question],
-        ["cuts_against", question],
-      ],
-    );
-    const wrong = { kind: "corrected", wrong: "a", reason: "It misread the lease.", error: "misread" } as const;
-    const args = await w.conclude(taken, wrong);
-    assert.equal(await w.refused("ann", C.concludeCandidate, args), "no_wrong_side");
-    const respects = [{ respect: "weighing", accepted: null, shownBy: [] }] as const;
-    const said = { a: null, b: null };
-    const turnedOut = { kind: "differ", respects, said, wrongSubject: [] } as const;
-    await w.done("ann", C.concludeCandidate, { ...args, turnedOut });
-    assert.equal((await w.shown(candidate)).state, "resolved");
-  },
-
   // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
   "a conclusion its project has left may be named as the wrong one": async (state, env) => {
     const w = await world(state, env);
     const { question, candidate } = await concluded(w);
-    await w.concludes(TIPS, question, "no", UNLAWFUL, "bo");
+    await w.concludes(TIPS, question, "no", NOT_LAWFUL, "bo");
     const shown = await w.shown(candidate);
     assert.equal(Number(shown.held.a) + Number(shown.held.b), 1);
-    assert.deepEqual([shown.a.words, shown.b.words].sort(), [LAWFUL, UNLAWFUL]);
-    assert.equal(await w.refused("ann", C.sayNoDifference, { candidate, reason: "None." }), "side_not_held");
-    const [left, stands] = shown.held.a ? (["b", "a"] as const) : (["a", "b"] as const);
-    const say = (wrong: C.SideName) => ({ candidate, wrong, reason: "The project changed its mind." });
-    assert.equal(await w.refused("ann", C.sayOneIsWrong, say(stands)), "no_wrong_side");
-    assert.equal((await w.done("ann", C.sayOneIsWrong, say(left))).state, "resolved");
+    assert.deepEqual([shown.a.words, shown.b.words].sort(), [LAWFUL, NOT_LAWFUL]);
+    const left = shown.held.a ? "b" : "a";
+    value(await w.act(candidate, { did: "one_said_wrong", wrong: left, words: "The project changed its mind." }));
+    assert.equal((await w.shown(candidate)).state, "resolved");
   },
 
   // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
@@ -151,18 +117,14 @@ export const Cases = casesObject({
 
     // A plurality and a duty are told alike, and so is one more hidden project holding the other side.
     const before = plainly(await told(w, TIPS, "bo"));
-    await w.done("ann", C.sayNoDifference, { candidate, reason: "Both speak of the one lease." });
+    value(await w.act(candidate, NO_DIFFERENCE));
     assert.deepEqual(plainly(await told(w, TIPS, "bo")), before);
     await w.draw(MINE, question);
     await w.settle();
     assert.deepEqual(plainly(await told(w, TIPS, "bo")), before);
 
     // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
-    await w.done("ann", C.sayHowTheyDiffer, {
-      ...DIFFERS,
-      candidate,
-      respects: [{ respect: "scope", accepted: null, shownBy: [] }],
-    });
+    await differ(w, candidate, "scope");
     assert.equal((await told(w, TIPS, "bo"))[0]?.standing, "ended");
     assert.deepEqual(await w.marks(tips, "bo"), []);
     assert.deepEqual(await w.items("bo"), []);
@@ -177,8 +139,8 @@ export const Cases = casesObject({
     const shown = await w.shown(candidate);
     const wrong = "conclusion" in shown.a.side && String(shown.a.side.conclusion.project) === TIPS ? "a" : "b";
     const was = shown[wrong].side as unknown as C.Side;
-    await w.concludes(TIPS, question, "no", UNLAWFUL, "bo");
-    await w.done("ann", C.sayOneIsWrong, { candidate, wrong, reason: "The secret letter shows it." });
+    await w.concludes(TIPS, question, "no", NOT_LAWFUL, "bo");
+    value(await w.act(candidate, { did: "one_said_wrong", wrong, words: "The secret letter shows it." }));
     const [conflict] = await told(w, TIPS, "bo");
     assert.equal(conflict?.standing, "side_found_wrong");
     const [marks] = C.tensionsOn(w.contradictions, await w.as("bo"), [was]);
@@ -203,6 +165,8 @@ export const Cases = casesObject({
       }),
       "not_asked",
     );
+    const inTwo = { project: TIPS, candidate, words: "Two\nlines." };
+    assert.deepEqual(refusal(await w.ask("bo", C.askToResolve, inTwo)), ["text_malformed", ["field: words"]]);
     const asked = await askFor(w, TIPS, candidate, "bo", "Let us settle this.");
     assert.deepEqual(
       [asked.already, asked.asked?.by, asked.asked?.words, asked.askedByAnother, asked.named, asked.everyoneAsked],
@@ -237,13 +201,13 @@ export const Cases = casesObject({
       await w.refused("cy", C.respondToConflict, { ...sharing, share: { cover: false, reach: "a\nb" } }),
       "reach_malformed",
     );
-    assert.equal(await w.refused("cy", C.respondToConflict, { ...sharing, text: "" }), "text_malformed");
+    const long = { ...sharing, text: "x".repeat(2001) };
+    assert.deepEqual(refusal(await w.ask("cy", C.respondToConflict, long)), [
+      "text_malformed",
+      ["field: text", "size: 2001", "bound: 2000"],
+    ]);
     // Ended, what was said can be read still, and nothing more said.
-    await w.done("ann", C.sayHowTheyDiffer, {
-      ...DIFFERS,
-      candidate,
-      respects: [{ respect: "scope", accepted: null, shownBy: [] }],
-    });
+    await differ(w, candidate, "scope");
     assert.equal((await responses(w, TIPS, candidate, "bo")).length, 2);
     assert.equal(await w.refused("cy", C.respondToConflict, sharing), "conflict_ended");
   },
@@ -259,18 +223,9 @@ export const Cases = casesObject({
     const open = await w.claims("What did it pay?", "It paid 40,000 dollars.", { about: [office] });
     for (const project of [TIPS, DUES]) await w.draw(project, open.question);
     const mine = await w.claims("What did they tell me?", "It paid me 90,000.", { about: [office], project: MINE });
-    const { pairs } = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
-    const [pair] = pairs as readonly C.Pair[];
-    if (pair === undefined) assert.fail("no pair");
-    const proposal = {
-      pair: { key: pair.key, a: asked(pair.a), b: asked(pair.b) },
-      label: "undetermined",
-      quoted: { a: String(pair.a.words), b: String(pair.b.words) },
-      reason: "It cannot be told.",
-    } as const;
-    const { candidate } = await w.done("ann", C.proposeJudgment, { request: null, proposal });
+    const candidate = await w.judged(open.side, mine.side, "undetermined", {}, "ann");
     assert.deepEqual(await told(w, TIPS, "bo"), []);
-    await w.flag(open.side, mine.side);
+    value(await w.act(candidate, { did: "said_to_conflict", words: "They do." }));
     for (const [project, who] of [
       [TIPS, "bo"],
       [MINE, "ann"],
@@ -282,7 +237,7 @@ export const Cases = casesObject({
     const before = await responses(w, TIPS, candidate, "bo");
     assert.equal((await told(w, DUES, "cy")).length, 1);
 
-    await w.done("ann", C.reopenCandidate, { candidate, reason: "It could still be either." });
+    value(await w.act(candidate, { did: "reopened", words: "It could still be either." }));
     await w.settle();
     assert.deepEqual(
       (await told(w, TIPS, "bo")).map((conflict) => [conflict.candidate, conflict.standing, conflict.asked?.by]),

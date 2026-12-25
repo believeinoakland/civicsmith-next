@@ -24,7 +24,7 @@ import {
 import { type Holder, holdersOf, holdersOfBoth, isKeptFromSome, liesAt } from "./holders.ts";
 import { candidateId, drawn } from "./ids.ts";
 import { CONTRADICTION_PAGE_MAX, REACH_MOST, TEXT_MAX } from "./limits.ts";
-import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
+import { type Answer, accept, type Judged, refuse, textOrLeft, textRead } from "./outcome.ts";
 import { pageOf } from "./pages.ts";
 import { orderAfter } from "./positions.ts";
 import { newestFirst } from "./reading.ts";
@@ -32,7 +32,7 @@ import { Stated } from "./shown.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, type ContradictionState, isSession, positionRefused, runIn } from "./state.ts";
 import { ASKED_WORDS, ASKING, NAMED, RESPONSE, RESPONSE_WORDS } from "./tables.ts";
-import { idOf, limitOf, lineOf, lineOrLeft, textOrNull } from "./values.ts";
+import { idOf, limitOf, lineOf, textOrNull } from "./values.ts";
 import { openToAll } from "./write.ts";
 
 // ---- what is asked between projects ----
@@ -231,14 +231,17 @@ export async function askRun(
     if (askers(state, one.id).includes(project))
       return accept({ ...askingOf(told.value.eyes.whole, one, project), already: true });
     if (unseenStanding(told.value) !== "stands") return refuse("conflict_ended");
-    const words = lineOrLeft(args.words, TEXT_MAX.asking);
-    if (words === undefined) return refuse("text_malformed");
+    const words = textOrLeft("words", args.words, TEXT_MAX.asking);
+    if (!words.ok) return words;
     runIn(
       tx,
       sql`INSERT INTO ${ASKING} (candidate, project, by_actor, at) VALUES (${one.id}, ${project}, ${ctx.caller}, ${state.instant()})`,
     );
-    if (words !== null)
-      runIn(tx, sql`INSERT INTO ${ASKED_WORDS} (candidate, project, words) VALUES (${one.id}, ${project}, ${words})`);
+    if (words.value !== null)
+      runIn(
+        tx,
+        sql`INSERT INTO ${ASKED_WORDS} (candidate, project, words) VALUES (${one.id}, ${project}, ${words.value})`,
+      );
     openToAll(tx, one);
     const whole = Eyes.whole(state);
     settleNaming(whole, tx, one);
@@ -272,8 +275,8 @@ export async function respondRun(
     const { project } = args;
     if (unseenStanding(told.value) !== "stands") return refuse("conflict_ended");
     if (!askers(state, one.id).includes(project)) return refuse("not_asked");
-    const text = lineOf(args.text, TEXT_MAX.response);
-    if (text === null) return refuse("text_malformed");
+    const text = textRead("text", args.text, TEXT_MAX.response);
+    if (!text.ok) return text;
     const reach = args.share.reach === null ? null : lineOf(args.share.reach, REACH_MOST);
     if (reach === null && args.share.reach !== null) return refuse("reach_malformed");
     const response = drawn(state.given.randomness);
@@ -288,7 +291,7 @@ export async function respondRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${RESPONSE_WORDS} (response, candidate, project, words, cover, reach) VALUES (${response}, ${one.id}, ${project}, ${text}, ${cover}, ${reach})`,
+      sql`INSERT INTO ${RESPONSE_WORDS} (response, candidate, project, words, cover, reach) VALUES (${response}, ${one.id}, ${project}, ${text.value}, ${cover}, ${reach})`,
     );
     return accept({ given: namedIn(state, one.id).includes(project) });
   });

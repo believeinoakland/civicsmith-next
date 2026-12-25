@@ -64,6 +64,8 @@ export const SIDE = table(
     sql`CREATE INDEX ${t}_by_key ON ${t} (side_key)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
+    sql`CREATE INDEX ${t}_by_fact ON ${t} (fact)`,
   ],
   OF_CANDIDATE,
 );
@@ -194,9 +196,13 @@ export const CHANGED = table(
 );
 /** What was expunged while a litigation hold stood or could not be asked. `over` is the project the hold was asked of,
  *  `null` where any in the team covers the words. */
-export const UNDER_HOLD = table("under_hold", (t) => [
-  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, candidate TEXT NOT NULL, over TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
-]);
+export const UNDER_HOLD = table(
+  "under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, candidate TEXT NOT NULL, over TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  { bundle: "over" },
+);
 
 /** The documents and observations expunged of which something may be left here, on what ground and by whom, until it is
  *  removed. */
@@ -215,7 +221,8 @@ export const HAND_BACK = table(
   { bundle: "question" },
 );
 
-/** How far each feed was read, the last position each feed of this package's gave. It never leaves, so a copy put back reads every feed from its start. */
+/** How far each feed was read, the last position each feed of this package's gave, and when the last daily look ended. It
+ *  never leaves, so a copy put back reads every feed from its start. */
 export const REACHED = table("reached", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });

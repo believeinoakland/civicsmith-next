@@ -4,7 +4,7 @@ import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, isNoConflict, standingOf } from "./candidate.ts";
+import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
 import { FEED_MOST } from "./limits.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState } from "./state.ts";
@@ -25,7 +25,7 @@ export function contradictionsChangedAfter(
   const whole = Eyes.whole(state);
   const changes = rows.flatMap((row): readonly C.ContradictionChanged[] => {
     const one = candidateHeld(state, String(row.candidate));
-    if (one === null || one.hides || isNoConflict(one)) return [];
+    if (one === null || one.hides || isNoConflict(one) || !seesWhole(whole, one)) return [];
     const { weight, state: stands, decided } = standingOf(whole, one);
     return [
       {
@@ -68,6 +68,8 @@ export const restingReader = (contradictions: C.Contradictions): RestingReader =
       .flatMap((row): readonly Id<string>[] => {
         const one = candidateHeld(state, String(row.candidate));
         if (one === null || one.hides || isNoConflict(one) || !isMembers(state, one)) return [];
+        // One a side of which was expunged is told of to nobody, however long its removal waits.
+        if (!seesWhole(whole, one)) return [];
         return isSeenOutside(one.a) && isSeenOutside(one.b) ? [one.id] : [];
       });
   };

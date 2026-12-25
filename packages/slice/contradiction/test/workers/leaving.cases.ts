@@ -1,15 +1,15 @@
-// What leaves for good: words expunged, a document that goes with all said of it, what a purge clears, and what a copy
-// put back works out again.
+// What leaves for good: words expunged, a document or an observation that goes with all said of it, and what a purge
+// clears; and what the packages above are told of a side held no longer.
 import assert from "node:assert/strict";
 import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
-import * as kernelStore from "@civicsmith/kernel-store";
-import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { expungeObservation, recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { takeCopy } from "@civicsmith/workers-test/copies";
 import * as C from "../../contract.ts";
 import {
   asked,
+  bytesOf,
   CONFIDENTIAL,
   DAY,
   DIFFERS,
@@ -19,6 +19,7 @@ import {
   PAGE,
   TIPS,
   UNLAWFUL,
+  value,
   type World,
   world,
 } from "./support.ts";
@@ -26,6 +27,29 @@ import {
 const LEAK = "the clerk's own illness";
 const expunge = (candidate: string, words: readonly C.ExpungedWords[], given: object = {}) =>
   ({ candidate, words, ground: UNLAWFUL, reason: "It is of her health.", ...given }) as never;
+const refusal = (answer: { readonly ok: boolean }) => {
+  const { code, facts = [] } = answer as { code?: string; facts?: readonly { name: string; value: unknown }[] };
+  return [code, facts.map(({ name, value: told }) => `${name}: ${told}`)];
+};
+/** Has a member say that two things conflict, and why. */
+const flagged = async (w: World, a: C.SideAsked, b: C.SideAsked, reason: string) =>
+  value(await w.raise(a, b, { reason })).candidate;
+/** What a member saw for themselves, and the passage it is. */
+async function account(w: World, words: string) {
+  const { observation, address } = await w.done("ann", recordObservation, {
+    words,
+    observedAt: "2026-05-01",
+    where: null,
+    basis: "I stood there.",
+    relays: null,
+    project: null,
+    draft: null,
+  });
+  return { observation, side: { passage: { document: observation, address } } } as const;
+}
+/** The candidates told of since a position, with the state each is in now. */
+const changedAfter = (w: World, after: C.ContradictionPosition | null) =>
+  C.contradictionsChangedAfter(w.contradictions, after, 100).changes.map((one) => [one.candidate, one.state]);
 const heldNow = async (w: World, candidate: string) => (await w.shown(candidate)).held;
 
 export const Cases = casesObject({
@@ -35,20 +59,27 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { one, other } = await w.apart();
     const reason = `It is wrong for ${LEAK}.`;
-    const args = { a: one.side, b: other.side, reason };
-    const { candidate } = await w.done("ann", C.flagCandidate, args);
-    await w.done("bo", C.sayOneIsWrong, { candidate, wrong: "a", reason });
+    const candidate = await flagged(w, one.side, other.side, reason);
+    value(await w.act(candidate, { did: "one_said_wrong", wrong: "a", words: reason }, "bo"));
     const [act] = await w.history(candidate);
     assert.equal(act?.words, reason);
     const words = [{ act: String(act?.act) }];
     const refused = (given: object, who: "ann" | "run" = "ann") =>
       w.refused(who, C.expungeFromCandidate, expunge(candidate, words, given));
-    assert.equal(await refused({ words: [{ act: "none" }] }), "nothing_there");
+    const absent = [...words, { act: "none" }, { asked: { project: TIPS } }];
+    assert.deepEqual(refusal(await w.ask("ann", C.expungeFromCandidate, expunge(candidate, absent))), [
+      "nothing_there",
+      ["words: none", `words: ${TIPS}`],
+    ]);
     assert.equal(await refused({ candidate: "CTD-2026-aaaaaaaaaaaaaaaa" }), "candidate_unknown");
     assert.equal(await refused({ ground: { ground: "court_order", order: " " } }), "ground_incomplete");
     const demand = { ground: "lawful_demand", demandKind: "a whim", demand: "No. 4" };
     assert.equal(await refused({ ground: demand }), "demand_kind_unlisted");
-    assert.equal(await refused({ reason: "" }), "text_malformed");
+    const long = expunge(candidate, words, { reason: "x".repeat(2001) });
+    assert.deepEqual(refusal(await w.ask("ann", C.expungeFromCandidate, long)), [
+      "text_malformed",
+      ["field: reason", "size: 2001", "bound: 2000"],
+    ]);
     assert.notEqual(await refused({}, "run"), "accepted");
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     w.here.hold = true;
@@ -60,8 +91,8 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(LEAK), []);
     const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
     assert.deepEqual(
-      expunged.map((row) => [row.candidate, row.ground, row.by, row.hold]),
-      [[candidate, "unlawful_to_hold", "cy", "in_place"]],
+      expunged.map((row) => [row.candidate, row.over, row.ground, row.by, row.hold]),
+      [[candidate, null, "unlawful_to_hold", "cy", "in_place"]],
     );
     const shown = await w.shown(candidate);
     assert.deepEqual([shown.state, shown.raised.reason], ["resolved", null]);
@@ -85,24 +116,22 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const { one, other } = await w.apart();
       const candidate = await w.flag(one.side, other.side);
-      await w.done("bo", C.sayHowTheyDiffer, { ...DIFFERS, candidate, words: LEAK, said: { a: LEAK, b: null } });
+      value(await w.act(candidate, { ...DIFFERS, words: LEAK, said: { a: LEAK, b: null } }, "bo"));
       const [first] = await w.history(candidate);
-      await w.done("bo", C.sayHowTheyDiffer, { ...DIFFERS, candidate, said: { a: LEAK, b: "of 2025" } });
+      value(await w.act(candidate, { ...DIFFERS, said: { a: LEAK, b: "of 2025" } }, "bo"));
       await w.done("ann", C.expungeFromCandidate, expunge(candidate, [{ act: String(first?.act) }]));
       assert.deepEqual(w.keeps(LEAK), []);
       const { difference } = await w.shown(candidate);
       assert.deepEqual([difference?.words, difference?.said], [DIFFERS.words, { a: null, b: "of 2025" }]);
-      const { proposal } = await w.done("ann", C.recommendRespects, {
-        request: null,
-        proposal: { candidate, respects: [{ respect: "meaning", reason: `It turns on ${LEAK}.` }] },
-      });
-      await w.done("ann", C.reopenCandidate, { candidate, reason: `It turns on ${LEAK}.` });
+      const proposal = await w.recommend(candidate, "meaning", `It turns on ${LEAK}.`);
+      value(await w.act(candidate, { did: "reopened", words: `It turns on ${LEAK}.` }));
       await w.done("ann", C.expungeFromCandidate, expunge(candidate, [{ recommendation: String(proposal) }]));
       assert.deepEqual(w.keeps(LEAK), []);
     },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "a project's own exchange is its members' to expunge, who need see nothing of the other side": async (state, env) => {
     const w = await world(state, env);
     w.here.hidden.set(DUES, "2026-12-22T00:00:00.000Z");
@@ -125,8 +154,21 @@ export const Cases = casesObject({
       await w.refused("bo", C.expungeFromCandidate, expunge(candidate, [{ raised: true }])),
       "candidate_unknown",
     );
-    await w.done("bo", C.expungeFromCandidate, expunge(candidate, all));
+    // A hold on the project is what stops these, and none on another.
+    w.here.hold = TIPS;
+    const confidential = expunge(candidate, all, { ground: CONFIDENTIAL });
+    assert.equal(await w.refused("bo", C.expungeFromCandidate, confidential), "hold_in_place");
+    const [first, second] = all;
+    await w.done("bo", C.expungeFromCandidate, expunge(candidate, first === undefined ? [] : [first]));
+    w.here.hold = DUES;
+    const rest = second === undefined ? [] : [second];
+    await w.done("bo", C.expungeFromCandidate, expunge(candidate, rest, { ground: CONFIDENTIAL }));
     assert.deepEqual(w.keeps(LEAK), []);
+    const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
+    assert.deepEqual(
+      expunged.map((row) => [row.over, row.ground, row.hold]),
+      [[TIPS, "unlawful_to_hold", "in_place"]],
+    );
     const left = await read(MINE, "ann");
     assert.deepEqual([left.project, left.text, left.reach], [TIPS, null, null]);
     // Whoever sees both sides is told nothing of that exchange by the history.
@@ -141,28 +183,16 @@ export const Cases = casesObject({
   "why a pair was judged no conflict, and why a respect was recommended, are expunged by name": async (state, env) => {
     const w = await world(state, env);
     const { one, other } = await w.apart();
-    const { pairs } = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
-    const [pair] = pairs as readonly C.Pair[];
-    if (pair === undefined) assert.fail("no pair");
-    const proposal = {
-      pair: { key: pair.key, a: asked(pair.a), b: asked(pair.b) },
-      label: "unrelated",
-      quoted: { a: String(pair.a.words), b: String(pair.b.words) },
-      reason: LEAK,
-    } as const;
-    const judged = await w.done("ann", C.proposeJudgment, { request: null, proposal });
-    await w.done("bo", C.expungeFromCandidate, expunge(judged.candidate, [{ raised: true }]));
+    const judged = await w.judged(one.side, other.side, "unrelated", { reason: LEAK }, "ann");
+    await w.done("bo", C.expungeFromCandidate, expunge(judged, [{ raised: true }]));
     const candidate = await w.flag(one.side, other.side);
-    const respects = [{ respect: "scope", reason: LEAK }] as const;
-    const { proposal: held } = await w.done("ann", C.recommendRespects, {
-      request: null,
-      proposal: { candidate, respects },
-    });
+    const held = await w.recommend(candidate, "scope", LEAK);
     await w.done("bo", C.expungeFromCandidate, expunge(candidate, [{ recommendation: String(held) }]));
     assert.deepEqual(w.keeps(LEAK), []);
     assert.deepEqual((await w.shown(candidate)).recommended, []);
-    const again = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
-    assert.equal((again.pairs[0] as C.Pair).noConflict?.reason, null);
+    const pairs = [{ a: one.side, b: other.side, through: null }];
+    const [pair] = value(C.pairsStanding(w.acting, await w.as("ann"), null, pairs));
+    assert.deepEqual([pair?.noConflict?.judged, pair?.noConflict?.reason], [judged, null]);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -175,17 +205,12 @@ export const Cases = casesObject({
     const { one, other } = await w.apart();
     const duty = await w.flag(one.side, other.side);
     const report = await w.read("It paid 90,000 dollars.\n");
-    const { candidate } = await w.done("ann", C.flagCandidate, {
-      a: one.side,
-      b: await w.passage(report),
-      reason: `The report names ${LEAK}.`,
-    });
+    const candidate = await flagged(w, one.side, await w.passage(report), `The report names ${LEAK}.`);
     const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
     const amount = await w.flag({ amount: await w.paid(report, "$90,000", town, firm) }, other.side);
-    const shownBy = [{ passage: { document: report, place: null } }];
-    const respects = [{ respect: "scope", accepted: null, shownBy }] as const;
-    const resolved = await w.done("ann", C.sayHowTheyDiffer, { ...DIFFERS, candidate: duty, respects });
-    assert.equal(resolved.state, "resolved");
+    const shownBy = [await w.passage(report)] as unknown as readonly C.Evidence[];
+    value(await w.act(duty, { ...DIFFERS, respects: [{ respect: "scope", accepted: null, shownBy }] }));
+    assert.equal((await w.shown(duty)).state, "resolved");
     const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
     await w.done("ann", expungeDocument, { document: report, ground: UNLAWFUL, reason: "It is of her health." });
     // Nobody is answered any of it from then on, whether or not the consumer has removed it.
@@ -199,75 +224,110 @@ export const Cases = casesObject({
     assert.deepEqual([w.keeps(LEAK), w.keeps(report)], [[], []]);
     const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
     assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate].sort());
-    const { changes } = C.contradictionsChangedAfter(w.contradictions, start, 100);
-    assert.deepEqual(
-      changes.map((change) => [change.candidate, change.state]),
-      [[duty, "explained"]],
-    );
+    assert.deepEqual(changedAfter(w, start), [[duty, "explained"]]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "an observation expunged takes all that a document does, and nobody is answered any of it meanwhile": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { one, other } = await w.apart();
+    const duty = await w.flag(one.side, other.side);
+    const { observation, side } = await account(w, "I counted 90,000 dollars.");
+    const candidate = await flagged(w, one.side, side, `The count names ${LEAK}.`);
+    const question = await w.takeUp(candidate);
+    const shownBy = [side] as unknown as readonly C.Evidence[];
+    value(await w.act(duty, { ...DIFFERS, respects: [{ respect: "scope", accepted: null, shownBy }] }));
+    await w.settle();
+    const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
+    const before = C.contradictionsChangedAfter(w.contradictions, null, 100).changes;
+    assert.ok(before.some((change) => change.candidate === candidate));
+    await w.done("ann", expungeObservation, { observation, ground: UNLAWFUL, reason: "It is of her health." });
+
+    assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
+    assert.equal(C.candidateToActOn(w.acting, await w.as("ann"), { question }), null);
+    assert.deepEqual([await w.ids(), (await w.marks(one.side)).map((mark) => mark.candidate)], [[duty], [duty]]);
+    const { changes } = C.contradictionsChangedAfter(w.contradictions, null, 100);
+    assert.ok(!changes.some((change) => change.candidate === candidate));
+    const rests = C.restingReader(w.contradictions)([id(observation)], [TIPS], [TIPS, DUES, MINE]);
+    assert.deepEqual(rests, [duty]);
+    assert.deepEqual([(await w.shown(duty)).state, C.questionsToHandBack(w.acting, 10)], ["explained", []]);
+
+    await w.settle();
+    assert.deepEqual([w.keeps(LEAK), w.keeps(observation)], [[], []]);
+    assert.deepEqual(changedAfter(w, start), [[duty, "explained"]]);
+    assert.deepEqual(C.questionsToHandBack(w.acting, 10), [question]);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "what a confidential document leaves waits for a hold placed since, and is told to nobody meanwhile": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const { one } = await w.apart();
-    const report = await w.read("It paid 90,000 dollars.\n");
-    const args = { a: one.side, b: await w.passage(report), reason: LEAK };
-    const { candidate } = await w.done("ann", C.flagCandidate, args);
-    await w.done("ann", expungeDocument, { document: report, ground: CONFIDENTIAL, reason: "It is of her health." });
-    w.here.hold = true;
-    await w.settle();
-    assert.deepEqual(w.keeps(LEAK), ["words"]);
-    assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
-    assert.deepEqual([await w.ids(), await w.items(), await w.marks(one.side)], [[], [], []]);
-    w.here.hold = false;
-    await w.pass(2 * DAY);
-    assert.deepEqual(w.keeps(LEAK), []);
-  },
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "what a confidential document leaves waits for a hold placed since, told to nobody, and its question does not":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one } = await w.apart();
+      const report = await w.read("It paid 90,000 dollars.\n");
+      const candidate = await flagged(w, one.side, await w.passage(report), LEAK);
+      const question = await w.takeUp(candidate);
+      await w.done("ann", expungeDocument, { document: report, ground: CONFIDENTIAL, reason: "It is of her health." });
+      w.here.hold = true;
+      await w.settle();
+      assert.deepEqual(w.keeps(LEAK), ["words"]);
+      assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
+      assert.deepEqual([await w.ids(), await w.items(), await w.marks(one.side)], [[], [], []]);
+      // Listed until it is noted, and never again, though what is left is removed only later.
+      assert.deepEqual(C.questionsToHandBack(w.acting, 10), [question]);
+      await w.together("ann", (tx) => {
+        C.noteHandedBack(w.acting, tx, question);
+        return { ok: true, value: true };
+      });
+      w.here.hold = false;
+      await w.pass(2 * DAY);
+      assert.deepEqual([w.keeps(LEAK), C.questionsToHandBack(w.acting, 10)], [[], []]);
+    },
 
   // canon:y69pab — A candidate is append-only
   // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-  "an amount or an account withdrawn is seen to be held no longer within a day, and its conflict stays": async (
+  "a side withdrawn or out of use is told to be held no longer at the next turn, and its conflict stays": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
     const { one } = await w.apart();
-    const report = await w.read("It paid 90,000 dollars.\n");
+    const words = "It paid 90,000 dollars.\n";
+    const report = await w.read(words);
     const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
-    const fact = await w.paid(report, "$90,000", town, firm);
+    const fact = await w.paid(await w.read("It paid 80,000 dollars.\n"), "$80,000", town, firm);
     const amount = await w.flag(one.side, { amount: fact });
-    const account = await w.done("ann", recordObservation, {
-      words: "I counted 90,000 dollars.",
-      observedAt: "2026-05-01",
-      where: null,
-      basis: "I stood there.",
-      relays: null,
-      project: null,
-      draft: null,
-    });
-    const passage = { passage: { document: account.observation, address: account.address } };
-    const said = await w.flag(one.side, passage);
-    await w.done("ann", withdrawFact, { fact, reason: "I misread it." } as never);
-    await w.done("ann", withdrawObservation, { observation: account.observation, reason: "I am not sure." });
+    const { observation, side } = await account(w, "I counted 90,000 dollars.");
+    const said = await w.flag(one.side, side);
+    const read = await w.flag(one.side, await w.passage(report));
+    await w.settle();
     const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
-    // A reader is told at once; the packages above hear within the day.
+    await w.done("ann", withdrawFact, { fact, reason: "I misread it." } as never);
+    await w.done("ann", withdrawObservation, { observation, reason: "I am not sure." });
+    // A reader is told at once.
     for (const candidate of [amount, said])
       assert.equal(Object.values(await heldNow(w, candidate)).filter((held) => held).length, 1);
-    assert.deepEqual(await w.items(), []);
-    await w.pass(2 * DAY);
-    const { changes } = C.contradictionsChangedAfter(w.contradictions, start, 100);
-    assert.deepEqual(changes.map((change) => change.candidate).sort(), [amount, said].sort());
-    assert.equal((await w.shown(said)).state, "open");
-    assert.equal(
-      await w.refused("ann", C.flagCandidate, { a: one.side, b: passage, reason: "Again." }),
-      "side_unknown",
+    await w.settle();
+    assert.deepEqual(
+      new Map(changedAfter(w, start) as [string, string][]),
+      new Map([amount, said].map((of) => [of, "open"])),
     );
+    assert.deepEqual(refusal(await w.raise(one.side, side)), ["side_unknown", ["side: b"]]);
+
+    // The weekly scan finds a threat in a document, which is out of use from then on.
+    const next = C.contradictionsChangedAfter(w.contradictions, start, 100).next;
+    w.verdicts.set(sha256(bytesOf(words)), ["Win.Test"]);
+    await w.pass(8 * DAY);
+    assert.deepEqual(changedAfter(w, next), [[read, "open"]]);
+    assert.equal(Object.values(await heldNow(w, read)).filter((held) => held).length, 1);
   },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
   "a conflict goes with a question one of its sides is of, and one taken up comes back when its question goes": async (
     state,
     env,
@@ -277,36 +337,26 @@ export const Cases = casesObject({
     const third = await w.claims("And later?", "The office paid nothing at all.");
     const first = await w.flag(one.side, other.side);
     const kept = await w.flag(one.side, third.side);
-    const question = await w.takeUp(kept);
+    const [lost, question] = [await w.takeUp(first), await w.takeUp(kept)];
     await w.cleared({ form: "bundle", bundle: other.question } as never);
     assert.equal(await w.refused("ann", C.readCandidate, { candidate: first }), "candidate_unknown");
     assert.deepEqual(w.keeps(first), []);
     assert.deepEqual(w.keeps(other.question), []);
-    assert.deepEqual(await w.ids(), [kept]);
+    assert.deepEqual([await w.ids(), C.questionsToHandBack(w.acting, 10)], [[kept], [lost]]);
+    const { next } = C.contradictionsChangedAfter(w.contradictions, null, 100);
     await w.cleared({ form: "bundle", bundle: question } as never);
     assert.deepEqual([(await w.shown(kept)).state, w.keeps(question)], ["open", []]);
+    // Nobody tells of a purge, so the packages above hear of it within the day.
+    await w.pass(DAY);
+    assert.deepEqual(changedAfter(w, next), [[kept, "open"]]);
   },
 
   // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
   "what only a hidden project saw goes with the project": async (state, env) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => ({
-      work: "judgment",
-      falseConflicts: { count: 0, of: 9 },
-      found: { count: 1, of: 9 },
-    }));
-    await w.apart();
-    const { pairs } = await w.done("ann", C.pairsToCompare, { keys: ["same_subject"], about: null });
-    const [pair] = pairs as readonly C.Pair[];
-    if (pair === undefined) assert.fail("no pair");
-    const proposal = {
-      pair: { key: pair.key, a: asked(pair.a), b: asked(pair.b) },
-      label: "record",
-      quoted: { a: String(pair.a.words), b: String(pair.b.words) },
-      reason: LEAK,
-    } as const;
-    const { candidate } = await w.done("hidden", C.proposeJudgment, { request: null, proposal });
+    const { one, other } = await w.apart();
+    const candidate = await w.judged(one.side, other.side, "record", { reason: LEAK }, "hidden");
     await w.cleared({ form: "bundle", bundle: MINE } as never);
     assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
     assert.deepEqual(w.keeps(LEAK), []);
@@ -318,14 +368,10 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => ({
-      work: "judgment",
-      falseConflicts: { count: 0, of: 9 },
-      found: { count: 1, of: 9 },
-    }));
     const { one } = await w.apart();
     const [report, other] = [await w.read("It paid 90,000 dollars.\n"), await w.read("It paid 80,000 dollars.\n")];
     const candidate = await w.flag(one.side, await w.passage(report));
+    await w.judged(one.side, await w.passage(other), "world");
     const rests = (documents: readonly string[], within: readonly string[]) =>
       C.restingReader(w.contradictions)(documents.map(id), within.map(id), [TIPS, DUES, MINE]);
     assert.deepEqual([rests([report], [TIPS]), rests([other], [TIPS]), rests([], [])], [[candidate], [], []]);
@@ -335,25 +381,5 @@ export const Cases = casesObject({
       "rests_elsewhere",
     );
     assert.equal(await w.refused("ann", limitToProjects, { documents: [other], ...limiting } as never), "accepted");
-  },
-
-  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  "what pairs are formed from travels as its rule and is worked out again from the feeds": async (state, env) => {
-    const w = await world(state, env);
-    await w.apart();
-    const pairs = async () => (await w.done("ann", C.pairsToCompare, { keys: null, about: null })).pairs;
-    const before = await pairs();
-    assert.equal(before.length, 1);
-    const copy = takeCopy(kernelStore as never, state, w.store as never, "slice-contradiction" as never);
-    const ours = copy.tables.filter((table) => table.owner === C.CONTRADICTION_PACKAGE.name);
-    const derived = ours.filter((table) => table.derivedFrom.length > 0).map((table) => table.table);
-    assert.deepEqual([...C.CONTRADICTION_REBUILD.tables].sort(), derived.sort());
-    // As a copy put back holds them: empty, with nothing said of how far any feed was read.
-    for (const table of [...derived, "reached"])
-      state.storage.sql.exec(`DELETE FROM meaning__slice_contradiction__${table}`);
-    assert.equal((await pairs()).length, 0);
-    assert.equal(C.CONTRADICTION_REBUILD.rebuild(null), null);
-    await w.pass(DAY);
-    assert.deepEqual(await pairs(), before);
   },
 });

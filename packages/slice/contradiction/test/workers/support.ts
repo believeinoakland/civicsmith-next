@@ -32,14 +32,13 @@ import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
 import { recordDatedFacts } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { ABOVE, type CallerName, id, type Options, value, world as wire } from "./world.ts";
+import { ABOVE, bytesOf, type CallerName, DUES, id, type Options, TIPS, value, world as wire } from "./world.ts";
 
 export * from "@civicsmith/clock";
-export { ABOVE, actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
+export { ABOVE, actor, bytesOf, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 
 export const ZONE = "America/New_York";
-const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export type World = Awaited<ReturnType<typeof world>>;
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type Refusal = { readonly ok: false; readonly code: string; readonly items?: readonly string[] };
@@ -504,6 +503,25 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
 }
 
+// ---- two projects' conclusions ----
+
+export const LAWFUL = "The lease was lawful.";
+export const NOT_LAWFUL = "The lease was unlawful.";
+/** Two projects that conclude otherwise on one question, and a member who sees both saying that they conflict. */
+export async function concluded(w: World) {
+  const question = await w.open("Was the lease lawful?");
+  await w.cite(question, { document: await w.read("The lease, signed.\n"), place: null });
+  for (const [name, claim] of [
+    ["yes", LAWFUL],
+    ["no", NOT_LAWFUL],
+  ] as const) {
+    await w.version(question, name, claim);
+    await w.move(question, name, "accepted");
+  }
+  const tips = await w.concludes(TIPS, question, "yes", LAWFUL, "bo");
+  const dues = await w.concludes(DUES, question, "no", NOT_LAWFUL, "cy");
+  return { question, tips, dues, candidate: await w.flag(tips, dues) };
+}
 // ---- arguments ----
 
 export const PAGE = { after: null, limit: 50 } as const;

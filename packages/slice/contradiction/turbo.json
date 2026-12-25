@@ -29,7 +29,7 @@
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{contradiction,declared,hidden,projects,shapes,starting,telling}.{test,cases}.ts"
+        "!test/**/{contradiction,declared,hidden,holding,projects,standing,shapes,starting,telling}.{test,cases}.ts"
       ]
     }
   }

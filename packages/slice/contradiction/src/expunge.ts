@@ -1,7 +1,5 @@
 // Removing for good what may not be held: words written on a candidate, by a member's act, leaving what was done, by
-// whom and when; and all that a document expunged leaves here, once it is heard of.
-import { type CaptureFeedPosition } from "@civicsmith/intake-capture";
-import { documentsGone } from "@civicsmith/intake-withholding";
+// whom and when; and all that a document or an observation expunged leaves here, once it is heard of.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -21,12 +19,13 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { listToHandBack } from "./acting.ts";
 import { type Act, actsSeen, type Candidate, candidateHeld, seesRecommendation, seesWhole } from "./candidate.ts";
 import { candidateId } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
-import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
+import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
-import { actRefused, ContradictionState, nextPosition, runIn, setReached } from "./state.ts";
+import { actRefused, ContradictionState, nextPosition, runIn } from "./state.ts";
 import {
   ACT,
   ASKED_WORDS,
@@ -41,8 +40,8 @@ import {
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
-import { json, limitOf, lineOf, textOrNull } from "./values.ts";
-import { openToAll, tell, writeAct } from "./write.ts";
+import { idOf, json, limitOf, textOrNull } from "./values.ts";
+import { lookAgain, openToAll, tell, writeAct } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
 /** Why a ground is none the record knows. */
@@ -75,13 +74,15 @@ function clear(
   throw new TypeError(`contradiction: an expunging was refused (${code})`);
 }
 
-/** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked. */
+/** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked, and what
+ *  that was asked of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function keepHold(state: ContradictionState, tx: Transaction, { by, ground, hold }: Clearing, candidate: string): void {
   if (hold.stands === false) return;
+  const over = hold.over.form === "bundle" ? hold.over.bundle : null;
   runIn(
     tx,
-    sql`INSERT INTO ${UNDER_HOLD} (position, candidate, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${candidate}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
+    sql`INSERT INTO ${UNDER_HOLD} (position, candidate, over, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${candidate}, ${over}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
   );
 }
 
@@ -92,6 +93,16 @@ type Through = Pick<Act, "question" | "recommendation">;
 const OPEN: Through = { question: null, recommendation: null };
 /** Words to go, and through what they were written; `null` for one project's own exchange. */
 type Going = { readonly table: TableDeclaration; readonly key: Row; readonly through: Through | null };
+
+/** The project whose own exchange the words named are of, or `null`. */
+const projectOf = (words: C.ExpungedWords): string | null =>
+  "asked" in words ? words.asked.project : "response" in words ? words.response.project : null;
+/** What a litigation hold is asked of: the project, where every word named is one project's own; else the whole team. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function askedOver(words: readonly C.ExpungedWords[]): Parameters<typeof askHold>[1] {
+  const [project = null, ...others] = new Set(words.map(projectOf));
+  return project !== null && others.length === 0 ? { form: "bundle", bundle: idOf(project) } : { form: "whole" };
+}
 
 /** The row of words one thing named holds, `null` where it holds none or the call may not see it. */
 function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWords): Going | null {
@@ -165,24 +176,25 @@ export async function expungeRun(
     const id = candidateId(args.candidate);
     const one = id === null ? null : candidateHeld(state, id);
     const isOwn = args.words.every((words) => {
-      const project = "asked" in words ? words.asked.project : "response" in words ? words.response.project : null;
+      const project = projectOf(words);
       return project !== null && eyes.takesPart(project) && one !== null && hasExchange(state, one.id, project);
     });
     // A judgment of no conflict is named by its own id, which no other act answers to.
     const isSeen = one !== null && seesWhole(eyes, one);
     if (one === null || !(isSeen || isOwn)) return refuse("candidate_unknown");
     const found = args.words.map((words) => rowOf(eyes, one, isSeen, words));
-    const absent = found.flatMap((row, i) => (row === null ? [nameOf(args.words[i])] : []));
-    if (absent.length > 0) return refuseOf("nothing_there", absent);
+    const absent = args.words.filter((_, i) => found[i] === null);
+    if (absent.length > 0)
+      return refuse("nothing_there", { facts: absent.map((words) => ({ name: "words", value: nameOf(words) })) });
     const ground = groundRefused(state, args.ground);
     if (ground !== null) return refuse(ground);
-    const reason = lineOf(args.reason, TEXT_MAX.reason);
-    if (reason === null) return refuse("text_malformed");
-    return accept({ one, going: found.filter((row): row is Going => row !== null), reason });
+    const reason = textRead("reason", args.reason, TEXT_MAX.reason);
+    if (!reason.ok) return reason;
+    return accept({ one, going: found.filter((row): row is Going => row !== null), reason: reason.value });
   };
   const first = judge();
   if (!first.ok) return first;
-  return askHold(state.given.store, { form: "whole" }, (hold) =>
+  return askHold(state.given.store, askedOver(args.words), (hold) =>
     state.transact(ctx, (tx): Awaited<ReturnType<typeof expungeRun>> => {
       const again = judge();
       if (!again.ok) return again;
@@ -243,41 +255,41 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
       through: { question: textOrNull(question), recommendation: textOrNull(recommendation) },
     }));
 }
-function nameOf(words: C.ExpungedWords | undefined): string {
-  if (words === undefined || "raised" in words) return "raised";
+/** What some words were asked for by, as a refusal names them. */
+function nameOf(words: C.ExpungedWords): string {
+  if ("raised" in words) return "raised";
   if ("act" in words) return words.act;
   if ("recommendation" in words) return words.recommendation;
   return "asked" in words ? words.asked.project : words.response.at;
 }
 
-// ---- a document that goes ----
+// ---- a document or an observation that goes ----
 
-/** Reads on in withholding's feed of documents expunged. This package lives in another scope than the act that removed
- *  one, so it hears of it here, and is asked meanwhile only what that document's absence already answers. */
+/** Notes that a document or an observation was expunged, of which something may be left here; and lists the questions of
+ *  the conflicts on it, though what is left may have to wait for a litigation hold. This package lives in another scope
+ *  than the act that removed it, so it hears of it afterwards; nobody is answered any of it meanwhile, since a candidate
+ *  is answered only where both its sides are there to be seen. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function hearGone(state: ContradictionState, ctx: CallContext): boolean {
-  const { gone, next } = goneAfter(state, 50);
-  if (gone.length === 0 || next === null) return false;
-  state.write(ctx, (tx) => {
-    for (const { document, ground, by } of gone)
-      runIn(
-        tx,
-        sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
-      );
-    setReached(tx, "gone", next);
-  });
-  return true;
+export function noteGone(
+  state: ContradictionState,
+  tx: Transaction,
+  { thing, ground, by }: { readonly thing: Id<string>; readonly ground: ExpungeGround; readonly by: Actor },
+): void {
+  runIn(
+    tx,
+    sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${thing}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
+  );
+  for (const { candidate } of runIn(tx, sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${thing}`))
+    listToHandBack(tx, String(candidate), state.instant());
 }
-export const goneAfter = (state: ContradictionState, limit: number) =>
-  documentsGone(state.given.withholding, state.reached("gone") as CaptureFeedPosition | null, limit);
 
-/** When the next document's leavings are to be removed, in milliseconds since the epoch; `null` where none wait. */
+/** When what the next one left is to be removed, in milliseconds since the epoch; `null` where none waits. */
 export function goneDue(state: ContradictionState): number | null {
   const due = state.row(sql`SELECT min(due) AS due FROM ${GONE}`)?.due;
   return due == null ? null : Number(due);
 }
 
-/** Removes what one expunged document leaves here, on its ground and in its member's name; or, where a litigation hold
+/** Removes what one thing expunged leaves here, on its ground and in its member's name; or, where a litigation hold
  *  placed since stops that, asks again a day later. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -314,7 +326,11 @@ function forget(
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);
   const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
   if (!cleared.ok) return cleared;
-  for (const { candidate } of showed) tell(state, tx, String(candidate));
+  lookAgain(
+    Eyes.whole(state),
+    tx,
+    showed.map((row) => String(row.candidate)),
+  );
   runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
   return accept(true);
 }

@@ -1,5 +1,5 @@
 // Makers of the shared result shapes, so every item answers in one form.
-import type { Accepted, Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { SideName, TextMalformed } from "../contract.ts";
 import { lineOf } from "./values.ts";
@@ -15,10 +15,6 @@ export function refuse<C extends string, D extends object>(code: C, detail: D): 
 export function refuse(code: string, detail: object = {}): Refused<string, object> {
   return { ok: false, code, ...detail };
 }
-/** A refusal that names what it is about. */
-export const refuseOf = <C extends string>(code: C, items: readonly string[]): Refused<C, OffendingItems> =>
-  refuse(code, { items: items as readonly Id<string>[] });
-
 /** A refusal that tells which of the two sides it is about, in the order the caller gave them. */
 export const refuseSides = <C extends string>(code: C, sides: readonly SideName[]): Refused<C, OffendingItems> =>
   refuse(code, { facts: sides.map((name) => ({ name: "side", value: name })) });
