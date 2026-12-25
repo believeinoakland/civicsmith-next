@@ -2,6 +2,6 @@
   "$schema": "https://turbo.build/schema.json",
   "extends": ["//"],
   "tasks": {
-    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/tools/world/**"] }
+    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/tools/world/**", "$TURBO_ROOT$/tools/world-norms/src/**"] }
   }
 }

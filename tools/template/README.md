@@ -73,6 +73,8 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 
 Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
 
+**A world that isn't made of these starters** starts norms by `startNormsFamily` of `tools/world-norms`, the one starter of `substrate/norms` and `substrate/norm-binding`, on which `tools/world` rests too. It gives what is true in it by name, takes `norms` and `bindings`, registers its layers and calls `openNorms`. Its package has `@civicsmith/world-norms` as a `devDependency`, `$TURBO_ROOT$/tools/world-norms/src/**` among the `inputs` of its test tasks, and `tools/world-norms` among the references of its tests' `tsconfig.json`.
+
 **A new starter:** once a slice is merged, its `test/workers/world.ts` becomes `tools/world/src/<tier>-<name>.ts` for those above it. It imports what the package may depend on, and never what is above it.
 
 **What reruns.** A change to a starter reruns no slice's tests, only this package's: it is a shared tool's code (`tools/build-cache/README.md`). A provider's change reruns the tests of whoever's own files use the changed item. The type check of each user meets a starter that no longer fits. So take an item you assert on from its contract by name.

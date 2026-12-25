@@ -34,7 +34,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
-| [norms](norms.md) | 101, with 396 | `norms` 84, `norm-binding` 31 |
+| [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |
 | [analysis](analysis.md) | 105 | `datasets` 42, `analysis` 74 (77, with 396) |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
 
