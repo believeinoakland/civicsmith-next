@@ -171,11 +171,12 @@ export const Cases = casesObject({
       const basis = "They are one matter.";
       await t.done("ann", assertConnection, { from: other, to: document, nature: "referential", basis });
       assert.deepEqual(await through(), ["D", [[{ document }, "connection", "D", "established"]]]);
-      // A passage of that very document earns nothing by the document's links to others.
+      // canon:4c74gj — A connection's grade states how it was established, and nothing else
+      // A passage of that very document is connected by the document itself, and not by its links to others.
       const within = await t.cited(id, t.cites({ document, place: para(1) }));
       assert.deepEqual(
-        (await t.shown(id, within)).through.map((one) => one.why),
-        ["none_held"],
+        (await t.shown(id, within)).through.map((one) => [one.letter, one.why]),
+        [["A", "established"]],
       );
       // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
       const seen = async () => {

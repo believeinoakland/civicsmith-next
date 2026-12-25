@@ -517,8 +517,10 @@ export type Earning = {
 
 /** What a passage's connection to the question was earned through: the subject; whether by a mention of it inside the
  *  passage, or by a connection of the passage's document to a document the question is about; and, for a subject that
- *  gave nothing, why: no mention is held, the mention is outside the passage, or it cannot be told. The strongest of
- *  those established counts. */
+ *  gave nothing, why: no mention is held, the mention is outside the passage, or it cannot be told. A passage of the
+ *  very document the question is about is established at A by that document itself, since the one capture holds both
+ *  ends. The strongest of those established counts. */
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:1y83f5 — A portion's connection grade is answered from the mention inside it
 // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
 // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it

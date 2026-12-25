@@ -263,8 +263,9 @@ function byMention(
   return told(untoldOne ? "undetermined" : "outside_the_passage");
 }
 
-/** By a connection of the passage's document to a document the question is about, as it counts for this passage. None
- *  leads from a document to itself, so a passage of that very document has none by its links to others. */
+/** By a connection of the passage's document to a document the question is about, as it counts for this passage. A
+ *  passage of that very document needs none: the one capture holds both ends. */
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
 async function byConnection(
   look: Look,
@@ -278,7 +279,7 @@ async function byConnection(
     letter,
     why,
   });
-  if (piece.document === subject.document) return told("none_held");
+  if (piece.document === subject.document) return told("established", "A");
   const all = look.connections.get(piece.document) ?? connectionsRead(look.state, piece.document);
   look.connections.set(piece.document, all);
   const { found, allFound } = all;

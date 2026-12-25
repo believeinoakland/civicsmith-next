@@ -21,13 +21,10 @@ Written in three parts, one after another on one branch.
 - `substrate/analysis`: it doesn't tell which documents the tables, sets, draws and facts of money behind a calculation were taken from. So a calculation made of a withheld source's table isn't marked so in a published case (`0ntazy`, `qbvmsv`), nor said to share its origin; one made of cited figures is. *Recommendation:* `gradeFactsOf` answers those documents (flaw notice `n7gpqaq3p`).
 - `slice/question-keeping`, `ActSaid` (flaw notice `ny0mfpkfk`): the line that a suggestion was set aside or expunged doesn't say which. So `questionHistory` leaves it out by the project of the run alone, and somebody who may not see what the suggestion rests on still reads that one was set aside, by whom and when. *Recommendation:* the line holds the proposal's id and to whom it was limited; `slice/citing` writes both, and `actsSeen` of `src/history.ts` judges by them.
 
-## Owes
-
-- `slice/question-reading`, `ConnectedThrough`: it doesn't say what a passage earns that stands in the very document the question is about. No connection leads from a document to itself, so it is answered `none_held`, whatever else that document is connected to, and a member states D. *Recommendation:* such a passage is established by the document itself, at A, since nothing had to be connected; `4r3bz2` and `1y83f5` are silent on it.
-
 ## Decided here
 
 - `slice/question-reading`, `QuestionReadingStart.provenance`: who issued a document is asked of `kernel/provenance` (`authoritiesHeld`), so that official minutes nobody gave bear out an account credited to the team or the project (`83qa0p`, `dd0nv6`), once their issuer is determined. The issuer is a name and no entity, and what body it is part of isn't known by it: so sets of reasons that rest on documents still read `undetermined` where they share nothing certain, and never `independent`.
+- `slice/question-reading`, `ConnectedThrough`: a passage of the very document the question is about is established at A by that document itself (`4c74gj`: the one capture holds both ends; `rqwfmm`: D is for what has no captured document). `by` reads `connection` there, with the passage's own document as the subject.
 - `slice/question-reading`, `TargetRetired`: an edition the team has withdrawn is cited by nothing anew, a leg carried on included (`qcd0r4`, `1zq178`); one held stays and counts as it was frozen, and its member is told (`evhzgm`).
 - `slice/question-reading`, `LegConditionCode`: a question divided while a leg names it is told as `set_aside`, dated by the division, and never as `reopened`.
 - `slice/question-reading`, `Earning`: held text of a law, a rule or a trigger earns what its passage would earn as a leg by itself: by how it was read, and at B where a member attested it. Where nobody has measured how a text was read, a leg on that law is undetermined on capture, as a calculation with an input untold is, until a member attests the passage.
