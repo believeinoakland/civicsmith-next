@@ -22,10 +22,10 @@
 - `kernel/provenance` isSameAddress, cutReceiptAddress -> none: they hold to one spelling more; their users call them as before.
 - `kernel/provenance` isAddressAlone, beginsWithAddress -> none: the one is the other, renamed and narrowed; its four users are in step here.
 - `intake/capture` cutEdgeWords, addressSaid, withdrawLinks, WordsMalformed -> none: the first two are new, and their users are in step here; the third promises what it did, said in fewer words; the fourth is refused where a reason is an address and nothing more, and `edge/words` says so.
-- `intake/review` cutReviewed, corroborateCopy -> none: `intake/withholding`, the one user of the first, calls it as before; the second takes a reason it refused, but for what was cut off the address of either document.
+- `intake/review` cutReviewed, corroborateCopy -> none: `intake/withholding`, the one user of the first, calls it as before; the second takes a reason it refused, but for what was cut off the address of either document, and for an address alone that is neither's own.
 - `intake/withholding` cutPaidAddress -> none: it reaches one place more, and is called as before.
 - `slice/registers` removeRow, expungeRegisterWords -> none: a reason is refused less often, by the code they had; `edge/words` says so.
 
 ## Asked of Bob
 
-- `qrfn5ddzx` stands, and its first option, which was chosen, has changed since it was written: a reason that begins with an address *with a query* and goes on in words without closing as a sentence is refused too, and the member gives the words first. No rule on the words alone can both take each sentence and refuse each address, so which of the two gives way is his to say. The text in the viewer must say what is built; whoever lands this puts it there.
+- `q4qrhvshn`, which takes the place of `qrfn5ddzx`: may a reason be a web address and nothing else where nothing could take it out later? Decided meanwhile by its recommendation. No rule on the words alone can both take each sentence and refuse each address, so which of the two gives way is his to say.
