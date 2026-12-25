@@ -1541,6 +1541,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **675** [The worlds of docket, import, case-drafts, steps and standing take the starter of acquisition's family](rulings/675.md). 25 December, a session, under Bob's delegation
 - **676** [Find tells a flag's expunged note before `slice/watches` does](rulings/676.md). 25 December, a session, under Bob's delegation
 - **677** [`slice/question-reading` and `slice/citing` are started before their code moves, and tests start inquiry's family by one starter](rulings/677.md). 25 December, a session, under Bob's delegation
+- **678** [`slice/case-preparation` is divided into three: `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation`](rulings/678.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

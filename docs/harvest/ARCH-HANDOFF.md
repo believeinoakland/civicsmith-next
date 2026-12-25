@@ -31,7 +31,7 @@ As of 25 December 2026, 10:52 UTC, kept by Arch #12. One page, replaced whole ea
 ## To do first
 
 1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)). Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 678. The decisions of every porting pull request merged up to 638 are numbered (581, 607, 610 and 618 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+2. Next free item: 679. The decisions of every porting pull request merged up to 638 are numbered (581, 607, 610 and 618 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
