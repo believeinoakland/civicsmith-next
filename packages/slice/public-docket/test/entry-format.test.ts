@@ -91,8 +91,16 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
     },
   ],
   withdrawal: [{ kind: "withdrawal", ...listed, reason: "We were wrong" }],
+  document_deletion: [
+    {
+      kind: "document_deletion",
+      ...listed,
+      material: sha256("a letter"),
+      ground: { is: "unlawful_to_hold" },
+      reason: "It showed a child",
+    },
+  ],
   deletion: [
-    { kind: "deletion", ...listed, ground: { is: "unlawful_to_hold" }, reason: "It showed a child" },
     {
       kind: "deletion",
       ...listed,
@@ -214,7 +222,8 @@ test("a text that is not an entry is refused at the first field that is not as i
   body({ from: { who: "other", name: "Dee" } }, "body.from.who", { ...response, kind: "statement" } as EntryBody);
   body({ newer: 1 }, "body.newer", BODIES.new_edition[0]);
   body({ whatChanged: [] }, "body.whatChanged", BODIES.new_edition[0]);
-  body({ ground: { is: "confidential" } }, "body.ground.is", BODIES.deletion[0]);
+  body({ ground: { is: "confidential" } }, "body.ground.is", BODIES.document_deletion[0]);
+  body({ ground: { is: "unlawful_to_hold" } }, "body.ground.is", BODIES.deletion[0]);
   body({ ground: { is: "court_order" } }, "body.ground.order", BODIES.deletion[0]);
   body({ reason: " " }, "body.reason", BODIES.deletion[0]);
   at(entry(BODIES.deletion[0] as EntryBody, { edition: { through: 2 } }), "edition");

@@ -8,6 +8,7 @@ for (const cases of [
   "documents",
   "case-files",
   "deletion",
+  "document-deletion",
   "export",
   "numbers",
   "rebuilt",

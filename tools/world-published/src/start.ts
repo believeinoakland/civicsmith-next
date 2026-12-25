@@ -16,6 +16,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import {
   type CaptureReader,
+  type ContainersReader,
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
   type PublicDocket,
@@ -55,6 +56,8 @@ export type PublishedFamilyGiven = {
   /** Of which bytes a document is, for a world with a record of its own to ask. Left out, it is what the publishers
    *  were given, which says nothing of a document stated by a sealed fingerprint. */
   readonly captures?: CaptureReader;
+  /** Which archives hold some bytes, for a world that knows of any; none unless given. */
+  readonly containers?: ContainersReader;
 };
 
 /** The two handles. */
@@ -69,14 +72,14 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
   return started.value;
 }
 
-/** Starts the two over what a world gives, in the order the composition root starts them. No archive is known to hold
- *  a document, and no question is known to have begun. */
+/** Starts the two over what a world gives, in the order the composition root starts them. No question is
+ *  known to have begun. */
 export function startPublishedFamily(given: PublishedFamilyGiven): PublishedFamily {
   const { holds, recordOf, files, displayName, clock, team, projects } = given;
   const published = bytesPublished();
   const { captures = published.captures } = given;
   const { store, ops } = holds(DOCKET.of);
-  const containers = (asked: readonly unknown[]) => asked.map(() => []);
+  const { containers = (asked) => asked.map(() => []) } = given;
   const docket = startPublicDocket({ store, ops, clock, team, projects, captures, containers });
   published.areOf(docket);
   const publication = made(

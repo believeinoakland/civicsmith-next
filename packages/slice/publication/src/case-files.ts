@@ -35,7 +35,8 @@ import { add, change, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { tell } from "./moves.ts";
 import { accept, must } from "./outcome.ts";
 import { deletedBy } from "./standing.ts";
-import { ARCHIVED, ARCHIVES, ARCHIVING, DELETIONS, EDITIONS, FILES, SYSTEM } from "./tables.ts";
+import { ARCHIVED, ARCHIVES, ARCHIVING, DELETIONS, EDITIONS, FILES, SYSTEM, TAKEN } from "./tables.ts";
+import { isBeingTaken, takenBy, takenPaths, timesTaken } from "./taken.ts";
 import { textOf, textRange } from "./texts.ts";
 import { utf8 } from "./utf8.ts";
 import { crc32, layOut, type ZipLayout, zipRange } from "./zip.ts";
@@ -86,10 +87,13 @@ class Failed extends Error {
   }
 }
 
-/** The edition a run works on: its case file's files by part, and its manifest's text. */
+/** The edition a run works on: how many entries had each taken a document from it; the files its archives hold, which
+ *  are those its manifest lists but for what was taken; how many parts they are in; and the manifest's text. */
 type Work = {
   readonly ref: EditionRef;
-  readonly manifest: Manifest;
+  readonly taken: number;
+  readonly files: readonly ManifestFile[];
+  readonly parts: number;
   readonly text: Uint8Array;
   readonly held: ReadonlySet<string>;
 };
@@ -100,10 +104,19 @@ function workOn(kernel: Kernel, ref: EditionRef): Work {
   );
   if (row === null) throw new Error("publication: an edition owed its archives is not held");
   const manifest = textOf(kernel, text(row, "manifest"));
+  const { files, parts } = JSON.parse(manifest) as Manifest;
+  const gone = new Set(takenPaths(kernel, ref).map(({ path }) => path));
   const held = kernel
     .rows(sql`SELECT path FROM ${FILES} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND held = 'text'`)
     .map((one) => text(one, "path"));
-  return { ref, manifest: JSON.parse(manifest) as Manifest, text: utf8(manifest), held: new Set(held) };
+  return {
+    ref,
+    taken: timesTaken(kernel, ref),
+    files: files.filter(({ path }) => !gone.has(path)),
+    parts: parts.length,
+    text: utf8(manifest),
+    held: new Set(held),
+  };
 }
 
 async function bytesOf(kernel: Kernel, work: Work, file: ManifestFile, offset: number, length: number) {
@@ -117,21 +130,29 @@ async function bytesOf(kernel: Kernel, work: Work, file: ManifestFile, offset: n
 }
 
 /** The archive of a part, once the checksum of each of its files is known: the manifest first, then the files. */
-function layoutOf(
-  { manifest, text: written }: Work,
-  files: readonly ManifestFile[],
-  crcs: readonly number[],
-): ZipLayout {
+function layoutOf({ text: written }: Work, files: readonly ManifestFile[], crcs: readonly number[]): ZipLayout {
   return layOut([
     { path: MANIFEST_PATH, bytes: written.length, crc: crc32(0, written) },
     ...files.map(({ path, bytes }, i) => ({ path, bytes, crc: crcs[i] ?? 0 })),
   ]);
 }
 
+/** Where the next part begins, from one on, that has no archive yet but one taken with a document; `null` where every
+ *  part has one. */
+function nextPart(kernel: Kernel, { ref, parts }: Work, from: number): Step | null {
+  for (let part = from; part <= parts; part++) {
+    const made = kernel.rows(
+      sql`SELECT sha256 FROM ${ARCHIVES} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND part = ${part}`,
+    );
+    if (made.every((row) => takenBy(kernel, ref, text(row, "sha256") as Sha256Hex) !== null)) return partBegun(part);
+  }
+  return null;
+}
+
 /** Does one piece of the work and returns the step it then stands at, `null` once every part is written. */
 async function advance(kernel: Kernel, work: Work, step: Step): Promise<Step | null> {
   const { part } = step;
-  const files = work.manifest.files.filter((file) => file.part === part);
+  const files = work.files.filter((file) => file.part === part);
   if (step.doing === "checksums") {
     const done = [...step.done];
     let { offset, crc } = step;
@@ -174,9 +195,7 @@ async function advance(kernel: Kernel, work: Work, step: Step): Promise<Step | n
   if (step.upload === null) {
     const begun = await beginFile(store, step.sha256);
     if (!begun.ok) throw new Failed(begun.code);
-    return begun.value === "held"
-      ? written(kernel, work, step.part, step.sha256, layout.bytes)
-      : { ...step, upload: begun.value };
+    return begun.value === "held" ? written(kernel, work, step, layout.bytes) : { ...step, upload: begun.value };
   }
   const put =
     step.upload.size < layout.bytes
@@ -189,30 +208,36 @@ async function advance(kernel: Kernel, work: Work, step: Step): Promise<Step | n
       put.code === "upload_lost" ? { ...step, upload: null } : put.code === "digest_mismatch" ? partBegun(part) : null,
     );
   }
-  return typeof put.value === "object"
-    ? { ...step, upload: put.value }
-    : written(kernel, work, step.part, step.sha256, layout.bytes);
+  return typeof put.value === "object" ? { ...step, upload: put.value } : written(kernel, work, step, layout.bytes);
 }
 
-/** Marks a part's archive written, now that its bytes are held, and goes to the next part. */
+/** Marks a part's archive written, now that its bytes are held, and goes to the next part. Where a document was taken from
+ *  the edition meanwhile it marks nothing, and the step stays for the consumer that destroys what was put. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-function written(kernel: Kernel, { ref, manifest }: Work, part: number, digest: Sha256Hex, bytes: number): Step | null {
+function written(
+  kernel: Kernel,
+  work: Work,
+  step: Extract<Step, { readonly doing: "bytes" }>,
+  bytes: number,
+): Step | null {
+  const { ref } = work;
+  if (isBeingTaken(kernel, ref)) return { ...step, upload: null };
   must(
     kernel.write(SYSTEM, (tx) => {
-      add(tx, ARCHIVES, { case_id: ref.case, edition: ref.edition, part, sha256: digest, bytes });
+      add(tx, ARCHIVES, { case_id: ref.case, edition: ref.edition, part: step.part, sha256: step.sha256, bytes });
       return accept(true);
     }),
     "an archive's mark",
   );
-  return part < manifest.parts.length ? partBegun(part + 1) : null;
+  return nextPart(kernel, work, step.part + 1);
 }
 
 /** Ends the work on an edition: every archive is written, or one of its files is gone. */
-function end(kernel: Kernel, ref: EditionRef, project: Id<string>, lost: Sha256Hex | null): void {
+function end(kernel: Kernel, { ref, taken }: Work, project: Id<string>, lost: Sha256Hex | null): void {
   const at = kernel.now();
   must(
     kernel.write(SYSTEM, (tx) => {
-      add(tx, ARCHIVED, { case_id: ref.case, edition: ref.edition, lost, at });
+      add(tx, ARCHIVED, { case_id: ref.case, edition: ref.edition, taken, lost, at });
       change(tx, sql`DELETE FROM ${ARCHIVING} WHERE case_id = ${ref.case} AND edition = ${ref.edition}`);
       const archives = lost === null ? "written" : "stopped";
       tell(kernel, tx, { case: ref.case, project, at, happened: "case_file", edition: ref.edition, archives });
@@ -254,13 +279,14 @@ type Owed = {
   readonly step: string | null;
 };
 
-/** The edition due by an instant, none deleted, that has waited longest: since it was last worked on, or since it was published. */
+/** The edition due by an instant that has waited longest: since it was last worked on, or since it was published. None
+ *  is due that was deleted, or that something taken is still to be destroyed of. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 function longestWaiting(kernel: Kernel, by: Instant, passed: ReadonlySet<string>): Owed | null {
   const row = kernel
     .rows(
-      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
+      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed') AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
     )
     .find((one) => !passed.has(`${text(one, "case_id")} ${whole(one, "edition")}`));
   return row === undefined
@@ -294,26 +320,30 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
       keepDue(kernel, ref, claim.until);
       continue;
     }
+    // One deleted meanwhile, or that a document was taken from, is left where it stands, for the consumer that destroys
+    // what was put of it.
+    const stands = (): boolean => deletedBy(kernel, ref) === null && !isBeingTaken(kernel, ref);
     let step: Step | null = stepKept(owed.step);
+    let work: Work | null = null;
     try {
-      const work = workOn(kernel, ref);
-      // One deleted meanwhile is left where it stands, for the consumer that destroys what was put of it.
-      const stands = (): boolean => deletedBy(kernel, ref) === null;
+      work = workOn(kernel, ref);
+      // Some of its parts may be written already, where a document was taken from another.
+      if (owed.step === null) step = nextPart(kernel, work, 1);
       while (step !== null && pieces < PIECES_A_RUN && !spent() && stands()) {
         step = await advance(kernel, work, step);
         pieces++;
         if (step !== null) keep(kernel, ref, kernel.now(), 0, step);
       }
       if (step === null && stands()) {
-        end(kernel, ref, project, null);
+        end(kernel, work, project, null);
         endedRows = true;
       }
     } catch (error) {
       const isLost = error instanceof Lost;
-      if (isLost && (await dropUpload(kernel, ref))) {
+      if (isLost && work !== null && (await dropUpload(kernel, ref))) {
         // One deleted meanwhile is left as above.
-        if (deletedBy(kernel, ref) !== null) continue;
-        end(kernel, ref, project, error.digest);
+        if (!stands()) continue;
+        end(kernel, work, project, error.digest);
         endedRows = true;
         continue;
       }
@@ -349,7 +379,7 @@ function keepDue(kernel: Kernel, ref: EditionRef, due: Instant): void {
 /** When the next edition owed its archives is due, or `null` with none owed. */
 function nextDue(kernel: Kernel): Instant | null {
   const row = kernel.one(
-    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition)`,
+    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed')`,
   );
   return row === null ? null : (textOrNull(row, "due") as Instant | null);
 }

@@ -19,6 +19,7 @@ import {
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { affectedBy } from "@civicsmith/slice-content";
+import { placesCarrying } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Case, caseOf, casesOwned, editionOf } from "./cases.ts";
 import { quotedBy, standsIn } from "./cited.ts";
@@ -349,13 +350,17 @@ const dayOf = (at: string): string => at.slice(0, 10);
 /** What a published edition or entry still carries of what was removed elsewhere, to the owners of its case. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function publishedStill(state: DocketState, ctx: CallContext, still: StillHeld): readonly Made[] {
-  const { item, case: of, edition, entry, ground, at } = still;
+  const { item, case: of, edition, entry, files, ground, at } = still;
   const one = of === null ? null : caseOf(state, of);
   if (of === null || one === null || !owns(state, ctx.caller, one.project)) return [];
   const isLeft =
     edition === null
       ? entry !== null && copyCarried(state, of, entry) !== null
-      : editionOf(state, of, edition)?.standing.deletedBy === null;
+      : editionOf(state, of, edition)?.standing.deletedBy === null &&
+        (files.length === 0 ||
+          placesCarrying(state.given.publication, files).some(({ at: places }) =>
+            places.some((place) => "at" in place && place.at.case === of && place.at.edition === edition),
+          ));
   if (!isLeft) return [];
   const values = { on: dayOf(at), ...(edition === null ? { entry } : { edition }) };
   const words = { code: PUBLISHED_CODE[ground], values };

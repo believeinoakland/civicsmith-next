@@ -148,11 +148,19 @@ export const CITED_TOLD = table("cited_told", ["case_id", "edition", "document",
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, document, address, newer))`,
 ]);
 /** What still holds something removed on a ground other than confidence: a published edition, an entry, or a document of
- *  the record. `cause` is the document the record gave up, or the file deleted here, which no item tells; `item`, what an item about it is known
- *  by. */
+ *  the record. `cause` is the document the record gave up, or the placing that deleted it here, which no item tells;
+ *  `files`, those by which an edition carries it, as JSON, none where only its words are there; and `item`, what an item
+ *  about it is known by. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const STILL = table("still", ["still"], (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, item TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, item TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, files TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
+]);
+/** What was removed on such a ground, by the `cause` that `STILL` names: its documents and files as JSON; and `known`, each
+ *  file that held it when what holds it still was last looked for, so that an archive the record learns of later is told
+ *  of too. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const REMOVED = table("removed", ["cause"], (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, cause TEXT NOT NULL UNIQUE, documents TEXT NOT NULL, files TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL, known TEXT NOT NULL)`,
 ]);
 /** The questions each published edition had as its findings, kept since a deleted one no longer says. */
 export const FINDING = table("finding", ["case_id", "edition", "question"], (t) => [
@@ -188,5 +196,5 @@ export const REACHED = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[FILING, STATED, ACT, REASON, NOTE, SESSION, CLAIM_ASIDE, CLAIM_REASON, PLACED, UNDER_WAY, PARTS_LEFT],
-  ...[SUGGESTED, DECIDED, CONFLICT, CITED_TOLD, STILL, FINDING, MOVED, UNDER_HOLD, COMPARING, REACHED],
+  ...[SUGGESTED, DECIDED, CONFLICT, CITED_TOLD, STILL, REMOVED, FINDING, MOVED, UNDER_HOLD, COMPARING, REACHED],
 ]);

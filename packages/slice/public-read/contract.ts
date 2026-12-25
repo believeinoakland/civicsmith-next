@@ -858,11 +858,14 @@ export type EditionListed = {
  *  among it, shown beside the slug at the head of the case and said to be no part of what was signed; its signed text
  *  as it may be shown. Shown whole, it is the text itself, from which `readCaseDocument` gives the facts it states;
  *  in part, the facts, each field an order withholds replaced by its `Withholding`; and of an edition deleted, the
- *  entry that deleted it, beside its number and its digest, which stay. Its signature is among the page's. */
+ *  entry that deleted it, beside its number and its digest, which stay. One from which a document was deleted is shown
+ *  as it was: the note of what was done and why, which stands in the document's place, is its stamp `document_deleted`,
+ *  by the fingerprint the text states of it. Its signature is among the page's. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type EditionShown = Omit<PublishedEdition, "document"> & {
   readonly document:
     | { readonly shown: "whole"; readonly text: string }
@@ -875,7 +878,8 @@ export type EditionShown = Omit<PublishedEdition, "document"> & {
  *  edition, with when it was signed and when it was published, its text as it may be shown, its links, its stamps and
  *  what is withheld; how each finding opens, in the case's order; its signatures, one withheld where its statement or
  *  what it is over would tell a key or a question that is; the stake the team declares in the case's own matter; every
- *  edition; its case file, by digest; and how many entries its docket has. An edition deleted is answered as any other
+ *  edition; its case file, by digest, `files` being how many it was published with, one deleted since among them; and
+ *  how many entries its docket has. An edition deleted is answered as any other
  *  is, and says so, with why among its stamps, and gives nothing it said; as the newest it is answered where no edition
  *  is named, since an older one is never put in its place. It gives the case no strength of its own, and says nothing of
  *  a case prepared or a project hidden. */
@@ -1042,8 +1046,9 @@ export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek
 export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
 
 /** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal, or
- *  had them in an edition since deleted, by the entry that deleted it, so that whoever holds a file of that edition still
- *  learns that the team published it; that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
+ *  had them in an edition since deleted, or as or with a document deleted from one that stands, by the entry that
+ *  deleted it, so that whoever holds the file still learns that the team published it and has destroyed it, whatever an
+ *  order withholds; that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
  *  refusal and no fault of anyone's file: a file never published, the original of a photo or a document whose copy alone was, and a file
  *  not yet published are not told apart. That bytes were published says these bytes, where they are said to come from
  *  and when, and never that they are true or an official record. */
@@ -1052,6 +1057,7 @@ export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
 // canon:wft8ra — Verification is mechanical
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
     | { readonly found: "published"; readonly places: readonly (FilePlace | WithheldPath | SealFilePlace)[] }
     | { readonly found: "withheld"; readonly by: OrderRef }
@@ -1220,8 +1226,8 @@ export type PublicAnswer =
   | { readonly as: "file"; readonly file: PublicFile; readonly tag: Sha256Hex }
   | { readonly as: "unchanged"; readonly tag: Sha256Hex };
 
-/** Why the door has no answer: nothing of that name is published; an order withholds the file; every edition that carried
- *  it was deleted, which the detail's `order`, a docket entry, says why; or Civicsmith could not
+/** Why the door has no answer: nothing of that name is published; an order withholds the file; it was deleted wherever it
+ *  was carried, which the detail's `order`, a docket entry, says why; or Civicsmith could not
  *  read it, which is said as its own failure and never as anything about the case. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant

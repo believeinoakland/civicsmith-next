@@ -431,13 +431,20 @@ export const publishedRemovedUnderHold: typeof Contract.publishedRemovedUnderHol
   const { items, last } = page({ of: "publishedRemovedUnderHold" }, after, limit, (from, most) =>
     kernel
       .rows(
-        sql`SELECT h.hold, h.at AS removed_at, h.write_order, d.*, e.project FROM ${REMOVED_UNDER_HOLD} h JOIN ${DELETIONS} d ON d.by_case = h.by_case AND d.by_entry = h.by_entry JOIN ${EDITIONS} e ON e.case_id = d.case_id AND e.edition = 1 WHERE h.write_order > ${startOf(from)} ORDER BY h.write_order LIMIT ${most}`,
+        sql`SELECT h.hold, h.at AS removed_at, h.write_order, h.from_edition, h.material, d.*, e.project FROM ${REMOVED_UNDER_HOLD} h JOIN ${DELETIONS} d ON d.by_case = h.by_case AND d.by_entry = h.by_entry JOIN ${EDITIONS} e ON e.case_id = d.case_id AND e.edition = 1 WHERE h.write_order > ${startOf(from)} ORDER BY h.write_order LIMIT ${most}`,
       )
       .map((row) => {
+        const of = text(row, "case_id") as Id<"CASE">;
         const what =
-          row["edition"] === null
-            ? { was: "copy" as const, docket: { case: text(row, "case_id") as Id<"CASE">, entry: whole(row, "entry") } }
-            : { was: "edition" as const, edition: editionRef(row) };
+          row["edition"] !== null
+            ? { was: "edition" as const, edition: editionRef(row) }
+            : row["entry"] !== null
+              ? { was: "copy" as const, docket: { case: of, entry: whole(row, "entry") } }
+              : {
+                  was: "document" as const,
+                  edition: { case: of, edition: whole(row, "from_edition") },
+                  material: text(row, "material") as Sha256Hex,
+                };
         return {
           place: whole(row, "write_order"),
           item: {

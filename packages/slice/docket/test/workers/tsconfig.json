@@ -8,52 +8,19 @@
   "include": ["*.ts"],
   "references": [
     {
-      "path": "../../../../intake/member-sign-ins"
-    },
-    {
-      "path": "../../../../kernel/members"
-    },
-    {
       "path": "../.."
     },
     {
-      "path": "../../../../fleet/file-scanner"
-    },
-    {
-      "path": "../../../../found/civil-time"
-    },
-    {
-      "path": "../../../../found/jurisdictions"
-    },
-    {
-      "path": "../../../../found/passages"
+      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../found/signatures"
     },
     {
-      "path": "../../../../intake/capture"
+      "path": "../../../../intake/inbox"
     },
     {
-      "path": "../../../../intake/fetch"
-    },
-    {
-      "path": "../../../../intake/file-safety"
-    },
-    {
-      "path": "../../../../intake/interpretation"
-    },
-    {
-      "path": "../../../../intake/text"
-    },
-    {
-      "path": "../../../../kernel/authority"
-    },
-    {
-      "path": "../../../../kernel/credentials"
-    },
-    {
-      "path": "../../../../kernel/dimension"
+      "path": "../../../../intake/withholding"
     },
     {
       "path": "../../../../kernel/grammar"
@@ -65,100 +32,7 @@
       "path": "../../../../kernel/ops"
     },
     {
-      "path": "../../../../kernel/passages"
-    },
-    {
-      "path": "../../../../kernel/provenance"
-    },
-    {
-      "path": "../../../../kernel/record"
-    },
-    {
-      "path": "../../../../kernel/scheduler"
-    },
-    {
       "path": "../../../../kernel/store"
-    },
-    {
-      "path": "../../../../kernel/work"
-    },
-    {
-      "path": "../../../../slice/basis"
-    },
-    {
-      "path": "../../../../slice/bias"
-    },
-    {
-      "path": "../../../../slice/case-document"
-    },
-    {
-      "path": "../../../../slice/content"
-    },
-    {
-      "path": "../../../../slice/contradiction"
-    },
-    {
-      "path": "../../../../slice/inquiry"
-    },
-    {
-      "path": "../../../../slice/looks"
-    },
-    {
-      "path": "../../../../slice/publication"
-    },
-    {
-      "path": "../../../../substrate/calendar"
-    },
-    {
-      "path": "../../../../substrate/contracts"
-    },
-    {
-      "path": "../../../../substrate/entities"
-    },
-    {
-      "path": "../../../../substrate/money"
-    },
-    {
-      "path": "../../../../substrate/norms"
-    },
-    {
-      "path": "../../../../substrate/obligations"
-    },
-    {
-      "path": "../../../../substrate/organisations"
-    },
-    {
-      "path": "../../../../substrate/policies"
-    },
-    {
-      "path": "../../../../substrate/ties"
-    },
-    {
-      "path": "../../../../substrate/time"
-    },
-    {
-      "path": "../../../../substrate/traverse"
-    },
-    {
-      "path": "../../../../../tools/workers-test/test/workers"
-    },
-    {
-      "path": "../../../../../tools/world-analysis"
-    },
-    {
-      "path": "../../../../../tools/world-acquisition"
-    },
-    {
-      "path": "../../../../../tools/world-capture"
-    },
-    {
-      "path": "../../../../../tools/world-norms"
-    },
-    {
-      "path": "../../../../../tools/world-published"
-    },
-    {
-      "path": "../../../../../tools/world-sources"
     },
     {
       "path": "../../../citing"
@@ -167,16 +41,22 @@
       "path": "../../../contradiction-acts"
     },
     {
-      "path": "../../../question-reading"
+      "path": "../../../public-docket"
     },
     {
-      "path": "../../../../../tools/world-questions"
+      "path": "../../../publication"
     },
     {
-      "path": "../../../../../tools/world-contradiction"
+      "path": "../../../../substrate/time"
     },
     {
-      "path": "../../../../../tools/clock"
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-docket"
+    },
+    {
+      "path": "../../../../../tools/world-published"
     }
   ]
 }

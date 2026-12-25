@@ -29,6 +29,7 @@ export const publicDocket = vocabulary<Met, typeof UNMET>()({
   unlawful_to_hold: "It is unlawful to hold",
   withdrawn: "Withdrawn",
   deleted: "Deleted",
+  document_deleted: "A document was destroyed, and the rest stays",
   ordered: "Changed because a court ordered it",
   edition: "The whole edition",
   material: "A document or other material",
@@ -59,6 +60,7 @@ export const publicDocket = vocabulary<Met, typeof UNMET>()({
 
 export const publicDocketEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryBody, "kind">>>()({
   deletion: "Deletion",
+  document_deletion: "Destruction of one document",
   copy_deletion: "Deletion of a document's copy",
   outcome: "Outcome",
   receipt: "Receipt",
