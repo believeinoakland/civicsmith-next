@@ -24,4 +24,4 @@ Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`), by [`tc-c
 
 ## Must act
 
-- `slice/export` * -> none: `app/plane` is brought into step here.
+- `slice/export` * -> none: `app/plane`, `edge/words`, `slice/restore` and `tool/team-copy` are brought into step here, and `ui/settings` reads nothing that has changed for it before claude/tc-screens.
