@@ -277,7 +277,7 @@ const labelsOf = (all: readonly string[]): readonly Ask<FactLabels>[] => {
   return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids })];
 };
 /** The most figures whose names one call takes (`factLabelsOf` of `substrate/money`). */
-const LABELS_MOST = 500;
+export const LABELS_MOST = 500;
 export const FIGURES = 50;
 const askPage = (entity: string, after: string | null): Ask<Page<FactListed>> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });

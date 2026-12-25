@@ -1,14 +1,20 @@
 // The form of a calculation's facts and of the inputs it carries, checked where they enter.
 
 import {
+  type Combining,
   checkRecipe,
+  combinings,
   type FieldType,
   type Figure,
+  type FigureResolution,
+  type FigureStanding,
   fieldTypes,
   figureReading,
+  figureStandings,
   type LeftOutCode,
   type MethodVersion,
   methodVersions,
+  type PeriodOver,
   type Recipe,
   type Step,
   type TableField,
@@ -26,8 +32,13 @@ import type {
   CalculationStep,
   CalculationTerms,
   CaseCalculation,
+  FigureLeftOutWhy,
+  FigurePeriod,
+  FiguresChosen,
+  FigureTold,
   FiscalYearRead,
   IdentifierReadings,
+  InputFigures,
   MoneyFactsGiven,
   RecipeCalculation,
   WorkbookBinding,
@@ -278,15 +289,104 @@ const kind = oneOf<CalculationKind>({
 
 const method: Shape<MethodVersion> = (value, at) => (methodVersions.includes(value as MethodVersion) ? null : at);
 const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
+
+const calendarDay = matching<string>((value) => isCalendarDate(value));
+/** Two days, the first no later than the last. */
+const twoDays = <A extends string, B extends string>(first: A, last: B) =>
+  ((value, at) => {
+    const bad = object<Record<A | B, string>>({ [first]: calendarDay, [last]: calendarDay } as never)(value, at);
+    if (bad !== null) return bad;
+    const days = value as Record<A | B, string>;
+    return days[first] <= days[last] ? null : `${at}.${last}`;
+  }) as Shape<{ readonly [K in A | B]: string }>;
+const named: Shape<Extract<PeriodOver, { unit: "named" }>> = (value, at) => {
+  if (!isRow(value)) return at;
+  const { unit, ...days } = value;
+  return word("named")(unit, `${at}.unit`) ?? twoDays("start", "end")(days, at);
+};
+const unit = <U extends PeriodOver["unit"]>(is: U) => object({ unit: word(is) });
+const over: Shape<PeriodOver> = tagged<PeriodOver, "unit">("unit", {
+  day: unit("day"),
+  week: unit("week"),
+  month: unit("month"),
+  quarter: unit("quarter"),
+  year: unit("year"),
+  fiscal_year: object({ unit: word("fiscal_year"), body: text }),
+  named,
+});
+const among =
+  <T extends string>(all: readonly T[]): Shape<T> =>
+  (value, at) =>
+    all.includes(value as T) ? null : at;
+const standing = among<FigureStanding>(figureStandings);
+const figuresChosen: Shape<FiguresChosen> = object<FiguresChosen>({
+  resolution: tagged<FigureResolution, "by">("by", {
+    natural: object({ by: word("natural") }),
+    asked: object({ by: word("asked"), over }),
+    accepted: object({ by: word("accepted"), over }),
+  }),
+  combining: orNull(among<Combining>(combinings)),
+  states: orNull(
+    tagged<NonNullable<FiguresChosen["states"]>, "by">("by", {
+      latest: object({ by: word("latest") }),
+      standing: object({ by: word("standing"), standing }),
+    }),
+  ),
+  named: list(text),
+});
+const figurePeriod: Shape<FigurePeriod> = chosen<FigurePeriod>(
+  (row) =>
+    ("written" in row
+      ? object<{ written: string }>({ written: text })
+      : "start" in row
+        ? twoDays("start", "end")
+        : dateTime) as Shape<FigurePeriod>,
+);
+const told = {
+  of: orNull(
+    chosen<NonNullable<FigureTold["of"]>>(
+      (row) =>
+        ("fact" in row ? object({ fact: id("MNY") }) : object({ row: count })) as Shape<NonNullable<FigureTold["of"]>>,
+    ),
+  ),
+  period: orNull(figurePeriod),
+  standing,
+};
+type LeftOutFigure = InputFigures["leftOut"]["listed"][number];
+const inputFigures: Shape<InputFigures> = object<InputFigures>({
+  input: text,
+  count,
+  standings: object<InputFigures["standings"]>(
+    Object.fromEntries(figureStandings.map((one) => [one, orAbsent(count)])) as never,
+  ),
+  span: orNull(twoDays("from", "to")),
+  unplaced: count,
+  listed: list(object<FigureTold>(told)),
+  leftOut: object<InputFigures["leftOut"]>({
+    count,
+    listed: list(
+      object<LeftOutFigure>({
+        ...told,
+        why: oneOf<FigureLeftOutWhy>({
+          earlier_state: true,
+          other_standing: true,
+          other_state: true,
+          period_crosses_edge: true,
+          period_coarser: true,
+          counted_once: true,
+          adjusted_left_out: true,
+          period_outside: true,
+        }),
+      }),
+    ),
+  }),
+  chosen: orNull(figuresChosen),
+});
+
+const termsForm = { counts: text, population: orNull(text), definition: orNull(text), measuresOn: orNull(dateTime) };
 const calculationFields = {
   calculation: id("CALC"),
   question: text,
-  terms: object<CalculationTerms>({
-    counts: text,
-    population: orNull(text),
-    definition: orNull(text),
-    measuresOn: orNull(dateTime),
-  }),
   period: dateTime,
   kind: orNull(kind),
   inputs: list(input),
@@ -296,11 +396,13 @@ const calculationFields = {
 };
 const recipeForm = object<RecipeCalculation>({
   ...calculationFields,
+  terms: object<CalculationTerms>({ ...termsForm, figures: orAbsent(figuresChosen) }),
   recipe,
   methodNote: orNull(text),
   settings,
   moneyFacts: orNull(object<MoneyFactsGiven>({ withdrawn: count, transfers: flag })),
   results,
+  figures: orAbsent(list(inputFigures)),
   resultKey: digest,
   workbook: none,
 });
@@ -321,10 +423,27 @@ function periodsAmiss({ recipe, settings: { weekBegins, fiscalYears }, results }
   const step = results.steps.findIndex((one) => over.has(one.step) !== (one.leftOut !== undefined));
   return step === -1 ? null : `results.steps[${step}].leftOut`;
 }
+/** The most figures an input lists on either side. */
+const FIGURES_LISTED = 100;
+/** Where the figures told aren't what their type says of them together: an input stated twice, more listed than there
+ *  are, or any listed of an input that is not carried, whose rows no one else is shown. */
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | null {
+  const met = new Set<string>();
+  for (const [place, { input, count, listed, leftOut }] of figures.entries()) {
+    const at = `figures[${place}]`;
+    if (met.has(input)) return `${at}.input`;
+    met.add(input);
+    const most = inputs.some(({ name, carried }) => name === input && carried !== true) ? 0 : FIGURES_LISTED;
+    if (listed.length > Math.min(count, most)) return `${at}.listed`;
+    if (leftOut.listed.length > Math.min(leftOut.count, most)) return `${at}.leftOut.listed`;
+  }
+  return null;
+}
 const byRecipe: Shape<RecipeCalculation> = (value, at) => {
   const bad = recipeForm(value, at);
   if (bad !== null) return bad;
-  const amiss = periodsAmiss(value as RecipeCalculation);
+  const amiss = periodsAmiss(value as RecipeCalculation) ?? figuresAmiss(value as RecipeCalculation);
   return amiss === null ? null : `${at === "" ? "" : `${at}.`}${amiss}`;
 };
 
@@ -360,6 +479,8 @@ const range = matchingAll(`${CELL}(?::${CELL})?`);
 // canon:ttgdfy — Binding, of a workbook
 const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
   ...calculationFields,
+  // Nobody is asked which figures a workbook combines, and so none is said to have chosen.
+  terms: object<Omit<CalculationTerms, "figures">>(termsForm),
   recipe: none,
   workbook: object({
     copy: digest,

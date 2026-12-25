@@ -8,7 +8,15 @@
 // What a finding rests on is stated in the types of `slice/case-facts`. The checks named here are
 // `slice/case-judging`'s, with `checkSentences`.
 
-import type { LeftOutCode, Recipe, TableField, UndeterminedCode } from "@civicsmith/found-calc";
+import type {
+  Combining,
+  FigureStanding,
+  LeftOutCode,
+  PeriodOver,
+  Recipe,
+  TableField,
+  UndeterminedCode,
+} from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
@@ -42,6 +50,7 @@ import type {
   CitedEdition,
   ConcludedUnder,
   Credit,
+  FigureLeftOutWhy,
   HomeDetail,
   LeftOutOfCopy,
   LeftVisible,
@@ -801,10 +810,11 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    that any leg of the case quotes; and for a register's rows, their cells, the register and its address, where their
  *    file came from and when, and since when a row no longer stands. The rest of its text is not in the document, and a
  *    sentence that leans on it needs a leg or a passage that quotes it;
- *  - a calculation: its question, terms and period, the figures it was given and what it came to, as printed, with how
- *    many rows were set aside, how many each step left out of the periods asked for and why, and how many withdrawn
- *    money facts were left out, where any were, and that it was given transfers between funds where it was; a
- *    workbook's results being the values of the cells it names;
+ *  - a calculation: its question, terms and period, what was chosen of its figures among them, the figures it was given
+ *    and what it came to, as printed, with how many figures counted, of what standing, and which days they reach, how
+ *    many were left out, how many rows were set aside, how many each step left out of the periods asked for and why, and
+ *    how many withdrawn money facts were left out, where any were, and that it was given transfers between funds where
+ *    it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it, for an edition deleted that it
  *    was, when, on which ground, and which entry says why. */
@@ -969,9 +979,32 @@ export type FixedLabel =
   | "exclusions"
   | "facts"
   | "falsifier"
+  | "figure_all"
   | "figure_approximate"
+  | "figure_days"
+  | "figure_fact"
+  | "figure_left_out"
   | "figure_range"
   | "figure_rounded"
+  | "figure_row"
+  | "figure_told"
+  | "figures_accepted"
+  | "figures_asked"
+  | "figures_counted"
+  | "figures_first"
+  | "figures_input_left_out"
+  | "figures_latest"
+  | "figures_left_out"
+  | "figures_named"
+  | "figures_natural"
+  | "figures_none_counted"
+  | "figures_not_listed"
+  | "figures_of"
+  | "figures_own_choice"
+  | "figures_span"
+  | "figures_standing"
+  | "figures_unchosen"
+  | "figures_unplaced"
   | "finding"
   | "finding_text"
   | "fingerprint"
@@ -1147,6 +1180,11 @@ export type FixedWordKey =
   | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
   | `uncounted.${UndeterminedCode}`
   | `left_out_of_period.${LeftOutCode}`
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+  | `over.${PeriodOver["unit"]}`
+  | `combined.${Combining}`
+  | `figure_standing.${FigureStanding}`
+  | `figure_left_out.${Exclude<FigureLeftOutWhy, LeftOutCode>}`
   | `weekday.${Weekday}`
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   | "register.row"
