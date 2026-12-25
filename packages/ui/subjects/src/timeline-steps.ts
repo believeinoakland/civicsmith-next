@@ -63,7 +63,7 @@ export const comesAfter = (stages: readonly Stage[], { after, timing }: Stage): 
                 gapless,
                 figure(timing.amount),
                 gapless,
-                said(codeWord("time", timing.unit)),
+                said(codeWord("calendar", timing.unit)),
                 gapless,
                 said("screen.timeline.of"),
               ),
@@ -92,8 +92,8 @@ export function flowShown(view: TimelineView, flow: Definition): View {
             mark: withIcon("timeline"),
             words: inLine(strong(called(`${nth + 1} · ${stage.name}`)), comesAfter(stages, stage)),
             beneath: [
-              together(said("screen.timeline.required"), called(": "), said(codeWord("time", stage.required))),
-              together(said("screen.timeline.holds"), called(": "), said(codeWord("time", stage.holds))),
+              together(said("screen.timeline.required"), called(": "), said(codeWord("calendar", stage.required))),
+              together(said("screen.timeline.holds"), called(": "), said(codeWord("calendar", stage.holds))),
               stage.relation === null ? null : called(stage.relation),
             ],
           }),
@@ -240,7 +240,7 @@ export function writing(view: TimelineView, flow: Definition | null): View {
               { value: "before", words: said("screen.timeline.due-before") },
               ...UNITS.map((unit) => ({
                 value: unit,
-                words: together(said("screen.timeline.due-within"), gapless, said(codeWord("time", unit))),
+                words: together(said("screen.timeline.due-within"), gapless, said(codeWord("calendar", unit))),
               })),
             ]),
         UNITS.some((unit) => unit === step.due)
@@ -255,13 +255,13 @@ export function writing(view: TimelineView, flow: Definition | null): View {
           at,
           "required",
           "screen.timeline.required",
-          Object.keys(REQUIRED).map((value) => ({ value, words: said(codeWord("time", value as StageRequired)) })),
+          Object.keys(REQUIRED).map((value) => ({ value, words: said(codeWord("calendar", value as StageRequired)) })),
         ),
         chosen(
           at,
           "holds",
           "screen.timeline.holds",
-          Object.keys(HOLDS).map((value) => ({ value, words: said(codeWord("time", value as StageHolds)) })),
+          Object.keys(HOLDS).map((value) => ({ value, words: said(codeWord("calendar", value as StageHolds)) })),
         ),
       ),
     );

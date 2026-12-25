@@ -103,6 +103,7 @@ import {
   registerHypothesisTest as registerAnalysisHypothesisTest,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
+import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
@@ -517,6 +518,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       scheduler: schedulerOf(TIME_PACKAGE),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
+      jurisdiction: jurisdiction as never,
+      clock,
+    }),
+  );
+  const calendar = value(
+    startCalendar({
+      store: bound(CALENDAR_PACKAGE),
+      ops: holdOf(CALENDAR_PACKAGE),
+      dimension: dimensionOf(CALENDAR_PACKAGE),
+      record: meaning(CALENDAR_PACKAGE),
+      scheduler: schedulerOf(CALENDAR_PACKAGE),
+      entities,
+      time,
       traverse,
       jurisdiction: jurisdiction as never,
       clock,
@@ -820,6 +834,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       work: workOf(OBLIGATIONS_PACKAGE, OBLIGATIONS_WORK_KINDS),
       entities,
       time,
+      calendar,
       money,
       organisations,
       norms,

@@ -97,10 +97,9 @@ export function eventsOutside(time: Time, asked: LimitAsked): (event: Id<string>
   };
 }
 
-/** The reader of what of events rests on documents about to be limited, with what calendar keeps that rests on them. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function restingWith(time: Time, above: (asked: LimitAsked) => readonly KeptOnDocuments[]): RestingReader {
+export function eventsResting(time: Time): RestingReader {
   const state = TimeState.of(time);
   return (documents, within, projects) => {
     state.serve();
@@ -136,6 +135,6 @@ export function restingWith(time: Time, above: (asked: LimitAsked) => readonly K
       const ends = [relation.from_event, relation.to_event].map((end) => outside.seen(text(end)));
       if (stated !== "hidden") kept.push({ id: text(relation.id) as Id<string>, on: [stated, ...ends] });
     }
-    return restingOutside(state.record, asked, [...kept, ...above(asked)]);
+    return restingOutside(state.record, asked, kept);
   };
 }

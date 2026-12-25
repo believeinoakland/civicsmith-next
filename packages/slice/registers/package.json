@@ -54,6 +54,7 @@
     "@civicsmith/intake-text": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/slice-sweeps": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",

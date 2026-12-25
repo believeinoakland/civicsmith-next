@@ -6,8 +6,8 @@
 // recommendation, measured practice, a dependency, or a contract's clause, cited by instrument key, version and section
 // path. Occurrences are derived on read, as of a
 // date the caller names; each change of an occurrence's state is recorded, append-only, in this package's own scope.
-// It reads organisations for the obligor, the norms core for authority, contracts for clauses, time for events and
-// due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence, the
+// It reads organisations for the obligor, the norms core for authority, contracts for clauses, time for events, the
+// calendar for due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence, the
 // proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
 // Team-wide, in the meaning scope.
 
@@ -47,7 +47,7 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { DueDate, LiveDeadlineSource } from "@civicsmith/substrate-calendar";
+import type { Calendar, DueDate, LiveDeadlineSource } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod, Contracts } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -151,8 +151,8 @@ export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities, time, money, organisations, the norms core and contracts; the
- *  jurisdiction reader; the reader of a caller's position in a project, which alone says who has joined one
+ *  scheduler and work; the handles of entities, time, calendar, money, organisations, the norms core and
+ *  contracts; the jurisdiction reader; the reader of a caller's position in a project, which alone says who has joined one
  *  (`kernel/authority`'s `positionReader`); and the clock. */
 // canon:8djv71 — What obligations need first from other dimensions
 // canon:dhg5qm — What each dimension supplies to an obligation
@@ -165,6 +165,7 @@ export type ObligationsStart = {
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly time: Time;
+  readonly calendar: Calendar;
   readonly money: Money;
   readonly organisations: Organisations;
   readonly norms: Norms;
@@ -351,10 +352,10 @@ export const bindingReader: (obligations: Obligations) => BindingReader = bindin
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 
-/** Takes the handle, and answers the source `substrate/time`'s `registerLiveDeadlines` is filled with, under the name
+/** Takes the handle, and answers the source `substrate/calendar`'s `registerLiveDeadlines` is filled with, under the name
  *  `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves it
  *  pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
- *  obligation's basis applied to the occurrence's trigger, as its derivation asks time's `dueDate`). An occurrence
+ *  obligation's basis applied to the occurrence's trigger, as its derivation asks calendar's `dueDate`). An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
  *  of a person's obligation under a law the norms core answers is a benchmark for them on the day read. Read from the
  *  recorded transitions, never by deriving every occurrence afresh. */
@@ -848,7 +849,7 @@ export type UndeterminedReason =
   | "order_unsettled"
   | "source_unread";
 
-/** An occurrence's due date as derived on the read, by `substrate/time`'s `dueDate`: the due date with its basis kind,
+/** An occurrence's due date as derived on the read, by `substrate/calendar`'s `dueDate`: the due date with its basis kind,
  *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
 export type DueRead = AsJson<DueDate>;

@@ -1,6 +1,6 @@
 // What was in force on a date: the four answers and their reasons, a version's period and what bounds it, a
 // known-through record, a codifier's current-through date, an instrument's versions read together, an override of a
-// portion, a version resting on two captures, the op's refusals, and the read registered in time's slot.
+// portion, a version resting on two captures, the op's refusals, and the read registered in calendar's slot.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";

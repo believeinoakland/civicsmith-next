@@ -95,6 +95,7 @@ import type {
   ReasonMalformed,
   TakenUp,
 } from "@civicsmith/slice-standing-acts";
+import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
@@ -259,8 +260,8 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
- *  capture, file safety, acquisition, provenance, the log of looks, operations, entities, time, the norms core and
- *  obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
+ *  capture, file safety, acquisition, provenance, the log of looks, operations, entities, time, calendar, the norms
+ *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
  *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
@@ -282,6 +283,7 @@ export type FollowingStart = {
   readonly operating: Operating;
   readonly entities: Entities;
   readonly time: Time;
+  readonly calendar: Calendar;
   readonly norms: Norms;
   readonly obligations: Obligations;
   readonly view: ViewReader;
