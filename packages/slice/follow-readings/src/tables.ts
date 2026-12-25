@@ -77,7 +77,7 @@ export const READING = table(
 );
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
- *  waits on; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
+ *  waits on, or `LOST`; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
  *  and `handed` what was handed on of the document it brought, each as JSON, or `due` while that is still to be done.
  *  What waits to be judged is found by `state`, what may be judged again, once its file is released, by `came`, and what
  *  is to be handed on by `handed`: none is kept in a table of its own. */
@@ -104,6 +104,7 @@ export const SETTLED = table(
   (t) => [
     sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, of TEXT NOT NULL, reading TEXT NOT NULL, look INTEGER, at TEXT NOT NULL, rows TEXT)`,
     sql`CREATE INDEX ${t}_of ON ${t} (of, position)`,
+    sql`CREATE INDEX ${t}_in ON ${t} (reading, position)`,
   ],
   { key: ["position"], bundleColumn: "of" },
 );
@@ -144,10 +145,13 @@ export const LEFT_OUT = table(
   { key: ["n"], bundleColumn: "document" },
 );
 
-/** When each stated interest was last read, and of which project it is, by which it is still seen once it has ended. */
+/** Each stated interest that was found, and since when; of which project it is, by which it is still seen once it has
+ *  ended; when the reading of it that goes on began, null for none; and when its last one did. */
 export const INTEREST = table(
   "interest",
-  (t) => [sql`CREATE TABLE ${t} (interest TEXT PRIMARY KEY, project TEXT NOT NULL, read_at TEXT)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (interest TEXT PRIMARY KEY, project TEXT NOT NULL, found TEXT NOT NULL, began TEXT, read_at TEXT)`,
+  ],
   { key: ["interest"], bundleColumn: "interest" },
 );
 

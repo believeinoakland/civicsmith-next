@@ -23,7 +23,8 @@ import {
   placeOf,
   servedBefore,
 } from "./looks.ts";
-import { documentSight, followedSeen, pauseNow, runIn, type State, standingOf } from "./state.ts";
+import { documentSight, followedSeen, isSeenOutside, pauseNow, runIn, type State, standingOf } from "./state.ts";
+import { LOST } from "./states.ts";
 import { addressesOf } from "./subjects.ts";
 import { ADDRESS, LOOK, READING } from "./tables.ts";
 import { readingHeld, readingTold } from "./told.ts";
@@ -83,14 +84,14 @@ function takeInHand(
 }
 
 /** The addresses that a reading has still to ask, as what is followed names them now: those with no look yet, or whose
- *  look began in a call that was cut off before it knew what became of it. */
+ *  look began in a call that was cut off before it knew what became of it, or waited for a capture that was lost. */
 function toAsk(state: State, one: C.Followed, reading: string): readonly string[] {
   const named = addressesOf(state, one.reads);
   if (typeof named === "string") return [];
   const asked = new Set(
     state
       .rows(
-        sql`SELECT a.address FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.reading = ${reading} AND (l.state <> 'asked' OR l.request IS NOT NULL)`,
+        sql`SELECT a.address FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.reading = ${reading} AND (l.state <> 'asked' OR l.request IS NOT NULL) AND l.request IS NOT ${LOST}`,
       )
       .map((row) => addressKey(String(row.address))),
   );
@@ -348,9 +349,7 @@ function isOfAnother(state: State, document: Id<string>, address: string): boole
 /** Whether somebody who sees what is followed doesn't see a document that is limited to projects. */
 function isSeenByOthers(state: State, one: C.Followed, document: Id<string>): boolean {
   const limitedTo = documentFacts(state.given.capturing, [document])[0]?.limitedTo ?? null;
-  if (limitedTo === null) return false;
-  const seers = one.seenBy ?? (one.project === null ? null : [one.project]);
-  return seers === null || seers.some((project) => !limitedTo.includes(project));
+  return limitedTo !== null && isSeenOutside(one, limitedTo);
 }
 
 export async function giveRun(

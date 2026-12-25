@@ -379,6 +379,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       packageName("intake-file-safety"),
       ...ACQUISITION_FAMILY_FORGETTERS,
       ...STANDING_ACTS_FAMILY_FORGETTERS,
+      FOLLOW_READINGS_PACKAGE.name,
     ],
     resting: [],
   });
@@ -670,8 +671,10 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   return {
     clock,
     here,
+    store,
     readings,
     acquiring: acquisition.acquiring,
+    keeping: capture.keeping,
     capturing: capture.capturing,
     gathering: capture.gathering,
     withholding: capture.withholding,

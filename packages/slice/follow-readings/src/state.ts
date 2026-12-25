@@ -36,6 +36,9 @@ export class State {
   readonly given: C.FollowReadingsStart;
   /** What `slice/following` filled the slot with. */
   source: C.FollowedSource | null = null;
+  /** What the package that brings registers in offers, and the one that keeps objectives and aspirations. */
+  interests: C.InterestSource | null = null;
+  order: C.FollowOrder | null = null;
   constructor(given: C.FollowReadingsStart) {
     this.given = given;
   }
@@ -150,6 +153,12 @@ export function followedSeen(state: State, ctx: CallContext, id: string): C.Foll
 /** Whether a thing followed is the whole team's: a follow of no project, or the watch of a policy that everybody sees. */
 // canon:m3nb22 — A count is a disclosure
 export const isTeamWide = (one: C.Followed): boolean => one.project === null && one.seenBy === null;
+
+/** Whether something followed is seen by somebody who sees none of the projects named. */
+export function isSeenOutside({ project, seenBy }: C.Followed, projects: readonly string[]): boolean {
+  const seers = seenBy ?? (project === null ? null : [project]);
+  return seers === null || seers.some((one) => !projects.includes(one));
+}
 
 /** The active profiles, as the readers of civic records are given them. What profiles disagree on isn't in the view. */
 export const jurisdictionOf = (state: State): Jurisdiction => ({ view: state.given.view(), conflicts: [] });

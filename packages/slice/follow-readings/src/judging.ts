@@ -317,7 +317,7 @@ function writeJudged(
       recordRead(tx, look);
     // A file released after its reading was settled is told by an entry of its own.
     const [reading] = runIn(tx, sql`SELECT settled FROM ${READING} WHERE reading = ${look.reading}`);
-    if (reading?.settled != null && came.found.found === "changed")
+    if (reading?.settled != null && (came.found.found === "changed" || came.found.found === "first"))
       runIn(
         tx,
         sql`INSERT INTO ${SETTLED} (of, reading, look, at) VALUES (${look.followed}, ${look.reading}, ${look.n}, ${state.now()})`,
@@ -371,6 +371,11 @@ function askedAgain(state: State, since: Instant): Instant {
   const now = state.given.clock.now();
   return atOf(now + Math.min(Math.max(now - msOf(since), 60_000), 24 * 3_600_000));
 }
+/** What a look waits for, since it first did: a file that isn't known to the scanner yet is told as waiting since now. */
+function waitsSince(had: Found, waits: Found): Found {
+  const isSame = had.found === "waiting" && waits.found === "waiting" && had.for === waits.for;
+  return isSame && had.since < waits.since ? had : waits;
+}
 /** When something of the team's own that failed is tried again. */
 const TRIED_AFTER = 10 * 60_000;
 
@@ -406,7 +411,7 @@ export async function judgeWaiting(
         break;
       }
       if ("waits" in came) {
-        const { waits } = came;
+        const waits = came.waits === null ? null : waitsSince(look.look.found, came.waits);
         if (waits?.found === "waiting" && waits.for === "safety_check") askAgain(askedAgain(state, waits.since));
         // One held out of use that is only being scanned again keeps nothing after it waiting.
         if (wasHeld && waits?.found === "waiting" && waits.for === "safety_check") continue;

@@ -79,6 +79,7 @@ import type {
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { Time } from "@civicsmith/substrate-time";
+import { registerFollowOrder as registerFollowOrderImpl } from "./src/consumers.ts";
 import {
   compareVersions as compareVersionsImpl,
   FOLLOW_LIMITS as FOLLOW_LIMITSImpl,
@@ -90,9 +91,18 @@ import {
   readFollowNow as readFollowNowImpl,
   rowsLeftOut as rowsLeftOutImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
-import { FOLLOW_READINGS_READINGS as FOLLOW_READINGS_READINGSImpl } from "./src/readings.ts";
+import { followsResting as followsRestingImpl } from "./src/forgetting.ts";
+import {
+  interestTurns as interestTurnsImpl,
+  registerInterestSource as registerInterestSourceImpl,
+} from "./src/interests.ts";
+import {
+  FOLLOW_READINGS_READINGS as FOLLOW_READINGS_READINGSImpl,
+  followReadingsRebuild as followReadingsRebuildImpl,
+} from "./src/readings.ts";
 import { versionsServed as versionsServedImpl } from "./src/reads.ts";
+import { publisherRoutes as publisherRoutesImpl } from "./src/routes.ts";
+import { readingsSettledAfter as readingsSettledAfterImpl } from "./src/settled.ts";
 import { armReadings as armReadingsImpl, startFollowReadings as startFollowReadingsImpl } from "./src/start.ts";
 import { covers as coversImpl, subjectKey as subjectKeyImpl } from "./src/subjects.ts";
 import { dueAmong as dueAmongImpl, toldOf as toldOfImpl } from "./src/told.ts";
@@ -101,6 +111,7 @@ import {
   registerFollowed as registerFollowedImpl,
   runningOf as runningOfImpl,
 } from "./src/turns.ts";
+import { watchedReader as watchedReaderImpl } from "./src/watched.ts";
 
 // ---- binding ----
 
@@ -128,7 +139,7 @@ export type FollowReadings = Branded<object, "FollowReadings">;
  *  `FollowedSource.kept`, for which `slice/following`'s rows are back by then; and the feed of settled readings goes on
  *  past the last position given. Nothing is told or handed on twice by it, and it arms no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const followReadingsRebuild: (readings: FollowReadings) => OwnerRebuild = later("followReadingsRebuild");
+export const followReadingsRebuild: (readings: FollowReadings) => OwnerRebuild = followReadingsRebuildImpl;
 
 /** What is given at startup: the store handle; the holds on ops, the record (with no bundle type) and the scheduler;
  *  the handles of fetch, capture, gathering (what it asks for, and what became of it), review (the documents held, and
@@ -1139,8 +1150,7 @@ export const readingsSettledAfter: (
   of: { readonly id: Id<string> } | { readonly document: Id<string> } | null,
   after: SettledPosition | null,
   limit: number,
-) => { readonly settled: readonly ReadingSettled[]; readonly next: SettledPosition | null } =
-  later("readingsSettledAfter");
+) => { readonly settled: readonly ReadingSettled[]; readonly next: SettledPosition | null } = readingsSettledAfterImpl;
 
 // ---- stated interests, and the order of work ----
 
@@ -1197,7 +1207,7 @@ export type InterestSource = {
  *  none is read by itself. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const registerInterestSource: (readings: FollowReadings, source: InterestSource) => Outcome<true, SlotFilled> =
-  later("registerInterestSource");
+  registerInterestSourceImpl;
 
 /** Why a stated interest is not read now, in the words `NotRead` has. `interestTurns` never answers `browser_unread`,
  *  which only a reading meets: the package that keeps the interest reads it, and says so where it lists them. */
@@ -1220,7 +1230,7 @@ export type InterestTurns = (interest: Id<string>) => InterestTurn;
 /** Takes the handle, and returns that reader, for the package that keeps the interests. Internal: it applies no
  *  sight. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-export const interestTurns: (readings: FollowReadings) => InterestTurns = later("interestTurns");
+export const interestTurns: (readings: FollowReadings) => InterestTurns = interestTurnsImpl;
 
 /** What a reading serves now: a project's open gap, an aspiration in force, or neither; for the order of work alone,
  *  and never told. It is asked with the follow, the policy's watch or the stated interest (`InterestSource`), its
@@ -1237,7 +1247,7 @@ export type FollowOrder = (followed: {
  *  one. Until it is, what has waited longest goes first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export const registerFollowOrder: (readings: FollowReadings, order: FollowOrder) => Outcome<true, SlotFilled> =
-  later("registerFollowOrder");
+  registerFollowOrderImpl;
 
 // ---- for the packages below and above ----
 
@@ -1248,17 +1258,17 @@ export const registerFollowOrder: (readings: FollowReadings, order: FollowOrder)
  *  reached the source itself, never an archive's copy, and found it unchanged. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:m3nb22 — A count is a disclosure
-export const watchedReader: (readings: FollowReadings) => WatchedReader = later("watchedReader");
+export const watchedReader: (readings: FollowReadings) => WatchedReader = watchedReaderImpl;
 
 /** Takes the handle, and returns the reader by which `intake/withholding` tells whether something here keeps a document
  *  that is open to the team from being limited to some projects: each follow and each policy's watch that met it or
  *  rests on it, and is seen by somebody who sees none of those projects. The composition root gives it to
  *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const followsResting: (readings: FollowReadings) => RestingReader = later("followsResting");
+export const followsResting: (readings: FollowReadings) => RestingReader = followsRestingImpl;
 
 /** Takes the view of the active profiles, and returns the reader of the other public addresses by which a publisher
  *  serves the same record, as its own systems offer them and the profiles say: the same place on each other host they
  *  name for that one system, and none where they say nothing. Pure, and registered with `intake/fetch` at the start. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
-export const publisherRoutes: (view: ViewReader) => OtherRoutes = later("publisherRoutes");
+export const publisherRoutes: (view: ViewReader) => OtherRoutes = publisherRoutesImpl;

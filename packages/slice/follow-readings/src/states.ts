@@ -60,3 +60,7 @@ export const NOTHING_READ = Object.freeze([
   "stopped_here",
 ] as const satisfies readonly C.WhyNothingRead[]);
 export const OUR_OWN: ReadonlySet<C.WhyNothingRead> = new Set(["held_by_our_pacing", "stopped_here"]);
+
+/** What stands as the request of a look whose capture was under way as a team's copy was taken, and is lost with it. The
+ *  look says that nothing was sent, and a reading still under way asks its address again. */
+export const LOST = "lost";

@@ -4,17 +4,18 @@ import { useChangesAfter } from "@civicsmith/intake-file-safety";
 import { requestsEnded } from "@civicsmith/intake-gathering";
 import { readingsAfter } from "@civicsmith/intake-text";
 import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { endUnsent, leftUnderWay, readDue } from "./asking.ts";
 import { bodyNext } from "./bodies.ts";
+import { type InterestDue, interestsRead, noteInterests, readInterest } from "./interests.ts";
 import { judgeWaiting, outstanding, settlesAt } from "./judging.ts";
-import { againDone, againDue, keep, kindOf, lookAgain, type State, standingOf } from "./state.ts";
+import { againDone, againDue, keep, kindOf, lookAgain, State, standingOf } from "./state.ts";
 import { KEPT } from "./tables.ts";
 import { claimedUntil, dueNow, findMissed, missedWake, runningAs, turnWake } from "./turns.ts";
-import { accept, must } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 const phase = (value: number) => must(parsePhase(value), "a phase");
 /** The earliest of several wakes, now at the earliest. */
@@ -49,26 +50,86 @@ const left = (state: State, of: C.DueAsked["of"]) =>
     return next.does !== "waits" ? [{ one, until }] : next.until === null ? [] : [{ one, until: next.until }];
   });
 
-/** What is to be read of a kind, in the order it is taken: what a call left, what has waited longer than one whole cadence
- *  of its own, then what has waited longest. A body's reading, which may go on for days, keeps nothing else waiting. */
+/** Something to be read: what is followed, or a stated interest. */
+type ToRead = { readonly one: C.Followed } | { readonly interest: InterestDue };
+const idOf = (each: ToRead): Id<string> => ("one" in each ? each.one.followed : each.interest.stated.interest);
+
+/** What a reading serves, as the package that keeps objectives and aspirations says; that it can't say makes it wait like
+ *  any other. */
+function servedBy({ order }: State, each: ToRead): ReturnType<C.FollowOrder> {
+  try {
+    if ("interest" in each)
+      return order?.({ followed: idOf(each), project: each.interest.stated.project, over: null }) ?? null;
+    const { followed, project, reads } = each.one;
+    return order?.({ followed, project, over: overOf(reads) }) ?? null;
+  } catch {
+    return null;
+  }
+}
+/** The entry of the registry or the norms core that something followed is over. */
+function overOf(reads: C.Followed["reads"]): Id<string> | null {
+  switch (reads.of) {
+    case "body":
+      return reads.body as Id<string>;
+    case "register":
+      return (reads.about?.id ?? null) as Id<string> | null;
+    case "register_query":
+      return reads.entity as Id<string> | null;
+    case "policy":
+      return reads.policy;
+    default:
+      return null;
+  }
+}
+const SERVED_FIRST: readonly ReturnType<C.FollowOrder>[] = ["objective_gap", "aspiration", null];
+
+export const registerFollowOrder: typeof C.registerFollowOrder = (handle, order) => {
+  const state = State.of(handle);
+  if (state.order !== null) return refuse("slot_filled");
+  state.order = order;
+  return accept(true);
+};
+
+/** What is to be read of a kind, in the order it is taken: what a call left; what has waited longer than one whole cadence
+ *  of its own; then what serves a project's open gap, then an aspiration, then the rest, each by how long it has waited.
+ *  What may go on for days, a body's reading or an interest's, keeps nothing else waiting. Interests stand among the
+ *  follows. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-function toRead(state: State, of: C.DueAsked["of"]): readonly C.Followed[] {
-  const due = dueNow(state, of);
+function toRead(state: State, of: C.DueAsked["of"]): readonly ToRead[] {
+  const now = state.now();
+  const interests = (of === "follows" ? interestsRead(state) : []).filter(
+    ({ next, until }) => until === null && next <= now,
+  );
   const going = left(state, of).filter(({ until }) => until === null);
   const isBody = ({ one }: { readonly one: C.Followed }): boolean => one.reads.of === "body";
-  const ordered = [
+  const due = [
+    ...dueNow(state, of).map(({ one, running: { next, overdue } }) => ({ is: { one }, next: next ?? now, overdue })),
+    ...interests
+      .filter(({ goesOn }) => !goesOn)
+      .map((interest) => ({ is: { interest }, next: interest.next, overdue: interest.overdue })),
+  ].sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : 0));
+  const waits = due.filter(({ overdue }) => !overdue).map(({ is }) => is);
+  // Only what a firing can't do whole is weighed by what it serves.
+  const served = due.length <= BATCH ? [] : waits.map((is) => servedBy(state, is));
+  const ordered: readonly ToRead[] = [
     ...going.filter((each) => !isBody(each)),
-    ...due.filter(({ running }) => running.overdue),
-    ...due,
+    ...due.filter(({ overdue }) => overdue).map(({ is }) => is),
+    ...(served.length === 0 ? waits : SERVED_FIRST.flatMap((what) => waits.filter((_, i) => served[i] === what))),
     ...going.filter(isBody),
+    ...interests.filter(({ goesOn }) => goesOn).map((interest) => ({ interest })),
   ];
-  return [...new Map(ordered.map(({ one }) => [one.followed, one])).values()];
+  return [...new Map(ordered.map((each) => [idOf(each), each])).values()];
 }
 
 const reading = (state: State, name: C.FollowingConsumer, of: C.DueAsked["of"]): ConsumerSpec => {
   const wake = (now: Instant) =>
-    earliest(now, turnWake(state, of), ...left(state, of).map(({ until }) => until ?? now));
+    earliest(
+      now,
+      turnWake(state, of),
+      ...left(state, of).map(({ until }) => until ?? now),
+      ...(of === "follows" ? interestsRead(state).map(({ next, until }) => until ?? next) : []),
+    );
   return {
     name,
     // After the packages beneath, whose work it asks for.
@@ -78,9 +139,13 @@ const reading = (state: State, name: C.FollowingConsumer, of: C.DueAsked["of"]):
     holdsItself: false,
     async run(ctx, began) {
       let isAny = false;
-      for (const one of toRead(state, of).slice(0, BATCH)) {
+      if (of === "follows") noteInterests(state);
+      for (const each of toRead(state, of).slice(0, BATCH)) {
         if (state.given.clock.now() - Date.parse(began) > WORKS_FOR) break;
-        isAny = (await readDue(state, ctx, one)) || isAny;
+        const isRead = await ("one" in each
+          ? readDue(state, ctx, each.one)
+          : readInterest(state, ctx, each.interest.stated));
+        isAny = isRead || isAny;
       }
       return { endedRows: isAny };
     },

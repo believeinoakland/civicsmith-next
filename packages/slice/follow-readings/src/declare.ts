@@ -1,5 +1,4 @@
-// What the package declares: itself and its bounds, and, once each is written, its ops with the parsers their arguments
-// enter by.
+// What the package declares: itself and its bounds, and its ops with the parsers their arguments enter by.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,

@@ -17,6 +17,7 @@ import type * as C from "../contract.ts";
 import { bytesOf, markupOf, over, type Unread, unread } from "./files.ts";
 import type { LookKept } from "./looks.ts";
 import { jurisdictionOf, runIn, type State } from "./state.ts";
+import { LOST } from "./states.ts";
 import { addressesOf, formOf } from "./subjects.ts";
 import { ADDRESS, LOOK, READING, RECORD } from "./tables.ts";
 import { addressRow } from "./turns.ts";
@@ -155,9 +156,9 @@ export function bodyNext(state: State, one: C.Followed, reading: string): BodyNe
   if (typeof named === "string" || held === undefined) return { does: "waits", until: null };
   const looks = state.rows(
     sql`SELECT a.address, l.state, l.came, l.found, l.request FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.reading = ${reading}
-        AND (a.role <> 'record' OR l.state <> 'judged' OR l.came = 'held_back')`,
+        AND (a.role <> 'record' OR l.state <> 'judged' OR l.came = 'held_back') AND l.request IS NOT ${LOST}`,
   );
-  // One that began in a call cut off before it knew what came of it is asked again.
+  // One that began in a call cut off before it knew what came of it is asked again, as is one whose capture was lost.
   const begun = looks.filter((row) => row.state !== "asked" || row.request !== null);
   // What the team's own pacing held back outright is asked again too, once that is over.
   const isHeldBack = (row: Row): boolean => row.state === "judged" && row.came === "held_back";
@@ -188,14 +189,14 @@ function unasked(state: State, followed: string, reading: string, began: Instant
   const pages = state.rows(
     sql`SELECT b.address, b.role FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address JOIN ${ADDRESS} b ON b.n = a.next
         WHERE l.reading = ${reading} AND l.state = 'judged' AND l.came IN ('first', 'unchanged', 'changed')
-        AND NOT EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = b.n AND (d.state <> 'asked' OR d.request IS NOT NULL) AND NOT (d.state = 'judged' AND d.came = 'held_back'))
+        AND NOT EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = b.n AND (d.state <> 'asked' OR d.request IS NOT NULL) AND NOT (d.state = 'judged' AND d.came = 'held_back') AND d.request IS NOT ${LOST})
         ORDER BY b.n LIMIT ${limit}`,
   );
   if (pages.length >= limit) return pages;
   const records = state.rows(
     sql`SELECT a.address, a.role FROM ${RECORD} r JOIN ${ADDRESS} a ON a.n = r.address
         WHERE r.followed = ${followed} AND (r.read_at IS NULL OR (r.read_at < ${began} AND (r.day >= ${recent} OR r.read_at < ${old})))
-        AND NOT EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = r.address AND (d.state <> 'asked' OR d.request IS NOT NULL) AND NOT (d.state = 'judged' AND d.came = 'held_back'))
+        AND NOT EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = r.address AND (d.state <> 'asked' OR d.request IS NOT NULL) AND NOT (d.state = 'judged' AND d.came = 'held_back') AND d.request IS NOT ${LOST})
         AND (EXISTS (SELECT 1 FROM ${ADDRESS} x WHERE x.followed = ${followed} AND x.form = r.list AND x.role = 'named')
           OR EXISTS (SELECT 1 FROM ${ADDRESS} y JOIN ${RECORD} e ON e.address = y.n JOIN ${ADDRESS} x ON x.followed = ${followed} AND x.form = e.list AND x.role = 'named'
                      WHERE y.followed = ${followed} AND y.form = r.list AND e.kind = 'event'))
@@ -234,7 +235,8 @@ function listsOf(state: State, one: C.Followed, reading: string) {
   const byRow = new Map(pages.map((row) => [Number(row.n), row]));
   return named.map((address) => {
     const endpoint = pageOf(address)?.endpoint ?? null;
-    let page = pages.find((row) => addressKey(String(row.address)) === addressKey(address));
+    // One that was held back or lost was asked again.
+    let page = pages.findLast((row) => addressKey(String(row.address)) === addressKey(address));
     for (let i = 0; ; i += 1) {
       if (page?.state !== "judged") return { endpoint, isRead: false, isAsked: false };
       if (!isReadAs(page)) return { endpoint, isRead: false, isAsked: true };
@@ -257,7 +259,7 @@ function meetings(state: State, followed: string, reading: string, sees: (docume
     sql`WITH given AS (
           SELECT r.kind, r.key, r.document, r.list, a.form AS form,
             (r.read_at IS NULL OR (r.read_at < ${began} AND (r.day >= ${recent} OR r.read_at < ${old}))) AS stale,
-            EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = r.address AND d.state = 'judged' AND d.came <> 'held_back') AS asked
+            EXISTS (SELECT 1 FROM ${LOOK} d WHERE d.reading = ${reading} AND d.address = r.address AND d.state = 'judged' AND d.came <> 'held_back' AND d.request IS NOT ${LOST}) AS asked
           FROM ${RECORD} r JOIN ${ADDRESS} a ON a.n = r.address WHERE r.followed = ${followed}),
         lists AS (SELECT DISTINCT form FROM ${ADDRESS} WHERE followed = ${followed} AND role = 'named'),
         events AS (SELECT * FROM given WHERE kind = 'event' AND list IN (SELECT form FROM lists)),

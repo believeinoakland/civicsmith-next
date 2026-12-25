@@ -6,7 +6,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { INTERVAL_HOURS } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { ASKED_MOST, isTeamWide, kindOf, pauseNow, runIn, State, standingIn, standingOf } from "./state.ts";
-import { MOVES } from "./states.ts";
+import { LOST, MOVES } from "./states.ts";
 import { addressesOf, followingAddress, formOf, unreadable } from "./subjects.ts";
 import { ADDRESS, CLAIM, LOOK, MISSED, PORTAL, READING, SETTLED, TURN } from "./tables.ts";
 import { accept, atOf, msOf, refuse } from "./values.ts";
@@ -113,12 +113,12 @@ export function isFollowedForAll(state: State, address: string): boolean {
 // ---- its next turn ----
 
 /** A turn's place in the order of a list: the turn, where it comes before the end of the last day, else none. */
-const placeOf = (next: Instant | null, until: Instant | null): Instant | null =>
+export const placeOf = (next: Instant | null, until: Instant | null): Instant | null =>
   next !== null && (until === null || next < until) ? next : null;
 
 /** The first instant after a last day in the team's zone, which is UTC while it has stated none. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
-function endOf(state: State, day: string | null): Instant | null {
+export function endOf(state: State, day: string | null): Instant | null {
   if (day === null) return null;
   const asOf = `${state.now().slice(0, 19)}Z`;
   const inTeams = dayRange(day, day, state.given.zone() ?? "UTC", asOf);
@@ -147,12 +147,22 @@ const setTurn = (tx: Transaction, followed: string, next: Instant | null, until:
         ON CONFLICT (followed) DO UPDATE SET next = excluded.next, until = excluded.until, place = excluded.place`,
   );
 
-/** Works the turn of one thing out anew from what stands and its readings, as after a copy is put back. */
+/** Works the turn of one thing out anew from what stands and its readings, as after a copy is put back: at once where its
+ *  last reading asked an address whose capture was lost with the old copy. */
 export function remakeTurn(state: State, tx: Transaction, one: C.Followed): void {
   const stands = one.stands === "standing";
-  setTurn(tx, one.followed, stands ? countedTurn(state, one) : null, stands ? endOf(state, one.until) : null);
+  const next = isLastLost(state, one.followed) ? state.now() : countedTurn(state, one);
+  setTurn(tx, one.followed, stands ? next : null, stands ? endOf(state, one.until) : null);
   if (stands) nameAddresses(state, tx, one);
 }
+
+/** Whether a capture that the last reading waited for was lost, so that its address is asked by another at once. One
+ *  still under way asks it again itself. */
+const isLastLost = (state: State, followed: string): boolean =>
+  state.rows(
+    sql`SELECT l.n FROM (SELECT reading FROM ${READING} WHERE followed = ${followed} ORDER BY taken DESC, n DESC LIMIT 1) r
+        JOIN ${LOOK} l ON l.reading = r.reading WHERE l.request = ${LOST} LIMIT 1`,
+  ).length > 0;
 
 /** Gives each address that is named now its row, to which its looks point. */
 function nameAddresses(state: State, tx: Transaction, one: C.Followed): void {
@@ -270,6 +280,9 @@ export function claim(state: State, tx: Transaction, followed: string, what: InH
 /** Whether a thing is in hand under that mark still, asked before anything is written of what a wait brought. */
 export const holds = (tx: Transaction, followed: string, mark: string): boolean =>
   runIn(tx, sql`SELECT mark FROM ${CLAIM} WHERE followed = ${followed} AND mark = ${mark}`).length > 0;
+/** Leaves a thing alone until an instant, as though it were in hand until then. */
+export const restUntil = (tx: Transaction, followed: string, mark: string, until: Instant): void =>
+  void runIn(tx, sql`UPDATE ${CLAIM} SET until = ${until} WHERE followed = ${followed} AND mark = ${mark}`);
 export const letGo = (tx: Transaction, followed: string, mark: string): void =>
   void runIn(tx, sql`DELETE FROM ${CLAIM} WHERE followed = ${followed} AND mark = ${mark}`);
 
@@ -388,8 +401,8 @@ type Untaken = {
  *  which it is, and when it comes. What a member's act alone reads is none, since its reason stands with it. */
 function* unfound(state: State): Generator<Untaken> {
   const now = msOf(state.now());
-  for (const of of ["follows", "policies"] as const)
-    for (const rows of placed(state, of)) {
+  for (const kind of ["follows", "policies"] as const)
+    for (const rows of placed(state, kind)) {
       const ids = rows.map(({ followed }) => followed);
       const standing = standingOf(state, ids);
       for (const [i, running] of runningAs(state, ids, standing).entries()) {

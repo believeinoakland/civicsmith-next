@@ -1,7 +1,8 @@
 // Starting: the handle made; what is registered with other packages; and every op provided.
 
 import { documentFacts } from "@civicsmith/intake-capture";
-import { type MandateReader, registerMandateReader } from "@civicsmith/intake-fetch";
+import { type MandateReader, registerMandateReader, registerOtherRoutes } from "@civicsmith/intake-fetch";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { type ActReader, registerActReader } from "@civicsmith/kernel-provenance";
@@ -12,22 +13,25 @@ import type * as C from "../contract.ts";
 import { giveRun, readNowRun } from "./asking.ts";
 import { consumers } from "./consumers.ts";
 import * as D from "./declare.ts";
+import { forget } from "./forgetting.ts";
 import { leftOutRun } from "./handing.ts";
+import { interestMandate, interestSeen } from "./interests.ts";
 import { entriesRun } from "./listings.ts";
 import { looksRun, readingsRun } from "./reads.ts";
+import { publisherRoutes } from "./routes.ts";
 import { compareRun } from "./rows.ts";
-import { followedSeen, State } from "./state.ts";
+import { followedSeen, kindOf, State } from "./state.ts";
 import { coversAddress } from "./subjects.ts";
 import { isFollowedForAll, runningAs } from "./turns.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
-/** Who may see that something followed directed a fetch or a look: whoever may see it. */
+/** Who may see that something followed, or a stated interest, directed a fetch or a look: whoever may see it. */
 const seenAct =
   (state: State): ActReader =>
   (ctx, act) =>
-    followedSeen(state, ctx, act) !== null;
+    kindOf(act) === null ? interestSeen(state, ctx, act) : followedSeen(state, ctx, act) !== null;
 
 /** The reasons that fetch itself judges at each order, and refuses by its own code. They are left to it, so that what was
  *  asked for before a pause, or before the member behind left, waits as `intake/gathering` has it, and isn't ended as
@@ -39,7 +43,7 @@ const FETCH_JUDGES: ReadonlySet<C.NotRead> = new Set([
   "browser_unread",
 ]);
 
-/** What something followed may fetch now: in the scheduler's call while it is read, as the member behind it; and in a
+/** What something followed, or a stated interest, may fetch now: in the scheduler's call while it is read, as the member behind it; and in a
  *  member's own, as that member, whether or not it is due, stopped or paused, but nothing once it has ended or where only
  *  an act of their own reads it. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -48,15 +52,22 @@ const FETCH_JUDGES: ReadonlySet<C.NotRead> = new Set([
 const mandateOf =
   (state: State): MandateReader =>
   (ctx, act) => {
+    const isTheirs = ctx.class === "interface" && ctx.session !== null && !ctx.away;
+    const mayAsk = (why: readonly C.NotRead[]): boolean =>
+      ctx.class === "scheduler" && why.every((each) => FETCH_JUDGES.has(each));
+    if (kindOf(act) === null) {
+      const stated = interestSeen(state, ctx, act) ? interestMandate(state, act) : null;
+      if (stated === null || !(isTheirs || mayAsk(stated.why))) return null;
+      const { covers, member } = stated;
+      return { member: isTheirs ? ctx.caller : member, covers, finishes: isTheirs, directsLogin: () => false };
+    }
     const one = followedSeen(state, ctx, act);
     if (one === null) return null;
-    const isTheirs = ctx.class === "interface" && ctx.session !== null && !ctx.away;
     if (isTheirs) {
       if (one.stands === "ended" || one.stands === "over" || one.settings.access !== "open") return null;
     } else {
       const running = runningAs(state, [act], [one])[0];
-      if (ctx.class !== "scheduler" || !running) return null;
-      if (!running.runs && !running.why.every((why) => FETCH_JUDGES.has(why))) return null;
+      if (!running || !mayAsk(running.runs ? [] : running.why)) return null;
     }
     return {
       member: isTheirs ? ctx.caller : one.behind.member,
@@ -70,6 +81,11 @@ export const startFollowReadings: typeof C.startFollowReadings = (start) => {
   const state = new State(start);
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["intake/fetch", () => registerMandateReader(start.fetching, "follow", mandateOf(state))],
+    ["intake/fetch", () => registerOtherRoutes(start.fetching, publisherRoutes(start.view))],
+    [
+      "intake/withholding",
+      () => registerDocumentForgetter(start.withholding, D.FOLLOW_READINGS_PACKAGE.name, forget(state)),
+    ],
     ["kernel/provenance", () => registerActReader(start.provenance, "follow", seenAct(state))],
     ["slice/looks", () => registerAuthority(start.looks, "follow", seenAct(state))],
     [
