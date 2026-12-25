@@ -1442,6 +1442,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **576** [How the contracts of the three pieces of `kernel/record` are cut](rulings/576.md). 24 December, a session, under Bob's delegation
 - **577** [What packages tell the record at startup is a package of its own, `kernel/record-declared`](rulings/577.md). 25 December, a session, under Bob's delegation
 - **578** [Who the members are stands in `kernel/members`, below `kernel/authority`](rulings/578.md). 25 December, a session, under Bob's delegation
+- **579** [`kernel/authority` after the split: a project's lifecycle, the caller's own projects and a clone's origin](rulings/579.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
