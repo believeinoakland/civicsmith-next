@@ -29,7 +29,7 @@ import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed } from "./registry.ts";
-import { citedIfSeen, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
+import { citedIfSeen, memberReason, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
 
@@ -95,7 +95,7 @@ export async function declareRelationRun(
       }
       if (!(RELATION_KINDS as readonly string[]).includes(args.value.kind)) return refuse("relation_kind_unknown");
       if (from === to) return refuse("relation_self");
-      const justification = memberText(args.value.justification, PROSE_MAX, false);
+      const justification = memberReason(args.value.justification);
       if (justification === null) return refuse("text_malformed");
       const id = must(allocateId(tx, RELATION_ID, state.year(), null), "a relation's id");
       const cited = cites === null ? null : canonicalJson(cites as unknown as JsonValue);
@@ -123,7 +123,7 @@ export async function withdrawRelationRun(
     if (!id.ok) return refuse("relation_unknown");
     const standing = runIn(tx, sql`SELECT id FROM ${RELATION} WHERE id = ${id.value} AND withdrawn_at IS NULL`);
     if (standing.length === 0) return refuse("relation_unknown");
-    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
     runIn(
       tx,

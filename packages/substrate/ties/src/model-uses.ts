@@ -53,7 +53,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
       record("The placement.", {
         theme,
         target: passage("The passage that would be placed."),
-        note: text("Why it belongs there."),
+        note: text("Why it belongs there, in words before any web address."),
       }),
     ),
   },

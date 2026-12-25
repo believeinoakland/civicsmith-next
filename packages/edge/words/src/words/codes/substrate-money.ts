@@ -8,31 +8,29 @@ import { type At, type Codes, vocabulary } from "../../bind.ts";
  *  them. */
 type Told =
   | "act"
+  | "adjusts"
   | "balance_class"
   | "basis"
   | "buys"
-  | "check"
+  | "currency"
   | "currency_missing"
   | "debt_part"
-  | "denominator"
-  | "derivation"
   | "figure"
   | "fiscal_body"
   | "fiscal_label"
   | "fund_type"
-  | "input_unstated"
   | "kind"
   | "label"
   | "label_other_time"
   | "label_yearless"
   | "method"
   | "not_a_quantity"
-  | "not_a_share"
   | "not_money"
-  | "output_no_share"
+  | "payee"
   | "payee_identifier"
   | "payee_identifier_kind"
   | "payee_written"
+  | "payer"
   | "payer_identifier"
   | "payer_identifier_kind"
   | "payer_written"
@@ -42,8 +40,10 @@ type Told =
   | "purpose"
   | "quantity"
   | "reason"
-  | "share"
   | "stage"
+  | "standing"
+  | "standing_passage"
+  | "standing_words"
   | "team_zone_unstated";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -62,6 +62,7 @@ type Met = Codes<
   | Money.SetPurpose
   | At<Money.AuthorityChain, "chains.cut">
   | Money.FundType
+  | At<Money.FactStanding, "why">
 >;
 
 export const money = vocabulary<Met>()({
@@ -126,37 +127,40 @@ export const money = vocabulary<Met>()({
   governmental: "Government fund",
   proprietary: "Fund run like a business",
   fiduciary: "Money held for others",
+  adjusts: "The figure it changes",
   act: "Whether to include it or leave it out",
   balance_class: "What the balance may be used for",
   buys: "What it pays for",
-  check: "Which check",
+  currency: "Currency",
   debt_part: "Part of the debt",
-  denominator: "What it is measured against",
-  derivation: "How it is worked out",
   figure: "The figure, as printed",
   fiscal_body: "Whose fiscal year it is",
   fiscal_label: "Its fiscal year, as printed",
   fund_type: "What kind of fund it is",
   label: "Name",
   method: "How it was read",
+  payee: "Who was paid",
   payee_identifier: "Number of who was paid",
   payee_identifier_kind: "What kind of number it is, of who was paid",
   payee_written: "Who was paid, as printed",
+  payer: "Who paid",
   payer_identifier: "Number of who paid",
   payer_identifier_kind: "What kind of number it is, of who paid",
   payer_written: "Who paid, as printed",
   purpose: "What it is gathered for",
   quantity: "How much of it",
   reason: "Your reason",
-  share: "The share it is measured by",
+  standing: "How settled its source says it is",
+  standing_passage: "Where its source says how settled it is",
+  standing_words: "What its source says of how settled it is, as printed",
+  not_stated: "Its source doesn't say how settled it is.",
+  not_read: "Nobody has looked whether its source says how settled it is.",
+  row_says_other: "Its row says something of how settled it is that isn't one of the choices.",
   currency_missing: "its currency isn't given",
-  input_unstated: "it reads something that isn't among the settings given",
   label_other_time: "the fiscal year and the dates given beside it are different times",
   label_yearless: "the name of the fiscal year has no year of four digits in it",
   not_money: "it is no amount of money",
   not_a_quantity: "it is an amount of money, and here a number of things is meant",
-  not_a_share: "it is no single share, such as 10% or 0.1",
-  output_no_share: "it does not end by comparing a share or a ratio",
   period_unstated: "neither dates nor a fiscal year are given",
   team_zone_unstated: "your team's time zone isn't set",
 });

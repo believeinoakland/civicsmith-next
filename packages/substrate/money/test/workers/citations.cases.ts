@@ -5,7 +5,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptMoneyProposal,
   attestFigure,
-  defineDetector,
   factsFromPassage,
   fundTypeOf,
   openMoneyProposals,
@@ -13,13 +12,11 @@ import {
   readFact,
   recordFact,
   setFundType,
-  stateCheckParameter,
   writeFactsFromTable,
 } from "../../contract.ts";
 import {
   act,
   day,
-  detector,
   document,
   entity,
   fact,
@@ -47,6 +44,7 @@ const proposed = (doc: string) => ({
       stage: "paid",
       basis: "cash",
       period: day("2026-03-01"),
+      standing: { standing: "undetermined", why: "not_read" },
       passage: onPage(doc),
     },
   },
@@ -56,15 +54,6 @@ const proposed = (doc: string) => ({
 const acts = (w: World, fund: string, doc: string): Readonly<Record<string, () => Promise<unknown>>> => ({
   "a fact": () => act(w, recordFact, factArgs(doc)),
   "a fund's type": () => act(w, setFundType, { fund, type: "governmental", basis: onPage(doc) }),
-  "a check's parameter": () =>
-    act(w, stateCheckParameter, {
-      check: "change_orders_against_award",
-      name: "share",
-      value: "0.1",
-      cites: { passage: onPage(doc) },
-      contract: null,
-    }),
-  "a detector's parameter": () => act(w, defineDetector, detector({ passage: onPage(doc) })),
   "a proposal": () => act(w, proposeToMoney, proposed(doc), w.ctx.assistant),
 });
 
@@ -214,15 +203,6 @@ export const Cases = casesObject({
     const [one, two] = answers.map(([only]) => only);
     assert.ok(one !== undefined && "written" in one && two !== undefined && "alreadyWritten" in two);
     assert.equal(two.alreadyWritten, one.written);
-  },
-
-  "two versions of a detector defined at once are each numbered": async (s) => {
-    const w = await world(s);
-    const cites = { passage: onPage(document(w)) };
-    const { detector: id } = await wrote(w, defineDetector, detector(cites));
-    const next = { ...detector(cites), detector: id };
-    const made = await Promise.all([wrote(w, defineDetector, next), wrote(w, defineDetector, next)]);
-    assert.deepEqual(made.map((one) => one.version).sort(), [2, 3]);
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

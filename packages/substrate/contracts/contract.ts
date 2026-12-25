@@ -281,7 +281,8 @@ export type PassageOutside = "passage_outside_document";
 export type PassagesUnreadable = "passages_unreadable";
 /** Why an act that cites a passage is refused for that passage. */
 export type CitationRefused = PassageUnknown | DocumentNotInUse | PassageOutside | PassagesUnreadable;
-/** A reason is blank or longer than its limit. */
+/** A reason is blank or longer than its limit, or, since nothing can cut it later, begins with a web address. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** The instrument's key cannot be composed from the profiles and the citation, for one of the reasons `found/passages`'
  *  `InstrumentKeyUndetermined` names, and the citation is not of a body whose number is unpublished at source. */

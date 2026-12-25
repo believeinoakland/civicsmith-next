@@ -44,6 +44,18 @@ export const LINE = table(
   ),
 );
 
+/** Each line that a source's row given under a caller's mark was written as (`wrote` 1), or was found held by, with the
+ *  mark, which no read tells. It goes when the line is expunged. */
+export const LINE_GIVEN = table(
+  "line_given",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (line TEXT NOT NULL, mark TEXT NOT NULL, wrote INTEGER NOT NULL, PRIMARY KEY (line, mark))`,
+  ]),
+);
+
 /** Each line's withdrawal: who, when and why, and, for one that its source's later row corrected, no reason but the line
  *  that took its place. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
@@ -264,6 +276,7 @@ export const PROPOSAL = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
+  LINE_GIVEN,
   LINE_WITHDRAWAL,
   LINE_REMOVED,
   LINE_REMOVED_DOCUMENT,

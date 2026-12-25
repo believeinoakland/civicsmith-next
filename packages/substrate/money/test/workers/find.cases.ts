@@ -89,6 +89,7 @@ export const Cases = casesObject({
           { part: "phase", value: "actual" },
           { part: "stage", value: "paid" },
           { part: "basis", value: "cash" },
+          { part: "standing", value: null },
           { part: "payee_as_written", value: "Acme Paving Inc." },
           { part: "buys", value: "road salt" },
           { part: "method", value: "typed" },

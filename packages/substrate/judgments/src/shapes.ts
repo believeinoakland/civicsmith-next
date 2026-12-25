@@ -1,6 +1,7 @@
 // The shapes judgments reads from outside and from the core's answers: objects, texts, passages in `found/passages`'
 // shape, calendar dates, and the day a date-time falls on. Pure: nothing here reads storage or the clock.
 import { readExtent } from "@civicsmith/found-passages";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 
 export type Loose = { readonly [key: string]: unknown };
@@ -19,6 +20,14 @@ export function memberText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length === 0 || [...trimmed].length > max ? null : trimmed;
+}
+
+/** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown, max: number): string | null {
+  const reason = memberText(value, max);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** The most characters a document's id holds. */

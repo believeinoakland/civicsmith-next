@@ -4,6 +4,7 @@ import { createECDH } from "node:crypto";
 import test from "node:test";
 import { copyStatement } from "@civicsmith/found-signatures";
 import * as fileSafety from "@civicsmith/intake-file-safety";
+import * as fileTools from "@civicsmith/intake-file-tools";
 import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
@@ -113,6 +114,7 @@ test("each op is asked for by its own name", () => {
     ...entities,
     ...organisations,
     ...fileSafety,
+    ...fileTools,
     ...biases,
     ...find,
   };

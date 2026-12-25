@@ -45,6 +45,7 @@ import {
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import { fileTools } from "./intake-file-tools.ts";
 import {
   gathering,
   gatheringArrivalCame,
@@ -291,6 +292,7 @@ export const VOCABULARIES = {
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  "file-tools": fileTools,
   inbox,
   "safe-views": safeViews,
   "source-parts": sourceParts,

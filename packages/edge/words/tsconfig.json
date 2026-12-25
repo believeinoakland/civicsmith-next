@@ -97,6 +97,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/file-tools"
+    },
+    {
       "path": "../../intake/gathering"
     },
     {
@@ -332,6 +335,9 @@
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligation-forms"
     },
     {
       "path": "../../substrate/obligations"

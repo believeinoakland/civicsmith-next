@@ -2,6 +2,7 @@
 // a reference and a document's id. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { CitedPassage, DocumentId, Reference } from "../contract.ts";
 
 /** The most characters a label or an alias holds. */
@@ -209,6 +210,14 @@ export function memberText(value: string, max: number, isName: boolean): string 
   if (trimmed.length === 0 || trimmed.length > max) return null;
   if (isName && fold(trimmed).length === 0) return null;
   return trimmed;
+}
+
+/** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: string): string | null {
+  const reason = memberText(value, PROSE_MAX, false);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 type Loose = { readonly [key: string]: unknown };

@@ -1,0 +1,46 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../calendar"
+    },
+    {
+      "path": "../contracts"
+    },
+    {
+      "path": "../entities"
+    },
+    {
+      "path": "../money"
+    },
+    {
+      "path": "../norms"
+    },
+    {
+      "path": "../time"
+    }
+  ]
+}

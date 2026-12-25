@@ -1,6 +1,7 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
 import type * as fileSafety from "@civicsmith/intake-file-safety";
+import type * as fileTools from "@civicsmith/intake-file-tools";
 import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
@@ -85,15 +86,10 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
+  Pick<typeof fileSafety, "fetchSignatures" | "scannerState"> &
   Pick<
-    typeof fileSafety,
-    | "addSecurityTool"
-    | "fetchSignatures"
-    | "removeSecurityTool"
-    | "scannerState"
-    | "securityTools"
-    | "testSecurityTool"
-    | "toolCatalog"
+    typeof fileTools,
+    "addSecurityTool" | "removeSecurityTool" | "securityTools" | "testSecurityTool" | "toolCatalog"
   > &
   Pick<
     typeof biases,

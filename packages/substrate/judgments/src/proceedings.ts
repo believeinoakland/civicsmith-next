@@ -29,7 +29,7 @@ import {
 } from "./declare.ts";
 import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
-import { calendarDate, isObject, memberText, passage } from "./shapes.ts";
+import { calendarDate, isObject, memberReason, memberText, passage } from "./shapes.ts";
 import { isMember, JudgmentsState } from "./state.ts";
 import { textTold } from "./told.ts";
 
@@ -162,7 +162,7 @@ function judgedFacet(
   const description = memberText(given.description, DESCRIPTION_MAX);
   if (description === null)
     return refuse("text_malformed", textTold("description", given.description.trim(), DESCRIPTION_MAX));
-  const reason = memberText(given.reason, REASON_MAX);
+  const reason = memberReason(given.reason, REASON_MAX);
   if (reason === null) return refuse("text_malformed", textTold("reason", given.reason.trim(), REASON_MAX));
   const caption = given.caption === null ? null : passage(given.caption);
   if (given.caption !== null && caption === null) return refuse("arguments_malformed");

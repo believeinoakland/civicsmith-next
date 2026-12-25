@@ -104,7 +104,7 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
     const read = await call(state.given.ops, ctx, reconcile, { a: a.amount, b: b.amount });
     const differs = read.ok && read.value.consistent === false ? read.value.differs : [];
     for (const { dimension, a: one, b: other } of differs)
-      if (dimension !== "amount")
+      if (dimension !== "amount" && dimension !== "standing")
         found.push(fact(dimension, { value: one, from: a.amount }, { value: other, from: b.amount }, false));
   }
   return found.filter((one) => !isUnstated(one.a) || !isUnstated(one.b));

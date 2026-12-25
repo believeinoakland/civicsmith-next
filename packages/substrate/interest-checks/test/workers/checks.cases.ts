@@ -159,6 +159,8 @@ export const Cases = casesObject({
       await refusal({ name: "x".repeat(401) }, "text_malformed", "name", ...past(401, 400));
       await refusal({ denominator: "" }, "text_malformed", "denominator");
       await refusal({ reason: "x".repeat(2001) }, "text_malformed", "reason", ...past(2001, 2000));
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      await refusal({ reason: "https://db.example.com/?q=jane doe" }, "text_malformed", "reason");
       const off = (over: Record<string, unknown>, field: string) =>
         refusal({ condition: { ...DOOR, ...over } }, "vocabulary_unknown", field);
       await off({ from: { line: "knows", sector: null } }, "from_line");

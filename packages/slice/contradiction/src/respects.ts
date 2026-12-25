@@ -25,8 +25,9 @@ export const ALL_RESPECTS: readonly Respect[] = Object.freeze([
 export const respectsFor = (a: Side, b: Side): readonly Respect[] =>
   isPlural(a, b) ? RESPECTS.conclusions : RESPECTS.assertions;
 
-/** What of the record's own bears on a respect. That two figures of one precision differ is the conflict itself. */
-export type Bearing = Exclude<RespectFact["what"], "amount">;
+/** What of the record's own bears on a respect. That two figures of one precision differ is the conflict itself; and how
+ *  settled their sources say that they are bears on none of these respects, so it isn't told here. */
+export type Bearing = Exclude<RespectFact["what"], "amount" | "standing">;
 /** The respect each thing the record holds bears on. */
 export const FACT_RESPECT: Readonly<Record<Bearing, Respect>> = Object.freeze({
   document_date: "time_or_occasion",

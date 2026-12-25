@@ -41,6 +41,7 @@ import {
   isObject,
   json,
   keysAre,
+  memberReason,
   memberText,
   NAME_MAX,
   PROSE_MAX,
@@ -127,7 +128,7 @@ function dateGiven(value: unknown): Judged<DateHeld | null> {
     return refuse("arguments_malformed");
   const date = dateTimeOf(value.date);
   if (date === null) return dateRefused("source_date");
-  const reason = memberText(value.reason);
+  const reason = memberReason(value.reason);
   return reason === null ? textRefused("reason", value.reason, PROSE_MAX) : accept({ date, reason });
 }
 

@@ -3,6 +3,7 @@
 import type { ArgumentsMalformed, CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
@@ -457,12 +458,19 @@ export async function concludeRun(
     return accept({ candidate: of.one.id, ...concluded.value });
   });
   if (!done.ok) return done;
-  if (turnedOut.kind === "differ")
-    for (const name of new Set(turnedOut.wrongSubject))
-      await reportSubject(state, ctx, first.one, name, done.value.conclusion.claim);
+  if (turnedOut.kind === "differ") {
+    const reason = reportReason(first.question, done.value.conclusion.claim);
+    for (const name of new Set(turnedOut.wrongSubject)) await reportSubject(state, ctx, first.one, name, reason);
+  }
   await arm(state.given.scheduler);
   return done;
 }
+
+/** What a wrong subject is reported with: the claim concluded, or the question it stands in where the claim begins with a
+ *  web address, since `substrate/entities` takes no such reason: nothing could cut it there later. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+const reportReason = (question: string, claim: string): string =>
+  beginsWithAddress(claim) ? `The conclusion of the question ${question} says why.` : claim;
 
 /** Reports, as the member's, that a document was taken to name what the two were joined through and does not. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer

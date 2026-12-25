@@ -31,10 +31,10 @@ import {
   FILE_SAFETY_PACKAGE,
   type FileKeyReader,
   startFileSafety,
-  TOOL_KEY,
   useReader,
   viewedFiles,
 } from "@civicsmith/intake-file-safety";
+import { FILE_TOOLS_ITEMS, FILE_TOOLS_PACKAGE, startFileTools, TOOL_KEY } from "@civicsmith/intake-file-tools";
 import {
   GATHERING_ITEMS,
   GATHERING_PACKAGE,
@@ -440,6 +440,7 @@ import {
 import {
   contractMoneyReader,
   MONEY_SUMS_PACKAGE,
+  parametersResting,
   startMoneySums,
   registerPositionReader as sumsPositions,
 } from "@civicsmith/substrate-money-sums";
@@ -892,6 +893,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const forgetters = [
     LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
+    FILE_TOOLS_PACKAGE,
     SAFE_VIEWS_PACKAGE,
     INTERPRETATION_PACKAGE,
     ACQUISITION_PACKAGE,
@@ -938,9 +940,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       keyOf,
       scanner: fleet.scanner,
       record: recordOf(FILE_SAFETY_PACKAGE),
-      secrets: kept(bindSecretsPackage(credentials.sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
       items: itemsOf(FILE_SAFETY_PACKAGE, FILE_SAFETY_ITEMS),
       provenance,
+    }),
+  );
+  // The door by which file safety reaches a tool: it stands before any work of file safety's can run.
+  kept(
+    startFileTools({
+      ...holds(FILE_TOOLS_PACKAGE),
+      ...common,
+      safety,
+      withholding,
+      scanner: fleet.scanner,
+      record: recordOf(FILE_TOOLS_PACKAGE),
+      secrets: kept(bindSecretsPackage(credentials.sealed, FILE_TOOLS_PACKAGE.name, [TOOL_KEY])),
+      items: itemsOf(FILE_TOOLS_PACKAGE, FILE_TOOLS_ITEMS),
       figures: attemptFigures(credentials.root),
     }),
   );
@@ -1694,6 +1708,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [TIME_PACKAGE.name]: eventsResting(time),
     [CALENDAR_PACKAGE.name]: stagesResting(calendar),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
+    [MONEY_SUMS_PACKAGE.name]: parametersResting(moneySums, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [PEOPLE_PACKAGE.name]: peopleResting(people),
     [NORMS_PACKAGE.name]: normsResting(norms),

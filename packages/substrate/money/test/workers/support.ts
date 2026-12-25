@@ -1,8 +1,8 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with a
 // package of documents (team-wide in the corpus) and a package of inquiries; the ops kernel with callers admitted
 // through it; the dimensions' registry; entities, traverse, time and money started over them as the composition root
-// would; the scheduler and the work kernel; `kernel/instance` and `kernel/members` started, whose team fiscal year and
-// contribute readers money is given; a test jurisdiction; and fakes of the exact slot types money declares.
+// would; the scheduler and the work kernel; `kernel/instance` started, whose reader of the team's fiscal year money is
+// given; a test jurisdiction; and fakes of the exact slot types money declares.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
@@ -24,7 +24,6 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, type InstanceRoot, startInstance, teamFiscalYearReader } from "@civicsmith/kernel-instance";
-import { contributeReader, MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   admitCaller,
   bindOpsPackage,
@@ -58,9 +57,7 @@ import {
 import {
   bindSchedulerPackage,
   createScheduler,
-  fire,
   SCHEDULER_PACKAGE,
-  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
@@ -77,7 +74,6 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
-import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -107,12 +103,10 @@ import {
   type Money,
   type MoneyFactId,
   type MoneyStart,
-  type PositionReader,
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
   registerLineReader,
-  registerPositionReader,
   startMoney,
   type TableKey,
 } from "../../contract.ts";
@@ -250,7 +244,6 @@ export type World = {
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
   readonly traverse: Traverse;
-  readonly scheduler: Scheduler;
   readonly instance: InstanceRoot;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiries: { readonly store: PackageStore; readonly hold: RecordHold };
@@ -264,16 +257,15 @@ export type World = {
   /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
   readonly bindings: Map<
     string,
-    { readonly by: string; readonly seenBy: readonly string[] | "all"; readonly passage?: CitedPassage }
+    { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
+      AdoptedBinding,
+      "passage" | "standing" | "dated"
+    >
   >;
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
   readonly inside: Map<string, boolean | null>;
-  /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
-  readonly positions: Map<string, ReturnType<PositionReader>>;
-  /** Actors the contribute reader says hold contribute, beside what `kernel/members` answers. */
-  readonly contributors: Set<string>;
   /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
   readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
 };
@@ -283,7 +275,6 @@ export type Options = {
   readonly hypothesisTest?: boolean;
   readonly lineReader?: boolean;
   readonly bindingResolver?: boolean;
-  readonly positionReader?: boolean;
   /** Registers the record's reader of passages (`true` unless said otherwise). */
   readonly passageReader?: boolean;
   /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
@@ -395,20 +386,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
-  value(
-    startCalendar({
-      store: value(bindPackage(store, CALENDAR_PACKAGE)),
-      ops: value(bindOpsPackage(ops, CALENDAR_PACKAGE)),
-      dimension: value(bindDimensionPackage(dimensions, CALENDAR_PACKAGE)),
-      record: value(bindRecordPackage(record, stores.meaning, CALENDAR_PACKAGE, [])),
-      scheduler: value(bindSchedulerPackage(scheduler, CALENDAR_PACKAGE)),
-      entities,
-      time,
-      traverse,
-      jurisdiction: () => current,
-      clock,
-    }),
-  );
   value(registerTimeHypothesisTest(time, () => false));
   const instance = value(
     startInstance(
@@ -418,29 +395,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const members = value(
-    startMembers(
-      value(bindPackage(store, MEMBERS_PACKAGE)),
-      value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
-      clock,
-      randomness,
-    ),
-  );
-  const fromMembers = contributeReader(members.root);
-  const contributors = new Set<string>();
   const start: MoneyStart = {
     store: value(bindPackage(store, MONEY_PACKAGE)),
     ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
     dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
     record: value(bindRecordPackage(record, stores.meaning, MONEY_PACKAGE, [])),
-    scheduler: value(bindSchedulerPackage(scheduler, MONEY_PACKAGE)),
     work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
     entities,
     time,
     traverse,
     jurisdiction: () => current,
     fiscalYear: teamFiscalYearReader(instance),
-    contribute: (ctx) => contributors.has(ctx.caller) || fromMembers(ctx),
     clock,
   };
   const money = value(startMoney(start));
@@ -459,23 +424,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         const held = bindings.get(`${table}:${binding}`);
         if (held === undefined || (held.seenBy !== "all" && !held.seenBy.includes(ctx.caller)))
           return { ok: true, value: null };
+        const { by, seenBy: _seenBy, ...more } = held;
         const adopted: AdoptedBinding = {
+          ...more,
           binding: binding as BindingKey,
           table: table as TableKey,
-          adoptedBy: actor(held.by),
+          adoptedBy: actor(by),
           at: "2026-12-01T00:00:00.000Z" as never,
-          ...(held.passage === undefined ? {} : { passage: held.passage }),
         };
         return { ok: true, value: adopted };
       }),
     );
-  const positions: World["positions"] = new Map([
-    [`ann ${PROJECT_A}`, "joined"],
-    [`ada ${PROJECT_A}`, "uninvited"],
-    [`ivy ${PROJECT_A}`, "invited"],
-  ]);
-  if (options.positionReader !== false)
-    value(registerPositionReader(money, (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null));
   options.before?.(money, start);
   await startScheduler(scheduler);
   const caller = value(
@@ -487,7 +446,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       dependsOn: [
         MONEY_PACKAGE.name,
         TIME_PACKAGE.name,
-        CALENDAR_PACKAGE.name,
         ENTITIES_PACKAGE.name,
         TRAVERSE_PACKAGE.name,
         INSTANCE_PACKAGE.name,
@@ -512,7 +470,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     caller,
     reader,
     traverse,
-    scheduler,
     instance,
     docs: { store: docsStore, hold: docsHold },
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
@@ -521,10 +478,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     lines,
     lineSight,
     bindings,
-    contributors,
     heldFor,
     inside,
-    positions,
     reprofile: (edit) => {
       current = jurisdiction(edit(HARBOR));
     },
@@ -676,6 +631,7 @@ export function factArgs(doc: string, fields: Record<string, unknown> = {}): Rec
     adjusts: null,
     basis: "cash",
     period: day("2026-03-01"),
+    standing: null,
     debtPart: null,
     payer: { stated: false },
     payee: { stated: false },
@@ -724,37 +680,11 @@ export async function relate(w: World, from: string, to: string, kind: string): 
   });
 }
 
-/** Fires the scheduler once, as its alarm would. */
-export const fireOnce = (w: World) => fire(w.scheduler);
-
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
 
 /** A table's or a binding's key: 64 hexadecimal characters. */
 export const hex = (c: string) => c.repeat(64);
-
-/** A detector over the amounts, its one parameter citing what is given. */
-export const detector = (cites: unknown) => ({
-  detector: null,
-  label: "Share paid",
-  population: { subject: "pattern", kinds: null, phases: null },
-  condition: {
-    method: "bio-calc/1",
-    inputs: [
-      { name: "facts", kind: "table" },
-      { name: "share", kind: "figure" },
-    ],
-    steps: [
-      { op: "sum", as: "part", from: "facts", field: "amount" },
-      { op: "ratio", as: "portion", numerator: "part", denominator: "part" },
-      { op: "compare", as: "past", a: "portion", b: "share" },
-    ],
-    output: "past",
-  },
-  parameters: [{ name: "share", value: "0.5", cites }],
-  denominator: "the amounts",
-  derivation: "the amounts over themselves",
-});
 
 /** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
 export function failUptakes(state: DurableObjectState): () => void {

@@ -19,6 +19,7 @@ import {
   entityKinds,
   entityOf,
   entitySeen,
+  identifiersHeld,
   markReferencesStale,
   mentionAt,
   mentionsOf,
@@ -27,6 +28,7 @@ import {
   startEntities,
   strongestByDocument,
   testify,
+  withdrawIdentifier,
 } from "../../contract.ts";
 import {
   act,
@@ -309,6 +311,22 @@ export const Cases = casesObject({
     );
     refusedWith(entityOf(w.entities, w.ctx.ann, 3), "arguments_malformed");
     refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
+  },
+
+  "the standing identifiers of an entity held are answered by space and value alone, and null for one not held": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const vendor = await entity(w, "institution", "Paving Co");
+    for (const [number, basis] of [
+      ["V-123", whole(D1)],
+      ["V-456", null],
+    ])
+      value(await act(w, addIdentifier, { entity: vendor, space: "vendor", value: number, valid: null, basis }));
+    value(await act(w, withdrawIdentifier, { entity: vendor, space: "vendor", value: "V-456", reason: "Not theirs." }));
+    w.hidden.add(D1);
+    assert.deepEqual(identifiersHeld(w.entities, vendor), [{ space: "vendor", value: "V-123" }]);
+    assert.equal(identifiersHeld(w.entities, "ENT-2026-0404"), null);
   },
 
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike

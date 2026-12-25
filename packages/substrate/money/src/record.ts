@@ -14,17 +14,18 @@ import { nextPosition } from "./feed.ts";
 import {
   holdFact,
   hypothesisFence,
+  type InRow,
   refused as isRefused,
   type JudgeCode,
   type Judged,
   judgeFact,
   type Matched,
-  markDetectorsDue,
   readFigure,
 } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { spanOf } from "./period.ts";
-import { idText, isObject, keysAre, LIST_MAX, memberText, text } from "./shapes.ts";
+import { idText, isObject, keysAre, LIST_MAX, memberReason, text } from "./shapes.ts";
+import { standingInRow } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { ATTESTATION, FACT, WITHDRAWAL } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -86,7 +87,7 @@ export async function withdrawFactRun(
   const args = parseWithdrawFact(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
@@ -95,7 +96,6 @@ export async function withdrawFactRun(
   const done = inTransaction(state, ctx, (tx) => {
     must(append(tx, WITHDRAWAL, { fact, reason, author: ctx.caller, made_at: state.now() }), "a withdrawal");
     runIn(tx, sql`UPDATE ${FACT} SET withdrawn_position = ${nextPosition(state, tx)} WHERE id = ${fact}`);
-    markDetectorsDue(state, tx);
     return accept(true);
   });
   if (!done.ok) return done;
@@ -186,7 +186,7 @@ async function byIdentifier(
   return found.ok && found.value.found === "entity" ? found.value.entity : null;
 }
 
-/** One row read into a fact's arguments under the binding: its figure in the row's currency, its axes, its period (a
+/** One row read into a fact's arguments under the binding: its figure in the row's currency, its axes, what its cell says of its standing, its period (a
  *  day or a band in the jurisdiction's zone, else a fiscal year's label, which names no body and so is placed by the
  *  team's own statement or its jurisdiction's, never by the payer's year), and its payer and payee each resolved
  *  through the identifier its column gives, in the space the column resolves through, with the fund each side names
@@ -200,7 +200,7 @@ async function rowFact(
   binding: string,
   bound: BoundRow,
 ): Promise<
-  | { readonly args: Parameters<typeof judgeFact>[2]; readonly currency: string | null }
+  | { readonly args: Parameters<typeof judgeFact>[2]; readonly inRow: InRow }
   | { readonly refused: RowRefusal; readonly detail: string }
 > {
   const f = bound.fields;
@@ -232,7 +232,7 @@ async function rowFact(
     identifier: { space: space ?? "", value: written?.trim() ?? "" },
   });
   return {
-    currency,
+    inRow: { currency, standing: standingInRow(f.standing) },
     args: {
       figure: f.amount,
       kind: f.kind ?? "",
@@ -243,6 +243,7 @@ async function rowFact(
       period: dated
         ? { period: { value, precision: asDate, zone }, fiscal: null }
         : { period: null, fiscal: { label: value, body: null } },
+      standing: null,
       debtPart: null,
       payer: party(payer, f.payerSpace, f.payer, payerFund),
       payee: party(payee, f.payeeSpace, f.payee, payeeFund),
@@ -315,7 +316,7 @@ export async function writeFactsFromTableRun(
       out.push({ row: bound.row, refused: read.refused, detail: read.detail });
       continue;
     }
-    const judged = await judgeFact(state, ctx, read.args, read.currency);
+    const judged = await judgeFact(state, ctx, read.args, read.inRow);
     if (!judged.ok) {
       out.push(rowRefused(bound.row, judged));
       continue;

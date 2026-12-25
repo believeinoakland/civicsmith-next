@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX, plainForm } from "./shapes.ts";
+import { ALIASES_MAX, citedIfSeen, fold, memberReason, memberText, NAME_MAX, plainForm } from "./shapes.ts";
 import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
 
@@ -236,7 +236,7 @@ export async function withdrawAliasRun(
     const entity = heldEntity(state, args.value.entity, tx);
     if (entity === null) return refuse("entity_unknown");
     const alias = memberText(args.value.alias, NAME_MAX, true);
-    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    const reason = memberReason(args.value.reason);
     if (alias === null || reason === null) return refuse("text_malformed");
     const held = standingAlias(tx, entity, fold(alias));
     if (held === null) return refuse("alias_absent");
