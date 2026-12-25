@@ -28,7 +28,7 @@ What a contributor must keep: a lens refuses nothing outside this package; an un
 
 The key that positions are made under never leaves; `biasRebuild` draws another once a copy is put back.
 
-Slots, filled once at startup by the composition root: `registerWorkProducts` (the assistant's runs, the findings made under a project's lens), `registerWorkOrder` (`slice/understanding`), `registerTeamDescription` (whoever keeps the team's account of itself), `registerMeasure` (`substrate/time`). Feeds for what puts items before members: `debtsRaised`, `evidenceFallen`. For a package that holds something judged under a lens, `lensMovedAfter` tells every act that may have moved one, undone since or not, read from the sets' own histories. `biasSetText` is what a search is told of a set: the words of its standing revision alone, each a machine's or a member's. Scheduler consumers: `bias-debt`, `bias-measures`.
+Slots, filled once at startup by the composition root: `registerWorkProducts` (the assistant's runs, the findings made under a project's lens), `registerWorkOrder` (`slice/understanding`), `registerTeamDescription` (whoever keeps the team's account of itself), `registerMeasure` (`substrate/calendar`). Feeds for what puts items before members: `debtsRaised`, `evidenceFallen`. For a package that holds something judged under a lens, `lensMovedAfter` tells every act that may have moved one, undone since or not, read from the sets' own histories. `biasSetText` is what a search is told of a set: the words of its standing revision alone, each a machine's or a member's. Scheduler consumers: `bias-debt`, `bias-measures`.
 
 ## The code
 
