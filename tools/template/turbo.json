@@ -12,6 +12,7 @@
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**"
       ]
     }

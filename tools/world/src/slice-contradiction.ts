@@ -1,6 +1,5 @@
 import { registerContested } from "@civicsmith/intake-review";
 import { registerRestingReader } from "@civicsmith/intake-withholding";
-import { bindQuestionOpener } from "@civicsmith/slice-citing";
 import {
   CONTRADICTION_PACKAGE,
   contestedReader,
@@ -13,7 +12,7 @@ import { interpretingOf, textKeepingOf } from "./intake-acquisition.ts";
 import { reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { contentsOf } from "./slice-content.ts";
-import { inquiriesOf } from "./slice-inquiry.ts";
+import { inquiriesOf, openerOf } from "./slice-inquiry.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
 import { normsOf } from "./substrate-policies.ts";
@@ -30,7 +29,7 @@ export const contradictionsOf = starter("slice-contradiction", (w) => {
       work: own.work(CONTRADICTION_WORK),
       items: own.items(CONTRADICTION_ITEMS),
       dimension: dimensionOf(w, CONTRADICTION_PACKAGE),
-      opener: value(bindQuestionOpener(inquiriesOf(w), CONTRADICTION_PACKAGE.name)),
+      opener: openerOf(w, CONTRADICTION_PACKAGE.name),
       inquiries: inquiriesOf(w),
       contents: contentsOf(w),
       withholding: withholdingOf(w),
