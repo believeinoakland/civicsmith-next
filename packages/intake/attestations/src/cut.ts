@@ -32,8 +32,8 @@ export function cutAddress(attesting: Attesting, tx: Transaction, address: Publi
     sql`SELECT DISTINCT copy AS text FROM ${ATTESTATION} WHERE instr(lower(copy), ${host}) > 0`,
     (text) => sql`DELETE FROM ${ATTESTATION} WHERE copy = ${text} RETURNING capture, document`,
   );
-  // A save whose copy went is held no more. It is owed again, for the address of another arrival, which the copy had
-  // spared; the consumer drops it where the document has none.
+  // A save whose copy went is held no more. It is owed again, for the address of another arrival that asked, which the
+  // copy had spared; the consumer drops it where the document has none.
   for (const { capture = null, document = null } of gone)
     runIn(
       own,

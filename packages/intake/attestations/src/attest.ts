@@ -162,6 +162,23 @@ const documentsOf = (receipts: readonly Receipt[]): string =>
 const wantedRow = (state: AttestationsState, capture: Sha256Hex, kind: Kind, document: string): Row | null =>
   state.row(sql`SELECT * FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
 
+/** The latest arrival whose address the consumer or a late try may have saved: one whose own act did not decline it, nor
+ *  found the team's setting off. A member may still ask for any (`requestArchiveSave`). */
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+function latestAsked(
+  state: AttestationsState,
+  capture: Sha256Hex,
+  receipts: readonly Receipt[],
+): { readonly document: string; readonly address: PublicAddress } | null {
+  const unsaved = state.rows(sql`SELECT document, at FROM ${UNSAVED} WHERE capture = ${capture}`);
+  for (const receipt of receipts.toReversed()) {
+    const address = savable(receipt);
+    if (address !== null && !unsaved.some((row) => row.document === receipt.document && row.at === receipt.at))
+      return { document: receipt.document, address };
+  }
+  return null;
+}
+
 /** The row of an attestation wanted at the documents of the receipts given: where it is at several, one the setting has
  *  not ended before one it has, and one still owed before any other. */
 const wantedAt = (state: AttestationsState, capture: Sha256Hex, kind: Kind, receipts: readonly Receipt[]): Row | null =>
@@ -235,13 +252,18 @@ export function oweAttestations(
       sql`INSERT INTO ${TEAM_RECEIPT} (capture, document, fetched_at, fetched_from) VALUES (${capture}, ${document}, ${arrival.at}, ${arrival.fetch.retrievedFrom}) ON CONFLICT DO NOTHING`,
     );
   if (savable(arrival) === null) return;
-  if (archiveSave === "ask") owe(state, own, capture, document, "archive_save", "asked");
-  else if (archiveSave === "team_setting" && archiveSavingNow(state).on)
-    owe(state, own, capture, document, "archive_save", "setting");
-  else
+  const asks = archiveSave === "ask";
+  if (asks || (archiveSave === "team_setting" && archiveSavingNow(state).on)) {
+    // Two arrivals may have one instant, and the latest stands.
     runIn(
       own,
-      sql`INSERT INTO ${UNSAVED} (capture, document, setting_off) VALUES (${capture}, ${document}, ${archiveSave === "declined" ? 0 : 1}) ON CONFLICT (capture, document) DO UPDATE SET setting_off = MAX(setting_off, excluded.setting_off)`,
+      sql`DELETE FROM ${UNSAVED} WHERE capture = ${capture} AND document = ${document} AND at = ${arrival.at}`,
+    );
+    owe(state, own, capture, document, "archive_save", asks ? "asked" : "setting");
+  } else
+    runIn(
+      own,
+      sql`INSERT INTO ${UNSAVED} (capture, document, at, setting_off) VALUES (${capture}, ${document}, ${arrival.at}, ${archiveSave === "declined" ? 0 : 1}) ON CONFLICT (capture, document, at) DO UPDATE SET setting_off = MAX(setting_off, excluded.setting_off)`,
     );
 }
 
@@ -325,9 +347,20 @@ const coAttested = (receipts: readonly Receipt[], attempts: readonly Attestation
   (holds(attempts, "archive_save") ||
     !receipts.some(({ hops }) => hops.some(({ asserts }) => asserts.locator.locator === "address")));
 
-/** Whether a save is owed that can still be asked for: one whose address was cut back waits only to be dropped. */
-const isSaveOwed = (receipts: readonly Receipt[], wanted: Row | null): boolean =>
-  wanted?.state === "owed" && latestSavable(receipts) !== null;
+/** Whether a save is owed that can still be asked for: one whose address was cut back waits only to be dropped, where no
+ *  other arrival at its document asked for one. */
+const isSaveOwed = (
+  state: AttestationsState,
+  capture: Sha256Hex,
+  receipts: readonly Receipt[],
+  wanted: Row | null,
+): boolean =>
+  wanted?.state === "owed" &&
+  latestAsked(
+    state,
+    capture,
+    receipts.filter(({ document }) => document === wanted.document),
+  ) !== null;
 
 /** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. One wanted at an
  *  address cut back since, whose copy went with it or was never made, is asked for no more. */
@@ -339,9 +372,9 @@ function whyNoSave(
   attempts: readonly AttestationAttempt[],
 ): NoArchiveSave | null {
   if (wanted?.state === "ended") return "team_turned_off";
-  if (isSaveOwed(receipts, wanted) || (wanted !== null && holds(attempts, "archive_save"))) return null;
+  if (isSaveOwed(state, capture, receipts, wanted) || (wanted !== null && holds(attempts, "archive_save"))) return null;
   if (latestSavable(receipts) === null) return unsavable(receipts);
-  if (wanted !== null) return null;
+  if (wanted !== null && wanted.state !== "owed") return null;
   const unsaved = state.row(
     sql`SELECT max(setting_off) AS setting_off FROM ${UNSAVED} WHERE capture = ${capture} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)}))`,
   );
@@ -396,7 +429,7 @@ function standingOf(
       ...(wantedAt(state, capture, "day_end_timestamp", receipts)?.state === "owed"
         ? (["day_end_timestamp"] as const)
         : []),
-      ...(isSaveOwed(receipts, save) ? (["archive_save"] as const) : []),
+      ...(isSaveOwed(state, capture, receipts, save) ? (["archive_save"] as const) : []),
       ...(signatures.some((row) => row.signature === null) ? (["signed_receipt"] as const) : []),
     ],
     noArchiveSave,
@@ -652,12 +685,25 @@ export async function requestTimestampRun(
   return accept(brought as TimestampHeld | AttestationFailed | AttestationPaced);
 }
 
-/** Keeps that a member asked for the save, by which it may be tried again whatever the team's setting. */
-const saveAskedFor = (state: AttestationsState, capture: Sha256Hex, document: string, by: Actor): void =>
-  state.put(
-    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind, document) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'ended' THEN 'left' ELSE state END, ended = NULL`,
-    by,
-  );
+/** Keeps that a member asked for the save of an address, by which it may be tried again whatever the team's setting, and
+ *  whatever the acts that brought that address in at the document said. */
+const saveAskedFor = (
+  state: AttestationsState,
+  capture: Sha256Hex,
+  document: string,
+  brought: readonly Instant[],
+  by: Actor,
+): void =>
+  state.write(by, (tx) => {
+    runIn(
+      tx,
+      sql`DELETE FROM ${UNSAVED} WHERE capture = ${capture} AND document = ${document} AND at IN (SELECT value FROM json_each(${JSON.stringify(brought)}))`,
+    );
+    runIn(
+      tx,
+      sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'archive_save', ${document}, 'asked', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT (capture, kind, document) DO UPDATE SET because = 'asked', state = CASE WHEN state = 'ended' THEN 'left' ELSE state END, ended = NULL`,
+    );
+  });
 
 // canon:a91wgz — Document
 export async function requestArchiveSaveRun(
@@ -673,7 +719,14 @@ export async function requestArchiveSaveRun(
     if (address === null) return refuse("not_archivable");
     const document = homeOf(receipts.filter((receipt) => savable(receipt) !== null));
     keepBrowser(state.fetching, ctx);
-    saveAskedFor(state, capture, document, ctx.caller);
+    const arrivals = receipts.filter((receipt) => receipt.document === document && savable(receipt) === address);
+    saveAskedFor(
+      state,
+      capture,
+      document,
+      arrivals.map(({ at }) => at),
+      ctx.caller,
+    );
     const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
     const brought = await attest(state, capture, "archive_save", address, whose);
     // The address went while the archive was asked: that of another arrival, which may be at another home, is asked for.
@@ -745,12 +798,10 @@ export async function retryAttestations(
     };
     while (!saved()) {
       // Read again after one whose address went while the archive was asked.
-      const from = receiptsOf(state.provenance, ctx, one).findLast(
-        (receipt) => savable(receipt) !== null && chosen(receipt),
-      );
-      if (from === undefined) break;
+      const from = latestAsked(state, one, receiptsOf(state.provenance, ctx, one).filter(chosen));
+      if (from === null) break;
       const saving: For = { ...whose, document: from.document };
-      const brought = await attest(state, one, "archive_save", savable(from), saving, saved);
+      const brought = await attest(state, one, "archive_save", from.address, saving, saved);
       if (brought.outcome === "paced")
         state.put(
           sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND document = ${from.document} AND state <> 'held'`,
@@ -819,10 +870,10 @@ async function work(state: AttestationsState, ctx: CallContext, row: Row): Promi
   // An archive is asked only for an address that came at this document, never for one another home's receipt states.
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   const receipts = receiptsOf(state.provenance, ctx, capture).filter((receipt) => receipt.document === document);
-  const address = latestSavable(receipts);
+  const address = kind === "archive_save" ? (latestAsked(state, capture, receipts)?.address ?? null) : null;
   if (receipts.length === 0 || (kind === "archive_save" && address === null)) {
     // What the capture was is gone from the record, and nothing is asked over what no receipt shows; or its address was
-    // cut back, and whether another is saved is for the act that brings it in.
+    // cut back, and whether another is saved is for the act that brought it in, or brings it.
     state.put(sql`DELETE FROM ${WANTED} WHERE capture = ${capture} AND kind = ${kind} AND document = ${document}`);
     return true;
   }

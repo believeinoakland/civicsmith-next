@@ -1228,6 +1228,28 @@ export const Cases = casesObject({
     assert.deepEqual(told(before.capture), [true, null, false]);
     await atWake(w);
     assert.deepEqual(told(before.capture), [false, null, true]);
+    // An address whose own act declined is never saved for another's sake, till a member asks for it.
+    const declining = w.capture(ann, "declining", direct(ann, PAID), "ask");
+    await atWake(w);
+    w.clock.advance(MINUTE);
+    w.capture(ann, "declining", open(4), "declined");
+    await cutBack(w, ann, declining);
+    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    await atWake(w);
+    value(await retryAttestations(w.attesting, ann, declining.capture));
+    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    assert.deepEqual(saved(w.net).slice(2), [PAID]);
+    value(await save(w, "ann", declining.capture));
+    assert.deepEqual(told(declining.capture), [false, null, true]);
+    // Nor in the place of one that asked and still waits.
+    const waiting = w.capture(ann, "waiting", open(5), "ask");
+    w.clock.advance(MINUTE);
+    w.capture(ann, "waiting", open(6), "declined");
+    await atWake(w);
+    assert.deepEqual(told(waiting.capture), [false, null, true]);
+    const openly = (n: number) => `https://open.example.org/${n}`;
+    const first = [PAID, openly(1), PAID, openly(4), openly(5)];
+    assert.deepEqual(saved(w.net), first);
     // One that comes after it is owed what its own act asks, and no more.
     for (const [n, choice, after] of [
       [2, "ask", [false, null, true]],
@@ -1244,7 +1266,7 @@ export const Cases = casesObject({
       if (choice === "ask") await atWake(w);
       assert.deepEqual(told(capture), after);
     }
-    assert.deepEqual(saved(w.net), [PAID, "https://open.example.org/1", PAID, "https://open.example.org/2", PAID]);
+    assert.deepEqual(saved(w.net), [...first, PAID, "https://open.example.org/2", PAID]);
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

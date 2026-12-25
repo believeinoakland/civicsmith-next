@@ -59,12 +59,13 @@ export const WANTED = table(
 );
 
 /** Why no save was asked at the acts that captured something one could have been asked of: a member declined at one, or
- *  one that left it to the team's setting found it off. */
+ *  one that left it to the team's setting found it off. `at` tells the arrival, by its receipt, so that its address is
+ *  asked for neither on another arrival's behalf. */
 export const UNSAVED = table(
   "unsaved",
-  { key: ["capture", "document"], exportClass: "exported", bundleColumn: "document" },
+  { key: ["capture", "document", "at"], exportClass: "exported", bundleColumn: "document" },
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, setting_off INTEGER NOT NULL, PRIMARY KEY (capture, document))`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, setting_off INTEGER NOT NULL, PRIMARY KEY (capture, document, at))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
 );
