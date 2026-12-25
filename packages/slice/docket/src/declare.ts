@@ -32,8 +32,12 @@ import { isObject } from "./values.ts";
 
 const DEPENDENCIES = [
   ...["authority", "grammar", "notice", "ops", "record", "scheduler", "store", "work"].map((name) => `kernel-${name}`),
-  ...["attestations", "capture", "file-safety", "sources"].map((name) => `intake-${name}`),
-  ...["case-document", "content", "contradiction", "inquiry", "publication"].map((name) => `slice-${name}`),
+  ...["attestations", "capture", "file-safety", "inbox", "review", "sources", "withholding"].map(
+    (name) => `intake-${name}`,
+  ),
+  ...["case-document", "content", "contradiction", "inquiry", "public-docket", "publication"].map(
+    (name) => `slice-${name}`,
+  ),
   "substrate-time",
 ];
 

@@ -1528,6 +1528,10 @@ export const REFUSALS = {
   export_unknown: ["There is no copy of the record by that name.", "Go back to the list of copies."],
   file_altered: ["A file is not the one the copy says it holds, or arrived damaged.", "Take that file again."],
   file_unnamed: ["Nothing in the copy names that file.", "Take the pages of the record first."],
+  kind_unread: [
+    "This is a complete copy, with a team's sources locked in it, and yours can't read that kind.",
+    "Install the newest Civicsmith and try again.",
+  ],
   form_unknown: [
     "This copy was made by a release that yours can't read.",
     "Install the newest Civicsmith and try again.",
@@ -2301,7 +2305,10 @@ export const REFUSALS = {
     "Choose a law, an order or a contract whose text your team holds.",
   ],
   portion_held: ["This rule already has a part of that name.", "Open it."],
-  portion_not_in_text: ["That passage is not in the text of this rule.", "Mark it in the rule's own text."],
+  portion_not_in_text: [
+    "That passage is not in the text of this rule, or not in the part of it named.",
+    "Mark it in the rule's own text, and inside the part where one is named.",
+  ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
   proposal_set_aside: [
@@ -3012,6 +3019,9 @@ export const OWNERS_REFUSALS = {
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
   },
+  "norm-binding": {
+    fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+  },
   norms: {
     set_unknown: ["There is no such set.", "Choose one of the sets offered."],
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
@@ -3087,6 +3097,7 @@ export const OWNERS_REFUSALS = {
   "interest-checks": OwnRefusals<typeof InterestChecks>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;

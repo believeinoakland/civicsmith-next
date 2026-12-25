@@ -2,8 +2,8 @@
 // designation, with the adoption it rests on and the lag; undetermined, naming the adoptions, when none or two decide
 // or a start cannot be read.
 import assert from "node:assert/strict";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
+import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import type { Norm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { editionAt, editionInForce } from "../../contract.ts";
 import {
@@ -96,7 +96,7 @@ export const Cases = casesObject({
       "editionAt trims the designation as the op does",
     );
     // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
-    await wrote(w, withdrawFact, { fact: later.id, reason: "Recorded against the wrong board." });
+    await wrote(w, withdrawBinding, { fact: later.id, reason: "Recorded against the wrong board." });
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");
   },
 
@@ -156,6 +156,21 @@ export const Cases = casesObject({
     const undated = await event(w, null, "vote");
     const unread = await adopt(w, code, by, { event: undated.id });
     assert.deepEqual(at("2025-07-01"), { answer: "undetermined", why: "start_undetermined", adoptions: [unread.id] });
+  },
+
+  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  "an adoption known only to have started by a day decides from that day": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const code = await standard(w);
+    const by = await event(w, { value: "../2020-06-01", precision: "edtf", zone: "America/Halifax" }, "vote");
+    const adopted = await adopt(w, code, await ordinance(w, board), { event: by.id });
+    const at = (date: string) =>
+      value(editionAt(w.standards, w.ctx.ann, { designation: "MHS 101", body: board, date }));
+    assert.deepEqual(at("2020-05-31"), { answer: "undetermined", why: "start_undetermined", adoptions: [adopted.id] });
+    const { id: standardId } = code;
+    const decided = { answer: "edition", standard: standardId, edition: "2020", adoption: adopted.id, lagDays: null };
+    assert.deepEqual(at("2020-06-01"), decided);
   },
 
   // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag

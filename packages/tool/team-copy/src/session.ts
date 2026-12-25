@@ -7,6 +7,7 @@ import {
   EXPORTED_FILES,
   type ExportCopy,
   type ExportVerdict,
+  kindOf,
   readManifest,
 } from "@civicsmith/slice-export";
 import type {
@@ -78,7 +79,7 @@ export class Session {
 
   /** Says a code of one of the closed lists; one with no word, as a newer Civicsmith may answer, by the code itself. */
   tell(
-    list: "misfit" | "empty" | "left_out" | "verdict" | "found" | "remark" | "unchecked",
+    list: "misfit" | "empty" | "kind" | "left_out" | "verdict" | "found" | "remark" | "unchecked",
     code: string,
     what?: string,
   ): void {
@@ -130,13 +131,22 @@ export class Session {
     if (verdict.fingerprint !== null) this.say("program.fingerprint", { fingerprint: verdict.fingerprint });
   }
 
-  /** Says what a copy leaves out of what members wrote, as its manifest states it; nothing where none can be read,
-   *  which the check says. One made before exports said it says that it does not. */
+  /** Says which kind a copy is, by the code of it, and what that kind leaves out. */
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  kind(kind: string): void {
+    this.tell("kind", kind);
+    if (kind === "reduced") this.say("lacks.reduced");
+  }
+
+  /** Says which kind a copy is and what it leaves out, by its kind and of what members wrote, as its manifest states
+   *  it; nothing where none can be read, which the check says. One made before exports said what they leave out of what
+   *  members wrote says that it does not. */
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-  async leftOut(copy: ExportCopy): Promise<void> {
+  async describe(copy: ExportCopy): Promise<void> {
     const held = await copy.manifest();
     const read = held.ok ? readManifest(held.value) : null;
     if (!read?.ok) return;
+    this.kind(kindOf(read.value.manifest));
     const { leftOut = [{ what: "unstated" }] } = read.value.manifest;
     for (const { what } of leftOut) this.tell("left_out", what);
   }

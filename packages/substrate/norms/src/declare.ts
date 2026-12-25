@@ -1,6 +1,6 @@
-// What the core declares: its package, its three id kinds, the norm bundle type, the relation roles, its kind of work,
-// and its ops with the parsers their arguments enter by from outside. A parser checks only each argument's type; what
-// each holds is judged by the op itself.
+// What the core declares: its package, its two id kinds, the norm bundle type, the relation roles, and its ops with the
+// parsers their arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by
+// the op itself.
 import {
   declareIdKind,
   type IdKind,
@@ -8,14 +8,7 @@ import {
   type Outcome,
   parseObjectTypeName,
 } from "@civicsmith/kernel-grammar";
-import {
-  type AuthoredNature,
-  declareOp,
-  type LookNature,
-  type Op,
-  type ProposeNature,
-  type Weight,
-} from "@civicsmith/kernel-ops";
+import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import {
   type MeaningScope,
@@ -23,17 +16,8 @@ import {
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
-import {
-  type Acceptance,
-  declareWorkKind,
-  type Proposed,
-  parseProposed,
-  parseSettingAside,
-  parseAcceptance as parseWorkAcceptance,
-  type WorkKind,
-} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { modelUses } from "./model-uses.ts";
+import { MODEL_USES } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -85,7 +69,6 @@ export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-dimension"),
-    named("@civicsmith/kernel-work"),
     named("@civicsmith/kernel-provenance"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
@@ -134,9 +117,9 @@ export const COPY_KINDS: readonly C.CopyKind[] = Object.freeze([
 
 // ---- parsers ----
 
-/** How one argument is typed: text, text or `null`, a whole number, a list, a list of texts or `null`, a truth value,
- *  or anything (an absent `any` argument reads `null`). */
-type FieldType = "text" | "text?" | "whole" | "list" | "texts?" | "bool" | "any";
+/** How one argument is typed: text, text or `null`, a whole number, a list, a list of texts, one or `null`, a truth
+ *  value, or anything (an absent `any` argument reads `null`). */
+type FieldType = "text" | "text?" | "whole" | "list" | "texts" | "texts?" | "bool" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
@@ -148,8 +131,10 @@ function fieldOk(value: unknown, type: FieldType): boolean {
       return Number.isSafeInteger(value);
     case "list":
       return Array.isArray(value);
+    case "texts":
+      return Array.isArray(value) && value.every((one) => typeof one === "string");
     case "texts?":
-      return value === null || (Array.isArray(value) && value.every((one) => typeof one === "string"));
+      return value === null || fieldOk(value, "texts");
     case "bool":
       return typeof value === "boolean";
     case "any":
@@ -202,8 +187,6 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
     `the op ${name}`,
   );
 }
-
-const MODEL_USES = modelUses(FORCES);
 
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
@@ -272,39 +255,6 @@ export const parseRelationsOf = parser<Args<typeof C.relationsOf>>({
 });
 export const relationsOf: typeof C.relationsOf = lookOp("norm_relations_of", parseRelationsOf);
 
-export const parseRecordAdoption = parser<Args<typeof C.recordAdoption>>({
-  norm: "text",
-  body: "text?",
-  act: "any",
-  cites: "any",
-  from: "any",
-  detail: "any",
-  reason: "text",
-});
-export const recordAdoption: typeof C.recordAdoption = authoredOp("record_norm_adoption", parseRecordAdoption);
-
-export const parseRecordImposition = parser<Args<typeof C.recordImposition>>({
-  norm: "text",
-  body: "text",
-  by: "any",
-  cites: "any",
-  reason: "text",
-});
-export const recordImposition: typeof C.recordImposition = authoredOp("record_norm_imposition", parseRecordImposition);
-
-export const parseDeclareBenchmark = parser<Args<typeof C.declareBenchmark>>({
-  norm: "text",
-  body: "text",
-  reason: "text",
-});
-export const declareBenchmark: typeof C.declareBenchmark = authoredOp("declare_norm_benchmark", parseDeclareBenchmark);
-
-export const parseBindsAt = parser<Args<typeof C.bindsAt>>({ norm: "text", body: "text", date: "text" });
-export const bindsAt: typeof C.bindsAt = lookOp("norm_binds_at", parseBindsAt);
-
-export const parseNormArgs = parser<{ readonly norm: string }>({ norm: "text" });
-export const whomItBinds: typeof C.whomItBinds = lookOp("whom_norm_binds", parseNormArgs);
-
 export const parseRecordKnownThrough = parser<Args<typeof C.recordKnownThrough>>({
   norm: "text",
   through: "text",
@@ -327,76 +277,7 @@ export const inForceAt: typeof C.inForceAt = lookOp("norm_in_force_at", parseInF
 export const parseWithdrawFact = parser<Args<typeof C.withdrawFact>>({ fact: "text", reason: "text" });
 export const withdrawFact: typeof C.withdrawFact = authoredOp("withdraw_norm_fact", parseWithdrawFact);
 
-// ---- proposals ----
-
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export const proposeToNorms: typeof C.proposeToNorms = must(
-  declareOp<
-    Proposed<C.NormsProposal>,
-    "one",
-    { readonly proposal: C.ProposalId },
-    | C.ArgumentsMalformed
-    | C.TextMalformed
-    | C.NormUnknown
-    | C.PassageUnknown
-    | C.KindUnregistered
-    | C.RelationKindUnregistered,
-    ProposeNature
-  >({
-    owner: PACKAGE_NAME,
-    name: "propose_to_norms",
-    classes: ["interface", "assistant"],
-    applies: "one",
-    target: null,
-    dryRun: false,
-    nature: "propose",
-    parse: parseProposed,
-    model: MODEL_USES.propose_to_norms,
-  }),
-  "the op propose_to_norms",
-);
-
-export type AcceptArgs = Acceptance<C.NormsProposal> & { readonly declaration: JsonValue; readonly reason: string };
-
-/** Reads an acceptance from outside: the request whose proposal is taken up and how, the declaration's fields the
- *  proposal leaves open, and the member's own reason. */
-export function parseAcceptance(input: unknown): Outcome<AcceptArgs, C.ArgumentsMalformed> {
-  if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
-  const { declaration, reason, ...envelope } = input;
-  const acceptance = parseWorkAcceptance<C.NormsProposal>(envelope);
-  if (!acceptance.ok || typeof reason !== "string") return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { ...acceptance.value, declaration: (declaration ?? null) as JsonValue, reason } };
-}
-
-export const acceptNormsProposal: typeof C.acceptNormsProposal = authoredOp("accept_norms_proposal", parseAcceptance);
-
-export const setAsideNormsProposal: typeof C.setAsideNormsProposal = authoredOp(
-  "set_aside_norms_proposal",
-  parseSettingAside,
-);
-
-export const parseReadProposal = parser<Args<typeof C.readProposal>>({ proposal: "text" });
-export const readProposal: typeof C.readProposal = lookOp("read_norm_proposal", parseReadProposal);
-
-export const parseProposals = parser<Args<typeof C.proposals>>({
-  project: "text?",
-  state: "text",
-  after: "text?",
-  limit: "whole",
-});
-export const proposals: typeof C.proposals = lookOp("norm_proposals", parseProposals);
-
-/** The one kind of work the core asks for. Taking a proposal up never has a member vouch for words not their own: the
- *  member's reason is always asked of them apart. */
-// canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
-export const NORMS_WORK_KIND: WorkKind<JsonValue, C.NormsProposal> = must(
-  declareWorkKind<JsonValue, C.NormsProposal>("norms_proposal", proposeToNorms, false),
-  "the work kind norms_proposal",
-);
-
 // ---- reads ----
-
-export const readNorm: typeof C.readNorm = lookOp("read_norm", parseNormArgs);
 
 export const parseNormsIn = parser<Args<typeof C.normsIn>>({
   kind: "text?",
@@ -411,3 +292,9 @@ export const normsIn: typeof C.normsIn = lookOp("norms_in", parseNormsIn);
 
 export const parseVersionsOf = parser<Args<typeof C.versionsOf>>({ instrument: "text" });
 export const versionsOf: typeof C.versionsOf = lookOp("norm_versions_of", parseVersionsOf);
+
+/** The most ids `namesOfNorms` takes. */
+export const NAMES_MAX = 500;
+
+export const parseNamesOfNorms = parser<Args<typeof C.namesOfNorms>>({ ids: "texts" });
+export const namesOfNorms: typeof C.namesOfNorms = lookOp("names_of_norms", parseNamesOfNorms);

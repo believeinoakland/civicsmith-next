@@ -30,6 +30,9 @@ export const SOURCES_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
         (kernel) => `@civicsmith/kernel-${kernel}`,
       ),
       "@civicsmith/intake-capture",
+      "@civicsmith/intake-gathering",
+      "@civicsmith/intake-review",
+      "@civicsmith/intake-withholding",
     ].map(named),
   ),
 }) as PackageDeclaration<CorpusScope>;

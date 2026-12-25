@@ -140,7 +140,7 @@ async function fileOne(state: ImportState, ctx: CallContext, edition: Edition, r
   try {
     const letter = textOrNull<"A" | "B" | "C">(row.letter);
     filed = await admitImported(
-      state.given.capturing,
+      state.given.gathering,
       ctx,
       observed,
       file,
@@ -206,9 +206,9 @@ export async function fileRun(
 // ---- what was expunged where it is filed ----
 
 const goneAfter = (state: ImportState, limit: number) =>
-  documentsGone(state.given.capturing, state.reached("gone") as CaptureFeedPosition | null, limit);
-/** Reads on in capture's feed of documents expunged. This package lives in another scope than the act that removed one,
- *  so it hears of it here, and answers meanwhile that the document is removed. */
+  documentsGone(state.given.withholding, state.reached("gone") as CaptureFeedPosition | null, limit);
+/** Reads on in withholding's feed of documents expunged. This package lives in another scope than the act that removed
+ *  one, so it hears of it here, and answers meanwhile that the document is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function hearGone(state: ImportState, ctx: CallContext): boolean {
   const { gone, next } = goneAfter(state, 50);

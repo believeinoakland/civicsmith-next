@@ -14,10 +14,7 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../case-document"
-    },
-    {
-      "path": "../../../case-facts"
+      "path": "../../../../../tools/world-published"
     }
   ]
 }

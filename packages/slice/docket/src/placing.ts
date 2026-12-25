@@ -340,16 +340,16 @@ async function finish(state: DocketState, ctx: CallContext, one: UnderWay, parts
     await settle(state, one, before);
     return accept({ is: "placed", at: before });
   }
-  const { publication } = state.given;
-  const verified = await verifyDocketEntry(publication, ctx, { text: one.text, signature: one.signature }, one.by);
+  const { docket } = state.given;
+  const verified = await verifyDocketEntry(docket, ctx, { text: one.text, signature: one.signature }, one.by);
   if (!verified.ok) return refuse(recode(verified.code));
-  const cleared = clearEntry(publication, verified.value, "by_signer");
+  const cleared = clearEntry(docket, verified.value, "by_signer");
   if (!cleared.ok) return refuse(recode(cleared.code));
   if (isBarred(state, ctx, one)) return refuse("filing_barred");
   const carried = await carry(state, ctx, one, cleared.value, parts);
   if (!carried.ok) return carried;
   if (!carried.value) return accept({ is: "going_on" });
-  const ready = await readyEntry(publication, ctx, cleared.value);
+  const ready = await readyEntry(docket, ctx, cleared.value);
   if (!ready.ok) return refuse(recode(ready.code));
   // Nothing is waited for from here, so what is found now is so when the entry is public.
   if (underWay(state, one.placing) === null) return refuse("entry_stale");
@@ -357,7 +357,7 @@ async function finish(state: DocketState, ctx: CallContext, one: UnderWay, parts
   const project = caseOf(state, one.case)?.project ?? "";
   if (!isAtOnce(one.place) && one.place !== "take_back" && state.given.counselMatter(project as Id<string>))
     return refuse("counsel_matter");
-  const placed = appendDocketEntry(publication, ready.value);
+  const placed = appendDocketEntry(docket, ready.value);
   if (!placed.ok) return refuse(recode(placed.code));
   await settle(state, one, placed.value.publishedAt);
   return accept({ is: "placed", at: placed.value.publishedAt });
@@ -440,7 +440,7 @@ async function placeNew(
   const { one, document } = prepared.value;
   if (asked.place === "deletion" && (await toldOf(state, ctx, one, asked)).seen !== seen)
     return refuse("deletion_moved");
-  const verified = await verifyDocketEntry(state.given.publication, ctx, { text, signature }, ctx.caller);
+  const verified = await verifyDocketEntry(state.given.docket, ctx, { text, signature }, ctx.caller);
   if (!verified.ok) return refuse(recode(verified.code));
   // Nothing is waited for from here until it is kept, so the same sent twice at once is kept once, and answered as it is.
   if (sentBefore(state, ctx, prepared.value.sha256, asked) !== null) return refuse("entry_stale");
@@ -504,7 +504,7 @@ export const withdrawRun: RunOf<typeof C.withdrawEditions> = (state, ctx, args) 
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export const orderRun: RunOf<typeof C.enterCourtOrder> = (state, ctx, args) =>
   atOnce(placeSigned(state, ctx, args) as Answer<C.Placed, Refused>);
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deleteRun: RunOf<typeof C.deleteForCause> = (state, ctx, { seen, ...signed }) =>
   atOnce(placeSigned(state, ctx, signed, seen));
 

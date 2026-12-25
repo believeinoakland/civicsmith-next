@@ -18,11 +18,10 @@
 // tells them what the change was.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { ArrivalBounds, InboxId, Removed } from "@civicsmith/intake-inbox";
+import type { ArrivalBounds, Inbox, InboxId, Removed } from "@civicsmith/intake-inbox";
 import type { Sources } from "@civicsmith/intake-sources";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -189,11 +188,12 @@ export type DemandKindReader = () => readonly string[];
 export type CoverReader = (member: Actor) => string | null;
 
 /** What case-drafts is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler,
- *  work, bound with `DRAFTING_WORK`, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of capture, of sources,
- *  whose inbox holds what a reader sends, of inquiry, bias, the published record and the public door, which stamps a
- *  file; authority's readers; the reader of a member's cover, for the file they save; the team's jurisdiction, in whose
- *  zone a day is read, and by which a telephone number or a street address is told in a name; the kinds of lawful demand
- *  its profiles list; the clock and the randomness every secret is drawn from. */
+ *  work, bound with `DRAFTING_WORK`, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of withholding, which
+ *  tells of a document removed, of the inbox, which holds what a reader sends, of sources, of inquiry, bias, the
+ *  published record and the public door, which stamps a file; authority's readers; the reader of a
+ *  member's cover, for the file they save; the team's jurisdiction, in whose zone a day is read, and by which a
+ *  telephone number or a street address is told in a name; the kinds of lawful demand its profiles list; the clock and
+ *  the randomness every secret is drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CaseDraftsStart = {
   readonly store: ProjectScopes;
@@ -201,7 +201,8 @@ export type CaseDraftsStart = {
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
-  readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
+  readonly inbox: Inbox;
   readonly sources: Sources;
   readonly inquiries: Inquiries;
   readonly bias: Bias;
@@ -1593,7 +1594,7 @@ export const expungeFromDraft: Op<
 > = expungeFromDraftImpl;
 
 /** Takes the handle and returns the reader of which drafts rest on a document, for the composition root to give
- *  `intake/capture`'s `registerRestingReader`: those of other projects than the ones named whose sentences, or whose
+ *  `intake/withholding`'s `registerRestingReader`: those of other projects than the ones named whose sentences, or whose
  *  grounds for naming a person, cite it, or whose copy's evidence states it. A draft's words count as they stand and in
  *  every version still kept of them, and so does every proposal still held for it, decided on or not. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

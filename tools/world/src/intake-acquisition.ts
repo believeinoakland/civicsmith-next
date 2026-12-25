@@ -2,7 +2,7 @@ import { ACQUISITION_ITEMS, ACQUISITION_PACKAGE, startAcquisition } from "@civic
 import { READING_WORK } from "@civicsmith/intake-interpretation";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { registerTextReader } from "@civicsmith/substrate-ties";
-import { capturingOf } from "./intake-capture.ts";
+import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { safetyOf } from "./intake-file-safety.ts";
 import { looksOf } from "./slice-looks.ts";
 import { tiesOf } from "./substrate-ties.ts";
@@ -15,6 +15,8 @@ export const acquiringOf = starter("intake-acquisition", (w) => {
     startAcquisition({
       store: own.store,
       capturing: capturingOf(w),
+      reviewing: reviewingOf(w),
+      withholding: withholdingOf(w),
       safety: safetyOf(w),
       looks: looksOf(w),
       pdf: null,

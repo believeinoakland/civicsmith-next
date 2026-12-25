@@ -38,7 +38,7 @@ export const Cases = casesObject({
         transact(
           w.start.store,
           { producedBy: { component: ACQUISITION_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") },
-          (tx) => cutPaidAddress(w.capturing, tx, hold, ctx, document as Id<string>, arrived, null),
+          (tx) => cutPaidAddress(w.withholding, tx, hold, ctx, document as Id<string>, arrived, null),
         ),
       ),
     );

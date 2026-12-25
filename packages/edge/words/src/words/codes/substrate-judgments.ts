@@ -3,8 +3,22 @@
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
+/** What a refusal tells as a fact of its own: which text or which decision it is about, and what is wrong with the part
+ *  named. The contract has no type of them. */
+type Told =
+  | "cited_text"
+  | "description"
+  | "earlier_decision"
+  | "later_decision"
+  | "link_source"
+  | "number"
+  | "path_given"
+  | "path_missing"
+  | "reason";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | Told
   | At<Judgments.StandingReason, "state">
   | At<Judgments.StandingReason, "why">
   | Judgments.JudgmentForm
@@ -43,6 +57,15 @@ export const judgments = vocabulary<Met>()({
   requires_not_order: "Only an order can require something.",
   force_not_judgments: "A decision's words require, recommend or allow, and nothing else.",
   detail_not_taken: "Nothing more can be said here.",
+  cited_text: "The text to check for citations",
+  description: "A neutral label",
+  earlier_decision: "The earlier decision",
+  later_decision: "The later decision",
+  link_source: "What the link starts from",
+  number: "Its number, as the court writes it",
+  reason: "Your reason",
+  path_given: "a part of the earlier decision is named, and only a change to a decision names one",
+  path_missing: "the part of the earlier decision that was changed is not named",
 });
 
 export const judgmentsTreatment = vocabulary<Codes<Judgments.Treatment>>()({

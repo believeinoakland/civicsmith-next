@@ -29,13 +29,15 @@ import type {
   BoundReached,
   BoundTold,
   Handed,
+  Inbox,
   InboxId,
   KnockEmpty,
   KnockTooLarge,
   Removed,
 } from "@civicsmith/intake-inbox";
+import type { Reviewing } from "@civicsmith/intake-review";
 import type { Sources } from "@civicsmith/intake-sources";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -100,6 +102,7 @@ import type {
   EntryRefusal,
   FileNotCarried,
   KeyNotAccepted,
+  PublicDocket,
   SignatureRefused,
   TeamDiffers,
 } from "@civicsmith/slice-public-docket";
@@ -193,13 +196,14 @@ export type DemandKindReader = () => readonly string[];
 export type TodayReader = () => EntryDay;
 
 /** What the docket is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
- *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of attestations, which
- *  knows a capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a
- *  cited part with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
- *  demand; the team's day; and the clock. Of the record's kernel it has its hold, by which it asks who sees a document,
- *  one since removed too, and the reader of the team recorded, which every entry names; of authority's readers also
- *  whether a project is hidden; and the team's jurisdiction, by which a telephone number or a street address is told in
- *  what is written here. */
+ *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of sources, which knows who gave a
+ *  document, of capture, of review, which answers a document held and those newer, of withholding, which tells what was
+ *  expunged, of attestations, which knows a capture's archive copy, of file safety, through which alone it reads a file,
+ *  of content, which compares a cited part with a newer copy, of inquiry, contradiction, the published editions and the
+ *  public docket; authority's readers; the kinds of lawful demand; the team's day; and the clock. Of the record's kernel
+ *  it has its hold, by which it asks who sees a document, one since removed too, and the reader of the team recorded,
+ *  which every entry names; of authority's readers also whether a project is hidden; and the team's jurisdiction, by
+ *  which a telephone number or a street address is told in what is written here. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketStart = {
   readonly store: PackageStore;
@@ -207,14 +211,18 @@ export type DocketStart = {
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
+  readonly inbox: Inbox;
   readonly sources: Sources;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly attesting: Attesting;
   readonly safety: FileSafety;
   readonly contents: Contents;
   readonly inquiries: Inquiries;
   readonly contradictions: Contradictions;
   readonly publication: Publication;
+  readonly docket: PublicDocket;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
   readonly counselMatter: CounselMatterReader;
@@ -1194,7 +1202,7 @@ export type OrderAsked = {
  *  later edition, each edition by an entry of its own; or the captured copy that an entry of its docket carries, by that
  *  entry's number. An entry itself is never deleted: its text, its number, its place, the stamps it put and the hold of
  *  an order it names all stand, and it says that its copy was deleted and why. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -1205,14 +1213,14 @@ export type DeletedWhat = { readonly edition: number } | { readonly copyOf: numb
  *    redacts, or removes from view is no ground. The signed entry names it;
  *  - what is named carries material unlawful to possess: which files, by their digests. Only members are told which;
  *    the signed entry says that there was such material and never what. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type DeletionGround =
   | { readonly courtOrder: { readonly case: string; readonly entry: number } }
   | { readonly unlawful: readonly [string, ...string[]] };
 /** A deletion for cause: what, on what ground, and the reason published, which never repeats what is deleted. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type DeletionAsked = {
   readonly place: "deletion";
   readonly case: string;
@@ -1248,7 +1256,7 @@ export type NothingOwed = "nothing_owed";
  *  or of something that edition carries, or, for a copy, of the entry whose copy it is or the material that copy is. An
  *  order that only seals, redacts, or removes from view is none; nor is one to delete an earlier edition, for a later one
  *  that only repeats what it said, which is withheld and not deleted. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OrderNotFitting = "order_not_fitting";
 /** The entry carries no copy to delete, or a digest given as unlawful is of no file of what is to be deleted. */
@@ -1426,7 +1434,7 @@ export const enterCourtOrder: Op<
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type PlacingShown = {
   readonly placing: PlacingId;
   readonly case: Id<"CASE">;
@@ -1457,7 +1465,7 @@ export const placings: Op<
 
 /** What `beforeDeletion` told, opaque: given back with the deletion, so that nobody deletes what they were not told of.
  *  */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type DeletionSeen = Branded<string, "DeletionSeen">;
 
 /** What an owner is told before a deletion:
@@ -1474,14 +1482,14 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    project's owner. `cause` marks one given as unlawful, or that the order requires deleted by itself, whose owners
  *    are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
- *    copy was made from, which an expunging of its own removes (`intake/capture`), and never this. That there may be
+ *    copy was made from, which an expunging of its own removes (`intake/withholding`), and never this. That there may be
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`docketExpungedUnderHold`);
  *  - `elsewhere`, always `true`: what was published may have been copied, brought in by other teams, or referred to in
  *    other publications and filings, and none of that is reached;
  *  - `host`, always `true`: the hosting provider may be able, for a time, to restore what was deleted. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -1507,7 +1515,7 @@ export type DeletionTold = {
 };
 /** Takes a deletion as it would be asked, and answers what the owner is told before they act, writing nothing. Admitted
  *  to an owner of the case's project, in their own session. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export const beforeDeletion: Op<
   DeletionAsked,
@@ -1524,7 +1532,7 @@ export type DeletionMoved = "deletion_moved";
  *  material is told (`DOCKET_ITEMS`). What rests on a deleted edition keeps naming it, and is raised for re-evaluation
  *  as on a withdrawal, by whoever holds it. As `placeEntry` in all else. Rung: irreversible. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:17htym — Publication is one-way
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1631,8 +1639,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, once that is deleted here, to whoever `intake/capture`'s `holdersOf` says is told, and
- *  seen only by who may see the document. It names the ground and the day, and offers `intake/capture`'s
- *  `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
+ *  seen only by who may see the document. It names the ground and the day, and offers
+ *  `intake/withholding`'s `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -1671,7 +1679,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  and when. A filing keeps its id, its case, its edition, its kind and how it stood; one not yet settled can then only
  *  be stated anew, declined as `expunged` or taken back, and one the docket owes is owed until then, so that no
  *  response of the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the
- *  team's record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
+ *  team's record alone, never the public docket, and not the document, which `intake/withholding` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
  *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
  *  waits, and the other three go on. Rung: terminal, and never undone. */
@@ -1757,10 +1765,10 @@ export const docketExpungedUnderHold: (
   readonly next: DocketPosition | null;
 } = docketExpungedUnderHoldImpl;
 
-/** Takes the handle, and returns the reader the composition root gives capture (`registerRestingReader`) of what rests here
- *  on documents about to be limited to some projects: each filing on one that no member has taken back, since limiting
- *  its document would take it out of the sight of everybody else, the subject's own response among them. What the
- *  published record carries is `slice/publication`'s to say. */
+/** Takes the handle, and returns the reader the composition root gives withholding (`registerRestingReader`) of what
+ *  rests here on documents about to be limited to some projects: each filing on one that no member has taken back, since
+ *  limiting its document would take it out of the sight of everybody else, the subject's own response among them. What
+ *  the published record carries is `slice/publication`'s to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;
 

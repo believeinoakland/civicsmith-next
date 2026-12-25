@@ -123,21 +123,23 @@ export function cutReceiptAddress(
         const its = cameAt(row);
         // A file cut back further by itself already keeps no more than it was left.
         if (its === null || !isCutBack(its, kept)) continue;
-        const cut = shortened(row, its, kept);
-        if (cut.hops === row.hops && cut.fetch === row.fetch && cut.authority === row.authority) continue;
-        must(
-          expunge(own, RECEIPTS, { seq: row.seq ?? null }, { ground: "confidential" }, ctx.caller, hold),
-          "the expunging of a receipt's longer address",
-        );
-        must(append(own, RECEIPTS, cut), "a receipt's row with its address cut back");
         const seq = row.seq ?? null;
+        const cut = shortened(row, its, kept);
+        if (cut.hops !== row.hops || cut.fetch !== row.fetch || cut.authority !== row.authority) {
+          must(
+            expunge(own, RECEIPTS, { seq }, { ground: "confidential" }, ctx.caller, hold),
+            "the expunging of a receipt's longer address",
+          );
+          must(append(own, RECEIPTS, cut), "a receipt's row with its address cut back");
+        }
         const [varied] = runIn(own, sql`SELECT * FROM ${DIRECTIONS} WHERE seq = ${seq} AND varied IS NOT NULL`);
         if (varied === undefined) continue;
-        // The found address differs from the longer one by a date or a number alone, so it tells what was cut.
+        // The found address differs from the one made of it by a date or a number alone, so either tells the other: it
+        // goes from a receipt that keeps its own address too, whose found one was the longer.
         const { write_order: _, ...held } = varied;
         must(
           expunge(own, DIRECTIONS, { seq }, { ground: "confidential" }, ctx.caller, hold),
-          "the expunging of the address a longer one was made from",
+          "the expunging of the address a run made another from",
         );
         must(append(own, DIRECTIONS, { ...held, varied: null }), "a directing act's row with no address");
       }

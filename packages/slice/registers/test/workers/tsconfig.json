@@ -78,6 +78,9 @@
     },
     {
       "path": "../../../sweeps"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
     }
   ]
 }

@@ -110,19 +110,22 @@ const MANIFEST: Readonly<Record<string, Judge>> = {
   parts: list(record({ entries: count, fingerprint: digest })),
 };
 
-// A copy is read whenever it was made: before exports said which tables did not hold still, or what they leave out, or
+// A copy is read whenever it was made: before exports said their kind, which tables did not hold still, or what they
+// leave out, or
 // once they leave out something more.
 // canon:k0cnxx — A team can leave
-const LEFT_OUT = { leftOut: list(record({ owner, what: named })) };
-const UNSETTLED = { unsettled: list(record({ scope: isScope, owner, table })) };
-const MANIFESTS: readonly Judge[] = [
-  record({ ...MANIFEST, ...LEFT_OUT, ...UNSETTLED }),
-  record({ ...MANIFEST, ...LEFT_OUT }),
-  record({ ...MANIFEST, ...UNSETTLED }),
-  record(MANIFEST),
-];
+const SAID_SINCE: Readonly<Record<string, Judge>> = {
+  // A complete copy is refused before its shape is judged (`readManifest`).
+  kind: only("reduced"),
+  leftOut: list(record({ owner, what: named })),
+  unsettled: list(record({ scope: isScope, owner, table })),
+};
 
-export const isManifest = (value: unknown): value is ExportManifest => MANIFESTS.some((judge) => judge(value));
+export function isManifest(value: unknown): value is ExportManifest {
+  if (!isObject(value)) return false;
+  const said = Object.entries(SAID_SINCE).filter(([field]) => Object.hasOwn(value, field));
+  return record({ ...MANIFEST, ...Object.fromEntries(said) })(value);
+}
 
 /** The value a canonical JSON text holds, or `undefined` where the text is not canonical JSON. */
 export function readCanonical(body: string): JsonValue | undefined {

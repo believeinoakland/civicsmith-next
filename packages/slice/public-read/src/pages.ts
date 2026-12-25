@@ -12,6 +12,7 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import {
+  anyFindingWithheld,
   type CaseUnknown,
   DOCKET_FORMAT,
   docketEntryAt,
@@ -26,7 +27,6 @@ import {
   type PublishedPosition,
 } from "@civicsmith/slice-public-docket";
 import {
-  anyFindingWithheld,
   caseFileOf,
   editionsOf,
   editionsOfFinding,
@@ -268,14 +268,14 @@ export function findingPage(
   after: string | null,
   limit: number,
 ): Outcome<FindingPage, PositionUnknown> {
-  const { publication } = kernel.start;
+  const { docket, publication } = kernel.start;
   const position = positionIn({ of: "editionsOfFinding", finding: question, sha256: null }, after);
   if (!position.ok) return position;
   const head = {
     ...headOf(kernel, { at: "finding", question, after }),
     at: "finding" as const,
     question,
-    someWithheld: anyFindingWithheld(publication),
+    someWithheld: anyFindingWithheld(docket),
   };
   const ask = (from: PublishedPosition | null, most: number) =>
     editionsOfFinding(publication, question, null, from, most);
@@ -335,7 +335,7 @@ function publishedFinding(
 // ---- the docket ----
 
 const docketLength = (kernel: Kernel, of: Id<"CASE">): number =>
-  must(nextDocketEntry(kernel.start.publication, of), "a published case's docket").entry - 1;
+  must(nextDocketEntry(kernel.start.docket, of), "a published case's docket").entry - 1;
 
 /** What every page of a case's docket says of the case: its newest edition's title and the stake in its matter. */
 function caseNamed(kernel: Kernel, of: Id<"CASE">, edition: number) {
@@ -364,20 +364,20 @@ export function docketPage(
     editions: editionsListed(kernel, of),
   };
   const { items, next } = fill(page, limit, (most) =>
-    must(docketOf(kernel.start.publication, of, position.value, most), "a published case's docket"),
+    must(docketOf(kernel.start.docket, of, position.value, most), "a published case's docket"),
   );
   return accept({ ...page, entries: items, next });
 }
 
 const entryAt = (kernel: Kernel, of: Id<"CASE">, entry: number): PublishedEntry =>
-  must(docketEntryAt(kernel.start.publication, of, entry), "an entry its docket counts");
+  must(docketEntryAt(kernel.start.docket, of, entry), "an entry its docket counts");
 
 export function entryPage(
   kernel: Kernel,
   of: Id<"CASE">,
   entry: number,
 ): Outcome<EntryPage, CaseUnknown | EntryUnknown> {
-  const found = docketEntryAt(kernel.start.publication, of, entry);
+  const found = docketEntryAt(kernel.start.docket, of, entry);
   if (!found.ok) return found;
   const { project } = editionAt(kernel, of, 1);
   return accept({

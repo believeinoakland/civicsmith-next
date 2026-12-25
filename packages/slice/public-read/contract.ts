@@ -43,6 +43,7 @@ import type {
   EntryUnknown,
   OrderRef,
   PositionUnknown,
+  PublicDocket,
   PublishedEntry,
 } from "@civicsmith/slice-public-docket";
 import type {
@@ -166,7 +167,8 @@ export type CheckerBuild = {
 };
 
 /** What public-read is given at startup. `items` is its hold on the catalog of what is put before members, bound with
- *  `PUBLIC_READ_ITEMS`. `fetching` is `intake/fetch`'s handle, by which it asks the team's own domain and nothing
+ *  `PUBLIC_READ_ITEMS`. `publication` is the handle of the editions, and `docket` that of the public docket of each
+ *  case. `fetching` is `intake/fetch`'s handle, by which it asks the team's own domain and nothing
  *  else. `network` is asked for the openings of the weekly seals, only by the consumer that copies them, never for a
  *  reader. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -178,6 +180,7 @@ export type PublicReadStart = {
   readonly clock: Clock;
   readonly items: ItemHold;
   readonly publication: Publication;
+  readonly docket: PublicDocket;
   readonly network: Network;
   readonly team: TeamReader;
   readonly keys: OwnerKeyReader;
@@ -796,7 +799,7 @@ export type Withheld = { readonly withheld: OrderRef };
 
 /** Something of an edition since deleted for cause, said where it would have stood, by the docket entry that deleted the
  *  edition and says why. It is said whatever an order withholds. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type Deleted = { readonly deleted: EntryRef };
 
 /** A bar as it may be shown, each axis by itself; an axis is withheld whole where an order names any part of it. */
@@ -859,7 +862,7 @@ export type EditionListed = {
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type EditionShown = Omit<PublishedEdition, "document"> & {
   readonly document:
     | { readonly shown: "whole"; readonly text: string }
@@ -884,7 +887,7 @@ export type EditionShown = Omit<PublishedEdition, "document"> & {
 // canon:5ph26k — A case has no strength of its own
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type CasePage = PageHead & {
   readonly at: "case";
   readonly asked: "this_edition" | "newest";
@@ -1018,7 +1021,7 @@ export type SealShown = {
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:m3nb22 — A count is a disclosure
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type SealsPage = PageHead & {
   readonly at: "seals";
   readonly case: Id<"CASE">;
@@ -1048,7 +1051,7 @@ export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:wft8ra — Verification is mechanical
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
     | { readonly found: "published"; readonly places: readonly (FilePlace | WithheldPath | SealFilePlace)[] }
     | { readonly found: "withheld"; readonly by: OrderRef }

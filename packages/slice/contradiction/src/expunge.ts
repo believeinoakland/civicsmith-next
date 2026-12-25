@@ -254,8 +254,8 @@ function nameOf(words: C.ExpungedWords | undefined): string {
 
 // ---- a document that goes ----
 
-/** Reads on in capture's feed of documents expunged. This package lives in another scope than the act that removed one,
- *  so it hears of it here, and is asked meanwhile only what that document's absence already answers. */
+/** Reads on in withholding's feed of documents expunged. This package lives in another scope than the act that removed
+ *  one, so it hears of it here, and is asked meanwhile only what that document's absence already answers. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function hearGone(state: ContradictionState, ctx: CallContext): boolean {
   const { gone, next } = goneAfter(state, 50);
@@ -271,7 +271,7 @@ export function hearGone(state: ContradictionState, ctx: CallContext): boolean {
   return true;
 }
 export const goneAfter = (state: ContradictionState, limit: number) =>
-  documentsGone(state.given.capturing, state.reached("gone") as CaptureFeedPosition | null, limit);
+  documentsGone(state.given.withholding, state.reached("gone") as CaptureFeedPosition | null, limit);
 
 /** When the next document's leavings are to be removed, in milliseconds since the epoch; `null` where none wait. */
 export function goneDue(state: ContradictionState): number | null {

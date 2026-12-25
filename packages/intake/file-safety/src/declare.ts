@@ -40,6 +40,8 @@ export const FILE_SAFETY_PACKAGE: PackageDeclaration<CorpusScope> = Object.freez
       ].map((kernel) => `@civicsmith/kernel-${kernel}`),
       "@civicsmith/intake-fetch",
       "@civicsmith/intake-capture",
+      "@civicsmith/intake-gathering",
+      "@civicsmith/intake-withholding",
     ].map(named),
   ),
 }) as PackageDeclaration<CorpusScope>;

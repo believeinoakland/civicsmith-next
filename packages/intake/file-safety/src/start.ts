@@ -58,12 +58,13 @@ export function startFileSafety(start: FileSafetyStart): Outcome<FileSafety, Sta
 }
 
 function register(state: SafetyState, safety: FileSafety): Detail | null {
-  const { capturing, scheduler, items } = state.given;
+  const { capturing, withholding, scheduler, items } = state.given;
   const each: readonly (readonly [string, () => { readonly ok: boolean; readonly code?: string }])[] = [
     ["intake-capture", () => registerFileUse(capturing, useReader(safety))],
     [
-      "intake-capture",
-      () => registerDocumentForgetter(capturing, PACKAGE_NAME, (tx, document) => forgetDocument(safety, tx, document)),
+      "intake-withholding",
+      () =>
+        registerDocumentForgetter(withholding, PACKAGE_NAME, (tx, document) => forgetDocument(safety, tx, document)),
     ],
     ...consumersOf(state).map((consumer) => ["kernel-scheduler", () => registerConsumer(scheduler, consumer)] as const),
     ...producersOf(state).map((producer) => ["kernel-notice", () => registerItemProducer(items, producer)] as const),

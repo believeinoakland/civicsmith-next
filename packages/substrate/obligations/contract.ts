@@ -6,10 +6,10 @@
 // recommendation, measured practice, a dependency, or a contract's clause, cited by instrument key, version and section
 // path. Occurrences are derived on read, as of a
 // date the caller names; each change of an occurrence's state is recorded, append-only, in this package's own scope.
-// It reads organisations for the obligor, the norms core for authority, contracts for clauses, time for events, the
-// calendar for due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence, the
-// proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
-// Team-wide, in the meaning scope.
+// It reads organisations for the obligor, the norms core for authority, `substrate/norm-binding` for whom a norm binds,
+// contracts for clauses, time for events, the calendar for due dates, and money for the facts a pay obligation cites,
+// each through what they publish; measured evidence, the proceedings `substrate/judgments` registers and the team's own
+// triggers reach it only through the slots below. Team-wide, in the meaning scope.
 
 import type { DateTime, Lead, StatedBy } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
@@ -340,8 +340,9 @@ export const registerHypothesisTest: (obligations: Obligations, test: Hypothesis
 
 /** Takes the handle, and answers the reader `substrate/organisations`' `registerBindingReader` is filled with: the
  *  adopted obligations binding a person on a date, as obligor or obligee, each whose source is in force for that date
- *  or undetermined, as the call's sight allows. One the person owes under a law or an order the norms core answers
- *  does not bind them on that date (a benchmark) is left out; one whose binding of them is undetermined is answered. */
+ *  or undetermined, as the call's sight allows. One the person owes under a law or an order `substrate/norm-binding`
+ *  answers does not bind them on that date (a benchmark) is left out; one whose binding of them is undetermined is
+ *  answered. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 export const bindingReader: (obligations: Obligations) => BindingReader = bindingReaderImpl;
 
@@ -358,8 +359,8 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
  *  pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
  *  obligation's basis applied to the occurrence's trigger, as its derivation asks calendar's `dueDate`). An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
- *  of a person's obligation under a law the norms core answers is a benchmark for them on the day read. Read from the
- *  recorded transitions, never by deriving every occurrence afresh. */
+ *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read. Read
+ *  from the recorded transitions, never by deriving every occurrence afresh. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
 
@@ -564,8 +565,8 @@ export type InForceRead =
  *  adopted; the proposal it was adopted from, labeled the machine's or a member's (`null` for a member's own
  *  declaration), with why it was proposed, or `null` where the call may not see the passage it was read from; its
  *  withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
- *  whether that law binds them on the date as the norms core answers it (`binds`, or `undetermined` with why, the
- *  obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
+ *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
+ *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
  *  held uses the call may see. */
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -596,8 +597,8 @@ export type DateMalformed = "date_malformed";
 /** An entity named is unknown, or the call's sight may not see it. */
 export type EntityUnknown = "entity_unknown";
 /** The obligor may not owe this obligation: it is not an office or a body; a person is named under a source that is
- *  not a held law or order, or under one the norms core answers does not bind them (a benchmark declared for them),
- *  on a revision too, whatever it changes;
+ *  not a held law or order, or under one `substrate/norm-binding` answers does not bind them (a benchmark declared for
+ *  them), on a revision too, whatever it changes;
  *  or an organisation outside government is named with no line or source tying it
  *  to the public body it acts for, or its own policy is the source; the detail says which. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
@@ -672,9 +673,9 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  (a norm at its version, a portion at its path, a clause at its key, version and path through `substrate/contracts`'
  *  `clauseAt`), its obligor to be one who may owe it (an office or a body, a body acting for one through a line
  *  `substrate/organisations` holds or a source its public body issued, a person only under a held law or order, unless
- *  the norms core answers that it does not bind them; where it answers undetermined, the default for a law, the
- *  obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with why),
- *  its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
+ *  `substrate/norm-binding` answers that it does not bind them; where it answers undetermined, the default for a law,
+ *  the obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with
+ *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
  *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */
@@ -718,10 +719,10 @@ export const declareObligation: Op<
 
 /** Takes an obligation, the fields that change and a reason, and holds its next version, as the caller's act; the
  *  whole is checked again as at its declaration, and every earlier version is kept. The obligor is judged again on
- *  the day of the revision too, so a person's obligation under a law the norms core has since answered is a benchmark
- *  for them is refused `obligor_refused` whatever the revision changes; it can be withdrawn, or revised to name
- *  another obligor. A passage or a matter's document the version before cites already is not asked of the record again:
- *  only a new citation is. */
+ *  the day of the revision too, so a person's obligation under a law `substrate/norm-binding` has since answered is a
+ *  benchmark for them is refused `obligor_refused` whatever the revision changes; it can be withdrawn, or revised to
+ *  name another obligor. A passage or a matter's document the version before cites already is not asked of the record
+ *  again: only a new citation is. */
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
   { readonly obligation: ObligationId; readonly version: number },
@@ -1208,8 +1209,8 @@ export type OverduePosition = Branded<string, "OverduePosition">;
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
  *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a
- *  person's obligation under a law the norms core answers is a benchmark for them on the day read, as the binding
- *  reader leaves it out. Read by the slice that shows "Noticed". */
+ *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
+ *  binding reader leaves it out. Read by the slice that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export const overdueNoticed: (
   obligations: Obligations,
@@ -1411,8 +1412,8 @@ export const heldUses: (
 
 // ---- what the assistant proposes ----
 
-/** A proposal's source: one an obligation holds, or a norm still a proposal in the norms core, by that proposal
- *  (`substrate/norms`' `ProposalId`, of a proposed norm) and the portion's path, or `null` for the whole. */
+/** A proposal's source: one an obligation holds, or a norm still a proposal in `substrate/norm-binding`, by that
+ *  proposal (`substrate/norms`' `ProposalId`, of a proposed norm) and the portion's path, or `null` for the whole. */
 // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
 export type ProposedSource =
   | ObligationSource

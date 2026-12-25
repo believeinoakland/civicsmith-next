@@ -234,7 +234,7 @@ type Items = { readonly items?: readonly InboxId[] };
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 function file(state: SourcesState, tx: Transaction, ctx: CallContext, content: Row, stated: PullStated) {
   const item = String(content.item);
-  const filed = admitPulled(state.given.capturing, tx, ctx, {
+  const filed = admitPulled(state.given.gathering, tx, ctx, {
     ...stated,
     capture: String(content.capture) as Sha256Hex,
     bytes: Number(content.bytes),

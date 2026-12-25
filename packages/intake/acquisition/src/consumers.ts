@@ -37,7 +37,7 @@ function takeUses(state: AcquisitionState, ctx: CallContext): boolean {
   const { changes, next } = useChangesAfter(state.given.safety, from, USES_MOST);
   if (changes.length === 0 || next === null) return false;
   const documents = [...new Set(changes.filter(({ own }) => own).map(({ document }) => document))];
-  const held = heldDocuments(state.given.capturing, ctx, documents);
+  const held = heldDocuments(state.given.reviewing, ctx, documents);
   const { index } = state.following();
   state.write(null, (tx) => {
     const now = state.now();

@@ -1486,6 +1486,27 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **620** [`intake/acquisition` is divided in three: `intake/text`, `intake/interpretation` and `intake/acquisition`](rulings/620.md). 25 December, a session, under Bob's delegation
 - **621** [An order is held as an obligation from Proceeding, and what sets a date is chosen from cards](rulings/621.md). 25 December, a session, under Bob's delegation
 - **622** [The interest checks read whole and keep each match once](rulings/622.md). 25 December, a session, under Bob's delegation
+- **623** [`slice/content` is divided in two: `slice/content` and `slice/renditions`](rulings/623.md). 25 December, a session, under Bob's delegation
+- **624** [`slice/operations` is divided in three: `slice/standing-acts`, `slice/operations` and `slice/sweeps`](rulings/624.md). 25 December, a session, under Bob's delegation
+- **625** [A table may leave a team only locked, and a copy says so of it](rulings/625.md). 25 December, a session, under Bob's delegation
+- **626** [The pieces of wave 5 are started before their code moves, and tests start each of the three families by one starter](rulings/626.md). 25 December, a session, under Bob's delegation
+- **627** [A passphrase makes its lock in the member's browser, and the program only seals under it](rulings/627.md). 25 December, a session, under Bob's delegation
+- **628** [What a refusal tells beyond its code is a list of named facts](rulings/628.md). 25 December, a session, under Bob's delegation
+- **629** [`slice/operations` and `slice/following` take the handles of capture's pieces, and a stop of our own is no failure of the source](rulings/629.md). 25 December, a session, under Bob's delegation
+- **630** [A roster's name ends before the mark that sets off its title](rulings/630.md). 25 December, a session, under Bob's delegation
+- **631** [A link that Civicsmith wrote is withdrawn from every page that holds it, whoever sees the page](rulings/631.md). 25 December, a session, under Bob's delegation
+- **632** [What is held of a person beside their lines is a package of its own](rulings/632.md). 25 December, a session, under Bob's delegation
+- **633** [A copy says its kind from its beginning, and a table that leaves only locked is never taken open](rulings/633.md). 25 December, a session, under Bob's delegation
+- **634** [`slice/following` is divided in three: `slice/follow-readings`, `slice/following` and `slice/watches`, over `found/row-changes`](rulings/634.md). 25 December, a session, under Bob's delegation
+- **635** [Files, sources, acquisition, content and registers take the handles of capture's pieces](rulings/635.md). 25 December, a session, under Bob's delegation
+- **636** [The docket, the public door and the drafts take the public docket and the inbox by handles of their own](rulings/636.md). 25 December, a session, under Bob's delegation
+- **637** [An event is read from the attestations a call may see, and a merge drops none of their statements](rulings/637.md). 25 December, a session, under Bob's delegation
+- **638** [The docket, finding, importing, questions and contradictions take the handles of capture's pieces](rulings/638.md). 25 December, a session, under Bob's delegation
+- **639** [A file altered in storage is put again from the next arrival of the same bytes](rulings/639.md). 25 December, a session, under Bob's delegation
+- **640** [`slice/inquiry` is divided into `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`](rulings/640.md). 25 December, a session, under Bob's delegation
+- **641** [Whom a norm binds, and what is proposed of norms, have their code in `substrate/norm-binding`](rulings/641.md). 25 December, a session, under Bob's delegation
+- **642** [A clock that a package's test cases keep ends a timer only once nothing is left to do](rulings/642.md). 25 December, a session, under Bob's delegation
+- **643** [The other tests' worlds start wave 5's families by their starters, and an imported docket's new kind of entry is refused as a format not read here](rulings/643.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

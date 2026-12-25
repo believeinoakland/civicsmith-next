@@ -60,7 +60,7 @@ export function startRegisters(start: RegistersStart): Outcome<Registers, Regist
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: RegistersState): Detail | null {
-  const { capturing, fetching, items, looks, provenance, record, scheduler } = state.given;
+  const { fetching, items, looks, provenance, record, scheduler, withholding } = state.given;
   const focusOf = (id: string): readonly Id<string>[] => {
     const row = importing.importRow(state, id) ?? alerting.alertRow(state, id);
     const project = textOrNull<Id<string>>(row?.project);
@@ -70,7 +70,7 @@ function register(state: RegistersState): Detail | null {
   const each: readonly (readonly [string, () => Registered])[] = [
     // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
     ["intake-fetch", () => registerMandateReader(fetching, "register", mandateOf(state))],
-    ["intake-capture", () => registerDocumentForgetter(capturing, PACKAGE_NAME, forgetterOf(state))],
+    ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     ["kernel-provenance", () => registerActReader(provenance, "register", seenBy(state))],
     ["slice-looks", () => registerAuthority(looks, "register", seenBy(state))],
