@@ -625,6 +625,7 @@ export const ITEMS = {
     says: {
       asked: "{by} asks for a check of this by somebody whose field is {expertise}.",
       taken_by_you: "You took this check, which {by} asked for. Say what you found.",
+      passed_to_you: "{from} passed this check on to you. {by} asked for it. Say what you found.",
       from_owner: "{by}, an owner of the project, asked for it.",
     },
   },

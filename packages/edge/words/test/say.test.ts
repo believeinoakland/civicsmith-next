@@ -337,7 +337,7 @@ test("a sentence of an item asks only for the values its package gives with that
     access_given: ["by", "who"],
     place_held_now: ["place", "named"],
     signing_key_approved: ["by", "member"],
-    check_asked: ["by", "expertise"],
+    check_asked: ["by", "expertise", "from"],
     check_untaken: ["by", "expertise", "reached"],
     join_asked: ["member", "project"],
     ballot_open: ["who", "by", "project", "acted", "needed", "eligible", "awaited"],

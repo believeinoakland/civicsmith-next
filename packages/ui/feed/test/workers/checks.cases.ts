@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { askForCheck, checksOf, forwardTask, readTask, recordCheck, takeCheck } from "../../contract.ts";
+import { askForCheck, checksOf, FEED_ITEMS, forwardTask, readTask, recordCheck, takeCheck } from "../../contract.ts";
 import { type FeedWorld, world } from "./world.ts";
 
 const label = "land surveying";
@@ -12,14 +12,14 @@ const ask = (document: string) => ({
   expertise: label,
   note: "Is the parcel right?",
 });
-/** Members with the expertise: ann, who asks, bo and cy, whose own is confirmed. */
+/** Members with the expertise: ann, who asks, bo, who wrote it in capitals, and cy, whose own is confirmed. */
 const holding = (w: FeedWorld) => {
-  for (const [who, confirmed] of [
-    ["ann", false],
-    ["bo", false],
-    ["cy", true],
+  for (const [who, written, confirmed] of [
+    ["ann", label, false],
+    ["bo", "Land Surveying", false],
+    ["cy", label, true],
   ] as const)
-    w.said.expertise.set(who, [{ label, confirmed }]);
+    w.said.expertise.set(who, [{ label: written, confirmed }]);
 };
 const codes = async (w: FeedWorld, who: string) =>
   (await w.feed(who)).filter(({ kind }) => kind.startsWith("check_")).map(({ summary }) => summary.code);
@@ -69,26 +69,33 @@ export const Cases = casesObject({
       await w.done("bo", takeCheck, { task });
       const bo = w.here.members.get("bo") ?? assert.fail("bo is a member");
       bo.active = false;
+      const of = { kind: "document", id: document };
+      assert.equal((await w.done("ann", checksOf, { of })).checks[0]?.takenBy, null, "before it is routed again too");
       await w.settle();
       assert.deepEqual(await codes(w, "ann"), ["untaken"]);
       bo.active = true;
       assert.deepEqual(await codes(w, "bo"), ["asked"]);
       await w.done("bo", takeCheck, { task });
       await w.done("bo", forwardTask, { task, to: "dee", note: "You walked it." });
+      const [passed] = await w.ofKind("dee", FEED_ITEMS.checkAsked);
+      assert.deepEqual(passed?.summary, {
+        code: "passed_to_you",
+        values: { by: "ann", expertise: label, note: "Is the parcel right?", from: "bo", said: "You walked it." },
+      });
       await w.done("dee", recordCheck, { task, says: "holds", words: "I walked the line." });
-      const { checks } = await w.done("ann", checksOf, { of: { kind: "document", id: document } });
+      const { checks } = await w.done("ann", checksOf, { of });
       assert.deepEqual([checks[0]?.said?.expertise, checks[0]?.said?.confirmed], [null, false], "dee declared none");
       assert.deepEqual(
-        (await w.done("ann", readTask, { task })).history.map(({ did, from, to }) => [did, from, to]),
+        (await w.done("ann", readTask, { task })).history.map(({ did, from, to, how }) => [did, from, to, how]),
         [
-          ["made", null, null],
-          ["taken", null, "bo"],
-          ["routed", "bo", null],
-          ["taken", null, "bo"],
-          ["forwarded", "bo", "dee"],
-          ["resolved", "dee", null],
+          ["made", null, null, null],
+          ["taken", null, "bo", "member"],
+          ["routed", "bo", null, null],
+          ["taken", null, "bo", "member"],
+          ["forwarded", "bo", "dee", "member"],
+          ["resolved", "dee", null, null],
         ],
       );
-      assert.equal(await w.refused("cy", checksOf, { of: { kind: "document", id: document } }), "item_unknown");
+      assert.equal(await w.refused("cy", checksOf, { of }), "item_unknown");
     },
 });

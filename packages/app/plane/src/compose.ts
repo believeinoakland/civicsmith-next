@@ -1289,7 +1289,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
-      patience: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      patience: (milliseconds) => {
+        let waited: ReturnType<typeof setTimeout>;
+        const over = new Promise((resolve) => {
+          waited = setTimeout(resolve, milliseconds);
+        });
+        return { over, stop: () => clearTimeout(waited) };
+      },
       zone: () => profiles.zone() ?? "UTC",
     }),
   );

@@ -5,7 +5,7 @@ import { type ItemId, judgeSetAside, type ReadItem } from "@civicsmith/kernel-no
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { kindIn } from "./quiet.ts";
+import { kindIn, notFound } from "./quiet.ts";
 import { caseNamed, type Mine, mineOf, quietOf, readProducers, standingAside } from "./reading.ts";
 import { addTo, isIn, isSession, type State } from "./state.ts";
 import { ASIDE, ASIDE_ITEM, ASIDE_OVER } from "./tables.ts";
@@ -73,12 +73,12 @@ export async function setItemsAsideRun(
   const asked = [...new Set(args.items)];
   const kinds = new Set(asked.map(kindIn));
   const [only] = kinds;
-  const { items } = await readProducers(state, ctx, kinds.size === 1 ? (only ?? null) : null);
+  const read = await readProducers(state, ctx, kinds.size === 1 ? (only ?? null) : null);
   const named = new Set(asked);
   const mine = await mineOf(
     state,
     ctx,
-    items.filter(({ id }) => named.has(id)),
+    read.items.filter(({ id }) => named.has(id)),
     quietOf(state, ctx),
   );
   const held = new Map(mine.map((one) => [String(one.item.id), one]));
@@ -90,9 +90,9 @@ export async function setItemsAsideRun(
     return accept(
       asked.map((id) => {
         const one = held.get(id);
-        const why = one === undefined ? refuse("item_unknown") : notAside(one, project);
-        if (one === undefined || why !== null)
-          return { item: id as Id<string>, outcome: why ?? refuse("item_unknown") };
+        if (one === undefined) return { item: id as Id<string>, outcome: notFound(state, read, id) };
+        const why = notAside(one, project);
+        if (why !== null) return { item: id as Id<string>, outcome: why };
         const { item } = one;
         const decided = { item: item.id, kind: item.kind.name, subject: item.subject };
         over(tx, decide(state, tx, ctx, { project, did: as, reason }, decided), item);

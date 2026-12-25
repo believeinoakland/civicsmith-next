@@ -1,14 +1,18 @@
 // The tasks: what is read of one, who may handle it, to whom one goes, and the two consumers that make tasks and route
 // them again.
 //
-// Whether an authority task is open is provenance's to say, each time it is asked, so nothing here is written when a
-// member determines an authority. Only a task put aside, and a check recorded, is marked closed.
+// Whether an authority task is open is provenance's to say, each time it is asked, so nothing here is written in the act
+// by which a member determines an authority. Provenance answers the latest alone, though, and the same document may come
+// in again undetermined; so the consumer adds each determination to its task's history soon after, and a task so resolved
+// is marked closed when the document comes in again. A task put aside, and a check recorded, is marked closed at once.
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type AuthorityRaised,
+  authoritiesDetermined,
   authoritiesHeld,
+  type DeterminedPosition,
   type RaisedPosition,
   undeterminedRaised,
 } from "@civicsmith/kernel-provenance";
@@ -97,6 +101,8 @@ type Line = {
   readonly to?: Actor | null;
   readonly how?: C.RoutedBy | null;
   readonly note?: string | null;
+  /** When it happened, where that is not now. */
+  readonly at?: Instant;
 };
 export function write(
   state: State,
@@ -104,13 +110,13 @@ export function write(
   task: { readonly task: string; readonly subject: string },
   line: Line,
 ) {
-  const { did, by = null, from = null, to = null, how = null, note = null } = line;
+  const { did, by = null, from = null, to = null, how = null, note = null, at = state.instant() } = line;
   const [last] = state.rows(sql`SELECT max(line) AS line FROM ${TASK_LINE} WHERE task = ${task.task}`);
   addTo(tx, TASK_LINE, {
     task: task.task,
     line: Number(last?.line ?? 0) + 1,
     subject: task.subject,
-    at: state.instant(),
+    at,
     did,
     by_actor: by,
     from_actor: from,
@@ -119,7 +125,8 @@ export function write(
     note,
   });
 }
-/** The lines written, and, of an authority determined, the line that provenance's record of it makes. */
+/** The lines written, and, of an authority determined, the line that provenance's record of it makes until the consumer
+ *  has written it. */
 export function historyOf(state: State, task: Task): readonly C.TaskLine[] {
   const lines = state.rows(sql`SELECT * FROM ${TASK_LINE} WHERE task = ${task.task} ORDER BY line`).map(
     (row): C.TaskLine => ({
@@ -133,7 +140,11 @@ export function historyOf(state: State, task: Task): readonly C.TaskLine[] {
     }),
   );
   const { ended } = task;
-  if (ended === null || lines.some(({ did }) => did === "resolved" || did === "put_aside_undecided")) return lines;
+  if (
+    ended === null ||
+    lines.some(({ did, at }) => did === "put_aside_undecided" || (did === "resolved" && at === ended.at))
+  )
+    return lines;
   const decided = {
     at: ended.at,
     did: "resolved",
@@ -166,11 +177,15 @@ export function make(
 }
 export const give = (tx: Transaction, task: string, to: Actor | null): void =>
   void runIn(tx, sql`UPDATE ${TASK} SET assignee = ${to} WHERE task = ${task}`);
-export const close = (state: State, tx: Transaction, task: string, as: "resolved" | "aside", by: Actor): void =>
-  void runIn(
-    tx,
-    sql`UPDATE ${TASK} SET closed = ${as}, closed_by = ${by}, closed_at = ${state.instant()} WHERE task = ${task}`,
-  );
+export const close = (
+  state: State,
+  tx: Transaction,
+  task: string,
+  as: "resolved" | "aside",
+  by: Actor,
+  at: Instant = state.instant(),
+): void =>
+  void runIn(tx, sql`UPDATE ${TASK} SET closed = ${as}, closed_by = ${by}, closed_at = ${at} WHERE task = ${task}`);
 
 /** The project a task names, or `null`; and as the call may see it. */
 export function projectOf(state: State, task: string): Id<string> | null {
@@ -219,6 +234,7 @@ async function citingOf(state: State, ctx: CallContext, document: string): Promi
 // ---- the consumer that makes tasks ----
 
 const FEED = "authorities raised";
+const DETERMINED = "authorities determined";
 const BATCH = 50;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -228,6 +244,48 @@ const after = (state: State): RaisedPosition | null => {
   const held = state.kept(FEED);
   return held === null ? null : (Number(held) as RaisedPosition);
 };
+
+const determinedAfter = (state: State): DeterminedPosition | null => {
+  const held = state.kept(DETERMINED);
+  return held === null ? null : (Number(held) as DeterminedPosition);
+};
+const authorityTasks = (state: State, document: string): readonly Task[] =>
+  tasks(
+    state,
+    sql`SELECT * FROM ${TASK} WHERE subject = ${document} AND kind = 'authority_undetermined' AND closed IS NULL ORDER BY n`,
+  );
+/** Who resolved a task and when, as its history says, where nothing happened to it since. */
+function resolvedLast(state: State, task: Task): Omit<Ended, "undecided"> | null {
+  const last = historyOf(state, task).at(-1);
+  return last?.did === "resolved" && last.by !== null ? { by: last.by, at: last.at } : null;
+}
+/** Adds what members determined since to the histories of the tasks it resolved, each once, and answers how many
+ *  documents it read. */
+// canon:pzk1wd — Resolution is attributed and visible, never a deletion
+function keepDetermined(state: State): number {
+  const { documents, next } = authoritiesDetermined(state.given.provenance, determinedAfter(state), BATCH);
+  if (documents.length === 0) return 0;
+  state.transact(null, (tx) => {
+    for (const document of new Set(documents))
+      for (const task of authorityTasks(state, document)) {
+        const { ended, given } = task;
+        const isKept = (at: Instant): boolean =>
+          state.rows(
+            sql`SELECT 1 AS one FROM ${TASK_LINE} WHERE task = ${task.task} AND did = 'resolved' AND at = ${at}`,
+          ).length > 0;
+        if (ended === null || isKept(ended.at)) continue;
+        write(
+          state,
+          tx,
+          { task: task.task, subject: document },
+          { did: "resolved", by: ended.by, from: given, at: ended.at },
+        );
+      }
+    if (next !== null) keep(tx, DETERMINED, next);
+    return accept(true);
+  });
+  return documents.length;
+}
 
 /** Makes a task of what was raised, or adds a line to the one that is open on the document. What was dealt with before
  *  is passed over, and so is a document that is gone, or whose issuer somebody has determined meanwhile. */
@@ -241,13 +299,16 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
     ).length > 0;
   if (!isNew || !seesBundle(state, ctx, document)) return;
   if (authoritiesHeld(state.given.provenance, [{ document, capture }])[0]?.status !== "undetermined") return;
-  const [held] = state.rows(
-    sql`SELECT task FROM ${TASK} WHERE subject = ${document} AND kind = 'authority_undetermined' AND closed IS NULL`,
-  );
-  if (held !== undefined) {
-    runIn(tx, sql`UPDATE ${TASK} SET capture = ${capture} WHERE task = ${String(held.task)}`);
-    write(state, tx, { task: String(held.task), subject: document }, { did: "raised_again" });
-    return;
+  for (const held of authorityTasks(state, document)) {
+    const { task } = held;
+    const resolved = resolvedLast(state, held);
+    if (resolved === null) {
+      runIn(tx, sql`UPDATE ${TASK} SET capture = ${capture} WHERE task = ${task}`);
+      write(state, tx, { task, subject: document }, { did: "raised_again" });
+      return;
+    }
+    // One that a member resolved stays so, whatever provenance says of the document now; another is due.
+    close(state, tx, task, "resolved", resolved.by, resolved.at);
   }
   const { to, how } = route(state, document, project, citing);
   const subject = { kind: "document", id: document } as const;
@@ -305,7 +366,9 @@ async function attempt(
 }
 /** When there is next something to make: now where something is raised, or when what failed is tried again. */
 function owedAt(state: State, now: Instant): Instant | null {
-  if (undeterminedRaised(state.given.provenance, after(state), 1).raised.length > 0) return now;
+  const { provenance } = state.given;
+  if (undeterminedRaised(provenance, after(state), 1).raised.length > 0) return now;
+  if (authoritiesDetermined(provenance, determinedAfter(state), 1).documents.length > 0) return now;
   const [row] = state.rows(sql`SELECT min(next_at) AS next_at FROM ${UNMADE}`);
   return textOrNull(row?.next_at) as Instant | null;
 }
@@ -319,6 +382,9 @@ export const authorityConsumer = (state: State): ConsumerSpec => ({
   due: (now) => owedAt(state, now),
   holdsItself: false,
   async run(ctx) {
+    // First, so that a document that came in again finds its task resolved.
+    const determined = keepDetermined(state);
+    if (determined === BATCH) return { endedRows: true };
     const again = state.rows(
       sql`SELECT * FROM ${UNMADE} WHERE next_at <= ${state.instant()} ORDER BY next_at LIMIT ${BATCH}`,
     );
@@ -337,7 +403,7 @@ export const authorityConsumer = (state: State): ConsumerSpec => ({
     // Everything is kept by now; it is thrown on so that the firing's report names this consumer.
     const first = failed.find((one) => one !== null);
     if (first) throw first.error;
-    return { endedRows: raised.length > 0 };
+    return { endedRows: raised.length > 0 || determined > 0 };
   },
 });
 
@@ -369,9 +435,13 @@ export const routingConsumer = (state: State): ConsumerSpec => ({
       const isCheck = kind === "check_asked";
       const citing = isCheck ? null : await citingOf(state, ctx, subject.id);
       state.transact(null, (tx) => {
+        // What stands above was awaited, and a member may have handled the task meanwhile: then it stays as they left it.
+        const [now] = tasks(state, sql`SELECT * FROM ${TASK} WHERE task = ${task}`);
+        if (now === undefined || now.ended !== null || now.given !== given || given === null) return accept(false);
+        if (state.given.activeMember(given)) return accept(false);
         // A check is asked again of those it reached: any of them may take it.
         const { to, how } = isCheck
-          ? { to: null, how: "nobody" as const }
+          ? { to: null, how: null }
           : route(state, subject.id, projectOf(state, task), citing);
         give(tx, task, to);
         write(state, tx, { task, subject: subject.id }, { did: "routed", from: given, to, how });

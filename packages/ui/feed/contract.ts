@@ -13,6 +13,8 @@ import type {
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  Decline,
+  Grant,
   HiddenReader,
   JoinedReader,
   NotAnOwner,
@@ -115,8 +117,10 @@ export const FEED_READINGS: OwnerReadings = FEED_READINGSImpl;
 /** The feed's handle. */
 export type Feed = Branded<object, "Feed">;
 
-/** Takes the time an item is awaited, in milliseconds, and settles after it: how long the feed waits for a producer. */
-export type Patience = (milliseconds: number) => Promise<unknown>;
+/** Begins to wait a time, in milliseconds: how long the feed waits for the producers. `over` settles once it has passed;
+ *  the feed calls `stop` when it waits no more, and nothing of the wait may outlast that. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type Patience = (milliseconds: number) => { readonly over: Promise<unknown>; readonly stop: () => void };
 
 /** Answers the questions and projects one step above a question or a project, or above anything a question may rest on:
  *  the questions whose legs rest on it and the projects that cite it, a citation withdrawn being no step; with whether
@@ -197,7 +201,8 @@ export type FeedStart = {
  *  second run would double. */
 export type FeedConsumer =
   /** Makes a task of each undetermined authority provenance raised, and routes it; a document raised again while its
-   *  task is open adds a line to that task's history. What can't be made stays to be tried again, at longest after an
+   *  task is open adds a line to that task's history, and one whose task was resolved gets another. Adds to a task's
+   *  history that a member determined the authority. What can't be made stays to be tried again, at longest after an
    *  hour, and is never dropped. */
   // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
   // canon:02530w — The capture path only queues a message; a separate consumer is the only writer of tasks
@@ -390,9 +395,17 @@ export const recentlyResolved: Op<
   "look"
 > = recentlyResolvedImpl;
 
-/** Something the caller did with an item: resolved or forwarded a task, put a case off, or set something noticed aside
- *  for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
+/** Something the caller did with an item: answered a request to join, resolved or forwarded a task, put a case off, or
+ *  set something noticed aside for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
 export type AnsweredShown =
+  /** `subject` is the project, `member` who asked to join it, and `asked` when: the answer's own time isn't told. */
+  | {
+      readonly did: "answered_request";
+      readonly subject: ItemSubject;
+      readonly member: Actor;
+      readonly answer: Grant | Decline;
+      readonly asked: Instant;
+    }
   | { readonly did: "resolved"; readonly subject: ItemSubject; readonly at: Instant }
   | { readonly did: "forwarded"; readonly subject: ItemSubject; readonly to: Actor | null; readonly at: Instant }
   | { readonly did: "snoozed"; readonly case: Omit<CaseShown, "depth">; readonly until: Instant; readonly at: Instant }
@@ -406,7 +419,8 @@ export type AnsweredShown =
       readonly at: Instant;
     };
 /** `what_i_answered`. Takes a position or `null`, and a limit, and answers what the caller did, the newest first, every
- *  setting aside included. It is answered to them alone. */
+ *  setting aside included. A request to join they answered stands by when it was asked, and is told while they may see
+ *  the project's requests, as its owner or an administrator. It is answered to them alone. */
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
 export const whatIAnswered: Op<
   { readonly after: string | null; readonly limit: number },
@@ -422,6 +436,10 @@ export type CaseUnknown = "case_unknown";
 /** There is no such item in the caller's feed. An item they may not see answers alike. */
 // canon:gh4jxr — No answer about tasks names a document the viewer may not see, and no count reveals one
 export type ItemUnknown = "item_unknown";
+/** The item was not found, and may be there all the same: a source that raises its kind did not answer, or has more than
+ *  was read. It may be asked again. */
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+export type SourceUnanswered = "source_unanswered";
 /** A kind named is none in the catalog, or none was named. */
 export type KindUnknown = "kind_unknown";
 /** A to-do is somebody's to do, so it is never muted; the detail names the kinds. */
@@ -434,7 +452,7 @@ export type ToDoNotMuted = "to_do_not_muted";
 export const muteItem: Op<
   { readonly item: string },
   { readonly item: ItemId },
-  ArgumentsMalformed | NotASession | ItemUnknown | ToDoNotMuted,
+  ArgumentsMalformed | NotASession | ItemUnknown | SourceUnanswered | ToDoNotMuted,
   "authored"
 > = muteItemImpl;
 /** `mute_kinds`. Takes a case and one or more kinds, and leaves items of those kinds under that case out of the caller's
@@ -485,7 +503,8 @@ export const lookedAtCase: Op<
 > = lookedAtCaseImpl;
 
 /** What the caller quieted: an item, with its kind and what it was about while they may still see that; some kinds under
- *  a case; or a case put off. */
+ *  a case; or a case put off. `keeps` is how many items a mute keeps out now, `null` where a source of its kind could not
+ *  be read to its end. */
 export type QuietShown =
   | {
       readonly quiet: "item";
@@ -493,14 +512,14 @@ export type QuietShown =
       readonly kind: ItemKindName;
       readonly subject: ItemSubject | null;
       readonly since: Instant;
-      readonly keeps: number;
+      readonly keeps: number | null;
     }
   | {
       readonly quiet: "kind";
       readonly case: Omit<CaseShown, "depth">;
       readonly kind: ItemKindName;
       readonly since: Instant;
-      readonly keeps: number;
+      readonly keeps: number | null;
     }
   | { readonly quiet: "case"; readonly case: Omit<CaseShown, "depth">; readonly until: Instant };
 /** `what_i_quieted`. Takes nothing, and answers each mute with how many items it keeps out now, and each snooze. */
@@ -534,7 +553,13 @@ export const setItemsAside: Op<
   { readonly project: string; readonly items: readonly string[]; readonly as: string; readonly reason: string },
   readonly ItemOutcome<
     { readonly project: Id<string>; readonly as: SetAsideAs },
-    ItemUnknown | NotUnderProject | ClassNotSetAside | KindNotSetAside | ToldToOneMember | NoProjectHome
+    | ItemUnknown
+    | SourceUnanswered
+    | NotUnderProject
+    | ClassNotSetAside
+    | KindNotSetAside
+    | ToldToOneMember
+    | NoProjectHome
   >[],
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | NotJoined | TextMalformed,
   "authored"
@@ -562,7 +587,8 @@ export type TaskKind = "authority_undetermined" | "check_asked";
 // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
 export type RoutedBy = "project_itself" | "project_filed" | "project_citing" | "administrator" | "nobody" | "member";
 /** One line of a task's history: what happened, who did it, whom it was taken from and given to, and what they wrote with
- *  it: a note as it was forwarded, or why it was put aside. */
+ *  it: a note as it was forwarded, or why it was put aside. A check whose taker left is routed to no one, `how` being
+ *  `null`: it is asked again of those it reached. */
 // canon:hrs5c3 — A task's history is append-only, and keeps who a task was taken from
 export type TaskLine = {
   readonly at: Instant;
@@ -668,7 +694,8 @@ export const recordCheck: Op<
 > = recordCheckImpl;
 /** A check as it stands: who asked, for which expertise and when; who took it; and what they said, with that
  *  expertise as they had declared it then, `null` where they had not, as one it was forwarded to may not have, and
- *  whether an administrator's confirmation of it stood. Untaken, it says so. */
+ *  whether an administrator's confirmation of it stood. Untaken, it says so; and one that is open and was taken by a
+ *  member who left, or may no longer see its subject, is untaken. */
 export type CheckShown = {
   readonly task: TaskId;
   readonly by: Actor;
@@ -704,9 +731,10 @@ export const FEED_ITEMS: {
    *  each `null` for one that nobody did. */
   // canon:y0cd3w — An undetermined authority raises a task
   readonly authorityUndetermined: ItemKind<"undetermined" | "detail" | "from_receipt">;
-  /** A check asked for: to those it reached until one takes it, then to that one. Its values are `by`, `expertise` and
-   *  `note`, which may be `null`; of `from_owner`, `by`. */
-  readonly checkAsked: ItemKind<"asked" | "taken_by_you" | "from_owner">;
+  /** A check asked for: to those it reached until one takes it, then to that one, or to whom it was passed on. Its values
+   *  are `by`, `expertise` and `note`, which may be `null`; of `passed_to_you` also `from`, who passed it on, and `said`,
+   *  what they wrote with it, which may be `null`; of `from_owner`, `by`. */
+  readonly checkAsked: ItemKind<"asked" | "taken_by_you" | "passed_to_you" | "from_owner">;
   /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
    *  `from_owner`, `by`. */
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;

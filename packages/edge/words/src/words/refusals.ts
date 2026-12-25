@@ -539,6 +539,10 @@ export const REFUSALS = {
   ],
   file_unknown: ["The document has no such file.", "Open the document to see its files."],
   hold_released: ["This hold has already been released, or has ended.", "There is nothing more to do."],
+  source_unanswered: [
+    "This was not found, but part of the list could not be read just now, so it may still be there.",
+    "Wait a moment, then try again.",
+  ],
   item_unknown: ["There is no such item that you can see.", "Go back to the list to see what is open."],
   no_tool_on: [
     "No outside checking tool that takes this file is switched on.",

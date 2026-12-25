@@ -5,7 +5,7 @@ import { type ItemId, type ItemKindName, itemKinds } from "@civicsmith/kernel-no
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { caseNamed, dayBegins, mineOf, quietOf, readProducers } from "./reading.ts";
+import { caseNamed, dayBegins, mineOf, quietOf, type Read, readProducers } from "./reading.ts";
 import { subjectSeen } from "./reads.ts";
 import { isSession, runIn, type State } from "./state.ts";
 import { LOOKED, MUTED_ITEM, MUTED_KIND, SNOOZE } from "./tables.ts";
@@ -14,13 +14,21 @@ import { accept, refuse } from "./values.ts";
 /** The catalog id of an item's kind, which its id begins with. */
 export const kindIn = (item: string): string => item.slice(0, Math.max(item.indexOf(":"), 0));
 
+/** Why an item asked for was not found among those read: there is none, or its source could not be read to its end. */
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+export function notFound(state: State, { items, unread }: Read, item: string) {
+  const kind = itemKinds(state.given.reader).find(({ id }) => id === kindIn(item));
+  const isHeld = items.some(({ id }) => id === item);
+  return refuse(!isHeld && kind !== undefined && unread.has(kind.name) ? "source_unanswered" : "item_unknown");
+}
+
 // canon:67vq6c — A Status item with no case is muted per item, never by kind
 export async function muteItemRun(state: State, ctx: CallContext, args: { readonly item: string }) {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const { items } = await readProducers(state, ctx, kindIn(args.item));
-  const asked = items.filter(({ id }) => id === args.item);
+  const read = await readProducers(state, ctx, kindIn(args.item));
+  const asked = read.items.filter(({ id }) => id === args.item);
   const [mine] = await mineOf(state, ctx, asked, quietOf(state, ctx));
-  if (mine === undefined) return refuse("item_unknown");
+  if (mine === undefined) return notFound(state, read, args.item);
   const { id, kind, subject } = mine.item;
   if (kind.class === "to_do") return refuse("to_do_not_muted", { items: [kind.name as string as Id<string>] });
   return state.transact(ctx, (tx) => {
@@ -123,7 +131,7 @@ export async function lookedAtCaseRun(state: State, ctx: CallContext, args: { re
   });
 }
 
-/** Every mute with what it keeps out now, and every snooze. What a mute is of is named only while the caller may still
+/** Every mute with what it keeps out now, where that could be read, and every snooze. What a mute is of is named only while the caller may still
  *  see it: a mute of an item then says no subject, and one under a case is left out, since it keeps nothing out. */
 // canon:6mh4f1 — A member's own feed states what it suppresses, and a mute is undone from there
 export async function whatIQuietedRun(state: State, ctx: CallContext) {
@@ -143,16 +151,17 @@ export async function whatIQuietedRun(state: State, ctx: CallContext) {
       kind: String(row.kind) as ItemKindName,
       subject: held ?? (await subjectSeen(state, ctx, { kind, id })),
       since: String(row.since) as Instant,
-      keeps: held === undefined ? 0 : 1,
+      keeps: held !== undefined ? 1 : read.unread.has(String(row.kind)) ? null : 0,
     });
   }
   for (const [id, kinds] of quiet.kinds) {
     const of = await caseNamed(state, ctx, id);
     if (of === null) continue;
     for (const [kind, since] of kinds) {
-      const keeps = muted.filter(({ mutedBy }) =>
+      const kept = muted.filter(({ mutedBy }) =>
         mutedBy.some((one) => one.by === "kind" && one.case === id && one.kind === kind),
-      ).length;
+      );
+      const keeps = read.unread.has(kind) ? null : kept.length;
       shown.push({ quiet: "kind", case: of, kind: kind as ItemKindName, since, keeps });
     }
   }

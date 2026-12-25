@@ -1,7 +1,7 @@
 // The caller's feed, worked out anew at every call: every producer read, the items that are theirs, what each is under,
 // and what they muted or a project set aside. Nothing worked out here outlives the call.
 import { dayRange } from "@civicsmith/found-civil-time";
-import { memberFacts } from "@civicsmith/kernel-authority";
+import { type ExpertiseLabel, membersWithExpertise } from "@civicsmith/kernel-authority";
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,
@@ -38,6 +38,8 @@ export type Read = {
   readonly items: readonly ReadItem[];
   readonly sources: readonly C.SourceAnswered[];
   readonly classes: C.FeedPage["classes"];
+  /** The kinds of which there may be more than was read, by name: a source that raises them failed, or has more. */
+  readonly unread: ReadonlySet<string>;
 };
 
 /** Reads every producer to its end, or, with a kind's catalog id, the one that raises it. Of a producer that failed on
@@ -45,8 +47,20 @@ export type Read = {
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 // canon:s9eqwz — Every item carries a class and a catalogued kind of that class, or its producer's items are withheld and the producer named
 export async function readProducers(state: State, ctx: CallContext, only: string | null = null): Promise<Read> {
-  const { reader, patience } = state.given;
-  const waited = patience(PATIENCE);
+  const { over, stop } = state.given.patience(PATIENCE);
+  try {
+    return await readWithin(state, ctx, only, over);
+  } finally {
+    stop();
+  }
+}
+async function readWithin(
+  state: State,
+  ctx: CallContext,
+  only: string | null,
+  waited: Promise<unknown>,
+): Promise<Read> {
+  const { reader } = state.given;
   const kind = itemKinds(reader).find(({ id }) => id === only);
   const first: readonly ProducerReading[] =
     only === null
@@ -80,6 +94,12 @@ export async function readProducers(state: State, ctx: CallContext, only: string
       return [{ producer: name, owner, kinds: raises, failure: last.answered ? null : last.failure }];
     }),
     classes: classesRead(reader, all.flat()),
+    unread: new Set(
+      all.flatMap((pages) => {
+        const last = pages.at(-1);
+        return last === undefined || (last.answered && last.next === null) ? [] : last.producer.raises.map(String);
+      }),
+    ),
   };
 }
 
@@ -91,7 +111,7 @@ class Asked {
   readonly #ctx: CallContext;
   readonly #above = new Map<string, ReturnType<C.AboveReader>>();
   readonly #named = new Map<string, Promise<C.Named | null>>();
-  #labels: Promise<readonly string[]> | null = null;
+  readonly #declared = new Map<string, Promise<boolean>>();
   constructor(state: State, ctx: CallContext) {
     this.#state = state;
     this.#ctx = ctx;
@@ -106,12 +126,16 @@ class Asked {
     this.#named.set(id, held);
     return held;
   }
-  /** The expertise the caller declared. */
-  labels(): Promise<readonly string[]> {
-    this.#labels ??= call(this.#state.given.ops, this.#ctx, memberFacts, { member: this.#ctx.caller }).then((said) =>
-      said.ok ? said.value.expertise.map(({ label }) => label) : [],
-    );
-    return this.#labels;
+  /** Whether the caller declared an expertise. Authority says so, since it alone judges which labels are the same one. */
+  declared(label: string): Promise<boolean> {
+    const asked = { label: label as ExpertiseLabel };
+    const held =
+      this.#declared.get(label) ??
+      call(this.#state.given.ops, this.#ctx, membersWithExpertise, asked).then(
+        (said) => said.ok && said.value.includes(this.#ctx.caller),
+      );
+    this.#declared.set(label, held);
+    return held;
   }
 }
 
@@ -180,7 +204,7 @@ async function whoseOf(state: State, ctx: CallContext, asked: Asked, to: Address
           ? ctx.sight.administers
           : one.to === "owners"
             ? state.given.position(ctx, one.project) === "owner"
-            : (await asked.labels()).includes(one.label);
+            : await asked.declared(one.label);
     if (isTheirs) return to.length === 1 && one.to === "member" ? "mine" : "shared";
   }
   return undefined;

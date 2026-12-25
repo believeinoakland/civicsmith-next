@@ -89,7 +89,8 @@ export const ASIDE_OVER = table(
 // ---- tasks and checks ----
 
 /** `capture` is the bytes whose issuer is asked of, the latest raised. `closed` is null, `resolved` or `aside`; of an
- *  authority task that was not put aside provenance alone says whether it is open. */
+ *  authority task it is `resolved` only once the document came in again after a member determined who issued it: until
+ *  then, unless it was put aside, provenance alone says whether it is open. */
 export const TASK = table(
   "task",
   (t) => [

@@ -67,6 +67,7 @@ export const feedOrder = vocabulary<Codes<Feed.FeedOrder>>()({
 
 /** What a member did with an item, as their own list of it says. */
 export const feedAnswered = vocabulary<Codes<At<Feed.AnsweredShown, "did">>>()({
+  answered_request: "You answered a request to join",
   resolved: "You did this",
   forwarded: "You passed this on",
   snoozed: "You put this off",

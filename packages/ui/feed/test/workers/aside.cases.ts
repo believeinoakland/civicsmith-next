@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS } from "@civicsmith/world";
+import { actor, at, DAY, DUES, START, TIPS } from "@civicsmith/world";
 import { setItemsAside, takeBackSettingAside, whatIAnswered } from "../../contract.ts";
 import { inProject, keys, question, to, world } from "./world.ts";
 
@@ -28,6 +28,21 @@ export const Cases = casesObject({
     assert.deepEqual(await under("bo"), [], "every project of it that bo sees has decided");
     await w.done("cy", setItemsAside, aside(DUES, item));
     assert.deepEqual(await under("ann"), []);
+    const request = { comment: null, answerComment: null, words: null, answerWords: null };
+    w.said.joining.set(TIPS, [
+      { ...request, member: actor("dee"), at: at(START - DAY), state: "declined", answeredBy: actor("ann") },
+      { ...request, member: actor("cy"), at: at(START), state: "open", answeredBy: null },
+    ]);
+    // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
+    assert.deepEqual((await w.done("ann", whatIAnswered, { after: null, limit: 10 })).answered, [
+      {
+        did: "answered_request",
+        subject: { kind: "project", id: TIPS, title: `Project ${TIPS}` },
+        member: "dee",
+        answer: "decline",
+        asked: at(START - DAY),
+      },
+    ]);
     const { answered } = await w.done("bo", whatIAnswered, { after: null, limit: 10 });
     assert.deepEqual(
       answered.map((one) => one.did === "set_aside" && [one.item, one.project, one.as, one.reason]),
@@ -66,6 +81,10 @@ export const Cases = casesObject({
       ["aside", "no_project_home", "class_not_set_aside", "not_under_project", "told_to_one_member", "item_unknown"],
     );
     assert.deepEqual([...keys(await w.feed("ann"))].sort(), ["b", "c", "d", "e"]);
+    w.said.failing = "others_unreadable";
+    const [unread] = await w.done("ann", setItemsAside, aside(TIPS, "others-2:b"));
+    assert.equal(unread?.outcome.ok === false && unread.outcome.code, "source_unanswered");
+    w.said.failing = null;
     assert.equal(
       await w.refused("ann", setItemsAside, { ...aside(TIPS, "others-2:a"), reason: " " }),
       "text_malformed",

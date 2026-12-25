@@ -88,6 +88,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(classes, { to_do: "failed", noticed: "failed", status: "failed" });
     assert.deepEqual(await w.done("ann", openItems, {}), { count: 1, whole: false });
+    assert.equal(w.said.waits, 0, "no wait outlasts its reading");
   },
 
   "a page is read on from its position until the feed changes, and by nobody else": async (state, env) => {

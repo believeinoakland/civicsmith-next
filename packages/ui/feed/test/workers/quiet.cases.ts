@@ -45,6 +45,14 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual((await w.done("ann", whatIQuieted, {})).quiet, []);
+    // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+    w.said.failing = "others_unreadable";
+    assert.deepEqual(
+      (await w.done("bo", whatIQuieted, {})).quiet.map((one) => one.quiet !== "case" && one.keeps),
+      [null, null],
+    );
+    assert.equal(await w.refused("bo", muteItem, { item: "others-2:e" }), "source_unanswered");
+    w.said.failing = null;
 
     assert.equal(await w.refused("bo", muteItem, { item: "others-1:f" }), "to_do_not_muted");
     assert.equal(await w.refused("ann", muteItem, { item: "others-1:f" }), "item_unknown", "another's to-do");

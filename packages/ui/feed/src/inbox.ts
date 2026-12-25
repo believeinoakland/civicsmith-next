@@ -3,13 +3,25 @@
 import { type ExpertiseLabel, memberFacts, membersWithExpertise } from "@civicsmith/kernel-authority";
 import { type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TEXT_MAX } from "./aside.ts";
 import { subjectSeen } from "./reads.ts";
 import { isSession, maySee, runIn, type State, seesBundle } from "./state.ts";
 import { CHECK, REACHED, TASK } from "./tables.ts";
-import { close, give, historyOf, holderOf, make, mayHandle, projectSeen, type Task, taskSeen, write } from "./tasks.ts";
+import {
+  close,
+  give,
+  historyOf,
+  holderOf,
+  make,
+  mayHandle,
+  projectSeen,
+  type Task,
+  taskSeen,
+  tasks,
+  write,
+} from "./tasks.ts";
 import { accept, lineOf, refuse, textOrNull } from "./values.ts";
 
 const taskIn = ({ task, subject }: Task) => ({ task, subject: subject.id });
@@ -110,7 +122,7 @@ export async function putAsideRun(
 // ---- a check ----
 
 type Checked = Omit<C.CheckShown, "takenBy">;
-const checkFrom = (row: ReturnType<State["rows"]>[number]): Checked => ({
+const checkFrom = (row: Row): Checked => ({
   task: String(row.task) as C.TaskId,
   by: String(row.asked_by) as Actor,
   at: String(row.at) as Instant,
@@ -239,10 +251,15 @@ export async function checksOfRun(
   if (!isSession(ctx)) return refuse("not_a_session");
   const about = CHECKED.has(args.of.kind) ? await subjectSeen(state, ctx, args.of) : null;
   if (about === null) return refuse("item_unknown");
-  const checks = state
-    .rows(
-      sql`SELECT c.*, t.assignee FROM ${CHECK} c JOIN ${TASK} t ON t.task = c.task WHERE t.subject = ${about.id} ORDER BY t.n DESC`,
-    )
-    .map((row): C.CheckShown => ({ ...checkFrom(row), takenBy: textOrNull(row.assignee) as Actor | null }));
+  const checks = tasks(
+    state,
+    sql`SELECT * FROM ${TASK} WHERE subject = ${about.id} AND kind = 'check_asked' ORDER BY n DESC`,
+  ).map(
+    (task): C.CheckShown => ({
+      ...checkOf(state, task),
+      // Who took one that is over stays known, whether or not they could still act on it.
+      takenBy: task.ended === null ? holderOf(state, task) : task.given,
+    }),
+  );
   return accept({ checks });
 }

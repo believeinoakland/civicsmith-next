@@ -6,7 +6,7 @@
 
 1. **It runs beside the record,** though its tier is the edges: what members did with items has to be kept. *Against:* `app/plane`, an edge too, imports it, where `shz139` says that nothing imports an edge. *Instead of:* a slice, which couldn't read what packages above it raise. *Recommend* that the entry except the composition root.
 2. **No item is kept.** Each reading asks every producer again. *Against:* a feed costs as many reads as there are producers, 25 or so. *Instead of:* a copy, which could name what a member may no longer see.
-3. **An authority task is open while provenance says that the authority awaits a member.** So deciding it and resolving it are one write, and no transaction has to span two packages (`k1g0x1`). *Against:* the inbox reads provenance each time.
+3. **An authority task is open while provenance says that the authority awaits a member.** So deciding it and resolving it are one write, and no transaction has to span two packages (`k1g0x1`). *Against:* the inbox reads provenance each time. The consumer adds the determination to the task's history afterwards, so that it stands when the document comes in again and provenance's latest authority is undetermined.
 4. **Setting aside is an act of a project, muting a member's,** and no op does both.
 5. **The feed raises what the kernel can't:** a request to join, a ballot, a key pending, an expertise declared, a project with no owner. `kernel/notice` stands above `kernel/authority` and `credentials`. *Against:* the feed knows two packages' facts. Each is read, none kept.
 6. **A check asked for is here,** since it is a task (`6v6y1f`) and no other package has it. It gates nothing.
@@ -21,7 +21,9 @@
 14. **A producer that failed on any page shows nothing** (`s9eqwz`). *Against:* what its first pages gave is held back too.
 15. **What another member may see** is worked out from what `kernel/authority` says a sight is made of, since no context of theirs may be had: `awayCredentials` is for two other packages. *Against:* a change to what a sight is made of has to be made here too.
 16. **An item set aside comes back when it holds an instance nobody had decided** (`nqwfa8`).
-17. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
+17. **What a member answered of requests to join** is read from `joinRequests` of `kernel/authority`, project by project, and stands by when each was asked, since it isn't told when it was answered. *Against:* one who is no longer an owner is not shown theirs.
+18. **An item that wasn't found while its source failed** is refused as `source_unanswered`, not as unknown.
+19. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
 
 ## What a person would meet that the canon does not state
 

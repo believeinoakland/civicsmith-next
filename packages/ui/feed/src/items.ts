@@ -63,7 +63,12 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
     ["undetermined", "detail", "from_receipt"],
     [determineAuthority, forwardTask, putTaskAside],
   ),
-  checkAsked: kind(2, "check_asked", ["asked", "taken_by_you", "from_owner"], [takeCheck, recordCheck]),
+  checkAsked: kind(
+    2,
+    "check_asked",
+    ["asked", "taken_by_you", "passed_to_you", "from_owner"],
+    [takeCheck, recordCheck],
+  ),
   checkUntaken: kind(3, "check_untaken", ["untaken", "from_owner"], "status"),
   joinAsked: kind(4, "join_asked", ["asks_to_join", "from_request"], [answerRequest]),
   ballotOpen: kind(
@@ -129,13 +134,17 @@ const only = (item: Item) => async (): Promise<Item> => item;
 
 // ---- tasks ----
 
+/** The line by which a task was passed on to whoever has it, or `null` where nobody passed it on: they took it
+ *  themself, or it was routed to them. */
+function passedTo(state: State, task: Task, holder: Actor | null): C.TaskLine | null {
+  const last = holder === null ? undefined : historyOf(state, task).findLast(({ to }) => to === holder);
+  return last?.did === "forwarded" ? last : null;
+}
 /** A document's task, whose issuer the member determines, or passes on. */
 // canon:y0cd3w — An undetermined authority raises a task
 function authorityItem(state: State, ctx: CallContext, task: Task, holder: Actor | null, title: string | null): Item {
   const { subject, made, task: id } = task;
-  const history = historyOf(state, task);
-  // Whoever has it is told who passed it on to them, and what was said with it.
-  const passed = holder === null ? undefined : history.filter(({ to }) => to === holder).at(-1);
+  const passed = passedTo(state, task, holder);
   const focus = projectSeen(state, ctx, id);
   const values = { from: passed?.by ?? null, note: passed?.note ?? null };
   return {
@@ -155,13 +164,19 @@ function authorityItem(state: State, ctx: CallContext, task: Task, holder: Actor
     addressed: holder === null ? "nobody_yet" : [{ to: "member", member: holder }],
   };
 }
-/** A check as those asked are told of it, or as whoever took it is. */
+/** A check as those asked are told of it, or as whoever took it or was passed it is. */
 function askedItem(state: State, ctx: CallContext, task: Task, holder: Actor | null, title: string | null): Item {
   const { subject, task: id } = task;
   const { by, at, expertise, note } = checkOf(state, task);
   const focus = projectSeen(state, ctx, id);
   const ref = { kind: "task", id };
-  const said = words(holder === null ? "asked" : "taken_by_you", { by, expertise, note });
+  const passed = passedTo(state, task, holder);
+  const asks = { by, expertise, note };
+  // canon:q8d9qp — An item's summary is in the record's voice and invents nothing
+  const said =
+    passed === null
+      ? words(holder === null ? "asked" : "taken_by_you", asks)
+      : words("passed_to_you", { ...asks, from: passed.by, said: passed.note });
   return {
     ...derived(subject, words("from_owner", { by })),
     kind: FEED_ITEMS.checkAsked,
