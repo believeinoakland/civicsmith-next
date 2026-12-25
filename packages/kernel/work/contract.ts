@@ -34,6 +34,7 @@ import {
   bindWorkPackage as bindWorkPackageImpl,
   createWork as createWorkImpl,
   newProposalId as newProposalIdImpl,
+  newRequestId as newRequestIdImpl,
   registerRoute as registerRouteImpl,
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
@@ -51,8 +52,8 @@ export const createWork: (randomness: { fill(bytes: Uint8Array): void }) => Work
 
 // ---- requests and proposals ----
 
-/** A request's id, unique among the requests a work kernel has made. Made only by `askForWork` and
- *  `parseWorkRequestId`. */
+/** A request's id, unique among the requests a work kernel has made. Made only by `newRequestId`, `askForWork`
+ *  and `parseWorkRequestId`. */
 export type WorkRequestId = Branded<string, "WorkRequestId">;
 
 /** A value given as a request id is not one in the form `askForWork` makes. */
@@ -177,8 +178,8 @@ export const declareWorkKind: <Q extends JsonValue, P extends JsonValue>(
 
 // ---- an asking package's hold ----
 
-/** A package's hold on the work kernel: through it the package asks for work of its own kinds, and draws the ids of the
- *  proposals it receives. Held by that package alone. */
+/** A package's hold on the work kernel: through it the package asks for work of its own kinds, and draws the ids of its
+ *  requests and of the proposals it receives. Held by that package alone. */
 export type WorkHold = Branded<object, "WorkHold">;
 
 /** A package of that name is already bound to the work kernel. */
@@ -203,6 +204,14 @@ export const bindWorkPackage: (
 
 /** Takes a package's hold and returns a new proposal's id, for the package to hold a proposal it has judged under. */
 export const newProposalId: (hold: WorkHold) => WorkProposalId = newProposalIdImpl;
+
+/** Takes a package's hold and returns a new request's id, for a package that keeps something by a request, such as who
+ *  asked: it keeps its row by the id in a transaction of its own, and then asks with the id (`askForWork`), so no
+ *  request stands without its row. An id is drawn for one request and asked with once: work keeps no request, so it
+ *  can't tell a second. Where `askForWork` refuses, no route has kept the request, and the package takes its row back.
+ *  Where it throws, or the program stops before it answers, whether a route has the request isn't known, and the row
+ *  stays: a row may so stand whose request nobody has, and which no proposal ever answers. */
+export const newRequestId: (hold: WorkHold) => WorkRequestId = newRequestIdImpl;
 
 // ---- routes ----
 
@@ -280,12 +289,13 @@ export type KindNotAsked = "kind_not_asked";
 /** No member's route is registered to take the request. */
 export type RouteAbsent = "route_absent";
 
-/** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
- *  `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is
- *  registered, returning the request's id; or refuses with work's code or the route's own. The asking
- *  package is not told who will do the work, and receives the result only through its receiving op. A context made for a
- *  member who is away only reads, and a request is kept: asking under one is a defect of the asking package, and throws,
- *  reaching no route. */
+/** Takes a package's hold, the call's context, one of its kinds, what is asked, the bundle it concerns (or `null`)
+ *  and, where the package drew it first, the request's id (`newRequestId`; left out, work draws one), and hands the
+ *  request, with the call's context, to the member's route, whether or not the assistant's is registered, returning the
+ *  request's id; or refuses with work's code or the route's own. The asking package is not told who will do the work,
+ *  and receives the result only through its receiving op. A context made for a member who is away only reads, and a
+ *  request is kept: asking under one is a defect of the asking package, and throws, reaching no route; so is asking
+ *  with an id not in the form `newRequestId` makes. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const askForWork: <Q extends JsonValue, P extends JsonValue>(
@@ -294,6 +304,7 @@ export const askForWork: <Q extends JsonValue, P extends JsonValue>(
   kind: WorkKind<Q, P>,
   ask: Q,
   subject: Id<string> | null,
+  request?: WorkRequestId,
 ) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> = askForWorkImpl;
 
 // ---- taking a proposal up ----
