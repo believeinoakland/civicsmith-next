@@ -7,3 +7,4 @@
 ## Must act
 
 - `substrate/entities` `entityDirectory` -> none: only the order `name` changed, "Ángel" now beside "Angela" and, of names alike but for accents, the one in plain letters first, and no package on `main` reads it yet.
+- `kernel/ops` `OpSpec` -> none: its comment alone, which now names connecting an AI account among the acts that ask for the password (`nh3xcx104`); `slice/ai-accounts` still takes the password among its arguments, and declares `asksPassword` when it is split.
