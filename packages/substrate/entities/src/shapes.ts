@@ -28,6 +28,96 @@ export function fold(text: string): string {
     .trim();
 }
 
+/** Letters whose stroke, hook or bar is part of the letter, so that Unicode takes no mark off them, and joined letters,
+ *  each with the plain letters it stands among. */
+const PLAIN_LETTERS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    a: "ⱥ",
+    ae: "æ",
+    b: "ƀƃɓ",
+    c: "ƈȼ",
+    d: "đðƌɖɗ",
+    e: "ɇ",
+    f: "ƒ",
+    g: "ǥɠ",
+    h: "ħⱨ",
+    i: "ıɨ",
+    ij: "ĳ",
+    j: "ȷɉ",
+    k: "ƙⱪ",
+    l: "łŀƚɫⱡ",
+    n: "ŋŉƞɲ",
+    o: "øɵ",
+    oe: "œ",
+    p: "ƥᵽ",
+    q: "ɋ",
+    r: "ɍɽ",
+    s: "ȿʂ",
+    ss: "ß",
+    t: "ŧƭʈⱦ",
+    th: "þ",
+    u: "ʉ",
+    v: "ʋ",
+    w: "ⱳ",
+    y: "ƴɏ",
+    z: "ƶȥɀⱬ",
+    г: "ґғ",
+    к: "қ",
+    н: "ң",
+    х: "ҳ",
+    ч: "ҷ",
+    ү: "ұ",
+  }).flatMap(([plain, marked]) => [...marked].map((letter) => [letter, plain] as const)),
+);
+
+/** One character of a folded name without its marks. A mark that belongs to one script alone, as a vowel sign of
+ *  Devanagari does, is part of how a word is spelled and stays. The letters taken off whole are those that stand for an
+ *  apostrophe, as the ʻokina does. */
+const plainLetter = (letter: string): string =>
+  [...letter.normalize("NFD").replace(/[\p{Script=Inherited}ʹ-ˁˆ-ˑˬˮ]/gu, "")]
+    .map((bare) => PLAIN_LETTERS.get(bare) ?? bare)
+    .join("")
+    .normalize("NFC");
+
+/** The form a name is put in order by: folded, with its accented letters read as the plain ones. It is made letter by
+ *  letter, so that `plainLettersJson` gives a statement the same form. Names are never matched by it. */
+// canon:3j471j — People
+export const plainForm = (name: string): string => Array.from(fold(name), plainLetter).join("");
+
+/** Where the letters stand that `plainLetter` changes: a wider reading would cost each new storage object more, and
+ *  find none. */
+const MARKED: readonly (readonly [number, number])[] = [
+  [0x80, 0x4ff],
+  [0x622, 0x6d3],
+  [0x951, 0x954],
+  [0x1ab0, 0x1aff],
+  [0x1cd0, 0x1fff],
+  [0x20d0, 0x20ff],
+  [0x2c60, 0x2c7f],
+  [0x302a, 0x30ff],
+  [0xfe00, 0xfe2f],
+  [0x101fd, 0x101fd],
+  [0x102e0, 0x102e0],
+  [0x105c9, 0x105e4],
+  [0x1133b, 0x1133b],
+  [0x1cf00, 0x1cf46],
+  [0x1d165, 0x1d1ad],
+  [0xe0100, 0xe01ef],
+];
+
+/** Every letter and mark a folded name can hold that its plain form changes, with what stands there instead, as one
+ *  JSON object: for a migration, which is a statement and can't call `plainForm`. */
+export function plainLettersJson(): string {
+  const letters: { [letter: string]: string } = {};
+  for (const [first, last] of MARKED)
+    for (let point = first; point <= last; point += 1) {
+      const letter = String.fromCodePoint(point);
+      const plain = plainLetter(letter);
+      if (plain !== letter && fold(letter) === letter) letters[letter] = plain;
+    }
+  return canonicalJson(letters);
+}
+
 /** A member's text, trimmed, or `null` where it is blank, longer than the limit, or a name that folds to nothing, which
  *  nothing could ever be matched by. */
 export function memberText(value: string, max: number, isName: boolean): string | null {

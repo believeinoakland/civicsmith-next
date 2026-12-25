@@ -222,19 +222,23 @@ export async function entityDirectoryRun(
   // A position names its order and its kinds: read on with others, it would pass over entities no page had given.
   const mark = `d:${order}:${kinds.toSorted().join(",")}:`;
   // Before the first of either order: "~" is after every instant as text, and no label folds to nothing.
-  let after = { at: newest ? "~" : "", id: "" };
+  let after = { at: newest ? "~" : "", fold: "", id: "" };
   if (position !== null) {
     const id = position.startsWith(mark) ? entityIdOf(position.slice(mark.length)) : null;
     const [row] =
-      id === null ? [] : state.rows(sql`SELECT id, kind, made_at, label_fold FROM ${ENTITY} WHERE id = ${id}`);
+      id === null
+        ? []
+        : state.rows(
+            sql`SELECT e.id, e.kind, e.made_at, a.label_plain, a.fold FROM ${ENTITY} e JOIN ${ALIAS} a ON a.entity = e.id AND a.label_kind IS NOT NULL WHERE e.id = ${id}`,
+          );
     if (row === undefined || !kinds.some((kind) => kind === row.kind)) return refuse("position_malformed");
-    after = { at: text(newest ? row.made_at : row.label_fold), id: text(row.id) };
+    after = { at: text(newest ? row.made_at : row.label_plain), fold: text(row.fold), id: text(row.id) };
   }
   const found = kinds.flatMap((kind) =>
     state.rows(
       newest
         ? sql`SELECT id FROM ${ENTITY} WHERE kind = ${kind} AND (made_at, id) < (${after.at}, ${after.id}) ORDER BY made_at DESC, id DESC LIMIT ${limit + 1}`
-        : sql`SELECT id FROM ${ENTITY} WHERE kind = ${kind} AND (label_fold, id) > (${after.at}, ${after.id}) ORDER BY label_fold, id LIMIT ${limit + 1}`,
+        : sql`SELECT entity AS id FROM ${ALIAS} WHERE label_kind = ${kind} AND (label_plain, fold, entity) > (${after.at}, ${after.fold}, ${after.id}) ORDER BY label_plain, fold, entity LIMIT ${limit + 1}`,
     ),
   );
   const list = canonicalJson(found.map((row) => text(row.id)));
@@ -242,7 +246,7 @@ export async function entityDirectoryRun(
     .rows(
       newest
         ? sql`SELECT id FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list})) ORDER BY made_at DESC, id DESC LIMIT ${limit + 1}`
-        : sql`SELECT id FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list})) ORDER BY label_fold, id LIMIT ${limit + 1}`,
+        : sql`SELECT entity AS id FROM ${ALIAS} WHERE label_kind IS NOT NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY label_plain, fold, entity LIMIT ${limit + 1}`,
     )
     .map((row) => text(row.id));
   const page = ids.slice(0, limit);
