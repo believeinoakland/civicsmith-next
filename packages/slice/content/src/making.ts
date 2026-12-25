@@ -60,9 +60,9 @@ function placeNow(
     if (place.citedAs !== "text") return accept({ ...made, rests: "bytes", chain: null });
     // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
     const read = pictures.get(keyOf(asText(place)));
-    return read === undefined ? withoutText(null) : accept({ ...made, rests: "picture", chain: read });
+    return read === undefined ? withoutText("not_read") : accept({ ...made, rests: "picture", chain: read });
   }
-  if (chain === null && place.kind !== "document") return withoutText(partsAt(state, ctx, document, place));
+  if (chain === null && place.kind !== "document") return withoutText(partsAt(state, ctx, document, place)?.read);
   return accept({ ...made, rests: rows ? "rows" : "reading", chain });
 }
 
@@ -93,13 +93,17 @@ export function partsAt(state: ContentState, ctx: CallContext, document: Id<stri
 /** Whose codes say it: the packages that cite pass the refusal on as theirs. */
 const CONTENT = named("@civicsmith/slice-content");
 
-/** The refusal of a place without words, which says whether it holds none or was not read. */
+/** A refusal that tells why there are no words to go by, or not all. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:8ghvb1 — Undetermined is a first-class answer
-const withoutText = (parts: PartsRead | null): Refused<"place_without_text", PlaceFinding> => {
-  const reason: WordsAbsent = parts?.read === "whole" ? "no_text" : "not_read";
-  return refuse("place_without_text", { facts: [{ name: "reason", code: reason, owner: CONTENT }] });
-};
+const because = <C extends string>(
+  code: C,
+  reason: Extract<WordsAbsent, "no_text" | "not_read"> | "read_in_part",
+): Refused<C, PlaceFinding> => refuse(code, { facts: [{ name: "reason", code: reason, owner: CONTENT }] });
+
+/** The refusal of a place without words, which says whether it holds none or was not read. */
+const withoutText = (read: PartsRead["read"] | undefined): Refused<"place_without_text", PlaceFinding> =>
+  because("place_without_text", read === "whole" ? "no_text" : "not_read");
 
 /** Whether a place is a page, or a region of one, that nothing was read of though something may stand there. Any other
  *  place that holds nothing is one all the same, as an empty cell is, though something of its document is missing that
@@ -141,7 +145,7 @@ async function readPlace(
     if (!read.ok) return read;
   } else if (making.rests !== "bytes") {
     const parts = partsAt(state, ctx, making.document, making.place);
-    if (isUnreadPage(making, parts)) return withoutText(parts);
+    if (isUnreadPage(making, parts)) return withoutText("not_read");
     readInPart = parts?.read !== "whole";
     for (const part of parts ?? []) take(part);
   }
@@ -192,7 +196,8 @@ async function toMark(
   if (holder === null) return refuse("document_unknown");
   const read = await readPlace(viewer, holder, place, quote);
   if (!read.ok) return read;
-  if (quote !== null && !read.value.isQuoted) return refuse("quote_absent");
+  if (quote !== null && !read.value.isQuoted)
+    return read.value.readInPart ? because("quote_absent", "read_in_part") : refuse("quote_absent");
   return accept({ viewer, read: read.value });
 }
 
@@ -246,7 +251,7 @@ function placeInAccount(
   const place = parsed.value;
   const bounds = held(place, facts);
   if (!bounds.ok) return bounds;
-  if (place.kind === "image") return refuse("place_without_text");
+  if (place.kind === "image") return withoutText("whole");
   const { unchecked } = bounds.value;
   const making: Making = {
     document,

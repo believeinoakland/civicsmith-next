@@ -1,11 +1,11 @@
 // Content's state, which its handle is: what it was given at startup, what it registered with the record, and the slots
 // other packages fill. It holds nothing read from storage, so nothing outlives a request.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   append,
   joinTransaction,
+  type PackageName,
   type Row,
   read,
   run,
@@ -15,21 +15,22 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { CitedReader, ContentStart, Contents, RowPlaces, Translator } from "../contract.ts";
+import type { CitedReader, ContentStart, Contents, ObservationForgetter, RowPlaces } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must, refuse } from "./outcome.ts";
 import { REACHED } from "./tables.ts";
 import { at } from "./values.ts";
 
 export interface Slots {
-  translator: Translator | null;
   cited: CitedReader | null;
   rows: RowPlaces | null;
 }
 
 export class ContentState {
   readonly given: ContentStart;
-  readonly slots: Slots = { translator: null, cited: null, rows: null };
+  readonly slots: Slots = { cited: null, rows: null };
+  /** What each package that keeps the ids of observations does as one is expunged. */
+  readonly forgetters = new Map<PackageName, ObservationForgetter>();
 
   constructor(start: ContentStart) {
     this.given = start;
@@ -87,42 +88,23 @@ export class ContentState {
   join(open: Transaction): Transaction {
     return joinTransaction(open, this.given.store);
   }
-
-  /** Whether content was started with what makes copies. */
-  get isCopying(): boolean {
-    const { derived, capturing, scheduler } = this.given;
-    return derived !== undefined && capturing !== undefined && scheduler !== undefined;
-  }
-
-  /** What makes the copies. Every item of a copy asks for it first, so that one asked for where none is made throws
-   *  before it writes or tells anything. */
-  copies(): Required<Pick<ContentStart, "derived" | "capturing" | "scheduler">> {
-    const { derived, capturing, scheduler } = this.given;
-    if (derived === undefined || capturing === undefined || scheduler === undefined)
-      throw new TypeError("content: no copy is made here, since it was started without what makes one");
-    return { derived, capturing, scheduler };
-  }
-
-  /** Has the alarm set for the work content now owes. */
-  async arm(): Promise<void> {
-    await arm(this.copies().scheduler);
-  }
-
-  /** How far something has come, or 0. */
-  reached(name: string): number {
-    return Number(this.row(sql`SELECT value FROM ${REACHED} WHERE name = ${name}`)?.value ?? 0);
-  }
 }
 
-export function setReached(tx: Transaction, name: string, value: number): void {
+/** The feeds: of pieces gone stale, and of what became of observations. */
+export type Feed = "stale" | "observations";
+
+/** The last position a feed gave, or 0. */
+export const reachedIn = (tx: Transaction, feed: Feed): number =>
+  Number(runIn(tx, sql`SELECT value FROM ${REACHED} WHERE name = ${feed}`)[0]?.value ?? 0);
+
+export function setReached(tx: Transaction, name: Feed, value: number): void {
   runIn(tx, sql`INSERT OR REPLACE INTO ${REACHED} (name, value) VALUES (${name}, ${value})`);
 }
 
 /** The next position of a feed: the present, or one past the last given, so that none tells how many there were. */
 // canon:m3nb22 — A count is a disclosure
-export function nextPosition(state: ContentState, tx: Transaction, feed: "stale" | "expunged"): number {
-  const [last] = runIn(tx, sql`SELECT value FROM ${REACHED} WHERE name = ${feed}`);
-  const position = Math.max(Number(last?.value ?? 0) + 1, state.now());
+export function nextPosition(state: ContentState, tx: Transaction, feed: Feed): number {
+  const position = Math.max(reachedIn(tx, feed) + 1, state.now());
   setReached(tx, feed, position);
   return position;
 }

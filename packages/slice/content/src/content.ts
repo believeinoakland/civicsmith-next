@@ -68,6 +68,7 @@ function* firstOf<T extends { readonly text: string }>(parts: Iterable<T>, most:
 /** A piece as a package that cites it is given it. */
 export function contentOf(viewer: Viewer, piece: Piece, holder: Holder): Content {
   const { address, document, capture, place, canon, chain, stale, unchecked, wider } = piece;
+  const current = isCurrent(piece, holder.is === "observation" ? null : viewer.current(document));
   return {
     address,
     document,
@@ -79,7 +80,8 @@ export function contentOf(viewer: Viewer, piece: Piece, holder: Holder): Content
     readInPart: isReadInPart(viewer, piece),
     wordsWider: wider,
     stale,
-    current: isCurrent(piece, holder.is === "observation" ? null : viewer.current(document)),
+    current,
+    earlierSince: current ? null : piece.staleSince,
     withdrawn: holder.is === "observation" && holder.withdrawn,
     unchecked,
     useLimit: holder.is === "document" ? holder.useLimit : null,

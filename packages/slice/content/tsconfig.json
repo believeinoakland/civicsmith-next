@@ -13,22 +13,10 @@
       "path": "../../found/formats"
     },
     {
-      "path": "../../found/formats-container"
-    },
-    {
-      "path": "../../found/formats-pdf"
-    },
-    {
-      "path": "../../found/images"
-    },
-    {
       "path": "../../found/passages"
     },
     {
       "path": "../../found/query"
-    },
-    {
-      "path": "../../found/runtime-limits"
     },
     {
       "path": "../../found/text-chain"
@@ -41,9 +29,6 @@
     },
     {
       "path": "../../intake/file-safety"
-    },
-    {
-      "path": "../../intake/gathering"
     },
     {
       "path": "../../intake/review"
@@ -73,9 +58,6 @@
       "path": "../../kernel/record"
     },
     {
-      "path": "../../kernel/scheduler"
-    },
-    {
       "path": "../../kernel/store"
     },
     {
@@ -89,9 +71,6 @@
     },
     {
       "path": "../../substrate/ties"
-    },
-    {
-      "path": "../case-facts"
     }
   ]
 }

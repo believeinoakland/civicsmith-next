@@ -7,25 +7,21 @@ import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  carry,
   cite,
   contentNamed,
   contentOfDocument,
   KEPT_WORDS_MAX,
   markCitable,
-  markPhoto,
   type PieceAsked,
+  placeInDocument,
   proposeCitable,
   readContent,
   recordObservation,
   startContent,
   survivesIn,
-  translateContent,
   typePart,
-  withdrawMark,
 } from "../../contract.ts";
-import { photo } from "./images.ts";
-import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
+import { DOT, docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
 
 export const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
@@ -166,6 +162,31 @@ export const Cases = casesObject({
       const read = await w.done("run", readContent, { document: scan, address: shown.address });
       assert.deepEqual(read.text, { words: null, why: "cited_as_itself" });
     },
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a place to be looked at is told with its document's bytes and in this program's words, and a document out of use has none":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.read(TWO);
+      const placed = async (of: string, place: JsonValue, who: "ann" | "cy" = "ann") =>
+        placeInDocument(w.contents, await w.as(who), id(of), place);
+      const there = value(await placed(document, { ...PARA(1), ref: "somebody's words" }));
+      assert.deepEqual(there, { capture: sha256(bytesOf(TWO)), place: PARA(1) });
+      const outside = await placed(document, PARA(9));
+      assert.deepEqual(!outside.ok && [outside.code, outside.outside?.field, outside.outside?.figure], [
+        "place_outside",
+        "para",
+        2,
+      ]);
+      const malformed = await placed(document, PARA(-1));
+      assert.deepEqual(!malformed.ok && [malformed.code, malformed.facts?.[0]?.value], ["place_malformed", "para"]);
+      const code = (read: { readonly ok: boolean; readonly code?: string }) => read.code;
+      assert.equal(code(await placed(await w.bring("ann", "Unscanned."), PARA(0))), "document_not_in_use");
+      await w.limit("ann", document, [TIPS]);
+      assert.equal(code(await placed(document, PARA(1), "cy")), "document_unknown");
+      const items = await w.done("ann", contentOfDocument, { document, after: null, limit: 9 });
+      assert.deepEqual(items.items, []);
+    },
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "nothing is cited of a document that waits for its scan, is not read yet or holds no bytes, and a held one gives no words":
@@ -272,12 +293,19 @@ export const Cases = casesObject({
       );
       const page = await mark(w, document, PAGE(0));
       assert.deepEqual(await opened(page), [true, "A bridge"]);
+      const quote = async () => {
+        const said = await w.ask("ann", markCitable, { document, place: PAGE(0), quote: "LIMIT 9" });
+        return !said.ok && [said.code, said.facts];
+      };
+      const inPart = [{ name: "reason", code: "read_in_part", owner: "@civicsmith/slice-content" }];
+      assert.deepEqual(await quote(), ["quote_absent", inPart]);
       ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 3 TONS"]);
       await w.again(document, "pictures");
       assert.deepEqual(await opened(page), [false, "A bridge"]);
+      assert.deepEqual(await quote(), ["quote_absent", undefined]);
 
       // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
-      const drawn = await w.read(docx(["Intro"], [["Fee", ""]], await photo(1, 1)));
+      const drawn = await w.read(docx(["Intro"], [["Fee", ""]], DOT));
       const empty = await mark(w, drawn, { kind: "doc-table", ref: "x", table: 0, cell: "B1" });
       assert.deepEqual(await opened(empty), [true, "not_read"], "a picture beside it was not read");
 
@@ -413,8 +441,6 @@ export const Cases = casesObject({
     ocr.say("page 0", long("b"));
     await w.again(document, [0]);
     assert.deepEqual(await read(), { words: null, why: "not_kept", digest: "digest" in was && was.digest });
-    const asked = { document, address, to: "es", project: null, account: null };
-    assert.equal(await w.refused("ann", translateContent, asked), "words_not_kept");
     const other = await w.read("Other words.\n");
     const survives = await survivesIn(w.contents, await w.as("ann"), { document: id(document), address }, id(other));
     assert.deepEqual(value(survives), { grade: "undetermined", why: "words_not_kept" });
@@ -424,25 +450,5 @@ export const Cases = casesObject({
     const again = startContent(w.start);
     assert.deepEqual(!again.ok && [again.code, again.package], ["registration_refused", "@civicsmith/kernel-record"]);
     assert.ok(!again.ok && again.packageCode !== undefined);
-    const { scheduler, ...inPart } = w.start;
-    const part = startContent(inPart);
-    assert.equal(!part.ok && part.code, "copies_given_in_part");
-  },
-  "without what makes copies a passage is cited as ever, and an item of a copy throws before it writes": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env, { copies: false });
-    const document = await w.read(TWO);
-    const { address } = await mark(w, document);
-    const { text } = await w.done("ann", readContent, { document, address });
-    assert.equal(text.words, "The council met on Tuesday.");
-    const ann = await w.as("ann");
-    await assert.rejects(
-      carry(w.contents, ann, [id(document)], () => []),
-      TypeError,
-    );
-    await assert.rejects(w.ask("ann", markPhoto, { document, areas: [] }), TypeError);
-    await assert.rejects(w.ask("ann", withdrawMark, { mark: "mark-none", reason: "Not a plate" }), TypeError);
   },
 });

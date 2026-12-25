@@ -93,7 +93,7 @@ function* walk(
   const stale = asked.stale === null ? null : asked.stale ? 1 : 0;
   for (let from = after; ; ) {
     const rows = state.rows(
-      sql`SELECT p.document, p.address, p.capture, p.place, p.place_order, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE (p.document, p.place_order, p.address) > (${from.document}, ${from.order}, ${from.address}) AND (${document} IS NULL OR p.document = ${document}) AND (${place} IS NULL OR p.place_kind = ${place}) AND (${madeBy} IS NULL OR p.made_by = ${madeBy}) AND (${how} IS NULL OR p.how = ${how}) AND (${stale} IS NULL OR (s.at IS NOT NULL) = ${stale}) AND (${caps} IS NULL OR p.cap IN (SELECT value FROM json_each(${caps}))) AND (${typed ? 1 : 0} = 0 OR p.rests = 'typed') ORDER BY p.document, p.place_order, p.address LIMIT ${ROWS_AT_ONCE}`,
+      sql`SELECT p.document, p.address, p.capture, p.place, p.place_order, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, s.at AS stale_at FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE (p.document, p.place_order, p.address) > (${from.document}, ${from.order}, ${from.address}) AND (${document} IS NULL OR p.document = ${document}) AND (${place} IS NULL OR p.place_kind = ${place}) AND (${madeBy} IS NULL OR p.made_by = ${madeBy}) AND (${how} IS NULL OR p.how = ${how}) AND (${stale} IS NULL OR (s.at IS NOT NULL) = ${stale}) AND (${caps} IS NULL OR p.cap IN (SELECT value FROM json_each(${caps}))) AND (${typed ? 1 : 0} = 0 OR p.rests = 'typed') ORDER BY p.document, p.place_order, p.address LIMIT ${ROWS_AT_ONCE}`,
     );
     for (const row of rows) yield pieceOf(row);
     const last = rows.at(-1);
@@ -130,7 +130,7 @@ export function contentOfDocument(
 }
 
 /** Holds a caller to how many it may ask of at once. */
-export function few<T>(asked: readonly T[], what: string): readonly T[] {
+function few<T>(asked: readonly T[], what: string): readonly T[] {
   if (asked.length > CONTENT_PAGE_MAX)
     throw new TypeError(`content: ${what} were asked for ${asked.length} at once, over ${CONTENT_PAGE_MAX}`);
   return asked;
