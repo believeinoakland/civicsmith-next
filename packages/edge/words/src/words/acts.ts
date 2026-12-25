@@ -584,6 +584,10 @@ export const ACTS = {
     "This Civicsmith is filled from the copy. It must be new and empty.",
   ],
   check_copy_page: ["Check a page of the copy", "The page is compared with the copy's list of contents."],
+  check_source_page: [
+    "Check a page of the locked parts",
+    "The page is compared with the copy's list of contents, as it is locked.",
+  ],
   complete_restoration: ["Finish", "What is worked out from the record is made again, and members can sign in."],
   give_copy_file: ["Give a file of the copy", "The file is taken in and compared with the list."],
   give_copy_part: ["Give a part of the list of contents", "It is taken in and compared with the fingerprint you gave."],
@@ -593,6 +597,10 @@ export const ACTS = {
     "A link is made with which this administrator sets a password. It is shown once.",
   ],
   write_copy_page: ["Put back a page", "Its rows are written as they were."],
+  write_source_page: [
+    "Put back a page of the locked parts",
+    "The page is kept as it is locked. Nobody who puts the copy back can read it.",
+  ],
   ask_standing: [
     "Keep asking this for me",
     "The search is made again until the day you set. Only you are told what turns up.",

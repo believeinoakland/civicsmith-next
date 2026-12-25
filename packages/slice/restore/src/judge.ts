@@ -20,7 +20,14 @@ import {
   restoredSoFar,
   sql,
 } from "@civicsmith/kernel-store";
-import { type CheckPlace, type ExportedFiles, type ExportVerdict, isWholeHistory } from "@civicsmith/slice-export";
+import {
+  type CheckPlace,
+  type ExportedFiles,
+  type ExportVerdict,
+  isSignedFor,
+  isWholeHistory,
+  kindOf,
+} from "@civicsmith/slice-export";
 import type { CopyIncomplete, RestorationUnbegun, StepOther } from "../contract.ts";
 import { RESTORE_RANGE_BYTES } from "./constants.ts";
 import { planOf } from "./fit.ts";
@@ -56,7 +63,7 @@ export async function judgeCopyRun(state: RestoreState, ctx: CallContext): Promi
   const opened = runAt(state.query, "copy", "judged", "refused", "written", "rebuilt", "completed");
   if (!opened.ok) return opened;
   const run = opened.value;
-  if (run.step === "copy") return begin(state, ctx);
+  if (run.step === "copy") return begin(state, ctx, run);
   if (run.step !== "judged") return accept({ verdict: run.verdict });
   if (run.verdict !== null) return ready(state, ctx, run, run.verdict);
   const at = run.at as At;
@@ -70,17 +77,21 @@ export async function judgeCopyRun(state: RestoreState, ctx: CallContext): Promi
   const read = await readWhole(state, run, at);
   if (!read.ok) return read;
   const { next, note } = read.value;
+  const signed = next === null && kindOf(run.manifest) === "complete" ? await isSignedFor(run.manifest) : true;
   const verdict = state.write(ctx, (_tx, query) => {
-    // Another call may have come as far while the file was read; what it kept stands.
+    // Another call may have come as far while the file was read, or begun again with another copy; what it kept stands.
     const now = runAt(query, "judged");
-    if (!now.ok || canonicalJson(now.value.at) !== canonicalJson(run.at)) return accept(null);
+    if (!now.ok || now.value.fingerprint !== run.fingerprint) return accept(null);
+    if (canonicalJson(now.value.at) !== canonicalJson(run.at)) return accept(null);
     note?.(query);
     if (next !== null) {
       moveTo(query, "judged", next as JsonValue);
       return accept(null);
     }
     closeNames(query, run);
-    const closed = closeCheck(query, run);
+    // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+    if (signed === false) addFault(query, "signature_fault", {});
+    const closed = closeCheck(query, run, signed !== null);
     if (closed.verdict === "not_verified") moveTo(query, "refused");
     return accept(closed);
   });
@@ -90,9 +101,9 @@ export async function judgeCopyRun(state: RestoreState, ctx: CallContext): Promi
     : ready(state, ctx, run, closed);
 }
 
-function begin(state: RestoreState, ctx: CallContext): Answer {
+function begin(state: RestoreState, ctx: CallContext, run: Run): Answer {
   const [left] = state.query(sql`SELECT 1 FROM ${FILES} WHERE holding = 'whole' AND held = 0 LIMIT 1`);
-  if (left !== undefined || !isEveryPage(state.query, "checked")) return refuse("copy_incomplete");
+  if (left !== undefined || !isEveryPage(state.query, run, "checked")) return refuse("copy_incomplete");
   must(
     state.write(ctx, (_tx, query) => accept(moveTo(query, "judged", HISTORIES as JsonValue))),
     "the judging's beginning",

@@ -16,6 +16,8 @@ export const restore = vocabulary<Met>()({
   never_leaves: "This is never copied out, so it has to be set up again.",
   only_locked:
     "This is about your team's sources, which leave only locked, in a complete copy, so it has to be recorded again.",
+  kept_closed:
+    "This is about your team's sources. Whatever of it members locked comes back closed, and each of them opens what they may see.",
   in_part: "Only some of this was copied out.",
   unstated: "The copy does not say what became of this.",
   withheld: "The copy was made without this.",

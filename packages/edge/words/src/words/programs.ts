@@ -382,6 +382,8 @@ export const TEAM_COPY = {
   "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
   "empty.only_locked":
     "This will be empty, because it is about your team's sources, which leave only locked, in a complete copy: {what}",
+  "empty.kept_closed":
+    "This is about your team's sources. Whatever of it members locked comes back closed, and each of them opens what they may see: {what}",
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",

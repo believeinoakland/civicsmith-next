@@ -741,6 +741,8 @@ export async function whole(
     catalog: items,
     probe: docs.store,
     restoring,
+    scheduler,
+    parts,
     files,
     caller,
     ctx: { operator, admin: operator, member: operator },
