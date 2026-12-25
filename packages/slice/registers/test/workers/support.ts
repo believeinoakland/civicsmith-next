@@ -999,6 +999,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       reviewing,
       withholding,
       safety,
+      text: acquiring,
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),

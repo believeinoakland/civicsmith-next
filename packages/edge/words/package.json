@@ -147,6 +147,7 @@
     "@civicsmith/found-court-citations": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-readers-civic": "workspace:*",
+    "@civicsmith/found-row-changes": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",

@@ -82,7 +82,7 @@ export async function partsRun(
   const found = passageLeg(state, ctx, question, args.version, args.leg);
   if (!found.ok) return found;
   const { piece } = found.value;
-  const read = piece === null ? null : citedFacts(state.given.acquiring, piece.document);
+  const read = piece === null ? null : citedFacts(state.given.text, piece.document);
   const textRead = read?.ok === true && read.value.chain !== null;
   const eyes = new Eyes(state, ctx);
   if (piece === null || !eyes.held(piece.document)) return accept({ parts: [], truncated: false, textRead });
@@ -272,9 +272,12 @@ export async function narrowRun(
   const found = placedIn(state, ctx, first.value, args);
   if (!found.ok) return found;
   const { piece } = found.value;
+  // Of no place at all `cite` reads the whole document, which narrows nothing.
+  if (args.place === null) return refuse("place_malformed");
   const place = readExtent(args.place);
-  if (!place.ok) return refuse("place_malformed");
-  if (piece === null || extentRelation(piece.place, place.extent) !== "narrower") return refuse("not_narrower");
+  if (piece === null || (place.ok && extentRelation(piece.place, place.extent) !== "narrower"))
+    return refuse("not_narrower");
+  // One that cannot be read goes on to `cite`, which says what is wrong with it.
   const target = await placeOf(state, ctx, first.value, piece.document, args.place, true);
   if (target.ok) return moveLeg(state, ctx, args, target.value, "leg_narrowed", null);
   // The document is the leg's own, cited knowingly already.

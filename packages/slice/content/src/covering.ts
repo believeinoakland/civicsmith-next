@@ -133,7 +133,7 @@ const looked = (finder: ContactFinder, file: Uint8Array | null, declaredType: st
 
 /** What a machine read of a picture: its text, or `null` where nobody read it. */
 function readIn(state: ContentState, ctx: CallContext, document: Id<string>, at: Extent): string | null {
-  const parts = passageParts(state.given.acquiring, ctx, document, at);
+  const parts = passageParts(state.given.text, ctx, document, at);
   if (!parts.ok) return null;
   const read = [...parts.value].filter(({ machineRead }) => machineRead).map(({ text }) => text);
   return read.length === 0 ? null : read.join("\n");
@@ -267,6 +267,7 @@ async function makeCover(
 export const coverDocument: typeof C.coverDocument = async (contents, ctx, document, cover) => {
   if (cover.length === 0) throw new TypeError("content: a covered copy covers something");
   const state = ContentState.of(contents);
+  state.copies();
   const asked = askedOf(cover);
   const of = madeOf(asked);
   const holder = new Viewer(state, ctx).document(document);
@@ -350,12 +351,13 @@ function marked(text: string, stretches: readonly Stretch[]): string {
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const coveredText: typeof C.coveredText = (contents, ctx, document, copy) => {
   const state = ContentState.of(contents);
+  state.copies();
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
   if (holder.heldFrom !== null) return refuse("document_not_in_use");
   const row = byDigest(state, document, copy);
   if (row === null) return refuse("copy_unknown");
-  const read = passageParts(state.given.acquiring, ctx, document, WHOLE);
+  const read = passageParts(state.given.text, ctx, document, WHOLE);
   if (!read.ok) return read.code === "document_unknown" ? refuse("document_unknown") : refuse("text_waiting");
   const [letters, byHand] = [json<readonly string[]>(row.letters), json<readonly RemovalPlace[]>(row.by_hand)];
   const units: ExtractedUnit[] = [];
@@ -385,6 +387,7 @@ const LONGEST = 200;
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const tellsCovered: typeof C.tellsCovered = (contents, stated, texts) => {
   const state = ContentState.of(contents);
+  state.copies();
   const letters = stated.flatMap(({ document, copy }) => {
     const row = byDigest(state, document, copy);
     return row === null ? [] : json<readonly string[]>(row.letters);

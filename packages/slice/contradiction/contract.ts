@@ -22,9 +22,10 @@
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { Interpreting } from "@civicsmith/intake-interpretation";
 import type { ContestedReader } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -236,7 +237,8 @@ export type ContradictionStart = {
   readonly inquiries: Inquiries;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
-  readonly acquiring: Acquiring;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly entities: Entities;
   readonly money: Money;
   readonly norms: Norms;

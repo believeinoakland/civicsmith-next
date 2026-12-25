@@ -143,6 +143,7 @@ import {
   startBias,
 } from "@civicsmith/slice-bias";
 import {
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   registerLeftOut,
@@ -209,6 +210,7 @@ import {
 } from "@civicsmith/world-capture";
 import { PUBLISHED_FAMILY_READINGS, publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
 import {
+  RESTORE_ITEMS,
   RESTORE_PACKAGE,
   RESTORE_READINGS,
   registerOwnerRebuild,
@@ -620,6 +622,7 @@ export async function whole(
     startExport({
       ...sent,
       exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
+      items: value(bindItemPackage(items, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
       ...files,
       team: () => TEAM,
       entities,
@@ -634,6 +637,7 @@ export async function whole(
     startRestore({
       ...(await bound(RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
+      items: value(bindItemPackage(items, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: firstEntry(credentials.root, custodyReader(members.root)),
       clock,
@@ -697,6 +701,7 @@ export async function whole(
   return {
     clock,
     database,
+    catalog: items,
     probe: docs.store,
     restoring,
     files,

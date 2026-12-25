@@ -13,6 +13,14 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import {
+  bindItemPackage,
+  createItemCatalog,
+  type ItemCatalog,
+  itemReader,
+  type ReadItem,
+  readItems,
+} from "@civicsmith/kernel-notice";
+import {
   admitCaller,
   bindOpsPackage,
   type CallContext,
@@ -59,6 +67,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   beginExport,
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   type ExportCopy,
@@ -88,6 +97,7 @@ import {
   giveFile,
   givePart,
   judgeCopy,
+  RESTORE_ITEMS,
   RESTORE_PACKAGE,
   RESTORE_RANGE_BYTES,
   RESTORE_READINGS,
@@ -235,6 +245,7 @@ export type World = {
   readonly clock: TestClock;
   readonly database: Store;
   readonly probe: PackageStore;
+  readonly catalog: ItemCatalog;
   readonly restoring: Restoring;
   readonly files: Readonly<Record<ExportedFiles, ReturnType<typeof filesOf>>>;
   readonly caller: PackageOps;
@@ -321,11 +332,13 @@ export async function world(
     imported: filesOf(bucket, name, "imported"),
   };
   const unread = {} as never;
+  const catalog = createItemCatalog();
   const exporting = value(
     startExport({
       store: value(bindPackage(database, EXPORT_PACKAGE)),
       ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
       exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
+      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
       ...files,
       team: () => "harbor-team" as never,
       entities: unread,
@@ -341,6 +354,7 @@ export async function world(
       store: value(bindPackage(database, RESTORE_PACKAGE)),
       ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
+      items: value(bindItemPackage(catalog, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: options.firstEntry ?? NOBODY,
       clock,
@@ -368,7 +382,17 @@ export async function world(
     admin: value(await admitCaller(ops, "admin")),
     member: value(await admitCaller(ops, "member")),
   };
-  return { clock, database, probe, restoring, files, caller, ctx };
+  return { clock, database, probe, catalog, restoring, files, caller, ctx };
+}
+
+/** What the queue is given for a caller, every producer having answered to its end. */
+export async function queued(w: World, who: Who): Promise<readonly ReadItem[]> {
+  const { producers } = value(await readItems(itemReader(w.catalog), w.ctx[who], 200, new Promise(() => {})));
+  return producers.flatMap((one) => {
+    if (!one.answered) assert.fail(`${one.producer.name} failed with ${one.failure}`);
+    assert.equal(one.next, null);
+    return one.items;
+  });
 }
 
 // ---- writing the record ----
