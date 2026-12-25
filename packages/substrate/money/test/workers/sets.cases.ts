@@ -310,6 +310,7 @@ export const Cases = casesObject({
         stage: null,
         basis: "budgetary",
         period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        standing: { standing: "undetermined", why: "not_stated" },
         passage: onPage(doc, 3),
       };
       const { proposal: factProposal } = await looked(
@@ -398,6 +399,17 @@ export const Cases = casesObject({
           reason: "It is so.",
         }),
         "proposal_unknown",
+      );
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      const linked = { inclusion: { set, fact: a, reason: "https://a.example/search?q=a+name" } };
+      refusedWith(await act(w, proposeToMoney, { request: requestId(3), proposal: linked }), "text_malformed");
+      refusedWith(
+        await act(w, acceptMoneyProposal, {
+          proposal: inclusion,
+          taken: { uptake: "edited", content: linked },
+          reason: "It is so.",
+        }),
+        "text_malformed",
       );
       assert.deepEqual(
         await wrote(w, acceptMoneyProposal, {
@@ -576,6 +588,7 @@ export const Cases = casesObject({
           stage: null,
           basis: "budgetary",
           period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+          standing: { standing: "undetermined", why: "not_stated" },
           passage: onPage(doc, 3),
         },
       });
@@ -636,6 +649,8 @@ export const Cases = casesObject({
       refusedWith(await aside(third, null, w.ctx.assistant), "assistant_fenced");
       refusedWith(await aside(third, null, w.ctx.sessionless), "not_a_member");
       refusedWith(await aside(third, " "), "arguments_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(second, "https://paid.example/?q=paving"), "text_malformed");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
       refusedWith(
@@ -681,6 +696,7 @@ export const Cases = casesObject({
         stage: null,
         basis: "budgetary",
         period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        standing: { standing: "undetermined", why: "not_stated" },
         passage: onPage(doc, 3),
       },
     });

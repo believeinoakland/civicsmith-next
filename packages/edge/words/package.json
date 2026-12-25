@@ -49,6 +49,7 @@
     "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-file-tools": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-interpretation": "workspace:*",

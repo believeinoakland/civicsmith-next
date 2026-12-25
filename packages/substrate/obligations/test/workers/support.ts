@@ -917,6 +917,7 @@ export async function payment(
       phase: "actual",
       stage: "paid",
       adjusts: null,
+      standing: null,
       basis: "cash",
       period,
       debtPart: null,

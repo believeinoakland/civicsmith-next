@@ -1,6 +1,6 @@
 // What the scanner answers, put in the words a note keeps.
 import type { Unanswered, Verdict } from "@civicsmith/fleet-file-scanner";
-import type { VerdictNote } from "../contract.ts";
+import type { NotSent, VerdictNote } from "../contract.ts";
 import type { Noted } from "./notes.ts";
 import { restated } from "./values.ts";
 
@@ -107,3 +107,13 @@ export function silenceOf({
     ? ("file_unreadable" as const)
     : ("scanner_unreachable" as const);
 }
+
+/** What is noted of a file that a tool was to look at and was sent nothing: that the tool could not be called for now;
+ *  and nothing where it was off, spent or barred, or the file is forgotten. */
+// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+export const unsent = (
+  tool: Noted["tool"],
+  looked: VerdictNote["looked"],
+  asked: number,
+  why: NotSent,
+): readonly Noted[] => (why === "not_ready" ? [notLooked(tool, looked, asked, "service-unreachable")] : []);

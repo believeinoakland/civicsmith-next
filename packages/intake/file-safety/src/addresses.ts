@@ -5,13 +5,12 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { ThreatReason } from "../contract.ts";
+import type { OutsideTool, ThreatReason } from "../contract.ts";
+import { sendTo } from "./door.ts";
 import { alteredSince, type FileRow, isHeld, rowOf } from "./files.ts";
 import { note } from "./notes.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { ADDRESS, FILE } from "./tables.ts";
-import { type ToolRow, toolsOn } from "./tool-rows.ts";
-import { sendTo } from "./tools.ts";
 import { DAY, HOUR, WEEK } from "./values.ts";
 
 /** What a tool last said of an address: that it lists it, or does not; or why it could not be asked. */
@@ -34,7 +33,12 @@ function addressesOf({ fetch, hops }: Receipt): readonly string[] {
 const keyOf = (address: string): string => sha256(address);
 
 /** What the tools now on say of one address together. */
-function saidOf(state: SafetyState, document: string, address: string, tools: readonly ToolRow[]): Says | "waiting" {
+function saidOf(
+  state: SafetyState,
+  document: string,
+  address: string,
+  tools: readonly OutsideTool[],
+): Says | "waiting" {
   const said = new Map(
     state
       .rows(sql`SELECT tool, says FROM ${ADDRESS} WHERE document = ${document} AND address = ${keyOf(address)}`)
@@ -55,7 +59,7 @@ export function sourceRisk(state: SafetyState, ctx: CallContext, row: FileRow): 
   const isCopy = !row.own && !row.fetched;
   const fetched = isCopy ? [] : receiptsFor(state, ctx, row).filter((receipt) => receipt.fetched);
   if (fetched.length === 0) return "not_fetched";
-  const tools = toolsOn(state, "web-reputation");
+  const tools = state.tools.on("web-reputation");
   const each = fetched.map((receipt) => {
     const said = addressesOf(receipt).map((address) => saidOf(state, row.document, address, tools));
     if (said.includes("listed")) return "listed";
@@ -70,15 +74,16 @@ export function sourceRisk(state: SafetyState, ctx: CallContext, row: FileRow): 
 // ---- looking them up ----
 
 export function addressesDue(state: SafetyState): number | null {
-  if (toolsOn(state, "web-reputation").length === 0) return null;
+  if (state.tools.on("web-reputation").length === 0) return null;
   const due = state.row(sql`SELECT min(look_due) AS due FROM ${FILE} WHERE look_due IS NOT NULL`)?.due;
   return due === null || due === undefined ? null : Number(due);
 }
 
-/** Looks up every address of one document's file with every tool of web reputation. */
+/** Looks up every address of one document's file with every tool of web reputation, under the claim it is due by
+ *  meanwhile. */
 // canon:nnpd3w — Web reputation is looked up without the address leaving the team
 // canon:b9ywkf — An address check never sends the full address to anyone new
-export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow): Promise<void> {
+export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow, claim: number): Promise<void> {
   const addresses = [
     ...new Set(
       receiptsFor(state, ctx, row)
@@ -87,8 +92,13 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
     ),
   ];
   let missed = false;
-  for (const tool of toolsOn(state, "web-reputation"))
-    for (const address of addresses) missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
+  for (const tool of state.tools.on("web-reputation"))
+    for (const address of addresses) {
+      missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
+      // One made due anew since (`lookUpAgain`), or taken up again by then, is left to that look: this one knows nothing
+      // of a tool turned on after it began.
+      if (!isUnder(state, row, claim)) return;
+    }
   state.write(null, (tx) => {
     const due = state.now() + (missed ? HOUR : alteredSince(state, row.document, row.file) !== null ? DAY : WEEK);
     runIn(tx, sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file}`);
@@ -101,12 +111,17 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
   });
 }
 
+const isUnder = (state: SafetyState, { document, file }: FileRow, claim: number): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${FILE} WHERE document = ${document} AND file = ${file} AND look_due = ${claim}`,
+  ) !== null;
+
 /** Looks one address up with one tool, and answers whether it may be left for the week. */
 async function lookOne(
   state: SafetyState,
   ctx: CallContext,
   row: FileRow,
-  { tool, offered }: ToolRow,
+  { tool, offered }: OutsideTool,
   address: string,
 ): Promise<boolean> {
   const asked = state.now();
@@ -117,7 +132,7 @@ async function lookOne(
     row.document,
     false,
     (call) => state.scanner.checkAddress({ address, tool: call }),
-    false,
+    "address",
   );
   // One turned off since is asked nothing; one with no budget left is asked in the next month.
   if (!answer.sent && (answer.why === "no_longer_on" || answer.why === "forgotten")) return true;

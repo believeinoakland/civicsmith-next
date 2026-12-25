@@ -31,22 +31,30 @@ import {
   FILE_SAFETY_PACKAGE,
   type FileKeyReader,
   startFileSafety,
-  TOOL_KEY,
   useReader,
   viewedFiles,
 } from "@civicsmith/intake-file-safety";
-import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
+import { FILE_TOOLS_ITEMS, FILE_TOOLS_PACKAGE, startFileTools, TOOL_KEY } from "@civicsmith/intake-file-tools";
+import {
+  GATHERING_ITEMS,
+  GATHERING_PACKAGE,
+  registerHeldLater,
+  registerReasonKept,
+  startGathering,
+} from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
   READING_WORK,
   registerDimensions,
   registerPurposeWords,
+  type StatesOfData,
   startInterpretation,
   statesOfData,
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
+  keepReasonBroughtIn,
   newerDocuments,
   originReader,
   REVIEW_PACKAGE,
@@ -434,6 +442,7 @@ import {
 import {
   contractMoneyReader,
   MONEY_SUMS_PACKAGE,
+  parametersResting,
   startMoneySums,
   registerPositionReader as sumsPositions,
 } from "@civicsmith/substrate-money-sums";
@@ -886,6 +895,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const forgetters = [
     LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
+    FILE_TOOLS_PACKAGE,
     SAFE_VIEWS_PACKAGE,
     INTERPRETATION_PACKAGE,
     ACQUISITION_PACKAGE,
@@ -932,9 +942,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       keyOf,
       scanner: fleet.scanner,
       record: recordOf(FILE_SAFETY_PACKAGE),
-      secrets: kept(bindSecretsPackage(credentials.sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
       items: itemsOf(FILE_SAFETY_PACKAGE, FILE_SAFETY_ITEMS),
       provenance,
+    }),
+  );
+  // The door by which file safety reaches a tool: it stands before any work of file safety's can run.
+  kept(
+    startFileTools({
+      ...holds(FILE_TOOLS_PACKAGE),
+      ...common,
+      safety,
+      withholding,
+      scanner: fleet.scanner,
+      record: recordOf(FILE_TOOLS_PACKAGE),
+      secrets: kept(bindSecretsPackage(credentials.sealed, FILE_TOOLS_PACKAGE.name, [TOOL_KEY])),
+      items: itemsOf(FILE_TOOLS_PACKAGE, FILE_TOOLS_ITEMS),
       figures: attemptFigures(credentials.root),
     }),
   );
@@ -977,25 +999,43 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerDimensions(interpreting, { entities, time }));
+  /** The later states among what is told, each with how settled it is said to be. */
+  const laterAmong = (told: readonly StatesOfData[]) =>
+    told.flatMap(({ states }) =>
+      states.flatMap(({ document, state, standing }) =>
+        state === "later" && typeof standing !== "string"
+          ? [{ document, standing: standing.is, words: standing.quote }]
+          : [],
+      ),
+    );
   // Of a document out of use, or of whose data nobody said what it measures and when, nothing can be told: that no later
   // state is held least of all.
   kept(
     registerLaterHeld(reviewing, (ctx, document) => {
       const told = statesOfData(interpreting, ctx, { document });
       if (!told.ok || told.value.length === 0) return null;
-      const later = told.value.flatMap(({ states }) =>
-        states.flatMap(({ document: held, state, standing }) =>
-          state === "later" && typeof standing !== "string"
-            ? [{ document: held, standing: standing.is, words: standing.quote }]
-            : [],
-        ),
-      );
+      const later = laterAmong(told.value);
       // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
       const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
       // The later states come first, so where another state is told too, no later one was left out.
       const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
       return { later: each, more };
     }),
+  );
+  const away = awayCredentials(credentials.root);
+  kept(
+    registerHeldLater(gathering, async (whom, words) => {
+      // canon:xrdpye — A member's standing question that runs without a member's act only reads
+      const asking = typeof whom === "string" ? await admitCaller(ops, away(whom)) : { ok: true as const, value: whom };
+      // One who has left sees nothing, so nothing is held back for them.
+      const told = asking.ok ? statesOfData(interpreting, asking.value, { titled: words }) : asking;
+      return told.ok ? laterAmong(told.value) : [];
+    }),
+  );
+  kept(
+    registerReasonKept(gathering, (tx, document, reason, by, at) =>
+      keepReasonBroughtIn(reviewing, tx, document, reason, by, at),
+    ),
   );
   // The two holds by which a reading is landed go to this package and to no other.
   const acquiring = kept(
@@ -1124,7 +1164,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startSourceParts({
       ...holds(SOURCE_PARTS_PACKAGE),
       items: itemsOf(SOURCE_PARTS_PACKAGE, SOURCE_PARTS_ITEMS),
-      away: awayCredentials(credentials.root),
+      away,
       activeMember: common.activeMember,
       activeMembers: activeMembersReader(members),
       locks: partLocks(randomness),
@@ -1572,7 +1612,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       finding,
       withholding,
       contents,
-      away: awayCredentials(credentials.root),
+      away,
       questions: questionCheck(reading),
       // What work serves is told by the package that keeps objectives and aspirations.
       serves: () => null,
@@ -1670,6 +1710,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [TIME_PACKAGE.name]: eventsResting(time),
     [CALENDAR_PACKAGE.name]: stagesResting(calendar),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
+    [MONEY_SUMS_PACKAGE.name]: parametersResting(moneySums, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [PEOPLE_PACKAGE.name]: peopleResting(people),
     [NORMS_PACKAGE.name]: normsResting(norms),

@@ -9,6 +9,7 @@ import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Capture from "@civicsmith/intake-capture";
 import type * as Fetch from "@civicsmith/intake-fetch";
 import type * as FileSafety from "@civicsmith/intake-file-safety";
+import type * as FileTools from "@civicsmith/intake-file-tools";
 import type * as Gathering from "@civicsmith/intake-gathering";
 import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
@@ -73,6 +74,7 @@ import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
 import type * as Money from "@civicsmith/substrate-money";
+import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
@@ -95,6 +97,7 @@ type OfOps =
   | RefusedBy<typeof Capture>
   | RefusedBy<typeof Fetch>
   | RefusedBy<typeof FileSafety>
+  | RefusedBy<typeof FileTools>
   | RefusedBy<typeof Gathering>
   | RefusedBy<typeof Inbox>
   | RefusedBy<typeof Interpretation>
@@ -155,6 +158,7 @@ type OfOps =
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
   | RefusedBy<typeof Money>
+  | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
@@ -2363,6 +2367,10 @@ export const REFUSALS = {
     "A figure is linked to a duty from the duty's side.",
     "Open the duty and cite the figure there.",
   ],
+  choice_unknown: [
+    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
+    "Choose one of the figures named for each payment.",
+  ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
   fact_withdrawn: ["This has already been withdrawn.", "There is nothing more to do."],
@@ -2377,6 +2385,10 @@ export const REFUSALS = {
   lines_unreadable: [
     "Positions and ties can't be read just now.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
+  ],
+  not_one_figure: [
+    "These figures can't state one payment: what their sources say of them differs.",
+    "Compare what is named here, or say that they are two.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -2393,6 +2405,7 @@ export const REFUSALS = {
     "A figure has exactly one source, and here there is none or more than one.",
     "Choose the one it comes from.",
   ],
+  same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
     "A stage is given for money already committed, spent or collected, and only then.",
@@ -3079,6 +3092,7 @@ export const OWNERS_REFUSALS = {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   authority: {
     nothing_to_expunge: [
@@ -3127,6 +3141,7 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   entities: {
     text_malformed: REASON_TEXT_MALFORMED,
@@ -3182,6 +3197,10 @@ export const OWNERS_REFUSALS = {
       "Choose one of the letters offered for received copies.",
     ],
     part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
@@ -3192,6 +3211,7 @@ export const OWNERS_REFUSALS = {
   },
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   interpretation: {
     words_malformed: [
@@ -3210,6 +3230,10 @@ export const OWNERS_REFUSALS = {
   },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "money-sums": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   "norm-binding": {
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
@@ -3292,6 +3316,7 @@ export const OWNERS_REFUSALS = {
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   time: {
     text_malformed: REASON_TEXT_MALFORMED,
@@ -3328,6 +3353,7 @@ export const OWNERS_REFUSALS = {
   law: OwnRefusals<typeof Law>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "money-sums": OwnRefusals<typeof MoneySums>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;

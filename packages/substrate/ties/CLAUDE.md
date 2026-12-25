@@ -39,6 +39,8 @@ Export classes: every table is exported. `TIES_READINGS` (`src/readings.ts`) sta
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, an asserted connection's basis and a placement's note included, since nothing here can cut it later. What the assistant wrote of a hunch is no member's, and is taken as it is, left as it was in an edit too.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions`, `found/id-spaces`, `substrate/entities`, `substrate/traverse`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions`, `found/id-spaces`, `substrate/entities`, `substrate/traverse`. No third-party dependency.

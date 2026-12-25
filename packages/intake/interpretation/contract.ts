@@ -1156,12 +1156,14 @@ export const acceptReading: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
  *  proposes is done, it is no longer among those open and is never taken up, and it is kept with who set it aside, when
  *  and why. Refused, as its acceptance is, where it is not held, is already taken up or set aside, or is of what the
- *  caller may not see. Admitted to a session of a member who holds contribute, at the reasoned rung. */
+ *  caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it. Admitted
+ *  to a session of a member who holds contribute, at the reasoned rung. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const declineReading: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | WordsMalformed,
   "authored"
 > = declineReadingImpl;
 
@@ -1290,13 +1292,24 @@ export type StatesOfData = {
   readonly more: boolean;
 };
 
-/** Takes the handle, a context, and a document held or data described, and returns, for each thing it measures, which
- *  other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
+/** Takes the handle, a context, and a document held, data described or a title, and returns, for each thing it
+ *  measures, which other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
  *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call, kept nowhere, and
  *  is the link between two states of the same data. The context is that of the member who asked, or who stands behind a
  *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
  *  they may not see is dropped before its text is read, it is counted or its date is asked, and nothing says that there is
- *  one. */
+ *  one.
+ *
+ *  `titled` is the words of a title or a link, as their source has them. They stand for the held data that they name
+ *  whole, each letter for letter but for case and space, as whole words, none of them told by a word of another: what it
+ *  measures; every one of whom or where it is of, by a name that the registry has for that one alone; and the period, as
+ *  the document that holds the data words it. How settled the new data is they say by one of a short list of words, as
+ *  "unofficial" or "certified"; with none of these, or two that differ, it is `undetermined`. One that may tell a kind of
+ *  what is counted, as in "provisional ballots", says it only before a word for the figures, as "results", before a mark
+ *  or at the end. They name nothing where they say anything more, as "by mail", "percentage of", "never", "fiscal year"
+ *  or another body's name; only "the", "of", "in", a "for" or "on" before the period, and a few words for a document, as
+ *  "report", may stand beside. More than 88 words name nothing either. No AI is asked. So mostly nothing is returned,
+ *  which says nothing. */
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
@@ -1304,7 +1317,7 @@ export type StatesOfData = {
 export const statesOfData: (
   interpreting: Interpreting,
   ctx: CallContext,
-  asked: { readonly document: Id<string> } | { readonly described: DataDescribed },
+  asked: { readonly document: Id<string> } | { readonly described: DataDescribed } | { readonly titled: string },
 ) => Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse> = statesOfDataImpl;
 
 // ---- two captures of one address ----

@@ -323,8 +323,8 @@ export const moneyTrail: Screen<Reads, Memory> = {
           limit: TRAILS,
         }),
       }),
-      ...(isOf && { checks: look(OPS.contractChecks, { contract: subject }) }),
-      ...(contract !== null && { chosenChecks: look(OPS.contractChecks, { contract }) }),
+      ...(isOf && { checks: look(OPS.contractChecks, { contract: subject, chosen: null }) }),
+      ...(contract !== null && { chosenChecks: look(OPS.contractChecks, { contract, chosen: null }) }),
       ...(chain !== "" && {
         chain: bundled(look(OPS.authorityChain, { fact: chain }), ({ chains }) =>
           Object.fromEntries(

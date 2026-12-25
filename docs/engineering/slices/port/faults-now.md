@@ -334,7 +334,6 @@ Each script stands in the porting session's `runs/`, by the graph in its `todo-p
 |---|---|---|
 | `intake/capture`, the tests' clock | `nfbztdag1` | the last copy, that of `slice/inquiry`, in wave 8 |
 | `intake/review` `forgetReviewed`; `found/civil-time` `fiscalPeriod` | `nxg0s1r7p`; `nkdyj18w9` | none yet |
-| `intake/gathering` `forgetRequestsUnder`; `intake/interpretation` `declineReading` | `nrwahawp8`; `n16etbncm` | `reason-2-listed` |
 | `intake/file-safety` `startFileSafety` | `n3dq9nmbv` | `file-safety-3-file-tools` |
 | `substrate/analysis` `Terms` | `n2wrjj1pq` | `figures-5-analysis` |
 | `slice/inquiry` | `nwn652cc4`, `nwzbapbnm`, `nc31fb0qs`, `nb2csc3hn` | `wave8-pieces-7-inquiry` |

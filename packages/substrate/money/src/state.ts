@@ -6,7 +6,6 @@ import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dim
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
-import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
   type PackageStore,
@@ -20,22 +19,13 @@ import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type {
-  BindingResolver,
-  ContributeReader,
-  HypothesisTest,
-  LineReader,
-  MoneyStart,
-  PositionReader,
-  TeamFiscalYearReader,
-} from "../contract.ts";
+import type { BindingResolver, HypothesisTest, LineReader, MoneyStart, TeamFiscalYearReader } from "../contract.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
   lines: LineReader | null;
   bindings: BindingResolver | null;
   hypothesis: HypothesisTest | null;
-  position: PositionReader | null;
 };
 
 export class MoneyState {
@@ -43,33 +33,29 @@ export class MoneyState {
   readonly ops: PackageOps;
   readonly dimension: DimensionHold;
   readonly record: RecordHold;
-  readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly time: Time;
   readonly traverse: Traverse;
   readonly #jurisdiction: () => Jurisdiction;
   readonly fiscalYear: TeamFiscalYearReader;
-  readonly contribute: ContributeReader;
   readonly #clock: Clock;
   flow: RelationshipKindName | null = null;
   /** Whether money has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null, position: null };
+  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null };
 
   constructor(given: MoneyStart) {
     this.store = given.store;
     this.ops = given.ops;
     this.dimension = given.dimension;
     this.record = given.record;
-    this.scheduler = given.scheduler;
     this.work = given.work;
     this.entities = given.entities;
     this.time = given.time;
     this.traverse = given.traverse;
     this.#jurisdiction = given.jurisdiction;
     this.fiscalYear = given.fiscalYear;
-    this.contribute = given.contribute;
     this.#clock = given.clock;
   }
 

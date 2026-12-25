@@ -59,12 +59,6 @@ const CITY_2026_CITED =
 
 const CITIES_READ = "2026-12-23 https://www.acgov.org/about/cities.htm";
 
-// The federal law's limit on the use of campaign finance reports, in the Code and in the Commission's regulation, whose
-// section 1.2 names the Commission's own site; and the headings, in the program by which that site writes the files of
-// contributions it gives for download, as the Commission publishes it.
-const REPORTS_USE_READ =
-  "2026-12-25 https://uscode.house.gov/us/usc/t52/s30111; 2026-12-25 https://www.govinfo.gov/content/pkg/CFR-2026-title11-vol1/xml/CFR-2026-title11-vol1-sec104-15.xml; 2026-12-25 https://www.govinfo.gov/content/pkg/CFR-2026-title11-vol1/xml/CFR-2026-title11-vol1-sec1-2.xml; 2026-12-25 https://raw.githubusercontent.com/fecgov/openFEC/22a6789408e6c7eff591c8de389822f8cb001b3f/webservices/common/models/itemized.py; 2026-12-25 https://raw.githubusercontent.com/fecgov/openFEC/22a6789408e6c7eff591c8de389822f8cb001b3f/webservices/tasks/download.py";
-
 const CITY = { label: "City of Oakland", kind: "institution", ids: [] };
 
 export const oaklandAlameda: Profile = {
@@ -3643,19 +3637,6 @@ export const oaklandAlameda: Profile = {
   ],
 
   public_registers: {
-    limits: [
-      {
-        limit: "federal_campaign_finance",
-        law: "52 U.S.C. § 30111(a)(4); 11 C.F.R. § 104.15",
-        words:
-          'Individual contributors\' data from this register may not be sold, nor used to solicit contributions or for commercial purposes. In the words of the law: "any information copied from such reports or statements may not be sold or used by any person for the purpose of soliciting contributions or for commercial purposes, other than using the name and address of any political committee to solicit contributions from such committee."',
-        hosts: ["fec.gov"],
-        // The files of contributions, processed and as filed, all have these together. The bulk files give their
-        // headings in a file apart, so a copy of one is told by its host alone.
-        headings: ["contributor_employer", "contributor_occupation", "contribution_receipt_date", "image_number"],
-        basis: REPORTS_USE_READ,
-      },
-    ],
     words: [
       { word: "partial", is: "partial", basis: "UNMEASURED" },
       { word: "preliminary", is: "preliminary", basis: "UNMEASURED" },

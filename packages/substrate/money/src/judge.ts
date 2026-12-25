@@ -1,5 +1,5 @@
 // A money fact as given from outside, judged before anything is written: its figure exact and signed with a currency,
-// its closed axes, its period, its parties, its balance class, what it buys, what it concerns, its one source, the fact
+// its closed axes, its period, how settled its source says it is, its parties, its balance class, what it buys, what it concerns, its one source, the fact
 // it adjusts and the inquiry it was recorded while asking. Written at one site, in money's own transaction, where the
 // one-source, exact-figure, no-hypothesis and no-obligation rules are kept: a fact is a row, and no row passes the
 // record's gate.
@@ -13,10 +13,10 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type {
   BalanceClass,
   CitationRefused,
-  ContactInText,
   DebtPart,
   DocumentNotInUse,
   FactSource,
+  FactStanding,
   MoneyFactId,
   MoneyKind,
   MoneyProposal,
@@ -55,8 +55,9 @@ import {
   text,
   textOrNull,
 } from "./shapes.ts";
+import { readStanding, type StandingCode, standingColumns, standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
-import { CONCERN, DETECTORS_DUE, FACT } from "./tables.ts";
+import { CONCERN, FACT } from "./tables.ts";
 import { calcFault, type Field, fault, field as fieldTold, tells, textTold } from "./told.ts";
 
 /** The id prefix of `substrate/obligations`' obligations, which money imports not: a fact never concerns one. */
@@ -76,13 +77,11 @@ type AmountCode =
   | "period_malformed"
   | "entity_unknown";
 
-/** Why a proposed fact is refused: it states an amount and a passage, and nothing else to refuse. */
-export type ProposedCode = AmountCode | CitationRefused | "hypothesis_cited" | "hypotheses_unreadable";
+/** Why a proposed fact is refused: it states an amount, a standing and a passage, and nothing else to refuse. */
+export type ProposedCode = AmountCode | StandingCode | "hypothesis_cited" | "hypotheses_unreadable";
 
 export type JudgeCode =
   | ProposedCode
-  | "text_malformed"
-  | ContactInText
   | "balance_class_refused"
   | "source_not_one"
   | "fact_unknown"
@@ -103,6 +102,8 @@ export type Judged = {
   readonly adjusts: MoneyFactId | null;
   readonly basis: string;
   readonly period: HeldPeriod;
+  /** As its source or its row says it; `null` where nobody has said. */
+  readonly standing: FactStanding | null;
   readonly debtPart: DebtPart | null;
   readonly payer: Party;
   readonly payee: Party;
@@ -198,10 +199,10 @@ function readParty(state: MoneyState, ctx: CallContext, side: "payer" | "payee",
   }
   // A party written as its identifier alone is that number, however like a telephone number it reads; and an
   // organization's number and address are nobody's own.
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   if (asWritten !== null && asWritten !== identifier?.value && !isOrganization) {
     const [contact] = contactFinder(state.jurisdiction().view).in(asWritten);
-    if (contact !== undefined) return refuse(`${contact.is}_in_text` as const);
+    if (contact !== undefined) return refuse(`${contact.is}_in_text` as const, tells(fieldTold(`${side}_written`)));
   }
   if (ids.entity === null && ids.fund === null && ids.account === null && asWritten === null && identifier === null)
     return refuse("arguments_malformed");
@@ -370,6 +371,14 @@ function readAmount(
   return { figure, kind, phase, stage, basis, period, debtPart, balanceClass, method };
 }
 
+/** A proposed fact's standing, judged as a member's is. One that says why it is undetermined says it as it stands. */
+export const readProposed = async (
+  state: MoneyState,
+  ctx: CallContext,
+  given: FactStanding,
+): Promise<Judging<FactStanding, StandingCode>> =>
+  given.standing === "undetermined" ? given : readStanding(state, ctx, given, false);
+
 /** Judges a fact the assistant proposed, as the member who takes it up sends it: an amount read by a machine from a
  *  passage, which states no party, purchase, thing concerned, adjusted fact or inquiry. */
 export async function judgeProposed(
@@ -383,9 +392,12 @@ export async function judgeProposed(
   if (refused(amount)) return amount;
   const source = await readPassageSource(state, ctx, given.passage);
   if (refused(source)) return source;
+  const standing = await readProposed(state, ctx, given.standing);
+  if (refused(standing)) return standing;
   return accept({
     ...amount,
     ...source,
+    standing,
     adjusts: null,
     payer: { stated: false },
     payee: { stated: false },
@@ -395,8 +407,12 @@ export async function judgeProposed(
   });
 }
 
-/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold. A
- *  figure that states no currency is read in the one given beside it, as a table's row may state it in a column. */
+/** What a bound row of a table states in columns of its own: the currency of a figure that is printed without one, and
+ *  what its cell says of the figure's standing, `null` for either where the row gives none. */
+export type InRow = { readonly currency: string | null; readonly standing: FactStanding | null };
+
+/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold; one read
+ *  from a row of a bound table with what the row's own columns state (`InRow`). */
 // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
 export async function judgeFact(
   state: MoneyState,
@@ -409,6 +425,7 @@ export async function judgeFact(
     readonly adjusts: string | null;
     readonly basis: string;
     readonly period: unknown;
+    readonly standing: unknown;
     readonly debtPart: string | null;
     readonly payer: unknown;
     readonly payee: unknown;
@@ -419,11 +436,11 @@ export async function judgeFact(
     readonly method: string;
     readonly inquiry: unknown;
   },
-  currency: string | null = null,
+  row: InRow | null = null,
 ): Promise<Outcome<Judged, JudgeCode, OffendingItems>> {
   const fence = hypothesisFence(state, Object.values(args));
   if (fence !== null) return fence;
-  const amount = readAmount(state, ctx, args, currency);
+  const amount = readAmount(state, ctx, args, row?.currency ?? null);
   if (refused(amount)) return amount;
   const { kind, balanceClass } = amount;
   const payer = readParty(state, ctx, "payer", args.payer);
@@ -441,6 +458,10 @@ export async function judgeFact(
   if (refused(concerns)) return concerns;
   const source = await readSource(state, ctx, args.source);
   if (refused(source)) return source;
+  const given = args.standing ?? null;
+  const standing =
+    given === null ? (row?.standing ?? null) : await readStanding(state, ctx, given, "tableRow" in source.source);
+  if (refused(standing)) return standing;
   let adjusts: MoneyFactId | null = null;
   if (args.adjusts !== null) {
     const held = seenRow(state, ctx, args.adjusts);
@@ -461,6 +482,7 @@ export async function judgeFact(
     buys,
     concerns,
     ...source,
+    standing,
     inquiry,
   });
 }
@@ -471,9 +493,9 @@ const partyIds = (party: Party) =>
 /** Which sides' identifiers resolved, through entities, to the entity the side names when the fact was written. */
 export type Matched = { readonly payer: boolean; readonly payee: boolean };
 
-/** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched, and
- *  marks the detectors due; answers its id, or refuses where the document it rests on went out of use since it was
- *  judged. The figure is held as `found/calc` read it, never as a number. Every fact enters here, and is given its
+/** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched;
+ *  answers its id, or refuses where the document it rests on, or the one its standing is read from, went out of use
+ *  since it was judged. The figure is held as `found/calc` read it, never as a number. Every fact enters here, and is given its
  *  place in the feed of what was recorded. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -489,20 +511,17 @@ export function holdFact(
 ): Outcome<MoneyFactId, PassageUnknown | DocumentNotInUse, OffendingItems> {
   const used = documentsInUse(state.record, ctx, fact.restsOn === null ? [] : [fact.restsOn]);
   if (!used.ok) return used;
+  const said = standingInUse(state, ctx, fact.standing);
+  if (!said.ok) return said;
   const id = must(allocateId(tx, MONEY_FACT_ID, state.year(), null), "a fact's id") as MoneyFactId;
   const [payerEntity, payerFund, payerAccount] = partyIds(fact.payer);
   const [payeeEntity, payeeFund, payeeAccount] = partyIds(fact.payee);
   const fiscal = fact.period.period.fiscal;
+  const [standing, why, words, passage] = standingColumns(fact.standing);
   runIn(
     tx,
-    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0}, ${nextPosition(state, tx)})`,
+    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position, standing, standing_why, standing_words, standing_passage) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0}, ${nextPosition(state, tx)}, ${standing}, ${why}, ${words}, ${passage})`,
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
-  markDetectorsDue(state, tx);
   return accept(id);
-}
-
-/** Marks that the detectors must run again, idempotently. */
-export function markDetectorsDue(state: MoneyState, tx: Transaction): void {
-  runIn(tx, sql`INSERT INTO ${DETECTORS_DUE} (one, since) VALUES (1, ${state.now()}) ON CONFLICT DO NOTHING`);
 }

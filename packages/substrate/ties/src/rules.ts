@@ -15,7 +15,7 @@ import type {
 } from "../contract.ts";
 import { type EditRuleArgs, PAIRS_DEFAULT, PAIRS_MAX } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { memberText, PROSE_MAX } from "./shapes.ts";
+import { memberReason } from "./shapes.ts";
 import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { RULE } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -75,7 +75,7 @@ export async function editRuleRun(
   const key = args.rule as SystemRuleKey;
   const bound = args.pairBound;
   if (key === "pair" ? bound === null || !isPairBound(bound) : bound !== null) return refuse("bound_malformed");
-  const reason = memberText(args.reason, PROSE_MAX);
+  const reason = memberReason(args.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     const current = currentRule(state, key, tx);

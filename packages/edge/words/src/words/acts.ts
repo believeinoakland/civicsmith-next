@@ -56,7 +56,10 @@ export const ACTS = {
     "Make a copy with parts covered",
     "A new copy is made without the parts you marked. The original stays with your team.",
   ],
-  request_capture: ["Ask to capture this", "The site is asked for this page when its turn comes."],
+  request_capture: [
+    "Ask to capture this",
+    "The site is asked for this page when its turn comes, unless your team already holds the same figures in a later or more final state.",
+  ],
   restore_documents: ["Take up again", "The documents are back where they stood."],
   set_aside_documents: [
     "Set aside",
@@ -790,7 +793,15 @@ export const ACTS = {
   record_money_fact: ["Enter a figure", "It is part of your team's record from now on, with where it comes from."],
   set_aside_money_proposal: ["Set aside", "The proposal is kept and never taken up."],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
+  say_whether_money_is_same: [
+    "Say whether these figures state one payment",
+    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+  ],
   state_check_parameter: ["Set this check", "It holds from now on."],
+  state_money_standing: [
+    "Say how settled its source says this figure is",
+    "The figure stays as it is, and what was said before stays readable.",
+  ],
   switch_detector: ["Switch this check on or off", "It holds for this project."],
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
