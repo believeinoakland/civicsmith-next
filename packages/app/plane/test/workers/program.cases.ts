@@ -1,7 +1,7 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readingsUnready } from "@civicsmith/slice-export";
+import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
@@ -56,14 +56,14 @@ type Written<T> = { readonly written: T };
 export const Cases = casesObject({
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-  "every package starts, every table that travels is read and every one made from others is made again": async (
-    state,
-    env,
-  ) => {
-    const instance = await compose(state.storage, settings(env), RELEASE);
-    assert.deepEqual(readingsUnready(instance.exporting), []);
-    assert.deepEqual(restoreUnready(instance.restoring), []);
-  },
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  "every package starts, every table that travels is read, every one that leaves locked is locked and every one made from others is made again":
+    async (state, env) => {
+      const instance = await compose(state.storage, settings(env), RELEASE);
+      assert.deepEqual(readingsUnready(instance.exporting), []);
+      assert.deepEqual(sourcesUnready(instance.exporting), []);
+      assert.deepEqual(restoreUnready(instance.restoring), []);
+    },
 
   "a request is held to its form, its size and its own site before any package is asked": async (state, env) => {
     const { ask, post, store } = await started(state, env, { CLAIM, PROFILES: '["oakland-alameda"]' });

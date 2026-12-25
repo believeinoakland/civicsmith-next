@@ -47,17 +47,18 @@ import { utf8Size } from "./values.ts";
 
 // ---- what has left ----
 
-/** Adds to what has left with an export. */
+/** Adds to what has left with an export. Of the pages of a complete copy's parts it takes how many are held of the
+ *  making that is taken, so that one counts once, however often it is taken and its parts are made. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export function tally(
   state: ExportState,
   query: Query,
   id: string,
-  left: { readonly rows?: number; readonly markers?: number; readonly files?: number },
+  left: { readonly rows?: number; readonly markers?: number; readonly files?: number; readonly sourcePages?: number },
 ): void {
-  const { rows = 0, markers = 0, files = 0 } = left;
+  const { rows = 0, markers = 0, files = 0, sourcePages = 0 } = left;
   query(
-    sql`INSERT INTO ${TALLY} (export, rows, markers, files, last_at) VALUES (${id}, ${rows}, ${markers}, ${files}, ${state.now()}) ON CONFLICT (export) DO UPDATE SET rows = rows + excluded.rows, markers = markers + excluded.markers, files = files + excluded.files, last_at = excluded.last_at`,
+    sql`INSERT INTO ${TALLY} (export, rows, markers, files, source_pages, last_at) VALUES (${id}, ${rows}, ${markers}, ${files}, ${sourcePages}, ${state.now()}) ON CONFLICT (export) DO UPDATE SET rows = rows + excluded.rows, markers = markers + excluded.markers, files = files + excluded.files, source_pages = max(source_pages, excluded.source_pages), last_at = excluded.last_at`,
   );
 }
 

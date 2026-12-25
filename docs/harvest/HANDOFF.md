@@ -85,9 +85,9 @@ How a unit ended, as GitHub shows it:
 - **The cuts drawn beside the waves,** done on paper and shown to Bob: `slice/determinations` in two (`qm1wzm2jx`), `slice/filings` in two (`qwvjn97v8`), `slice/plans` in two (`q8gesdqj9`), `slice/assistant` in four (`qvh9kvwwa`). Look for his answer before the code of each.
 - **The split of `intake/file-safety`** ([drawn](../engineering/slices/splits/file-safety.md), 642): nothing is built from it until Bob has seen it (`qy191a3bt`).
 - **The class `complete_copy_only`** (words that may name who gave something, locked in a complete copy too) isn't built until Bob answers `qs50tj6m6`.
-- **That an address goes out of the log of looks** when its watch, request, sweep, follow or register import is removed for good isn't built: he agreed to the contrary in item 558 (c), and `qm0f8pp6d` and `qny0exanm` ask. The removing itself is built.
+- **Nothing removes a whole follow, watch, request, sweep or register's import** (Bob, item [716](rulings/716.md)): each is stopped, and its address stays in the log of looks. The papers of waves 7 and 8 still have the removing: take it out before their code, by [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md).
 - **Registers, and all that shows figures:** Bob has ruled how look-alike data is told apart (items [713](rulings/713.md) to [715](rulings/715.md)). The contracts of `slice/registers` and `slice/register-imports` are written anew by [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md) before their code; that page also gives what `found/calc`, `substrate/datasets`, `substrate/money`, `substrate/analysis`, the comparing of documents and the intake owe, in what order, and what can start at once.
-- **When a plan's phase starts** (`qc5c2wp2h`): the paper of `slice/plans` has it as recommended; look before its code.
+- **When a plan's phase starts:** Bob agreed with the paper of `slice/plans` (item [718](rulings/718.md)).
 - **The docket's second fold** (`fold-529-w10-docket-2-pieces-WAITS.json` in `docs/canon-index/population/rulings/`): it is the one fold of the graph that isn't in the canon. Tell the discussion session first, right before the pull request of `wave10-pieces-6` lands and never sooner, and land once it has applied it. The first is applied: `slice/docket-inbox` is `txae3x` (682, 684). With the last tell it that `71d1gb` goes, with `wave14-pieces-4` that `8tgk19` is retired. No piece of any other family lands before its page's fold is in the canon.
 - **Packages near the limit of 100,000 bytes.** Nothing is added to these without a cut: `intake/file-safety` 99,646, whose drawing stands; `substrate/obligations` 98,462 and `kernel/record` 96,463, whose splits have still to be drawn, before their next change. A look first: `slice/public-docket` 94,413, `slice/find` 94,159, `substrate/money` 93,640, `slice/bias` 93,635, `substrate/organisations` 91,661, `kernel/store` 91,515, `substrate/norms` 90,912. New contracts so near 90,000 that a cut comes before any addition: `capture`, `text`, `sources`, `registers`, `contradiction`, `docket`, `docket-signing`, `case-checks`, `determinations`, `filings` (91,889, decided), `plans` (89,984).
 
@@ -95,11 +95,11 @@ How a unit ended, as GitHub shows it:
 
 ## Open with Bob, in the viewer
 
-66 questions. He can't look one up by its key: name it by what it asks.
+64 questions. He can't look one up by its key: name it by what it asks.
 
-**He is asked, and until he answers it stays as each question says:** which notes on a document's text a member sees when nothing is missing (`q3nxh09s0`); a response taken back after it was listed (`q7tgj9am9`); whether members are told when a document leaves an edition they cite (`qd8st048v`); when what must be destroyed is in the edition's own words (`q9v5vr4zg`); words locked in a complete copy too (`qs50tj6m6`); removing for good all of a watch, a request or a sweep (`qm0f8pp6d`); the split of `intake/file-safety` (`qy191a3bt`).
+**He is asked, and until he answers it stays as each question says:** which notes on a document's text a member sees when nothing is missing (`q3nxh09s0`); a response taken back after it was listed (`q7tgj9am9`); whether members are told when a document leaves an edition they cite (`qd8st048v`); when what must be destroyed is in the edition's own words (`q9v5vr4zg`); words locked in a complete copy too (`qs50tj6m6`); the split of `intake/file-safety` (`qy191a3bt`).
 
-**Decided on 24 December while he was away,** each ending "Do you agree, Bob?": removing for good all of a followed address (`qny0exanm`); a judgment whose rule turns out not to have applied (`q6nvarze9`); when a plan's phase starts (`qc5c2wp2h`).
+**Answered on 25 December:** the three decided on 24 December while he was away: removing all of a followed address ([716](rulings/716.md)), a judgment whose rule turns out not to have applied ([717](rulings/717.md)), and when a plan's phase starts ([718](rulings/718.md)).
 
 **Decided on 25 December while he was away,** likewise:
 
@@ -123,7 +123,7 @@ How a unit ended, as GitHub shows it:
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 716,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 700. 569 is kept for the answer to `qd8st048v` |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 725,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 710. 569 is kept for the answer to `qd8st048v` |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **Port #16's runs** | the branch `claude/p16-scratch`, never merged, under `scratch/p16/`: `runs/` has the arguments of every script, the programs that make them (`*-build.py`, `amend-670.py`), and `todo-p16.md`. Beside it stand the units' `account.md`, `left.md` and `pr.md`, one folder a run. Port #15's are on `claude/p15-scratch`, Port #14's on `claude/p14-scratch` |

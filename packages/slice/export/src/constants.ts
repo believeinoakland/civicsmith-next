@@ -7,6 +7,9 @@ export const EXPORT_ID: IdKind<"EXPT"> = must(declareIdKind("EXPT", "opaque", nu
 export const REASON_MAX = 1000;
 export const EXPORT_DAYS = 14;
 export const MANIFEST_DAYS = 14;
+export const CHOOSING_DAYS_LEAST = 1;
+export const BEGINNING_DAYS_LEAST = 1;
+export const CHOOSING_DAYS_MOST = 10;
 export const PAGE_ROWS = 1000;
 export const PAGE_BYTES = 262_144;
 /** How often a table is begun again since rows of it moved while it was read. */
