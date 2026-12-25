@@ -88,7 +88,7 @@
   {
    "op": "edit",
    "key": "7jqj2r",
-   "body": "An expunging reaches live state, future exports and future editions. \"Past published editions stand and a later edition states the correction.\" There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.",
+   "body": "An expunging reaches live state, future exports and future editions. \"Past published editions stand and a later edition states the correction.\" There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.\n\nOnce something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.",
    "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The two exceptions for a court's order go."
   },
   {
@@ -106,7 +106,7 @@
   {
    "op": "edit",
    "key": "0ww3af",
-   "body": "These acts always ask for the member's password again:\n\n- changing the team's administrators;\n- giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;\n- removing something for ever, as every expunging does;\n- releasing a policy;\n- publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.\n\nAny other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.\n\nAn act that gives someone access also tells all the team's administrators, by a Noticed item.",
+   "body": "These acts always ask for the member's password again:\n\n- changing the team's administrators;\n- giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;\n- removing something for ever, as every expunging does;\n- releasing a litigation hold, since what it alone kept may go at once;\n- releasing a policy;\n- publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.\n\nAny other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.\n\nAn act that gives someone access also tells all the team's administrators, by a Noticed item.",
    "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. \"Entering a court order\" goes from the acts."
   },
   {

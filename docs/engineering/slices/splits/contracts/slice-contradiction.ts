@@ -584,8 +584,8 @@ export type Resolved = Resolution & {
 };
 
 /** Why a lead was dismissed: the same fact at two precisions or in two states; not about the same matter; or a real
- *  conflict not pursued now. The first two say that the two are no conflict, though what tells it may have come after
- *  the judgment, and the third never does. */
+ *  conflict not pursued now. The first two say that the two are no conflict, so count as false ones, though what
+ *  tells it may have come later; the third never does. */
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 export type DismissedAs = "same_fact" | "not_same_matter" | "real_not_pursued";

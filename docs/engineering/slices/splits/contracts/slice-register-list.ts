@@ -400,7 +400,7 @@ export {
  *  was looked at, `null` for none; its size; each column's heading, and whether that or its first rows read as a street
  *  address or a telephone number, `null` for neither; and the limit the profiles give such a file, `null` for none. No
  *  cell is answered or kept. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type RegisterFound = {
   readonly inside: string | null;
   readonly form: RegisterForm;
@@ -482,7 +482,7 @@ export type StatementMalformed = "statement_malformed";
  *  hold something else; told as the facts `column`, its heading, and `reads`, the code `address` or `phone`. The first
  *  is left out of every import, and the second is kept only as a column that holds an `address`. Cells are judged one
  *  by one as they arrive, whatever their column. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ColumnIsContact = "column_is_contact";
 
 /** A register is listed already at that address; told as the facts `register`, its id, and `name`. Addresses are

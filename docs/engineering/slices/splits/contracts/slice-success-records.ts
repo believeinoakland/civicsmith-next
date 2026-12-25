@@ -374,7 +374,7 @@ export type AlreadyCarried = "already_carried";
  *  only while the team's judgment finds the breach: a case states no breach by a judgment that was replaced
  *  (`outcome_unsupported` of `slice/case-judging`). Once a new one finds the norm complied with, one that waits holds
  *  no more, and the better state is told by that judgment, or by a success record. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type NothingToCarry = "nothing_to_carry";
 /** Takes an outcome, a published case of the same project, and the words a reader is to have, and carries it: it waits
  *  for the next edition, where `slice/case-preparation` puts it before the owner. Words that name a person are judged

@@ -87,7 +87,7 @@ For whoever writes the code. There is none of today's, and none to look for.
 
 **Publishing at a set time (item 82), for the day it comes back.** All of it stands in this package's contract at `main` before the first of these: `at` of `signCase`, `LocalTime`, `TimeMalformed`, `TimeNotOne`, `TimePassed`, `TimeRefused`; `ToSign.setTime`, `NoZone`, `ZoneReader`, `zone` in the start; the states `waiting` (with `tellsHour`) and `canceled`; `movePublishing`, `cancelPublishing`, `NotWaiting`, and a stamp that is another at each change; `HoldsReader`, `registerHolds`, `HoldInPlace` in `StoppedBy`; `set_time_stopped`; `away` in the start; the citations of `rab5ae`, `e4yyk8`, `f354y7`, `rtryvj` and `zvg7vw`. What was decided of it is in `contracts/case-signing.md` (12 to 14, 16, 17, 24, 26, 27). It needs reading a case for a signer who is away: `attributionOf`, `conflictsToDisclose` and `carry` for a member away.
 
-**Asked of Bob,** decided meanwhile as recommended: `qrk9qxynb`, on `28se92`: whether a large case is published only while its signer keeps Civicsmith open or comes back within 24 hours, with the password again for each further 2 gigabytes or 5,000 files. The paper has it so; his answer governs.
+**Asked of Bob,** and answered "As recommended." (item 761 (h)): `qrk9qxynb`, on `28se92`: whether a large case is published only while its signer keeps Civicsmith open or comes back within 24 hours, with the password again for each further 2 gigabytes or 5,000 files. The paper has it so.
 
 ## For the canon
 

@@ -1039,7 +1039,7 @@ export type RowArrived = {
  *  not. The columns not kept and the contacts found are left out before anything else (`PHONE_LEFT_OUT`,
  *  `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads cells here as in a search. A row that isn't
  *  wanted is answered too, since it may be one held that now reads otherwise (`rowsMeeting`). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export declare const arrivingRow: (
   opened: RegisterFileOpened,
   filter: RowFilter,

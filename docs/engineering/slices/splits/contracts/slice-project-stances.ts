@@ -1209,11 +1209,10 @@ export declare const stancesEmpty: (joining: StancesForProjects, project: Id<str
 /** Takes the hold, a project and an instant, and answers whether an act was done here after it. */
 export declare const stancesChangedSince: (joining: StancesForProjects, project: Id<string>, since: Instant) => boolean;
 
-/** What was not brought from one project into another: `withheld`, something the caller may not see; `keptThere`,
- *  something that only those who joined the other project could see; `noRoom`, something for which a bound left no
- *  room, by what members wrote meanwhile. */
+/** What was not brought from one project into another: `withheld`, something the caller may not see;
+ *  `noRoom`, something for which a bound left no room, by what members wrote meanwhile. */
 // canon:8q1yq0 — A fork does not disclose the original
-export type NotBrought = { readonly withheld: boolean; readonly keptThere: boolean; readonly noRoom: boolean };
+export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean };
 
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first its bar and the questions it draws on, each with the version it stands on, all as the caller's

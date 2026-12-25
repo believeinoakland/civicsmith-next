@@ -204,7 +204,7 @@ export type Determinations = Branded<object, "Determinations">;
  *  and says in `untold` whether other prepared cases have the finding whose state can't be told; the others apply no
  *  sight. `stands` answers `null` for no such prepared case. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type HeldCases = {
   readonly findings: (
     ctx: CallContext,
@@ -274,7 +274,7 @@ export type RegistrationRefused = "registration_refused";
  *  It takes a bounded batch a firing, the longest waiting first, writes what it found before it moves its positions,
  *  wants no wake with nothing to read, and asks no AI and no outside host. A read never waits for it, but for a newer
  *  copy. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:rmtktn — The consequences of a change are written before the record of the change
@@ -539,7 +539,7 @@ export type NormRefused =
  *  corrects nothing. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type NormShown = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
@@ -636,7 +636,7 @@ export type DeterminationSuperseded = "determination_superseded";
  *  The harm and the cures of a breach go on to the new one where it finds the breach too (rule: where a breach is
  *  read). Rung: reasoned. */
 // canon:cyhzyr — Matter
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const supersede: Op<
   { readonly determination: string; readonly by: Omit<DeterminationAsked, "project">; readonly reason: Wording },
@@ -664,7 +664,7 @@ export type DeterminationMoved = "determination_moved";
  *  newly named, as in `determine`. So is a norm that `determine` would refuse now, when a member supersedes it; one put
  *  back is not. Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export declare const reevaluate: Op<
   {
@@ -692,7 +692,7 @@ export declare const reevaluate: Op<
  *  acceptance of it ended or began anew, or can't be read; the team's own edition was withdrawn; or a norm
  *  was found not to have been in force on the act's day, or, of an act found noncompliant with it, not to bind the
  *  office or not to be told to; or was changed and changed back since. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
@@ -720,7 +720,7 @@ export type Stirred =
   | "flagged";
 /** How a determination stands (rule: how a determination stands): `live`; `undetermined`, with every cause, but for one
  *  about a thing the call may not see; or `superseded`, by which. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Standing =
   | { readonly is: "live" }
@@ -1018,7 +1018,7 @@ export type ConsequenceAsked = {
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 export type NotABreach = "not_a_breach";
 /** The determination reads undetermined. A member looks at it again first. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type DeterminationUnsettled = "determination_unsettled";
 /** Why what a consequence states is refused. */
 export type ConsequenceRefused =
@@ -1281,7 +1281,7 @@ export type LookAgainCode = Unsettled;
  *  it again, and, once that member has left the project, to its active owners, or unassigned where it has none, as
  *  things stand at each reading. It is seen only by who may see the determination, and leaves by `reevaluate` or
  *  `supersede`, or once it reads live again by itself. What only stirred is shown on the page and raises none. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export declare const DETERMINATIONS_ITEMS: readonly [ItemKind<LookAgainCode>];
 
@@ -1330,7 +1330,7 @@ export declare const judgeFinding: (
 /** Takes the handle and a pin, and returns the finding as it is now, a held one at the edition it was published in, and
  *  why it is none to rest on any more, nothing while it stands (rule: a finding pinned). It answers at once. Internal:
  *  it applies no sight. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export declare const findingStands: (
   determinations: Determinations,
@@ -1405,7 +1405,7 @@ export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
  *  came back by itself; `republished`, that a held case it rests on was published; `cured`, `cure_ended` and
  *  `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand or no longer to;
  *  `consequence`, that a part was recorded, revised or said to be addressed. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type DeterminationsChanged = {
   readonly position: DeterminationsPosition;
   readonly determination: DeterminationId;
@@ -1427,7 +1427,7 @@ export type DeterminationsChanged = {
  *  order, for `slice/success-records`, `slice/action-keeping`, `slice/escalation` and `slice/plans`. What rests on a
  *  determination is marked by this alone: neither its falling nor its being superseded sets the record's flag.
  *  Internal: it applies no sight. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const determinationsChangedAfter: (
   determinations: Determinations,

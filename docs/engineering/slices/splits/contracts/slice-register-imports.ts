@@ -640,7 +640,7 @@ export type ReadingCut =
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
