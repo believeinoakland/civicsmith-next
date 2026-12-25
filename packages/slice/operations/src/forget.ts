@@ -34,6 +34,7 @@ function letGo(state: OperationsState, tx: Transaction, document: string): void 
   );
   runIn(tx, sql`UPDATE ${LOOK} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${LOOK} SET against = NULL WHERE against = ${document}`);
+  runIn(tx, sql`UPDATE ${LOOK} SET told_before = NULL WHERE told_before = ${document}`);
   const judged = runIn(
     tx,
     sql`UPDATE ${SOURCE} SET against = NULL, against_key = NULL, watching = NULL WHERE against = ${document} RETURNING act`,

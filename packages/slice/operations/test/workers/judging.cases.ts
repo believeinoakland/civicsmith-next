@@ -4,9 +4,28 @@
 import assert from "node:assert/strict";
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
+import { flagOn } from "@civicsmith/kernel-record";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseActor,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion } from "../../contract.ts";
+import {
+  checkNow,
+  type Look,
+  looksFor,
+  newsAfter,
+  OPERATIONS_PACKAGE,
+  resumeRequest,
+  takeVersion,
+} from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import { halfScanned } from "./scans.ts";
 import {
@@ -19,6 +38,7 @@ import {
   SITE,
   START,
   TIPS,
+  value,
   WEEK,
   type World,
   world,
@@ -27,6 +47,9 @@ import {
 const MINUTES = `${SITE}/minutes.txt`;
 const MIRROR = "https://mirror.example.net/minutes.txt";
 const text = (fee: number) => `The council met on 4 May.\n\nThe fee is ${fee} dollars.\n`;
+/** A page of which only the script's nonce is machinery. */
+const notice = (hour: string, nonce: string) =>
+  `<html><head><meta name="generator" content="WordPress 6.5" /><title>Notice</title></head><body><nav>Home</nav><article><h1>Notice</h1><p>The council will meet on 4 May at ${hour} in the evening, in the great hall.</p></article><script nonce="${nonce}"></script></body></html>`;
 const serve = (w: World, body: string, address = MINUTES) => void w.pages.set(address, { type: "text/plain", body });
 const source = async (w: World, document: unknown, who: CallerName = "ann") =>
   (await w.done(who, heldDocument, { document: String(document) })).source;
@@ -42,6 +65,11 @@ const look = async (w: World, act: string, who: CallerName = "ann"): Promise<Loo
 const isArchiveAsked = (w: World): boolean =>
   w.asked.some((one) => one.includes("web.archive.org") && decodeURIComponent(one).includes(MINUTES.slice(8)));
 const moved = async (w: World) => (await w.items("ann")).filter(({ kind }) => String(kind.name) === "source_moved");
+/** How many changes and removals flagged what cites a document. */
+const eventsOn = async (w: World, finding: Awaited<ReturnType<World["finding"]>>): Promise<number> => {
+  const flag = value(flagOn(w.aboveRecord, await w.as("ann"), finding));
+  return flag === null ? 0 : 1 + flag.later.length;
+};
 const news = (w: World) => newsAfter(w.operating, null, 100).news.map((one) => one.news);
 /** Has the source change, then go on to what `served` has it serve, and an archive show a copy of the first version that
  *  was taken between the two: the document stays changed. */
@@ -115,6 +143,140 @@ export const Cases = casesObject({
       serve(w, text(55));
       assert.deepEqual([(await look(w, watch)).flagged, await status(w, document)], [false, "modified"]);
     },
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a change that the watches of two projects both find flags what cites the document once, and the next change again":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, text(40));
+      const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+      await w.settle();
+      const finding = await w.finding(document);
+      const events = () => eventsOn(w, finding);
+      for (const [fee, told] of [
+        [55, 1],
+        [70, 2],
+      ] as const) {
+        serve(w, text(fee));
+        assert.equal((await look(w, tips.watch)).flagged, true);
+        assert.equal(await events(), told);
+        assert.equal((await look(w, hush.watch, "sam")).flagged, true, "each act's own");
+        assert.equal(await events(), told);
+      }
+
+      // A page that shows only a shell in between never served the document again.
+      w.pages.set(MINUTES, { type: "text/html", body: SHELL });
+      await look(w, tips.watch);
+      await w.pass(DAY + 3 * HOUR);
+      assert.equal(await status(w, document), "unwatchable");
+      serve(w, text(70));
+      await look(w, tips.watch);
+      assert.deepEqual([await events(), await status(w, document)], [2, "modified"]);
+    },
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a second change to a version told before is told, and is so since then, though the look between settled after it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const address = `${SITE}/notice/`;
+      const serveAt = (hour: string, nonce: string) =>
+        w.pages.set(address, { type: "text/html", body: notice(hour, nonce) });
+      const document = await w.fetched("ann", address, notice("six", "a81"), "text/html");
+      const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+      await w.settle();
+      const finding = await w.finding(document);
+      serveAt("nine", "a81");
+      assert.equal((await look(w, tips.watch)).flagged, true);
+      const first = (await source(w, document))?.since ?? "";
+      await w.pass(HOUR);
+      w.here.scanning = false;
+      serveAt("six", "b92");
+      assert.equal((await look(w, hush.watch, "sam")).found.found, "waiting");
+      await w.pass(HOUR);
+      serveAt("nine", "a81");
+      await look(w, tips.watch);
+      w.here.scanning = true;
+      await w.pass(8 * HOUR);
+      await w.pass(8 * HOUR);
+      assert.equal((await looks(w, "sam", hush.watch)).at(-1)?.found.found, "unchanged");
+      assert.equal(await eventsOn(w, finding), 1);
+      assert.equal((await look(w, hush.watch, "sam")).flagged, true);
+      assert.equal(await eventsOn(w, finding), 2);
+      assert.ok(((await source(w, document))?.since ?? "") > first);
+    },
+  // canon:e395cv — An information item's source status
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a change whose look waited until its source was gone is told, the document stays removed, and that is told once":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, text(40));
+      const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+      await w.settle();
+      const finding = await w.finding(document);
+      w.here.scanning = false;
+      serve(w, text(55));
+      assert.equal((await look(w, hush.watch, "sam")).found.found, "waiting");
+      w.pages.set(MINUTES, { status: 404 });
+      const gone = async (watch: string, who: CallerName) => {
+        await look(w, watch, who);
+        await w.pass(DAY);
+        return (await look(w, watch, who)).flagged;
+      };
+      assert.equal(await gone(tips.watch, "ann"), true);
+      assert.deepEqual([await eventsOn(w, finding), await status(w, document)], [1, "removed"]);
+      w.here.scanning = true;
+      await w.pass(8 * HOUR);
+      await w.pass(8 * HOUR);
+      const late = (await looks(w, "sam", hush.watch)).find(({ found }) => found.found === "changed");
+      assert.equal(late?.flagged, true);
+      assert.deepEqual([await eventsOn(w, finding), await status(w, document)], [2, "removed"]);
+      assert.equal(await gone(hush.watch, "sam"), true, "each act's own");
+      assert.deepEqual([await eventsOn(w, finding), await status(w, document)], [2, "removed"]);
+    },
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a look that flagged a change before looks kept what they told is known to have told it": async (state, env) => {
+    const early = value(
+      openStore(
+        state.storage,
+        value(parseStoreName("oakland-team")),
+        { now: () => 0 },
+        { fill: (bytes) => void crypto.getRandomValues(bytes) },
+      ),
+    );
+    const { migrations, ...held } =
+      OPERATIONS_PACKAGE.tables.find(({ name }) => name === "look") ?? assert.fail("there is no table of looks");
+    const table = value(
+      declareTable({ ...held, migrations: migrations.slice(0, 1) } as Parameters<typeof declareTable>[0]),
+    );
+    const tables = OPERATIONS_PACKAGE.tables.map((one) => (one.name === "look" ? table : one));
+    const store = value(bindPackage(early, { ...OPERATIONS_PACKAGE, tables }));
+    const by = {
+      producedBy: { component: OPERATIONS_PACKAGE.name, version: "0.1.0" },
+      actor: value(parseActor("ann")),
+    };
+    const rows = [
+      [1, "second", 1],
+      [2, "third", 1],
+      [3, "third", 0],
+    ] as const;
+    value(
+      transact(store, by, (tx) => {
+        for (const [look, document, flagged] of rows)
+          value(
+            run(
+              tx,
+              sql`INSERT INTO ${table} (look, act, standing, at, at_ms, as_member, because, address, address_key, word, found, against, document, flagged, settled) VALUES (${look}, 'an act', 1, 'then', ${look}, 'ann', 'due', ${MINUTES}, ${MINUTES}, 'changed', '{}', 'first', ${document}, ${flagged}, 1)`,
+            ),
+          );
+        return { ok: true as const, value: true };
+      }),
+    );
+    await world(state, env);
+    const kept = state.storage.sql.exec("SELECT look, told, told_before FROM corpus__slice_operations__look").toArray();
+    assert.deepEqual(kept, [
+      { look: 1, told: 1, told_before: null },
+      { look: 2, told: 1, told_before: "second" },
+      { look: 3, told: 0, told_before: null },
+    ]);
+  },
   // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
   "a copy that can't be told from the version held, part of both being unread, confirms nothing and is flagged once":

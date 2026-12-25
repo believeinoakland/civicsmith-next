@@ -10,7 +10,16 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundChanged, FoundIndeterminate, FoundWaiting, SourceNews } from "../contract.ts";
-import { fallbackFrom, foundOf, isRemovalTold, servedAt } from "./looks.ts";
+import {
+  fallbackFrom,
+  foundOf,
+  isDocumentTold,
+  isOvertaken,
+  isRemovalTold,
+  servedAt,
+  standsOtherwise,
+} from "./looks.ts";
+import { PACKAGE_NAME } from "./names.ts";
 import { type Asking, heldAsking } from "./sight.ts";
 import { type OperationsState, plan, runIn, setReached } from "./state.ts";
 import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
@@ -205,14 +214,29 @@ function quietness(look: Row, found: Found, standing: number): "quiet" | "reset"
   return look.because === "due" ? "quiet" : "as_it_was";
 }
 
-/** Writes how a document's source stands, where the document is still held. */
+/** Writes how a document's source stands, where the document is still held, and what was `found` of it. */
 const stand = (
   state: OperationsState,
   tx: Transaction,
   ctx: CallContext,
   document: string,
   status: SourceStatus["status"],
-): void => void recordSourceStatus(state.given.capturing, tx, ctx, document as Id<string>, status);
+  only?: "status" | "flag",
+  found?: { readonly served: string | null; readonly isAnew: boolean },
+): void =>
+  void recordSourceStatus(
+    state.given.capturing,
+    tx,
+    ctx,
+    document as Id<string>,
+    status,
+    only,
+    found && {
+      by: PACKAGE_NAME,
+      isAnew: found.isAnew,
+      ...(found.served !== null && { served: found.served as Id<string> }),
+    },
+  );
 
 /** The version a source itself served just before a look, where it is neither the one met now nor the one judged
  *  against. */
@@ -317,7 +341,9 @@ function wentBack(state: OperationsState, look: Row, held: HeldDocument | null):
 
 /** Writes on the documents what a finding says of their source. A project's own ordinary confirmation is not written:
  *  a fresh date there would tell others that someone watches it. Nor is anything that an address the version did not
- *  come from answers, which says nothing of its source. */
+ *  come from answers, which says nothing of its source; nor what a look that settles late found, where another found the
+ *  source later. Answers the documents told of a change or a removal, each act's look telling only what no other told
+ *  before. */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:e395cv — An information item's source status
 // canon:m3nb22 — A count is a disclosure
@@ -329,31 +355,44 @@ function writeSource(
   look: Row,
   found: Found,
   { flagged, isItsSource, moved }: Telling,
-): void {
+): readonly string[] {
   const [document, against] = [textOrNull(look.document), textOrNull(look.against)];
   const heldAs = (one: string) => heldDocuments(state.given.reviewing, ctx, [one as Id<string>])[0] ?? null;
-  if (flagged || moved) {
+  const told: string[] = [];
+  if ((flagged || moved) && (found.found === "removed" || found.found === "changed")) {
     const status = found.found === "removed" ? "removed" : "modified";
-    // One told of before is written again only where it was said since to stand.
-    for (const one of [against, servedBefore(state, look, document)])
-      if (one !== null && (flagged || heldAs(one)?.source?.status === "unchanged")) stand(state, tx, ctx, one, status);
+    for (const one of [against, servedBefore(state, look, document)]) {
+      if (one === null) continue;
+      const source = heldAs(one)?.source ?? null;
+      const isOtherwise = source !== null && source.status !== status;
+      const isAnew = source?.status === status && standsOtherwise(state, look, found, one, msOf(source.at));
+      const finding = { served: document, isAnew };
+      const isLate = isOvertaken(state, look, one, status);
+      if ((flagged || isOtherwise) && !isDocumentTold(state, look, found, one)) {
+        stand(state, tx, ctx, one, status, isLate ? "flag" : undefined, finding);
+        told.push(one);
+      } else if (isOtherwise && !isLate) stand(state, tx, ctx, one, status, "status", finding);
+    }
   }
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
   if (found.found === "indeterminate" && against !== null && (found.why === "shell" || found.why === "not_rendered"))
-    if (isItsSource || isShell(heldAs(against))) stand(state, tx, ctx, against, "unwatchable");
-  if (document === null || !isItsSource) return;
-  if (found.found !== "unchanged" && found.found !== "changed") return;
+    if ((isItsSource || isShell(heldAs(against))) && !isOvertaken(state, look, against, "unwatchable"))
+      stand(state, tx, ctx, against, "unwatchable");
+  if (document === null || !isItsSource) return told;
+  if (found.found !== "unchanged" && found.found !== "changed") return told;
   if (look.route === "archive") {
     if (found.found === "unchanged" && against !== null && wentBack(state, look, heldAs(against)))
       stand(state, tx, ctx, against, "unchanged");
-    return;
+    return told;
   }
+  const isLate = (one: string) => isOvertaken(state, look, one, "unchanged");
   const wasOther = (one: string) => (heldAs(one)?.source?.status ?? "unchanged") !== "unchanged";
-  if (wasOther(document) || (found.found === "unchanged" && act.project === null))
+  if ((wasOther(document) || (found.found === "unchanged" && act.project === null)) && !isLate(document))
     stand(state, tx, ctx, document, "unchanged");
   // Another copy that says the same shows that the source still serves the version judged against.
-  if (found.found === "unchanged" && against !== null && against !== document && wasOther(against))
+  if (found.found === "unchanged" && against !== null && against !== document && wasOther(against) && !isLate(against))
     stand(state, tx, ctx, against, "unchanged");
+  return told;
 }
 
 /** What a look tells the feed of news. A version served again is none, and nor is an archive's older copy. */
@@ -404,7 +443,7 @@ export function settle(
       look.against !== null &&
       isItsSource &&
       !isRemovalTold(state, asking, look));
-  writeSource(state, tx, ctx, asking, look, found, { flagged, isItsSource, moved });
+  const told = writeSource(state, tx, ctx, asking, look, found, { flagged, isItsSource, moved });
   if (found.found === "first" && row.against === null) judgeAgainst(state, tx, ctx, name, String(look.document), key);
   const news = newsOf(state, look, found, { flagged, isOlder });
   if (news !== null) {
@@ -417,7 +456,7 @@ export function settle(
     runIn(tx, sql`UPDATE ${SOURCE} SET quiet = ${quiet === "quiet" ? Number(row.quiet) + 1 : 0} WHERE act = ${name}`);
   runIn(
     tx,
-    sql`UPDATE ${LOOK} SET word = ${found.found}, found = ${written(found)}, rendered = ${bit(rendered)}, flagged = ${bit(flagged)}, settled = 1, check_ms = NULL WHERE look = ${number}`,
+    sql`UPDATE ${LOOK} SET word = ${found.found}, found = ${written(found)}, rendered = ${bit(rendered)}, flagged = ${bit(flagged)}, told = ${bit(told.some((one) => one === look.against))}, told_before = ${told.find((one) => one !== look.against) ?? null}, settled = 1, check_ms = NULL WHERE look = ${number}`,
   );
   noteFallback(state, tx, name, key);
   plan(state, tx, act);
