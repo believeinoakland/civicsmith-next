@@ -2,7 +2,7 @@
 
 ## Met
 
-- `found/jurisdictions`, "A section of public registers in the profiles", in part: the limits on use, the words that registers' files are named with, and the function that reads both (`publicRegisters`). A register that a member names at `fec.gov`, or at a host under it, now carries the notice of `p454x5`, since `app/plane` answers the limits from the team's profiles. The profile of Oakland and Alameda County states the limit, since the federal law's facts stand there; the test place states none.
+- `found/jurisdictions`, "A section of public registers in the profiles", in part: the limits on use, the words that registers' files are named with, and the function that reads both (`publicRegisters`). A register that a member names at `fec.gov`, or at a host under it, now carries the notice of `p454x5`, since `app/plane` answers the limits from the team's profiles; so does one kept anywhere else with the headings that the Commission's site gives its files of contributions (read in the Commission's own program, `fecgov/openFEC`). Profiles that state one limit differently are both told, so a second profile never takes the notice away. The profile of Oakland and Alameda County states the limit, since the federal law's facts stand there; the test place states none.
 
 ## Owed by others
 
@@ -12,7 +12,7 @@
 ## Owes
 
 - `found/jurisdictions`, data: the registers themselves, as `registers` beside `limits` and `words` of `public_registers` (a third row of `registerLists` in `src/registers.ts`, with its own faults): the rest of the row in `OWED.md`.
-- `found/jurisdictions`, data: the headings that tell a federal campaign finance file kept at another address than the Commission's. No source that could be read, nor the canon, gives them: the Commission describes them on `www.fec.gov`, which is blocked here ("Only Bob can do"). Until then `headings` is empty, and of such a copy the limit is told only where the member who names it states it.
+- `found/jurisdictions`, data: the bulk files that the Commission gives out have their headings in a file apart, which stands on `www.fec.gov` alone and is not reachable from here. Of a copy of one kept at another address the limit is told only where the member who names it states it. It stands in the same row of `OWED.md`.
 
 ## Must act
 

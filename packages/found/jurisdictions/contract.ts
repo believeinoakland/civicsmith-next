@@ -266,7 +266,7 @@ export type ConflictCode =
   | "address_form"
   /** A town's areas or address points. */
   | "localities"
-  /** A limit on the use of public registers' rows, or what a word their files are named with says. */
+  /** What a word that public registers' files are named with says. */
   | "public_registers";
 
 /** One profile's value in a conflict, with its basis (and, for some facts, its status or count). */
@@ -741,8 +741,9 @@ export type RegisterUseLimit = {
 /** One word, in small letters, that the names and addresses of public registers' files are written with, and what it
  *  says there: how settled the source says the file's figures are (`partial`, `preliminary`, `final`, `amended`);
  *  `quarter`, beside a number from 1 to 4 ("q"); `year`, beside a calendar year or asking for one ("year=2024"); or
- *  `plain`, nothing of a period, a date or a standing. A word that turns another round, as "not", "since", "over" and
- *  "fiscal" do, is never given as `plain`: a reader tells what a text says only where it knows every word of it. */
+ *  `plain`, nothing of a period, a date or a standing. Whoever writes a profile answers for its words, which nothing here
+ *  can judge: one given as `plain` says that it turns neither a standing nor a year round, as "not", "since", "over"
+ *  and "fiscal" do, since a reader tells what a text says only where it knows every word of it. */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type RegisterFileWord = {
@@ -756,8 +757,11 @@ export type RegisterFileWord = {
  *
  * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
  * `words`, each `{word, is, basis}`; each entry of the view carries its bases. A limit names a host or a heading, or is
- * refused; so is a limit or a word that one profile gives twice. Profiles that differ on a limit, or on what a word
- * says, leave it out of the view, and `combine` reports it. Never throws.
+ * refused; so is a limit or a word that one profile gives twice. A limit that several profiles state is told as each of
+ * them states it: its `law` and its `words` hold every one that differs, one after another in the view's order, and its
+ * `hosts` are those of all; where they name different sets of headings, it stands once for each set, alike in all else.
+ * What a word says holds one value: profiles that differ on it leave it out of the view, and `combine` reports it.
+ * Never throws.
  */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code

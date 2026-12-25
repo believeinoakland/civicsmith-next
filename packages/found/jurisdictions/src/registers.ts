@@ -15,10 +15,23 @@ export function limitFaults(e: Raw): readonly string[] {
   const isNever = areHosts && areHeadings && hosts.length + headings.length === 0;
   return [
     ...(typeof e.limit === "string" && kindRe.test(e.limit) ? [] : ["limit"]),
-    ...["law", "words"].filter((field) => !isStr(e[field])),
+    ...["law", "words"].filter((field) => !isStr(e[field]) || e[field] !== e[field].trim()),
     ...(areHosts && !isNever ? [] : ["hosts"]),
     ...(areHeadings ? [] : ["headings"]),
   ];
+}
+
+/** One limit as every profile that states it does: each different citation and wording, one after another, and every
+ *  host. Headings tell a register only all together, so sets that differ are not joined, which would ask for more of
+ *  them: the limit stands once for each. */
+export function limitTogether(given: readonly Raw[]): readonly Raw[] {
+  const each = (field: string): Raw[] => [...new Set(given.flatMap((e) => e[field]))];
+  const sets = new Map<string, Raw>();
+  for (const { headings } of given)
+    if (headings.length > 0)
+      sets.set([...new Set(headings.map((h: string) => h.toLowerCase()))].sort().join("\u0000"), headings);
+  const told = { law: each("law").join("; "), words: each("words").join(" "), hosts: each("hosts") };
+  return (sets.size === 0 ? [[]] : [...sets.values()]).map((headings) => ({ ...told, headings }));
 }
 
 /** The malformed fields of a word that registers' files are named with: letters alone, and small, so that two profiles

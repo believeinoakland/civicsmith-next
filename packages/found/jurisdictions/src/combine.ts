@@ -15,7 +15,7 @@ import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { townFacts, townNames } from "./localities.ts";
-import { registerLists } from "./registers.ts";
+import { limitTogether, registerLists } from "./registers.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -996,7 +996,10 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         }
       const kept: Raw[] = [];
       for (const [k, given] of byKey) {
-        if (agree(given)) kept.push(keep(given));
+        // A limit is held as each profile states it, never withheld: a notice is not lost by being told twice over.
+        if (name === "limits")
+          kept.push(...limitTogether(given.map((g: Raw) => g.value)).map((e) => ({ ...keep(given), ...e })));
+        else if (agree(given)) kept.push(keep(given));
         else conflict(`public_registers.${name}[${k}]`, given);
       }
       if (byKey.size > 0) view.public_registers[name] = kept;

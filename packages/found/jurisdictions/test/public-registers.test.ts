@@ -26,7 +26,7 @@ const viewOf = (...profiles: any[]) => {
 };
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-test("the first profile states the federal limit on campaign finance reports by the Commission's host, as read at its sources", () => {
+test("the first profile states the federal limit on campaign finance reports by the Commission's host and headings, as read at its sources", () => {
   const { view } = viewOf("oakland-alameda");
   const { limits } = publicRegisters(view);
   assert.deepEqual(
@@ -36,12 +36,12 @@ test("the first profile states the federal limit on campaign finance reports by 
         limit: "federal_campaign_finance",
         law: "52 U.S.C. § 30111(a)(4); 11 C.F.R. § 104.15",
         hosts: ["fec.gov"],
-        headings: [],
+        headings: ["contributor_employer", "contributor_occupation", "contribution_receipt_date", "image_number"],
       },
     ],
   );
   const { basis } = view.public_registers.limits[0];
-  for (const source of ["uscode.house.gov/us/usc/t52/s30111", "title11-vol1-sec104-15.xml"])
+  for (const source of ["uscode.house.gov/us/usc/t52/s30111", "title11-vol1-sec104-15.xml", "fecgov/openFEC/"])
     assert.ok(basis.includes(source), source);
   // It holds beside a place that states none.
   assert.deepEqual(publicRegisters(viewOf("test-port-ellery", "oakland-alameda").view).limits, limits);
@@ -67,7 +67,7 @@ test("the words of registers' files are the profiles' own, each with what it say
 });
 
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
-test("a limit and a word that profiles give alike stand once with every basis, and one they differ on is withheld", () => {
+test("a limit and a word that profiles give alike stand once with every basis, and a word they differ on is withheld", () => {
   const word = { word: "interim", is: "preliminary", basis: "TEST" };
   const one = town("one", { limits: [limit], words: [word] });
   const same = town("two", { limits: [{ ...limit, basis: "2026-12-01 a source" }], words: [word] });
@@ -80,16 +80,36 @@ test("a limit and a word that profiles give alike stand once with every basis, a
     { profile: "two", basis: "2026-12-01 a source" },
   ]);
 
-  const other = town("two", { limits: [{ ...limit, law: "Another" }], words: [{ ...word, is: "plain" }] });
+  const other = town("two", { words: [{ ...word, is: "plain" }] });
   const apart = viewOf(one, other);
-  assert.deepEqual(publicRegisters(apart.view), { limits: [], words: [] });
+  assert.deepEqual(publicRegisters(apart.view), { limits: [told], words: [] });
   assert.deepEqual(
     apart.conflicts.map((c: any) => [c.code, c.at, c.values.map((v: any) => v.profile)]),
-    [
-      ["public_registers", "public_registers.limits[donor_lists]", ["one", "two"]],
-      ["public_registers", "public_registers.words[interim]", ["one", "two"]],
-    ],
+    [["public_registers", "public_registers.words[interim]", ["one", "two"]]],
   );
+});
+
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a limit that profiles state differently is told as each states it, and never lost", () => {
+  const { basis: _, ...told } = limit;
+  const beside = (other: object) => {
+    const r = viewOf(town("one", { limits: [limit] }), town("two", { limits: [{ ...limit, ...other }] }));
+    assert.deepEqual(r.conflicts, []);
+    return publicRegisters(r.view).limits;
+  };
+  assert.deepEqual(beside({ headings: ["filing", "Donor"] }).length, 1);
+  assert.deepEqual(beside({ hosts: ["copies.example", "filings.example"], headings: [] }), [
+    { ...told, hosts: ["filings.example", "copies.example"] },
+  ]);
+  assert.deepEqual(beside({ law: "Another", words: "Nor for asking." }), [
+    { ...told, law: "Test Stat. § 40; Another", words: "Not for selling. Nor for asking." },
+  ]);
+  // Each set of headings still tells the register by itself.
+  assert.deepEqual(beside({ law: "Another", headings: ["Giver"] }), [
+    { ...told, law: "Test Stat. § 40; Another" },
+    { ...told, law: "Test Stat. § 40; Another", headings: ["Giver"] },
+  ]);
 });
 
 test("a malformed limit or word is refused where it stands", () => {
@@ -108,6 +128,7 @@ test("a malformed limit or word is refused where it stands", () => {
     `${at}.limits[0].more unknown_section`,
     ...["limit", "law", "words", "headings"].map((field) => `${at}.limits[0].${field} value_invalid`),
   ]);
+  assert.deepEqual(limitsOf({ law: "Test Stat. § 40 " }), [`${at}.limits[0].law value_invalid`]);
   assert.deepEqual(limitsOf({}, {}), [`${at}.limits[1].limit value_invalid`]);
   assert.deepEqual(limitsOf({ basis: undefined }, { limit: "b", basis: "UNMEASURED" }), [
     `${at}.limits[0].basis basis_missing`,
