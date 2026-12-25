@@ -4,7 +4,7 @@
 // of its format. A paragraph and a heading open with a fixed word, except the title: a text of the case that opened one
 // could pass for the format's own voice.
 
-import type { Figure, Undetermined } from "@civicsmith/found-calc";
+import type { Figure, FigureStanding, LeftOutCode, PeriodOver, Undetermined } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent, Rect } from "@civicsmith/found-passages";
 import { keyLine, type SshPublicKey } from "@civicsmith/found-signatures";
@@ -34,6 +34,10 @@ import {
   type CitedEdition,
   type Credit,
   type CustodyHopByDay,
+  type FigureLeftOutWhy,
+  type FiguresChosen,
+  type FigureTold,
+  type InputFigures,
   isFigure,
   type LevelSearched,
   lackingVouchers,
@@ -1511,14 +1515,134 @@ function materials(teller: Teller): readonly Block[] {
 /** What a calculation counts, over what period, and what is said of the money facts it was given. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 export function termsWords(say: Say, { terms, period }: CaseCalculation): readonly string[] {
-  const { counts, population, definition, measuresOn } = terms;
+  const { counts, population, definition, measuresOn, figures } = terms;
   return [
     say("label.calculation_counts", { counts }),
     ...(population === null ? [] : [say("label.calculation_population", { population })]),
     ...(definition === null ? [] : [say("label.calculation_definition", { definition })]),
     say("label.calculation_period", { when: whenWords(say, period) }),
     ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
+    ...(figures === undefined ? [] : chosenWords(say, figures)),
   ];
+}
+
+function overWords(say: Say, over: PeriodOver): string {
+  if (over.unit === "named") return say("over.named", { start: over.start, end: over.end });
+  if (over.unit !== "fiscal_year") return say(`over.${over.unit}`);
+  return say("over.fiscal_year", { body: bodyWords(say, over.body) });
+}
+const bodyWords = (say: Say, body: string): string => (body === "*" ? say("label.every_body") : body);
+
+/** What a member chose of a calculation's figures: their resolution, the way they are combined, and which count. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+const chosenWords = (say: Say, { resolution, combining, states }: FiguresChosen): readonly string[] => [
+  resolution.by === "natural"
+    ? say("label.figures_natural")
+    : say(`label.figures_${resolution.by}`, { over: overWords(say, resolution.over) }),
+  ...(combining === null ? [] : [say(`combined.${combining}`)]),
+  states === null
+    ? say("label.figures_unchosen")
+    : states.by === "latest"
+      ? say("label.figures_latest")
+      : say("label.figures_standing", { standing: standingWords(say, states.standing) }),
+];
+/** Which were chosen by themselves, by ids and names, whose digits are no amounts for a sentence to rest on. */
+const namedWords = (say: Say, figures: FiguresChosen | undefined): readonly string[] =>
+  figures === undefined || figures.named.length === 0
+    ? []
+    : [say("label.figures_named", { named: figures.named.join(", ") })];
+const standingWords = (say: Say, standing: FigureStanding): string => say(`figure_standing.${standing}`);
+
+/** How many of an input's figures counted, of what standing and over which days, and how many were left out. With none
+ *  there is no amount to state, as of whatever else is set aside. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export const figureCounts = (say: Say, { count, standings, span, unplaced, leftOut }: InputFigures) => ({
+  counted: [
+    ...(count === 0 ? [] : [say("label.figures_counted", { count })]),
+    ...Object.entries(standings).flatMap(([standing, of]) =>
+      of === 0 ? [] : [`${standingWords(say, standing as FigureStanding)}: ${of}`],
+    ),
+    ...(span === null ? [] : [say("label.figures_span", span)]),
+    ...(unplaced === 0 ? [] : [say("label.figures_unplaced", { count: unplaced })]),
+  ],
+  leftOut: leftOut.count === 0 ? [] : [say("label.figures_left_out", { count: leftOut.count })],
+});
+
+function toldWords(say: Say, { of, period, standing }: FigureTold) {
+  return {
+    figure:
+      of === null
+        ? say("label.figure_all")
+        : "fact" in of
+          ? say("label.figure_fact", { fact: of.fact })
+          : say("label.figure_row", { row: of.row }),
+    period:
+      period === null
+        ? say("label.undetermined")
+        : "written" in period
+          ? period.written
+          : "start" in period
+            ? say("label.figure_days", period)
+            : whenWords(say, period),
+    standing: standingWords(say, standing),
+  };
+}
+const inPeriod = (why: FigureLeftOutWhy): why is LeftOutCode =>
+  why === "period_crosses_edge" || why === "period_coarser";
+
+/** The figures a recipe's result was made from, input by input, and apart from them those left out, each with why. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation, { workbook: null }>) {
+  return figures.map((one): Item => {
+    const { input, count, listed: counted, leftOut, chosen } = one;
+    const words = figureCounts(say, one);
+    const isCarried = !inputs.some(({ name, carried }) => name === input && carried !== true);
+    const some = (all: number, lines: readonly string[]): readonly Block[] =>
+      isCarried
+        ? listed([
+            ...lines,
+            ...(lines.length > 0 && lines.length < all ? [say("label.figures_first", { count: lines.length })] : []),
+          ])
+        : all === 0
+          ? []
+          : [list([say("label.figures_not_listed")])];
+    const [first, ...rest] = words.counted;
+    return item(
+      say("label.figures_of", { input }),
+      listed([
+        ...(first === undefined
+          ? []
+          : [
+              item(
+                first,
+                some(
+                  count,
+                  counted.map((figure) => say("label.figure_told", toldWords(say, figure))),
+                ),
+              ),
+              ...rest,
+            ]),
+        ...words.leftOut.map((line) =>
+          item(
+            line,
+            some(
+              leftOut.count,
+              leftOut.listed.map((figure) =>
+                say("label.figure_left_out", {
+                  ...toldWords(say, figure),
+                  why: say(inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`),
+                }),
+              ),
+            ),
+          ),
+        ),
+        ...(chosen === null
+          ? []
+          : [item(say("label.figures_own_choice"), listed([...chosenWords(say, chosen), ...namedWords(say, chosen)]))]),
+      ]),
+    );
+  });
 }
 
 /** A recipe's withdrawn money facts, and that it was given transfers between funds. */
@@ -1564,7 +1688,7 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
             : say("label.week_begins", { day: say(`weekday.${weekBegins}`) }),
         ]),
     ...fiscalYears.map(({ body, start }) => {
-      const of = body === "*" ? say("label.every_body") : body;
+      const of = bodyWords(say, body);
       return start === null
         ? say("label.fiscal_year_untold", { body: of })
         : say("label.fiscal_year", { body: of, start });
@@ -1584,6 +1708,7 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
           )
         : [],
     ),
+    ...figureLines(say, one),
     ...moneyLines(say, one),
     say("label.undetermined_rows", { count: results.undeterminedRows }),
     ...results.steps.map(({ step, op, inputRows, output: made, apart, leftOut = [] }) =>
@@ -1689,6 +1814,7 @@ function calculations(teller: Teller): readonly Block[] {
       say("label.calculation_question", { question: one.question }),
       say(`kind.${one.kind ?? "none"}`),
       ...termsWords(say, one),
+      ...namedWords(say, one.terms.figures),
       ...noteLines(say, one),
       ...one.inputs.map(({ name, sha256, figure, readFrom, people, carried }) =>
         item(sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }), [

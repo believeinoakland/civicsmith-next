@@ -7,12 +7,17 @@
 // `writeFinding` and `chainFacts`. The checks named here, such as `hour_told`, are `slice/case-judging`'s.
 
 import type {
+  Combining,
   EvaluateOptions,
   Evaluation,
   Figure,
+  FigureResolution,
+  FigureStanding,
   LeftOutCode,
   MethodVersion,
   Recipe,
+  StateChosen,
+  StateLeftOutCode,
   Step,
   TableField,
   TableInput,
@@ -950,9 +955,64 @@ export const evaluationOptions: (
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ) => EvaluateOptions = evaluationOptionsImpl;
 
+/** What a member chose of the figures a recipe was given, for that calculation alone: the resolution, `natural` where
+ *  each figure stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
+ *  figures of one such period were made one, `null` where they were only counted or none were combined; which state
+ *  counts wherever a figure is given in several, `null` where nothing was chosen; and the states chosen by themselves,
+ *  before that: a money fact by its id in the team's record, a table or a cited figure by its input's name. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type FiguresChosen = {
+  readonly resolution: FigureResolution;
+  readonly combining: Combining | null;
+  readonly states: Exclude<StateChosen, { readonly by: "state" }> | null;
+  readonly named: readonly string[];
+};
+
+/** The period a figure is of, as the record holds it: a date-time; what a table's row has in the column of its period,
+ *  as written; or its first and last day, as `YYYY-MM-DD`. */
+export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
+
+/** One figure behind a result: which it is, a money fact by its id in the team's record, a row by the number its sheet
+ *  gave it, or `null` where it is all of its input; its own period, `null` where that can't be told; and what its source
+ *  says of how settled it is, `undetermined` where it says nothing. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type FigureTold = {
+  readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;
+  readonly period: FigurePeriod | null;
+  readonly standing: FigureStanding;
+};
+
+/** Why a figure was left out, which is never that it is wrong: another state of it was chosen; another source gives the
+ *  same amount, which counts once; the amount it adjusts doesn't count; or its period crosses the edge of the one asked
+ *  for, is coarser, or lies outside it. */
+export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" | "adjusted_left_out" | "period_outside";
+
+/** The figures of one input, by its name, that a recipe's result was made from, and apart from them those left out: how
+ *  many counted (`count`), and how many of each standing; the first and the last day their periods reach, `null` where
+ *  none is known by its days, and how many are so (`unplaced`); the first 100 of them (`listed`), in the input's order;
+ *  how many were left out, with the first 100, each with why; and, for another calculation, what was chosen of its own
+ *  figures, `null` for any other input. Of a list of things and of a sample, `count` alone is told. An input left out
+ *  whole is here, though it is not among the calculation's inputs, which are those it was computed over. Of an input
+ *  that is not carried no figure is listed on either side, and the counts stand. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type InputFigures = {
+  readonly input: string;
+  readonly count: number;
+  readonly standings: { readonly [Standing in FigureStanding]?: number };
+  readonly span: { readonly from: string; readonly to: string } | null;
+  readonly unplaced: number;
+  readonly listed: readonly FigureTold[];
+  readonly leftOut: {
+    readonly count: number;
+    readonly listed: readonly (FigureTold & { readonly why: FigureLeftOutWhy })[];
+  };
+  readonly chosen: FiguresChosen | null;
+};
+
 /** What a calculation counts, in the words of the member who made it; the population counted and the measure's own
- *  definition, each `null` where none is recorded; and the date it measures, `null` where it is evidence of no
- *  occurrence. */
+ *  definition, each `null` where none is recorded; the date it measures, `null` where it is evidence of no occurrence;
+ *  and what was chosen of its figures. A workbook says nothing of that last, nor does a case written before it was
+ *  stated: it is then left out, which is not to say that nothing was chosen. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
@@ -961,6 +1021,7 @@ export type CalculationTerms = {
   readonly population: string | null;
   readonly definition: string | null;
   readonly measuresOn: DateTime | null;
+  readonly figures?: FiguresChosen;
 };
 
 /** What a calculation computes, by the record's own closed list: a count, a total, a share, a ratio, a difference, a
@@ -1033,13 +1094,16 @@ export type AnyCalculation = {
 
 /** A calculation by a recipe: the recipe, its method note, `null` where none was written, what it was evaluated under,
  *  what is stated of the money facts it was given, `null` where it was given none, its results, and the key they are
- *  stated under. `recomputed` says whether the recipe gave these results again. */
+ *  stated under; and the figures behind its result, input by input, each input once, left out where the record holds
+ *  none of them, as of a calculation made before they were told, or the case was written before it stated them.
+ *  `recomputed` says whether the recipe gave these results again. */
 export type RecipeCalculation = AnyCalculation & {
   readonly recipe: Recipe;
   readonly methodNote: string | null;
   readonly settings: CalculationSettings;
   readonly moneyFacts: MoneyFactsGiven | null;
   readonly results: CalculationResults;
+  readonly figures?: readonly InputFigures[];
   readonly resultKey: Sha256Hex;
   readonly workbook: null;
 };
