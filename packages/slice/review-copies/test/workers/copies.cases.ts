@@ -4,11 +4,10 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
-import { DIGEST } from "./composer.ts";
+import * as C from "./both.ts";
 import { HOUR, LEAVES, leftOut, MINE, MINUTE, onFinding, SECOND, says, TIPS, type World, world } from "./support.ts";
 
-const missing = (check: C.MissingCheck, given: Partial<C.Missing> = {}): C.Missing => ({
+const missing = (check: Exclude<C.MissingCheck, "not_publishable">, given: Partial<C.Missing> = {}) => ({
   check,
   finding: null,
   leg: null,
@@ -20,7 +19,7 @@ const missing = (check: C.MissingCheck, given: Partial<C.Missing> = {}): C.Missi
   part: null,
   sentence: null,
   hour: null,
-  ...given,
+  ...(given as object),
 });
 
 /** Has a question reworded, which its feed tells of. */
@@ -100,11 +99,18 @@ export const Cases = casesObject({
       missing("chain_incomplete", { finding: "f0" }),
       missing("person_without_basis"),
     ];
+    const unpublishable = {
+      ...missing("no_findings" as never),
+      check: "not_publishable",
+      why: "words_under_order",
+    } as const;
     w.composing.missing = [
       { ...readers, told: "readers" },
       { ...members, told: "members" },
       { ...owners, told: "owners" },
       { ...missing("framing_carried", { part: "account", sentence: 2 }), told: "readers" },
+      // Why the published record would refuse it is told to owners, whatever the composer says of it.
+      { ...unpublishable, told: "readers" },
     ];
     const draft = await w.start();
     const account = [
@@ -120,7 +126,11 @@ export const Cases = casesObject({
       missing("framing_carried", { part: "account", sentence: 2 }),
     ];
     const told = async (who: "ann" | "bo") => (await w.copy(draft, who)).copy.missing;
-    assert.deepEqual(await told("ann"), { judged: "whole", missing: [...own, readers, members, owners], more: false });
+    assert.deepEqual(await told("ann"), {
+      judged: "whole",
+      missing: [...own, readers, members, owners, unpublishable],
+      more: false,
+    });
     assert.deepEqual(await told("bo"), { judged: "whole", missing: [...own, readers, members], more: true });
     const outside = (await w.done("stranger", C.openReviewCopy, await w.link(draft))).copy;
     assert.deepEqual(outside.missing, { judged: "whole", missing: [...own, readers], more: true });
@@ -264,7 +274,7 @@ export const Cases = casesObject({
     await w.start({ title: "The lease" });
     await w.settle();
     const kept = () =>
-      state.storage.sql.exec("SELECT count(*) AS n FROM project__slice_case_drafts__drawn_words").one().n;
+      state.storage.sql.exec("SELECT count(*) AS n FROM project__slice_review_copies__drawn_words").one().n;
     w.composing.stands = "throws";
     await w.expungeDocument("A letter nobody may hold.\n");
     assert.equal(await w.settle(), true);
@@ -359,7 +369,7 @@ export const Cases = casesObject({
     const at = { project: TIPS, draft, credit: null, told: LEAVES };
     const { file, text, stamp } = await w.done("bo", C.exportReviewCopy, at);
     assert.deepEqual(JSON.parse(text), file);
-    assert.deepEqual([file.format, file.leftOut], ["civicsmith-review-copy/1", "readers_and_what_was_said"]);
+    assert.deepEqual([file.format, file.leftOut], ["civicsmith-review-copy/2", "readers_and_what_was_said"]);
     assert.deepEqual(file.copy, (await w.done("stranger", C.openReviewCopy, link)).copy);
     for (const word of ["Rosa Lind", "The date is wrong", link.grant, '"bo"']) assert.equal(text.includes(word), false);
     assert.deepEqual([stamp.sha256, stamp.bytes], [sha256(text), new TextEncoder().encode(text).length]);
@@ -381,13 +391,15 @@ export const Cases = casesObject({
     const { told: _told, ...untold } = at;
     const door = await w.atDoor("bo", "export_review_copy", untold);
     assert.equal(door.ok ? "" : door.code, "arguments_malformed");
-    for (const evidence of [{ bar: null }, { stakes: null }]) {
-      w.composing.evidence = evidence;
+    // It says what an editor must see drawn first.
+    const undrawn = (...facts: readonly object[]) => ({ ok: false, code: "copy_not_drawn", facts });
+    for (const part of ["bar", "stakes"]) {
+      w.composing.evidence = { [part]: null };
       await w.done("bo", C.drawCopy, { project: TIPS, draft });
-      assert.equal(await w.refused("bo", C.exportReviewCopy, at), "copy_not_drawn", JSON.stringify(evidence));
+      assert.deepEqual(await w.ask("bo", C.exportReviewCopy, at), undrawn({ name: "undrawn", code: part }));
     }
     w.composing.stands = false;
-    assert.equal(await w.refused("bo", C.exportReviewCopy, at), "copy_not_drawn");
+    assert.deepEqual(await w.ask("bo", C.exportReviewCopy, at), undrawn({ name: "why", code: "no_longer_shown" }));
   },
 
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
@@ -408,43 +420,23 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a draft that cites a document, or whose evidence states it, rests on it outside its own project": async (
+  "a draft whose evidence states a document rests on it outside its own project, while that evidence stands": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const [cites, names, states, none] = [await w.start(), await w.start(), await w.start(), await w.start()];
-    const [open, decided] = [await w.start(), await w.start()];
-    const material = (document: string) => ({ to: "material", document, capture: DIGEST });
-    await w.write(cites, { account: [says("It says so.", { cites: [material("INFO-1")] })] });
-    await w.write(names, { people: [{ key: null, name: "Ana Ruiz", basis: "act", cites: [material("INFO-1")] }] });
+    const states = await w.start();
+    await w.start();
     w.composing.evidence = { materials: [{ document: "INFO-1" }] };
     await w.done("bo", C.drawCopy, { project: TIPS, draft: states });
-    const proposed = async (draft: string) => {
-      const sentences = [says("It says so.", { cites: [material("INFO-1")] })];
-      const proposal = { is: "account", project: TIPS, draft, framing: "in_time", sentences };
-      return (await w.done("run", C.proposeDrafting, { request: null, proposal } as never)).proposal;
-    };
-    await proposed(open);
-    const aside = await proposed(decided);
-    await w.done("bo", C.setDraftingAside, { project: TIPS, proposal: aside, reason: null } as never);
-    const resting = C.draftsResting(w.caseDrafts);
-    const outside = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
-    assert.deepEqual([...outside].sort(), [cites, names, states, open, decided].map(String).sort());
+    const resting = C.copiesResting(w.reviewCopies);
+    const outside = () => resting(["INFO-1" as never], [MINE], [MINE, TIPS]);
+    assert.deepEqual(outside(), [states]);
     assert.deepEqual(resting(["INFO-1" as never], [TIPS], [MINE, TIPS]), []);
     assert.deepEqual(resting(["INFO-2" as never], [], [MINE, TIPS]), []);
-    assert.equal(outside.includes(none), false);
-    // So does one that cites it no longer, while a version kept of it does, though the hold on it was released.
     w.composing.evidence = { materials: [] };
-    w.here.hold = true;
-    await w.write(cites, { account: null });
-    await w.write(names, { people: null });
-    w.here.hold = false;
-    const still = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
-    assert.deepEqual([...still].sort(), [cites, names, states, open, decided].map(String).sort());
-    C.draftHoldReleased(w.caseDrafts, TIPS);
-    const last = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
-    assert.deepEqual([...last].sort(), [states, open, decided].map(String).sort());
+    await w.done("bo", C.drawCopy, { project: TIPS, draft: states });
+    assert.deepEqual(outside(), []);
   },
 
   "the copy's date is that of its last change of any kind, and its author is whoever last wrote": async (

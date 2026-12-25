@@ -377,7 +377,7 @@
       "path": "packages/slice/case-drafts/test"
     },
     {
-      "path": "packages/slice/review-copies"
+      "path": "packages/slice/review-copies/test"
     },
     {
       "path": "packages/slice/contradiction/test"
