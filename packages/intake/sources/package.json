@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",

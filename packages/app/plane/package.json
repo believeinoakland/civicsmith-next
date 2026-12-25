@@ -26,6 +26,7 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",

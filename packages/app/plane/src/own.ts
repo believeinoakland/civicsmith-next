@@ -6,9 +6,11 @@ import {
   type Acquiring,
   acquisitionRebuild,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
@@ -95,6 +97,8 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   TIES_PACKAGE,
   TIME_PACKAGE,
   FETCH_PACKAGE,
+  MEMBER_SIGN_INS_PACKAGE,
+  ATTESTATIONS_PACKAGE,
   CAPTURE_PACKAGE,
   FILE_SAFETY_PACKAGE,
   ACQUISITION_PACKAGE,

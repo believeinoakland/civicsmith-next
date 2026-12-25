@@ -2,13 +2,51 @@
 // member in the team's browser, from their opening to their being forgotten; a copy handed over from a member's own
 // browser; and which document came through which place.
 //
-// Every request to an outside host, and the judging of a fetch made signed in, are `intake/fetch`'s. For now this
-// contract only passes items on from `intake/fetch`: each is declared, explained, bound and started in that package,
-// and this one keeps and starts nothing. Whoever needs one of these items takes it from here.
+// Every request to an outside host, and the judging of a fetch made signed in, are `intake/fetch`'s. This
+// package has its declaration, its start and its handle; for now every other item is passed on from `intake/fetch`,
+// where it is declared, explained, bound and provided. Whoever needs one of these items takes it from here, and calls it
+// with this package's handle.
 
-// ---- the handle ----
+import type { Browser } from "@civicsmith/fleet-browser";
+import type { ActiveMemberReader, Fetching } from "@civicsmith/intake-fetch";
+import type { ContributeReader } from "@civicsmith/kernel-authority";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type { Clock, CorpusScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import { MEMBER_SIGN_INS_PACKAGE as MEMBER_SIGN_INS_PACKAGEImpl } from "./src/declare.ts";
+import { startMemberSignIns as startMemberSignInsImpl } from "./src/start.ts";
 
+// ---- binding ----
+
+/** What this package is given at startup: its store handle; its holds on ops and the scheduler; fetch's handle, by
+ *  which it judges an address and has a sign-in's requests let go; the readers of the contribute capability and of
+ *  active members; the team's own browser, which in a copy that has none answers so; the clock and the randomness. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type MemberSignInsStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly scheduler: SchedulerHold;
+  readonly fetching: Fetching;
+  readonly contribute: ContributeReader;
+  readonly activeMember: ActiveMemberReader;
+  readonly browser: Browser;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+
+/** What this package declares to the store, to ops and to the scheduler: its name, the corpus, no table and no id kind
+ *  yet, and its dependencies. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+export const MEMBER_SIGN_INS_PACKAGE: PackageDeclaration<CorpusScope> = MEMBER_SIGN_INS_PACKAGEImpl;
+
+/** This package's handle, given by the composition root to the packages that open a member's sign-in for a run, take a
+ *  copy from their own browser or keep a document that came signed in. For now it is fetch's own. */
 export type { Fetching as MemberSignIns } from "@civicsmith/intake-fetch";
+
+/** Takes what this package is given, and returns the handle; for now it provides and registers nothing, and refuses
+ *  nothing. Called once by the composition root, at startup, after `startFetch`. */
+export const startMemberSignIns: (start: MemberSignInsStart) => Outcome<Fetching, never> = startMemberSignInsImpl;
 
 // ---- a member's own sign-ins ----
 

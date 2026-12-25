@@ -33,6 +33,8 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",

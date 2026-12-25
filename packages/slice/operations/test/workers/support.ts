@@ -1,6 +1,7 @@
 // Helpers shared by the cases run in workerd: every package operations depends on, bound over the case's own object and
 // started as the composition root starts them; callers known by name; an internet and a scanner that answer as a case
 // has it; a stand-in for the text index, without which nothing is read; and operations started over them.
+
 import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
@@ -10,6 +11,7 @@ import {
   type AcquisitionStart,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -28,6 +30,7 @@ import {
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
 import { READING_WORK } from "@civicsmith/intake-interpretation";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerReadingListener, registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
@@ -511,6 +514,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     // It stops at every page it is to show, so that none is rendered.
     visit: async () => ({ ok: false, code: "browser-stopped" }),
   };
+  const teamBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
   const fetching = value(
     startFetch({
       store: bound(FETCH_PACKAGE),
@@ -523,7 +527,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
+      browser: teamBrowser,
       signingKey: undefined,
       settings: { appetitePerMinute: options.appetite ?? 60 },
       clock,
@@ -535,6 +539,33 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           if (bytes.length === 4) bytes[0] = 128;
         },
       },
+    }),
+  );
+  const signIns = value(
+    startMemberSignIns({
+      store: bound(MEMBER_SIGN_INS_PACKAGE),
+      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      browser: teamBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: bound(ATTESTATIONS_PACKAGE),
+      ops: holdOf(ATTESTATIONS_PACKAGE),
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
     }),
   );
   for (const kind of ["follow", "run"] as const) {
@@ -556,6 +587,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       contribute,

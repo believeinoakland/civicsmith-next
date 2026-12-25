@@ -10,7 +10,13 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/intake-fetch": "workspace:*"
+    "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.1.2"

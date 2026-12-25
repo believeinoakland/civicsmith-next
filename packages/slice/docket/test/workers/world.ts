@@ -1,5 +1,6 @@
 // The world the cases run in: every package the docket is built on, over the packages those are built on, with callers
 // known by name and an owner's throwaway keys; and the docket started over them, last.
+
 import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
@@ -9,6 +10,7 @@ import {
   type AcquisitionStart,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -20,6 +22,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { SOURCES_ITEMS } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
@@ -585,6 +588,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
     },
   };
+  const teamBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
   const fetching = value(
     startFetch({
       store: bound(FETCH_PACKAGE),
@@ -597,9 +601,36 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
+      browser: teamBrowser,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
+      clock,
+      randomness,
+    }),
+  );
+  const signIns = value(
+    startMemberSignIns({
+      store: bound(MEMBER_SIGN_INS_PACKAGE),
+      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      browser: teamBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: bound(ATTESTATIONS_PACKAGE),
+      ops: holdOf(ATTESTATIONS_PACKAGE),
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
       clock,
       randomness,
     }),
@@ -624,6 +655,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       contribute,
@@ -1027,7 +1060,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items: value(bindItemPackage(catalog, DOCKET_PACKAGE.name, [...DOCKET_ITEMS])),
     sources,
     capturing,
-    fetching,
+    attesting,
     safety,
     contents,
     inquiries,

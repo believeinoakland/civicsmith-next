@@ -47,7 +47,8 @@ async function declared(): Promise<{
     for (const [item, value] of Object.entries<{ readonly description?: OpDescription } | null>(await import(name))) {
       look(value, 0);
       const description = typeof value === "object" ? value?.description : undefined;
-      if (typeof description === "object" && "nature" in description) declaredAs.set(description.name, { at, item });
+      if (typeof description === "object" && "nature" in description && description.owner === name)
+        declaredAs.set(description.name, { at, item });
     }
   return { ops: [...ops.values()], kinds: [...kinds.values()], declaredAs };
 }

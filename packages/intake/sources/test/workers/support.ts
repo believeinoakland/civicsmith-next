@@ -1,7 +1,9 @@
 // Helpers shared by the cases run in workerd: every package sources depends on, bound over the case's own object and
 // started as the composition root starts them; callers known by name, and people with no account by their address; a
 // package that stands for those above; and sources started over them.
+
 import assert from "node:assert/strict";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   arrivalsOf,
   CAPTURE_PACKAGE,
@@ -21,7 +23,12 @@ import {
   finishUpload,
   putUploadPart,
 } from "@civicsmith/intake-gathering";
-import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
+import {
+  beginOwnBrowserFetch,
+  MEMBER_SIGN_INS_PACKAGE,
+  OWN_BROWSER_COSTS,
+  startMemberSignIns,
+} from "@civicsmith/intake-member-sign-ins";
 import {
   approveRedaction,
   CAPTURE_ITEMS,
@@ -214,6 +221,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: value(bindPackage(store, CREDENTIALS_PACKAGE)),
     provenance: value(bindPackage(store, PROVENANCE_PACKAGE)),
     fetch: value(bindPackage(store, FETCH_PACKAGE)),
+    signIns: value(bindPackage(store, MEMBER_SIGN_INS_PACKAGE)),
+    attestations: value(bindPackage(store, ATTESTATIONS_PACKAGE)),
     looks: value(bindPackage(store, LOOKS_PACKAGE)),
     capture: value(bindPackage(store, CAPTURE_PACKAGE)),
     sources: value(bindPackage(store, SOURCES_PACKAGE)),
@@ -225,6 +234,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
     provenance: value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
     fetch: value(bindOpsPackage(ops, FETCH_PACKAGE)),
+    signIns: value(bindOpsPackage(ops, MEMBER_SIGN_INS_PACKAGE)),
+    attestations: value(bindOpsPackage(ops, ATTESTATIONS_PACKAGE)),
     looks: value(bindOpsPackage(ops, LOOKS_PACKAGE)),
     capture: value(bindOpsPackage(ops, CAPTURE_PACKAGE)),
     sources: value(bindOpsPackage(ops, SOURCES_PACKAGE)),
@@ -330,6 +341,33 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       randomness,
     }),
   );
+  const signIns = value(
+    startMemberSignIns({
+      store: stores.signIns,
+      ops: holds.signIns,
+      scheduler: value(bindSchedulerPackage(scheduler, MEMBER_SIGN_INS_PACKAGE)),
+      fetching,
+      contribute,
+      activeMember,
+      browser: team.browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: stores.attestations,
+      ops: holds.attestations,
+      scheduler: value(bindSchedulerPackage(scheduler, ATTESTATIONS_PACKAGE)),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   for (const kind of ["sweep", "follow", "run"] as const) {
     value(registerMandateReader(fetching, kind, () => null));
     value(registerActReader(provenance, kind, () => true));
@@ -350,6 +388,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: value(registerEdgeKind(recordOf(TIES), "links_to", "the source of one links to the other")),
       contribute,
