@@ -85,6 +85,8 @@ What the prompt of each unit must now say otherwise. For all three: read this pa
 
 ## For the canon
 
+Folded as decided meanwhile (item [746](../../../../harvest/rulings/746.md), `cv33kz9rw`), with `8qveea`, whose sixth rule paired any two amounts that differ; his answers to the two questions govern.
+
 - `nj9e72`, `0vxfpt`, `1a76ee`: no sentence is untrue by a paper. None speaks of contradictions, so the code makes none untrue either.
 - `m3g05t`, for its first reason, once question 2 below stands: "the same fact at two precisions or in two states, such as a preliminary count and the final one".
 - `66gtrm`, "Neither", with it: "So are an earlier and a later state of one figure."

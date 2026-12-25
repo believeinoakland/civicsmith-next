@@ -594,7 +594,7 @@ export const Cases = casesObject({
     await w.pass(3 * DAY);
     const stopped = (await w.done("ann", C.docketWatch, { imported: at.imported })).watch;
     assert.deepEqual([stopped?.why, stopped?.runs, await status()], ["browser_unread", false, "browser_unread"]);
-    state.storage.sql.exec(`ALTER TABLE "${w.tableOf("slice_operations", "pause")}" RENAME TO elsewhere`);
+    state.storage.sql.exec(`ALTER TABLE "${w.tableOf("", "pause")}" RENAME TO elsewhere`);
     const unread = (await w.done("ann", C.docketWatch, { imported: at.imported })).watch;
     assert.deepEqual([unread?.why, unread?.runs, unread?.paused], ["pause_unread", false, "pause_unread"]);
   },
