@@ -10,6 +10,7 @@ Written whole on `claude/w4-capture`, by three writers one after another, and me
 
 ## Owed by others
 
+- `intake/sources`: `paidReader` is asked of an arrival whose document a purge took, too. It goes on answering true for one with a mark, whatever it can still find of the arrival, and may answer `null` for one with none: capture then goes by whether that arrival came signed in.
 - `kernel/provenance`: an item that judges an `Observation` without recording it. `recordReceipt` judges it only once a document is written, and capture must refuse before it writes. Until there is one, `judgeObserved` of `intake/capture` holds to the rules that `ObservationMalformed` states, so they stand in two places.
 - `intake/captured-files`: the comments on `whyOutOfUse` and `registerFileUse` say that the reader is asked only of a page's part or a waiting copy, and that the record says it of a document's own capture. `useJudged` of `intake/capture` asks it of that capture too, having no call by which to ask the record, and is answered rightly; the comments should allow it. The composition root gives both the same reader (`useReader` of `intake/file-safety`).
 - `edge/words`: the ops `weigh_document` and `observations_of` are now this package's. An observation's `route` is `publisher`, `other_route`, `drive` or `archive` for what was fetched, and otherwise as `kernel/provenance` names it (`upload`, `doorbell`, `own_browser`, `in_person`, `unpacked`, `with_page`, `redacted`, `imported`, `register_part`; `direct` is never told where the fetch was observed).
@@ -25,7 +26,6 @@ Written whole on `claude/w4-capture`, by three writers one after another, and me
 
 ## Owed by this package
 
-- `intake/capture`, the letter of a file cut from an archive, or of a page's part, once a purge of that archive or page alone has cleared it (`eamk94`): the arrival keeps what the other's last arrival left, and not a mark of a paid result made since, so the file then has a letter one rank too high. An expunging keeps the mark. *Recommended:* the arrival keeps which arrivals of the other its letter could rest on (the document, by whom, the instant and the letter of each), and goes on asking `PaidReader` of them: the marks are exempt from a purge (`xvmk0h`), and the reader of `intake/sources` looks at them before it looks at the arrival. Only tests purge one bundle today.
 - `intake/capture`, the table `note` (a stranger's words): it stays `never` until `qs50tj6m6` is answered, by which such words travel in a complete copy or don't.
 
 ## Must act

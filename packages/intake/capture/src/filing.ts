@@ -313,7 +313,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     page_at: page?.at ?? null,
     letter: letter.letter,
     letter_by: letter.letterBy,
-    lowered: Number(letter.lowered),
+    kept: json(letter.kept),
     unprotected: Number(letter.unprotected),
     fetched: Number(fetched),
     public: Number(isPublicFiling(state, filing)),
