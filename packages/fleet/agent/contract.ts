@@ -13,7 +13,11 @@ import type { ConnectionName, GatewayProvider, KeyDoorId, ProviderId } from "@ci
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
 import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
-import { BOUNDS as BOUNDSImpl, PART_BOUNDS as PART_BOUNDSImpl } from "./src/bounds.ts";
+import {
+  BOUNDS as BOUNDSImpl,
+  CALL_MINUTES as CALL_MINUTESImpl,
+  PART_BOUNDS as PART_BOUNDSImpl,
+} from "./src/bounds.ts";
 import { agent as agentImpl } from "./src/client.ts";
 import { agentConfiguration as agentConfigurationImpl } from "./src/configuration.ts";
 import { answerDesk as answerDeskImpl } from "./src/desk.ts";
@@ -293,6 +297,12 @@ export type Leave = {
   readonly mostWritten: number;
   readonly mostSearches: number;
 };
+
+/** The longest one call to an AI may take, in minutes, after which it is told of as failed. The statement before a call
+ *  has as long of its own, by the same leave; so what leave was given for is over twice this long after it, whether or
+ *  not it could be told of. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const CALL_MINUTES: 10 = CALL_MINUTESImpl;
 
 /** The door of a team's own AI, by which the gateway adds its key: the custom provider that the team's gateway was told
  *  of for the host of the AI's address, by the gateway's name for it. The worker asks it for the rest of that address,

@@ -939,7 +939,10 @@ export type SuggestionDismissed = "suggestion_dismissed";
 /** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked and
  *  nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only for
  *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered.
- *  Admitted to the assistant, for what its run may see. */
+ *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
+ *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
+ *  and one of this run's own is made beside it. Admitted to the assistant, for what its run may see. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 export const suggestHeldCapture: Op<
@@ -954,9 +957,10 @@ export const suggestHeldCapture: Op<
   "propose"
 > = suggestHeldCaptureImpl;
 
-/** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. It is read
- *  only where the question is worked, never during a signing or a publication, which its reader sees to. Admitted to
- *  a member's session. */
+/** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. Of several
+ *  runs' for one document, one that names nothing an earlier one doesn't is left out. It is read only where the
+ *  question is worked, never during a signing or a publication, which its reader sees to. Admitted to a member's
+ *  session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const heldSuggestions: Op<
   { readonly question: string },
@@ -969,8 +973,9 @@ export const heldSuggestions: Op<
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggestion and whether the member took it up or dismisses it, and ends it for everyone who works the
- *  question. Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept,
- *  by no name. Admitted to a member's session. */
+ *  question, with any other standing for that document and question that names nothing more. Linking the document is
+ *  the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name. Admitted to a member's
+ *  session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const answerSuggestion: Op<
   { readonly suggestion: string; readonly taken: boolean },

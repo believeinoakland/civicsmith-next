@@ -11,6 +11,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Spec> = {},
+  later: Spec["migrations"] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -20,7 +21,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "document",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...later],
       ...more,
     }),
     `the table ${name}`,
@@ -111,6 +112,8 @@ export const SUGGESTION = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["suggestion"], exportClass: "never" },
+  // The run that made it, `NULL` where it was made before that was kept.
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN run TEXT`] }],
 );
 /** How many suggestions ended each way, naming nothing: it outlives what it counts. */
 export const ANSWERED = table(

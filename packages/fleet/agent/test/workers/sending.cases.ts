@@ -9,6 +9,7 @@ import {
   type Adapter,
   type AiAsked,
   type Asking,
+  CALL_MINUTES,
   type OneAsk,
   type Presents,
   type Unread,
@@ -526,6 +527,22 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a call and the statement before it may each last as long as the contract says, and a call over it is told of as failed":
+    async (state) => {
+      const { ai } = gateway((_, n) =>
+        n === 0 ? says('{"objects":false,"words":""}') : new Promise<object>(() => undefined),
+      );
+      const { as } = desk([]);
+      const given: number[] = [];
+      const limit = (ms: number) => (given.push(ms) === 1 ? new AbortController().signal : AbortSignal.timeout(5));
+      const leave = { ...LEAVE, opening: { for: "one_member", statement: "S" } } as const;
+      const { one } = once(world(state, { desk: as, ai }), { ai, gateway: "team", limit });
+      const { answer, calls } = await one.ask({ ...ASK, leave });
+      assert.deepEqual(given, [CALL_MINUTES * 60_000, CALL_MINUTES * 60_000]);
+      assert.deepEqual([answer, calls.map(({ ended }) => ended)], [{ what: "down" }, ["answered", "failed"]]);
+    },
 
   "a question under way when the platform stopped the program is not asked again, and its call is told as lost": async (
     state,

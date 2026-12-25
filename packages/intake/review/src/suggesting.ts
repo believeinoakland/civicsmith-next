@@ -15,6 +15,12 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
   reason: String(row.reason),
   at: String(row.at) as C.HeldSuggestion["at"],
 });
+const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
+/** Whether a suggestion of a pair names nothing that another of that pair doesn't. */
+const addsNothing = (row: Row, to: Row): boolean => {
+  const named = new Set(namedBy(to));
+  return namedBy(row).every((one) => named.has(one));
+};
 /** Whether the call may be told of a question, which `intake/capture` answers as it does of what a capture was for. */
 const isQuestionSeen = (state: State, ctx: CallContext, question: string): boolean =>
   documentsBrought(state.given.captureHold, ctx, { question }, null, null, 1).ok;
@@ -39,17 +45,19 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
       tx,
       sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY n DESC`,
     );
-    const standing = before.find((one) => one.state === "standing");
-    if (standing !== undefined) return accept(suggestionOf(standing));
-    const named = new Set(before.flatMap((one) => JSON.parse(String(one.connects)) as string[]));
-    const [latest] = before;
+    const run = ctx.run?.id ?? ctx.caller;
+    const own = before.find((one) => one.state === "standing" && one.run === run);
+    if (own !== undefined) return accept(suggestionOf(own));
+    const ended = before.filter((one) => one.state !== "standing");
+    const named = new Set(ended.flatMap(namedBy));
+    const [latest] = ended;
     if (latest !== undefined && connects.every((one) => named.has(one)))
       return latest.state === "taken" ? accept(suggestionOf(latest)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
     const [made] = runIn(
       tx,
-      sql`INSERT INTO ${SUGGESTION} (suggestion, document, question, reason, connects, at, state) VALUES (${sha256(drawn).slice(0, 32)}, ${document}, ${question}, ${reason}, ${JSON.stringify(connects)}, ${state.instant()}, 'standing') RETURNING *`,
+      sql`INSERT INTO ${SUGGESTION} (suggestion, document, question, reason, connects, at, state, run) VALUES (${sha256(drawn).slice(0, 32)}, ${document}, ${question}, ${reason}, ${JSON.stringify(connects)}, ${state.instant()}, 'standing', ${run}) RETURNING *`,
     );
     if (made === undefined) throw new TypeError("review: a suggestion was not kept");
     return accept(suggestionOf(made));
@@ -63,6 +71,7 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   if (unwanted !== undefined) return accept([]);
   const standing = state
     .rows(sql`SELECT * FROM ${SUGGESTION} WHERE question = ${args.question} AND state = 'standing' ORDER BY n`)
+    .filter((row, at, all) => !all.slice(0, at).some((one) => one.document === row.document && addsNothing(row, one)))
     .map(suggestionOf);
   // One whose document a member has released since suggests nothing that is still held.
   const facts = factsOf(
@@ -90,7 +99,13 @@ export async function answerRun(
     )
       return refuse("suggestion_unknown");
     const how = args.taken ? "taken" : "dismissed";
-    runIn(tx, sql`UPDATE ${SUGGESTION} SET state = ${how} WHERE suggestion = ${args.suggestion}`);
+    // Another run's that names nothing more was left out of the list for this one, and would come up in its place.
+    const alike = runIn(
+      tx,
+      sql`SELECT * FROM ${SUGGESTION} WHERE question = ${row.question ?? null} AND document = ${row.document ?? null} AND state = 'standing'`,
+    ).filter((one) => addsNothing(one, row));
+    for (const one of alike)
+      runIn(tx, sql`UPDATE ${SUGGESTION} SET state = ${how} WHERE suggestion = ${one.suggestion ?? null}`);
     runIn(
       tx,
       sql`INSERT INTO ${ANSWERED} (how, many) VALUES (${how}, 1) ON CONFLICT (how) DO UPDATE SET many = many + 1`,

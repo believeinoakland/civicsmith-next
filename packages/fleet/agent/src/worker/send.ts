@@ -20,6 +20,7 @@ import type {
 } from "../../contract.ts";
 import { HOMES } from "../adapters/index.ts";
 import { ownOf } from "../adapters/settings.ts";
+import { CALL_MINUTES } from "../bounds.ts";
 import { isFields, isText, parsed } from "../values.ts";
 import type { AccountBinding } from "./accounts.ts";
 
@@ -85,8 +86,7 @@ export type ToSend = {
 };
 type Request = Extract<Outgoing, { readonly by: "request" }>;
 
-/** Well under what the platform gives one alarm, so that a call never outlasts the program that made it. */
-export const CALL_MS = 10 * 60_000;
+const CALL_MS = CALL_MINUTES * 60_000;
 const ANSWER_MOST_BYTES = 32 * 1024 * 1024;
 
 /** Names the secret a store is to add to the call it is given. */

@@ -2,6 +2,7 @@
 // for ten minutes and then dropped; the leave it goes out by, and what is asked, are never written.
 
 import type { Adapter, CallTold, OneAnswered, OneAsk } from "../../contract.ts";
+import { CALL_MINUTES } from "../bounds.ts";
 import { inPieces, piecesOf, type Storage, textAt, write } from "./kept.ts";
 import { chargeOwed, type Owed, owedAs } from "./owed.ts";
 import { type Sender, type Sent, settingsOf } from "./send.ts";
@@ -21,8 +22,8 @@ export type OnceDeps = {
 const BEGUN = "once:begun";
 const CAME = "once:came";
 const KEEP_MS = 10 * 60_000;
-/** Longer than its calls can take. */
-const LOST_MS = 25 * 60_000;
+/** Longer than its call and the statement before it can take. */
+const LOST_MS = (2 * CALL_MINUTES + 5) * 60_000;
 const BUSY_EACH_MS = 3_000;
 const BUSY_MOST_MS = 5 * 60_000;
 const TELL_AFTER_MS = 60_000;

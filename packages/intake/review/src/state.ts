@@ -10,13 +10,15 @@
 //      any       -> gone       the document is expunged (`forgetReviewed`)
 //
 // 2. A suggestion (`suggesting.ts`), in `SUGGESTION.state`.
-//      none               -> standing   `suggestHeldCapture`, where the pair has none standing, and something is named
-//                                       that no earlier one of the pair was made for, or the pair has none at all
+//      none               -> standing   `suggestHeldCapture`, where the run has none standing for the pair, and something
+//                                       is named that none of the pair that ended was made for, or none has ended
 //      standing           -> taken      `answerSuggestion`; one more is counted as `taken` in `ANSWERED`
 //      standing           -> dismissed  `answerSuggestion`; one more is counted as `dismissed`
+//      standing           -> the same   another of the pair is answered, and this one names nothing more; not counted
 //      any                -> gone       the document is expunged; what was counted stays
-//    A pair with one standing is answered that one. With nothing new named, the latest that ended governs: a taken one is
-//    answered, a dismissed one refuses.
+//    A run is answered the one it has standing for the pair, and never another run's, by `run`. Otherwise, with nothing
+//    new named, the latest that ended governs, whoever made it: a taken one is answered, a dismissed one refuses. Of
+//    several standing for a pair, one that names nothing an earlier one doesn't is left out of the list.
 //
 // 3. What is made of a document (`making.ts`, `derive.ts`), in `MAKING.state`. The feed `documentsDue` of
 //    `intake/capture` says what is due; reading it only moves rows to `due`, in the transaction that keeps its position.
