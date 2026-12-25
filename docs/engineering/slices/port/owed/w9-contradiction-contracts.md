@@ -4,14 +4,14 @@ The papers are [`slice-contradiction.ts`](../../splits/contracts/slice-contradic
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-contradiction.ts` | 87,324 | 89,860 |
-| `slice-contradiction-acts.ts` | 55,964 | 58,560 |
+| `slice-contradiction.ts` | 87,050 | 89,416, at most 89,849 |
+| `slice-contradiction-acts.ts` | 57,786 | 60,393, at most 60,552 |
 
-**Two pieces, as drawn.** The lower one came to 95,531 bytes at first, and to 90,016 bound before the last cuts; the drawing's reserve, the conflicts with an unseen record as a third package, wasn't needed. It would have cost a slot or a second feed inside the removal of what an expunged document left, and a second handle for `ui/document`'s screens. What brought it down: `CandidateState` holds the one table of states, which nothing repeats, and nine items that no act of the lower package uses stand in the upper. **It has some 140 bytes to spare under 90,000:** what the rule on figures added found room only where its comments said a thing twice, and no more of that is left worth counting on. So whoever adds a promise to it makes that cut first. It has two checkers, and the halves part at the section "the marks on a side" (about 47 and 41 KB). The upper one has one checker.
+**Two pieces, as drawn.** The lower one came to 95,531 bytes at first, and to 90,016 bound before the last cuts; the drawing's reserve, the conflicts with an unseen record as a third package, wasn't needed. It would have cost a slot or a second feed inside the removal of what an expunged document left, and a second handle for `ui/document`'s screens. What brought it down: `CandidateState` holds the one table of states, which nothing repeats, and eleven items that no act of the lower package uses stand in the upper. **It has some 150 bytes to spare under 90,000 at the worst:** the rule on figures brought it over, and two items went up and two types are taken from where they are declared already. So whoever adds a promise to it makes that cut first. It has two checkers, and the halves part at the section "the marks on a side" (about 47 and 40 KB). The upper one has one checker.
 
-`main` has the 155 items of the drawing's list, none more and none fewer: 154 exported, and `ActRefused`, private, which stands in the upper alone, where many acts use it. `RegistrationRefused` stands in both papers, since each start has it. Every other item stands in exactly one, shown by script. 122 read as they did but for how a constant is declared and where lines break; 33 are changed, as said under "Met"; since then the rule on figures changed eight of the lower's and four of the upper's, and thirteen more of the lower's lost words or citations said twice, as its own page lists. Eleven stand elsewhere than the drawing has them:
+`main` has the 155 items of the drawing's list, none more and none fewer: 154 exported, and `ActRefused`, private, which stands in the upper alone, where many acts use it. `RegistrationRefused` stands in both papers, since each start has it. `OwnMatterReader` and `DemandKindReader` are declared in neither, but imported from `kernel/authority` and `slice/inquiry`. Every other item stands in exactly one, shown by script. 122 read as they did but for how a constant is declared and where lines break; 33 are changed, as said under "Met"; since then the rule on figures changed ten of the lower's and six of the upper's, and some more of the lower's lost words said twice, as its own page lists. Thirteen stand elsewhere than the drawing has them:
 
-- Up, since only the acts there refuse or use them: `RespectUnknown`, `CandidateClosed`, `CandidateTakenUp`, `SideNotHeld`, `NotStanding`, `RecommendationUnknown`, `PAIRING_KEYS`, `EvidenceAsked`; and `CONTRADICTION_REBUILD`, since the tables that are made again are the upper's. No code outside the package uses one, but `app/plane` for the last.
+- Up, since only the acts there refuse or use them: `RespectUnknown`, `CandidateClosed`, `CandidateTakenUp`, `SideNotHeld`, `NotStanding`, `RecommendationUnknown`, `PAIRING_KEYS`, `EvidenceAsked`, `RESPECTS`; `contradictionOf`, which answers of a question opened there; and `CONTRADICTION_REBUILD`, since the tables that are made again are the upper's. No code outside the package uses one, but `app/plane` for the last, and a test of `ui/document` for `RESPECTS`.
 - Down, and passed on by the upper, so that its users find them where they were: `JudgedNoConflict`, which the lower answers of two sides (`PairStanding`), and `QuoteAbsent`, which `raiseCandidate` refuses, since the lower keeps a quotation as its place in the side.
 
 `CONTRADICTION_ITEMS` is the one item divided: the four kinds for leads and duties go up with their doors; the kind for a conflict with an unseen record is `UNSEEN_ITEMS` below, where `askToResolve` and all that it tells are. The papers were type-checked together with those of waves 4 to 8, and with the contracts of `slice/case-preparation`, `determinations`, `understanding` and `assistant` and the source of `ui/document` on `main`. They were again for the rule on figures, with `found/calc` as `claude/fg-calc` has it. What stands under "Met" holds on `main` once the code has landed.
@@ -21,10 +21,10 @@ The papers are [`slice-contradiction.ts`](../../splits/contracts/slice-contradic
 On paper, for the unit that writes the code to make true. The notices are closed by its pull request, not by this one.
 
 - **The rule on figures** (item 714; the notices `n0fcppb25`, `nc85fdcgd` and `nqn2wz9ev` on the lower, `n0e5zrm71` and `n7vyqv7ex` on the upper), in the words of the papers:
-  - `standing` is a respect for any two sides but projects' conclusions, and what the record holds of it on each side is a fact (`RespectFact`), which can show it.
+  - `standing` is a respect for any two sides but projects' conclusions, and what the record holds of it on each side is a fact (`RespectFact`), shown to the member. A leg shows it, the side's own among them.
   - `SideShown.standing` says it with the source's own words. It is asked for at each showing and kept nowhere. `JudgedSide.standing` tells whoever judges.
-  - Only what was misquoted or misread is wrong: `superseded` is no kind of error any more.
-  - Two states of one figure are no pair. Which two amounts for one payment are one is said once, in the table at `CandidateState`.
+  - `superseded` is no kind of error any more. A side that is wrong but neither misquoted nor misread is concluded with `error` as `null`.
+  - Two states of one figure are no pair, and are counted (`KeyReport.toldApart`). Which two amounts for one payment are one is said once, in the table at `CandidateState`.
 - **What the upper piece is given,** by one hold, `CandidatesHold`, which the start of `slice/contradiction` answers beside its handle and the root gives to `slice/contradiction-acts` alone. No other package can raise a candidate or keep an act.
   - Writing, each in the caller's open transaction, waiting for nothing, told in the feed in the same commit: `raiseCandidate`, `keepAct`, `takenUpAs`, `holdRecommendation` (in no feed, since it is no act).
   - Reading: `candidateToActOn`, by a candidate, a question or a recommendation; `candidatesToTell`, the same page by page, for items and counts; `recommendationsOpen`; `pairsStanding` and `sidesShown`, for pairing. `questionsOnSide`, which the drawing has, is no promise: pairing reads which questions rest on a passage from its own table of legs, so the lower alone needs it, inside.
@@ -56,8 +56,8 @@ What the rule on figures needs of the packages beneath is in [`fg-contradiction-
 | `edge/words` | both, by name already; below | none |
 | `slice/docket`, then `docket-signing` | nothing: marks, the feed and disclosures stay | its world starts both; its cases take their acts from the upper already |
 | `slice/assistant` | nothing: `MeasuredReader` comes from the upper already. Its comment on the reader names `slice/contradiction`: at its next job | nothing |
-| `slice/case-preparation`, `determinations`, `understanding` | nothing | none |
-| `ui/document` | `src/settling.ts`, for `standing` and `superseded`: below. 12 acts and `TurnedOut` come from the upper already. After the landing: below | nothing: `RESPECTS` stays below |
+| `slice/case-preparation`, `determinations`, `understanding` | nothing; `determinations`, at its own job, takes `contradictionOf` from the upper, with its handle | none |
+| `ui/document` | `src/settling.ts`, for `standing` and `superseded`: below. 12 acts and `TurnedOut` come from the upper already. After the landing: below | one, for `RESPECTS`, from the upper; with the landing |
 | `tools/world` | `contradictionsOf` starts both | |
 | `ui/feed`, `tools/template` | nothing: they start by `tools/world` | |
 
@@ -70,8 +70,8 @@ What the rule on figures needs of the packages beneath is in [`fg-contradiction-
 - `slice/restore` needs no line: the root registers the one rebuild.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 9: contradiction has two jobs beside its contracts and pieces, one for its users before the code and one for `ui/document` after it; its two pieces land in one pull request. "Contract first": `CandidatesHold` and its items.
-  - `splits/README.md`, the row of contradiction: `contradiction` 87 (90 bound, two checkers), `contradiction-acts` 56 (58), measured on the contracts.
-  - `splits/contradiction.md`, at its head: "The contracts are in `contracts/`. Eleven items stand elsewhere than below, and the kind of item for an unseen conflict is the lower's: see [`w9-contradiction-contracts.md`](../port/owed/w9-contradiction-contracts.md). `questionsOnSide` is no promise, but the lower package's own: it asks the record and `basesHeld`, not `restingOn`."
+  - `splits/README.md`, the row of contradiction: `contradiction` 87 (90 bound, two checkers), `contradiction-acts` 58 (60), measured on the contracts.
+  - `splits/contradiction.md`, at its head: "The contracts are in `contracts/`. Thirteen items stand elsewhere than below, and the kind of item for an unseen conflict is the lower's: see [`w9-contradiction-contracts.md`](../port/owed/w9-contradiction-contracts.md). `questionsOnSide` is no promise, but the lower package's own: it asks the record and `basesHeld`, not `restingOn`."
 
 ## Owes
 
@@ -91,7 +91,7 @@ For whoever moves the code, by piece. Where a word below names a file, it is of 
   - Each act reads what must be waited for first, opens its transaction, asks `candidateToActOn` again there, judges, and writes by the hold. A refusal by the hold undoes the transaction, the question opened in it too. After the commit it arms the scheduler, and answers by `readCandidate`, called.
   - `flagCandidate`, where `raiseCandidate` answers one `already`: a lead that was dismissed is `reopened`, and one that could not be told between two things of the team's is then `said_to_conflict`, as `sayTheyConflict` does today.
   - `takeUpCandidate` gives `openFor` an `of` that counts by `timesTakenUp`; the fact `place` of a refusal by `readyLegs` tells which side it is.
-  - `same_payment` forms by the table at `CandidateState`, in the one place that judges a pair (`judge` in `pairing`), after `reconcile` found the two not consistent: none where both facts have a standing and the two differ; none where `statesOf` has them as two, or as one with one of them the later; a pair otherwise, `undetermined` on either side included. It is asked afresh each time, in the call's sight, so what a member says in money needs no feed and no table here.
+  - `same_payment` forms by the table at `CandidateState`, in the one place that judges a pair (`judge` in `pairing`), after `reconcile` found the two not consistent: none where both facts have a standing and the two differ; none where `statesOf` has them as two, or as one with one of them the later; a pair otherwise, `undetermined` on either side included, and always where the two are a candidate already that the call sees. Those it leaves out so are counted, `toldApart`. It is asked afresh each time, in the call's sight, so what a member says in money needs no feed and no table here.
   - `MACHINE_INSTRUCTIONS`: the judge is told of `standing`, and that one fact in two states by what its sources say is `precision`; and `standing` is a respect that may be recommended. Both digests change; no AI has been measured under the older ones.
   - `sweepAmounts` goes: `factsChangedAfter`, read from its start, tells every fact.
   - Its consumer comes after the lower's, in the next phase.

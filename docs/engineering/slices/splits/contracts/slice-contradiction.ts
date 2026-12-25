@@ -38,6 +38,7 @@ import type {
   ContributeReader,
   HiddenReader,
   NotASession,
+  OwnMatterReader,
   PositionCode,
   PositionReader,
   ProjectFence,
@@ -74,7 +75,14 @@ import type {
 import type { OpenProposal, OpenProposalsAsked, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
 import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceAsked, PieceNamed, WordsAbsent } from "@civicsmith/slice-content";
-import type { Inquiries, LegKey, QuestionId, QuestionUnknown, VersionUnknown } from "@civicsmith/slice-inquiry";
+import type {
+  DemandKindReader,
+  Inquiries,
+  LegKey,
+  QuestionId,
+  QuestionUnknown,
+  VersionUnknown,
+} from "@civicsmith/slice-inquiry";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
@@ -108,15 +116,6 @@ export type CandidateId = Id<"CTD">;
 
 /** The handle, given by the composition root to the packages that depend on this one. */
 export type Contradictions = Branded<object, "Contradictions">;
-
-/** Answers whether a project is a member's own private matter: hidden, and joined by nobody but its creator, ever.
- *  It asks no caller, and whoever holds it tells the answer to nobody who cannot see the project. */
-// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
-export type OwnMatterReader = (project: Id<string>) => boolean;
-
-/** The kinds of lawful demand the team's active profiles list, as they stand at the moment asked. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export type DemandKindReader = () => readonly string[];
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, items, bound
  *  with `UNSEEN_ITEMS`, and the registry of dimensions; the handles of the packages whose records a side is, or that
@@ -276,7 +275,8 @@ export type SideUnknown = "side_unknown";
 export type SidesOne = "sides_one";
 
 /** Why something is not stated: nothing states it; the document holds several and none is marked as its own; or its
- *  text or profile has not been read. It is never guessed, and never taken from when the document was captured. */
+ *  text or profile has not been read, or nobody has looked there for it. It is never guessed, and never taken from when
+ *  the document was captured. */
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
@@ -285,14 +285,19 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
  *  whether more stands there than was read, or may (`readInPart`), so that no such side is said to be empty or to
  *  agree; what the document it is in is called, and which it is, `null` for what is in none; the date the document
  *  states of itself, with what that date is of; the kind of document; how settled its source says that it is
- *  (`standing`), with the source's own words: of an amount as its money fact has it, of a passage or a rule as its
- *  document says of what it holds, never read from a date or a kind, and `null` for what has neither, as a claim; and
- *  who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion the
- *  project is named only here, to a call that may read its thinking. */
+ *  (`standing`), with the source's own words and the passage they stand in; and who holds it, for a claim or a
+ *  conclusion, the member who concluded or wrote the version. Of a conclusion the project is named only here, to a
+ *  call that may read its thinking.
+ *
+ *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
+ *  never read from a date or a kind; `null` for a claim or a conclusion, which has none. It is `not_stated` only where
+ *  somebody who looked, or whoever recorded the amount, found that the source says nothing; and `not_read` where nobody
+ *  is known to have, or the call may not see the passage that says it. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type SideShown = {
   readonly side: AsData<Side>;
   readonly words: string | null;
@@ -302,7 +307,7 @@ export type SideShown = {
   readonly date: { readonly value: AsData<DateTime>; readonly of: DatedFactKind } | Unstated | null;
   readonly kind: { readonly value: string } | Unstated | null;
   readonly standing:
-    | { readonly value: Exclude<FigureStanding, "undetermined">; readonly words: string }
+    | { readonly value: Exclude<FigureStanding, "undetermined">; readonly words: string; readonly passage: PieceNamed }
     | Unstated
     | null;
   readonly by: Actor | null;
@@ -406,7 +411,9 @@ export type Weight = "lead" | "duty" | "plurality";
  *    payments, or that they are one and the sources' own dates say which is its later state. Any two others are a pair,
  *    and once judged to conflict a lead, with what is known of each side filled in (`RespectFact`): where nobody has
  *    said whether they are one payment or two, or they are one and neither standing nor date tells its states apart. So
- *    are two passages (`same_entity`), whatever the standing of their documents.
+ *    are two passages (`same_entity`), whatever the standing of their documents. What the call may not see of a
+ *    standing, a date or what was said of the two counts as not there. Two amounts that are a candidate already stay
+ *    one, and a pair, whatever is said or learned of them later: only an act below ends it.
  *  - `open` (`in_tension` for a duty, `plurality`, `lead`): no act decides it. Raised *; `reopened` *; or its question
  *    set aside or divided, with no older act standing. Until any act below.
  *  - `explained` (`explained`): a member said how the two differ (`said_to_differ` *), and some respect isn't shown, or
@@ -443,8 +450,9 @@ export type CandidateState = "open" | "explained" | "taken_up" | "resolved" | "d
 // ---- a candidate, as it is shown ----
 
 /** Who raised a candidate. The machine: the label it gave, which is a proposal and is never put to a member as a
- *  verdict; and its reason, which stays the machine's, `null` once it was expunged, as a member's is. The run is told to nobody here, whatever it was over, since to
- *  leave it out for some alone would tell them that a hidden project looked. A member: who, and why. */
+ *  verdict; and its reason, which stays the machine's, `null` once it was expunged, as a member's is. The run is told
+ *  to nobody here, whatever it was over, since to leave it out for some alone would tell them that a hidden project
+ *  looked. A member: who, and why. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
@@ -467,6 +475,7 @@ export type Quoted = { readonly a: string; readonly b: string } | null;
 // canon:mb1ahy — Coordinate
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+// canon:pqp298 — A tension mark opens a short clarifier
 export type Respect =
   | "subject"
   | "time_or_occasion"
@@ -479,18 +488,11 @@ export type Respect =
   | "standard"
   | "evidence"
   | "weighing";
-/** The respects a member is offered for any two sides but projects' conclusions, and for two of those. */
-// canon:pqp298 — A tension mark opens a short clarifier
-// canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
-export declare const RESPECTS: {
-  readonly assertions: readonly Respect[];
-  readonly conclusions: readonly Respect[];
-};
 
 /** Something the record holds that bears on a respect: which respect; what it is; what it is on each side; whether the
  *  two are the same, `null` where that cannot be told; and what states it. `standing` is that of `SideShown`, by its
- *  code. It is the record's and never machine work, it is shown with its source, and it answers nothing for the
- *  member. */
+ *  code, so there is none of a claim or a conclusion. It is the record's and never machine work, it is shown with its
+ *  source, and it answers nothing for the member. */
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export type RespectFact = {
@@ -544,12 +546,12 @@ export type NormsReconciledBy = "higher" | "later" | "specific" | "harmonized";
 /** What a conflict turned out to be, in three families.
  *
  *  Dissolved, and both sides stay: they differ in a respect, or are two attributed opinions, with what is to be said
- *  beside each, `null` for nothing. Corrected, for what was misquoted or misread alone, and the wrong side is stale:
- *  which, why, `null` once that was expunged, and, where the conflict was taken up as a question, what kind of error it
- *  was, `null` where nobody was asked. Genuine, and both stay: a subject that said one thing and then another, which is
- *  a finding about it; an obligation and an act against it, with which side is the obligation, which is no
- *  determination; a conflict of norms, with what reconciled it, `null` where nothing does, which is itself a finding;
- *  or two sides well supported and irreconcilable, with no choice made. */
+ *  beside each, `null` for nothing. Corrected, and the wrong side is stale: which, why, `null` once that was expunged,
+ *  and whether it was misquoted or misread, `null` where it was neither or nobody was asked. Genuine, and both stay: a
+ *  subject that said one thing and then another, which is a finding about it; an obligation and an act against it,
+ *  with which side is the obligation, which is no determination; a conflict of norms, with what reconciled it, `null`
+ *  where nothing does, which is itself a finding; or two sides well supported and irreconcilable, with no choice made.
+ *  */
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 // canon:77cw21 — "One of them is wrong" names which side and a written reason
 // canon:xqfg9k — Double-speak or reversal by a subject, resolved and recorded, is a finding about the subject
@@ -580,7 +582,8 @@ export type Resolved = Resolution & {
 };
 
 /** Why a lead was dismissed: the same fact at two precisions or in two states; not about the same matter; or a real
- *  conflict not pursued now. The first two say that the judgment was wrong, and the third never does. */
+ *  conflict not pursued now. The first two say that the two are no conflict, though what tells it may have come after
+ *  the judgment, and the third never does. */
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 export type DismissedAs = "same_fact" | "not_same_matter" | "real_not_pursued";
@@ -600,6 +603,7 @@ export type RecommendationShown = {
 
 /** A project the caller takes part in that holds a side of a candidate they see whole, a side of which not every member
  *  may see: what it asked, and what was asked by others, as `ConflictAsking` says. */
+// canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
 
 /** A candidate as it is shown: its id; what joined the two, `null` where a member put them side by side, or what joined
@@ -671,8 +675,8 @@ export type NoneShown = "none_judged" | "none_asked_for";
 /** Takes what the candidates must be of (`null` for the whole record), weights and states or `null` for any, the
  *  order, a position (or `null`) and a limit, and answers the candidates that meet all of it, the newest first, or,
  *  to follow what was said over time, by the earlier of the two dates their documents state, those with none last;
- *  with how many there were judged to be one fact at two precisions and to be unrelated; and, where the first page
- *  is empty, why. */
+ *  with how many there were judged to be one fact, at two precisions or in two states, and to be unrelated; and, where
+ *  the first page is empty, why. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 // canon:6yqdpr — "No candidates" is never printed bare
@@ -722,6 +726,7 @@ export type CandidateAct = {
  *  through a question the call may not see is left out, as is one on a recommendation it may not; an expunging of what
  *  such an act wrote is itself such an act. */
 // canon:m3nb22 — A count is a disclosure
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const candidateHistory: Op<
   { readonly candidate: string; readonly after: string | null; readonly limit: number },
   ContradictionPage<CandidateAct>,
@@ -744,7 +749,7 @@ export declare const candidateHistory: Op<
  *  - `unseen`: it is in conflict with a record the caller may not see, told to a member taking part in a project that
  *    rests on it, with that project, and with nothing of the other side.
  *  - `found_wrong_unseen`: such a conflict ended with this side found wrong, told to the same members; who found it so
- *    and why is left out.
+ *    and why is left out, since the reason speaks of both sides and only somebody who sees the other could give it.
  *
  *  The last two are for a member's own session, and are left out for the assistant, as `unseenConflicts` is refused to
  *  it. A side has its marks whether or not it is still held. A mark on a claim holds for each conclusion that stands on
@@ -1125,8 +1130,8 @@ export declare const respondToConflict: Op<
   | TextMalformed,
   "authored"
 >;
-/** A response, as a member of a project reads it: the project; the text, `null` once it was expunged; what was shared; when; and, of their own
- *  project alone, who wrote it. */
+/** A response, as a member of a project reads it: the project; the text, `null` once it was expunged; what was shared;
+ *  when; and, of their own project alone, who wrote it. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export type ConflictResponse = {
   readonly project: Id<string>;
@@ -1261,6 +1266,7 @@ export declare const tensionsOn: (
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+// canon:g2hjvc — The disclosure reaches one level, and says so
 export type ToDisclose = {
   readonly candidate: CandidateId;
   readonly held: { readonly side: SideShown; readonly leg: LegKey | null };
@@ -1276,8 +1282,8 @@ export type ToDisclose = {
 );
 /** One page of a finding's conflicts, at most 200, each a duty not resolved or a conflict held irreconcilable; the
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
- *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed, so
- *  no case is signed until it is. */
+ *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed,
+ *  so no case is signed until it is. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: boolean };
 /** Takes the handle, the context of the publishing member's call, the project that publishes, a question and the
@@ -1295,6 +1301,8 @@ export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: bool
 // canon:g2hjvc — The disclosure reaches one level, and says so
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
 export declare const conflictsToDisclose: (
   contradictions: Contradictions,
   ctx: CallContext,
@@ -1302,24 +1310,12 @@ export declare const conflictsToDisclose: (
   after: string | null,
 ) => Promise<Outcome<Disclosures, QuestionUnknown | VersionUnknown | PositionMalformed>>;
 
-/** Takes the handle, the call's context and a question, and returns the candidate it was opened of, as `readCandidate`
- *  answers it, or `null` where it is no such question or the call may not see both sides. A determination on an
- *  obligation against an act starts from it: the side named as the obligation is its criterion and the other its
- *  condition, each with its source; the resolution gives no cause and no outcome. */
-// canon:537qee — Obligation against act is routed to the determination
-// canon:nh6ewp — The published form of an obligation-against-act finding
-// canon:10agp6 — An irreconcilable pair is concluded as both well supported, keeping both
-export declare const contradictionOf: (
-  contradictions: Contradictions,
-  ctx: CallContext,
-  question: Id<string>,
-) => Promise<CandidateShown | null>;
-
 /** A position in the feed of what changed here. Positions only increase. */
 export type ContradictionPosition = Branded<number, "ContradictionPosition">;
 /** Something that changed between two sides: the candidate; both sides, and whether each is held still; its weight and
  *  where it stands now, as the whole record has it; the side found wrong, or `null`; and when. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type ContradictionChanged = {
   readonly position: ContradictionPosition;
   readonly candidate: CandidateId;
@@ -1333,6 +1329,7 @@ export type ContradictionChanged = {
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the changes since, in
  *  order, each as the candidate stands when it is read; an answer of none may still have a position to read on from.
+ *  A finding published before the conflict was found is told of by it too, and its edition stays as it was signed.
  *  One judged to be no conflict is not in it, nor one that is a hidden project's still, which no case must disclose
  *  either: the act that opens one is told, so a case held back by this feed misses nothing that signing would refuse.
  *  Internal: it applies no sight, and whoever tells of a change asks here again, in the reader's own call, what they
@@ -1355,9 +1352,9 @@ export declare const contradictionsChangedAfter: (
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export declare const contestedReader: (contradictions: Contradictions) => ContestedReader;
 
-/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
- *  projects (`registerRestingReader`): the conflicts seen by somebody outside those projects, a side of which is of one
- *  of them or whose difference one shows, that a member raised or did anything on. What only a machine found rests on
- *  nothing. */
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
+ *  some projects (`registerRestingReader`): the conflicts seen by somebody outside those projects, a side of which is
+ *  of one of them or whose difference one shows, that a member raised or did anything on. What only a machine found
+ *  rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const restingReader: (contradictions: Contradictions) => RestingReader;

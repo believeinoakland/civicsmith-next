@@ -26,7 +26,7 @@ import type {
   PositionCode,
   PositionReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -227,12 +227,13 @@ export type Pair = JoinedBy & {
 /** What one key found, worked out from what the call may see: whether it was asked to run; how many pairs it formed, at
  *  most `PAIRS_MAX`, and whether there were more; how many were not formed for want of what a document does not state,
  *  by what was wanting; how many of those formed have a side read only in part, or not at all, by whose silence nothing
- *  is said of it (`unread`); and, where none of its pairs is a candidate, why: `nothing_to_join`: the record holds
- *  nothing of the kind to bring together, which says that it is sparse there, or only amounts that something tells
- *  apart (`CandidateState` of `slice/contradiction`), and never that it agrees; `not_formed`: only pairs that want a
- *  date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have
- *  been judged by nobody; `none_in_conflict`: pairs, each judged, and none said to conflict; `not_run`. A call with no
- *  recognized viewer is refused before it is answered. */
+ *  is said of it (`unread`); how many pairs of amounts that differ it set aside, since something tells the two apart
+ *  (`toldApart`), as `CandidateState` of `slice/contradiction` says; and, where none of its pairs is a candidate, why:
+ *  `nothing_to_join`: the record holds nothing of the kind to bring together, which says that it is sparse there, and
+ *  never that it agrees; `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a
+ *  kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged
+ *  by nobody; `none_in_conflict`: pairs, each judged, and none said to conflict; `not_run`. A call with no recognized
+ *  viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -245,8 +246,10 @@ export type KeyReport = {
   readonly truncated: boolean;
   readonly unstated: { readonly date: number; readonly kind: number; readonly order: number };
   readonly unread: number;
+  readonly toldApart: number;
   readonly none:
     | "nothing_to_join"
+    | "told_apart"
     | "not_formed"
     | "awaiting_test"
     | "not_judged"
@@ -376,9 +379,9 @@ export declare const askForJudgments: Op<
  *
  *  What a run over a hidden project judged, a judgment of no conflict among it, is seen only by those who see that
  *  project as well as both sides, and marks, counts, is told of and is disclosed to nobody else, until a member does
- *  any act on it, an expunging among them, which asking for respects is not; the act says so first. From then on it is like any other. Until then everybody else is answered as if
- *  nobody had judged the two: judged or flagged by them, it is held as new, that one is everybody's, and the earlier
- *  gives way to it. */
+ *  any act on it, an expunging among them, which asking for respects is not; the act says so first. From then on it is
+ *  like any other. Until then everybody else is answered as if nobody had judged the two: judged or flagged by them,
+ *  it is held as new, that one is everybody's, and the earlier gives way to it. */
 // canon:2kffvd — Pairing and judging are separate
 // canon:y69pab — A candidate is append-only
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -479,6 +482,14 @@ export type RecommendationProposal = {
 export declare const RECOMMENDATION_WORK: WorkKind<{ readonly candidate: string }, RecommendationProposal>;
 /** Both kinds of work this package asks for, for the composition root to bind. */
 export declare const CONTRADICTION_WORK: readonly [typeof JUDGMENT_WORK, typeof RECOMMENDATION_WORK];
+
+/** The respects a member is offered for any two sides but projects' conclusions, and for two of those. */
+// canon:pqp298 — A tension mark opens a short clarifier
+// canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+export declare const RESPECTS: {
+  readonly assertions: readonly Respect[];
+  readonly conclusions: readonly Respect[];
+};
 
 /** A respect is none that is offered for these two sides, or is named twice, or none is named. A fact names the
  *  `respect`. */
@@ -596,7 +607,8 @@ export type OnlyALead = "only_a_lead";
 export type WordsMissing = "words_missing";
 
 /** What shows that two sides differ in a respect, as an op is given it: a passage; a question the team has
- *  concluded; or a fact the record fills in for that respect. */
+ *  concluded; or a fact the record fills in for that respect. Its fact of `standing` shows nothing here, since no claim
+ *  or conclusion has one: a passage shows that. */
 // canon:gmrm05 — A difference stated with evidence resolves in one act; without it, the candidate is explained, not yet shown
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type EvidenceAsked =
@@ -605,13 +617,14 @@ export type EvidenceAsked =
   | { readonly fact: RespectFact["what"] };
 
 /** What was named to show a difference is not held, or the call may not see it; is a question with no conclusion of
- *  its own that stands, or the question one of the two sides is of; or is a fact the record does not state for both sides, or that is the same on both. */
+ *  its own that stands, or the question one of the two sides is of; or is a fact the record does not state for both
+ *  sides, or that is the same on both. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type ShowsNothing = "shows_nothing";
 
 /** Takes a duty or a plurality; the respects in which the two differ, each with the recommendation it is taken from, or
- *  `null`, and what shows it, or nothing; the member's own words, or `null`; and what is to be said beside each side, or
- *  `null`. It records that the two differ so.
+ *  `null`, and what shows it, or nothing; the member's own words, or `null`; and what is to be said beside each side,
+ *  or `null`. It records that the two differ so.
  *
  *  Where something shows every respect named, that resolves the candidate in this one act. Where something does not, it
  *  is explained and not yet shown: the mark is softer, and a duty stays. Two projects' conclusions are the exception: a
@@ -800,9 +813,12 @@ export declare const exploreRespect: Op<
 >;
 
 /** What a conflict turned out to be, as a member concludes it. Of a difference, each respect names the legs of the
- *  version concluded on that show it, the two sides' own not among them; and `wrongSubject`, which of the two passages'
- *  documents was taken to concern what joined the two and does not, where the member can say. `corrected` is for what
- *  was misquoted or misread: that there is a newer figure or text is `differ`, in `standing` or `time_or_occasion`. */
+ *  version concluded on that show it, the two sides' own not among them but for `standing` and `time_or_occasion`,
+ *  which a source may say in the very passage; and `wrongSubject`, which of the two passages' documents was taken to
+ *  concern what joined the two and does not, where the member can say. `corrected` is for a side that is wrong: its
+ *  `error` says whether it was misquoted or misread, and is `null` where it was neither, as where the team has
+ *  rejected or withdrawn it. That there is a newer figure or text is no error, but `differ`, in `standing` or
+ *  `time_or_occasion`. */
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
@@ -823,10 +839,10 @@ export type TurnedOut =
       readonly kind: "corrected";
       readonly wrong: SideName;
       readonly reason: string;
-      readonly error: "misquoted" | "misread";
+      readonly error: "misquoted" | "misread" | null;
     };
-/** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one. A
- *  fact names each `leg`. */
+/** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one,
+ *  where the respect is neither `standing` nor `time_or_occasion`. A fact names each `leg`. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type LegShowsNothing = "leg_shows_nothing";
 /** The kind cannot be what these two sides are. `obligation_against_act`: the side named as the obligation is an
@@ -929,6 +945,19 @@ export declare const contradictionQuestion: Op<
   ArgumentsMalformed | NotAContradiction,
   "look"
 >;
+
+/** Takes the handle, the call's context and a question, and returns the candidate it was opened of, as `readCandidate`
+ *  answers it, or `null` where it is no such question or the call may not see both sides. A determination on an
+ *  obligation against an act starts from it: the side named as the obligation is its criterion and the other its
+ *  condition, each with its source; the resolution gives no cause and no outcome. */
+// canon:537qee — Obligation against act is routed to the determination
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:10agp6 — An irreconcilable pair is concluded as both well supported, keeping both
+export declare const contradictionOf: (
+  acts: ContradictionActs,
+  ctx: CallContext,
+  question: Id<string>,
+) => Promise<CandidateShown | null>;
 
 // ---- what members are told ----
 
