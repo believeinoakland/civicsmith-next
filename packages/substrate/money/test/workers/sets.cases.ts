@@ -310,6 +310,7 @@ export const Cases = casesObject({
         stage: null,
         basis: "budgetary",
         period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        standing: { standing: "undetermined", why: "not_stated" },
         passage: onPage(doc, 3),
       };
       const { proposal: factProposal } = await looked(
@@ -576,6 +577,7 @@ export const Cases = casesObject({
           stage: null,
           basis: "budgetary",
           period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+          standing: { standing: "undetermined", why: "not_stated" },
           passage: onPage(doc, 3),
         },
       });
@@ -681,6 +683,7 @@ export const Cases = casesObject({
         stage: null,
         basis: "budgetary",
         period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        standing: { standing: "undetermined", why: "not_stated" },
         passage: onPage(doc, 3),
       },
     });

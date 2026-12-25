@@ -7,9 +7,8 @@ import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { CheckParameter, CitationRefused, DocumentNotInUse, PassageUnknown } from "../contract.ts";
+import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, keysAre, memberText, passage as passageOf } from "./shapes.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
  *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
@@ -31,23 +30,6 @@ export async function citePassage(
   const passage = { document: cited.document, extent: cited.extent };
   if (bounds.within === "inside") return accept(passage);
   return accept({ ...passage, within: bounds.within, level: bounds.level, why: bounds.why });
-}
-
-/** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word. */
-// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
-export async function readCites(
-  record: RecordHold,
-  ctx: CallContext,
-  value: unknown,
-): Promise<Outcome<CheckParameter["cites"], "arguments_malformed" | CitationRefused, OffendingItems>> {
-  if (isObject(value) && keysAre(value, ["passage"])) {
-    const given = passageOf(value.passage);
-    if (given === null) return refuse("arguments_malformed");
-    const held = await citePassage(record, ctx, given);
-    return held.ok ? accept({ passage: held.value }) : held;
-  }
-  const word = isObject(value) && keysAre(value, ["memberWord"]) ? memberText(value.memberWord) : null;
-  return word === null ? refuse("arguments_malformed") : accept({ memberWord: word });
 }
 
 /** The refusal of a document the call sees that is not released for use, with why it is held. */

@@ -8,7 +8,6 @@ import {
   acceptMoneyProposal,
   attestFigure,
   BALANCE_FAMILIES,
-  defineDetector,
   factsChangedAfter,
   proposeToMoney,
   readFact,
@@ -20,7 +19,6 @@ import {
 } from "../../contract.ts";
 import {
   act,
-  detector,
   document,
   entity,
   event,
@@ -139,7 +137,7 @@ export const Cases = casesObject({
     },
 
   // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
-  "a refusal says which text or list it is about, how long and how long it may be, and what is wrong with a figure, a period or a condition":
+  "a refusal says which text or list it is about, how long and how long it may be, and what is wrong with a figure or a period":
     async (s) => {
       const w = await world(s);
       const doc = document(w);
@@ -181,23 +179,6 @@ export const Cases = casesObject({
       assert.deepEqual((await told(on("2026-03-01", "Nowhere/X"))).facts, [reason("zone_invalid", time)]);
       assert.deepEqual((await told(fiscal("last year"))).facts, [reason("label_yearless")]);
       assert.deepEqual((await told(record({ period: {} }))).facts, [reason("period_unstated")]);
-
-      const define = (change: object) =>
-        act(w, defineDetector, { ...detector({ memberWord: "Ours to say." }), ...change });
-      assert.deepEqual((await told(define({ label: "Suspicious payments" }))).facts, [
-        field("label"),
-        { name: "forbidden_word", value: "Suspicious" },
-      ]);
-      const steps = [{ op: "sum", as: "part", from: "nope", field: "amount" }, { op: "zip" }];
-      const condition = { method: "bio-calc/1", inputs: [], steps, output: "part" };
-      assert.deepEqual((await told(define({ condition }))).facts, [
-        reason("name_undefined", calc),
-        { name: "step", value: "part" },
-        { name: "field", value: "from" },
-        reason("recipe_invalid", calc),
-        { name: "step", value: 2 },
-        { name: "field", value: "op" },
-      ]);
     },
 
   // canon:cypkr2 — Period, of an amount
@@ -633,10 +614,14 @@ export const Cases = casesObject({
       });
       const fromTable = row !== undefined && "written" in row ? row.written : null;
       const { figure, kind, phase, stage, basis, period } = factArgs(doc);
+      const standing = { standing: "undetermined", why: "not_stated" };
       const { proposal } = await looked(
         w,
         proposeToMoney,
-        { request: null, proposal: { fact: { figure, kind, phase, stage, basis, period, passage: onPage(doc) } } },
+        {
+          request: null,
+          proposal: { fact: { figure, kind, phase, stage, basis, period, standing, passage: onPage(doc) } },
+        },
         w.ctx.assistant,
       );
       const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It is what the page says." };

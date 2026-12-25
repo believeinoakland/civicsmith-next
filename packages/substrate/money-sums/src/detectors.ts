@@ -547,21 +547,6 @@ function evaluateSubject(
   );
 }
 
-/** Whether a fact is held with its period undetermined, so that the fiscal years read now bear on the results. */
-const yearsBear = (state: MoneyState): boolean =>
-  state
-    .rows(
-      sql`SELECT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL`,
-    )
-    .some(rowUndetermined);
-
-/** What a fiscal label is placed by now, as a digest: the team's own statement, the profiles' years and the zone. */
-// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-const yearsRead = (state: MoneyState): string => {
-  const years = (state.jurisdiction().view.fiscal_year ?? null) as JsonValue;
-  return sha256(canonicalJson({ team: state.fiscalYear(), years, zone: state.zone() }));
-};
-
 /** Whether the detectors must run: a fact, a set act, a detector or a switch changed since their last run; or a fiscal
  *  year that bears on it is stated otherwise now; or detectors are held and have never run in this copy. */
 function mustRun(state: MoneyState): boolean {

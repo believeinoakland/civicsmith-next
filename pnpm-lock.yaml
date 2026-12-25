@@ -8645,6 +8645,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../../found/id-spaces
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -8678,9 +8681,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -8697,9 +8697,6 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
-      '@civicsmith/kernel-members':
-        specifier: workspace:*
-        version: link:../../kernel/members
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

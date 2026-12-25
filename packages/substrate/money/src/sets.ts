@@ -18,7 +18,6 @@ import {
   SET_PURPOSES,
 } from "./declare.ts";
 import { factRow, factSeen, seenRow } from "./facts.ts";
-import { markDetectorsDue } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -135,7 +134,6 @@ export function holdAct(
     tx,
     sql`INSERT INTO ${SET_ACT} (money_set, fact, act, reason, author, made_at) VALUES (${set}, ${fact}, ${act}, ${reason}, ${ctx.caller}, ${at})`,
   );
-  markDetectorsDue(state, tx);
   return { fact: fact as MoneyFactId, act, reason, by: ctx.caller as SetAct["by"], at };
 }
 

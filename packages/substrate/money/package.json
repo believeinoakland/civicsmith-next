@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-id-spaces": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
@@ -23,14 +24,12 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
-    "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",

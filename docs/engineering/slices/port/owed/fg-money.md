@@ -1,0 +1,29 @@
+# `fg-money`: `substrate/money` without what adds and compares, with standing and states
+
+It lands with `claude/fg-money-sums`, in one pull request: until then what moved up doesn't compile, and no user of money does either.
+
+## Met
+
+- [`fg-money-contracts.md`](fg-money-contracts.md), "Owes", `claude/fg-money`: whole. [`money.md`](../../splits/money.md), "When it is built", 3, and "What crosses", 1 to 6.
+- [`rulings-figures.md`](rulings-figures.md): "`substrate/money`: `MoneyFact` and `recordFact` *lack* the standing with its passage, and the link to an earlier state of the same figure". The lines on `Summable`, `sumOf` and `ReconcileDimension` are `claude/fg-money-sums`'.
+- [`fg-money-name.md`](fg-money-name.md): `MoneyStart`'s `scheduler` and `contribute` may be left out, and nothing in money reads them. Its key list is what the canon says.
+
+## Owed by others
+
+- `substrate/money-sums` (`claude/fg-money-sums`), in this landing: the files moved here import what stood beside them in `substrate/money` (`facts.ts`, `judge.ts`, `period.ts`, `sets.ts`, `state.ts`, `shapes.ts`, `told.ts`, `outcome.ts`, `acts.ts`, `declare.ts`), and its manifest names none of what they need. It binds them to money's contract.
+- `edge/words`, in this landing, beside what [`fg-money-contracts.md`](fg-money-contracts.md) lists: a refusal of money's now tells an `axis`, and the fields `standing`, `standing_words` and `standing_passage`. `not_a_quantity` stays money's, since `recordFact` tells it of what a fact buys; [`fg-money-name.md`](fg-money-name.md) counts it among those that move.
+- The 19 worlds (`claude/fg-money-worlds`): once none gives `scheduler`, it leaves `MoneyStart`, and `kernel/scheduler` leaves money's manifest and its `dependsOn`, which the worlds that bind money to the scheduler need until then.
+
+## For the canon
+
+- `nj9e72`, with this landing, is untrue where it says that a money fact's standing, and the linking of the earlier and later states of its figure, are ruled and not built. For the facts of the other dimensions it stays true. The rest is as [`fg-money-contracts.md`](fg-money-contracts.md) has it. `0vxfpt` and `1a76ee`: nothing here touches them.
+
+## Must act
+
+- `substrate/money` `recordFact` -> `ui/find`, `ui/subjects`: give `standing`, `null` where nobody looked for it.
+- `substrate/money` `MoneyFact`, `FactListed`, `FactRead`, `FactLabel` -> `ui/subjects`: show how settled its source says a figure is, its other states, and what may be the same payment (`claude/fg-money-shown`).
+- `substrate/money` `MoneyFact` -> `slice/export`: render a fact's standing with its words.
+- `substrate/money` `statesOf` -> `slice/contradiction`, `substrate/analysis`: ask it whether two facts are one figure.
+- `substrate/money` `AdoptedBinding`, `BoundRow` -> `substrate/datasets`: give a table's standing, a row's cell of it, and the date of the table's source.
+- `substrate/money` `MONEY_READINGS`, `factsResting` -> `app/plane`: what governs checks and detectors is told by `substrate/money-sums`.
+- `substrate/money` * -> none: what adds and compares is taken from `substrate/money-sums` already, and the other items promise what they did.

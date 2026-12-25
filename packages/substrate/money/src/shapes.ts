@@ -65,16 +65,17 @@ export function idText(value: unknown): string | null {
   return /^[^\s\p{C}]+$/u.test(value) ? value : null;
 }
 
-/** Every string a value from outside holds, keys included: what the hypothesis test is asked about. */
-export function stringsIn(value: unknown, out: string[] = [], depth = 0): string[] {
-  if (depth > DEPTH_MAX) return out;
-  if (typeof value === "string") out.push(value);
-  else if (Array.isArray(value)) for (const item of value) stringsIn(item, out, depth + 1);
-  else if (isObject(value))
-    for (const [key, item] of Object.entries(value)) {
-      out.push(key);
-      stringsIn(item, out, depth + 1);
-    }
+/** Every string a value from outside holds at any depth, keys included, in the order they stand: what the hypothesis test
+ *  is asked about. */
+export function stringsIn(value: unknown): readonly string[] {
+  const out: string[] = [];
+  const left: unknown[] = [value];
+  while (left.length > 0) {
+    const one = left.pop();
+    if (typeof one === "string") out.push(one);
+    else if (Array.isArray(one)) left.push(...[...one].reverse());
+    else if (isObject(one)) left.push(...Object.entries(one).flat().reverse());
+  }
   return out;
 }
 

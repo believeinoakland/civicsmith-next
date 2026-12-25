@@ -9,7 +9,6 @@ import {
   contractMoneyReader,
   createSet,
   flowChecks,
-  moneyLane,
   stateCheckParameter,
 } from "../../contract.ts";
 import {
@@ -162,41 +161,37 @@ export const Cases = casesObject({
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-  "a payment put off or canceled dates no amount: apart from the schedule's rows, and nowhere in the money lane, until its day is known":
-    async (s) => {
-      const w = await world(s);
-      const doc = document(w);
-      const bond = await entity(w, "contract", "2026 bonds");
-      const july = await event(w, "payment", "2026-07-01");
-      const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
-      const id = await fact(w, doc, { ...owed, concerns: [bond, july.id] });
-      const due = () => {
-        const { rows, undated } = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
-        return [rows.map((row) => row.due.value), undated];
-      };
-      const placed = () =>
-        value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
-          one.id,
-          one.when?.value ?? null,
-        ]);
-      assert.deepEqual([due(), placed()], [[["2026-07-01"], []], [[id, "2026-07-01"]]]);
-      const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
-      for (const [status, why] of [
-        ["canceled", "event_canceled"],
-        ["postponed", "event_put_off"],
-      ]) {
-        await wrote(w, setStatus, { event: july.id, status, attestation: said(null) });
-        assert.deepEqual([due(), placed()], [[[], [{ fact: id, why }]], [[id, null]]]);
-      }
-      const moved = await wrote(w, setStatus, {
-        event: july.id,
-        status: "rescheduled",
-        attestation: said("2026-08-03"),
-      });
-      const governs = moved.attestations.at(-1)?.id;
-      await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
-      assert.deepEqual([due(), placed()], [[["2026-08-03"], []], [[id, "2026-08-03"]]]);
-    },
+  "a payment put off or canceled dates no amount: apart from the schedule's rows, until its day is known": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const bond = await entity(w, "contract", "2026 bonds");
+    const july = await event(w, "payment", "2026-07-01");
+    const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+    const id = await fact(w, doc, { ...owed, concerns: [bond, july.id] });
+    const due = () => {
+      const { rows, undated } = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
+      return [rows.map((row) => row.due.value), undated];
+    };
+    assert.deepEqual(due(), [["2026-07-01"], []]);
+    const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
+    for (const [status, why] of [
+      ["canceled", "event_canceled"],
+      ["postponed", "event_put_off"],
+    ]) {
+      await wrote(w, setStatus, { event: july.id, status, attestation: said(null) });
+      assert.deepEqual(due(), [[], [{ fact: id, why }]]);
+    }
+    const moved = await wrote(w, setStatus, {
+      event: july.id,
+      status: "rescheduled",
+      attestation: said("2026-08-03"),
+    });
+    const governs = moved.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
+    assert.deepEqual(due(), [["2026-08-03"], []]);
+  },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
@@ -209,19 +204,14 @@ export const Cases = casesObject({
     const july = await event(w, "payment", "2026-07-01");
     const signing = await event(w, "signing", "2020-01-15");
     const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
-    const id = await fact(w, doc, { ...owed, concerns: [bond, july.id, signing.id] });
-    const read = () => [
-      value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never)).rows.map((row) => row.due.value),
-      value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
-        one.id,
-        one.when?.value ?? null,
-      ]),
-    ];
-    assert.deepEqual(read(), [["2026-07-01"], [[id, "2026-07-01"]]]);
+    await fact(w, doc, { ...owed, concerns: [bond, july.id, signing.id] });
+    const read = () =>
+      value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never)).rows.map((row) => row.due.value);
+    assert.deepEqual(read(), ["2026-07-01"]);
     const said = { testimony: { basis: "The notice says so.", date: null } };
     for (const status of ["postponed", "canceled"]) {
       await wrote(w, setStatus, { event: july.id, status, attestation: said });
-      assert.deepEqual(read(), [[], [[id, null]]], status);
+      assert.deepEqual(read(), [], status);
     }
   },
 
