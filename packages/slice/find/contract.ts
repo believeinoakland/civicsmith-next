@@ -18,9 +18,9 @@ import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/
 import type { Acquiring, NothingReads, TextRepair, TextShown } from "@civicsmith/intake-acquisition";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData, HeldWhy } from "@civicsmith/intake-file-safety";
-import type { CellShown, ContentUnread, Named } from "@civicsmith/intake-interpretation";
+import type { CellShown, ContentUnread, Interpreting, Named } from "@civicsmith/intake-interpretation";
 import type { HeldDocument, Reviewing } from "@civicsmith/intake-review";
-import type { ReadKind, UnitNumber } from "@civicsmith/intake-text";
+import type { ReadKind, TextKeeping, UnitNumber } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed, EveryProjectReader, NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionsReader, FindItem, SearchLevel } from "@civicsmith/kernel-dimension";
@@ -98,7 +98,7 @@ import {
 // ---- binding ----
 
 /** What find declares to the store and to ops: its name, the corpus, its tables and its dependencies. The index is
- *  derived, from acquisition's text and from the record, and never exported. Every row of it about a document or a
+ *  derived, from the documents' text and from the record, and never exported. Every row of it about a document or a
  *  bundle names that one, so a purge takes it. A selection is its holder's alone and never exported: it names what it
  *  holds by id and place, with no word of it, and keeps the search it was made of, if one, until its term ends. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -112,10 +112,10 @@ export type Finding = Branded<object, "Finding">;
 /** What find is given at startup: its store handle; its hold on the record and its projector, opened on every scope
  *  whose bundles hold text the team writes and on the corpus, and which scopes those are; the reader of every project's
  *  id, for that projection alone; the dimensions' registry; the handles of capture, review (what is held of a
- *  document, and those newer), withholding (which tells of a document expunged), provenance, acquisition, content and
- *  entities; its holds on ops and the scheduler; the team's jurisdiction, in whose zone a day is read; the view of the
- *  active profiles, whose language's words "find in this" reads by; the clock; and the randomness its selections' ids
- *  are drawn from. */
+ *  document, and those newer), withholding (which tells of a document expunged), provenance, the text of
+ *  documents, what it means, acquisition (where each text stands), content and entities; its holds on ops and the
+ *  scheduler; the team's jurisdiction, in whose zone a day is read; the view of the active profiles, whose language's
+ *  words "find in this" reads by; the clock; and the randomness its selections' ids are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FindStart = {
   readonly store: PackageStore;
@@ -128,6 +128,8 @@ export type FindStart = {
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly provenance: Provenance;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly entities: Entities;
@@ -165,7 +167,7 @@ export type FindConsumer =
   // canon:22rztf — A selection is a lease whose term is published when it is made
   | "selection-sweep";
 
-/** Takes what find is given; gives acquisition its text index (`registerTextIndex`); gives withholding what
+/** Takes what find is given; gives `intake/text` its text index (`registerTextIndex`); gives withholding what
  *  forgets a removed document (`forgetFound`); registers its consumers; provides every op below; and returns the
  *  handle, or refuses. Called once by the composition root, at startup, after every dimension has registered; the root
  *  then fills the slots below.
@@ -871,12 +873,23 @@ export const VALUES_MAX: 100 = VALUES_MAXImpl;
 
 // ---- browse ----
 
-/** A watch the caller themselves set, and a flag for a second look, with who raised it, when and their words. The first
- *  is told to nobody else in any way; the second to whoever sees the item. */
+/** A watch the caller themselves set, and an open flag for a second look, with who raised it, when and their note. The
+ *  first is told to nobody else in any way; the second to whoever sees the item. `flagged` is `null` for none. Of a note
+ *  expunged `note` is `null` and `expunged` says by whom, when and on what ground; of any other `expunged` is `null`.
+ *
+ *  A flag whose note is expunged stands as any other: what it is on is listed, narrowed to and counted the same. A note
+ *  is shown here and nowhere looked in: no search finds a thing by its words, held or expunged. */
 // canon:25nyjs — A watch mark is read back only to the member who set it
+// canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
+// canon:2fvj3r — Expunging
 export type Marks = {
   readonly watched: boolean;
-  readonly flagged: { readonly by: Actor; readonly at: Instant; readonly note: string } | null;
+  readonly flagged: {
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly note: string | null;
+    readonly expunged: { readonly by: Actor; readonly at: Instant; readonly ground: ExpungeGround["ground"] } | null;
+  } | null;
 };
 
 /** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name,
@@ -1035,7 +1048,7 @@ export type FoundHere = {
  *
  *  The rest are for `events` alone, and no two are one condition. `not_minutes`: it was recognized as something that is
  *  neither an agenda nor minutes. `kind_untold`: what kind of document it is could not be told. The others are
- *  `intake/acquisition`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
+ *  `intake/interpretation`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
  *  it reads by are lacking, or too much of the text is undetermined. */
 // canon:r36beb — "Find in this", and browse
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
@@ -1358,7 +1371,7 @@ export type MarksReader = {
 };
 /** A marks reader is already registered. */
 export type MarksReaderRegistered = "marks_reader_registered";
-/** Takes the handle and the reader `slice/following` offers, and registers it; there is one. Until it is, what is
+/** Takes the handle and the reader `slice/watches` offers, and registers it; there is one. Until it is, what is
  *  watched or flagged cannot be asked for, and a listed thing's marks are `null`. */
 // canon:r36beb — "Find in this", and browse
 export const registerMarks: (finding: Finding, reader: MarksReader) => Outcome<true, MarksReaderRegistered> =
@@ -1427,7 +1440,7 @@ export type IndexFault =
   /** It is of a type nobody declared, neither as a team text nor as a dimension's. */
   | "type_undeclared";
 
-/** Takes a position (or `null`) and a limit, compares the index with what the record and acquisition hold, a page at a
+/** Takes a position (or `null`) and a limit, compares the index with what the record and `intake/text` hold, a page at a
  *  time, and answers each fault, by the id it is about and with no word of it, with how many documents and items were
  *  checked, the position to go on from and the limit applied, which is of those checked and at most `HITS_MAX`. It
  *  mends nothing. Admitted to the operator alone. */
@@ -1445,8 +1458,8 @@ export const checkIndex: Op<
   "look"
 > = checkIndexImpl;
 
-/** Has the whole index made again from what the record and acquisition hold, by the consumer, one document or item at a
- *  time, each staying found as it was until its own is made. Asked again while that goes on, it changes nothing. It
+/** Has the whole index made again from what the record and `intake/text` hold, by the consumer, one document or item at
+ *  a time, each staying found as it was until its own is made. Asked again while that goes on, it changes nothing. It
  *  carries no rung, on the ground of machinery. Admitted to the operator alone. */
 // canon:4nrjbb — Every piece of data is marked authoritative or derived
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -1466,13 +1479,13 @@ export const findRebuild: (finding: Finding) => OwnerRebuild = findRebuildImpl;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground and the member, and removes from the index what the record held of the document, its name, its address and
- *  every other fact; its text goes by acquisition's own act (`TextIndex.drop`). It lets go of every selection, whoever
+ *  every other fact; its text goes by `intake/text`'s own act (`TextIndex.drop`). It lets go of every selection, whoever
  *  holds it, that has the document or a passage of it in it, and of every one made of a search, since the words typed
  *  may be those removed; each then answers as one whose term ended. It is given to withholding's
  *  `registerDocumentForgetter`, and throws rather than leave any. An item of the team's that is expunged is in no
  *  answer from then on, and it and such selections are gone from the tables at the consumer's next run.
  *
- *  It leaves no tombstone of its own. All it removes is derived from what the record and acquisition hold, whose
+ *  It leaves no tombstone of its own. All it removes is derived from what the record and `intake/text` hold, whose
  *  expungings leave theirs, or is a lease that ends within minutes; and a tombstone would tell that a member had
  *  selected the thing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -191,9 +191,9 @@ const OUTCOMES: Table<Load["outcome"]> = { completed: true, failed: true, blocke
 
 function loadOf({ load, bytes }: Fields, held: Bytes): Load | null {
   if (!isFields(load) || !isText(load.address) || !isText(load.kind) || !has(OUTCOMES, load.outcome)) return null;
-  const { address, addressSha256, kind, outcome, status } = load;
-  if (!orNull(isText)(addressSha256) || !orNull(isNumber)(status)) return null;
-  return { address, addressSha256, kind, outcome, status, bytes: bytes === true ? held : null };
+  const { address, addressSha256, kind, outcome, status, mementoDatetime } = load;
+  if (!orNull(isText)(addressSha256) || !orNull(isNumber)(status) || !orNull(isText)(mementoDatetime)) return null;
+  return { address, addressSha256, kind, outcome, status, mementoDatetime, bytes: bytes === true ? held : null };
 }
 
 /** What is asked, without the caller's own code. */

@@ -190,15 +190,20 @@ export type Leaving = {
 export type Ruling = { readonly go: true; readonly to: string | null } | { readonly go: false };
 
 /** One thing a page loaded: its address; the kind the browser gave it; what became of it; its status; and its bytes
- *  where the browser gave them within the bounds. `blocked` is one that was not let out. In a place the address is
+ *  where the browser gave them within the bounds. `blocked` is one that was not let out. `mementoDatetime` is the value
+ *  of the `memento-datetime` header, by which an archive says when it took what it answers with, as the answer that the
+ *  load ended in held it: `null` where it held none or nothing answered, and in a place where it holds an address. A
+ *  redirect that a load follows is told of as a load of its own, with its own status and header. In a place the address is
  *  given without its query, `addressSha256` being the SHA-256, in lower-case hexadecimal, of the whole as it
  *  was asked, by which the caller matches it to an address the page itself holds; with no place it is whole, and `addressSha256` is `null`. */
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type Load = {
   readonly address: string;
   readonly addressSha256: string | null;
   readonly kind: string;
   readonly outcome: "completed" | "failed" | "blocked" | "still-open";
   readonly status: number | null;
+  readonly mementoDatetime: string | null;
   readonly bytes: Uint8Array | null;
 };
 

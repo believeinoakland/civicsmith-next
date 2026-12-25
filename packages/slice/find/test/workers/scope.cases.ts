@@ -157,6 +157,37 @@ export const Cases = casesObject({
       assert.equal(await refusal(w, WHOLE, { only: "flagged" }), "marks_unreadable");
     },
 
+  // canon:2fvj3r — Expunging
+  // canon:r36beb — "Find in this", and browse
+  "a flag whose note is expunged is listed and counted as before, says who removed it, and no note's words find anything":
+    async (state, env) => {
+      const w = await world(state, env);
+      const one = await w.note({ title: "Culvert" });
+      await w.note({ title: "Weir" });
+      w.slots.flagged.add(one);
+      const only = { only: "flagged" } as const;
+      const seen = async () => {
+        const { items, total } = await listing(w, { only }, "bo");
+        const found = await searched(w, "look again", { only }, "bo");
+        assert.deepEqual(
+          found.lanes.filter((lane) => lane.searched && lane.hits.length > 0),
+          [],
+        );
+        assert.deepEqual(idsOf(await searched(w, "culvert", { only }, "bo"), "team"), [one]);
+        return { ids: items.map(({ id }) => String(id)), total, flagged: items[0]?.marks?.flagged };
+      };
+      const held = await seen();
+      assert.deepEqual(
+        [held.ids, held.total, held.flagged?.note, held.flagged?.expunged],
+        [[one], 1, "look again", null],
+      );
+      w.slots.noteExpunged.add(one);
+      const { flagged, ...after } = await seen();
+      assert.deepEqual(after, { ids: [one], total: 1 });
+      assert.deepEqual([flagged?.by, flagged?.at, flagged?.note], ["bo", held.flagged?.at, null]);
+      assert.deepEqual([flagged?.expunged?.by, flagged?.expunged?.ground], ["cy", "confidential"]);
+    },
+
   "with no slot filled a focus and marks cannot be read, and are said so": async (state, env) => {
     const w = await world(state, env, { bare: true });
     await w.note({ title: "a" });

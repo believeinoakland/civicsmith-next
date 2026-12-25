@@ -27,6 +27,7 @@ import { MODALITIES, oneOf, SOURCE_KINDS } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   amountKey,
+  canonical,
   dateTime,
   idText,
   isObject,
@@ -711,13 +712,16 @@ const leadAside = (value: unknown): unknown =>
 
 /** Judges an obligation's fields from outside, as a declaration or a revision holds them: no hypothesis and no amount
  *  anywhere in them; their shape; what they rest on, as the call may see it; the obligor; the trigger; the due date's
- *  rule; the money facts cited; the reported statuses; and the matter. */
+ *  rule; the money facts cited; the reported statuses; and the matter. A due date's rule and an answer quoted that the
+ *  version before (`before`) holds already aren't asked of the profiles' lists again, which may have dropped them. */
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
 // canon:t9agf2 — Law, courts and time attach to an obligation without a new object; money and events supply facts it cites or is matched to
 export async function judgeFields(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
+  before: ObligationFields | null = null,
 ): Promise<Outcome<ObligationFields, FieldCode, OffendingItems>> {
   const fence = hypothesisFence(state, [value]);
   if (fence !== null) return fence;
@@ -746,9 +750,13 @@ export async function judgeFields(
       return refuse("recurrence_malformed", tells(timeFault(expanded.refused), ...part));
     }
   }
-  if ("rule" in fields.due && !ruleHeld(state, fields.due.rule)) return refuse("rule_unknown");
+  const ruleBefore = before !== null && "rule" in before.due ? before.due.rule : null;
+  if ("rule" in fields.due && fields.due.rule !== ruleBefore && !ruleHeld(state, fields.due.rule))
+    return refuse("rule_unknown");
   const statuses = responseStatuses(state);
-  for (const one of fields.reported) if (!statuses.has(one.status)) return refuse("status_unknown");
+  const quoted = new Set((before?.reported ?? []).map(canonical));
+  for (const one of fields.reported)
+    if (!statuses.has(one.status) && !quoted.has(canonical(one))) return refuse("status_unknown");
   if (fields.matter !== null) {
     const matter = judgeMatter(state, ctx, fields.matter);
     if (matter !== null) return refuse(matter);

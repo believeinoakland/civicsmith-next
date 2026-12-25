@@ -15,6 +15,7 @@
       "tools/world-capture/**",
       "tools/world-norms/**",
       "tools/world-published/**",
+      "tools/world-questions/**",
       "tools/world-sources/**"
     ]
   },

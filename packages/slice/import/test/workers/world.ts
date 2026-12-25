@@ -3,12 +3,6 @@
 import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
-import {
-  ACQUISITION_ITEMS,
-  ACQUISITION_PACKAGE,
-  type AcquisitionStart,
-  startAcquisition,
-} from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -18,7 +12,7 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
@@ -133,6 +127,11 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  ACQUISITION_FAMILY,
+  ACQUISITION_FAMILY_FORGETTERS,
+  startAcquisitionFamily,
+} from "@civicsmith/world-acquisition";
 import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
@@ -177,7 +176,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     INQUIRY_PACKAGE,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
-    ACQUISITION_PACKAGE,
+    ...ACQUISITION_FAMILY,
     ...CAPTURE_FAMILY,
     FILE_SAFETY_PACKAGE,
     ENTITIES_PACKAGE,
@@ -616,7 +615,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: () => true,
     redactor: null,
     largeArchives: null,
-    forgetters: [FILE_SAFETY_PACKAGE, ACQUISITION_PACKAGE, CONTENT_PACKAGE, OPERATIONS_PACKAGE].map(({ name }) => name),
+    forgetters: [
+      FILE_SAFETY_PACKAGE.name,
+      ...ACQUISITION_FAMILY_FORGETTERS,
+      CONTENT_PACKAGE.name,
+      OPERATIONS_PACKAGE.name,
+    ],
     resting: [INQUIRY_PACKAGE.name, IMPORT_PACKAGE.name],
     clock,
     randomness,
@@ -677,49 +681,41 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
-  const acquisition: AcquisitionStart = {
-    store: bound(ACQUISITION_PACKAGE),
-    capturing,
-    reviewing,
-    withholding,
+  const { text, interpreting, acquiring } = startAcquisitionFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, reviewing, withholding },
     safety,
     looks,
     pdf: null,
     ocr: null,
     build: "build-1",
-    ops: holdOf(ACQUISITION_PACKAGE),
-    record: corpus(ACQUISITION_PACKAGE),
-    scheduler: schedulerOf(ACQUISITION_PACKAGE),
-    work: value(bindWorkPackage(work, ACQUISITION_PACKAGE.name, [READING_WORK as never])),
-    items: value(bindItemPackage(catalog, ACQUISITION_PACKAGE.name, [...ACQUISITION_ITEMS])),
     view: () => view,
     contribute,
     position,
     clock,
     randomness,
-  };
-  const acquiring = value(startAcquisition(acquisition));
-  value(registerTextReader(ties, textReader(acquiring)));
+  });
+  value(registerTextReader(ties, textReader(text)));
   // `slice/find`'s index stands in here as one that keeps nothing, since nothing is read without one.
   const nothing = (): void => undefined;
-  value(registerTextIndex(acquiring, { take: nothing, drop: nothing, current: nothing }));
+  value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
   const active = (project: Id<string>) =>
     PROJECTS.includes(project) ? { owners: [actor("ann")], active: [actor("ann")] } : null;
   const contents = value(
     startContent({
       store: bound(CONTENT_PACKAGE),
-      derived: value(openFiles(bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
-      capturing,
       reviewing,
       withholding,
       safety,
-      text: acquiring,
+      text,
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
-      scheduler: schedulerOf(CONTENT_PACKAGE),
       contribute,
       position,
       activeMember,
@@ -899,7 +895,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     reviewing,
     withholding,
     safety,
-    acquiring,
+    text,
+    interpreting,
     provenance,
     looks,
     contribute,
@@ -924,8 +921,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contents,
     capturing,
     reviewing,
-    text: acquiring,
-    interpreting: acquiring,
+    text,
+    interpreting,
     sources,
     bias,
     publication,
@@ -953,7 +950,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const held = value(startInquiry(inquiry));
   value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(held)));
   value(registerQuestionCheck(credentials.root, questionCheck(held)));
-  value(registerPurposeWords(acquiring, purposeWordsReader(held)));
+  value(registerPurposeWords(interpreting, purposeWordsReader(held)));
   value(registerCited(contents, citedReader(held)));
   // The bucket as import reaches it, which a case may have fail for a while.
   const failing = new Proxy(bucket as object, {
@@ -1027,7 +1024,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** Every address asked for, in order. */
     asked,
     contents,
-    acquiring,
     bias,
     biasStore,
     laws,

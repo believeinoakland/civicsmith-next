@@ -2,12 +2,13 @@
 import assert from "node:assert/strict";
 import { combine } from "@civicsmith/found-jurisdictions";
 import { openPart } from "@civicsmith/intake-interpretation";
+import { registerRegisterFiles } from "@civicsmith/intake-text";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type FindAsk, type FoundHere, type FoundInThis, findInThis } from "../../contract.ts";
 import { docx, pdf, SCAN, workbook } from "./made.ts";
-import { type CallerName, DUES, everyRow, TIPS, type World, world } from "./support.ts";
+import { type CallerName, DUES, everyRow, fakeOcr, TIPS, value, type World, world } from "./support.ts";
 
 const para = (n: number) => ({ kind: "doc-para", para: n, ref: `paragraph ${n + 1}` });
 const find = (
@@ -226,6 +227,25 @@ export const Cases = casesObject({
     assert.equal(none.notRead.length, 1);
     assert.ok(["kind_untold", "not_minutes", "no_reader"].includes(none.notRead[0]?.why ?? ""));
   },
+
+  // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+  "of an agenda whose first reading goes on, and of a register's file, it is said that its items aren't known yet":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      const w = await world(state, env, { ocr });
+      ocr.state.down = true;
+      const agenda = await w.read(pdf([{ text: AGENDA }, SCAN]), { name: "agenda.pdf" });
+      value(registerRegisterFiles(w.start.text, (one) => one !== agenda));
+      const rows = await w.read("name,sum\nThe harbour lease,5\n", { name: "rows.csv", mediaType: "text/csv" });
+      for (const [document, why, terms] of [
+        [agenda, "underway", 1],
+        [rows, "none", 0],
+      ] as const) {
+        const found = await find(w, [document], ["events", "term"], { term: "harbour lease" });
+        assert.deepEqual(found.notRead, [{ document, kinds: ["events", "term"], why }]);
+        assert.deepEqual([found.matches.length, cameOut(found).events], [terms, "none_so_far"]);
+      }
+    },
 
   // canon:5bp3ng — Absence at one level is not evidence of absence at the next
   "nothing is said only where every document was read whole, and each that was not is named with why": async (

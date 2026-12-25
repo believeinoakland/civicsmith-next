@@ -85,6 +85,8 @@ type Loading = {
   kind: string;
   outcome: Load["outcome"];
   status: number | null;
+  /** When an archive took what it was answered with, as the answer's own header says. */
+  mementoDatetime: string | null;
   /** Whether it was answered by a redirect, which has no body of its own. */
   redirected: boolean;
 };
@@ -166,6 +168,12 @@ const hostOf = (address: string): string => (URL.canParse(address) ? new URL(add
 
 const headerList = (given: Fields): readonly Header[] =>
   Object.entries(given).map(([name, value]) => ({ name: name.toLowerCase(), value: String(value) }));
+
+/** The value of a header of an answer the engine reports, by its name in lower case. */
+const headerIn = (response: Fields, name: string): string | null =>
+  headerList(fieldsOf(response.headers)).find((header) => header.name === name)?.value ?? null;
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+const mementoIn = (response: Fields): string | null => headerIn(response, "memento-datetime");
 
 /** What an answer's headers may have the engine do by itself, held by nothing: fetch a list of pages ahead, and send
  *  reports once a page has gone. The page is given its answer without them. */
@@ -667,12 +675,13 @@ export class Page {
     if (this.#over || id === null || address === null || isData(address)) return;
     const before = this.loads.get(id);
     if (before !== undefined && params.redirectResponse !== undefined) {
-      const status = Number(fieldsOf(params.redirectResponse).status) || before.status;
-      const hop: Loading = { ...before, outcome: "completed", status, redirected: true };
+      const response = fieldsOf(params.redirectResponse);
+      const status = Number(response.status) || before.status;
+      const mementoDatetime = mementoIn(response);
+      const hop: Loading = { ...before, outcome: "completed", status, mementoDatetime, redirected: true };
       this.loads.set(`${id} ${this.loads.size}`, hop);
       this.ended(hop);
-      if (status !== null && !this.#isMain(params))
-        this.#tellAnswered(before.address, status, fieldsOf(params.redirectResponse));
+      if (status !== null && !this.#isMain(params)) this.#tellAnswered(before.address, status, response);
     }
     this.loads.set(id, this.#load(id, address, session, textIn(params, "type") ?? "other"));
   }
@@ -687,13 +696,13 @@ export class Page {
       kind: kind.toLowerCase(),
       outcome: "still-open",
       status: null,
+      mementoDatetime: null,
       redirected: false,
     };
   }
 
   #tellAnswered(address: string, status: number, response: Fields): void {
-    const headers = headerList(fieldsOf(response.headers));
-    this.rules.answered(hostOf(address), status, headers.find(({ name }) => name === "retry-after")?.value ?? null);
+    this.rules.answered(hostOf(address), status, headerIn(response, "retry-after"));
   }
 
   #answered(params: Fields): void {
@@ -702,6 +711,7 @@ export class Page {
     const load = this.loads.get(textIn(params, "requestId") ?? "");
     if (load === undefined || status === null) return;
     load.status = status;
+    load.mementoDatetime = mementoIn(response);
     // The document's own answer is told of as it comes, before the page is given it.
     // A blank page that stands for another was answered by nobody.
     if (!this.#isMain(params) && this.rules.part === undefined)

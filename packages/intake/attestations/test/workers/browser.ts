@@ -370,6 +370,7 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
           kind,
           outcome,
           status: page?.status ?? null,
+          mementoDatetime: page === null ? null : (headerIn(page.headers, "memento-datetime") ?? null),
           bytes: outcome === "completed" && page !== null ? await whole(page.body) : null,
         };
         await visit.take(load);

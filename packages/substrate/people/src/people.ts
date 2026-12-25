@@ -7,11 +7,11 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   allocateId as allocate,
-  append,
   parseActor,
   type Row,
   sql,
   type TableDeclaration,
+  type Transaction,
 } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
@@ -186,6 +186,19 @@ export async function personFactsOfRun(
   return accept(factsOfPerson(state, ctx, person.id));
 }
 
+/** Moves a governing link among those replaced, as it stood; what it is replaced by is the caller's to say. */
+export function replaceLink(tx: Transaction, version: string): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${SOURCE_LINK_REPLACED} (version, link, source, person, evidence, sight, author, made_at, under) SELECT version, link, source, person, evidence, sight, author, made_at, '[]' FROM ${SOURCE_LINK} WHERE version = ${version}`,
+  );
+  runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE version = ${version}`);
+}
+
+/** Whether a source link, as held, names the member among those who may read it. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export const namesReader = (row: Row, member: Actor): boolean => json<Actor[]>(row.sight).includes(member);
+
 /** A source link as held. */
 function linkOf(row: Row): SourceLink {
   return {
@@ -232,29 +245,19 @@ export async function linkSourceToPersonRun(
   const at = state.now();
   return inTransaction(state, ctx, (tx) => {
     const [prior] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
-    const link = text(prior?.link ?? must(allocate(tx, ROW_ID, state.year(), null), "a source link's id"));
+    const allocated = () => must(allocate(tx, ROW_ID, state.year(), null), "a source link's id");
+    const version = allocated();
+    const link = text(prior?.link ?? allocated());
     if (prior !== undefined) {
-      const [replaced] = runIn(tx, sql`SELECT count(*) AS n FROM ${SOURCE_LINK_REPLACED} WHERE link = ${link}`);
-      must(
-        append(tx, SOURCE_LINK_REPLACED, {
-          link,
-          place: Number(replaced?.n) + 1,
-          source: text(prior.source),
-          person: text(prior.person),
-          evidence: text(prior.evidence),
-          sight: text(prior.sight),
-          author: text(prior.author),
-          made_at: text(prior.made_at),
-          replaced_by: ctx.caller,
-          replaced_at: at,
-        }),
-        "a replaced source link",
+      replaceLink(tx, text(prior.version));
+      runIn(
+        tx,
+        sql`UPDATE ${SOURCE_LINK_REPLACED} SET under = ${JSON.stringify([version])} WHERE link = ${link} AND under = '[]'`,
       );
-      runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE link = ${link}`);
     }
     runIn(
       tx,
-      sql`INSERT INTO ${SOURCE_LINK} (link, source, person, evidence, sight, author, made_at) VALUES (${link}, ${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${SOURCE_LINK} (version, link, source, person, evidence, sight, author, made_at) VALUES (${version}, ${link}, ${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
     );
     return accept(linkOf(runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE link = ${link}`)[0] as Row));
   });
@@ -278,5 +281,5 @@ export async function sourceLinksOfRun(
     source !== null
       ? state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} ORDER BY person`)
       : state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE person = ${person} ORDER BY source`);
-  return accept(rows.map(linkOf).filter((link) => link.sight.includes(ctx.caller)));
+  return accept(rows.filter((row) => namesReader(row, ctx.caller)).map(linkOf));
 }

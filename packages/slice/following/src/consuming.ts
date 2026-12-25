@@ -248,7 +248,7 @@ const feedsOf = (state: FollowingState): Readonly<Record<FeedName, Feed>> => {
       return told(changes, next);
     },
     readings: (after, limit) => {
-      const { readings, next } = readingsAfter(state.given.acquiring, from<AcquisitionFeedPosition>(after), limit);
+      const { readings, next } = readingsAfter(state.given.text, from<AcquisitionFeedPosition>(after), limit);
       return told(readings, next);
     },
   };
