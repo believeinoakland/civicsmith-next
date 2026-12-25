@@ -25,10 +25,10 @@ type Page = { readonly count: number; readonly changes: readonly Change[]; reado
 
 /** One page of a feed after a position: documents removed, what may be told of who gave one, or questions. */
 export function feedPage(state: DraftsState, feed: FeedName, after: number | null, limit: number): Page {
-  const { capturing, sources, inquiries } = state.given;
+  const { withholding, sources, inquiries } = state.given;
   const from = after as never;
   if (feed === "gone") {
-    const { gone, next } = documentsGone(capturing, from, limit);
+    const { gone, next } = documentsGone(withholding, from, limit);
     return { count: gone.length, changes: [], next };
   }
   if (feed === "told") {
