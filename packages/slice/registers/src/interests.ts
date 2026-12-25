@@ -52,9 +52,9 @@ export function interestSource(registers: Registers): InterestSource {
       return found;
     },
     read: (ctx, interest) => readInterest(state, ctx, interest),
-    covers: (interest, address, reached) => {
+    covers: (interest, ...asked) => {
       const reading = underWay(state, interest);
-      return reading?.because === "watched" && coversOf(state, reading)(address, reached);
+      return reading?.because === "watched" && coversOf(state, reading)(...asked);
     },
     rowsOf: readingRows as InterestSource["rowsOf"],
   });

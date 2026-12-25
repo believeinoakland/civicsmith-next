@@ -12,6 +12,7 @@ import {
   isCalendarDate,
   localDay,
   overdueOn,
+  setBy,
 } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
@@ -36,6 +37,7 @@ import {
 import type {
   Arising,
   Derivation,
+  DueBasis,
   DueRead,
   InForceRead,
   Match,
@@ -329,37 +331,33 @@ export async function instancesOf(
 }
 
 /** A due date undetermined for want of what to count it from. */
-const undated = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
+const undated = (due: DueBasis): DueAnswer =>
   ({
     undetermined: true,
     code: "anchor_undetermined",
     why: { code: "anchor_open_end", fills: {} },
-    basisKind,
-    lawSet: basisKind === "rule",
+    ...setBy(due),
   }) as DueAnswer;
 
 /** A due date undetermined because the event it is timed from was put off. */
-const postponed = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
+const postponed = (due: DueBasis): DueAnswer =>
   ({
     undetermined: true,
     code: "anchor_undetermined",
     why: { code: "anchor_postponed", fills: {} },
-    basisKind,
-    lawSet: basisKind === "rule",
+    ...setBy(due),
   }) as DueAnswer;
 
 /** Whether the due date is counted from the trigger's own date, or before it, and not stated by itself. */
-const timedFromTrigger = (due: ObligationFields["due"]): boolean =>
-  due.basis === "rule" || due.basis === "dependency" || due.date === null;
+const timedFromTrigger = (due: DueBasis): boolean => !("date" in due) || due.date === null;
 
 /** A due date undetermined because calendar could not count it. */
-const uncounted = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
+const uncounted = (due: DueBasis): DueAnswer =>
   ({
     undetermined: true,
     code: "due_undetermined",
     why: { code: "due_open_end", fills: {} },
-    basisKind,
-    lawSet: basisKind === "rule",
+    ...setBy(due),
   }) as DueAnswer;
 
 /** What an occurrence's due date is counted from: the obligation's basis applied to its trigger, as `dueDate` is
@@ -372,13 +370,17 @@ export function askOf(fields: ObligationFields, trigger: OccurrenceTrigger): Due
   const event = trigger.kind === "event" ? (trigger.ref as EventId) : null;
   switch (basis.basis) {
     case "rule": {
+      if ("statedBy" in basis) {
+        const at = basis.date ?? trigger.when;
+        return at === null ? null : { basis: "rule", statedBy: basis.statedBy, anchor: { at }, cites: basis.cites };
+      }
       const office = basis.office ?? (fields.trigger.kind === "event" ? fields.trigger.entity : null);
       if (event !== null) return { basis: "rule", rule: basis.rule, anchor: { event }, office };
       return trigger.when === null ? null : { basis: "rule", rule: basis.rule, anchor: { at: trigger.when }, office };
     }
     case "commitment": {
       const date = basis.date ?? trigger.when;
-      return date === null ? null : { basis: "commitment", date, cites: basis.cites };
+      return date === null ? null : { ...basis, date };
     }
     case "window": {
       const date = basis.date ?? trigger.when;
@@ -404,19 +406,17 @@ export function dueOf(
   trigger: OccurrenceTrigger,
   event: Pick<EventRests, "status" | "putOff"> | null,
 ): { readonly due: DueDate; readonly reason: UndeterminedReason | null } {
-  const basis = fields.due.basis;
-  if (event?.status === "canceled")
-    return { due: { nothingOwed: "event_canceled", basisKind: basis, lawSet: basis === "rule" }, reason: null };
-  if (event?.putOff === true && timedFromTrigger(fields.due))
-    return { due: postponed(basis), reason: "trigger_postponed" };
+  const basis = fields.due;
+  if (event?.status === "canceled") return { due: { nothingOwed: "event_canceled", ...setBy(basis) }, reason: null };
+  if (event?.putOff === true && timedFromTrigger(basis)) return { due: postponed(basis), reason: "trigger_postponed" };
   const ask = askOf(fields, trigger);
   if (ask === null)
-    return trigger.when === null && !(basis === "dependency" && trigger.kind === "event")
+    return trigger.when === null && !(basis.basis === "dependency" && trigger.kind === "event")
       ? { due: undated(basis), reason: "trigger_undated" }
       : { due: uncounted(basis), reason: "due_not_computed" };
   const counted = dueDate(state.calendar, ctx, ask);
   if (!counted.ok) {
-    if (counted.code === "rule_unknown" && ask.basis === "rule") {
+    if (counted.code === "rule_unknown" && "rule" in ask) {
       // The profiles no longer hold the rule: civil time is asked to count a rule with none of its fields, and answers
       // what it cannot count, in its own words.
       const anchor = "at" in ask.anchor ? ask.anchor.at : (trigger.when ?? "");
@@ -680,8 +680,9 @@ export function deriveOccurrence(
     sourceInForce: inForce,
     triggerDate: trigger.when,
     dueDate: dueAt !== null && typeof dueAt === "object" && "value" in dueAt ? dueAt : null,
-    basis: fields.due.basis,
-    lawSet: fields.due.basis === "rule",
+    basis: due.basisKind,
+    lawSet: due.lawSet,
+    ...("statedBy" in due ? { statedBy: due.statedBy } : {}),
     level: "meaning",
     evidenceRead: read,
   };

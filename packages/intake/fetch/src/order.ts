@@ -12,9 +12,11 @@ import type {
   BrowserRefusal,
   Fetching,
   FetchNotCallers,
+  FetchPurpose,
   Mandate,
   MandateReader,
   MandateReaderRegistered,
+  NotCoveredWhy,
   Order,
   OrderCode,
   PlaceHeld,
@@ -64,6 +66,9 @@ export type Judged = {
   readonly place: PlaceHeld | null;
 };
 
+/** What the fetch is for: an order that doesn't say is for a capture, of which more is asked. */
+const purposeOf = ({ purpose }: Order): FetchPurpose => purpose ?? "capture";
+
 /** How the act that directs the fetch comes to cover the address, over https or http: `named`, as is every address that
  *  no act directs; made by a run from one it had found; or `null` for not at all. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -74,7 +79,8 @@ function coverage(
 ): "named" | AddressVaried | null {
   if (mandate === null) return "named";
   const schemes = inBothSchemes(address);
-  if (schemes.some((either) => asked(() => mandate.covers(either, reached)) === true)) return "named";
+  const purpose = purposeOf(order);
+  if (schemes.some((either) => asked(() => mandate.covers(either, reached, purpose)) === true)) return "named";
   if (order.directedBy.directed === "none" || order.directedBy.kind !== "run") return null;
   for (const either of schemes) {
     const found = asked(() => mandate.variedFrom?.(either, reached) ?? null);
@@ -82,6 +88,18 @@ function coverage(
     if (varied !== null) return varied;
   }
   return null;
+}
+
+/** Why the order's own address is not covered: in a run's own call as the run's owner lets it be told, and in no other,
+ *  since what a run read is its member's alone. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+function uncovered(ctx: CallContext, mandate: Mandate | null, order: Order): AddressNotCovered | NotCoveredWhy {
+  if (ctx.class !== "assistant") return "address_not_covered";
+  for (const either of inBothSchemes(order.address)) {
+    const why = asked(() => mandate?.whyNot?.(either, purposeOf(order)) ?? null);
+    if (why !== null) return why;
+  }
+  return "address_not_covered";
 }
 
 /** Whether the act that directs the fetch covers the address. */
@@ -165,7 +183,7 @@ export function judge(
   if (!directed.ok) return directed;
   const mandate = directed.value;
   const covered = coverage({ mandate, order }, order.address, "asked");
-  if (covered === null) return refuse("address_not_covered" satisfies AddressNotCovered);
+  if (covered === null) return refuse(uncovered(ctx, mandate, order));
   // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
   if (ctx.class === "scheduler" && mandate?.finishes !== true && asked(() => state.slots.gate?.() ?? null) !== true)
     return refuse("unattended_paused");

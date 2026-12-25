@@ -21,9 +21,9 @@
 // call may not see is, in every answer, as though it were in none.
 
 import type {
-  BasisKind,
   DateTime,
   DueAnswer,
+  DueSetBy,
   FactStatus,
   Lead,
   Instance as RecurrenceInstance,
@@ -737,8 +737,14 @@ export type Venue = { readonly venue: string };
 
 /** What a due date is counted from, by its basis kind: a rule (the profiles' or another's, by its key in the
  *  jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue,
- *  or `null` for the jurisdiction's own calendar); the body's own stated date with its citation; the team's own date;
- *  or a lead before an event, with why. */
+ *  or `null` for the jurisdiction's own calendar); a day that a law or an order states itself (`statedBy` is `law`),
+ *  which is a rule's too, its `anchor` being that very day, from which nothing is counted, with its citation; the body's
+ *  own stated date with its citation; a day that a report recommends (`statedBy` is `report`) or a contract states
+ *  (`contract`), told as the report's or the contract's and set by no law, with its citation; the team's own date; or a
+ *  lead before an event, with why.
+ *
+ *  That what is cited is a law, an order, a report or a contract is the asker's word: calendar holds no source of a
+ *  duty, and whoever holds the duty judges it. */
 // canon:kn3k7s — What the team itself owes a venue is held as the team's own deadlines, distinct from a body's duties
 // canon:f1g411 — Every due date carries its basis kind from the start
 export type DueAsk =
@@ -748,7 +754,19 @@ export type DueAsk =
       readonly anchor: { readonly at: When } | { readonly event: EventId };
       readonly office: EntityId | Venue | null;
     }
+  | {
+      readonly basis: "rule";
+      readonly statedBy: "law";
+      readonly anchor: { readonly at: When };
+      readonly cites: CitedPassage;
+    }
   | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage }
+  | {
+      readonly basis: "commitment";
+      readonly statedBy: "report" | "contract";
+      readonly date: When;
+      readonly cites: CitedPassage;
+    }
   | { readonly basis: "window"; readonly date: When }
   | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
 
@@ -760,14 +778,10 @@ export type RuleUnknown = "rule_unknown";
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type VenueUnknown = "venue_unknown";
 
-/** Nothing is owed: the event the due date is counted from, or the one a lead comes before, was canceled. With the
- *  basis kind asked, and whether a rule would have set the date. */
+/** Nothing is owed: the event the due date is counted from, or the one a lead comes before, was canceled. With what
+ *  would have set the date (`found/civil-time`'s `DueSetBy`). */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export type NothingOwed = {
-  readonly nothingOwed: "event_canceled";
-  readonly basisKind: BasisKind;
-  readonly lawSet: boolean;
-};
+export type NothingOwed = { readonly nothingOwed: "event_canceled" } & DueSetBy;
 
 /** A due date as calendar answers it: as `found/civil-time` counts it, or nothing owed. */
 export type DueDate = DueAnswer | NothingOwed;
@@ -775,11 +789,12 @@ export type DueDate = DueAnswer | NothingOwed;
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on
  *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
  *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
- *  and whether law sets it (only a rule does), or undetermined with why. Counted from an event, or before one, it goes
- *  by that event's status as the call may see it: nothing is owed for one canceled, and for one put off the date is
- *  undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known (`Event.putOff` of
- *  `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock adopts the basis, not
- *  the date. */
+ *  and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose
+ *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
+ *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
+ *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
+ *  (`Event.putOff` of `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock
+ *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
@@ -793,8 +808,9 @@ export const dueDate: (
   ask: DueAsk,
 ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
 
-/** The due date as an op for members and the assistant: proposed from a rule and the anchor named, for a member to
- *  adopt in the owning package's one act; no deadline is invented. It writes nothing. */
+/** The due date as an op for members and the assistant: proposed from a rule and the anchor named, or from any other
+ *  form of `DueAsk`, for a member to adopt in the owning package's one act; no deadline is invented. It writes
+ *  nothing. */
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export const proposeDeadline: Op<
   { readonly ask: unknown },
@@ -862,11 +878,11 @@ export type DeadlinesRead = {
 
 /** Takes a position and a limit, and answers a page of the local facts a live deadline reads that are due for
  *  confirmation, their confirmation lapsed or never made, or disputed: the facts each registered source's live
- *  deadlines are counted on (its rule's calendar, through the governing lines), and of each holiday calendar they are
- *  counted on, the current year's holidays and, from 1 November, the coming year's, with what the sources answered. A
- *  year's holidays are due from 1 November of the year before on the profile's local day; an unconfirmed year not yet
- *  due is not listed, even where a count reads it. Where the profile has no zone the engine knows, there is no local
- *  day: no year is added, and every unconfirmed year a count reads is listed. */
+ *  deadlines are counted on (its rule's calendar, through the governing lines; none for a day stated), and of each
+ *  holiday calendar they are counted on, the current year's holidays and, from 1 November, the coming year's, with what
+ *  the sources answered. A year's holidays are due from 1 November of the year before on the profile's local day; an
+ *  unconfirmed year not yet due is not listed, even where a count reads it. Where the profile has no zone the engine
+ *  knows, there is no local day: no year is added, and every unconfirmed year a count reads is listed. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export const factsDue: Op<

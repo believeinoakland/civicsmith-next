@@ -13,7 +13,7 @@
 // What the assistant answered is never kept here. It lives in the corpus, beside the index it asks.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing } from "@civicsmith/intake-capture";
+import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ActiveMemberReader, ArgumentsMalformed, NotASession, PositionReader } from "@civicsmith/kernel-authority";
 import type {
   AwayCredentials,
@@ -110,10 +110,10 @@ export type StandingNewsId = Id<"STN">;
 /** The handle, given by the composition root to whoever fills the slot below or reads by it. */
 export type Standing = Branded<object, "Standing">;
 
-/** What this package is given at startup: its holds; `slice/find`'s and `intake/capture`'s handles; what looks for a
- *  member who is away; the check of a question's id and the reader of a caller's position in a project, by which what a
- *  question is asked over is judged; the reader of who is active; the team's jurisdiction, in whose zone a day is read;
- *  what work serves; the clock and the randomness. */
+/** What this package is given at startup: its holds; the handles of `slice/find`, and of `intake/withholding`, by which
+ *  it forgets a document expunged; what looks for a member who is away; the check of a question's id and the reader of a
+ *  caller's position in a project, by which what a question is asked over is judged; the reader of who is active; the
+ *  team's jurisdiction, in whose zone a day is read; what work serves; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StandingStart = {
   readonly store: PackageStore;
@@ -121,7 +121,7 @@ export type StandingStart = {
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly finding: Finding;
-  readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
   readonly away: AwayCredentials;
   readonly questions: QuestionCheck;
   readonly position: PositionReader;
@@ -169,10 +169,10 @@ export type StandingConsumer =
  *  (`packageCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers its consumers, the producers of `STANDING_ITEMS`, and with capture what
- *  removes all it holds of a document expunged (`registerDocumentForgetter`): every key, id and place of it, in what a
- *  question knows and in what it told; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup.
+/** Takes what this package is given; registers its consumers, the producers of `STANDING_ITEMS`, and with
+ *  `intake/withholding` what removes all it holds of a document expunged (`registerDocumentForgetter`): every key, id and
+ *  place of it, in what a question knows and in what it told; provides every op below; and returns the handle, or
+ *  refuses. Called once by the composition root, at startup.
  *
  *  Every op admits a member's session alone, and answers of that member's own questions alone: another member's is
  *  answered as one that never was. The assistant reaches none. */

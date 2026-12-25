@@ -380,6 +380,6 @@ export const Cases = casesObject({
       source.standing(null, 10).map(({ interest, project }) => [interest, project]),
       [[made.import, TIPS]],
     );
-    assert.equal(source.covers(made.import, FILE_AT as never, "asked"), false);
+    assert.equal(source.covers(made.import, FILE_AT as never, "asked", "capture"), false);
   },
 });

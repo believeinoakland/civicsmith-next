@@ -53,4 +53,4 @@ Export classes: nothing is ever exported. No table is made from another, so ther
 
 ## Dependencies
 
-`found/civil-time`; `intake/capture` (its handle, a type), `intake/withholding` (what forgets a document); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `scheduler`, `store`; `slice/bias` (the order of work, a type), `slice/find`, `slice/watches` (the slot it fills, a type). No third-party dependency.
+`found/civil-time`; `intake/withholding` (what forgets a document); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `scheduler`, `store`; `slice/bias` (the order of work, a type), `slice/find`, `slice/watches` (the slot it fills, a type). No third-party dependency.
