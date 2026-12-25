@@ -1,8 +1,7 @@
-// A sound case over questions and documents the cases hold, signed by an owner's throwaway key and taken through the
-// published record's own steps.
+// A sound case over questions and documents a test holds, signed by an owner's throwaway key and taken through the
+// published record's own steps; and one ready made.
 import assert from "node:assert/strict";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
-import { caseRatifyStatement, NS_RATIFY, ratifyStatement } from "@civicsmith/found-signatures";
 import { type Id, instantAt, type Sha256Hex, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
@@ -12,7 +11,6 @@ import {
   chainFacts,
   lensFingerprint,
   type Sentence,
-  writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import type { CaseLeg, ChainFinding, Material } from "@civicsmith/slice-case-facts";
@@ -28,9 +26,9 @@ import {
   readyEdition,
   verifyEdition,
 } from "@civicsmith/slice-publication";
-import { overDigest, sign } from "./keys.ts";
-import type { World } from "./support.ts";
-import { actor, bytesOf, value } from "./world.ts";
+import { bytesOf as bytesHeld, held, signedEdition } from "@civicsmith/world-published/publishers";
+import { actor, bytesOf, TIPS, value } from "./callers.ts";
+import type { World } from "./start.ts";
 
 /** A document a finding rests on, with the passage cited: its id, its file's own words, and the passage's place, address,
  *  reading and words. */
@@ -53,6 +51,7 @@ export type Finding = {
   /** The keys of findings this one rests on. */
   readonly on?: readonly string[];
 };
+/** What a case says of itself, beside its findings. */
 export type About = {
   readonly project: Id<string>;
   readonly findings: readonly [Finding, ...Finding[]];
@@ -64,20 +63,14 @@ export type About = {
   readonly over?: (made: CaseDocument) => Partial<CaseDocument>;
 };
 
-const FILES = new Map<Sha256Hex, Uint8Array>();
-function file(text: string): Sha256Hex {
-  const its = bytesOf(text);
-  const digest = sha256(its);
-  FILES.set(digest, its);
-  return digest;
-}
+/** The digest a text is carried under. */
 export const fileOf = (text: string): Sha256Hex => sha256(bytesOf(text));
 
 const ANN = { level: "name", name: "ann-lee" } as const;
 const own = (text: string): Sentence => ({ text, cites: [], as: "own_reason" });
 
 function leg({ body, document, address, place, chain, quoted }: Paper): CaseLeg {
-  const capture = file(body);
+  const capture = held(body);
   const target = readLegTarget({ kind: "content", document, address });
   const extent = readExtent(place);
   assert.ok(target.ok && extent.ok);
@@ -106,10 +99,10 @@ const onFinding = (inquiry: string): CaseLeg => {
 const material = ({ document, body }: Paper, at: string): Material =>
   ({
     is: "document",
-    sha256: file(body),
+    sha256: held(body),
     document,
     title: `Title of ${document}`,
-    text: file(`the extracted text of ${document}: ${body}`),
+    text: held(`the extracted text of ${document}: ${body}`),
     custody: [{ who: { named: "City Clerk" }, did: "published it", at }],
     travels: { as: "whole", container: null },
     author: { named: "City Clerk" },
@@ -128,7 +121,7 @@ const material = ({ document, body }: Paper, at: string): Material =>
  *  fingerprint. */
 export function asCoveredCopy({ chain, materials }: CaseDocument): Partial<CaseDocument> {
   const sealed = sha256("the fingerprint sealed with the team's secret");
-  const copy = file("The page, its address covered.\n");
+  const copy = held("The page, its address covered.\n");
   const travels = { as: "covered_copy", copy, covered: ["home_address"], leftOut: [] };
   const named = (leg: CaseLeg): CaseLeg => {
     if (!("passages" in leg)) return leg;
@@ -267,29 +260,35 @@ export async function publish(
   by: "ann" | "bo" | "cy" = "bo",
 ): Promise<EditionRef> {
   const doc = documentOf(w, of, about);
-  const text = writeCaseDocument(doc);
-  const key = w.keyOf(by);
-  const findings = [];
-  for (const one of doc.chain) {
-    const statement = ratifyStatement(one.inquiry, overDigest(sha256(writeFinding(one, doc.format))));
-    findings.push({ finding: one.key, signature: await sign(key, NS_RATIFY, statement) });
-  }
-  const evidence = [];
-  for (const { sha256: digest, document } of doc.materials)
-    evidence.push({
-      material: digest,
-      signature: await sign(key, NS_RATIFY, ratifyStatement(document, overDigest(digest))),
-    });
-  const statement = caseRatifyStatement(doc.case, doc.edition, overDigest(sha256(text)));
-  const signed = { text, signature: await sign(key, NS_RATIFY, statement), findings, evidence };
+  const signed = await signedEdition(w.keyOf(by), doc);
   const ctx = await w.as(by);
   const verified = value(await verifyEdition(w.publication, ctx, signed, actor(by)));
   const cleared = value(clearEdition(w.publication, verified, { signedAt: instantOf(w), delivered: "by_signer" }));
   for (const { sha256: digest } of filesOwed(cleared)) {
-    const held = FILES.get(digest);
-    assert.ok(held !== undefined, "a file of no fixture");
-    value(await carryFile(w.publication, cleared, digest, held));
+    value(await carryFile(w.publication, cleared, digest, bytesHeld(digest)));
   }
   value(publishEdition(w.publication, value(await readyEdition(w.publication, ctx, cleared))));
   return { case: of, edition: doc.edition };
+}
+
+// ---- a case ready made ----
+
+export const MINUTES = "The Board approved the lease of pier one.\n\nNo vote was held.\n";
+export const OFFICE = "The Port of Oakland";
+
+/** A published case of bo's project, whose one finding is against an office and rests on minutes that name a person. */
+export async function published(
+  w: World,
+  given: Partial<About> = {},
+): Promise<EditionRef & { readonly finding: Finding }> {
+  const finding = await w.claimed("lease", "The lease was approved without a vote", MINUTES);
+  const about: About = {
+    project: TIPS,
+    findings: [{ ...finding, office: "The Port of Oakland" }],
+    people: ["Dana Whitfield"],
+    ...given,
+  };
+  const edition = await publish(w, about);
+  await w.settle();
+  return { ...edition, finding };
 }

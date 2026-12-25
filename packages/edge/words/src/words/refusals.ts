@@ -2888,6 +2888,10 @@ export const REFUSALS = {
     "This would show a document that a court order withholds.",
     "Leave the document out. It can be shown again only after a later order.",
   ],
+  material_unknown: [
+    "None of the editions named carries that document.",
+    "Look again at what each edition carries. One that gives only a document's fingerprint has nothing to destroy.",
+  ],
   must_be_listed: [
     "A response or a statement from the subject of a case, and a court order, have to be listed in public.",
     "Choose the public docket for it.",
@@ -2908,10 +2912,7 @@ export const REFUSALS = {
     "Only the member who filed this, or an owner of the case's project, can take it back.",
     "Ask one of them.",
   ],
-  nothing_carried: [
-    "The entry carries no copy to delete, or one of the files given is not in what would be deleted.",
-    "Look again at what the entry or the edition carries.",
-  ],
+  nothing_carried: ["The entry carries no copy to delete.", "Look again at what the entry carries."],
   nothing_owed: [
     "The docket has nothing left of this to list. It may have been listed since.",
     "Reload the page to see what is still to be done.",
@@ -2921,7 +2922,7 @@ export const REFUSALS = {
     "Choose the earlier response it was sent in place of, or say that there is none.",
   ],
   order_not_fitting: [
-    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
+    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it, and one that names a document in an edition is no ground to delete the edition.",
     "Choose the order that requires it, or enter that order first.",
   ],
   order_unmatched: [

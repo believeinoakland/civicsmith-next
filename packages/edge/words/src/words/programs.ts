@@ -429,6 +429,7 @@ export const FEED = {
   "entry.outcome": "Outcome",
   "entry.withdrawal": "Case withdrawn",
   "entry.deletion": "Edition deleted",
+  "entry.document_deletion": "A document of an edition destroyed",
   "entry.copy_deletion": "Copy of a document deleted",
   "entry.standing_granted": "Somebody was given the right to have their responses listed",
   "entry.standing_withdrawn": "Somebody's right to have their responses listed has ended",

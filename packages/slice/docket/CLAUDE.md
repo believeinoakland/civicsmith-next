@@ -33,7 +33,7 @@ Ten rules a change must keep.
 7. What is owed is worked out at each reading, in the owner's own call. What could not be looked for is said, never read as nothing.
 8. A published edition is never marked by a changed source, and only its owners are told, once for each passage and newer copy.
 9. Nothing here is evidence: no act writes a leg, a grade or a finding.
-10. A docket entry is never deleted; the copy it carries may be, on the two grounds. Whoever may act on what still holds such material is told, whatever the owner who deleted could see.
+10. A docket entry is never deleted; the copy it carries may be, on the two grounds, and so may one document of an edition, which stays. An edition is deleted for an order alone that names it whole. Whoever may act on what still holds such material is told, whatever the owner who deleted could see.
 
 Export classes: filings, their acts and who signed are exported; the session of an act, to administrators only; suggestions as they were sent and placings not done, never. No table is made from others, so there is none to rebuild.
 
@@ -49,7 +49,7 @@ Export classes: filings, their acts and who signed are exported; the session of 
 - **Every member's words are in `STATED`, `REASON`, `NOTE`, `CLAIM_REASON`, `SUGGESTED` or `DECIDED`,** so expunging is one `expunge` for each row; a filing taken up from a suggestion takes the suggestion's with it. Why an expunging was made is kept.
 - **Every text goes through `state.words`,** which also refuses a telephone number or a street address.
 
-Its tests run in workerd over every real package below it (`test/workers/world.ts`), with owners' throwaway keys and cases published for each; those of the declarations in plain Node.
+Its tests run in workerd over every real package below it (`test/workers/world.ts`, by the starter of `tools/world-docket`), with owners' throwaway keys and cases published for each; those of the declarations in plain Node.
 
 ## Dependencies
 

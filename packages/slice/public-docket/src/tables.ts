@@ -65,11 +65,11 @@ export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
   sql`CREATE INDEX ${t}_by_ground ON ${t} (ground)`,
 ]);
 
-/** What an entry put on an edition: a withdrawal; a deletion; or an order, whose parts are named by their places among its
- *  own. */
+/** What an entry put on an edition: a withdrawal; a deletion; that of a document, once for each `material` by which it
+ *  went from there, `''` for any other stamp; or an order, whose parts are named by their places among its own. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export const STAMPS = published("stamps", ["case_id", "edition", "by_case", "by_entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, stamp TEXT NOT NULL, places TEXT NOT NULL, at TEXT NOT NULL)`,
+export const STAMPS = published("stamps", ["case_id", "edition", "by_case", "by_entry", "material"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, stamp TEXT NOT NULL, material TEXT NOT NULL, places TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_entry ON ${t} (by_case, by_entry)`,
   sql`CREATE INDEX ${t}_by_stamp ON ${t} (stamp)`,
 ]);

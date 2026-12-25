@@ -230,6 +230,7 @@ import {
   RESPONSE_WORK,
   startDocket,
 } from "@civicsmith/slice-docket";
+import { DOCKET_INBOX_PACKAGE, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -1409,6 +1410,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       publication,
       team,
       today: () => teamDay(new Date(clock.now()).toISOString()),
+    }),
+  );
+  kept(
+    startDocketInbox({
+      ...holds(DOCKET_INBOX_PACKAGE),
+      ...common,
+      inbox,
+      capturing,
+      withholding,
+      publication,
+      publicDocket,
+      docket,
     }),
   );
   // Every dimension has registered by now, which a search needs.

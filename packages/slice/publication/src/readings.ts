@@ -23,6 +23,7 @@ import {
   PACKAGE_NAME,
   REMOVED_UNDER_HOLD,
   SIGNATURES,
+  TAKEN,
   TEXTS,
 } from "./tables.ts";
 import { PIECE_BYTES } from "./texts.ts";
@@ -97,6 +98,7 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
     [MOVES.name]: SAYS_NOTHING,
     [ARCHIVES.name]: namesOf(file("sha256", "bytes")),
     [ARCHIVED.name]: SAYS_NOTHING,
+    [TAKEN.name]: SAYS_NOTHING,
     [DELETIONS.name]: SAYS_NOTHING,
     [REMOVED_UNDER_HOLD.name]: SAYS_NOTHING,
   }),

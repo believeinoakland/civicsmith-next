@@ -30,8 +30,9 @@ import {
   contentLeg,
   DAY,
   DREDGING_Q,
-  deletion,
+  deleteEdition,
   document,
+  documentDeletion,
   documentOfFile,
   file,
   LEASE,
@@ -91,10 +92,10 @@ export const Cases = casesObject({
         reason: "Nobody may.",
       };
       const deletions = [
-        { case: gone, entry: await place(old, gone, deletion()) },
+        await deleteEdition(old, gone),
         {
           case: odd,
-          entry: await place(old, odd, deletion({ is: "court_order", order: ordered }, "A judge ordered it.")),
+          entry: await place(old, odd, documentDeletion(paper, { is: "court_order", order: ordered })),
         },
         { case: one, entry: await place(old, one, copyGone) },
       ];

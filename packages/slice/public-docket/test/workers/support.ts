@@ -54,10 +54,12 @@ import {
   type EntryCapture,
   type EntryFacts,
   type EntryMove,
+  type EntryRef,
   fileOfEntry,
   nextDocketEntry,
   type OrderEffect,
   type OrderedPart,
+  type OrderRef,
   PUBLIC_DOCKET_PACKAGE,
   type PublicDocket,
   type PublicDocketStart,
@@ -145,6 +147,8 @@ export type Edition = {
 export class Editions implements EditionsAsked {
   readonly cases = new Map<Id<"CASE">, { readonly project: Id<string>; readonly editions: Edition[] }>();
   readonly deleted = new Set<string>();
+  /** Each file that a document's deletion took, with the edition it took it from. */
+  readonly taken = new Set<string>();
   /** Every file the store of published files has. */
   readonly stored = new Map<Sha256Hex, StoredFileAsked>();
   readonly going = new Set<Sha256Hex>();
@@ -180,7 +184,7 @@ export class Editions implements EditionsAsked {
           if ("materials" in by) return by.materials.includes(material);
           if ("documents" in by) return by.documents.includes(document);
           const isIn = by.at.case === at.case && by.at.edition === at.edition;
-          return isIn && (by.path === null || by.path === caseFilePath({ is: "original", material }));
+          return isIn && by.path === caseFilePath({ is: "original", material });
         })
         .map(({ document, material }) => ({ document, material, at })),
     );
@@ -225,7 +229,10 @@ export class Editions implements EditionsAsked {
     files.map((file) => ({
       file,
       at: this.#standing()
-        .filter(({ its }) => its.documents.some((one) => (one.files ?? [one.material]).includes(file)))
+        .filter(({ at, its }) => {
+          const isTaken = this.taken.has(`${at.case} ${at.edition} ${file}`);
+          return !isTaken && its.documents.some((one) => (one.files ?? [one.material]).includes(file));
+        })
         .map(({ at }) => at),
     }));
   readonly askFile: EditionsAsked["askFile"] = async (file) => {
@@ -240,6 +247,10 @@ export class Editions implements EditionsAsked {
     if (deletion === null) return;
     this.deletions.push(deletion);
     if (deletion.deletes === "edition") this.deleted.add(`${deletion.at.case} ${deletion.at.edition}`);
+    if (deletion.deletes === "document")
+      for (const { at, material } of deletion.from)
+        for (const file of [material, ...this.documentFiles(at, material)])
+          this.taken.add(`${at.case} ${at.edition} ${file}`);
   };
 }
 
@@ -424,9 +435,21 @@ export const unseal = (earlier: number, parts: readonly [OrderedPart, ...Ordered
   says: "The judge ended the earlier order.",
 });
 export const UNLAWFUL: DeletionGround = { is: "unlawful_to_hold" };
-export const deletion = (ground: DeletionGround = UNLAWFUL): EntryBody => ({
+export const deletion = (order: OrderRef): EntryBody => ({
   kind: "deletion",
   shelf: "listed",
+  ground: { is: "court_order", order },
+  reason: "A judge ordered that this edition be deleted.",
+});
+/** Has an edition of a case ordered deleted, whole, and deletes it; returns the entry that did. */
+export async function deleteEdition(w: World, of: Id<"CASE">, over: Over = {}): Promise<EntryRef> {
+  const ordered = await place(w, of, order("delete", [{ part: "edition" }]), over);
+  return { case: of, entry: await place(w, of, deletion({ case: of, entry: ordered }), over) };
+}
+export const documentDeletion = (material: Sha256Hex, ground: DeletionGround = UNLAWFUL): EntryBody => ({
+  kind: "document_deletion",
+  shelf: "listed",
+  material,
   ground,
   reason: "It showed something nobody may hold.",
 });

@@ -5,8 +5,8 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import { docketEntryAt, docketOf, type EntryBody, writeDocketEntry } from "@civicsmith/slice-public-docket";
 import { readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { fileOf, publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { fileOf, publish } from "./editions.ts";
 import {
   bytesOf,
   DAY,

@@ -195,15 +195,16 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { theirs, at } = await brought(w);
     await w.accepts(at);
-    await theirs.place({ kind: "deletion", ground: { is: "unlawful_to_hold" }, reason: "It held a sealed file." });
+    const ground = { is: "court_order", order: { case: "CASE-2026-0b1b2c3d4e5f6a7b", entry: 1 } };
+    await theirs.place({ kind: "deletion", ground, reason: "A judge ordered it deleted." });
     await read(w, at);
     const edition = await w.shown(at);
     assert.deepEqual(
       [edition.publisher.deleted?.ground, edition.publisher.deleted?.reason, edition.marks.recreated],
-      ["unlawful_to_hold", "It held a sealed file.", 3],
+      ["court_order", "A judge ordered it deleted.", 3],
     );
     const item = (await w.items()).find(({ summary }) => summary.code === "deleted_by_publisher");
-    assert.equal(item?.summary.values.ground, "unlawful_to_hold");
+    assert.equal(item?.summary.values.ground, "court_order");
   },
 
   // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
