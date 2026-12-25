@@ -4,8 +4,7 @@ import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { Account } from "./account.ts";
-import { type AiView, type AskedView, type Catalog, type Form, hasEnded } from "./catalog.ts";
+import { type AiView, type Catalog, type Form, hasEnded } from "./catalog.ts";
 import { answersNow, checksFor } from "./checks.ts";
 import { TEAM } from "./owners.ts";
 import { setting } from "./settings.ts";
@@ -66,11 +65,11 @@ const isSuggested = (check: C.CheckId): check is C.PrivacyCheck => (CHECKS as re
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 function unfit(form: Form, part: AiPart): readonly C.NotOffered[] {
   const why: C.NotOffered[] = [];
-  const { verdict, because } = form.part(part);
+  const { verdict, because } = form.parts[part];
   if (verdict === "not_tested") why.push({ why: "part_not_tested", part });
   if (verdict === "not_suitable") why.push({ why: "part_not_passed", part });
   if (verdict === "not_rated") why.push({ why: "part_not_rated", part, because });
-  if (!form.isServable) why.push({ why: "needs_newer_release" });
+  if (!form.servable) why.push({ why: "needs_newer_release" });
   return why;
 }
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
@@ -79,12 +78,7 @@ const ended = ({ standing }: AiView): readonly C.NotOffered[] =>
 
 /** What keeps a plan from serving an AI by one of its ways: it ended, nobody says how the AI is asked so, its door
  *  takes no form that the AI's adapter writes, or its provider said it no longer serves the AI there. */
-export function planReasons(
-  catalog: Catalog,
-  view: AiView,
-  plan: C.AiPlanId,
-  way: C.ConnectWay,
-): readonly C.NotOffered[] {
+function planReasons(catalog: Catalog, view: AiView, { plan, way }: C.OnPlan): readonly C.NotOffered[] {
   const why: C.NotOffered[] = [];
   const held = catalog.plan(plan);
   const form = view.formOn(plan, way);
@@ -113,20 +107,23 @@ function once(reasons: readonly C.NotOffered[]): readonly C.NotOffered[] {
   });
 }
 
-export const reasonsOn = (
+/** Why an AI is not offered to an account on a plan, connected in a way. */
+export function reasonsOn(
   catalog: Catalog,
-  view: AskedView,
+  view: AiView,
   part: AiPart,
   terms: Terms,
-  { plan, way }: Pick<Account, "plan" | "way">,
-): readonly C.NotOffered[] =>
-  once([
+  on: C.OnPlan,
+): readonly C.NotOffered[] {
+  const form = view.formOn(on.plan, on.way);
+  return once([
     ...notAllowed(view, terms),
-    ...unmet(view, plan, terms),
+    ...unmet(view, on.plan, terms),
     ...ended(view),
-    ...(view.form === null ? [] : unfit(view.form, part)),
-    ...planReasons(catalog, view, plan, way),
+    ...(form === null ? [] : unfit(form, part)),
+    ...planReasons(catalog, view, on),
   ]);
+}
 
 /** Why an AI is not offered at all: what keeps a plan's way from serving it counts only where every way of every plan
  *  is so kept, and what its form lacks only where every form that could serve lacks something. */
@@ -136,16 +133,21 @@ export function reasonsAnywhere(catalog: Catalog, view: AiView, part: AiPart, te
     (view.waysOn(plan).length === 0 ? [null] : view.waysOn(plan)).map((way) => ({
       kept: [
         ...unmet(view, plan, terms),
-        ...(way === null ? [{ why: "needs_newer_release" } as const] : planReasons(catalog, view, plan, way)),
+        ...(way === null ? [{ why: "needs_newer_release" } as const] : planReasons(catalog, view, { plan, way })),
       ],
+      isReached: way !== null && planReasons(catalog, view, { plan, way }).length === 0,
       form: way === null ? null : view.formOn(plan, way),
     })),
   );
+  // A provider that serves the AI no more on one plan is no reason while another plan reaches it, whatever a check says.
+  const isReached = every.some((one) => one.isReached);
   const open = every.filter(({ kept }) => kept.length === 0);
   const lacks = (open.length > 0 ? open : every).map(({ form }) => (form === null ? [] : unfit(form, part)));
   return once([
     ...notAllowed(view, terms),
-    ...(open.length > 0 ? [] : every.flatMap(({ kept }) => kept)),
+    ...(open.length > 0
+      ? []
+      : every.flatMap(({ kept }) => kept).filter(({ why }) => !isReached || why !== "model_gone")),
     ...ended(view),
     ...(lacks.some((why) => why.length === 0) ? [] : lacks.flat()),
   ]);

@@ -3,20 +3,17 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   aiCatalog,
-  aiChanges,
   answerCheck,
   type CheckId,
-  myAi,
   type NotOffered,
   type OwnerGiven,
-  ownersAi,
   removeCheck,
   requireCheck,
   type TeamCheckId,
   writeCheck,
 } from "../../contract.ts";
 import { EXCEPTED, from, KEYS, LARGE, MET, PRICES, reached, SMALL, stated, UNMET, withAi } from "./lists.ts";
-import { at, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -38,20 +35,20 @@ export const Cases = casesObject({
       const project = await w.project(ann, "The Harbor");
       const it: OwnerGiven = { kind: "project", project };
       const check = "no_training" as const;
-      const first = async () => (await w.look(ann, myAi, { project })).checks[0];
+      const here = () => w.held.now().checksFor(project, actor("ann"));
+      const first = () => here()[0];
       const act = (session: string, of: Requires, acceptsExceptions = true) =>
         w.act(session, requireCheck, { ...of, acceptsExceptions });
-      const { checks } = await w.look(ann, myAi, { project });
       assert.deepEqual(
-        checks.map(({ required, by, acceptsExceptions }) => [required, by, acceptsExceptions]),
+        here().map(({ required, by, acceptsExceptions }) => [required, by, acceptsExceptions]),
         Array(7).fill([false, [], null]),
       );
       refusedWith(await act(ann, { for: TEAM, check, required: true }), "not_an_administrator");
       refusedWith(await act(ann, { for: it, check: from<TeamCheckId>("check-none"), required: true }), "check_unknown");
       value(await act(ann, { for: it, check, required: true }));
-      assert.deepEqual(await first(), { check, required: true, by: ["project"], acceptsExceptions: true });
+      assert.deepEqual(first(), { check, required: true, by: ["project"], acceptsExceptions: true });
       value(await act(ann, { for: it, check, required: false }));
-      assert.equal((await first())?.required, false);
+      assert.equal(first()?.required, false);
 
       value(await act(w.fay, { for: TEAM, check, required: true }));
       for (const who of [it, OWN]) refusedWith(await act(ann, { for: who, check, required: false }), "check_locked");
@@ -60,9 +57,9 @@ export const Cases = casesObject({
         readonly written: readonly object[];
       };
       assert.deepEqual(now.written[0], { check, required: true, by: ["team", "member"], acceptsExceptions: false });
-      assert.deepEqual((await w.look(ann, ownersAi, { of: it })).checks[0]?.by, ["team"]);
+      assert.deepEqual(w.held.now().checksOf({ kind: "project", project })[0]?.by, ["team"]);
       value(await act(ann, { for: OWN, check, required: false }));
-      assert.deepEqual(await first(), { check, required: true, by: ["team"], acceptsExceptions: true });
+      assert.deepEqual(first(), { check, required: true, by: ["team"], acceptsExceptions: true });
     },
 
   // canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
@@ -97,7 +94,6 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     const ann = await w.member("ann");
-    await w.account(w.fay, OWN);
     refusedWith(await w.act(ann, writeCheck, { words: "It is ours." }), "not_an_administrator");
     for (const words of ["  ", "w".repeat(2001)])
       refusedWith(await w.act(w.fay, writeCheck, { words }), "words_missing");
@@ -105,12 +101,11 @@ export const Cases = casesObject({
     const written = await w.done(w.fay, writeCheck, { words });
     const { check } = written;
     assert.deepEqual(written, { check, words, by: "fay", at: at(w.now()), answers: [] });
-    value(await w.choose(w.fay, w.asked("fay")));
+    assert.deepEqual(await why(w, ann), []);
 
     await w.done(w.fay, requireCheck, { for: TEAM, check, required: true, ...NO });
     const unanswered = [{ why: "check_unanswered", check }];
     assert.deepEqual(await why(w, ann), unanswered);
-    refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
 
     const say = (change: object = {}, session = w.fay) =>
       w.act(session, answerCheck, { check, ai: SMALL, answer: MET, basis: "Its annual report.", ...change });
@@ -120,7 +115,7 @@ export const Cases = casesObject({
     refusedWith(await say({ basis: " " }), "words_missing");
     refusedWith(await say({ answer: { met: "with_exceptions", exceptions: [] } }), "arguments_malformed");
     value(await say());
-    assert.equal(value(await w.choose(w.fay, w.asked("fay"))).ai, SMALL);
+    assert.deepEqual([await why(w, ann, SMALL), await why(w, ann)], [[], unanswered]);
     value(await say({ answer: UNMET, basis: "The news of today." }));
     assert.deepEqual(await why(w, ann, SMALL), [{ why: "check_not_met", check }]);
     // Every member reads who said so, when and on what basis.
@@ -129,15 +124,15 @@ export const Cases = casesObject({
     assert.deepEqual(teamChecks, [{ ...written, answers: [answer] }]);
     value(await say({ answer: EXCEPTED }));
     assert.deepEqual(await why(w, ann, SMALL), [{ why: "check_has_exceptions", check }]);
-    const { changes } = await w.look(w.fay, aiChanges, { of: TEAM, after: null, limit: 1 });
-    assert.deepEqual([changes[0]?.what, changes[0]?.by], ["check_answered", "fay"]);
+    const [change] = w.held.changes({ kind: "team" }, "newest", 1) ?? [];
+    assert.deepEqual([change?.what, change?.by], ["check_answered", "fay"]);
 
     // Removed, it binds nobody, whoever required it.
     await w.done(ann, requireCheck, { for: OWN, check, required: true, ...NO });
     refusedWith(await w.act(ann, removeCheck, { check }), "not_an_administrator");
     await w.done(w.fay, removeCheck, { check });
     refusedWith(await w.act(w.fay, removeCheck, { check }), "check_unknown");
-    assert.equal((await w.look(ann, myAi, { project: null })).checks.length, 7);
+    assert.equal(w.held.now().checksFor(null, actor("ann")).length, 7);
     assert.deepEqual(await why(w, ann), []);
     assert.ok(!JSON.stringify(await w.look(ann, aiCatalog, { project: null })).includes(words));
   },

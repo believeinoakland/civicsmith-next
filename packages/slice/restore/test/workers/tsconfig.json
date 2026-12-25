@@ -71,6 +71,9 @@
       "path": "../../../../slice/ai-accounts"
     },
     {
+      "path": "../../../../slice/ai-catalog"
+    },
+    {
       "path": "../../../../slice/bias"
     },
     {

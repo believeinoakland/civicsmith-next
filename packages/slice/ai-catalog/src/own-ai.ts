@@ -15,25 +15,20 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { arm } from "@civicsmith/kernel-scheduler";
+import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { wake } from "./access.ts";
-import { type Account, accountsOnPlan } from "./account.ts";
 import { Catalog, type OwnMeasured, type OwnStated, partsOf } from "./catalog.ts";
 import { dropAnswersOf } from "./checks.ts";
-import { nameFrom, putRemoved } from "./connect.ts";
-import { utcDay } from "./days.ts";
 import { AI_TEST_ID } from "./declare.ts";
 import { boundBy, decimal, isAbove, ZERO } from "./money.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { forgotten } from "./outside.ts";
 import { notAdministrator, TEAM } from "./owners.ts";
 import { addressOf } from "./platform.ts";
 import { putChange } from "./settings.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { GONE_MODEL, OWN_AI, OWN_AI_TEST, TEST_TEXT } from "./tables.ts";
-import { NO_USE } from "./totals.ts";
-import { ADDRESS_MAX, isTold, PARTS } from "./words.ts";
+import { ADDRESS_MAX, isTold, nameFrom, PARTS } from "./words.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 type Admin = NotASession | NotAnAdministrator;
@@ -102,7 +97,7 @@ export async function saveOwnAi(
     if (!isTestedAs) dropAnswersOf(put, id);
     // No list says when its host serves the model again: an administrator does, by saving it.
     put(sql`DELETE FROM ${GONE_MODEL} WHERE ai = ${id}`);
-    putChange(state, put, TEAM, ctx.caller, "own_ai_saved", null, { ai: id, name });
+    putChange(state, put, TEAM, ctx.caller, "own_ai_saved", { ai: id, name });
   });
   return accept(ownNow(state, id));
 }
@@ -112,7 +107,7 @@ const ownRow = (state: AiState, ai: string): Row | null =>
 
 function ownNow(state: AiState, id: C.AiId): C.OwnAi {
   const own = new Catalog(state).own.find((held) => held.ai.ai === id);
-  if (own === undefined) throw new TypeError("ai-accounts: a team's own AI just written is not held");
+  if (own === undefined) throw new TypeError("ai-catalog: a team's own AI just written is not held");
   return own.ai;
 }
 
@@ -126,7 +121,8 @@ export async function removeOwnAi(
   const row = ownRow(state, ai);
   if (row === null) return refuse("ai_unknown");
   const { name } = json<OwnStated>(row.own);
-  const gone: readonly Account[] = accountsOnPlan(state, row.plan as C.AiPlanId);
+  const { accounts } = state;
+  if (accounts === null) throw new TypeError("ai-catalog: an AI was removed before the accounts were registered");
   const running = state.rows(
     sql`SELECT test FROM ${OWN_AI_TEST} WHERE ai = ${ai} AND state IN (${"running"}, ${"stopping"})`,
   );
@@ -134,12 +130,12 @@ export async function removeOwnAi(
     put(sql`UPDATE ${OWN_AI} SET removed_at = ${state.now()} WHERE ai = ${ai}`);
     put(sql`UPDATE ${OWN_AI_TEST} SET state = ${"stopping"} WHERE ai = ${ai} AND state = ${"running"}`);
     dropAnswersOf(put, ai);
-    for (const held of gone) putRemoved(state, put, held, ctx.caller, name);
-    putChange(state, put, TEAM, ctx.caller, "own_ai_removed", null, { ai, name });
+    accounts.planGone(put.tx, { plan: row.plan as C.AiPlanId, aiName: name, by: ctx.caller });
+    putChange(state, put, TEAM, ctx.caller, "own_ai_removed", { ai, name });
   });
-  for (const held of gone) await forgotten(state, ctx, held);
+  await accounts.settled(ctx);
   for (const { test } of running) await followTest(state, test as C.AiTestId);
-  await wake(state);
+  await arm(state.given.scheduler);
   return accept({ ai });
 }
 
@@ -165,7 +161,7 @@ export async function estimateTest(
   const row = ownRow(state, ai);
   if (row === null) return refuse("ai_unknown");
   const drawn = drawSet(SIZED_BY, FULL_SET, sha256, instructionsFor);
-  if (!drawn.ok) throw new TypeError(`ai-accounts: no items to measure a test by (${drawn.code})`);
+  if (!drawn.ok) throw new TypeError(`ai-catalog: no items to measure a test by (${drawn.code})`);
   const { calls, characters, pictures } = sizeOf(drawn.set.items.filter((item) => parts.includes(item.part)));
   const tokensAt = (end: "low" | "high"): number =>
     Math.ceil(characters[end] / CHARACTERS[end]) + pictures[end] * PICTURE[end] + calls[end] * WRITTEN[end];
@@ -184,6 +180,15 @@ export async function estimateTest(
     callsWithoutMoney: isPriced ? { low: 0, high: 0 } : calls,
   });
 }
+
+/** What a test has spent before anything is asked. */
+const NO_USE: C.UseTotals = Object.freeze({
+  calls: 0,
+  tokens: 0,
+  callsWithoutTokens: 0,
+  money: [],
+  callsWithoutMoney: 0,
+});
 
 /** Whether the prices stated keep a ceiling: what is sent and what is written each has one from its first token, all in
  *  the ceiling's currency. */
@@ -270,7 +275,7 @@ export async function startTest(
   // One that may have begun may be spending, so it stays to be read and stopped.
   if (!started.ok && started.code !== "start_unknown")
     state.write(ctx.caller, (put) => put(sql`DELETE FROM ${OWN_AI_TEST} WHERE test = ${test}`));
-  else await wake(state);
+  else await arm(state.given.scheduler);
   if (!started.ok) return started;
   const give =
     started.value === null
@@ -356,19 +361,22 @@ const NO_TESTER: Pick<AiTester, "read" | "stop"> = {
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export async function followTest(state: AiState, test: C.AiTestId): Promise<void> {
   const tester = state.given.reach.tester ?? NO_TESTER;
-  if (testRow(state, test)?.state === "stopping" && !(await tester.stop(test))) return;
+  const isStopped = testRow(state, test)?.state === "stopping";
+  if (isStopped && !(await tester.stop(test))) return;
   const read = await tester.read(test);
   const row = testRow(state, test);
   if (row === null || (row.state !== "running" && row.state !== "stopping")) return;
-  state.write(MACHINE, (put) => putRead(state, put, row, read));
+  // One that was to stop only since it was read has not been asked to, and is followed again for that.
+  if (row.state === "stopping" && !isStopped && (read === null || read.state === "running")) return;
+  state.write(MACHINE, (put) => putRead(state, put, row, read, isStopped));
 }
 
 type Following = "running" | "stopped" | "failed" | "found";
 
-/** Records what the tester said of a test, or that it knows of none. */
-function putRead(state: AiState, put: Put, row: Row, read: TestState | null): void {
+/** Records what the tester said of a test, or that it knows of none; `isStopped` where the tester had been told to stop
+ *  it. */
+function putRead(state: AiState, put: Put, row: Row, read: TestState | null, isStopped: boolean): void {
   const test = String(row.test);
-  const isStopped = row.state === "stopping";
   const say = (to: Following, because: string | null): void =>
     put(sql`UPDATE ${OWN_AI_TEST} SET state = ${to}, because = ${because} WHERE test = ${test}`);
   const tell = (spent: C.UseTotals, disclosure: Disclosure | null): void =>
@@ -416,7 +424,8 @@ function putFound(state: AiState, put: Put, row: Row, found: Extract<TestState, 
   const measured = readMeasure(found.measure);
   if (!measured.ok) return;
   const before = jsonOrNull<OwnMeasured>(own.result)?.tried ?? {};
-  const day = utcDay(state.nowMs());
+  // The day it ended, however much later the tester was read.
+  const day = found.day as C.Day;
   const tried: { [P in AiPart]?: NonNullable<OwnMeasured["tried"][P]> } = { ...before };
   for (const part of PARTS) {
     const mine = measured.measure.parts[part];
@@ -447,8 +456,10 @@ export async function stopTest(
     );
     await followTest(state, test);
   } else if (!goesOn() && testRow(state, test)?.state !== "stopped") return refuse("test_absent");
-  await wake(state);
-  return accept(testOf(testRow(state, test) as Row));
+  await arm(state.given.scheduler);
+  // One whose start was refused meanwhile never was, and has no row.
+  const row = testRow(state, test);
+  return row === null ? refuse("test_absent") : accept(testOf(row));
 }
 
 // canon:jg6v82 — Test an AI that isn't listed
@@ -463,12 +474,25 @@ export async function sendTestResults(
   const row = testRow(state, test);
   // Results already sent can be neither sent again nor taken back.
   if (row === null || row.state !== "found" || Number(row.sent) === 1) return refuse("test_absent");
-  if (send) {
+  const said = (sent: boolean) => {
+    state.write(ctx.caller, (put) => put(sql`UPDATE ${OWN_AI_TEST} SET sent = ${sent ? 1 : 0} WHERE test = ${test}`));
+    return accept(testOf(testRow(state, test) as Row));
+  };
+  // While they are on their way they are taken to be sent, so that they go once.
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  const claim = acquireClaim(state.store, `send ${test}`, ctx.caller, SEND_TERM);
+  if (!claim.ok) return refuse("test_absent");
+  try {
+    if (!send) return said(false);
     const sealed = textHeld(state, test, "sealed");
     if (sealed === null) return refuse("results_unsealed");
-    if (!((await state.given.reach.send?.({ what: "test_results", sealed })) ?? false))
-      return refuse("service_unavailable");
+    return ((await state.given.reach.send?.({ what: "test_results", sealed })) ?? false)
+      ? said(true)
+      : refuse("service_unavailable");
+  } finally {
+    releaseClaim(state.store, claim.value);
   }
-  state.write(ctx.caller, (put) => put(sql`UPDATE ${OWN_AI_TEST} SET sent = ${send ? 1 : 0} WHERE test = ${test}`));
-  return accept(testOf(testRow(state, test) as Row));
 }
+
+/** Longer than sending one test's results takes. */
+const SEND_TERM = 5 * 60_000;

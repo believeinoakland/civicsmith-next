@@ -5,9 +5,10 @@ import type { ProjectId } from "@civicsmith/kernel-authority";
 import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, type HealthHeld, heldAccount } from "./account.ts";
-import { Catalog } from "./catalog.ts";
+import { ruledOutOn } from "./catalog.ts";
 import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./days.ts";
 import { isLentFor, loanTo } from "./loans.ts";
@@ -16,10 +17,10 @@ import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openSignIn, secretId } from "./outside.ts";
 import { actsFor, namedTo, ownerOf } from "./owners.ts";
-import { keptNow, putChange } from "./settings.ts";
+import { putChange } from "./settings.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
-import { ACCOUNT, AI_CALL, GONE_MODEL, USE_HOLD } from "./tables.ts";
+import { ACCOUNT, AI_CALL, USE_HOLD } from "./tables.ts";
 import { totalsOf } from "./totals.ts";
 import { ID_MAX, id } from "./words.ts";
 
@@ -37,8 +38,8 @@ type Hold = {
   readonly madeBy: Actor;
   readonly use: C.AiUse;
   readonly project: ProjectId | null;
-  readonly ai: C.AiId;
-  readonly plan: C.AiPlanId;
+  readonly ai: Catalog.AiId;
+  readonly plan: Catalog.AiPlanId;
   readonly isUnattended: boolean;
   /** What the step was given to ask its AI by (`askedAs`), `null` for one held before that was kept. */
   readonly askedBy: string | null;
@@ -57,8 +58,8 @@ function holdOf(state: AiState, id: unknown): Hold | null {
         madeBy: row.made_by as Actor,
         use: row.use as C.AiUse,
         project: textOrNull<ProjectId>(row.project),
-        ai: row.ai as C.AiId,
-        plan: row.plan as C.AiPlanId,
+        ai: row.ai as Catalog.AiId,
+        plan: row.plan as Catalog.AiPlanId,
         isUnattended: Number(row.unattended) === 1,
         askedBy: textOrNull(row.asked_by),
         row,
@@ -99,7 +100,7 @@ function stillServes(
   { by, isAttended }: Presenting,
   id: C.UseHoldId,
 ): Outcome<Serving, CredentialCode, CredentialDetail> {
-  const catalog = new Catalog(state);
+  const catalog = state.catalog.now();
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
   if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
@@ -111,24 +112,23 @@ function stillServes(
   // The upkeep takes a purged project's name out of the step, and the loan went with the project.
   if (isByLoan && (held.project === null || loanTo(state, account, held.project) === null))
     return refuse("account_absent");
-  const view = catalog.ai(held.ai);
-  if (catalog.plan(account.plan) === null || view === null) return refuse("no_ai_offered");
+  if (catalog.plan(account.plan) === null || catalog.ai(held.ai) === null) return refuse("no_ai_offered");
   // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
   // fit the request this step would make.
   // canon:251ejq — One adapter per provider, with plans, prices and models held as data
-  const form = view.formOn(account.plan, account.way);
+  const form = catalog.asked(account).find((one) => one.ai === held.ai)?.form ?? null;
   if (held.askedBy !== null && askedAs(catalog, account, form) !== held.askedBy) return refuse("no_ai_offered");
   // The same adapter may be asked for in a later version than this release has.
-  if (form !== null && !form.isServable) return refuse("no_ai_offered");
+  if (form !== null && !form.servable) return refuse("no_ai_offered");
   // A connection's test sends none of the material that is kept away.
   if (held.use !== "connection_test") {
-    const kept = keptNow(state);
+    const kept = state.keptNow();
     if (kept === null) return refuse("keep_away_unreadable");
     if (kept.team) return refuse("team_kept_away");
     if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
   }
   if (held.isUnattended || !isAttended) {
-    const words = catalog.ruledOutOn(account);
+    const words = ruledOutOn(catalog, account);
     if (words !== null) return refuse("unattended_ruled_out", { ruledOut: [{ account: account.account, words }] });
   }
   return account.connection === "held" || account.connection === "not_needed"
@@ -149,6 +149,7 @@ export async function credential(
 ): Promise<Outcome<C.CallAllowed, CredentialCode, CredentialDetail>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
   const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
+  await state.catalog.ready();
   const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
   const { account, secret } = first.value;
@@ -201,7 +202,7 @@ function presentedBy(account: Account, signIn: C.OpenedSignIn | null): C.CallCre
 
 // ---- a call made ----
 
-const metered: Read<MeteredUse> = record<{ -readonly [M in C.Metered]: number | null }>({
+const metered: Read<MeteredUse> = record<{ -readonly [M in Catalog.Metered]: number | null }>({
   input: orNull(whole(0)),
   output: orNull(whole(0)),
   cache_read: orNull(whole(0)),
@@ -239,7 +240,7 @@ const filled = (before: MeteredUse, after: MeteredUse): MeteredUse =>
 export function count(
   state: AiState,
   given: C.CallMade,
-): Outcome<{ readonly stopped: boolean; readonly otherModel: boolean }, C.ArgumentsMalformed | C.HoldAbsent> {
+): Outcome<{ readonly stopped: boolean; readonly otherModel: boolean }, Catalog.ArgumentsMalformed | C.HoldAbsent> {
   const made = callMade(given);
   if (made === undefined) return refuse("arguments_malformed");
   const held = holdOf(state, made.hold);
@@ -289,7 +290,7 @@ export function count(
 }
 
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
-function stop(state: AiState, put: Put, account: Account, held: Hold, charged: C.Money | null): void {
+function stop(state: AiState, put: Put, account: Account, held: Hold, charged: Catalog.Money | null): void {
   if (account.stop !== null) return;
   const stopped: C.AccountStop = { since: state.now(), charged };
   put(sql`UPDATE ${ACCOUNT} SET stop = ${JSON.stringify(stopped)} WHERE account = ${account.account}`);
@@ -334,16 +335,11 @@ export function trouble(
   if (whole(0)(connecting) === undefined)
     throw new TypeError("ai-accounts: a provider's trouble is of no connecting of an account's");
   const by = held.member ?? held.madeBy;
-  if (told.what === "model_gone") {
-    // The model a step asked for may have been corrected since; what is asked for now is not the one that went.
-    const now = new Catalog(state).ai(held.ai);
-    if (now === null || json<readonly string[]>(held.row.names).includes(now.model))
-      state.write(by, (put) =>
-        put(
-          sql`INSERT INTO ${GONE_MODEL} (plan, ai) VALUES (${held.plan}, ${held.ai}) ON CONFLICT (plan, ai) DO NOTHING`,
-        ),
-      );
-  } else if (told.what === "credential_refused")
+  if (told.what === "model_gone")
+    state.write(by, ({ tx }) =>
+      state.catalog.modelGone(tx, { ai: held.ai, plan: held.plan, names: json(held.row.names) }),
+    );
+  else if (told.what === "credential_refused")
     refusedBy(state, { account: held.account, generation: connecting, owner: ownerOf(String(held.row.owner)) }, by);
   else {
     const account = heldAccount(state, held.account);
@@ -383,7 +379,7 @@ export function costOf(state: AiState, act: string): ReturnType<C.AccountsForWor
   return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => ({
     account: row.account as C.AiAccountId,
     payer: namedTo(state, textOrNull<Actor>(row.member), ownerOf(String(row.owner))),
-    ai: row.ai as C.AiId,
+    ai: row.ai as Catalog.AiId,
     totals,
   }));
 }
