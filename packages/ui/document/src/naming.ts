@@ -29,7 +29,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { contradicts, quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
   documentAt,
@@ -42,6 +41,7 @@ import {
   space,
   turning,
   valueOf,
+  WHOLE_DOCUMENT,
 } from "./parts.ts";
 import { chosenFor, finder } from "./picking.ts";
 import { type DocumentView, NAMES, type Reads, turnedIn, turner } from "./seen.ts";

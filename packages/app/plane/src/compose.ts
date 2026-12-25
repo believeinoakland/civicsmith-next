@@ -34,6 +34,7 @@ import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } fr
 import {
   INTERPRETATION_PACKAGE,
   READING_WORK,
+  registerDimensions,
   registerPurposeWords,
   startInterpretation,
 } from "@civicsmith/intake-interpretation";
@@ -946,6 +947,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(INTERPRETATION_PACKAGE, [READING_WORK]),
     }),
   );
+  kept(registerDimensions(interpreting, { entities, time }));
   // The two holds by which a reading is landed go to this package and to no other.
   const acquiring = kept(
     startAcquisition({

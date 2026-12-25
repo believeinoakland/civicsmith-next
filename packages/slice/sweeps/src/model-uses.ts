@@ -98,6 +98,10 @@ export const MODEL_USES = {
       "List the sweeps: the listing pages read on a cadence, with what each matches, whether it is in force and what may need a look.",
     args: paged({ which: word("Which to list.", ["all", "in_force", "not_in_force", "due", "conditions"]), project }),
   },
+  read_sweep: {
+    purpose: "Read one sweep by its id, as the list of them has it.",
+    args: record("Which to read.", { sweep: text("The sweep's id.") }),
+  },
   sweep_runs: {
     purpose: "Read a sweep's runs, newest first: the pages read, the links fetched and what was filed.",
     args: paged({ sweep: text("The sweep's id.") }),
@@ -111,7 +115,7 @@ export const MODEL_USES = {
   },
   due_slate: {
     purpose: "List what is due to be fetched now, the longest due first, with all that is needed to do it by hand.",
-    args: paged({}),
+    args: paged({ project }),
   },
   propose_standing: {
     purpose:
