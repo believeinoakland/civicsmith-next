@@ -5,10 +5,10 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | Question, item | Asks | Where, and in which unit | By when |
 |---|---|---|---|
 | `qs50tj6m6`, 753: words that may name a giver are locked | papers, then code | [`tc-names-contracts.md`](tc-names-contracts.md) (735): `claude/tc-names-beneath`, then `claude/tc-names-intake` | before `tool/team-copy` |
-| `qymjc1j19`, 754: a mistaken match withdrawn | **code** | `intake/review`, `ui/document`, `edge/words`: one unit, "A match withdrawn" | before the first installation; nothing waits for it |
+| `qymjc1j19`, 754: a mistaken match withdrawn | built (752) | `intake/review`, `ui/document`, `edge/words`; [`bl-match-withdrawn.md`](bl-match-withdrawn.md) | done |
 | `qy0j95h3k`, 755: evidence is captured | nothing | the comment of `cutReviewed` stands as it is | |
 | `qemvg2wn7`, 756: a person's home never published | **code**; papers changed | "A home left visible": the format, with the code on court orders (`wave10-pieces-2`) or right after it. Waves 10 and 13 by their papers | before a first case is signed |
-| `qe286610v`, 757 and 758: a fingerprint of a removed link | **code** | `substrate/people`, `app/plane`, `dist/bundler`: one unit, "A removed link's fingerprint" | before `tool/team-copy`, so that no copy exists without it |
+| `qe286610v`, 757 and 758: a fingerprint of a removed link | built (753), before `tool/team-copy` (767) | `substrate/people`, `app/plane`, `dist/bundler`; [`bl-link-fingerprint.md`](bl-link-fingerprint.md) | done |
 | `qvhv3ar27`, 759: a response taken back | papers changed; no code on `main` has the form | `slice/docket-inbox`, `slice/docket`: wave 10, by the papers | with wave 10 |
 | `q45jh8qfz`, 760: limited work comes along | papers changed | `slice/projects`, `slice/project-stances`: wave 12, by the papers | with wave 12 |
 | `q8275w0p9`, `q1fqc0dp9`, `qr39crbmr`, `q1kgew5dq`, `q8x8b8y9a`, 761 (a) to (d), (g) | nothing: built so | | |
@@ -20,8 +20,8 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `q7q96sef1`, `qvh9kvwwa`, `q97rryc59`, `qwfc7128e`, 768 | nothing: the first is built, the papers have the others | `slice/assistant` and the three beneath it; none waits for these any more | with their code |
 | `qmtnbmfd3`, 770 (d), with `qzqqgw81x`, `qz8jy3nvf`, `qteh1rkr2`, 771: the registers in three | **code**, by the papers | `slice/register-list` (`nsp705`), `slice/registers`, `slice/register-imports`: `w9-registers-pieces` and what follows it ([`fg-registers-papers.md`](fg-registers-papers.md)). **Nothing of the registers waits for him any more** | wave 9 |
 | `qcy604rqg`, 770 (c): money in two, with the rule on figures | **contracts, then code**: five jobs | `substrate/money`, `substrate/money-sums`; "The cut of money", below | before the code of `slice/contradiction`; the first installation at the latest, since tables change owner |
-| `qdpvwq3f9`, 770 (a): the record in two | **contracts, then one job** | `kernel/record`, `kernel/record-forms`; "The cut of the record", below | no wave waits; before anything is added to `kernel/record` |
-| `qfs76g4mf`, 770 (b): obligations in two | nothing now | `substrate/obligations`, `substrate/obligation-forms` ([`obligations.md`](../../splits/obligations.md)) | only with the first thing that has to be added there |
+| `qdpvwq3f9`, 770 (a): the record in two | built (748) | `kernel/record`, `kernel/record-forms`; [`cut-record.md`](cut-record.md) | done |
+| `qfs76g4mf`, 770 (b): obligations in two | **code**, now that `nrh3zb8ea` has to be mended there | `substrate/obligations`, `substrate/obligation-forms` ([`obligations.md`](../../splits/obligations.md)) | with that mend, in one unit: `claude/cut-obligations` |
 | `qr37stc50`, 772: a document unlawful to possess | nothing: it stays as built | the unit on court orders leaves it alone ([`court-orders.md`](court-orders.md)) | with that unit |
 | `qkz15nwk3`, 769 (a): a piece of a packed register | the paper has it now | `slice/register-imports`, its working table | with its code |
 | `q7mcpz6dz`, 769 (e): a reason that begins with a web address | nothing on `main`: built so. Two papers say it now | `slice/registers`, `slice/register-imports`; the flaw `n0bhe129h`, below | with their code |
@@ -40,6 +40,8 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 
 ### The cut of the record (770 (a))
 
+**Met** by pull request 748: [`cut-record.md`](cut-record.md).
+
 - By [`record-forms.md`](../../splits/record-forms.md): one job, and nothing goes with it. The mend of `n0bhe129h`, an item that cuts the reasons the record keeps, **isn't built**: he took the refusal (769 (e)) in its place.
 - `n0bhe129h` can be closed: it says that an address typed with a space gets past the refusal, and since pull request 688 `beginsWithAddress` of `kernel/provenance` refuses that too, in `intake/capture`, `intake/review`, `intake/withholding` and `slice/registers`. *Read in the code and not run.* An act yet to come that hands `kernel/record` a member's note for a document or a register (`recordReevaluation`, `annotate`, `addressAnnotation`, which nothing calls yet) refuses the same.
 - The canon has it already (`chww5bwtb`): `kernel/record-forms` is `2aj85f`. The unit is `claude/cut-record`; its key list comes from `canon package-keys`. The sources of the entry name the drawing, not a contract.
@@ -53,6 +55,8 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 
 ### A match withdrawn (754)
 
+**Met** by pull request 752: [`bl-match-withdrawn.md`](bl-match-withdrawn.md).
+
 - `intake/review`: one op, `withdrawMatch`, beside `corroborateCopy`: takes the document in hand, the posted copy and a reason; withdraws the edge as the caller's own act with their words (`setDocumentEdge` of `intake/capture` with `stands` as `false`), and answers both. Any member who holds contribute, whoever recorded the match; rung reasoned.
   - Its reason is held to what `corroborateCopy` holds its own to, and is reached by `cutReviewed` in the same way, or a cut would miss it.
   - Refused where the caller may not see one of the two (`document_unknown`), and by one new code where no match of theirs stands. A document out of use refuses nothing: withdrawing says less, not more.
@@ -60,11 +64,10 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
   - A withdrawn match has to be told somewhere, since "the record keeps who recorded it, who withdrew it, when and why": the edge's versions have it. If no read of the package gives them, say so and add the least that does.
 - `ui/document` (`src/keeping.ts`, `src/ops.ts`): the act beside each match shown, with its reason.
 - `edge/words`: the act's words and the new code.
-- Met by pull request 752: [`bl-match-withdrawn.md`](bl-match-withdrawn.md).
 
 ### A removed link's fingerprint (757, 758)
 
-**Met** by the pull request of `claude/bl-link-fingerprint`: [`bl-link-fingerprint.md`](bl-link-fingerprint.md).
+**Met** by pull request 753: [`bl-link-fingerprint.md`](bl-link-fingerprint.md).
 
 Built on what `substrate/people` has: `source_link_removed` keeps of each removed link its own opaque id (`version`) and whom it named (`sight`).
 
