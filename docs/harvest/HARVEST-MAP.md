@@ -1504,6 +1504,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **638** [The docket, finding, importing, questions and contradictions take the handles of capture's pieces](rulings/638.md). 25 December, a session, under Bob's delegation
 - **639** [A file altered in storage is put again from the next arrival of the same bytes](rulings/639.md). 25 December, a session, under Bob's delegation
 - **640** [`slice/inquiry` is divided into `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`](rulings/640.md). 25 December, a session, under Bob's delegation
+- **641** [Whom a norm binds, and what is proposed of norms, have their code in `substrate/norm-binding`](rulings/641.md). 25 December, a session, under Bob's delegation
+- **642** [A clock that a package's test cases keep ends a timer only once nothing is left to do](rulings/642.md). 25 December, a session, under Bob's delegation
+- **643** [The other tests' worlds start wave 5's families by their starters, and an imported docket's new kind of entry is refused as a format not read here](rulings/643.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
