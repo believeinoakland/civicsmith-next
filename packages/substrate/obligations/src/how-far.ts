@@ -1,20 +1,32 @@
 // How far the instances of an obligation's trigger are looked for. A trigger still to come starts nothing yet, but where
-// the due date is counted back from it, as a notice three days before a meeting is, what it starts may be due, and
-// overdue, before its day. How far ahead that can be is said here alone, for the consumer that records, for what stands
-// overdue now, and for the reads as of an instant.
+// the due date is counted back from it, as a notice three days before a meeting is, or is a day stated by itself, what
+// it starts may be due, and overdue, before its day. How far ahead that can be is said here alone, for the consumer that
+// records, for what stands overdue now, and for the reads as of an instant.
 import { bounds, due as civilDue, type Lead } from "@civicsmith/found-civil-time";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
-import { askOf, dayOf, dueOf, dueValue, type EventsRead, type Triggers, triggersOf } from "./occurrences.ts";
+import {
+  askOf,
+  comesAt,
+  dayOf,
+  dueOf,
+  dueValue,
+  type EventsRead,
+  type Triggers,
+  timedFromTrigger,
+  triggersOf,
+} from "./occurrences.ts";
 import { addDays, canonical, dayBand, isCalendarDateText, isObject, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 const DAY_MS = 86_400_000;
-/** How far ahead of a day a trigger is looked for, in days: two years. */
-export const AHEAD_DAYS = 731;
+/** How far ahead of a day a trigger is looked for, in days, beside what its due date is counted back by: two years. */
+const AHEAD_DAYS = 731;
+/** The last day looked in, short of the last a date can name, so that every day counted on from it is still one. */
+const LAST_DAY = "9900-12-31";
 /** How many days a due date counted from a day alone may lie off one counted from an event of that day: by its hour, by
  *  a time that starts only on the next open day, or by offices that close on other days. */
 export const MARGIN_DAYS = 14;
@@ -27,19 +39,53 @@ function ruleOf(state: ObligationsState, { due }: ObligationFields): { readonly 
   return isObject(rule) ? rule : null;
 }
 
-/** Whether the due date is counted back from its trigger, by either text of its rule, so that it can come before it. */
-// canon:z3v9ry — Rules count the law's way
-function isCountedBack(state: ObligationsState, fields: ObligationFields): boolean {
-  if (fields.due.basis === "dependency") return fields.trigger.kind === "event";
-  const rule = ruleOf(state, fields);
-  const amended = isObject(rule?.amended) ? rule.amended : null;
-  return rule?.direction === "backward" || amended?.direction === "backward";
+/** The most calendar days an amount can come to, by its units: a business day is at least one a week, and a business hour
+ *  no more than such a day. */
+function mostDays({ amount, units, count }: { readonly [field: string]: unknown }): number {
+  if (typeof amount !== "number") return 0;
+  if (units === "years") return amount * 366;
+  if (units === "months") return amount * 31;
+  if (units === "hours") return Math.ceil(amount / 24);
+  return units === "business_hours" || count === "business" ? amount * 7 : amount;
 }
 
-/** The last day whose trigger can have started something due by the day given or still to be met: that day, or one two
- *  years on where the due date can come before its trigger. */
-export const lastAhead = (state: ObligationsState, fields: ObligationFields, day: string): string =>
-  isCountedBack(state, fields) ? addDays(day, AHEAD_DAYS) : day;
+/** The most days by which the due date can come before its trigger as it is counted back from it, by either text of its
+ *  rule; none where it is a day stated by itself, which can come before it too; or `null` where it never does. */
+// canon:z3v9ry — Rules count the law's way
+function mostBack(state: ObligationsState, fields: ObligationFields): number | null {
+  const { due } = fields;
+  if (due.basis === "dependency") {
+    if (fields.trigger.kind !== "event") return null;
+    return mostDays(typeof due.lead === "number" ? { amount: due.lead } : due.lead);
+  }
+  if (!timedFromTrigger(due)) return 0;
+  const rule = ruleOf(state, fields);
+  if (rule === null) return null;
+  let most: number | null = null;
+  for (const one of isObject(rule.amended) ? [rule, { ...rule, ...rule.amended }] : [rule]) {
+    if (one.direction !== "backward") continue;
+    const more = isObject(one.extension) ? mostDays({ ...one.extension, amount: one.extension.days }) : 0;
+    most = Math.max(most ?? 0, mostDays(one) + more);
+  }
+  return most;
+}
+
+/** Two years on from the day, and as many days more. */
+function farFrom(day: string, more: number): string {
+  const days = (Date.parse(LAST_DAY) - Date.parse(day)) / DAY_MS;
+  return addDays(day, Math.min(AHEAD_DAYS + Math.ceil(more), days));
+}
+
+/** The last day whose trigger can have started something due by the day given or still to be met: that day; or, where
+ *  the due date can come before its trigger, one so far on that what falls due within two years is come to. */
+export function lastAhead(state: ObligationsState, fields: ObligationFields, day: string): string {
+  const back = mostBack(state, fields);
+  return back === null ? day : farFrom(day, back);
+}
+
+/** The last day an instance is looked for by its occurrence's key: two years on, or as far as `lastAhead` goes. */
+export const lastNamed = (state: ObligationsState, fields: ObligationFields, day: string): string =>
+  farFrom(day, mostBack(state, fields) ?? 0);
 
 /** The days whose triggers one text of a rule counts: those before `before`, or from `from` on. A later trigger is never
  *  due earlier among them, though it may be under the text that follows. */
@@ -69,20 +115,6 @@ export const passedAt: Moment = (due) => {
     last = Math.max(last, Date.parse(span.latest));
   }
   return last;
-};
-
-/** The moment at which a due date comes: the start of the date, or of the earliest day it may fall on; `null` where it
- *  is none. */
-const comesAt: Moment = (due) => {
-  const value = dueValue(due);
-  if (value === null) return null;
-  let first = Number.POSITIVE_INFINITY;
-  for (const one of typeof value === "object" && "candidates" in value ? value.candidates : [value]) {
-    const span = bounds(one);
-    if ("refused" in span || span.earliest === null) return null;
-    first = Math.min(first, Date.parse(span.earliest));
-  }
-  return first;
 };
 
 /** What a due date counted from the day comes to: the moment asked of it, `null` where that is not to be told of a day
@@ -176,7 +208,7 @@ function lastDue(state: ObligationsState, ctx: CallContext, fields: ObligationFi
 }
 
 /** What an obligation's trigger gives, from the day given, to a read as of the instant that names no last day: up to
- *  the instant's day or, where the due date is counted back, to the last trigger whose due date has come by then (`to`,
+ *  the instant's day or, where the due date can come first, to the last trigger whose due date has come by then (`to`,
  *  that day). Those whose own day or due date has come are given apart too (`arisen`): between two of them may lie one
  *  for which neither has. One that gives no date is in both. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it

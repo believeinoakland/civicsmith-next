@@ -22,8 +22,18 @@ import { fillFeed, tell } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, type Held, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
-import { givenNow } from "./named.ts";
-import { askOf, dayOf, deriveOccurrence, instancesOf, isKey, transitionOf, windowStart } from "./occurrences.ts";
+import { givenNow, recorded } from "./named.ts";
+import {
+  askOf,
+  dayOf,
+  deriveOccurrence,
+  type Instance,
+  instancesOf,
+  isKey,
+  occurrenceKey,
+  transitionOf,
+  windowStart,
+} from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
@@ -92,9 +102,44 @@ const byDay = (a: OccurrenceTrigger, b: OccurrenceTrigger): number => {
   return x < y ? -1 : x > y ? 1 : 0;
 };
 
+/** The references of the instances recorded with an obligation's occurrences that a trigger of the kind may give outside
+ *  the days it is looked in. An event trigger's events are all listed whatever their days, so it needs none; a
+ *  recurrence's instances never move, so those behind the present day are what the days have left behind. */
+function recordedRefs(
+  state: ObligationsState,
+  obligation: string,
+  kind: OccurrenceTrigger["kind"],
+  today: string,
+): readonly string[] {
+  if (kind === "event") return [];
+  return state
+    .rows(
+      sql`SELECT DISTINCT json_extract(trigger, '$.ref') AS ref FROM ${TRANSITION} WHERE obligation = ${obligation} AND json_extract(trigger, '$.kind') = ${kind}`,
+    )
+    .map(({ ref }) => text(ref))
+    .filter((ref) => kind !== "recurrence" || ref > today);
+}
+
+/** The instance recorded with an occurrence, as the obligation gives it now wherever its day lies; `null` where none was
+ *  recorded or it is given no more. */
+function stillGiven(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  kind: OccurrenceTrigger["kind"],
+  ref: string,
+): Instance | null {
+  const { trigger, resting, unread } = recorded(state, ctx, held, occurrenceKey(text(held.row.id), kind, ref));
+  const [missed] = unread;
+  if (missed !== undefined) return { unread: missed };
+  return trigger?.ref === ref ? { trigger, resting } : null;
+}
+
 /** Derives a part of one standing obligation's occurrences as of the firing's instant, at most so many and those after
- *  the instance given, those ahead whose due date can come first among them, and appends a transition for each whose state differs from the last recorded, with what that state
- *  rests on. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
+ *  the instance given, and appends a transition for each whose state differs from the last recorded, with what that state
+ *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
+ *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
+ *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
  *  recorded for it. Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
  *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
  *  contract's period is read beside a clause's obligation. Answers how many instances it went through, and the last where
@@ -114,10 +159,15 @@ async function recordPart(
   const fields = fieldsOf(held);
   const days = { from: windowStart(state, held, today), to: lastAhead(state, fields, today), today };
   const instances = await instancesOf(state, ctx, id, fields, days);
-  const left = instances.refs.filter((ref) => ref > after);
+  const { kind } = fields.trigger;
+  const beside = recordedRefs(state, id, kind, today);
+  const refs = beside.length === 0 ? instances.refs : [...new Set([...instances.refs, ...beside])].sort();
+  const left = refs.filter((ref) => ref > after);
   const part = left.slice(0, most);
   const next = left.length > part.length ? (part.at(-1) ?? null) : null;
-  const read = part.map(instances.read).filter((one) => one !== null);
+  const read = part
+    .map((ref) => instances.read(ref) ?? stillGiven(state, ctx, held, kind, ref))
+    .filter((one) => one !== null);
   const inForce = inForceOn(state, ctx, fields, today, periodOf(state, ctx, fields));
   const derived = read
     .flatMap((one) => ("unread" in one ? [] : [one]))

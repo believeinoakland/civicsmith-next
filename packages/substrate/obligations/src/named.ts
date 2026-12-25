@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
-import { AHEAD_DAYS } from "./how-far.ts";
+import { lastNamed } from "./how-far.ts";
 import {
   afterWithdrawal,
   dayOf,
@@ -79,23 +79,21 @@ export const itemTrigger = ({ ref, when, label }: TriggerItem): OccurrenceTrigge
   label,
 });
 
-/** The instance of an event or a source's item recorded with the occurrence, read again by its reference under the
- *  call's own sight, or none. What was recorded says only where to look, since the consumer sees every project. */
+/** The instance recorded with the occurrence, read again by its reference under the call's own sight, or none; of an
+ *  event merged into another, that one. What was recorded says only where to look, since the consumer sees every
+ *  project. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
+export function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
   const id = text(held.row.id);
   const [row] = state.rows(
     sql`SELECT trigger FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${key} ORDER BY write_order DESC LIMIT 1`,
   );
   if (row === undefined) return NONE;
-  const { kind, ref } = json<OccurrenceTrigger>(row.trigger);
+  const trigger = json<OccurrenceTrigger>(row.trigger);
+  if (trigger.kind === "event") return ofEvent(state, ctx, held, trigger.ref);
   const given = fieldsOf(held).trigger;
-  if (kind === "event") return ofEvent(state, ctx, held, ref);
-  if (kind === "source" && given.kind === "source") {
-    const { item } = itemOf(state, ctx, id, given.source, ref);
-    return item === null ? NONE : { trigger: itemTrigger(item), resting: null, unread: [] };
-  }
-  return NONE;
+  const source = given.kind === "source" ? given.source : null;
+  return { trigger: givenNow(state, ctx, held, trigger, source), resting: null, unread: [] };
 }
 
 /** The instance recorded as the obligation's current version gives it and the call reads it now; or `null` where it gives
@@ -147,9 +145,8 @@ function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key:
 /** The days a recurrence is looked for an instance in, a piece at a time: those about the day asked first, then those
  *  ahead of it, then those back to its start. */
 // canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
-function* piecesAbout(day: string, start: string): Generator<readonly [string, string]> {
+function* piecesAbout(day: string, last: string, start: string): Generator<readonly [string, string]> {
   const near = addDays(day, -PIECE_DAYS / 2);
-  const last = addDays(day, AHEAD_DAYS);
   for (let from = near; from <= last; from = addDays(from, PIECE_DAYS)) yield [from, addDays(from, PIECE_DAYS - 1)];
   for (let to = addDays(near, -1); to >= start; to = addDays(to, -PIECE_DAYS)) yield [addDays(to, 1 - PIECE_DAYS), to];
 }
@@ -160,9 +157,10 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
   const fields = fieldsOf(held);
   const { trigger: gives } = fields;
   if (gives.kind === "event") return amongEvents(state, ctx, held, key);
+  const today = dayOf(state, asOf);
   const windows =
     gives.kind === "recurrence"
-      ? piecesAbout(dayOf(state, asOf), gives.start.value.slice(0, 10))
+      ? piecesAbout(today, lastNamed(state, fields, today), gives.start.value.slice(0, 10))
       : [[EVERY_DAY.from, EVERY_DAY.to] as const];
   const missed: SourceUnread[] = [];
   let pieces = 0;
@@ -181,8 +179,8 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
 }
 
 /** The instance the key names of the obligation's trigger as its current version gives it and the call sees it, of a
- *  recurrence at most two years past the instant asked; or `null`, with what could not be read. One after the
- *  obligation's withdrawal starts no occurrence, so it is none. */
+ *  recurrence no further past the instant asked than is looked ahead; or `null`, with what could not be read. One that
+ *  the obligation's withdrawal came before starts no occurrence, so it is none. */
 export async function triggerNamed(
   state: ObligationsState,
   ctx: CallContext,
@@ -196,6 +194,8 @@ export async function triggerNamed(
     trigger !== null && occurrenceKey(text(held.row.id), trigger.kind, trigger.ref) === key
       ? known
       : await among(state, ctx, held, key, asOf);
-  const after = found.trigger !== null && afterWithdrawal(found.trigger, textOrNull(held.row.withdrawn_at));
-  return after ? NONE : found;
+  const isAfter =
+    found.trigger !== null &&
+    afterWithdrawal(state, ctx, fieldsOf(held), found.trigger, found.resting, textOrNull(held.row.withdrawn_at));
+  return isAfter ? NONE : found;
 }

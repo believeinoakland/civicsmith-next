@@ -14,7 +14,7 @@ import {
   setBy,
 } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
@@ -55,8 +55,6 @@ import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, 
 import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
 import { MATCH, TRANSITION } from "./tables.ts";
-
-type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** How many pages of an entity's events a derivation reads before it says it stopped. */
 const EVENT_PAGES_MAX = 10;
@@ -456,6 +454,20 @@ export function dueOf(
 export const dueValue = (answer: DueDate) =>
   "nothingOwed" in answer || "undetermined" in answer || "refused" in answer ? null : answer.due;
 
+/** The moment at which a due date comes, in milliseconds: the start of the date, or of the earliest day it may fall on;
+ *  `null` where it is none. */
+export function comesAt(answer: DueDate): number | null {
+  const value = dueValue(answer);
+  if (value === null) return null;
+  let first = Number.POSITIVE_INFINITY;
+  for (const one of typeof value === "object" && "candidates" in value ? value.candidates : [value]) {
+    const span = bounds(one);
+    if ("refused" in span || span.earliest === null) return null;
+    first = Math.min(first, Date.parse(span.earliest));
+  }
+  return first;
+}
+
 /** A state that a dated act settles against the due date: met, met late, or undetermined with why. */
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -728,10 +740,20 @@ export function deriveOccurrence(
   };
 }
 
-/** Whether a trigger falls after the obligation's withdrawal, so derives no occurrence. */
-export function afterWithdrawal(trigger: OccurrenceTrigger, withdrawnAt: string | null): boolean {
-  if (withdrawnAt === null || trigger.when === null) return false;
-  return compare(trigger.when, withdrawnAt) === "after";
+/** Whether an obligation was withdrawn before the trigger, and before the due date of what it starts, where that comes
+ *  first: such a trigger derives no occurrence. What fell due while the obligation stood is still derived. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export function afterWithdrawal(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  trigger: OccurrenceTrigger,
+  resting: EventRests | null,
+  withdrawnAt: string | null,
+): boolean {
+  if (withdrawnAt === null || trigger.when === null || compare(trigger.when, withdrawnAt) !== "after") return false;
+  const comes = comesAt(dueOf(state, ctx, fields, trigger, resting).due);
+  return comes === null || comes > Date.parse(withdrawnAt);
 }
 
 /** The occurrences that what a held obligation's trigger gave started, as of the instant. */
@@ -758,18 +780,9 @@ export function deriveAll(
   const unreadAll: SourceUnread[] = [...unread];
   const seen = new Set<string>();
   for (const trigger of items) {
-    if (afterWithdrawal(trigger, withdrawnAt)) continue;
-    const one = deriveOccurrence(
-      state,
-      ctx,
-      id,
-      version,
-      fields,
-      trigger,
-      asOf,
-      inForce,
-      resting.get(trigger.ref) ?? null,
-    );
+    const rests = resting.get(trigger.ref) ?? null;
+    if (afterWithdrawal(state, ctx, fields, trigger, rests, withdrawnAt)) continue;
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce, rests);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
     occurrences.push(one.occurrence);
