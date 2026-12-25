@@ -101,9 +101,6 @@
       "path": "../../../../slice/looks"
     },
     {
-      "path": "../../../../slice/operations"
-    },
-    {
       "path": "../../../../slice/public-read"
     },
     {
@@ -161,9 +158,6 @@
       "path": "../../../citing"
     },
     {
-      "path": "../../../sweeps"
-    },
-    {
       "path": "../../../../../tools/world-analysis"
     },
     {
@@ -177,6 +171,9 @@
     },
     {
       "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
     }
   ]
 }

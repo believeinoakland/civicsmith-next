@@ -93,6 +93,7 @@ import type {
   PauseNow,
   PositionMalformed,
   ReasonMalformed,
+  StandingActs,
   TakenUp,
 } from "@civicsmith/slice-standing-acts";
 import type { Calendar } from "@civicsmith/substrate-calendar";
@@ -262,12 +263,12 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
  *  capture, gathering (what it asks for, and what became of it), review (the documents held, and the newer ones of an
  *  address), withholding (by which it forgets a document expunged), file safety, the text of documents, provenance, the
- *  log of looks, operations, entities, time, calendar, the norms
- *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
- *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
- *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
- *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
- *  given it; the clock; and the randomness. */
+ *  log of looks, standing acts (which tells whether unattended fetching is paused, and which addresses are closed),
+ *  operations, entities, time, calendar, the norms core and obligations; the reader of the active profiles' view, and
+ *  of the zone the team's days are read in (`null` while it has stated none, when they are read in UTC); the readers of
+ *  the contribute capability, of a caller's position in a project, of whether a member who makes no call has joined
+ *  one, of a project's owners and of whether it is active, of who administers and of who is active; whether an active
+ *  profile lists a kind of lawful demand, as `slice/looks` is given it; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FollowingStart = {
   readonly store: PackageStore;
@@ -285,6 +286,7 @@ export type FollowingStart = {
   readonly text: TextKeeping;
   readonly provenance: Provenance;
   readonly looks: Looks;
+  readonly acts: StandingActs;
   readonly operating: Operating;
   readonly entities: Entities;
   readonly time: Time;

@@ -14,10 +14,12 @@
       "tools/world-analysis/**",
       "tools/world-capture/**",
       "tools/world-contradiction/**",
+      "tools/world-following/**",
       "tools/world-norms/**",
       "tools/world-published/**",
       "tools/world-questions/**",
-      "tools/world-sources/**"
+      "tools/world-sources/**",
+      "tools/world-standing-acts/**"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
