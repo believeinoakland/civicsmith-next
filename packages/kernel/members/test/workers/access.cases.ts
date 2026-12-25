@@ -1,4 +1,4 @@
-// The acts that give someone access, through authority's ops in workerd: that each asks for the password, and is told to
+// The acts that give someone access, through their ops in workerd: that each asks for the password, and is told to
 // the administrators and to nobody else.
 import assert from "node:assert/strict";
 import {
@@ -13,12 +13,12 @@ import { registerPasswordCheck } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   ACCESS_ITEMS,
-  AUTHORITY_PACKAGE,
   type Cover,
   createWebsiteKey,
   deactivateMember,
   endorseAdministrator,
   inviteMember,
+  MEMBERS_PACKAGE,
   reactivateMember,
   registerAccessItems,
   setCapabilities,
@@ -72,7 +72,7 @@ export const Cases = casesObject({
     await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("ann") } });
     const reader = (() => {
       const catalog = createItemCatalog();
-      value(registerAccessItems(w.root, value(bindItemPackage(catalog, AUTHORITY_PACKAGE.name, ACCESS_ITEMS))));
+      value(registerAccessItems(w.root, value(bindItemPackage(catalog, MEMBERS_PACKAGE.name, ACCESS_ITEMS))));
       return itemReader(catalog);
     })();
     const told = async (by: string): Promise<readonly ReadItem[]> => {
@@ -103,7 +103,7 @@ export const Cases = casesObject({
         ["website_key_created", "fay", null, 0],
         ["member_brought_back", "ann", "bea", 1],
         ["capabilities_set", "ann", "bea", 1],
-        ["member_invited", "operator", "Blue", 1],
+        ["member_invited_by_operator", "operator", "Blue", 1],
         ["member_invited", "fay", "Green", 1],
       ],
     );
@@ -117,5 +117,15 @@ export const Cases = casesObject({
       [first, second].flatMap((one) => (one.answered ? one.items : [])).map(({ id }) => id),
       items.map(({ id }) => id),
     );
+
+    // An act is offered only while it could take the access back.
+    const offered = async () =>
+      (await told("ann")).filter(({ summary }) => summary.values.who === "bea").map(({ options }) => options.length);
+    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+    assert.deepEqual(await offered(), [0, 1], "one who has left again isn't deactivated twice");
+    await w.done("session:fay", reactivateMember, { member: actor("bea") });
+    for (const by of ["session:fay", "session:ann"])
+      await w.done(by, endorseAdministrator, { candidate: { member: actor("bea") } });
+    assert.deepEqual(await offered(), [0, 0, 0], "an administrator is neither deactivated nor given capabilities so");
   },
 });

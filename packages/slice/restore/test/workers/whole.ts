@@ -69,6 +69,7 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
+import { MEMBERS_PACKAGE, MEMBERS_READINGS, startMembers } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -311,8 +312,16 @@ export async function whole(
     ops: value(bindOpsPackage(ops, declared)),
   });
 
+  const members = value(
+    startMembers(...(Object.values(bound(MEMBERS_PACKAGE)) as [PackageStore, never]), clock, randomness),
+  );
   const authority = value(
-    startAuthority(...(Object.values(bound(AUTHORITY_PACKAGE)) as [PackageStore, never]), clock, randomness),
+    startAuthority(
+      ...(Object.values(bound(AUTHORITY_PACKAGE)) as [PackageStore, never]),
+      clock,
+      randomness,
+      members.asked,
+    ),
   );
   const { root } = authority;
   const credentials = value(
@@ -327,10 +336,10 @@ export async function whole(
   value(registerSightProducer(ops, authority.sight as never));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
-  value(registerMemberSecrets(root, credentials.secrets));
+  value(registerMemberSecrets(members.root, credentials.secrets));
   value(registerKeepAway(root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(root, kind, async () => []));
-  value(registerConfidentialReader(root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
+  value(registerConfidentialReader(members.root, async () => 0));
 
   const ownersOf = projectReader(root);
   value(registerTeamReader(record, () => TEAM));
@@ -377,7 +386,7 @@ export async function whole(
     value(
       bindRecordPackage(record, stores[declared.scope as "meaning"], declared as PackageDeclaration<"meaning">, types),
     );
-  const contribute = contributeReader(root);
+  const contribute = contributeReader(members.root);
 
   const known = bound(ENTITIES_PACKAGE);
   const entities = value(
@@ -414,7 +423,7 @@ export async function whole(
       entities,
       projects: (project) => ownersOf(project),
       position: (ctx, project) => positionReader(root)(ctx, project),
-      active: activeMemberReader(root),
+      active: activeMemberReader(members.root),
       contribute,
       jurisdiction: () => current,
       clock,
@@ -452,7 +461,7 @@ export async function whole(
     published: value(openFiles(env.FILES, name, "published")),
     imported: value(openFiles(env.FILES, name, "imported")),
   };
-  const active = activeMemberReader(root);
+  const active = activeMemberReader(members.root);
   const fetching = value(
     startFetch({
       ...bound(FETCH_PACKAGE),
@@ -460,7 +469,7 @@ export async function whole(
       provenance,
       contribute,
       activeMember: active,
-      memberContributes: memberContributesReader(root),
+      memberContributes: memberContributesReader(members.root),
       ownHosts: () => [],
       locale: () => null,
       ownNetwork: async () => ({ unanswered: "unreachable" }),
@@ -583,13 +592,14 @@ export async function whole(
       ...bound(RESTORE_PACKAGE),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
       ...files,
-      firstEntry: firstEntry(credentials.root, custodyReader(root)),
+      firstEntry: firstEntry(credentials.root, custodyReader(members.root)),
       clock,
     }),
   );
   for (const [declared] of KEPT) value(bindPackage(database, declared));
   for (const readings of [
     ...KEPT.map(([, read]) => read),
+    MEMBERS_READINGS,
     AUTHORITY_READINGS,
     CREDENTIALS_READINGS,
     RECORD_READINGS,
@@ -620,6 +630,7 @@ export async function whole(
       tables: [],
       idKinds: [],
       dependsOn: [
+        MEMBERS_PACKAGE,
         AUTHORITY_PACKAGE,
         CREDENTIALS_PACKAGE,
         ENTITIES_PACKAGE,
@@ -651,7 +662,7 @@ export async function whole(
     },
     stranger,
     fired: async () => void (await fire(scheduler)),
-    installed: () => void value(installClaim(root, ONE_TIME)),
+    installed: () => void value(installClaim(members.root, ONE_TIME)),
     stores: { docs, notes, publication: published.store },
     provenance,
     capturing,

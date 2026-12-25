@@ -47,6 +47,75 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import { ACCESS_ITEMS as ACCESS_ITEMSImpl, registerAccessItems as registerAccessItemsImpl } from "./src/access.ts";
+import { administratorBallotsReader as administratorBallotsReaderImpl } from "./src/administrators.ts";
+import { tallyOf as tallyOfImpl } from "./src/ballots.ts";
+import { memberWordsExpungedUnderHold as memberWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import {
+  administratorBallots as administratorBallotsImpl,
+  checkHandle as checkHandleImpl,
+  claim as claimImpl,
+  confirmExpertise as confirmExpertiseImpl,
+  createWebsiteKey as createWebsiteKeyImpl,
+  deactivateMember as deactivateMemberImpl,
+  declareExpertise as declareExpertiseImpl,
+  endorseAdministrator as endorseAdministratorImpl,
+  enroll as enrollImpl,
+  expungeMemberWords as expungeMemberWordsImpl,
+  hostingHolder as hostingHolderImpl,
+  invitations as invitationsImpl,
+  inviteMember as inviteMemberImpl,
+  inviteThroughJoinLink as inviteThroughJoinLinkImpl,
+  inviteThroughWebsite as inviteThroughWebsiteImpl,
+  memberFacts as memberFactsImpl,
+  memberPauses as memberPausesImpl,
+  membersByHandle as membersByHandleImpl,
+  membership as membershipImpl,
+  membersWithExpertise as membersWithExpertiseImpl,
+  ownFacts as ownFactsImpl,
+  ownSettings as ownSettingsImpl,
+  proposeAdministrator as proposeAdministratorImpl,
+  reactivateMember as reactivateMemberImpl,
+  readInvitation as readInvitationImpl,
+  recordHostingHolder as recordHostingHolderImpl,
+  setCapabilities as setCapabilitiesImpl,
+  setJoinLink as setJoinLinkImpl,
+  setOwnSettings as setOwnSettingsImpl,
+  setPairingPublished as setPairingPublishedImpl,
+  stepDown as stepDownImpl,
+  voteAdministratorRemoval as voteAdministratorRemovalImpl,
+  waysToJoin as waysToJoinImpl,
+  withdrawConfirmation as withdrawConfirmationImpl,
+  withdrawInvitation as withdrawInvitationImpl,
+  withdrawWebsiteKey as withdrawWebsiteKeyImpl,
+} from "./src/handles.ts";
+import { unconfirmedExpertiseReader as unconfirmedExpertiseReaderImpl } from "./src/members.ts";
+import {
+  registerConfidentialReader as registerConfidentialReaderImpl,
+  registerPauseReader as registerPauseReaderImpl,
+} from "./src/pauses.ts";
+import {
+  activeMemberReader as activeMemberReaderImpl,
+  contributeReader as contributeReaderImpl,
+  coverReader as coverReaderImpl,
+  custodyReader as custodyReaderImpl,
+  founderReader as founderReaderImpl,
+  lastDepartureReader as lastDepartureReaderImpl,
+  memberContributesReader as memberContributesReaderImpl,
+} from "./src/readers.ts";
+import {
+  installClaim as installClaimImpl,
+  registerDemandKinds as registerDemandKindsImpl,
+  registerDepartureWatcher as registerDepartureWatcherImpl,
+  registerMemberSecrets as registerMemberSecretsImpl,
+  startMembers as startMembersImpl,
+} from "./src/start.ts";
+import {
+  MEMBERS_EXPOSURE as MEMBERS_EXPOSUREImpl,
+  MEMBERS_PACKAGE as MEMBERS_PACKAGEImpl,
+  MEMBERS_READINGS as MEMBERS_READINGSImpl,
+} from "./src/tables.ts";
+import { parseHandle as parseHandleImpl } from "./src/values.ts";
 
 // ---- ids and names ----
 
@@ -84,7 +153,7 @@ export type HandleReserved = "handle_reserved";
 /** Takes a value from outside and returns it as a member's handle, or refuses it. Whether it is free is not asked. */
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
 // canon:7xvwe8 — The id admin is reserved for the founder
-export declare const parseHandle: (value: unknown) => Outcome<Actor, HandleMalformed | HandleReserved>;
+export const parseHandle: (value: unknown) => Outcome<Actor, HandleMalformed | HandleReserved> = parseHandleImpl;
 
 /** The words were expunged. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -151,12 +220,12 @@ export type ArgumentsMalformed = "arguments_malformed";
 /** What this package declares to the store and to ops: its name, the head scope, its tables, no id kind and no
  *  dependency. The composition root binds it once to each. */
 // canon:6f95mq — The head: who is asking, what they may see, and the lists every call needs
-export declare const MEMBERS_PACKAGE: PackageDeclaration<HeadScope>;
+export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = MEMBERS_PACKAGEImpl;
 
 /** What this package's rows name, for an export: no file, text or history, stated for each table whose rows travel.
  *  The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const MEMBERS_READINGS: OwnerReadings;
+export const MEMBERS_READINGS: OwnerReadings = MEMBERS_READINGSImpl;
 
 /** This package's hold for the composition root: where the seams below are registered, and by which its readers are
  *  taken. Held by the composition root alone. */
@@ -170,12 +239,12 @@ export type MembersStarted = { readonly root: MembersRoot; readonly asked: Membe
  *  provides every op below, and returns the hold and what `kernel/authority` asks, or refuses as `provideOp` does.
  *  Called once, at startup, before `startAuthority`. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export declare const startMembers: (
+export const startMembers: (
   store: PackageStore,
   ops: PackageOps,
   clock: Clock,
   randomness: Randomness,
-) => Outcome<MembersStarted, OpNotOwned | OpNameTaken | DryRunMismatch>;
+) => Outcome<MembersStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startMembersImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on this one: each member's handle,
  *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never
@@ -183,7 +252,7 @@ export declare const startMembers: (
  *  ops and whatever the caller's class, that a member exists and is active, without a call that would tell the caller
  *  so, and refuse whatever it issued them before their latest deactivation. */
 // canon:szpcqh — A member is never deleted
-export declare const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at">;
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = MEMBERS_EXPOSUREImpl;
 
 /** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
@@ -201,7 +270,7 @@ export type ContributeReader = (ctx: CallContext) => boolean;
  *  packages that gate an act on it (`substrate/money`, `substrate/organisations`, `substrate/analysis`) at their
  *  start. */
 // canon:16bxxq — Capabilities gate a session, not a credential
-export declare const contributeReader: (root: MembersRoot) => ContributeReader;
+export const contributeReader: (root: MembersRoot) => ContributeReader = contributeReaderImpl;
 
 /** Whether an active profile of the team's lists a lawful demand of a kind, as they stand at the moment asked; one the
  *  profiles differ on is listed. */
@@ -215,10 +284,10 @@ export type DemandKindsRegistered = "demand_kinds_registered";
 /** Takes this package's hold and the reader of the kinds of lawful demand, given by the composition root; or refuses a
  *  second. Until it is registered no kind is listed, and that ground is refused by `expungeMemberWords`, and by
  *  `expungeWords` of `kernel/authority`, which asks here. */
-export declare const registerDemandKinds: (
+export const registerDemandKinds: (
   root: MembersRoot,
   reader: DemandKindReader,
-) => Outcome<true, DemandKindsRegistered>;
+) => Outcome<true, DemandKindsRegistered> = registerDemandKindsImpl;
 
 // ---- what kernel/authority asks ----
 
@@ -234,7 +303,7 @@ export type MemberStanding = Pick<MemberFacts, "member" | "active" | "administra
 
 /** A member as the administrators' roster shows them, but for their projects: their facts, always with the cover; who
  *  invited them, `null` for the founder; and how they came. */
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:dbway1 — Joins by website or link are listed for the administrators
 export type MemberRostered = MemberFacts & {
   readonly invitedBy: Actor | null;
@@ -279,7 +348,7 @@ export type Custody = { readonly administrators: readonly Actor[]; readonly foun
 export type CustodyReader = () => Custody;
 
 /** Takes this package's hold, and returns the reader of who administers and who the founder is. */
-export declare const custodyReader: (root: MembersRoot) => CustodyReader;
+export const custodyReader: (root: MembersRoot) => CustodyReader = custodyReaderImpl;
 
 /** Answers whether the call is the founder's own signed-in session, the founder being active; `false` for every other
  *  caller, an assistant acting for the founder and the operator's class among them. */
@@ -288,7 +357,7 @@ export type FounderReader = (ctx: CallContext) => boolean;
 
 /** Takes this package's hold, and returns the reader of whether the caller is the founder. */
 // canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
-export declare const founderReader: (root: MembersRoot) => FounderReader;
+export const founderReader: (root: MembersRoot) => FounderReader = founderReaderImpl;
 
 /** Answers whether a member is active now: `false` for one deactivated and for a handle no member holds. It asks no
  *  caller, so that work with no session behind it, such as a fetch for a watch, can ask before it acts for a member. */
@@ -297,18 +366,18 @@ export type ActiveMemberReader = (member: Actor) => boolean;
 
 /** Takes this package's hold, and returns the reader of whether a member is active. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const activeMemberReader: (root: MembersRoot) => ActiveMemberReader;
+export const activeMemberReader: (root: MembersRoot) => ActiveMemberReader = activeMemberReaderImpl;
 
 /** Answers the cover an administrator gave a member, or `null` for a handle no member holds. It asks no caller and
  *  judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their
  *  handle. */
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export type CoverReader = (member: Actor) => Cover | null;
 
 /** Takes this package's hold, and returns the reader of members' covers, for the packages that show one in a member's
  *  place: a tie the member disclosed under it (`substrate/organisations`), or the name on a file they save
  *  (`slice/case-drafts`). */
-export declare const coverReader: (root: MembersRoot) => CoverReader;
+export const coverReader: (root: MembersRoot) => CoverReader = coverReaderImpl;
 
 /** Answers whether a member is active and holds the contribute capability now, an administrator holding it always:
  *  `false` for one deactivated and for a handle no member holds. It asks no caller, so that work done for a member
@@ -321,7 +390,7 @@ export type MemberContributesReader = (member: Actor) => boolean;
 
 /** Takes this package's hold, and returns the reader of whether a member holds contribute. */
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
-export declare const memberContributesReader: (root: MembersRoot) => MemberContributesReader;
+export const memberContributesReader: (root: MembersRoot) => MemberContributesReader = memberContributesReaderImpl;
 
 /** Answers the instant of a member's latest deactivation, which a return leaves as it was, or `null` for a member
  *  never deactivated and for a handle no member holds. It asks no caller: whoever keeps something for a member only
@@ -331,7 +400,7 @@ export type LastDepartureReader = (member: Actor) => Instant | null;
 
 /** Takes this package's hold, and returns the reader of a member's latest deactivation. */
 // canon:szpcqh — A member is never deleted
-export declare const lastDepartureReader: (root: MembersRoot) => LastDepartureReader;
+export const lastDepartureReader: (root: MembersRoot) => LastDepartureReader = lastDepartureReaderImpl;
 
 // ---- what pauses when a member is deactivated ----
 
@@ -362,11 +431,11 @@ export type PauseReaderRegistered = "pause_reader_registered";
  *  (`registerConfidentialReader`), nobody is deactivated: `memberPauses` and `deactivateMember` refuse with
  *  `pauses_unready`. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const registerPauseReader: (
+export const registerPauseReader: (
   root: MembersRoot,
   kind: PauseKind,
   reader: PauseReader,
-) => Outcome<true, PauseReaderRegistered>;
+) => Outcome<true, PauseReaderRegistered> = registerPauseReaderImpl;
 
 /** Takes a member, and answers how many pieces of confidential material that member holds now, those that they alone
  *  can open to the team, or `null` when it cannot be read; a rejection reads as `null`. It says nothing of what they
@@ -380,10 +449,10 @@ export type ConfidentialReaderRegistered = "confidential_reader_registered";
 /** Takes this package's hold and the reader of what a member holds in confidence, and registers it; there is one,
  *  filled by the package that keeps such material. Until it is, nobody is deactivated (`registerPauseReader`). */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
-export declare const registerConfidentialReader: (
+export const registerConfidentialReader: (
   root: MembersRoot,
   reader: ConfidentialReader,
-) => Outcome<true, ConfidentialReaderRegistered>;
+) => Outcome<true, ConfidentialReaderRegistered> = registerConfidentialReaderImpl;
 
 /** A reader of what a deactivation pauses, or of what a member holds in confidence, is not registered yet; nothing was
  *  written. */
@@ -443,10 +512,8 @@ export type SecretsRegistered = "secrets_registered";
 
 /** Takes this package's hold and the seam of member secrets, and registers it; there is one. Until it is registered,
  *  every op that keeps a password refuses with `secrets_unready`. */
-export declare const registerMemberSecrets: (
-  root: MembersRoot,
-  secrets: MemberSecrets,
-) => Outcome<true, SecretsRegistered>;
+export const registerMemberSecrets: (root: MembersRoot, secrets: MemberSecrets) => Outcome<true, SecretsRegistered> =
+  registerMemberSecretsImpl;
 
 /** The seam of member secrets is not registered yet; nothing was written. */
 export type SecretsUnready = "secrets_unready";
@@ -471,19 +538,19 @@ export type AccessItemKinds = readonly [ItemKind<AccessItemCode>];
  *  it, and `who`, the member or the cover of who was invited. It is told for 30 days, offers the act that takes the
  *  access back where that is still open, and is worked out when it is read. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const ACCESS_ITEMS: AccessItemKinds;
+export const ACCESS_ITEMS: AccessItemKinds = ACCESS_ITEMSImpl;
 
 /** Takes this package's hold and its hold on the catalog of items, bound with `ACCESS_ITEMS`, and registers the
  *  producer that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const registerAccessItems: (
+export const registerAccessItems: (
   root: MembersRoot,
   items: ItemHold,
 ) => Outcome<
   ItemProducerName,
   ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
   { readonly heldBy?: PackageName }
->;
+> = registerAccessItemsImpl;
 
 /** The founder's claim is already spent, or the team has its founder already, as in a copy put back, where none is
  *  claimed; a lost one-time password is replaced only while the claim is unspent. */
@@ -496,10 +563,8 @@ export type ClaimSecretEmpty = "claim_secret_empty";
  *  keeps only its digest, replacing an earlier one-time password while the claim is unspent. Called by the composition
  *  root at install, and again by whoever holds the hosting account to replace a lost one. */
 // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
-export declare const installClaim: (
-  root: MembersRoot,
-  oneTime: unknown,
-) => Outcome<true, ClaimSpent | ClaimSecretEmpty>;
+export const installClaim: (root: MembersRoot, oneTime: unknown) => Outcome<true, ClaimSpent | ClaimSecretEmpty> =
+  installClaimImpl;
 
 /** Told of a member who was just deactivated, once that is committed. Not inside the deactivation's transaction, which
  *  no package of another scope can join. */
@@ -515,10 +580,10 @@ export type DepartureWatcherRegistered = "departure_watcher_registered";
  *  word that fails is not sent again, so whoever keeps such a thing also compares `LastDepartureReader` in its own
  *  time. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export declare const registerDepartureWatcher: (
+export const registerDepartureWatcher: (
   root: MembersRoot,
   watcher: DepartureWatcher,
-) => Outcome<true, DepartureWatcherRegistered>;
+) => Outcome<true, DepartureWatcherRegistered> = registerDepartureWatcherImpl;
 
 // ---- what a member is, as a caller is shown it ----
 
@@ -536,9 +601,10 @@ export type Confirmation = {
 export type Expertise = { readonly label: ExpertiseLabel; readonly confirmations: readonly Confirmation[] };
 
 /** A member as a caller may see them: the handle, whether active, whether an administrator or the founder, the
- *  capabilities held, and expertise; the cover only to an administrator, or where the member's pairing is published. */
+ *  capabilities held, and expertise; the cover only to an administrator, to the member themselves, or where the member's
+ *  pairing is published. */
 // canon:t9bwdt — The record shows handles
-// canon:0mywrp — Only administrators see cover and handle together
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export type MemberFacts = {
   readonly member: Actor;
@@ -566,24 +632,24 @@ export type InvitationUnusable = "invitation_unusable";
 // canon:x29w33 — A cover is required and assigned at invitation
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export declare const inviteMember: Op<
+export const inviteMember: Op<
   { readonly cover: Cover; readonly capabilities: readonly WorkingCapability[] },
   InvitationMade,
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "authored"
->;
+> = inviteMemberImpl;
 
 /** No invitation of that id is open. */
 export type InvitationAbsent = "invitation_absent";
 
 /** Takes an open invitation's id and withdraws it; its link then resolves to nothing. Admitted to an administrator's
  *  session. */
-export declare const withdrawInvitation: Op<
+export const withdrawInvitation: Op<
   { readonly invitation: InvitationId },
   { readonly invitation: InvitationId },
   ArgumentsMalformed | NotASession | NotAnAdministrator | InvitationAbsent,
   "authored"
->;
+> = withdrawInvitationImpl;
 
 /** An invitation as administrators list it, never with its secret: its id, the cover, how it came and who made it, the
  *  capabilities it carries and whether it makes an administrator, when it was made and lapses, its state, and the
@@ -606,12 +672,12 @@ export type InvitationEntry = {
  *  an administrator's session. */
 // canon:dbway1 — Joins by website or link are listed for the administrators
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
-export declare const invitations: Op<
+export const invitations: Op<
   Record<never, never>,
   readonly InvitationEntry[],
   NotASession | NotAnAdministrator,
   "look"
->;
+> = invitationsImpl;
 
 /** What a live invitation offers whoever holds its link: the capabilities they would have as a member, every working one
  *  where it makes an administrator, whether it does, and when it lapses. It names nobody: neither who invited, nor the
@@ -628,7 +694,8 @@ export type InvitationOffer = {
  *  again. Admitted to a caller with no credential. */
 // canon:cvq9k8 — Your invitation
 // canon:f726xp — A used or leaked invitation link reveals nothing
-export declare const readInvitation: Op<{ readonly invitation: unknown }, InvitationOffer, InvitationUnusable, "look">;
+export const readInvitation: Op<{ readonly invitation: unknown }, InvitationOffer, InvitationUnusable, "look"> =
+  readInvitationImpl;
 
 /** The handle can be used. */
 export type HandleFree = "free";
@@ -644,12 +711,12 @@ export type HandleCheck = { readonly handle: HandleFree | HandleHeld; readonly s
  *  suggestions when taken; or refuses a malformed handle, or any invitation that is not live. Admitted to a caller
  *  with no credential. */
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
-export declare const checkHandle: Op<
+export const checkHandle: Op<
   { readonly invitation: unknown; readonly handle: unknown },
   HandleCheck,
   InvitationUnusable | HandleMalformed | HandleReserved,
   "look"
->;
+> = checkHandleImpl;
 
 /** Takes an invitation's secret, the handle and the password the invitee chooses; makes them a member with the cover
  *  and capabilities the invitation carries, has the password kept, and spends the invitation; and answers the new
@@ -658,12 +725,12 @@ export declare const checkHandle: Op<
  *  caller with no credential. */
 // canon:6ztvcj — At enrollment the member chooses a handle and a password
 // canon:n7b2zp — Every change to a member's status records its actor
-export declare const enroll: Op<
+export const enroll: Op<
   { readonly invitation: unknown; readonly handle: unknown; readonly password: unknown },
   { readonly member: Actor },
   InvitationUnusable | HandleMalformed | HandleReserved | HandleTaken | SecretsUnready | PasswordWeak,
   "authored"
->;
+> = enrollImpl;
 
 /** The one-time password does not match, or the claim is spent, or the team has its founder already, as in a copy put
  *  back; the answer says none of these. */
@@ -677,12 +744,12 @@ export type ClaimUnusable = "claim_unusable";
 // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
 // canon:hd52ne — One administrator is enough
 // canon:7xvwe8 — The id admin is reserved for the founder
-export declare const claim: Op<
+export const claim: Op<
   { readonly oneTime: unknown; readonly handle: unknown; readonly password: unknown },
   { readonly member: Actor },
   ClaimUnusable | HandleMalformed | HandleTaken | SecretsUnready | PasswordWeak | SignInPaused,
   "authored"
->;
+> = claimImpl;
 
 // ---- members: capabilities, status and expertise ----
 
@@ -696,12 +763,12 @@ export type CapabilitiesFixed = "capabilities_fixed";
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
-export declare const setCapabilities: Op<
+export const setCapabilities: Op<
   { readonly member: Actor; readonly capabilities: readonly WorkingCapability[] },
   { readonly member: Actor; readonly capabilities: readonly WorkingCapability[] },
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | CapabilitiesFixed,
   "authored"
->;
+> = setCapabilitiesImpl;
 
 /** The member is an administrator; deactivating one takes the removal vote. */
 // canon:gxq6jx — Deactivating an administrator needs the removal vote
@@ -713,12 +780,12 @@ export type StatusUnchanged = "status_unchanged";
 /** Takes a member, and answers what their deactivation would pause now, and how much they hold in confidence. Admitted
  *  to an administrator's session and to the operator's class. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const memberPauses: Op<
+export const memberPauses: Op<
   { readonly member: Actor },
   MemberPauses,
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | PausesUnready,
   "look"
->;
+> = memberPausesImpl;
 
 /** Something pauses, is withheld or could not be read, or the member holds something in confidence, and the value given
  *  is not that of what `memberPauses` answers the caller now: none was given, or what pauses has changed since. Nothing
@@ -738,7 +805,7 @@ export type PausesUnseen = "pauses_unseen";
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:n7b2zp — Every change to a member's status records its actor
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export declare const deactivateMember: Op<
+export const deactivateMember: Op<
   { readonly member: Actor; readonly reason: Remark | null; readonly seen?: PausesSeen | null },
   { readonly member: Actor; readonly pauses: MemberPauses },
   | ArgumentsMalformed
@@ -750,19 +817,19 @@ export declare const deactivateMember: Op<
   | PausesUnready
   | PausesUnseen,
   "authored"
->;
+> = deactivateMemberImpl;
 
 /** Takes a member and reactivates them as an ordinary member: the same person, handle and history. Admitted to an
  *  administrator's session. It asks for the password, and tells every administrator (rule: giving access). */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:szpcqh — A member is never deleted
 // canon:gxq6jx — Deactivating an administrator needs the removal vote
-export declare const reactivateMember: Op<
+export const reactivateMember: Op<
   { readonly member: Actor },
   { readonly member: Actor },
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | StatusUnchanged,
   "authored"
->;
+> = reactivateMemberImpl;
 
 /** The caller already declared that expertise. */
 export type ExpertiseDeclared = "expertise_declared";
@@ -776,44 +843,44 @@ export type ExpertiseConfirmed = "expertise_confirmed";
 /** Takes an expertise label and declares it as the caller's own. Admitted to a member's session.
  *  Rung: terminal: others see it from then on, and no act takes a label back. */
 // canon:3praea — A member writes the label, an administrator the confirmation
-export declare const declareExpertise: Op<
+export const declareExpertise: Op<
   { readonly label: ExpertiseLabel },
   Expertise,
   ArgumentsMalformed | NotASession | ExpertiseDeclared,
   "authored"
->;
+> = declareExpertiseImpl;
 
 /** Takes a member and one of their declared labels, and confirms it; confirmation gates nothing. Admitted to an
  *  administrator's session. Rung: reversible: `withdrawConfirmation` takes it back. */
 // canon:3praea — A member writes the label, an administrator the confirmation
 // canon:cr8wwr — Confirmation of expertise gates nothing
-export declare const confirmExpertise: Op<
+export const confirmExpertise: Op<
   { readonly member: Actor; readonly label: ExpertiseLabel },
   Expertise,
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | ExpertiseAbsent | ExpertiseConfirmed,
   "authored"
->;
+> = confirmExpertiseImpl;
 
 /** Takes a member and a confirmed label, and adds the withdrawal of the caller's confirmation, keeping the original
  *  readable. Admitted to an administrator's session. Rung: reversible: the label is confirmed again. */
 // canon:m4mjfe — Withdrawing a confirmation adds an entry; the original stays readable
-export declare const withdrawConfirmation: Op<
+export const withdrawConfirmation: Op<
   { readonly member: Actor; readonly label: ExpertiseLabel },
   Expertise,
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | ExpertiseAbsent,
   "authored"
->;
+> = withdrawConfirmationImpl;
 
 /** Takes an expertise label, and answers the active members who declared it, whether confirmed or not: those a check
  *  asked for by that expertise reaches, before the asking package narrows them to who can see what is to be checked.
  *  Admitted to a member's session. */
 // canon:v1cqjq — A project owner may ask for a check by naming an expertise
-export declare const membersWithExpertise: Op<
+export const membersWithExpertise: Op<
   { readonly label: ExpertiseLabel },
   readonly Actor[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = membersWithExpertiseImpl;
 
 /** An expertise a member declared that no administrator ever confirmed: whose, the label as they wrote it, and when they
  *  declared it. */
@@ -832,30 +899,32 @@ export type ExpertiseUnconfirmed = {
 export type UnconfirmedExpertiseReader = (ctx: CallContext) => readonly ExpertiseUnconfirmed[];
 
 /** Takes this package's hold, and returns the reader of the expertise nobody confirmed. */
-export declare const unconfirmedExpertiseReader: (root: MembersRoot) => UnconfirmedExpertiseReader;
+export const unconfirmedExpertiseReader: (root: MembersRoot) => UnconfirmedExpertiseReader =
+  unconfirmedExpertiseReaderImpl;
 
 /** The caller is neither the member nor an administrator. */
 export type NotYours = "not_yours";
 
 /** Takes a member and whether their cover-handle pairing is published, and records it as the caller's choice: the
- *  member's own or an administrator's. Where the two differ, the member's governs. Admitted to a member's session. */
+ *  member's own or an administrator's. Where the two differ, the member's governs. Admitted to a member's session.
+ *  Rung: reversible: the same act takes the choice back. */
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-export declare const setPairingPublished: Op<
+export const setPairingPublished: Op<
   { readonly member: Actor; readonly published: boolean },
   { readonly member: Actor; readonly published: boolean },
   ArgumentsMalformed | NotASession | MemberAbsent | NotYours,
   "authored"
->;
+> = setPairingPublishedImpl;
 
 /** Takes the answer to who holds the hosting account, in the caller's words, and records it. Admitted to an
  *  administrator's session. */
 // canon:yxpsw8 — Setup asks who holds the hosting account and records it
-export declare const recordHostingHolder: Op<
+export const recordHostingHolder: Op<
   { readonly holder: Remark },
   { readonly holder: Remark },
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "authored"
->;
+> = recordHostingHolderImpl;
 
 /** Who holds the hosting account, as the team last recorded it, in the words of the administrator who did, and when. */
 // canon:2hqff5 — Administrator settings carry a card: who controls this copy
@@ -865,12 +934,12 @@ export type HostingHolder = { readonly holder: Remark; readonly by: Actor; reado
  *  nobody recorded it yet. Admitted to an administrator's session. */
 // canon:yxpsw8 — Setup asks who holds the hosting account and records it
 // canon:2hqff5 — Administrator settings carry a card: who controls this copy
-export declare const hostingHolder: Op<
+export const hostingHolder: Op<
   Record<never, never>,
   HostingHolder | null,
   NotASession | NotAnAdministrator,
   "look"
->;
+> = hostingHolderImpl;
 
 // ---- administrators ----
 
@@ -900,14 +969,16 @@ export type AdditionStanding = {
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
  *  invitation. Only the endorsements of administrators as they stand count; one who endorsed already carries an
- *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an
- *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
+ *  addition nobody must still endorse by endorsing again. An invitation not yet used when somebody else becomes an
+ *  administrator is withdrawn, and its addition opens again to wait for their endorsement too. The voter is the
+ *  session's member. Admitted to an administrator's session, whose password it asks for; the operator's class is
+ *  refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
 // canon:2jsg1h — The system names the voter from the session
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const endorseAdministrator: Op<
+export const endorseAdministrator: Op<
   { readonly candidate: MemberCandidate | InviteeCandidate },
   AdditionStanding,
   | ArgumentsMalformed
@@ -918,7 +989,7 @@ export declare const endorseAdministrator: Op<
   | AlreadyAdministrator
   | AlreadyEndorsed,
   "authored"
->;
+> = endorseAdministratorImpl;
 
 /** Takes a candidate (a member, or a cover for a new invitee), and records the operator's proposal of them as an
  *  administrator. The proposal carries no endorsement: the addition waits for every existing administrator's, given
@@ -927,12 +998,12 @@ export declare const endorseAdministrator: Op<
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
-export declare const proposeAdministrator: Op<
+export const proposeAdministrator: Op<
   { readonly candidate: MemberCandidate | InviteeCandidate },
   AdditionStanding,
   ArgumentsMalformed | MemberAbsent | MemberInactive | AlreadyAdministrator,
   "authored"
->;
+> = proposeAdministratorImpl;
 
 /** The member is not an administrator. */
 export type NotAdministrator = "not_administrator";
@@ -965,7 +1036,7 @@ export type RemovalStanding = {
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 // canon:2jsg1h — The system names the voter from the session
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const voteAdministratorRemoval: Op<
+export const voteAdministratorRemoval: Op<
   { readonly member: Actor; readonly reason: Remark },
   RemovalStanding,
   | ArgumentsMalformed
@@ -976,7 +1047,7 @@ export declare const voteAdministratorRemoval: Op<
   | TargetCannotVote
   | AlreadyVoted,
   "authored"
->;
+> = voteAdministratorRemovalImpl;
 
 /** The caller is the last administrator. */
 // canon:2yqzb2 — Only the last administrator may not step down
@@ -986,12 +1057,12 @@ export type LastAdministrator = "last_administrator";
  *  session. It asks for the caller's password. */
 // canon:2yqzb2 — Only the last administrator may not step down
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const stepDown: Op<
+export const stepDown: Op<
   Record<never, never>,
   { readonly member: Actor },
   ArgumentsMalformed | NotASession | NotAnAdministrator | LastAdministrator,
   "authored"
->;
+> = stepDownImpl;
 
 /** How an open ballot stands now: who has acted, of those whose act still counts, and who is awaited, each in order of
  *  handle; how many must have acted for it to carry; and how many have acted or can act now. One who is deactivated
@@ -1039,12 +1110,12 @@ export type AdministratorBallot = AdministratorProposed | AdministratorRemoval;
  *  again, since nobody can endorse them meanwhile. Admitted to an administrator's session. */
 // canon:3k91tn — Members
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-export declare const administratorBallots: Op<
+export const administratorBallots: Op<
   Record<never, never>,
   readonly AdministratorBallot[],
   NotASession | NotAnAdministrator,
   "look"
->;
+> = administratorBallotsImpl;
 
 /** Answers an administrator what `administratorBallots` does, and any other member none (rule: what waits). A ballot
  *  waits for the caller where its tally's `awaited` names them. */
@@ -1052,26 +1123,27 @@ export declare const administratorBallots: Op<
 export type AdministratorBallotsReader = (ctx: CallContext) => readonly AdministratorBallot[];
 
 /** Takes this package's hold, and returns the reader of the open ballots on who administers the team. */
-export declare const administratorBallotsReader: (root: MembersRoot) => AdministratorBallotsReader;
+export const administratorBallotsReader: (root: MembersRoot) => AdministratorBallotsReader =
+  administratorBallotsReaderImpl;
 
 /** Takes who has a part in a ballot, in order of handle, who has acted, how many must have, and whether a member can
  *  act now; and answers how it stands. One who acted and has no part in it any more isn't counted. Every tally of a
  *  ballot, on who administers the team as on who owns a project, is made here: `kernel/authority` asks it, and works
  *  out none itself. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-export declare const tallyOf: (
+export const tallyOf: (
   parties: readonly Actor[],
   acted: readonly Actor[],
   needed: number,
   able: (member: Actor) => boolean,
-) => BallotTally;
+) => BallotTally = tallyOfImpl;
 
 // ---- the website key and the join link ----
 
 /** The daily cap given is not a positive whole number. */
 export type CapMalformed = "cap_malformed";
 
-/** The term given is not a positive whole number of days. */
+/** The term given is not a whole number of days from 1 to 36,500, a hundred years. */
 export type TermMalformed = "term_malformed";
 
 /** Takes the working capabilities its invitations carry, a daily cap, and the days an invitation it issues stays
@@ -1082,7 +1154,7 @@ export type TermMalformed = "term_malformed";
 // canon:waw3dw — An administrator may create a website key
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
-export declare const createWebsiteKey: Op<
+export const createWebsiteKey: Op<
   {
     readonly capabilities: readonly WorkingCapability[];
     readonly dailyCap: number;
@@ -1091,17 +1163,17 @@ export declare const createWebsiteKey: Op<
   { readonly key: IssuedKey },
   ArgumentsMalformed | NotASession | NotAnAdministrator | CapMalformed | TermMalformed,
   "authored"
->;
+> = createWebsiteKeyImpl;
 
 /** Takes nothing, and withdraws the live website key, answering whether one was live; the invitations it made stand.
  *  Admitted to an administrator's session. */
 // canon:waw3dw — An administrator may create a website key
-export declare const withdrawWebsiteKey: Op<
+export const withdrawWebsiteKey: Op<
   Record<never, never>,
   { readonly withdrawn: boolean },
   NotASession | NotAnAdministrator,
   "authored"
->;
+> = withdrawWebsiteKeyImpl;
 
 /** Takes whether the one reusable join link is on, and, when on, its capabilities and daily cap; switches it off, or
  *  on with a new secret replacing any earlier, answered once. Admitted to an administrator's session. Switching it on
@@ -1109,13 +1181,13 @@ export declare const withdrawWebsiteKey: Op<
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:je0x6v — An administrator may enable one reusable join link
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
-export declare const setJoinLink: Op<
+export const setJoinLink: Op<
   | { readonly on: false }
   | { readonly on: true; readonly capabilities: readonly WorkingCapability[]; readonly dailyCap: number },
   { readonly link: IssuedKey | null },
   ArgumentsMalformed | NotASession | NotAnAdministrator | CapMalformed,
   "authored"
->;
+> = setJoinLinkImpl;
 
 /** The key or link presented is not one held live: never issued, replaced, withdrawn or switched off, or not a key;
  *  the answer is the same for each. */
@@ -1135,12 +1207,12 @@ export type DailyCapReached = "daily_cap_reached";
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
 // canon:dbway1 — Joins by website or link are listed for the administrators
-export declare const inviteThroughWebsite: Op<
+export const inviteThroughWebsite: Op<
   { readonly key: unknown; readonly cover: unknown },
   InvitationMade,
   ArgumentsMalformed | IssuedKeyUnusable | DailyCapReached,
   "authored"
->;
+> = inviteThroughWebsiteImpl;
 
 /** Takes the join link's secret and the cover the person following it chose; checks that the link is on and under its
  *  daily cap, and makes a one-time invitation for an ordinary member with the capabilities the link carries, lapsing as
@@ -1151,12 +1223,12 @@ export declare const inviteThroughWebsite: Op<
 // canon:bc22ad — Using the website key or the join link is a member-side act
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:dbway1 — Joins by website or link are listed for the administrators
-export declare const inviteThroughJoinLink: Op<
+export const inviteThroughJoinLink: Op<
   { readonly link: unknown; readonly cover: unknown },
   InvitationMade,
   ArgumentsMalformed | IssuedKeyUnusable | DailyCapReached,
   "authored"
->;
+> = inviteThroughJoinLinkImpl;
 
 /** A website key that is live, or the join link while it is on: the capabilities its invitations carry, how many it
  *  makes in a day at most, the days each stays usable, who created it or switched it on, and when. Never its secret,
@@ -1177,23 +1249,28 @@ export type WaysToJoin = { readonly websiteKey: WayToJoin | null; readonly joinL
  *  administrator's session. */
 // canon:waw3dw — An administrator may create a website key
 // canon:je0x6v — An administrator may enable one reusable join link
-export declare const waysToJoin: Op<Record<never, never>, WaysToJoin, NotASession | NotAnAdministrator, "look">;
+export const waysToJoin: Op<
+  Record<never, never>,
+  WaysToJoin,
+  NotASession | NotAnAdministrator,
+  "look"
+> = waysToJoinImpl;
 
 // ---- reading members ----
 
 /** Takes a member, and answers what the caller may see of them. Admitted to a member's session. */
-// canon:0mywrp — Only administrators see cover and handle together
-export declare const memberFacts: Op<
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const memberFacts: Op<
   { readonly member: Actor },
   MemberFacts,
   ArgumentsMalformed | NotASession | MemberAbsent,
   "look"
->;
+> = memberFactsImpl;
 
-/** Takes nothing, and answers the caller's own facts: what the interface offers a session follows from them. Admitted
- *  to a member's session. */
+/** Takes nothing, and answers the caller's own facts, their cover among them: what the interface offers a session
+ *  follows from them. Admitted to a member's session. */
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
-export declare const ownFacts: Op<Record<never, never>, MemberFacts, NotASession, "look">;
+export const ownFacts: Op<Record<never, never>, MemberFacts, NotASession, "look"> = ownFactsImpl;
 
 /** What a member and the administrators read of that person's being a member: whether their cover and handle are
  *  published together, and whose choice makes it so or not, `null` where neither chose, and they aren't; and since
@@ -1211,12 +1288,12 @@ export type Membership = {
  *  publish or don't (`setPairingPublished`), and to an administrator's. */
 // canon:5eypw9 — Your account
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-export declare const membership: Op<
+export const membership: Op<
   { readonly member: Actor },
   Membership,
   ArgumentsMalformed | NotASession | MemberAbsent | NotYours,
   "look"
->;
+> = membershipImpl;
 
 /** A page of members by handle, the limit it applied, whether more follow, and the handle to read after (`null` for an
  *  empty page). */
@@ -1232,12 +1309,12 @@ export type MembersPage = {
  *  alone: no cover, and nothing of what a member is or takes part in. Admitted to a member's session, one who doesn't
  *  administer included. */
 // canon:t9bwdt — The record shows handles
-export declare const membersByHandle: Op<
+export const membersByHandle: Op<
   { readonly beginning: string | null; readonly after: Actor | null; readonly limit: number },
   MembersPage,
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = membersByHandleImpl;
 
 // ---- a member's own settings ----
 
@@ -1259,7 +1336,7 @@ export type MemberSettings = {
 
 /** Takes nothing, and answers the caller's own settings. Nobody reads another member's, and no export carries them, so
  *  in a copy put back from one a member has chosen nothing. Admitted to a member's session. */
-export declare const ownSettings: Op<Record<never, never>, MemberSettings, NotASession, "look">;
+export const ownSettings: Op<Record<never, never>, MemberSettings, NotASession, "look"> = ownSettingsImpl;
 
 /** The language given is not one well-formed language tag of at most 100 characters. */
 export type LanguageMalformed = "language_malformed";
@@ -1271,12 +1348,12 @@ export type LanguageMalformed = "language_malformed";
  *  until the new member's first session makes the act, nothing but their device holds the choice. Nobody sets another
  *  member's. Admitted to a member's session. */
 // canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
-export declare const setOwnSettings: Op<
+export const setOwnSettings: Op<
   Partial<MemberSettings>,
   MemberSettings,
   ArgumentsMalformed | NotASession | LanguageMalformed,
   "authored"
->;
+> = setOwnSettingsImpl;
 
 // ---- expunging ----
 
@@ -1308,7 +1385,7 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeMemberWords: Op<
+export const expungeMemberWords: Op<
   { readonly member: Actor; readonly ground: ExpungeGround },
   { readonly expunged: true },
   | ArgumentsMalformed
@@ -1322,7 +1399,7 @@ export declare const expungeMemberWords: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeMemberWordsImpl;
 
 /** Takes this package's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count,
  *  and returns the acts that expunged words about a member while a litigation hold stood in the team, or could not be
@@ -1331,7 +1408,7 @@ export declare const expungeMemberWords: Op<
  *  is the position to read the next page after (the one given, when none is returned). Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const memberWordsExpungedUnderHold: (
+export const memberWordsExpungedUnderHold: (
   root: MembersRoot,
   after: MemberWordsExpungedPosition | null,
   limit: number,
@@ -1344,4 +1421,4 @@ export declare const memberWordsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: MemberWordsExpungedPosition | null;
-};
+} = memberWordsExpungedUnderHoldImpl;

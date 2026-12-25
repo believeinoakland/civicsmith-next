@@ -46,6 +46,7 @@ import {
 } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, startInstance } from "@civicsmith/kernel-instance";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   type Answer,
   admitCaller,
@@ -175,12 +176,21 @@ export async function world(
   value(registerHoldCheck(store, async () => false));
   const ops = createOps<ResolveCode, SightCode>(clock);
 
+  const members = value(
+    startMembers(
+      value(bindPackage(store, MEMBERS_PACKAGE)),
+      value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
+      clock,
+      randomness,
+    ),
+  );
   const authority = value(
     startAuthority(
       value(bindPackage(store, AUTHORITY_PACKAGE)),
       value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
       clock,
       randomness,
+      members.asked,
     ),
   );
   const credentialsStore = value(bindPackage(store, CREDENTIALS_PACKAGE));
@@ -337,7 +347,7 @@ export async function world(
       joined: joinedReader(authority.root),
       hidden: hiddenReader(authority.root),
       projects: projectReader(authority.root),
-      custody: custodyReader(authority.root),
+      custody: custodyReader(members.root),
       adapters: [
         { name: "north", version: 3 },
         { name: "south", version: 1 },
@@ -374,10 +384,10 @@ export async function world(
     ),
   );
   value(registerSightProducer(ops, authority.sight));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(members.root, credentials.secrets));
   value(registerKeepAway(authority.root, keepAwayReader(root)));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
-  value(registerConfidentialReader(authority.root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
+  value(registerConfidentialReader(members.root, async () => 0));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerQuestionCheck(credentials.root, async (_ctx, item) => item === QUESTION));
   const desk = value(
@@ -386,7 +396,9 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [AUTHORITY_PACKAGE, CREDENTIALS_PACKAGE, INSTANCE_PACKAGE, AI_ACCOUNTS_PACKAGE].map((one) => one.name),
+      dependsOn: [MEMBERS_PACKAGE, AUTHORITY_PACKAGE, CREDENTIALS_PACKAGE, INSTANCE_PACKAGE, AI_ACCOUNTS_PACKAGE].map(
+        (one) => one.name,
+      ),
     }),
   );
   await startScheduler(scheduler);
@@ -417,7 +429,7 @@ export async function world(
   const signedIn = async (handle: string) =>
     (await done(undefined, signIn, { handle, password: PASSWORD, computer: "own" })).session;
   if (options.session === undefined) {
-    value(installClaim(authority.root, ONE_TIME));
+    value(installClaim(members.root, ONE_TIME));
     await done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
   }
   /** The founder, an administrator. */

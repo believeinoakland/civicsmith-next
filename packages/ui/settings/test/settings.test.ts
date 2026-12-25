@@ -6,6 +6,7 @@ import * as fileSafety from "@civicsmith/intake-file-safety";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
+import * as kernelMembers from "@civicsmith/kernel-members";
 import * as biases from "@civicsmith/slice-bias";
 import * as content from "@civicsmith/slice-content";
 import * as sliceExport from "@civicsmith/slice-export";
@@ -89,6 +90,7 @@ function drawn<R, M>(
 test("each op is asked for by its own name", () => {
   const ops: Readonly<Record<string, unknown>> = {
     ...authority,
+    ...kernelMembers,
     ...credentials,
     ...instance,
     ...content,
@@ -247,14 +249,16 @@ test("each sign-in can be ended, the one that asks by signing out here", () => {
 });
 
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-test("whether cover and handle are published together is said only where it can be told", () => {
-  const says = (own: object) => {
-    const { says: count } = drawn(account, { readings: { own: yes(own) } });
+test("whether cover and handle are published together is said as the record has it, and not where it can't be read", () => {
+  const says = (membership: Reading<never>, own: object = MEMBER) => {
+    const { says: count } = drawn(account, { readings: { own: yes({ ...own, cover: "Mai K." }), membership } });
     return [count("screen.account.pairing-apart"), count("screen.account.pairing-together")];
   };
-  assert.deepEqual(says(MEMBER), [1, 0]);
-  assert.deepEqual(says({ ...MEMBER, cover: "Mai K." }), [0, 1]);
-  assert.deepEqual(says({ ...ADMINISTRATOR, cover: "Mai K." }), [0, 0]);
+  for (const own of [MEMBER, ADMINISTRATOR]) {
+    assert.deepEqual(says(yes({ pairingPublished: false }), own), [1, 0]);
+    assert.deepEqual(says(yes({ pairingPublished: true }), own), [0, 1]);
+  }
+  assert.deepEqual(says(UNREAD), [0, 0]);
 });
 
 const TIE = {

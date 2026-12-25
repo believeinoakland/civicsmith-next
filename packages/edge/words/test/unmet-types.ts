@@ -642,23 +642,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["InboxKindTaken"],
   },
   "kernel/authority": {
-    between_packages: [
-      "ClaimSpent",
-      "FenceFenced",
-      "FenceOpen",
-      "MaterialKeptAway",
-      "NotTheScheduler",
-      "ProjectPrefix",
-    ],
-    starting: [
-      "ClaimSecretEmpty",
-      "ConfidentialReaderRegistered",
-      "DemandKindsRegistered",
-      "KeepAwayRegistered",
-      "PauseReaderRegistered",
-      "SecretsRegistered",
-      "StakeWatcherRegistered",
-    ],
+    between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
+    starting: ["KeepAwayRegistered", "StakeWatcherRegistered"],
   },
   "kernel/credentials": {
     between_packages: [
@@ -721,6 +706,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     starting: ["KeyDuplicated", "SlugMismatch"],
     names: ["CoreFieldName"],
+  },
+  "kernel/members": {
+    between_packages: ["ClaimSpent"],
+    starting: [
+      "ClaimSecretEmpty",
+      "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
+      "DepartureWatcherRegistered",
+      "PauseReaderRegistered",
+      "SecretsRegistered",
+    ],
   },
   "kernel/notice": {
     between_packages: [

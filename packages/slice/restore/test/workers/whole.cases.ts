@@ -30,12 +30,12 @@ const REBUILDING = [
 /** What is entered again in the new copy, drawn anew there, or lost: its rows never leave. */
 const NEVER_LEFT = [
   "corpus__kernel_provenance__givers",
-  "head__kernel_authority__claim",
-  "head__kernel_authority__invitations",
   "head__kernel_credentials__attempt_key",
   "head__kernel_credentials__browsers",
   "head__kernel_credentials__passwords",
   "head__kernel_credentials__sessions",
+  "head__kernel_members__claim",
+  "head__kernel_members__invitations",
   "meaning__slice_bias__position_key",
 ];
 /** How far work on the clock had come, which begins again: a document of capture's is marked due, and what is made of it

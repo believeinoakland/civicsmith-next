@@ -20,6 +20,7 @@ import type * as Withholding from "@civicsmith/intake-withholding";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
+import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
@@ -94,6 +95,7 @@ type OfOps =
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
   | RefusedBy<typeof Withholding>
+  | RefusedBy<typeof Members>
   | RefusedBy<typeof Authority>
   | RefusedBy<typeof Credentials>
   | RefusedBy<typeof Instance>
@@ -2934,6 +2936,12 @@ export const OWNERS_REFUSALS = {
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
+  members: {
+    nothing_to_expunge: [
+      "There are no such words that you can see, or they are already gone.",
+      "Reload the page to see what is still there.",
+    ],
+  },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
   },
@@ -3009,6 +3017,7 @@ export const OWNERS_REFUSALS = {
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   looks: OwnRefusals<typeof Looks>;
+  members: OwnRefusals<typeof Members>;
   money: OwnRefusals<typeof Money>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;

@@ -1,5 +1,4 @@
-// What authority answers in a team's copy put back: as in the old copy, in the same order; and no claim makes a second
-// founder there.
+// What authority answers in a team's copy put back: as in the old copy, in the same order.
 import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
@@ -8,53 +7,39 @@ import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   AUTHORITY_PACKAGE,
   agreeOwner,
-  claim,
-  installClaim,
-  inviteMember,
   joinRequests,
   projectHistory,
   requestToJoin,
   roster as rosterOf,
-  voteAdministratorRemoval,
 } from "../../contract.ts";
-import { MEMBER_EVENTS, REQUESTS } from "../../src/tables.ts";
-import { actor, ONE_TIME, PASSWORD, refusedWith, value, world } from "./support.ts";
+import { REQUESTS } from "../../src/tables.ts";
+import { actor, value, world } from "./support.ts";
 
 const BY = AUTHORITY_PACKAGE.name;
 type World = ReturnType<typeof world>;
 const ASKERS = ["bea", "cal", "dee", "eve", "gil", "hal"];
 
 export const Cases = casesObject({
-  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-  "a copy put back answers as the old one did, in the order things were done, and its founder can't be claimed again":
-    async (state) => {
-      const old = world(state);
-      await old.founded();
-      for (const handle of ASKERS) await old.member(handle);
-      await old.done("session:fay", inviteMember, { cover: "someone still to come" as never, capabilities: [] });
-      const project = await old.project("fay", "Harbor lease", "discoverable");
-      // The clock stands still, so every request is of one instant.
-      for (const handle of ASKERS.toReversed())
-        await old.done(`session:${handle}`, requestToJoin, { project, comment: null });
-      const asked = await old.look("session:fay", joinRequests, { project });
-      const roster = await old.look("session:fay", rosterOf, {});
-      const copy = takeCopy(kernelStore, state, old.store, BY);
+  "a copy put back answers as the old one did, in the order things were done": async (state) => {
+    const old = world(state);
+    await old.founded();
+    for (const handle of ASKERS) await old.member(handle);
+    const project = await old.project("fay", "Harbor lease", "discoverable");
+    // The clock stands still, so every request is of one instant.
+    for (const handle of ASKERS.toReversed())
+      await old.done(`session:${handle}`, requestToJoin, { project, comment: null });
+    const asked = await old.look("session:fay", joinRequests, { project });
+    const roster = await old.look("session:fay", rosterOf, {});
+    const copy = takeCopy(kernelStore, state, old.store, BY);
 
-      await state.storage.deleteAll();
-      const w = world(state);
-      value(installClaim(w.root, ONE_TIME));
-      putBack(kernelStore, w.store, BY, copy);
-      assert.deepEqual(differing(state, copy), ["head/kernel-authority/invitations", "head/kernel-authority/claim"]);
-      assert.deepEqual(await w.look("session:fay", joinRequests, { project }), asked);
-      assert.deepEqual(await w.look("session:fay", rosterOf, {}), roster);
-      refusedWith(
-        await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "mal", password: PASSWORD }),
-        "claim_unusable",
-      );
-      refusedWith(installClaim(w.root, "another"), "claim_spent");
-    },
+    await state.storage.deleteAll();
+    const w = world(state);
+    putBack(kernelStore, w.store, BY, copy);
+    assert.deepEqual(differing(state, copy), ["head/kernel-members/invitations", "head/kernel-members/claim"]);
+    assert.deepEqual(await w.look("session:fay", joinRequests, { project }), asked);
+    assert.deepEqual(await w.look("session:fay", rosterOf, {}), roster);
+  },
 
-  // canon:xnd1m9 — A removal is recorded with the deciders and a reason
   // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
   "votes cast before a copy was taken count in the one put back, and the reason recorded is still the first voter's":
     async (state) => {
@@ -72,26 +57,13 @@ export const Cases = casesObject({
         ["zed", "ann"],
       ] as const)
         await old.done(`session:${by}`, agreeOwner, { project, member: actor(member), reason: remark(by) });
-      for (const handle of ["cy", "dan", "eli", "flo", "gus"]) old.seedAdministrator(handle);
-      const remove = (w: World, by: string) =>
-        w.done(`session:${by}`, voteAdministratorRemoval, {
-          member: actor("cy"),
-          reason: remark(by),
-        });
-      for (const handle of ["flo", "eli", "dan", "gus"]) old.kept.set(handle, PASSWORD);
-      // The clock stands still, so every vote is of one instant, and each table's own key sorts the first one last.
-      for (const by of ["flo", "eli", "dan"]) await remove(old, by);
-      state.storage.sql.exec("UPDATE head__kernel_authority__removal_votes SET vote = 'v-' || (9 - seq)");
+      // The clock stands still, so every vote is of one instant.
       for (const by of ["zed", "fay"]) await agree(old, by);
       const copy = takeCopy(kernelStore, state, old.store, BY);
 
       await state.storage.deleteAll();
       const w = world(state);
       putBack(kernelStore, w.store, BY, copy);
-      w.kept.set("gus", PASSWORD);
-      assert.equal((await remove(w, "gus")).removed, true);
-      const events = w.rows(sql`SELECT deciders, reason FROM ${MEMBER_EVENTS} WHERE event = 'administrator_removed'`);
-      assert.deepEqual(events, [{ deciders: '["dan","eli","flo","gus"]', reason: "flo's reason" }]);
       assert.equal((await agree(w, "ann")).done, true);
       const last = (await w.look("session:fay", projectHistory, { project })).at(-1);
       assert.deepEqual(last?.kind === "owner_added" ? [last.member, last.reason] : last, ["bea", "zed's reason"]);

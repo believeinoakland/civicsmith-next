@@ -1,29 +1,35 @@
 // Projects through authority's ops in workerd: creation and forks, sight and the sight producer, the lifecycle, and
-// the reads of standing, participants, history and the directory.
+// the reads of standing, participants, history and the directory; and the roster.
 import assert from "node:assert/strict";
 import { admitCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   agreeOwner,
   createProject,
+  deactivateMember,
   deactivateProject,
   directory,
   endorseAdministrator,
   forkProject,
   inviteToProject,
+  joinProject,
   joinRequests,
+  ownProjects,
   type ProjectId,
   type ProjectName,
   participants,
   projectHistory,
+  projectOrigin,
   projectStanding,
   type Remark,
   reactivateProject,
   registerKeepAway,
   removeParticipant,
   requestToJoin,
+  roster,
   setCapabilities,
   setProjectSight,
+  startAuthority,
   stepDown,
 } from "../../contract.ts";
 import { actor, refusedWith, unnamed, world } from "./support.ts";
@@ -435,5 +441,119 @@ export const Cases = casesObject({
     assert.deepEqual((await w.look("session:ann", directory, { after: null, limit: 10 })).entries, []);
     refusedWith(await w.act("session:bea", directory, { after: null, limit: 0 }), "arguments_malformed");
     refusedWith(await w.act("bare:bea", directory, { after: null, limit: 1 }), "not_a_session");
+  },
+
+  // canon:xchknf — A member's position in a project
+  "a member reads the projects they take part in, in order of name, and none for custody or for being listed": async (
+    state,
+  ) => {
+    const w = await team(state);
+    const zoning = await w.project("ann", "Zoning", null);
+    const eclairs = await w.project("ann", "Éclairage", "discoverable");
+    const energy = await w.project("ann", "energy bills", null);
+    const street = await w.project("ann", "Østergade", null);
+    await w.project("ann", "Not hers", "discoverable");
+    await w.joined(zoning, "ann", "bea");
+    await w.joined(street, "ann", "bea");
+    await w.joined(eclairs, "ann", "bea");
+    await w.done("session:ann", agreeOwner, { project: eclairs, member: actor("bea"), reason: "co-lead" as Remark });
+    await w.done("session:ann", inviteToProject, { project: energy, member: actor("bea") });
+    await w.done("session:ann", deactivateProject, { project: zoning, reason: null });
+    const own = await w.look("session:bea", ownProjects, {});
+    assert.deepEqual(
+      own.map((p) => [p.name, p.position, p.sight, p.active]),
+      [
+        ["Éclairage", "owner", "discoverable", true],
+        ["energy bills", "invited", "hidden", true],
+        ["Østergade", "joined", "hidden", true],
+        ["Zoning", "joined", "hidden", false],
+      ],
+    );
+    for (const standing of own)
+      assert.deepEqual(await w.look("session:bea", projectStanding, { project: standing.project }), standing);
+    assert.deepEqual(await w.look("session:fay", ownProjects, {}), [], "an administrator who takes part in none");
+    refusedWith(await w.act("bare:bea", ownProjects, {}), "not_a_session");
+  },
+
+  // canon:qywyxp — A joined participant with create-projects may fork a project
+  // canon:8q1yq0 — A fork does not disclose the original
+  "where a clone came from is told to whoever sees both, and to anyone else it reads as no clone": async (state) => {
+    const w = await team(state);
+    const original = await w.project("fay", "Original", "hidden");
+    await w.joined(original, "fay", "ann");
+    const { project } = await w.done("session:ann", forkProject, {
+      project: original,
+      name: named("Clone"),
+      sight: null,
+    });
+    const from = async (by: string, of = project) =>
+      (await w.look(`session:${by}`, projectOrigin, { project: of })).from;
+    assert.deepEqual(await from("ann"), { project: original, name: "Original" });
+    assert.equal(await from("ann", original), null);
+    refusedWith(await w.act("session:bea", projectOrigin, { project }), "project_absent");
+    refusedWith(
+      await w.act("session:fay", projectOrigin, { project }),
+      "not_a_participant",
+      "custody shows a hidden project's name and owners alone",
+    );
+    await w.done("session:ann", inviteToProject, { project, member: actor("bea") });
+    refusedWith(await w.act("session:bea", projectOrigin, { project }), "not_joined");
+    await w.done("session:bea", joinProject, { project });
+    assert.equal(await from("bea"), null, "the original is hidden from her");
+    await w.done("session:fay", setProjectSight, { project: original, sight: "discoverable", reason: null });
+    assert.equal(await from("bea"), null, "nor is she told of one she could find");
+    await w.done("session:fay", inviteToProject, { project: original, member: actor("bea") });
+    assert.deepEqual(await from("bea"), { project: original, name: "Original" });
+    // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+    const hers = await w.project("ann", "Hers", null);
+    const { project: second } = await w.done("session:ann", forkProject, {
+      project: hers,
+      name: named("Second"),
+      sight: "discoverable",
+    });
+    assert.equal(await from("fay", second), null, "an administrator sees the clone, and not the original in full");
+  },
+
+  "authority provides its ops once, through its own hold": async (state) => {
+    const w = world(state);
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    refusedWith(startAuthority(w.own, w.desk, w.clock, randomness, w.members.asked), "op_not_owned");
+    refusedWith(startAuthority(w.own, w.hold, w.clock, randomness, w.members.asked), "op_name_taken");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+  "deactivation ends a member's sight on the next call, and nobody else has any": async (state) => {
+    const w = await team(state);
+    await w.done("operator", deactivateMember, { member: actor("ann"), reason: null });
+    refusedWith(await admitCaller(w.ops, "session:ann"), "sight_member_inactive");
+    refusedWith(await admitCaller(w.ops, "session:zed"), "sight_member_absent");
+  },
+
+  // canon:0p9vnr — Names and the roster
+  // canon:dbway1 — Joins by website or link are listed for the administrators
+  "the roster gives every member with the cover and how they came, to administrators only": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    const entries = await w.look("session:fay", roster, {});
+    assert.deepEqual(
+      entries.map((e) => [e.member, e.cover, e.invitedBy, e.through]),
+      [
+        ["ann", "cover of ann", "fay", "invitation"],
+        ["fay", "fay", null, "claim"],
+      ],
+    );
+    refusedWith(await w.act("session:ann", roster, {}), "not_an_administrator");
+    refusedWith(await w.act("bare:fay", roster, {}), "not_a_session");
+  },
+
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "a founder whose handle is admin is invited to a project like any member": async (state) => {
+    const w = world(state);
+    await w.founded("admin");
+    await w.member("ann", ["contribute", "create_projects"], "admin");
+    const project = await w.project("ann", "Harbor lease", null);
+    await w.joined(project, "ann", "admin");
   },
 });

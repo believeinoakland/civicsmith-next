@@ -1,12 +1,11 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with a
 // package of documents (team-wide in the corpus) and a package of inquiries; the ops kernel with callers admitted
 // through it; the dimensions' registry; entities, traverse, time and money started over them as the composition root
-// would; the scheduler and the work kernel; `kernel/instance` and `kernel/authority` started, whose team fiscal year and
+// would; the scheduler and the work kernel; `kernel/instance` and `kernel/members` started, whose team fiscal year and
 // contribute readers money is given; a test jurisdiction; and fakes of the exact slot types money declares.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
-import { AUTHORITY_PACKAGE, contributeReader, startAuthority } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -25,6 +24,7 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, type InstanceRoot, startInstance, teamFiscalYearReader } from "@civicsmith/kernel-instance";
+import { contributeReader, MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   admitCaller,
   bindOpsPackage,
@@ -271,7 +271,7 @@ export type World = {
   readonly inside: Map<string, boolean | null>;
   /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
   readonly positions: Map<string, ReturnType<PositionReader>>;
-  /** Actors the contribute reader says hold contribute, beside what `kernel/authority` answers. */
+  /** Actors the contribute reader says hold contribute, beside what `kernel/members` answers. */
   readonly contributors: Set<string>;
   /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
   readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
@@ -404,15 +404,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const authority = value(
-    startAuthority(
-      value(bindPackage(store, AUTHORITY_PACKAGE)),
-      value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
+  const members = value(
+    startMembers(
+      value(bindPackage(store, MEMBERS_PACKAGE)),
+      value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
       clock,
       randomness,
     ),
   );
-  const fromAuthority = contributeReader(authority.root);
+  const fromMembers = contributeReader(members.root);
   const contributors = new Set<string>();
   const start: MoneyStart = {
     store: value(bindPackage(store, MONEY_PACKAGE)),
@@ -426,7 +426,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     traverse,
     jurisdiction: () => current,
     fiscalYear: teamFiscalYearReader(instance),
-    contribute: (ctx) => contributors.has(ctx.caller) || fromAuthority(ctx),
+    contribute: (ctx) => contributors.has(ctx.caller) || fromMembers(ctx),
     clock,
   };
   const money = value(startMoney(start));

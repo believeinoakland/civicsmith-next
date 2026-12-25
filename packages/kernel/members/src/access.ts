@@ -5,9 +5,9 @@ import { declareItemKind, type Item, type ItemHold, registerItemProducer } from 
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { Authority } from "./authority.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
+import { type MemberRow, Members } from "./state.ts";
 import { DOORS, INVITATIONS, MEMBER_EVENTS, PACKAGE_NAME } from "./tables.ts";
 
 /** How long an act is told, in milliseconds: long enough for an administrator who is away some weeks. */
@@ -32,7 +32,7 @@ function declared(): C.AccessItemKinds {
       "if_not_meant",
     ],
   });
-  if (!kind.ok) throw new TypeError(`authority: its kind of item is refused (${kind.code})`);
+  if (!kind.ok) throw new TypeError(`members: its kind of item is refused (${kind.code})`);
   return Object.freeze([kind.value] as const);
 }
 
@@ -52,13 +52,25 @@ type Act = {
   readonly back: { readonly description: unknown } | null;
 };
 
-const EVENTS: Readonly<Record<string, Pick<Act, "code" | "back">>> = {
-  reactivated: { code: "member_brought_back", back: H.deactivateMember },
-  capabilities_set: { code: "capabilities_set", back: H.setCapabilities },
+/** Each event that gave access, and the act that takes it back while the member stands so that it can: an administrator is
+ *  neither deactivated nor given capabilities by one administrator's act, and nobody is deactivated twice. */
+const EVENTS: Readonly<
+  Record<string, Pick<Act, "code" | "back"> & { readonly open: (member: MemberRow | null) => boolean }>
+> = {
+  reactivated: {
+    code: "member_brought_back",
+    back: H.deactivateMember,
+    open: (member) => member?.active === true && !member.administrator,
+  },
+  capabilities_set: {
+    code: "capabilities_set",
+    back: H.setCapabilities,
+    open: (member) => member?.administrator === false,
+  },
 };
 
 /** What gave someone access since the instant given, the latest first. */
-function actsSince(auth: Authority, since: Instant): readonly Act[] {
+function actsSince(auth: Members, since: Instant): readonly Act[] {
   const text = String;
   const invited = auth.rows(
     sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND made_at > ${since}`,
@@ -76,7 +88,7 @@ function actsSince(auth: Authority, since: Instant): readonly Act[] {
         entry: text(row.invitation),
         at: row.made_at as Instant,
         by: text(row.invited_by),
-        code: text(row.invited_by).startsWith("class:") ? "member_invited_by_operator" : "member_invited",
+        code: Number(row.by_operator) === 1 ? "member_invited_by_operator" : "member_invited",
         of: "invitation",
         id: text(row.invitation),
         who: text(row.cover),
@@ -86,9 +98,10 @@ function actsSince(auth: Authority, since: Instant): readonly Act[] {
     ...changed.flatMap((row): readonly Act[] => {
       const told = EVENTS[text(row.event)];
       const [member, by] = [text(row.member), text(row.by)];
-      return told === undefined
-        ? []
-        : [{ entry: text(row.entry), at: row.at as Instant, by, of: "member", id: member, who: member, ...told }];
+      if (told === undefined) return [];
+      const { code, open } = told;
+      const back = open(auth.member(member)) ? told.back : null;
+      return [{ entry: text(row.entry), at: row.at as Instant, by, code, of: "member", id: member, who: member, back }];
     }),
     ...opened.map((row): Act => {
       const isLink = row.kind === "join_link";
@@ -126,8 +139,8 @@ function itemOf({ entry, at, by, code, of, id, who, back }: Act): Item<C.AccessI
 }
 
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export function registerAccessItems(root: C.AuthorityRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
-  const auth = Authority.of(root);
+export function registerAccessItems(root: C.MembersRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
+  const auth = Members.of(root);
   return registerItemProducer(items, {
     name: "access_given",
     raises: ACCESS_ITEMS,
