@@ -29,6 +29,7 @@
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligation-forms": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
