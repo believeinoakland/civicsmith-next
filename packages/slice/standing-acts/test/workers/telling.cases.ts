@@ -8,11 +8,27 @@ import {
   addressClosed,
   pauseFetching,
   reviseAct,
+  reviseActUnseen,
   standingBehind,
   stopAct,
   takeOverAct,
 } from "../../contract.ts";
-import { at, code, DAY, DUES, every, FIELDS, HOUR, HUSH, SITE, TIPS, WEEK, type World, world } from "./support.ts";
+import {
+  at,
+  type CallerName,
+  code,
+  DAY,
+  DUES,
+  every,
+  FIELDS,
+  HOUR,
+  HUSH,
+  SITE,
+  TIPS,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n";
@@ -164,5 +180,25 @@ export const Cases = casesObject({
     assert.deepEqual([await sees("bo"), await sees("cy")], [true, false]);
     assert.equal(await w.refused("cy", stopAct, { act, reason: null }), "act_unknown");
     assert.equal(await w.refused("cy", actHistory, { act, after: null, limit: 1 }), "act_unknown");
+  },
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  "a member asks for what an act they may not see does already, and is told nothing of it": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, TEXT);
+    const { act, fields } = await w.make("bo", "watch", { over: document });
+    await w.limit("ann", document, [TIPS]);
+    const change = { fields, version: null, from: null, behind: "as_it_was" } as const;
+    const revised = await w.through("cy", (tx, ctx) => reviseAct(w.holds.watch, tx, ctx, act, change));
+    assert.equal(code(revised), "act_unknown");
+    const unseen = (who: CallerName, of: string) =>
+      w.through(who, (tx, ctx) => reviseActUnseen(w.holds.watch, tx, ctx, of, change));
+    assert.deepEqual(await unseen("cy", act), { ok: true, value: true });
+    const [entry] = (await w.done("bo", actHistory, { act, after: null, limit: 1 })).items;
+    assert.deepEqual([entry?.did, entry?.by], ["changed", "cy"]);
+    assert.equal(actSeen(w.acts, await w.as("bo"), act)?.behind.member, "bo");
+    // The project is asked for as ever: only the document isn't.
+    const theirs = await w.make("bo", "watch", { over: document, project: TIPS });
+    assert.equal(code(await unseen("cy", theirs.act)), "act_unknown");
   },
 });

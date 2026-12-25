@@ -1876,6 +1876,10 @@ export const SCREEN_WORDS = {
   "screen.intake.page-back": { en: "The page before" },
   "screen.intake.page-means": { en: "Turns the pages of this list." },
   "screen.intake.page-next": { en: "The next page" },
+  "screen.intake.part-may-hold": {
+    en: "Your team's record was put back from a complete copy. A part of it that nobody has opened here may still hold this, locked. Opening that part won't bring it back.",
+    protected: true,
+  },
   "screen.intake.parts-coming": { en: "Parts of the page still to come: {count}" },
   "screen.intake.parts-missing": { en: "Parts of the page that could not be kept: {count}" },
   "screen.intake.reads-differently": {
@@ -2122,6 +2126,9 @@ export const SCREEN_WORDS = {
   "screen.source.nothing-known": { en: "Nothing has been recorded that you can see." },
   "screen.source.open-agreed": { en: "They agreed to it" },
   "screen.source.open-now": { en: "What your team may be told now" },
+  "screen.source.open-part": {
+    en: "Open your part of the copy",
+  },
   "screen.source.open-public": { en: "Anyone can already read it at" },
   "screen.source.other": { en: "The other source" },
   "screen.source.other-apart": { en: "The two stay apart in the record: this says only that they may be one person." },
@@ -4621,16 +4628,124 @@ export const SCREEN_WORDS = {
   },
   "screen.team.bar-title": { en: "Your team's usual bar" },
   "screen.team.copies": { en: "Copies of your team's record" },
+  "screen.team.copies-list": {
+    en: "Copies begun until now",
+  },
   "screen.team.copies-none": { en: "No copy has been taken." },
   "screen.team.copies-says": {
     en: "Whoever holds the hosting account can take a copy of your team's record, with a program on their own computer. It can't be done from here. Each copy is listed for good, with its kind and the reason given, for every administrator to see.",
   },
+  "screen.team.copy-begins-next": {
+    en: "Once you have signed, whoever holds the hosting account begins the copy, with a program on their own computer. They can until {hours} hours before the end of the day you name, and the exact time stands here once you have signed. A copy that wasn't begun in time needs a new signature. A file still waiting in the inbox stays behind unless it is pulled first.",
+    protected: true,
+  },
+  "screen.team.copy-choosing-over": {
+    en: "It has been begun, and the time to choose passphrases has ended.",
+  },
+  "screen.team.copy-choosing-until": {
+    en: "It has been begun. Members choose their passphrases until",
+  },
+  "screen.team.copy-complete": {
+    en: "A complete copy",
+  },
+  "screen.team.copy-complete-says": {
+    en: "A complete copy holds your team's whole record, but for what is listed below. What is held of your sources, and words that may name who gave something, are locked in it with passphrases that only the members who may see them choose. It is taken only if an administrator signs for it.",
+  },
+  "screen.team.copy-day": {
+    en: "The day by which members choose their passphrases",
+  },
+  "screen.team.copy-day-help": {
+    en: "The end of that day, by your team's time zone. What nobody who may see it has locked by then stays out of the copy.",
+  },
+  "screen.team.copy-day-named": {
+    en: "Passphrases by",
+  },
+  "screen.team.copy-day-needed": {
+    en: "Name the day by which passphrases are chosen first.",
+  },
+  "screen.team.copy-day-outside": {
+    en: "That day can't be named now. Choose one from the first to the last shown above.",
+  },
+  "screen.team.copy-days": {
+    en: "The days you can name now",
+  },
   "screen.team.copy-finished": { en: "finished" },
+  "screen.team.copy-gives-way": {
+    en: "The copy signed for before has not been begun. If you sign for another, that one can't be begun any more.",
+  },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
+  "screen.team.copy-key": {
+    en: "The key you sign with",
+  },
+  "screen.team.copy-key-device": {
+    en: "Your browser will ask you once to confirm with your device or security key. If you decline, nothing is signed.",
+  },
+  "screen.team.copy-key-file": {
+    en: "A key from its file",
+  },
+  "screen.team.copy-key-needed": {
+    en: "Choose the key you sign with first.",
+  },
+  "screen.team.copy-key-none": {
+    en: "To sign for a complete copy you need a signing key of your own that an administrator has approved. You make and register one on your account.",
+  },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared.",
+  },
+  "screen.team.copy-lacks-leads": {
+    en: "Leads that their authors haven't shared. Each author is told, so that they can keep their own.",
+  },
+  "screen.team.copy-last": {
+    en: "The last complete copy asked for",
+  },
+  "screen.team.copy-leaves-out": {
+    en: "What a complete copy leaves out",
+  },
+  "screen.team.copy-reason": {
+    en: "Why your team needs this copy",
+  },
+  "screen.team.copy-reason-help": {
+    en: "It is part of what you sign. Every administrator reads it, and it stays in the list of copies and in the copy itself, so name no source in it.",
+  },
+  "screen.team.copy-reason-needed": {
+    en: "Say why your team needs this copy first.",
+  },
+  "screen.team.copy-signature-not": {
+    en: "It does not open anything that is locked in the copy, and by itself it does not prove that a copy somebody shows is the one you permitted.",
+    protected: true,
+  },
+  "screen.team.copy-signature-says": {
+    en: "Your signature says that you permit one complete copy of your team's record to be taken, for this reason, with passphrases chosen by this day.",
+    protected: true,
+  },
+  "screen.team.copy-signed-by": {
+    en: "Signed for by {member}",
+  },
+  "screen.team.copy-signed-text": {
+    en: "The whole text that you sign",
+  },
+  "screen.team.copy-stop": {
+    en: "Any administrator can withdraw it until it is finished.",
+  },
+  "screen.team.copy-team-unnamed": {
+    en: "Your team's short name can't be told yet, so nothing can be signed for it.",
+  },
+  "screen.team.copy-text-changed": {
+    en: "The text to be signed has just changed. Read it once more, and then sign.",
+  },
+  "screen.team.copy-text-waits": {
+    en: "It stands here once you have named the day and given the reason.",
+  },
+  "screen.team.copy-to-begin": {
+    en: "Whoever holds the hosting account begins it next, with a program on their own computer. They can until",
+  },
+  "screen.team.copy-unaccepted": {
+    en: "Whoever signed for it is no administrator now, or their key is no longer approved, so this copy can't be begun or finished. Withdraw it, and sign for another if your team needs one.",
   },
   "screen.team.copy-unfinished": { en: "begun, not finished" },
+  "screen.team.copy-withdrawn-by": {
+    en: "Withdrawn by {member}",
+  },
   "screen.team.court-title": { en: "What a court can reach" },
   "screen.team.court-unchosen": { en: "nobody has chosen yet, so members are not told" },
   "screen.team.earlier": { en: "Earlier statements: {count}" },
@@ -4652,6 +4767,93 @@ export const SCREEN_WORDS = {
   "screen.team.name-title": { en: "Name and look" },
   "screen.team.none-stated": { en: "None stated" },
   "screen.team.now": { en: "Now:" },
+  "screen.team.part": {
+    en: "Your part of a copy",
+  },
+  "screen.team.part-choose": {
+    en: "Choose a passphrase for a complete copy",
+  },
+  "screen.team.part-choose-by": { en: "Choose it by" },
+  "screen.team.part-choosing-over": {
+    en: "The time to choose a passphrase for this copy has ended.",
+  },
+  "screen.team.part-chosen": {
+    en: "You chose a passphrase.",
+  },
+  "screen.team.part-chosen-again": {
+    en: "You can choose another until the day ends, and only the last one counts.",
+  },
+  "screen.team.part-doubts": {
+    en: "If an agreement that was recorded here meanwhile stands against a withdrawal that came back, your queue asks which holds, and the source's page says so.",
+  },
+  "screen.team.part-locks": {
+    en: "A complete copy of your team's record was asked for. Your passphrase locks what you may see of your team's sources in it, and the words you can read that may name who gave something. Whatever nobody locks in time stays out of the copy.",
+  },
+  "screen.team.part-lost": {
+    en: "Nobody can replace a lost passphrase or open your part without it, not even an administrator. Keep it where you will find it after your team has moved.",
+    protected: true,
+  },
+  "screen.team.part-nobody": {
+    en: "Your passphrase never leaves this browser. Nobody is told whether you chose one, whoever takes the copy and your administrators included.",
+  },
+  "screen.team.part-none": {
+    en: "There is no passphrase for you to choose now, and no part of yours to open.",
+  },
+  "screen.team.part-open": {
+    en: "Open your part of a copy",
+  },
+  "screen.team.part-open-says": {
+    en: "Your team's record was put back from a complete copy. If you chose a passphrase for that copy in time, what you could see then of your team's sources, and the words you could read that may name who gave something, are locked in your part of it until you open that with the same passphrase. If you chose none, you have no part to open.",
+  },
+  "screen.team.part-opened": {
+    en: "Your part of the copy is open.",
+  },
+  "screen.team.part-passphrase": {
+    en: "A passphrase for this copy",
+  },
+  "screen.team.part-passphrase-again": {
+    en: "The same passphrase again",
+  },
+  "screen.team.part-passphrase-help": {
+    en: "At least 12 characters. Several words are easy to remember. Don't use your password.",
+  },
+  "screen.team.part-passphrase-needed": {
+    en: "Type your passphrase first.",
+  },
+  "screen.team.part-passphrase-open": {
+    en: "The passphrase you chose for this copy",
+  },
+  "screen.team.part-put-back": {
+    en: "and put back here",
+  },
+  "screen.team.part-rest-back": {
+    en: "The rest of your part came back.",
+  },
+  "screen.team.part-seconds": {
+    en: "Your browser may take some seconds to work with a passphrase.",
+  },
+  "screen.team.part-sources": {
+    en: "Once it is open, sources in it who gave a secret phrase can answer your team by it again. Until then they aren't known here by it. After a reduced copy they never are.",
+  },
+  "screen.team.part-sources-answer": {
+    en: "Sources in it who gave a secret phrase can answer your team by it again.",
+  },
+  "screen.team.part-stays": {
+    en: "A file still waiting in the inbox stays behind unless it is pulled first. So does your part of an earlier copy if you haven't opened all of it here.",
+    protected: true,
+  },
+  "screen.team.part-taken": {
+    en: "The copy taken",
+  },
+  "screen.team.part-unopened-why": {
+    en: "If it doesn't open, any of these may be why, and nobody can tell you which: it isn't the passphrase you chose for this copy, you chose none in time, or this copy's parts aren't kept here.",
+  },
+  "screen.team.part-unread": {
+    en: "This version of Civicsmith can't read {count} of the entries in it. They are kept, locked. Open your part again with the same passphrase once your team's Civicsmith has been updated. Trying too early does no harm.",
+  },
+  "screen.team.part-until-open": {
+    en: "Until all of it is open, it stays behind in any further copy of your team's record.",
+  },
   "screen.team.purpose": { en: "What your team is called, how it is reached, and what holds for all its members." },
   "screen.team.says": { en: "What was chosen when your team's Civicsmith was set up. All of it can be changed here." },
   "screen.team.says-member": { en: "What your team has said about itself, and what holds for all its members." },

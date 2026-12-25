@@ -400,6 +400,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LanguageWordsCode",
       "ProfileFaultCode",
       "ProfileId",
+      "RegisterFileWord",
       "RereadDue",
       "ViewId",
     ],
@@ -638,6 +639,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "intake/file-safety": {
     between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    starting: ["RegistrationRefused"],
+  },
+  "intake/safe-views": {
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/gathering": {

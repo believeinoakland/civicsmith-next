@@ -12,7 +12,6 @@ import {
   objectForUse,
   openOriginal,
   readForUse,
-  safeView,
   soundSince,
   useChangesAfter,
   useReader,
@@ -141,7 +140,6 @@ export const Cases = casesObject({
       (document) => readForUse(w.safety, cy, document, null, whole),
       (document) => objectForUse(w.safety, cy, document, null),
       (document) => openOriginal(w.safety, cy, { document, file: null }, ["own_device", "macros_off"]),
-      (document) => w.ask(cy, safeView, { document, file: null, from: null }),
     ];
     const { raw } = w.start;
     for (const [i, ask] of asks.entries()) {

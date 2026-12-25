@@ -6,7 +6,6 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askSafeCopy,
-  askSafeView,
   removeSecurityTool,
   type SafeCopy,
   safeCopyBytes,
@@ -252,45 +251,49 @@ export const Cases = casesObject({
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "what is held of an expunged document goes with it, its view and copy too, and another of the same bytes keeps its own":
+  "what is held of an expunged document goes with it, its copy too, and another of the same bytes keeps its own":
     async (state, env) => {
       const w = await world(state, env);
       const tool = await w.tool("opswat-deep-cdr");
       const body = pdf();
       const kept = await w.scanned("ann", body, { limitedTo: [TIPS] });
       const open_ = await w.scanned("cy", body);
-      for (const document of [kept, open_]) {
-        value(await ask(w, "ann", document, tool));
-        await w.done("ann", askSafeView, { document, file: null });
-      }
+      for (const document of [kept, open_]) value(await ask(w, "ann", document, tool));
       await w.settle();
-      const view = await w.done("ann", askSafeView, { document: open_, file: null });
-      const drawn = view.view === "pages" ? view.digest : assert.fail(view.view);
       const gone = (document: Id<string>) =>
         w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
       await gone(kept);
       assert.ok(!everyRow(w).includes(kept));
       await w.pass(2 * HOUR);
-      assert.deepEqual([await w.holdsDerived(drawn), await w.holdsDerived(sha256(COPY))], [true, true]);
+      assert.equal(await w.holdsDerived(sha256(COPY)), true);
       value(await open(w, "cy", open_));
       await gone(open_);
       assert.ok(!everyRow(w).includes(open_));
       await w.pass(2 * HOUR);
-      assert.deepEqual([await w.holdsDerived(drawn), await w.holdsDerived(sha256(COPY))], [false, false]);
+      assert.equal(await w.holdsDerived(sha256(COPY)), false);
+      // One whose copy is being made keeps none of it either.
+      const late = await w.scanned("ann", "a file");
+      w.scanner.answers.rebuild = async () => {
+        await gone(late);
+        return rebuilt(COPY);
+      };
+      value(await ask(w, "ann", late, tool));
+      await w.settle();
+      assert.equal(await w.holdsDerived(sha256(COPY)), false);
     },
 
   // canon:0c6kn6 — Purge
   "a purge of a document takes what is held of it, and its derived files go at the next runs": async (state, env) => {
     const w = await world(state, env);
+    const tool = await w.tool("opswat-deep-cdr");
     const document = await w.scanned("ann", pdf());
-    await w.done("ann", askSafeView, { document, file: null });
+    value(await ask(w, "ann", document, tool));
     await w.settle();
-    const view = await w.done("ann", askSafeView, { document, file: null });
-    const drawn = view.view === "pages" ? view.digest : assert.fail(view.view);
+    assert.equal(await w.holdsDerived(sha256(COPY)), true);
     value(await w.purge({ form: "bundle", bundle: document }));
     assert.ok(!everyRow(w).includes(document));
     await w.pass(2 * HOUR);
-    assert.equal(await w.holdsDerived(drawn), false);
+    assert.equal(await w.holdsDerived(sha256(COPY)), false);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess

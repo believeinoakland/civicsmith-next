@@ -104,6 +104,7 @@ export const Cases = casesObject({
         archiveSave: "declined",
       })
     ).watch;
+    assert.ok(watch !== null);
     await w.done("ann", setFrequency, { watch, frequency: "per_meeting", why: { reason: "changes_often" } });
     await w.wake();
     await w.settle();

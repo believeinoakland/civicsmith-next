@@ -1,12 +1,12 @@
 // The contract of `intake/file-safety`: whether a captured file may be used. It scans every file the record takes in,
 // keeps each verdict as a note beside it, and alone says that a file is released for use: from its notes and holds,
 // each time it is asked, and never as something stored, since a later scan may withdraw it. It holds a file in which a
-// threat was found, or of which an engine warned, until two members, or a second engine, release it; grades how risky
-// a file is to open; shows a file as an inert view, one that waits in the inbox too, and as a copy rebuilt without its
-// active parts; says when the original opens; and keeps the outside tools a team chose. It keeps no record of who
-// opened, looked at or asked about which file. It is given the captured files as they are (`rawFiles` of
-// `intake/captured-files`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
-// capture. It lives in the corpus.
+// threat was found, or of which an engine warned, until two members, or a second engine, release it; grades how risky a
+// file is to open; has a copy of it rebuilt without its active parts, where a member asks; says when the original
+// opens; and keeps the outside tools a team chose. It keeps no record of who opened, looked at or asked about which
+// file. It is given the captured files as they are (`rawFiles` of `intake/captured-files`), and every other package
+// reads captured bytes here, only once they are released, but `intake/safe-views`, which draws the inert view in which
+// any file is looked at (`viewedFiles`). It changes nothing of a capture. It lives in the corpus.
 //
 // Everything is kept for a file of a document, never for bytes alone: two documents of the same bytes are judged apart,
 // and no answer about the one tells that the other is held, but to a reader who may see both (`verdictNotes`). A
@@ -25,16 +25,14 @@ import type {
   HeldToolId,
   LicenseCode,
   MirrorState,
-  NotRenderableCause,
   OfferedToolId,
   RefusedToolId,
   RefusedToolReason,
-  RenderFailedCause,
-  SafeViewRefused,
   ScannerLimits,
   Setting,
   SettingName,
   StoredObject,
+  Target,
   TestFailed,
   TestPassed,
   ToolKind,
@@ -89,15 +87,12 @@ import {
   addSecurityTool as addSecurityToolImpl,
   askDeeperCheck as askDeeperCheckImpl,
   askSafeCopy as askSafeCopyImpl,
-  askSafeView as askSafeViewImpl,
-  askWaitingView as askWaitingViewImpl,
   FILE_SAFETY_PACKAGE as FILE_SAFETY_PACKAGEImpl,
   fetchSignatures as fetchSignaturesImpl,
   fileSafetyOf as fileSafetyOfImpl,
   releaseHold as releaseHoldImpl,
   removeSecurityTool as removeSecurityToolImpl,
   safeCopyOf as safeCopyOfImpl,
-  safeView as safeViewImpl,
   scannerState as scannerStateImpl,
   securityTools as securityToolsImpl,
   standingHolds as standingHoldsImpl,
@@ -105,10 +100,9 @@ import {
   testSecurityTool as testSecurityToolImpl,
   toolCatalog as toolCatalogImpl,
   verdictNotes as verdictNotesImpl,
-  waitingView as waitingViewImpl,
 } from "./src/declare.ts";
 import { explainFinding as explainFindingImpl } from "./src/findings.ts";
-import { forgetDocument as forgetDocumentImpl, forgetWaiting as forgetWaitingImpl } from "./src/forget.ts";
+import { forgetDocument as forgetDocumentImpl } from "./src/forget.ts";
 import { FILE_SAFETY_ITEMS as FILE_SAFETY_ITEMSImpl } from "./src/items.ts";
 import { HELD_WHYS as HELD_WHYSImpl, useReader as useReaderImpl } from "./src/judge.ts";
 import { TOOL_KEY as TOOL_KEYImpl } from "./src/keys.ts";
@@ -122,28 +116,28 @@ import {
 import { FILE_SAFETY_READINGS as FILE_SAFETY_READINGSImpl } from "./src/readings.ts";
 import {
   openOriginal as openOriginalImpl,
-  registerWaitingFiles as registerWaitingFilesImpl,
   safeCopyBytes as safeCopyBytesImpl,
-  safeViewBytes as safeViewBytesImpl,
   startFileSafety as startFileSafetyImpl,
-  waitingViewBytes as waitingViewBytesImpl,
 } from "./src/start.ts";
 import {
   MONTHLY_BUDGET as MONTHLY_BUDGETImpl,
   SAFETY_PAGE_MAX as SAFETY_PAGE_MAXImpl,
-  VIEW_LIMITS as VIEW_LIMITSImpl,
   WORDS_MAX as WORDS_MAXImpl,
 } from "./src/values.ts";
+import {
+  fileToView as fileToViewImpl,
+  viewedFiles as viewedFilesImpl,
+  viewMade as viewMadeImpl,
+} from "./src/viewing.ts";
 
 // ---- binding ----
 
 /** What file safety declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its tables
- *  and its dependencies. Every row about a file names its document, so a purge of the document takes it; one about a
- *  file that waits names its inbox item, and goes with it (`forgetWaiting`). Notes, holds and their releases are
- *  exported, and since when a file's bytes were altered or sound again; what is waiting, the views and copies, the
- *  tools, their use and the hourly counts never are. No table holds a member beside a file, but for the members who
- *  released a hold or took that back. The use of a tool is kept by document, so that its count is taken through a
- *  reader's sight. */
+ *  and its dependencies. Every row about a file names its document, so a purge of the document takes it. Notes, holds
+ *  and their releases are exported, and since when a file's bytes were altered or sound again; what is waiting, the
+ *  copies, the tools, their use and the hourly counts never are. No table holds a member beside a file, but for the
+ *  members who released a hold or took that back. The use of a tool is kept by document, so that its count is taken
+ *  through a reader's sight. */
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:m3nb22 — A count is a disclosure
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -180,11 +174,11 @@ export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256
 
 /** What file safety is given at startup: its store handle; the captured files' own handle, and the files as they are,
  *  which no other package is given; capture's handle; the handle of withholding, by which it learns who may open a
- *  limited document, and forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
- *  copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none;
- *  its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound
- *  with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of
- *  the figures other packages count (`null` for none); the clock and the randomness. */
+ *  limited document, and forgets one expunged; its own space of the files the system derives (`kernel/store`'s
+ *  `derived`), where copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the
+ *  team has none; its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before
+ *  members, bound with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active
+ *  members and of the figures other packages count (`null` for none); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
@@ -212,30 +206,29 @@ export type FileSafetyStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what file safety is given; registers with `intake/captured-files` `useReader`, for what the record does not ask
- *  about (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
- *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/datasets` and
- *  `substrate/analysis` and `forgetWaiting` to `intake/inbox`, and fills `registerWaitingFiles`.
+/** Takes what file safety is given; registers with `intake/captured-files` `useReader`, for what the record does not
+ *  ask about (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the
+ *  producers of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  composition root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to
+ *  `substrate/datasets` and `substrate/analysis`, and `viewedFiles` to `intake/safe-views`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
  *  reputation, and does both again each week, a safe copy's scan too. A tool set to work on every file is given each
  *  file so, but where it is an outside company's (`ToolsAsked`) it is passed over for a file, and its safe copy, of a
  *  document limited to projects as the file would be sent: nobody asked, and only its receiver may. It is given the
- *  file at the next week's scan once the document is open. One found altered after it was captured it reads whole
- *  each day, looking its addresses up, and scans once it is the captured one again. `file-view` makes the safe views and
- *  safe copies asked for. `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the
- *  web-reputation lists current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's
- *  log tools the figures of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a
- *  copy counted when it is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be
- *  read is left out, never zero. No screen is given them. `file-clear` removes views and copies no row names, a waiting
- *  file's among them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what
- *  completes a piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and
- *  asks nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one
- *  scanned again, and among each what has waited longest goes first; but once a weekly scan is four weeks late it has a
- *  share of each batch, up to a quarter of its files, so that however many files arrive the weekly scans go on. One
- *  with nothing to do wants no wake.
+ *  file at the next week's scan once the document is open. One found altered after it was captured it reads whole each
+ *  day, looking its addresses up, and scans once it is the captured one again. `file-copy` makes the safe copies asked
+ *  for. `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the web-reputation
+ *  lists current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's log tools the
+ *  figures of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a copy counted
+ *  when it is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be read is left
+ *  out, never zero. No screen is given them. `file-clear` removes copies no row names. Each takes a claim, which
+ *  expires by itself, before it asks a tool for anything, writes what completes a piece of work last, waits for no
+ *  answer past a bound, so that one large file holds up no other work, and asks nothing twice while an answer is owed.
+ *  Where more is due than a batch, a file never scanned goes before one scanned again, and among each what has waited
+ *  longest goes first; but once a weekly scan is four weeks late it has a share of each batch, up to a quarter of its
+ *  files, so that however many files arrive the weekly scans go on. One with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
@@ -285,7 +278,9 @@ export type FileUnknown = "file_unknown";
 
 /** The longest reason a member writes here, in characters. */
 export const WORDS_MAX: 2000 = WORDS_MAXImpl;
-/** A reason is blank or longer than `WORDS_MAX`. */
+/** A reason is blank, longer than `WORDS_MAX`, or begins with a web address: it stays as it is given, and an address of
+ *  a paid result could never be cut in it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type WordsMalformed = "words_malformed";
 
 /** The position given is not one this read made. */
@@ -476,10 +471,11 @@ export const soundSince: (safety: FileSafety, document: Id<string>, file: Sha256
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type FileNotInUse = "file_not_in_use";
 
-/** Takes the handle, the call's context, a document, one of its files (`null` for its capture) and a range, and returns
- *  those bytes with the whole file's size, a range past the end cut there; or refuses. It asks at every range whether
- *  the file is still released. Captured bytes reach other packages by this contract alone: for use, here, by
- *  `objectForUse` and by `captureReader`; and for a member to look at, by `openOriginal` and `safeView`. */
+/** Takes the handle, the call's context, a document, one of its files (`null` for its capture) and a range, and
+ *  returns those bytes with the whole file's size, a range past the end cut there; or refuses. It asks at every range
+ *  whether the file is still released. Captured bytes reach other packages by this contract alone: for use, here, by
+ *  `objectForUse` and by `captureReader`; and for a member to look at, by `openOriginal`, and in a view by
+ *  `intake/safe-views`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
 export const readForUse: (
@@ -949,236 +945,61 @@ export const openOriginal: (
   >
 > = openOriginalImpl;
 
-// ---- the safe view ----
+// ---- files as they are, for looking at ----
 
-/** The most a safe view shows at once: pages of a document, characters of a text, sheets of a workbook, and cells of
- *  them together. */
-// canon:cvskqv — The safe view shows up to 500 pages, and says so when a document has more
-export type ViewLimits = {
-  readonly pages: 500;
-  readonly textCharacters: number;
-  readonly sheets: number;
-  readonly cells: number;
-};
-/** The limits, frozen, for the screen that states them. */
-export const VIEW_LIMITS: ViewLimits = VIEW_LIMITSImpl;
-
-/** Why a file has no safe view. */
-export type NoView =
-  /** Its kind has none: an archive, a recording, or a kind Civicsmith cannot read. */
-  | "kind_not_shown"
-  /** It needs a password. */
-  // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
-  | "encrypted"
-  /** It is over what a view is made from, or its view would be over the most a view holds. */
-  | "too_large"
-  /** What the storage holds is no longer the bytes that were captured. */
-  | "file_altered"
-  /** The team has no file scanner, which makes the pages of documents. */
-  | "scanner_absent"
-  /** It cannot be drawn, for the cause beside it. */
-  | "not_drawable"
-  /** Drawing it was tried as often as it is by itself and failed, last for the cause beside it, though the file may be
-   *  sound: `askSafeView` tries again. */
-  | "not_drawn";
-
-/** Why drawing a view failed on a file that may be sound, by the scanner's own codes: a failure of drawing, or any
- *  refusal that `NoView` has no code of its own for. */
-export type DrawingFailed =
-  | Exclude<RenderFailedCause, "first-page-over-limit" | "view-over-limit">
-  | Exclude<
-      SafeViewRefused["code"],
-      "scanner-absent" | "encrypted" | "too-large" | "digest-mismatch" | "not-renderable" | "render-failed"
-    >;
-
-/** One sheet in a view of a workbook, or the one of a delimited file: its name; its rows from the first shown, each
- *  cell as the file last kept its value, no formula worked out and no link followed; the row to read on from, `null`
- *  after the last; and whether it could not be read. */
-// canon:mmht2j — Safe view
-export type SheetSeen = {
-  readonly name: string;
-  readonly cells: readonly { readonly row: number; readonly column: number; readonly text: string }[];
-  readonly nextRow: number | null;
-  readonly unread: boolean;
-};
-
-/** What a safe view shows, or how it stands. Each shows the file and could not act. None says when it was made, which
- *  would tell when somebody looked. `pages`: a PDF whose every page is one picture, with how many it shows of how many
- *  there are, `more` where the document has pages it does not show; `picture`: an image drawn again from its own
- *  pixels; both are read by `safeViewBytes`, or `waitingViewBytes`. `cells`: a spreadsheet's values. `text`: the
- *  file's own characters, as they are, for a plain text, a web page's or a message's source. `not_begun`: nobody has
- *  asked for it (`askSafeView`, `askWaitingView`). `waiting`: it is being made, or will be tried again, with why the
- *  last try failed, `null` for none. `none`: it has none, and why; the cause is given for `not_drawable` and
- *  `not_drawn`. */
-// canon:mmht2j — Safe view
-// canon:cvskqv — The safe view shows up to 500 pages, and says so when a document has more
-export type ViewShown =
-  | {
-      readonly view: "pages";
-      readonly digest: Sha256Hex;
-      readonly pages: number;
-      readonly sourcePages: number;
-      readonly sourcePagesExact: boolean;
-      readonly more: boolean;
-    }
-  | {
-      readonly view: "picture";
-      readonly digest: Sha256Hex;
-      readonly width: number;
-      readonly height: number;
-    }
-  | { readonly view: "cells"; readonly sheets: readonly SheetSeen[]; readonly sheetsInAll: number }
-  | { readonly view: "text"; readonly text: string; readonly more: boolean }
-  | { readonly view: "not_begun" }
-  | { readonly view: "waiting"; readonly failed: DrawingFailed | null }
-  | { readonly view: "none"; readonly why: Exclude<NoView, "not_drawable" | "not_drawn"> }
-  | { readonly view: "none"; readonly why: "not_drawable"; readonly cause: NotRenderableCause }
-  | { readonly view: "none"; readonly why: "not_drawn"; readonly cause: DrawingFailed };
-
-/** A file's safe view, with whether the file is in use and, where it is held, why, so that one held for an
- *  `UncheckedWhy` is marked as not yet checked, and one held for what was found or warned of is marked as that. */
-// canon:mmht2j — Safe view
+/** A file as `intake/safe-views` is told of it before it draws anything: its document; the file; how many bytes it
+ *  holds, and the media type it came with, each as it was taken in; and whether it is in use, by which a view says
+ *  that its file was not yet checked, or what it is held for. One held for `file_altered` is not drawn anew. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export type SafeView = { readonly of: Sha256Hex; readonly use: FileUse } & ViewShown;
+export type FileToView = {
+  readonly document: Id<string>;
+  readonly file: Sha256Hex;
+  readonly bytes: number;
+  readonly mediaType: string | null;
+  readonly use: FileUse;
+};
 
-/** Takes a file, and where in a spreadsheet to begin (`null` for its start), and answers its safe view, or that it is
- *  not begun; it begins none. A file has one whether or not it is in use, under a scan hold too, for whoever may see
- *  the document. It is derived: never a capture, never registered or graded, and nothing can cite it. Admitted to a
- *  member's session alone: before its verdict no machine reads a file. */
+/** Takes the handle, the context of a member's call and the file asked about, and returns that file, held or not; or
+ *  refuses. For `intake/safe-views` alone, which asks it before it reads, and again after every wait, before it tells
+ *  what the wait brought: the document may have been expunged meanwhile, limited, or its file judged. It is no op,
+ *  since the ops by which a member looks are that package's, and keeps nothing: not that it was asked, nor by whom.
+ *  It gives no byte, and tells nothing of another document of the same bytes. Whether the call is a member's own
+ *  session is its caller's to ask. */
 // canon:2ssvay — A held file still has its safe view
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-// canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const safeView: Op<
-  FileAsked & { readonly from: { readonly sheet: string; readonly row: number } | null },
-  SafeView,
-  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
-  "look"
-> = safeViewImpl;
-
-/** Takes a file, and has its view of pages or its picture made, answering how the view stands: one that needs no
- *  making, is made or is being made is answered as it is, and one that was `not_drawn` is tried again. Who asked is not
- *  kept, nor when. It carries no rung, on the ground of machinery: it changes nothing of the record. Admitted to a
- *  member's session alone. */
-// canon:2ssvay — A held file still has its safe view
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const askSafeView: Op<
-  FileAsked,
-  SafeView,
-  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | FilesUnavailable,
-  "authored"
-> = askSafeViewImpl;
-
-/** There is no such view or copy to read: it is not made, or is not one that is read as bytes. */
-export type NotMade = "not_made";
-/** A view or a copy as it is handed to a member. */
-export type DerivedOpened = {
-  readonly bytes: AsyncIterable<Uint8Array>;
-  readonly size: number;
-  readonly digest: Sha256Hex;
-  readonly mediaType: string;
-};
-
-/** Takes the handle, the context of a member's call and a file, and hands over its view of pages or its picture, or
- *  refuses. Nothing records it. */
-// canon:mmht2j — Safe view
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const safeViewBytes: (
+export const fileToView: (
   safety: FileSafety,
   ctx: CallContext,
   asked: FileAsked,
-) => Promise<
-  Outcome<DerivedOpened, ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotMade | FilesUnavailable>
-> = safeViewBytesImpl;
+) => Outcome<FileToView, DocumentUnknown | FileUnknown> = fileToViewImpl;
 
-// ---- the safe view of a file that waits in the inbox ----
-
-/** No inbox item of that id is held, or the call may not see it; the two answer alike. */
-export type ItemUnknown = "item_unknown";
-/** The item holds no file that waits: it had none, it was pulled, or what it held was removed. */
-export type NothingWaits = "item_standing";
-
-/** Answers the file that waits with an inbox item, with the name and media type its sender gave, to a member's own
- *  session that may see the item; or refuses. */
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export type WaitingFileReader = (
-  ctx: CallContext,
-  item: Id<string>,
-) => Outcome<
-  {
-    readonly capture: Sha256Hex;
-    readonly bytes: number;
-    readonly name: string | null;
-    readonly mediaType: string | null;
-  },
-  ItemUnknown | NothingWaits
->;
-/** A reader of waiting files is already registered. */
-export type WaitingFilesRegistered = "waiting_files_registered";
-/** Takes the handle and the reader `intake/inbox` offers (its `waitingFile`), and registers it; there is one. Until
- *  it is, every item is unknown here. */
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export const registerWaitingFiles: (
-  safety: FileSafety,
-  reader: WaitingFileReader,
-) => Outcome<true, WaitingFilesRegistered> = registerWaitingFilesImpl;
-
-/** The safe view of a file that waits in the inbox: the item, the file, and what the view shows. Nobody has judged the
- *  file, and it is marked as not yet checked. */
-// canon:mmht2j — Safe view
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-export type WaitingView = { readonly item: Id<string>; readonly of: Sha256Hex } & ViewShown;
-
-/** Takes an inbox item, and where in a spreadsheet to begin (`null` for its start), and answers the safe view of the
- *  file that waits with it, or that it is not begun; it begins none. Nothing here scans the file, or says whether the
- *  record holds the same bytes, which pulling it does. It is derived, as any safe view is, and nothing can cite it.
- *  Admitted to a member's session alone. */
-// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-// canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
+/** The files as they are, whether or not they may be used, for the drawing of views: `read` answers a range of a
+ *  file's bytes, as `RawFiles` of `intake/captured-files` does; and `target` takes a file and its size and returns it
+ *  as the team's own scanner is told of one, by its key, size and digest, and by nothing that says whose it is. Both
+ *  serve a file of a document and one that waits in the inbox. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const waitingView: Op<
-  { readonly item: string; readonly from: { readonly sheet: string; readonly row: number } | null },
-  WaitingView,
-  ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
-  "look"
-> = waitingViewImpl;
-
-/** Takes an inbox item, and has the view of the file that waits with it made, as `askSafeView` does for a document's.
- *  It is drawn by the team's own scanner alone, or here, and the file is sent to no outside tool, whichever are on: its
- *  sender could be exposed by it before anyone took it in. A view is made anew for each item, so none tells by being
- *  there that the same file came before. Who asked is not kept, nor when. It carries no rung, on the ground of
- *  machinery. Admitted to a member's session alone. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-// canon:m3nb22 — A count is a disclosure
-export const askWaitingView: Op<
-  { readonly item: string },
-  WaitingView,
-  ArgumentsMalformed | NotASession | ItemUnknown | NothingWaits | FilesUnavailable,
-  "authored"
-> = askWaitingViewImpl;
+export type ViewedFiles = {
+  readonly read: RawFiles["read"];
+  readonly target: (file: Sha256Hex, bytes: number) => Target;
+};
 
-/** Takes the handle, the context of a member's call and an inbox item, and hands over the view of pages or the picture
- *  made of the file that waits with it, or refuses. Nothing records it. */
+/** Takes the handle, and returns the files as they are for the drawing of views. The composition root gives them to
+ *  `intake/safe-views` and to no other: every other package reads captured bytes by `readForUse`, `objectForUse` and
+ *  `captureReader`, only once they are released. It is internal, applies no sight, and says nothing of whether a file
+ *  may be used: whoever holds it reads for nobody who may not see the file (`fileToView`, or `intake/inbox` for one
+ *  that waits), sends no file to an outside tool, and gives out no byte but in a view that could not act. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const waitingViewBytes: (
-  safety: FileSafety,
-  ctx: CallContext,
-  item: Id<string>,
-) => Promise<Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade | FilesUnavailable>> =
-  waitingViewBytesImpl;
+export const viewedFiles: (safety: FileSafety) => ViewedFiles = viewedFilesImpl;
 
-/** Takes the handle, the open transaction of the package that keeps the inbox, which it joins, and an item whose file
- *  waits no longer, being pulled, cleared or removed, and removes the view made of it, whose bytes are gone at the next
- *  run. Given to `intake/inbox` by the composition root. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const forgetWaiting: (safety: FileSafety, tx: Transaction, item: Id<string>) => void = forgetWaitingImpl;
+/** Takes the handle and the open transaction in which `intake/safe-views` keeps a view it made, which it joins, and
+ *  counts one view made in the figures of the hour that log tools are sent (`startFileSafety`), one made a second time
+ *  too. Undone with that transaction. It is told neither the file nor whoever asked, and keeps neither. */
+// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+export const viewMade: (safety: FileSafety, tx: Transaction) => void = viewMadeImpl;
 
 // ---- asking an outside tool ----
 
@@ -1288,6 +1109,16 @@ export const askDeeperCheck: Op<
 > = askDeeperCheckImpl;
 
 // ---- the safe copy ----
+
+/** There is no such view or copy to read: it is not made, or is not one that is read as bytes. */
+export type NotMade = "not_made";
+/** A view or a copy as it is handed to a member. */
+export type DerivedOpened = {
+  readonly bytes: AsyncIterable<Uint8Array>;
+  readonly size: number;
+  readonly digest: Sha256Hex;
+  readonly mediaType: string;
+};
 
 /** Where a file's safe copy stands: it is being made; it is made, by which tool, with its digest, size, kind and what
  *  the tool names as removed (`removedInAll` how many); it was made and is kept back, since the first scan of it was
@@ -1651,8 +1482,8 @@ export const fetchSignatures: Op<
 // ---- when a document goes ----
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, and the document,
- *  and removes everything held here of its files: notes, holds, what waits, views and copies, whose bytes are gone at
- *  the next run unless another document's are the same. What is held of another document of the same bytes stays. */
+ *  and removes everything held here of its files: notes, holds, what waits, and copies, whose bytes are gone at the
+ *  next run unless another document's are the same. What is held of another document of the same bytes stays. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetDocument: (safety: FileSafety, tx: Transaction, document: Id<string>) => void = forgetDocumentImpl;
 

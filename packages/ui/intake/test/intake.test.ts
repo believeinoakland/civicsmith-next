@@ -9,6 +9,7 @@ import * as gathering from "@civicsmith/intake-gathering";
 import * as inboxOps from "@civicsmith/intake-inbox";
 import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import * as review from "@civicsmith/intake-review";
+import * as safeViews from "@civicsmith/intake-safe-views";
 import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
@@ -116,6 +117,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...capture,
     ...fileSafety,
+    ...safeViews,
     ...authority,
     ...content,
     ...operations,
@@ -443,6 +445,24 @@ test("whoever records an agreement on a source's page is warned of the same", ()
   assert.ok(opened(MOVED) && !opened(NEVER_MOVED));
 });
 
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+test("whoever removes something of a source is told that a part nobody opened may hold it, once a complete copy was put back", () => {
+  const HOLDS = "screen.intake.part-may-hold";
+  const back = (kind: string) => yes({ copies: [{ copy: "EXPT-1", kind, kept: false, opened: null }] });
+  const entry = { entry: "e1", revealed: { kind: "name" }, how: "source", knownTo: "member", detail: "held" };
+  const history = [{ ...entry, supersededBy: null, consented: [], readers: [], mayRead: false, by: "bo", at: AT }];
+  const told = (parts: Reading<never>) => [
+    drawn(source, {
+      subject: "SRC-1",
+      memory: { removing: "e1" },
+      readings: { source: yes({ ...SOURCE, history }), parts },
+    }).keys.includes(HOLDS),
+    drawn(inbox, { subject: "INBX-1", readings: { item: yes(ITEM), parts } }).keys.includes(HOLDS),
+  ];
+  assert.deepEqual(told(back("complete")), [true, true]);
+  for (const parts of [back("reduced"), NEVER_MOVED]) assert.deepEqual(told(parts), [false, false]);
+});
+
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 test("an agreement in doubt says so, and lets a member say which holds; a source is named only where they see it", () => {
   const doubt = { withdrawal: "w1", given: "2026-10-03", source: null, since: AT, settled: null };
@@ -513,12 +533,21 @@ test("a detail that a part still closed holds is said to be there, and never tha
     supersededBy: null,
     consented: [],
   };
-  const { keys } = drawn(source, {
-    subject: "SRC-1",
-    memory: { told: { e1: { entry: "e1", value: null, link: null, evidence: null, claim: null } } },
-    readings: { source: yes({ ...SOURCE, history: [entry] }) },
-  });
-  assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
+  const shown = (opened: string | null) =>
+    drawn(source, {
+      subject: "SRC-1",
+      memory: { told: { e1: { entry: "e1", value: null, link: null, evidence: null, claim: null } } },
+      readings: {
+        source: yes({ ...SOURCE, history: [entry] }),
+        parts: yes({ copies: [{ copy: "EXPT-1", kind: "complete", taken: AT, putBack: AT, kept: true, opened }] }),
+      },
+    });
+  for (const opened of [null, AT]) {
+    const { keys, text } = shown(opened);
+    assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
+    // The way to open a part goes by the member's own.
+    assert.equal(text.includes("/app/team/EXPT-1"), opened === null);
+  }
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -604,16 +633,21 @@ test("an unscheduled address is listed with why, and each look says what it can'
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  const came = { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE };
   const added = drawn(add, {
     memory: {
-      came: { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE },
-      watch: "WATCH-1",
+      came,
+      watch: { id: "WATCH-1" },
       looked: { looks: [{ ...look, route: "archive" }], paused: "pause_unread" },
     },
   }).keys;
   for (const key of ["screen.watched.by-archive", "screen.watched.rendered", codeWord("operations", "pause_unread")])
     assert.ok(added.includes(key), key);
   assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const unseen = drawn(add, { memory: { came, watch: { id: null } } });
+  assert.ok(unseen.keys.includes("screen.add.watched") && !unseen.keys.includes("screen.add.set-how-often"));
+  assert.ok(!unseen.acts.includes(OPS.watchDocument.name) && !unseen.acts.includes(OPS.checkNow.name));
 });
 
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
