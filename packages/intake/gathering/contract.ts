@@ -422,11 +422,11 @@ export const heldLater: (
   whom: CallContext | Actor,
   words: string,
   mayGoBy?: (document: InformationId) => boolean,
-) => HeldLater | null = heldLaterImpl;
+) => Promise<HeldLater | null> = heldLaterImpl;
 
 /** Answers `heldLater` with every such document, in the order they are to be gone by; of a member by a context made of
  *  them as they stand, away, and with none for one who has left. */
-export type HeldLaterReader = (whom: CallContext | Actor, words: string) => readonly HeldLater[];
+export type HeldLaterReader = (whom: CallContext | Actor, words: string) => Promise<readonly HeldLater[]>;
 /** Such a reader is already registered. */
 export type HeldLaterRegistered = "held_later_registered";
 /** Takes the handle and the reader that the composition root makes of `statesOfData` of `intake/interpretation`, which

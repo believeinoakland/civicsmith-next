@@ -578,7 +578,7 @@ export const Cases = casesObject({
     const words = "Unofficial results, November 3, 2026";
     const held = { document: "INFO-2026-aaaaaaaaaaaaaaaa" as never, standing: "final", words: "Certified" } as const;
     value(
-      registerHeldLater(w.gathering, (whom, said) =>
+      registerHeldLater(w.gathering, async (whom, said) =>
         typeof whom !== "string" && whom.class === "assistant" && said === words ? [held] : [],
       ),
     );
@@ -624,8 +624,8 @@ export const Cases = casesObject({
     value(registerNamedRequests(w.gathering, readers));
     assert.equal(codeOf(registerNamedRequests(w.gathering, readers)), "named_requests_registered");
     assert.equal(codeOf(registerRunReader(w.gathering, () => null)), "run_reader_registered");
-    value(registerHeldLater(w.gathering, () => []));
-    assert.equal(codeOf(registerHeldLater(w.gathering, () => [])), "held_later_registered");
+    value(registerHeldLater(w.gathering, async () => []));
+    assert.equal(codeOf(registerHeldLater(w.gathering, async () => [])), "held_later_registered");
     value(registerReasonKept(w.gathering, () => {}));
     assert.equal(codeOf(registerReasonKept(w.gathering, () => {})), "reason_kept_registered");
   },

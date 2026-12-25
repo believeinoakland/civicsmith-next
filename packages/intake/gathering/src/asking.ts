@@ -257,11 +257,14 @@ export async function requestRun(
   const address = addressOf(given);
   if (!address.ok) return address;
   // One whose address was cut back was of another page than the shorter address names.
-  const [held] = requestsOf(
-    state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} AND address_cut = 0 ORDER BY n DESC`),
-  ).filter((r) => isSame(r.address, address.value));
+  const heldNow = () =>
+    requestsOf(state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} AND address_cut = 0 ORDER BY n DESC`)).find(
+      (r) => isSame(r.address, address.value),
+    );
   // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
-  const later = held === undefined && words !== null ? laterFor(state, ctx, words) : null;
+  const later = heldNow() === undefined && words !== null ? await laterFor(state, ctx, words) : null;
+  // The run may have asked for it in another call meanwhile.
+  const held = heldNow();
   const asked: Asked = {
     ...NO_ACT,
     address: address.value,

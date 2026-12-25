@@ -56,7 +56,10 @@ export const ACTS = {
     "Make a copy with parts covered",
     "A new copy is made without the parts you marked. The original stays with your team.",
   ],
-  request_capture: ["Ask to capture this", "The site is asked for this page when its turn comes."],
+  request_capture: [
+    "Ask to capture this",
+    "The site is asked for this page when its turn comes, unless your team already holds the same figures in a later or more final state.",
+  ],
   restore_documents: ["Take up again", "The documents are back where they stood."],
   set_aside_documents: [
     "Set aside",

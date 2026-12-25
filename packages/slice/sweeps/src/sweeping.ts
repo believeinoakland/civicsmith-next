@@ -1,5 +1,6 @@
 // Sweeps: drafting one, changing it, putting it in force, and reading them with their runs and what may need a look.
 
+import type { InformationId } from "@civicsmith/intake-capture";
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -41,8 +42,9 @@ import { backlogOf } from "./backlog.ts";
 import { sweepFaults } from "./fields.ts";
 import { accept, refuse } from "./outcome.ts";
 import { fieldsRefused } from "./refusals.ts";
+import type { SettledSo } from "./running.ts";
 import { lastRun, runNumbered, runOf, runsBefore } from "./runs.ts";
-import { fieldsOf, heldSweep, seenSweep } from "./sight.ts";
+import { fieldsOf, heldSweep, seenSweep, seesDocument } from "./sight.ts";
 import { asked, pauseNow, plan, runIn, SweepsState } from "./state.ts";
 import { RUN_LINK, RUN_PAGE, SWEEP } from "./tables.ts";
 import { jsonOrNull, pageOf, SILENT_RUNS, textOrNull } from "./values.ts";
@@ -281,6 +283,16 @@ export async function sweepRuns(
   return accept({ ...page, paused: pauseNow(state) });
 }
 
+/** The document that a link was passed over for, while the call may see it. */
+// canon:m3nb22 — A count is a disclosure
+const heldFor = (
+  state: SweepsState,
+  ctx: CallContext,
+  document: InformationId | null,
+  later: SettledSo | null,
+): LinkPassed["held"] =>
+  document !== null && later !== null && seesDocument(state, ctx, document) ? { document, ...later } : null;
+
 // canon:1g9bz7 — What a sweep's run does
 export async function sweepPassedOver(
   state: SweepsState,
@@ -293,15 +305,16 @@ export async function sweepPassedOver(
   const from = placeIn(after, -1);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(
-    sql`SELECT place, address, page, why FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${run} AND state = 'skipped' AND place > ${from} ORDER BY place LIMIT 201`,
+    sql`SELECT place, address, page, why, document, later FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${run} AND state = 'skipped' AND place > ${from} ORDER BY place LIMIT 201`,
   );
   const page = pageOf(
     rows,
     limit,
-    ({ address, page: carried, why }): LinkPassed => ({
+    ({ address, page: carried, why, document, later }): LinkPassed => ({
       address: String(address),
       from: String(carried),
       why: String(why) as LinkSkipped,
+      held: heldFor(state, ctx, textOrNull<InformationId>(document), jsonOrNull<SettledSo>(later)),
     }),
     ({ place }) => String(place),
   );

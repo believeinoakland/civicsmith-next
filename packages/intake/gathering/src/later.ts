@@ -7,15 +7,16 @@ import type * as C from "../contract.ts";
 import { State } from "./state.ts";
 
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
-export function laterFor(
+export async function laterFor(
   state: State,
   whom: CallContext | Actor,
   words: string,
   mayGoBy: (document: C.HeldLater["document"]) => boolean = () => true,
-): C.HeldLater | null {
+): Promise<C.HeldLater | null> {
   if (typeof whom !== "string" && whom.sight.projects === "all")
     throw new TypeError("gathering: a call that sees every project asks for nobody");
-  return state.heldLater?.(whom, words).find(({ document }) => mayGoBy(document)) ?? null;
+  const later = (await state.heldLater?.(whom, words)) ?? [];
+  return later.find(({ document }) => mayGoBy(document)) ?? null;
 }
 export const heldLater: typeof C.heldLater = (handle, whom, words, mayGoBy) =>
   laterFor(State.of(handle), whom, words, mayGoBy);

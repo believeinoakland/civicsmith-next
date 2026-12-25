@@ -37,7 +37,7 @@ export function sweepsRebuild(sweeping: Sweeps): OwnerRebuild {
         );
         for (const { sweep = null, n = null } of [...pages, ...links])
           runIn(tx, sql`UPDATE ${RUN} SET asked = asked - 1, fetch_ms = ${now} WHERE sweep = ${sweep} AND n = ${n}`);
-        runIn(tx, sql`UPDATE ${RUN_LINK} SET state = 'fetched' WHERE state = 'waiting'`);
+        runIn(tx, sql`UPDATE ${RUN_LINK} SET state = 'fetched', words = NULL WHERE state = 'waiting'`);
         runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${now} WHERE ended IS NULL`);
       });
       return null;

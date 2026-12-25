@@ -25,6 +25,7 @@ export const lastRun = (state: SweepsState, sweep: string): Row | null =>
 const SKIPPED: Readonly<Record<LinkSkipped, 0>> = {
   already_filed: 0,
   already_held: 0,
+  later_held: 0,
   budget_spent: 0,
   format_not_taken_before: 0,
   address_closed: 0,
