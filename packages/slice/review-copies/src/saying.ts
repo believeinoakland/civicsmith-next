@@ -91,7 +91,7 @@ export const commentRun: RunOf<typeof C.commentOnDraft> = async (state, ctx, arg
   const { shelf, draft } = reached.value;
   const id = shelf.write(ctx.caller, (tx) => addComment(tx, shelf, draft.id, args.on, text, { member: ctx.caller }));
   const row = shelf.row(sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND comment = ${id}`);
-  if (row === null) throw new TypeError("case-drafts: a comment made is not held");
+  if (row === null) throw new TypeError("review-copies: a comment made is not held");
   return accept(commentShown(shelf, row, new Set()));
 };
 

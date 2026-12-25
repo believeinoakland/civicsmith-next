@@ -1,21 +1,20 @@
-// Writing a draft: starting one, writing its parts, moving it to another case, drawing its copy again, and setting it
-// aside. Each act is one commit, which takes the evidence away where it changes what that was held to; the evidence is
-// then drawn again for the member who acted.
+// Writing a draft: starting one, writing its parts, moving it to another case, and setting it aside. Each act is one
+// commit, in which the keeper of copies takes the evidence away where the act changes what that was held to, and ends the
+// links where it ends them; the evidence is then drawn again for the member who acted.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
+import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { CASE_LIMITS } from "@civicsmith/slice-case-document";
 import { editionsOf, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { carriedFrom } from "./carrying.ts";
 import {
-  type Draft,
   ENDS,
-  endGrants,
   entered,
   isSession,
-  nextIn,
+  nextChange,
   noteWork,
+  placeOf,
   RESUMES,
   type Reached,
   reach,
@@ -23,7 +22,7 @@ import {
   touch,
   WRITES,
 } from "./drafts.ts";
-import { beginDrawing, draw, standingEvidence } from "./drawing.ts";
+import { evidenceOf } from "./evidence.ts";
 import { closeFlags } from "./flags.ts";
 import { CASE_DRAFT_ID } from "./ids.ts";
 import { type Against, exclusionsOf, judgePart, type PartRefused } from "./judge.ts";
@@ -35,6 +34,7 @@ import type { RunOf } from "./runs.ts";
 import { Eyes } from "./sight.ts";
 import { runIn, type Shelf } from "./state.ts";
 import { DRAFT, NAMING } from "./tables.ts";
+import { boundTold, partTold, type Told, tells } from "./told.ts";
 import { keyOf, lineOf, utf8 } from "./values.ts";
 
 /** Whether a project published a case, and the number of its newest edition; `null` for a case it did not. */
@@ -58,16 +58,17 @@ export const startRun: RunOf<typeof C.startDraft> = async (state, ctx, args) => 
   const { shelf } = place;
   const newest = args.case === null ? null : newestOf(shelf, args.case);
   if (args.case !== null && newest === null) return refuse("case_unknown");
-  const title = args.title === null ? null : lineOf(args.title, DRAFT_LIMITS.line);
-  if (args.title !== null && title === null) return refuse("text_malformed");
+  const given = args.title === null ? null : lineOf(args.title, DRAFT_LIMITS.line);
+  if (given !== null && !given.ok) return refuse("text_malformed", tells(partTold("title"), ...(given.facts ?? [])));
+  const title = given === null ? null : given.value;
   const carried = newest === null ? null : carriedFrom(shelf, { case: args.case as Id<"CASE">, edition: newest });
   const { id, stamps } = shelf.write(ctx.caller, (tx) => {
     const at = state.instant();
     const id = must(allocateId(tx, CASE_DRAFT_ID, new Date(state.now()).getUTCFullYear(), null), "a draft's id");
-    const order = nextIn(tx, shelf, "draft");
+    const order = nextChange(tx, shelf);
     runIn(
       tx,
-      sql`INSERT INTO ${DRAFT} (project, draft, case_id, epoch, started_by, started_at, author, aside, changed, changed_what, changed_at, changed_by) VALUES (${shelf.project}, ${id}, ${args.case}, 1, ${ctx.caller}, ${at}, ${ctx.caller}, 0, ${order}, 'words', ${at}, ${ctx.caller})`,
+      sql`INSERT INTO ${DRAFT} (project, draft, case_id, started_by, started_at, author, aside, changed, changed_what, changed_at, changed_by) VALUES (${shelf.project}, ${id}, ${args.case}, ${ctx.caller}, ${at}, ${ctx.caller}, 0, ${order}, 'words', ${at}, ${ctx.caller})`,
     );
     noteWork(tx, shelf, id);
     const words: Readonly<Record<string, unknown>> = {
@@ -88,9 +89,12 @@ export const startRun: RunOf<typeof C.startDraft> = async (state, ctx, args) => 
       });
       return isWritten ? [{ part, stamp }] : [];
     });
+    const begun = readDraft(shelf, id);
+    if (begun === null) throw new TypeError("case-drafts: a draft begun is not held");
+    state.keeper.takeAway(tx, placeOf(shelf, begun));
     return { id, stamps };
   });
-  return accept({ draft: id, stamps, drawn: await draw(shelf, ctx, id) });
+  return accept({ draft: id, stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
 };
 
 // ---- writing ----
@@ -112,9 +116,10 @@ export function writeParts(
   ctx: CallContext,
   { shelf, draft }: Reached,
   puts: readonly Put[],
-): Outcome<Written, C.DraftMoved | PartRefused> {
+): Outcome<Written, C.DraftMoved | PartRefused, Told> {
   const parts = partsOf(shelf, draft.id);
-  if (puts.some(({ part, over }) => parts[part].stamp !== over)) return refuse("draft_moved");
+  const moved = puts.filter(({ part, over }) => parts[part].stamp !== over);
+  if (moved.length > 0) return refuse("draft_moved", tells(...moved.map(({ part }) => partTold(part))));
   const leftOut = puts.find(({ part }) => part === "left_out")?.words as C.DraftWordsAsked["left_out"] | undefined;
   const exclusions =
     leftOut === undefined || leftOut === null ? null : exclusionsOf(shelf, leftOut.exclusions, parts.left_out);
@@ -145,31 +150,20 @@ export function writeParts(
     keep(tx, shelf, draft.id, ctx.caller, { [part]: was });
     putPart(tx, shelf, draft.id, part, made.now);
   }
-  if (isPastDocument(now)) return refuse("too_many");
+  // The size would count what the member may not see.
+  if (isPastDocument(now)) return refuse("too_many", tells(boundTold(CASE_LIMITS.documentBytes)));
   if (now.account !== parts.account) closeFlags(tx, shelf, draft.id, parts.account, now.account);
-  settle(tx, shelf, draft, ctx.caller, isChanged ? "words" : "evidence", isReworded);
+  // canon:8rgn3f — A review copy's author does not move with its date
+  if (isReworded)
+    runIn(tx, sql`UPDATE ${DRAFT} SET author = ${ctx.caller} WHERE project = ${shelf.project} AND draft = ${draft.id}`);
+  touch(tx, shelf, draft.id, isChanged ? "words" : "evidence", ctx.caller);
+  shelf.state.keeper.takeAway(tx, placeOf(shelf, draft));
   return accept({ stamps: puts.map(({ part }) => ({ part, stamp: now[part].stamp })) });
 }
 /** Whether a draft's own words are already longer than a whole case document may be. */
 const isPastDocument = (parts: C.DraftParts): boolean =>
   PARTS.reduce((bytes, part) => bytes + (parts[part].words === null ? 0 : utf8(keyOf(parts[part].words)).length), 0) >
   CASE_LIMITS.documentBytes;
-
-/** Dates the copy by an act on the draft, whose author is new only where its words are, and takes the evidence away. */
-// canon:8rgn3f — A review copy's author does not move with its date
-function settle(
-  tx: Transaction,
-  shelf: Shelf,
-  draft: Draft,
-  by: Actor,
-  what: C.LastChange["what"],
-  isReworded: boolean,
-): void {
-  if (isReworded)
-    runIn(tx, sql`UPDATE ${DRAFT} SET author = ${by} WHERE project = ${shelf.project} AND draft = ${draft.id}`);
-  touch(tx, shelf, draft.id, what, by);
-  beginDrawing(tx, shelf, draft.id);
-}
 
 export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => {
   const names = args.parts.map(({ part }) => part);
@@ -179,28 +173,31 @@ export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => 
   const { shelf, draft, isOwner } = first.value;
   // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
   // canon:ybm701 — The publisher is the owner whose signature commits the case
-  if (names.includes("acknowledgment") && !isOwner) return refuse("not_an_owner");
+  if (names.includes("acknowledgment") && !isOwner) return refuse("not_an_owner", tells(partTold("acknowledgment")));
   // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
-  if (args.parts.some(({ part, began }) => began !== null && !isDraftable(part))) return refuse("never_drafted");
+  const never = args.parts.find(({ part, began }) => began !== null && !isDraftable(part));
+  if (never !== undefined) return refuse("never_drafted", tells(partTold(never.part)));
   const done = shelf.transact(ctx.caller, (tx) => writeParts(tx, ctx, first.value, args.parts as readonly Put[]));
   if (!done.ok) return done;
-  return accept({ draft: draft.id, stamps: done.value.stamps, drawn: await draw(shelf, ctx, draft.id) });
+  return accept({ draft: draft.id, stamps: done.value.stamps, drawn: await evidenceOf(shelf, ctx, draft.id, "draw") });
 };
 
-// ---- moving, drawing again, setting aside ----
+// ---- moving, setting aside ----
 
 export const setCaseRun: RunOf<typeof C.setDraftCase> = async (state, ctx, args) => {
   const reached = reach(state, ctx, args.project, args.draft, ENDS);
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   if (args.case === draft.caseId) {
-    const { drawn } = standingEvidence(shelf, draft).drawn;
+    const drawn = await evidenceOf(shelf, ctx, draft.id, "ask");
     return accept({ draft: draft.id, stands: draft.stands, grantsEnded: 0, drawn });
   }
   if (keyOf(args.from) !== keyOf(draft.stands)) return refuse("draft_moved");
   if (args.case !== null && newestOf(shelf, args.case) === null) return refuse("case_unknown");
   const grantsEnded = shelf.write(ctx.caller, (tx) => {
-    const ended = endGrants(tx, shelf, draft, { how: "draft_moved", by: ctx.caller, at: state.instant() });
+    const found = placeOf(shelf, draft);
+    const ended = state.keeper.endLinks(tx, found, { how: "draft_moved", by: ctx.caller, at: state.instant() });
+    state.keeper.takeAway(tx, found);
     const [project, id] = [shelf.project, draft.id];
     // What it held for the case it leaves is that case's draft as it stood.
     keep(tx, shelf, id, ctx.caller);
@@ -208,20 +205,12 @@ export const setCaseRun: RunOf<typeof C.setDraftCase> = async (state, ctx, args)
     runIn(tx, sql`DELETE FROM ${NAMING} WHERE project = ${project} AND draft = ${id}`);
     // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
     putPart(tx, shelf, id, "left_out", { ...partsOf(shelf, id).left_out, stamp: newStamp(shelf) });
-    settle(tx, shelf, draft, ctx.caller, "case", false);
+    touch(tx, shelf, id, "case", ctx.caller);
     return ended;
   });
-  const drawn = await draw(shelf, ctx, draft.id);
+  const drawn = await evidenceOf(shelf, ctx, draft.id, "draw");
   const { stands } = readDraft(shelf, draft.id) ?? draft;
   return accept({ draft: draft.id, stands, grantsEnded, drawn });
-};
-
-export const drawRun: RunOf<typeof C.drawCopy> = async (state, ctx, args) => {
-  const reached = reach(state, ctx, args.project, args.draft, WRITES);
-  if (!reached.ok) return reached;
-  const { shelf, draft } = reached.value;
-  shelf.write(ctx.caller, (tx) => settle(tx, shelf, draft, ctx.caller, "evidence", false));
-  return accept({ draft: draft.id, drawn: await draw(shelf, ctx, draft.id) });
 };
 
 export const asideRun: RunOf<typeof C.setDraftAside> = async (state, ctx, args) => {
@@ -229,8 +218,10 @@ export const asideRun: RunOf<typeof C.setDraftAside> = async (state, ctx, args) 
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   const grantsEnded = shelf.write(ctx.caller, (tx) => {
+    const how = { how: "draft_aside", by: ctx.caller, at: state.instant() } as const;
+    const ended = state.keeper.endLinks(tx, placeOf(shelf, draft), how);
     setAside(tx, shelf, draft.id, true);
-    return endGrants(tx, shelf, draft, { how: "draft_aside", by: ctx.caller, at: state.instant() });
+    return ended;
   });
   return accept({ draft: draft.id, grantsEnded });
 };

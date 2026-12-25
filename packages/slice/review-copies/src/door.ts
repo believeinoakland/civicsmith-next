@@ -117,6 +117,6 @@ export const sendRun: RunOf<typeof C.sendReading> = async (state, ctx, args) => 
     case "words_malformed":
       return refuse("text_malformed");
     default:
-      throw new TypeError(`case-drafts: a reader's words were refused as a file is (${received.code})`);
+      throw new TypeError(`review-copies: a reader's words were refused as a file is (${received.code})`);
   }
 };

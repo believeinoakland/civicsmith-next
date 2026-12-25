@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { DRAFTING_WORK } from "./declare.ts";
 import { type Put, writeParts } from "./drafting.ts";
 import { type Draft, entered, isSession, reach, WRITES } from "./drafts.ts";
-import { draw } from "./drawing.ts";
+import { evidenceOf } from "./evidence.ts";
 import { citesIn, type Held, heldAfter, heldProposal, moveDecided, nextPlace, placeOf } from "./held-proposals.ts";
 import { type Against, judgeProposed } from "./judge.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
@@ -19,6 +19,7 @@ import { isDrafting } from "./shapes.ts";
 import { Eyes } from "./sight.ts";
 import { putText, runIn, type Shelf } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
+import { boundTold, fieldTold, partTold, placeTold, type Told, tells } from "./told.ts";
 import { keyOf, limitOf, wordsOf } from "./values.ts";
 
 const isFirst = ({ stands }: Draft): boolean => stands.as === "new_case" || stands.edition === 1;
@@ -40,28 +41,33 @@ type ProposalRefused =
   | "arguments_malformed";
 
 /** What is proposed, as it is held, or why it can't be. */
-function judged(on: Against, draft: Draft, proposal: C.Drafting): Outcome<C.Drafting, ProposalRefused> {
+function judged(on: Against, draft: Draft, proposal: C.Drafting): Outcome<C.Drafting, ProposalRefused, Told> {
   if (proposal.is === "flags") return flagsOf(on, proposal);
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   if (proposal.is === "what_changed" && isFirst(draft)) return refuse("first_edition");
   if (proposal.sentences.length === 0) return refuse("arguments_malformed");
-  const sentences = judgeProposed(on, proposal.sentences);
+  const sentences = judgeProposed(on, proposal.is, proposal.sentences);
   if (!sentences.ok) return sentences;
   return accept({ ...proposal, sentences: sentences.value as readonly C.ProposedSentence[] });
 }
 function flagsOf(
   { parts }: Against,
   proposal: Extract<C.Drafting, { readonly is: "flags" }>,
-): Outcome<C.Drafting, ProposalRefused> {
+): Outcome<C.Drafting, ProposalRefused, Told> {
   const { stamp, words } = parts.account;
-  if (proposal.over !== stamp) return refuse("draft_moved");
+  if (proposal.over !== stamp) return refuse("draft_moved", tells(partTold("account")));
   const { flags } = proposal;
   if (flags.length === 0) return refuse("arguments_malformed");
-  if (new Set(flags.map(({ sentence }) => sentence)).size < flags.length) return refuse("too_many");
-  if (!flags.every(({ sentence }) => sentence < (words ?? []).length)) return refuse("entry_unknown");
-  const read = flags.map(({ sentence, why }) => ({ sentence, why: wordsOf(why, DRAFT_LIMITS.sentence) }));
-  if (read.some(({ why }) => why === null)) return refuse("text_malformed");
-  return accept({ ...proposal, flags: read as typeof flags });
+  const read: (typeof flags)[number][] = [];
+  for (const [place, { sentence, why }] of flags.entries()) {
+    const at = placeTold(place);
+    if (flags.findIndex((one) => one.sentence === sentence) < place) return refuse("too_many", tells(at));
+    if (sentence >= (words ?? []).length) return refuse("entry_unknown", tells(at));
+    const said = wordsOf(why, DRAFT_LIMITS.sentence);
+    if (!said.ok) return refuse("text_malformed", tells(at, fieldTold("why"), ...(said.facts ?? [])));
+    read.push({ sentence, why: said.value });
+  }
+  return accept({ ...proposal, flags: read });
 }
 
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -75,7 +81,9 @@ export const proposeRun: RunOf<typeof C.proposeDrafting> = async (state, ctx, { 
   const open = shelf.row(
     sql`SELECT count(*) AS n FROM ${PROPOSAL} WHERE project = ${shelf.project} AND draft = ${draft.id}`,
   );
-  if (Number(open?.n) >= DRAFT_LIMITS.openProposals) return refuse("too_many");
+  if (Number(open?.n) >= DRAFT_LIMITS.openProposals)
+    // How many there are would count one that the caller may not see.
+    return refuse("too_many", tells(boundTold(DRAFT_LIMITS.openProposals)));
   const id = newProposalId(state.given.work);
   const machine = ctx.class === "assistant" ? 1 : 0;
   shelf.write(ctx.caller, (tx) => {
@@ -142,7 +150,7 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   if (!isDrafting(content) || !isOfSame(content, proposed)) return refuse("arguments_malformed");
   if (taken.uptake === "edited") {
     // Edited, it is the machine's draft still, and held to how one may be stated.
-    const read = judgeProposed(against(shelf, ctx, reached.value.draft), content.sentences);
+    const read = judgeProposed(against(shelf, ctx, reached.value.draft), proposed.is, content.sentences);
     if (!read.ok) return read;
   }
   const put: Put = {
@@ -159,17 +167,12 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
   });
   if (done.ok) {
     const { id } = reached.value.draft;
-    return accept({ draft: id, stamps: done.value.stamps, drawn: await draw(shelf, ctx, id) });
+    return accept({ draft: id, stamps: done.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
   }
-  switch (done.code) {
-    case "keep_unknown":
-    case "question_unknown":
-    case "entry_unknown":
-    case "comment_unknown":
-      throw new TypeError(`case-drafts: sentences were refused as another part is (${done.code})`);
-    default:
-      return refuse(done.code);
-  }
+  const { code } = done;
+  if (code === "keep_unknown" || code === "question_unknown" || code === "entry_unknown" || code === "comment_unknown")
+    throw new TypeError(`case-drafts: sentences were refused as another part is (${code})`);
+  return { ...done, code };
 };
 
 const isOfSame = (content: C.Drafting, proposed: Words): content is Words =>

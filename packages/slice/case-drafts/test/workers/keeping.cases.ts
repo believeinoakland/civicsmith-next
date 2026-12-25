@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { newCase, publish } from "./editions.ts";
-import { id, leftOut, says, TIPS, value, type World, world } from "./support.ts";
+import { actor, id, leftOut, says, TIPS, value, type World, world } from "./support.ts";
 
 const page = { project: TIPS, after: null, limit: 50 };
 const kept = async (w: World, draft: string, who: "bo" | "dee" = "bo") =>
@@ -16,9 +16,6 @@ const holding = (state: DurableObjectState, word: string): readonly string[] => 
     .map(({ name }) => String(name))
     .filter((name) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
 };
-const expunging = (draft: string, places: readonly object[], ground = "unlawful_to_hold"): never =>
-  ({ project: TIPS, draft, places, ground: { ground }, reason: "Nobody may hold it." }) as never;
-
 export const Cases = casesObject({
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   "without a hold words written over are gone, and under one the draft as it stood and each version after it are kept":
@@ -62,16 +59,15 @@ export const Cases = casesObject({
       await w.write(draft, { scope: [says("It was added up.", { as: "fact", cites } as never)] });
       w.here.hold = true;
       await w.write(draft, { scope: null });
-      w.composing.hidden.add("CALC-SECRET");
+      w.copies.hidden.add("CALC-SECRET");
       const [version] = (await kept(w, draft, "dee")).items;
       assert.deepEqual(version?.part === "scope" ? version.words[0]?.cites : null, [{ unseen: true }]);
       assert.equal(version?.part === "scope" ? version.words[0]?.text : null, "It was added up.");
       for (const who of ["cy", "eve"] as const)
         assert.equal(await w.refused(who, C.keptVersions, { ...page, draft }), "draft_unknown");
       assert.notEqual(await w.refused("run", C.keptVersions, { ...page, draft }), "accepted");
-      // Nothing of it reaches a reader of the copy.
-      const link = await w.link(draft);
-      assert.equal(JSON.stringify(await w.done("stranger", C.openReviewCopy, link)).includes("added up"), false);
+      // Nothing of it goes to whoever gives the copy.
+      assert.equal(JSON.stringify(w.held(draft)).includes("added up"), false);
     },
 
   "kept versions go once no hold covers them, whether or not the release is told, and until then stay": async (
@@ -99,36 +95,47 @@ export const Cases = casesObject({
     await w.write(draft, { title: "Fourth words" });
     w.here.hold = false;
     assert.equal(holding(state, "Third words").length, 1);
-    await w.settle();
+    assert.equal(await w.settle(), true);
     assert.deepEqual(holding(state, "Third words"), []);
+    assert.equal(await w.settle(), false);
   },
 
   // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-  "which drafts a member worked on is told in order, once for each day, and a grant and a reading of one is no work":
-    async (state, env) => {
-      const w = await world(state, env);
-      const [first, second] = [await w.start({ title: "First" }), await w.start({ title: "Second" })];
-      const told = (after: number | null = null) => C.draftsWorkedAfter(w.caseDrafts, TIPS, after as never, 50);
-      const { worked, next } = told();
-      assert.deepEqual(worked.map(({ draft }) => draft).sort(), [first, second].sort());
-      await w.write(first, { title: "First words" }, "dee");
-      assert.deepEqual(
-        told(next).worked.map(({ draft }) => draft),
-        [first],
-      );
-      assert.equal(told().worked.length, 2);
-      const since = told().next;
-      await w.link(first);
-      await w.shown(first);
-      assert.deepEqual(told(since), { worked: [], next: since });
-      w.clock.advance(24 * 60 * 60_000);
-      await w.done("bo", C.setDraftAside, { project: TIPS, draft: second } as never);
-      assert.deepEqual(
-        told(since).worked.map(({ draft }) => draft),
-        [second],
-      );
-      assert.equal(told().worked.length, 3);
-    },
+  "which drafts a member worked on is told in order, once for each day, and reading one is no work": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [first, second] = [await w.start({ title: "First" }), await w.start({ title: "Second" })];
+    const told = (after: number | null = null) => C.draftsWorkedAfter(w.caseDrafts, TIPS, after as never, 50);
+    const { worked, next } = told();
+    assert.deepEqual(worked.map(({ draft }) => draft).sort(), [first, second].sort());
+    await w.write(first, { title: "First words" }, "dee");
+    assert.deepEqual(
+      told(next).worked.map(({ draft }) => draft),
+      [first],
+    );
+    assert.equal(told().worked.length, 2);
+    const since = told().next;
+    await w.shown(first);
+    assert.deepEqual(told(since), { worked: [], next: since });
+    w.clock.advance(24 * 60 * 60_000);
+    await w.done("bo", C.setDraftAside, { project: TIPS, draft: second } as never);
+    assert.deepEqual(
+      told(since).worked.map(({ draft }) => draft),
+      [second],
+    );
+    assert.equal(told().worked.length, 3);
+    // What joins a copy is work, and so is what a member does on it that joins nothing, though the date stays.
+    const { change, lastChange } = w.held(first);
+    const before = told().next;
+    w.joined(first, { what: "nothing", by: actor("dee") });
+    assert.deepEqual([w.held(first).change, w.held(first).lastChange], [change, lastChange]);
+    assert.deepEqual(
+      told(before).worked.map(({ draft }) => draft),
+      [first],
+    );
+  },
 
   "until a reader of holds is registered every version is kept, and there is one reader": async (state, env) => {
     const w = await world(state, env, { holds: false });
@@ -187,43 +194,48 @@ export const Cases = casesObject({
     await w.write(draft, { left_out: leftOut("We left out the minutes.") });
     const [rosa, vera] = (await kept(w, draft)).items;
     assert.ok(rosa !== undefined && vera !== undefined);
-    const one = [{ at: "kept_version", version: vera.version }];
-    assert.equal(await w.refused("bo", C.expungeFromDraft, expunging(draft, one, "confidential")), "hold_in_place");
-    await w.done("bo", C.expungeFromDraft, expunging(draft, one));
+    const one = [{ at: "kept_version", version: vera.version }] as const;
+    assert.deepEqual(await w.takeOut(draft, one, "confidential"), { code: "hold_in_place" });
+    const { change } = w.held(draft);
+    assert.equal(await w.takeOut(draft, one), "gone");
     assert.deepEqual(holding(state, "Vera Holt"), []);
-    assert.equal(await w.refused("bo", C.expungeFromDraft, expunging(draft, one)), "nothing_there");
+    assert.deepEqual(await w.takeOut(draft, one), { code: "nothing_there", place: 0 });
     assert.deepEqual(
       (await kept(w, draft)).items.map(({ version }) => version),
       [rosa.version],
     );
-    const [told] = C.draftsExpungedUnderHold(w.caseDrafts, TIPS, null, 10).expunged;
-    assert.deepEqual([told?.draft, told?.hold], [draft, "in_place"]);
+    // The date is the caller's to move: nothing of the draft as it stands went.
+    assert.equal(w.held(draft).change, change);
 
     const as = { case: newCase(w), edition: 1 };
     value(await w.name(draft, as));
     const question = await w.question("Was it put to a vote?");
     await publish(w, { project: TIPS, question, papers: [id("INFO-2026-aaaaaaaaaaaaaaaa")] }, as.case);
     value(C.draftWasPublished(w.caseDrafts, TIPS, draft as C.CaseDraftId, as));
-    await w.done("bo", C.expungeFromDraft, expunging(draft, [{ at: "part", part: "left_out" }]));
+    assert.equal(await w.takeOut(draft, [{ at: "part", part: "left_out" }]), "gone");
     assert.deepEqual(holding(state, "Rosa Lind"), []);
     assert.deepEqual((await kept(w, draft)).items, []);
   },
 
   // canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer
-  "who wrote a statement is never told from a version kept": async (state, env) => {
-    const w = await world(state, env);
-    w.here.hold = true;
-    const draft = await w.start();
-    await w.write(draft, { left_out: leftOut("We left out the minutes.") }, "dee");
-    const said = (await w.shown(draft)).parts.left_out.words;
-    await w.write(draft, { left_out: leftOut("We left out the ledger.") });
-    assert.equal((await kept(w, draft)).items.length, 1);
-    const facts = C.statementFacts(w.caseDrafts, {
-      project: TIPS,
-      named: null,
-      statement: said,
-      publisher: "ann",
-    } as never);
-    assert.deepEqual(facts.writer, { by: "ann", from: "publishing" });
-  },
+  "each draft that states what was left out in the same words is told with who wrote it, and never from a version kept":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.here.hold = true;
+      const [draft, other] = [await w.start(), await w.start()];
+      await w.write(draft, { left_out: leftOut("We left out the minutes.") }, "dee");
+      const cites = [{ to: "level", level: "internet" }];
+      await w.write(other, { left_out: { sentences: [says("We left out the minutes.", { cites })], exclusions: [] } });
+      const statement = (await w.shown(draft)).parts.left_out.words ?? assert.fail("nothing was left out");
+      const stating = () => C.draftsStating(w.caseDrafts, TIPS, statement);
+      const [mine, theirs] = [w.held(draft).parts.left_out.stamp, w.held(other).parts.left_out.stamp];
+      const both = [
+        { draft, stamp: mine, writer: "dee" },
+        { draft: other, stamp: theirs, writer: "bo" },
+      ];
+      assert.deepEqual(new Set(stating()), new Set(both));
+      await w.write(draft, { left_out: leftOut("We left out the ledger.") });
+      assert.equal((await kept(w, draft)).items.length, 1);
+      assert.deepEqual(stating(), [both[1]]);
+    },
 });

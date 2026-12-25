@@ -1,6 +1,6 @@
 // The world the cases run in: every package case-drafts depends on, bound over the case's own object and started as the
-// composition root starts them; callers known by name; a composer that stands in for `slice/case-preparation`, whose
-// answers a case sets; and case-drafts started over them, last.
+// composition root starts them; callers known by name; case-drafts started over them, last; and a keeper of copies that
+// stands in for `slice/review-copies`, whose links, comments and answers a case sets.
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
@@ -52,7 +52,6 @@ import {
   bindRecordPackage,
   createRecord,
   heldAndVisible,
-  openProjector,
   RECORD_PACKAGE,
   registerProjectReader,
   registerTeamReader,
@@ -80,8 +79,6 @@ import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@c
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
-import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -129,16 +126,15 @@ import { newKey } from "@civicsmith/world-published/publishers";
 import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
-  CASE_DRAFTS_ITEMS,
   CASE_DRAFTS_PACKAGE,
   type CaseDraftsStart,
   DRAFTING_WORK,
   draftsResting,
-  registerDraftComposer,
+  registerCopyKeeper,
   registerDraftHolds,
   startCaseDrafts,
 } from "../../contract.ts";
-import { type Composing, composerOf } from "./composer.ts";
+import { copiesOf, keeperOf } from "./keeper.ts";
 
 export * from "@civicsmith/clock";
 export type { CasesEnv };
@@ -186,7 +182,8 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   ].map(({ name }) => name),
 };
 
-/** One that prepares cases in a project's scope, which shares its commits with case-drafts. */
+/** One in a project's scope that shares its commits with case-drafts, as the packages that give a draft's copy and that
+ *  prepare a case do. */
 export const PREPARING: PackageDeclaration<"project"> = {
   name: pkg("slice-preparing"),
   scope: "project",
@@ -282,10 +279,11 @@ const viewOf = () => {
   return { view: made.view, conflicts: made.conflicts };
 };
 
-/** What a case may change of what case-drafts is given, and whether a composer and a reader of holds are registered. */
+/** What a case may change of what case-drafts is given, and whether a keeper of copies and a reader of holds are
+ *  registered. */
 export type Options = {
   readonly start?: Partial<CaseDraftsStart>;
-  readonly composer?: boolean;
+  readonly keeper?: boolean;
   readonly holds?: boolean;
 };
 
@@ -310,11 +308,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     holdOn: (_project: string, _of: string | null): boolean | null => here.hold,
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
-    /** The projects that are counsel matters. */
-    counsel: new Set<string>(),
     /** Each member's position in each project. */
     positions: { ...POSITIONS } as Record<string, Readonly<Record<string, Position>>>,
-    covers: { bo: "Heron" } as Record<string, string>,
   };
   value(registerHoldCheck(store, async () => here.hold));
   const credentials = value(
@@ -706,7 +701,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerPassageReader(record, passageReader(contents)));
-  const { inbox, sources } = startSourcesFamily({
+  const { sources } = startSourcesFamily({
     holds,
     recordOf: corpus,
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
@@ -900,70 +895,31 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerQuestionCheck(credentials.root, family.questionCheck));
   value(registerPurposeWords(interpreting, family.purposeWords));
   value(registerCited(contents, family.cited));
-  const network = value(
-    startNetwork({
-      store: bound(NETWORK_PACKAGE),
-      ops: holdOf(NETWORK_PACKAGE),
-      record: value(bindRecordPackage(record, scopes.head, NETWORK_PACKAGE, [])),
-      projector: value(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
-      scheduler: schedulerOf(NETWORK_PACKAGE),
-      publication,
-      worked: { steps: () => [], drafts: () => () => [] },
-      // No week is sealed here: which projects there are can't be told it.
-      projects: () => null,
-      team: () => TEAM,
-      attesting,
-      clock,
-      randomness,
-    }),
-  );
-  const publicRead = value(
-    startPublicRead({
-      store: bound(PUBLIC_READ_PACKAGE),
-      ops: holdOf(PUBLIC_READ_PACKAGE),
-      scheduler: schedulerOf(PUBLIC_READ_PACKAGE),
-      clock,
-      items: value(bindItemPackage(catalog, PUBLIC_READ_PACKAGE.name, [...PUBLIC_READ_ITEMS])),
-      publication,
-      docket: publicDocket,
-      network,
-      team: () => TEAM,
-      keys: { owners: () => [], revoked: () => false },
-      fetching,
-      origin: () => null,
-      checker: {} as never,
-    }),
-  );
   const draftsStart: CaseDraftsStart = {
     store: value(bindPackage(store, CASE_DRAFTS_PACKAGE)),
     ops: holdOf(CASE_DRAFTS_PACKAGE),
     scheduler: schedulerOf(CASE_DRAFTS_PACKAGE),
     work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
-    items: value(bindItemPackage(catalog, CASE_DRAFTS_PACKAGE.name, [...CASE_DRAFTS_ITEMS])),
-    withholding,
-    inbox,
-    sources,
     inquiries,
     bias,
     publication,
-    publicRead,
     contribute,
     position,
-    counselMatter: (project) => !PROJECTS.includes(project) || here.counsel.has(project),
     projects: () => PROJECTS as never,
-    cover: (member) => here.covers[member] ?? null,
     jurisdiction,
-    demandKinds: () => ["records_act_order"],
     clock,
     randomness,
     ...options.start,
   };
   const caseDrafts = value(startCaseDrafts(draftsStart));
   value(registerRestingReader(withholding, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
-  /** What the composer answers, which a case sets. */
-  const composing: Composing = { hidden: new Set(), stands: true, evidence: {}, wait: null, asked: [] };
+  /** A package beside in a project's scope. */
+  const preparing = value(bindPackage(store, PREPARING));
+  /** What the keeper of copies holds and answers, which a case sets. */
+  const copies = copiesOf();
   if (options.holds !== false) value(registerDraftHolds(caseDrafts, (project, of) => here.holdOn(project, of)));
-  if (options.composer !== false) value(registerDraftComposer(caseDrafts, composerOf(composing)));
+  const keeper = keeperOf(copies, caseDrafts, preparing);
+  if (options.keeper !== false) value(registerCopyKeeper(caseDrafts, keeper));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 
@@ -978,15 +934,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     here,
     draftsStart,
     caseDrafts,
-    composing,
-    /** A package above in a project's scope, as the one that prepares cases is. */
-    preparing: value(bindPackage(store, PREPARING)),
+    copies,
+    keeper,
+    preparing,
     inquiries,
     bias,
-    sources,
     publicDocket,
     publication,
-    catalog,
     requests,
     scheduler,
     as,

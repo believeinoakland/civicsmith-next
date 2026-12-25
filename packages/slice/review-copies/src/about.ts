@@ -24,7 +24,7 @@ export const written = (about: About): string => keyOf(about);
 export function readAbout(text: string): About {
   const about: unknown = JSON.parse(text);
   if (!isObject(about) || typeof about.project !== "string")
-    throw new TypeError("case-drafts: an item is about nothing");
+    throw new TypeError("review-copies: an item is about nothing");
   return about as unknown as About;
 }
 /** What an item is about, or `null` for one of another package's kind. */

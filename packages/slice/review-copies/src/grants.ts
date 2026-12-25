@@ -82,7 +82,7 @@ export const grantRun: RunOf<typeof C.grantReview> = async (state, ctx, args) =>
     return grant;
   });
   const row = grantRow(shelf, id);
-  if (row === null) throw new TypeError("case-drafts: a grant made is not held");
+  if (row === null) throw new TypeError("review-copies: a grant made is not held");
   return accept({
     grant: grantShown(shelf, row, draft.stands),
     secret,
@@ -97,7 +97,7 @@ export const grantRow = (shelf: Shelf, id: string): Row | null =>
 /** The draft a grant is of. */
 export function draftGranted(shelf: Shelf, row: Row): Draft {
   const draft = readDraft(shelf, String(row.draft));
-  if (draft === null) throw new TypeError("case-drafts: a grant stands with no draft");
+  if (draft === null) throw new TypeError("review-copies: a grant stands with no draft");
   return draft;
 }
 

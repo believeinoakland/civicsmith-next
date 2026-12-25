@@ -1,9 +1,9 @@
 // The words a member gives for a part, judged and brought to the form they are held in: texts within their bounds, cites
-// that name something the member may see, hidden ones given back by their place, and entries by their keys.
+// that name something the member may see, hidden ones given back by their place, and entries by their keys. A refusal
+// says which sentence, entry, cite or text it is about.
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { type StatementRef, statementInForce } from "@civicsmith/slice-bias";
 import type { NamedPerson, RelatedWork } from "@civicsmith/slice-case-document";
 import type * as C from "../contract.ts";
@@ -11,14 +11,16 @@ import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { cited, type SentencePart } from "./parts.ts";
 import { disclosed, type Eyes } from "./sight.ts";
-import type { DraftsState, Shelf } from "./state.ts";
-import { COMMENT } from "./tables.ts";
+import { DraftsState, type Shelf } from "./state.ts";
+import { citeTold, type Field, faultTold, fieldTold, overTold, partTold, placeTold, type Told, tells } from "./told.ts";
 import { keyOf, lineOf, wordsOf } from "./values.ts";
 
-type Judged<T, Codes extends string> = Outcome<T, Codes>;
+type Judged<T, Codes extends string> = Outcome<T, Codes, Told>;
 type CiteAsked = C.DraftCiteAsked | C.CiteKept;
 type Cites = readonly C.DraftCite[];
 type CiteRefused = C.TooMany | C.CiteUnknown | C.KeepUnknown;
+/** What a refusal is told of beside its own: the part, and a field where the part has two lists. */
+type At = readonly RefusalFact[];
 export type PartRefused =
   | C.TextMalformed
   | C.TooMany
@@ -29,38 +31,77 @@ export type PartRefused =
   | C.CommentUnknown
   | C.FramingUndeclared;
 
-/** What a part is judged against: the draft's parts as they stand, which edition it would be, the keys of what it
+/** What a part is judged against: the draft as it stands, its parts and which edition it would be, the keys of what it
  *  leaves out once the write is done, and the member's sight. */
 export type Against = {
   readonly shelf: Shelf;
   readonly ctx: CallContext;
   readonly eyes: Eyes;
-  readonly draft: string;
+  readonly draft: C.CaseDraftId;
   readonly stands: C.DraftStands;
   readonly parts: C.DraftParts;
   readonly exclusions: ReadonlySet<string>;
 };
 
-const hasTwice = (keys: readonly string[]): boolean => new Set(keys).size < keys.length;
-
-/** A text that names a person, or whom a case is addressed to, on one line, with no telephone number and no street address in it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export function nameOf(state: DraftsState, value: string): string | null {
-  const name = lineOf(value, DRAFT_LIMITS.line);
-  if (name === null) return null;
-  return contactFinder(state.given.jurisdiction().view).in(name).length === 0 ? name : null;
+/** Where a list first holds something it held before, or `null`. */
+function twiceIn(keys: readonly string[]): number | null {
+  const at = keys.findIndex((key, place) => keys.indexOf(key) < place);
+  return at < 0 ? null : at;
 }
+/** The refusal of a list with more than its bound, or `null`. */
+const longer = (at: At, list: readonly unknown[], most: number) =>
+  list.length > most ? refuse("too_many", tells(...at, ...overTold(list.length, most))) : null;
+/** The refusal of a list that holds the same thing twice, or `null`. */
+function repeated(at: At, keys: readonly string[]) {
+  const twice = twiceIn(keys);
+  return twice === null ? null : refuse("too_many", tells(...at, placeTold(twice)));
+}
+/** A refusal said to be of what stands at a place. */
+const placed = <T, Codes extends string>(judged: Judged<T, Codes>, ...at: At): Judged<T, Codes> =>
+  judged.ok ? judged : { ...judged, ...tells(...at, ...(judged.facts ?? [])) };
 
-/** Whether every cite names something held that the member may see. */
+/** The texts of a list, each judged alike, or the first refusal with its place. */
+function textsOf(
+  at: At,
+  given: readonly string[],
+  kept: (text: string) => Judged<string, C.TextMalformed>,
+  field: Field | null = null,
+): Judged<readonly string[], C.TextMalformed> {
+  const out: string[] = [];
+  for (const [place, text] of given.entries()) {
+    const read = placed(kept(text), ...at, placeTold(place), ...(field === null ? [] : [fieldTold(field)]));
+    if (!read.ok) return read;
+    out.push(read.value);
+  }
+  return accept(out);
+}
+const line = (text: string) => lineOf(text, DRAFT_LIMITS.line);
+const sentence = (text: string) => wordsOf(text, DRAFT_LIMITS.sentence);
+
+/** A text that names a person, or whom a case is addressed to, on one line, with no telephone number and no street
+ *  address in it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+function nameOf(state: DraftsState, value: string): Judged<string, C.TextMalformed> {
+  const name = line(value);
+  if (!name.ok) return name;
+  const found = contactFinder(state.given.jurisdiction().view).in(name.value);
+  return found.length === 0 ? name : refuse("text_malformed", tells(faultTold("contact")));
+}
+export const textKept: typeof C.textKept = (drafts, text, as) =>
+  as === "name" ? nameOf(DraftsState.of(drafts), text) : wordsOf(text, DRAFT_LIMITS.comment);
+
+type Placed = { readonly cite: C.DraftCite; readonly at: At };
+
+/** The first cite that names nothing held, or nothing that the member may see, or `null`. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function areKnown(against: Against, cites: Cites): boolean {
-  const { eyes, exclusions, stands } = against;
+function unknownIn({ eyes, exclusions, stands }: Against, cites: readonly Placed[]): Placed | null {
+  const seen = eyes.sees(cites.map(({ cite }) => cite));
   const isHeld = (cite: C.DraftCite): boolean => {
     if (cite.to === "exclusion") return exclusions.has(cite.key);
     if (cite.to === "previous_edition") return stands.as !== "new_case" && stands.edition > 1;
     return true;
   };
-  return cites.every(isHeld) && !eyes.sees(cites).includes(false);
+  return cites.find(({ cite }, at) => !isHeld(cite) || seen[at] !== true) ?? null;
 }
 
 /** The cites of each sentence or person as they are held. One given back by its place is taken from there, and only
@@ -70,30 +111,38 @@ function areKnown(against: Against, cites: Cites): boolean {
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function citesOf(
   against: Against,
+  at: At,
   asked: readonly (readonly CiteAsked[])[],
   before: readonly (readonly (C.DraftCite | C.Unseen)[])[],
 ): Judged<readonly Cites[], CiteRefused> {
-  const fresh: C.DraftCite[] = [];
-  const kept: C.DraftCite[] = [];
+  const fresh: Placed[] = [];
+  const kept: Placed[] = [];
   const out: Cites[] = [];
-  for (const cites of asked) {
-    if (cites.length > DRAFT_LIMITS.cites || hasTwice(cites.map(keyOf))) return refuse("too_many");
+  for (const [place, cites] of asked.entries()) {
+    const here = [...at, placeTold(place)];
+    if (cites.length > DRAFT_LIMITS.cites)
+      return refuse("too_many", tells(...here, ...overTold(cites.length, DRAFT_LIMITS.cites)));
+    const twice = twiceIn(cites.map(keyOf));
+    if (twice !== null) return refuse("too_many", tells(...here, citeTold(twice)));
     const mine: C.DraftCite[] = [];
-    for (const cite of cites) {
+    for (const [nth, cite] of cites.entries()) {
+      const its = [...here, citeTold(nth)];
       if ("keep" in cite) {
         const held = before[cite.keep.in]?.[cite.keep.cite];
-        if (held === undefined) return refuse("keep_unknown");
+        if (held === undefined) return refuse("keep_unknown", tells(...its));
         mine.push(cited(held));
-        kept.push(cited(held));
+        kept.push({ cite: cited(held), at: its });
       } else {
         mine.push(cite as C.DraftCite);
-        fresh.push(cite as C.DraftCite);
+        fresh.push({ cite: cite as C.DraftCite, at: its });
       }
     }
     out.push(mine);
   }
-  if (against.eyes.sees(kept).includes(true)) return refuse("keep_unknown");
-  return areKnown(against, fresh) ? accept(out) : refuse("cite_unknown");
+  const open = kept[against.eyes.sees(kept.map(({ cite }) => cite)).indexOf(true)];
+  if (open !== undefined) return refuse("keep_unknown", tells(...open.at));
+  const unknown = unknownIn(against, fresh);
+  return unknown === null ? accept(out) : refuse("cite_unknown", tells(...unknown.at));
 }
 
 /** Sentences as they are held. */
@@ -101,30 +150,41 @@ function citesOf(
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 function sentencesOf(
   against: Against,
+  at: At,
   asked: readonly C.DraftSentenceAsked[],
   before: readonly C.DraftSentence[],
 ): Judged<readonly C.DraftSentence[], C.TextMalformed | C.FramingUndeclared | CiteRefused> {
-  if (asked.length > DRAFT_LIMITS.sentences) return refuse("too_many");
-  const texts = asked.map(({ text }) => wordsOf(text, DRAFT_LIMITS.sentence));
-  if (texts.includes(null)) return refuse("text_malformed");
+  const over = longer(at, asked, DRAFT_LIMITS.sentences);
+  if (over !== null) return over;
+  const texts = textsOf(
+    at,
+    asked.map(({ text }) => text),
+    sentence,
+  );
+  if (!texts.ok) return texts;
   const cites = citesOf(
     against,
+    at,
     asked.map((one) => one.cites),
     before.map((one) => one.cites),
   );
   if (!cites.ok) return cites;
   const { bias } = against.shelf.state.given;
   const inForce = new Map<string, boolean>();
-  for (const { framedBy } of asked) {
-    if (framedBy === null || inForce.has(keyOf(framedBy))) continue;
-    const standing = statementInForce(bias, against.ctx, against.shelf.project, framedBy as StatementRef);
-    inForce.set(keyOf(framedBy), standing.inForce === true);
+  for (const [place, { framedBy }] of asked.entries()) {
+    if (framedBy === null) continue;
+    const key = keyOf(framedBy);
+    if (!inForce.has(key))
+      inForce.set(
+        key,
+        statementInForce(bias, against.ctx, against.shelf.project, framedBy as StatementRef).inForce === true,
+      );
+    if (inForce.get(key) !== true) return refuse("framing_undeclared", tells(...at, placeTold(place)));
   }
-  if ([...inForce.values()].includes(false)) return refuse("framing_undeclared");
   return accept(
-    asked.map((one, at) => ({
-      text: texts[at] ?? "",
-      cites: cites.value[at] ?? [],
+    asked.map((one, place) => ({
+      text: texts.value[place] ?? "",
+      cites: cites.value[place] ?? [],
       as: one.as,
       framedBy: one.framedBy as StatementRef | null,
     })),
@@ -136,13 +196,19 @@ const newKey = (shelf: Shelf): C.EntryKey => `entry-${shelf.state.draw(8)}` as C
 /** The entries given, each with the key it had, or a new one; or that one given names none. */
 function keyed<T extends { readonly key: string | null }>(
   shelf: Shelf,
+  at: At,
   asked: readonly T[],
   before: readonly { readonly key: C.EntryKey }[],
 ): Judged<readonly (T & { readonly key: C.EntryKey })[], C.EntryUnknown | C.TooMany> {
   const held = new Set<string>(before.map(({ key }) => key));
-  const given = asked.flatMap(({ key }) => (key === null ? [] : [key]));
-  if (hasTwice(given)) return refuse("too_many");
-  if (!given.every((key) => held.has(key))) return refuse("entry_unknown");
+  // One with no key is no other's twin.
+  const wrong = repeated(
+    at,
+    asked.map(({ key }, place) => (key === null ? `${place}` : `key ${key}`)),
+  );
+  if (wrong !== null) return wrong;
+  const unknown = asked.findIndex(({ key }) => key !== null && !held.has(key));
+  if (unknown >= 0) return refuse("entry_unknown", tells(...at, placeTold(unknown)));
   return accept(asked.map((one) => ({ ...one, key: (one.key ?? newKey(shelf)) as C.EntryKey })));
 }
 
@@ -154,129 +220,187 @@ export function exclusionsOf(
   asked: NonNullable<C.DraftWordsAsked["left_out"]>["exclusions"],
   before: C.DraftParts["left_out"],
 ): Judged<C.LeftOut["exclusions"], C.TextMalformed | C.TooMany | C.EntryUnknown> {
-  if (asked.length > DRAFT_LIMITS.entries) return refuse("too_many");
-  const entries = keyed(shelf, asked, before.words?.exclusions ?? []);
+  const part = [partTold("left_out")];
+  const at = [...part, fieldTold("exclusions")];
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const entries = keyed(shelf, at, asked, before.words?.exclusions ?? []);
   if (!entries.ok) return entries;
-  const read = entries.value.map(({ key, what, why }) => ({
-    key,
-    what: lineOf(what, DRAFT_LIMITS.line),
-    why: wordsOf(why, DRAFT_LIMITS.sentence),
-  }));
-  if (read.some(({ what, why }) => what === null || why === null)) return refuse("text_malformed");
-  if (hasTwice(read.map(({ what }) => what ?? ""))) return refuse("too_many");
-  return accept(read as C.LeftOut["exclusions"]);
+  const what = textsOf(
+    part,
+    asked.map((one) => one.what),
+    line,
+    "what",
+  );
+  if (!what.ok) return what;
+  const why = textsOf(
+    part,
+    asked.map((one) => one.why),
+    sentence,
+    "why",
+  );
+  if (!why.ok) return why;
+  return (
+    repeated(at, what.value) ??
+    accept(entries.value.map(({ key }, place) => ({ key, what: what.value[place] ?? "", why: why.value[place] ?? "" })))
+  );
 }
 
 function findingsOf(
   { shelf, eyes, parts }: Against,
+  at: At,
   asked: NonNullable<C.DraftWordsAsked["findings"]>,
 ): Judged<readonly C.DraftFinding[], C.TooMany | C.EntryUnknown | C.QuestionUnknown> {
-  if (asked.length > DRAFT_LIMITS.findings) return refuse("too_many");
+  const over = longer(at, asked, DRAFT_LIMITS.findings);
+  if (over !== null) return over;
   const before = parts.findings.words ?? [];
   const out: C.DraftFinding[] = [];
-  for (const one of asked) {
+  for (const [place, one] of asked.entries()) {
     if ("key" in one) {
       const held = before.find(({ key }) => key === one.key);
-      if (held === undefined) return refuse("entry_unknown");
+      if (held === undefined) return refuse("entry_unknown", tells(...at, placeTold(place)));
       out.push({ ...held, role: one.role });
       continue;
     }
     const question = one.question as Id<string>;
-    if (!eyes.question(question)) return refuse("question_unknown");
+    if (!eyes.question(question)) return refuse("question_unknown", tells(...at, placeTold(place)));
     const held = before.find((other) => other.question === question);
     out.push({ key: held?.key ?? newKey(shelf), question, role: one.role });
   }
-  return hasTwice(out.map((one) => String(one.question))) ? refuse("too_many") : accept(out);
+  return (
+    repeated(
+      at,
+      out.map((one) => String(one.question)),
+    ) ?? accept(out)
+  );
 }
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function disclosuresOf(
   against: Against,
+  at: At,
   asked: NonNullable<C.DraftWordsAsked["disclosures"]>,
 ): Judged<readonly C.DraftDisclosure[], C.TextMalformed | C.TooMany | C.EntryUnknown | C.CiteUnknown> {
-  if (asked.length > DRAFT_LIMITS.entries) return refuse("too_many");
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
   const before = against.parts.disclosures.words ?? [];
+  const says = textsOf(
+    at,
+    asked.map((one) => one.says),
+    sentence,
+    "says",
+  );
+  if (!says.ok) return says;
   const out: C.DraftDisclosure[] = [];
-  const named: C.DraftCite[] = [];
-  for (const one of asked) {
-    const says = wordsOf(one.says, DRAFT_LIMITS.sentence);
-    if (says === null) return refuse("text_malformed");
+  const named: Placed[] = [];
+  for (const [place, one] of asked.entries()) {
+    const its = { says: says.value[place] ?? "" };
     if ("key" in one) {
       const held = before.find(({ key }) => key === one.key);
-      if (held === undefined) return refuse("entry_unknown");
-      out.push({ ...held, says });
+      if (held === undefined) return refuse("entry_unknown", tells(...at, placeTold(place)));
+      out.push({ ...held, ...its });
       continue;
     }
     const of = one.of as Exclude<C.DraftDisclosure["of"], C.Unseen>;
-    named.push(disclosed(of));
+    named.push({ cite: disclosed(of), at: [...at, placeTold(place)] });
     const held = before.find((other) => keyOf(other.of) === keyOf(of));
-    out.push({ key: held?.key ?? newKey(against.shelf), of, says });
+    out.push({ key: held?.key ?? newKey(against.shelf), of, ...its });
   }
   // Sight is judged first: a hidden one given back by its key beside a guess at it says nothing of the guess.
-  if (!areKnown(against, named)) return refuse("cite_unknown");
-  return hasTwice(out.map(({ of }) => keyOf(of))) ? refuse("too_many") : accept(out);
+  const unknown = unknownIn(against, named);
+  if (unknown !== null) return refuse("cite_unknown", tells(...unknown.at));
+  return (
+    repeated(
+      at,
+      out.map(({ of }) => keyOf(of)),
+    ) ?? accept(out)
+  );
 }
 
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 function peopleOf(
   against: Against,
+  at: At,
   asked: NonNullable<C.DraftWordsAsked["people"]>,
 ): Judged<readonly C.DraftPerson[], C.TextMalformed | C.EntryUnknown | CiteRefused> {
-  if (asked.length > DRAFT_LIMITS.entries) return refuse("too_many");
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
   const before = against.parts.people.words ?? [];
-  const entries = keyed(against.shelf, asked, before);
+  const entries = keyed(against.shelf, at, asked, before);
   if (!entries.ok) return entries;
-  const names = asked.map(({ name }) => nameOf(against.shelf.state, name));
-  if (names.includes(null)) return refuse("text_malformed");
-  if (hasTwice(names.map((name, at) => keyOf([name, asked[at]?.basis])))) return refuse("too_many");
+  const names = textsOf(
+    at,
+    asked.map(({ name }) => name),
+    (name) => nameOf(against.shelf.state, name),
+    "name",
+  );
+  if (!names.ok) return names;
+  const wrong = repeated(
+    at,
+    names.value.map((name, place) => keyOf([name, asked[place]?.basis])),
+  );
+  if (wrong !== null) return wrong;
   const cites = citesOf(
     against,
+    at,
     asked.map((one) => one.cites),
     before.map((one) => one.cites),
   );
   if (!cites.ok) return cites;
   return accept(
-    entries.value.map(({ key, basis }, at) => ({
+    entries.value.map(({ key, basis }, place) => ({
       key,
-      name: names[at] ?? "",
+      name: names.value[place] ?? "",
       basis: basis as NamedPerson["basis"],
-      cites: cites.value[at] ?? [],
+      cites: cites.value[place] ?? [],
     })),
   );
 }
 
-function relatedOf(asked: readonly RelatedWork[]): Judged<readonly RelatedWork[], C.TextMalformed | C.TooMany> {
-  if (asked.length > DRAFT_LIMITS.entries) return refuse("too_many");
-  const read = asked.map(({ team, title, address }) =>
-    [team, title, address].map((one) => lineOf(one, DRAFT_LIMITS.line)),
+function relatedOf(at: At, asked: readonly RelatedWork[]): Judged<readonly RelatedWork[], C.TextMalformed | C.TooMany> {
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const lines = (field: Field, of: (work: RelatedWork) => string) => textsOf(at, asked.map(of), line, field);
+  const teams = lines("team", ({ team }) => team);
+  if (!teams.ok) return teams;
+  const titles = lines("work_title", ({ title }) => title);
+  if (!titles.ok) return titles;
+  const addresses = lines("address", ({ address }) => address);
+  if (!addresses.ok) return addresses;
+  const works = teams.value.map(
+    (team, place) => ({ team, title: titles.value[place], address: addresses.value[place] }) as RelatedWork,
   );
-  if (read.some((lines) => lines.includes(null))) return refuse("text_malformed");
-  const works = read.map(([team, title, address]) => ({ team, title, address }) as RelatedWork);
-  return hasTwice(works.map(keyOf)) ? refuse("too_many") : accept(works);
+  return repeated(at, works.map(keyOf)) ?? accept(works);
 }
 
 /** The comments a case is to carry: each one of this draft's that still has its words. */
 // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
 function commentsOf(
-  { shelf, draft }: Against,
+  { shelf, draft, stands }: Against,
+  at: At,
   asked: readonly string[],
 ): Judged<readonly C.CommentId[], C.TooMany | C.CommentUnknown> {
-  if (asked.length > DRAFT_LIMITS.entries || hasTwice(asked)) return refuse("too_many");
-  const held = new Set(
-    shelf
-      .rows(
-        sql`SELECT comment FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft} AND removed IS NULL AND comment IN (SELECT value FROM json_each(${JSON.stringify(asked)}))`,
-      )
-      .map(({ comment }) => String(comment)),
-  );
-  return asked.every((one) => held.has(one)) ? accept(asked as readonly C.CommentId[]) : refuse("comment_unknown");
+  const wrong = longer(at, asked, DRAFT_LIMITS.entries) ?? repeated(at, asked);
+  if (wrong !== null) return wrong;
+  if (asked.length === 0) return accept([]);
+  const held = shelf.state.keeper.comments({ project: shelf.project, draft, stands }, asked);
+  const unknown = asked.findIndex((_, place) => held[place] !== true);
+  return unknown < 0
+    ? accept(asked as readonly C.CommentId[])
+    : refuse("comment_unknown", tells(...at, placeTold(unknown)));
 }
 
-const lineFor = (value: string): Judged<string, C.TextMalformed> => {
-  const line = lineOf(value, DRAFT_LIMITS.line);
-  return line === null ? refuse("text_malformed") : accept(line);
-};
+/** The numbers and addresses that are an office's, each on one line and once. That one of them is written in the draft
+ *  is not asked, since the words it stands in may be written after it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+function officesOf(at: At, asked: readonly string[]): Judged<readonly string[], C.TextMalformed | C.TooMany> {
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const lines = textsOf(at, asked, line);
+  if (!lines.ok) return lines;
+  return repeated(at, lines.value) ?? lines;
+}
 
 /** One part's words as they are held, or why they can't be. What is left out is given its entries judged already. */
 export function judgePart(
@@ -287,34 +411,39 @@ export function judgePart(
 ): Judged<C.DraftWords[C.DraftPart], PartRefused> {
   if (given === null) return accept(null);
   const { parts } = against;
+  const at = [partTold(part)];
   switch (part) {
     case "title":
     case "area":
-      return lineFor(given as string);
+      return placed(line(given as string), ...at);
     case "addressed": {
       const { to, for: what } = given as NonNullable<C.DraftWordsAsked["addressed"]>;
-      const [name, wanted] = [nameOf(against.shelf.state, to), lineFor(what)];
-      if (name === null) return refuse("text_malformed");
-      return wanted.ok ? accept({ to: name, for: wanted.value }) : wanted;
+      const name = placed(nameOf(against.shelf.state, to), ...at, fieldTold("to"));
+      if (!name.ok) return name;
+      const wanted = placed(line(what), ...at, fieldTold("for"));
+      return wanted.ok ? accept({ to: name.value, for: wanted.value }) : wanted;
     }
     case "findings":
-      return findingsOf(against, given as NonNullable<C.DraftWordsAsked["findings"]>);
+      return findingsOf(against, at, given as NonNullable<C.DraftWordsAsked["findings"]>);
     case "left_out": {
       const { sentences } = given as NonNullable<C.DraftWordsAsked["left_out"]>;
-      const read = sentencesOf(against, sentences, parts.left_out.words?.sentences ?? []);
+      const its = [...at, fieldTold("sentences")];
+      const read = sentencesOf(against, its, sentences, parts.left_out.words?.sentences ?? []);
       return read.ok ? accept({ sentences: read.value, exclusions: exclusions ?? [] }) : read;
     }
     case "disclosures":
-      return disclosuresOf(against, given as NonNullable<C.DraftWordsAsked["disclosures"]>);
+      return disclosuresOf(against, at, given as NonNullable<C.DraftWordsAsked["disclosures"]>);
     case "people":
-      return peopleOf(against, given as NonNullable<C.DraftWordsAsked["people"]>);
+      return peopleOf(against, at, given as NonNullable<C.DraftWordsAsked["people"]>);
     case "related_work":
-      return relatedOf(given as readonly RelatedWork[]);
+      return relatedOf(at, given as readonly RelatedWork[]);
     case "comments":
-      return commentsOf(against, given as readonly string[]);
+      return commentsOf(against, at, given as readonly string[]);
+    case "offices":
+      return officesOf(at, given as readonly string[]);
     default: {
       const written: SentencePart = part;
-      return sentencesOf(against, given as readonly C.DraftSentenceAsked[], parts[written].words ?? []);
+      return sentencesOf(against, at, given as readonly C.DraftSentenceAsked[], parts[written].words ?? []);
     }
   }
 }
@@ -325,14 +454,18 @@ export function judgePart(
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
 export function judgeProposed(
   against: Against,
+  part: C.DraftPart,
   sentences: readonly C.ProposedSentence[],
 ): Judged<readonly C.DraftSentence[], C.StatedAsRefused | C.TextMalformed | C.TooMany | C.CiteUnknown> {
-  if (!sentences.every(isDrafted)) return refuse("stated_as_refused");
-  const read = sentencesOf(against, sentences, []);
+  const at = [partTold(part)];
+  const wrong = sentences.findIndex((one) => !isDrafted(one));
+  if (wrong >= 0) return refuse("stated_as_refused", tells(...at, placeTold(wrong)));
+  const read = sentencesOf(against, at, sentences, []);
   if (read.ok) return read;
-  if (read.code === "framing_undeclared" || read.code === "keep_unknown")
-    throw new TypeError(`case-drafts: a sentence with no framing and nothing kept was refused (${read.code})`);
-  return refuse(read.code);
+  const { code } = read;
+  if (code === "framing_undeclared" || code === "keep_unknown")
+    throw new TypeError(`case-drafts: a sentence with no framing and nothing kept was refused (${code})`);
+  return { ...read, code };
 }
 const isDrafted = ({ as, framedBy }: C.ProposedSentence): boolean =>
   framedBy === null && (as === "fact" || as === "opinion" || as === "question");

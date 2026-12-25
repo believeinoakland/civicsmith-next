@@ -230,7 +230,7 @@ function expungeIn(
     if (!gone.ok) {
       if (gone.code === "ground_incomplete" || gone.code === "hold_in_place" || gone.code === "hold_unknown")
         return refuse(gone.code);
-      throw new TypeError(`case-drafts: an expunging was refused (${gone.code})`);
+      throw new TypeError(`review-copies: an expunging was refused (${gone.code})`);
     }
     mark(tx, { ground, by: ctx.caller, at });
   }
