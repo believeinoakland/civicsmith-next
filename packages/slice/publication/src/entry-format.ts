@@ -182,6 +182,10 @@ function misjoined({ entry, previous, edition, body }: DocketEntry): string | nu
   if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
   const captured = "captured" in body && body.captured !== null ? capturedMisjoined(body.captured) : null;
   if (captured !== null) return captured;
+  // Its archived copy would show what goes without one.
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  if (body.kind === "court_order" && !body.captured.carried && body.captured.archived !== null)
+    return "body.captured.archived";
   // A newer edition is newer than the one its entry is about.
   return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
 }

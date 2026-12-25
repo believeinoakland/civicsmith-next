@@ -21,6 +21,7 @@ import {
   FINDINGS,
   HOLDS,
   KEYS,
+  LET_IN,
   LINKS,
   MOVES,
   PACKAGE_NAME,
@@ -29,6 +30,7 @@ import {
   SIGNATURES,
   STAMPS,
   TEXTS,
+  UNLAWFUL,
 } from "./tables.ts";
 import { PIECE_BYTES } from "./texts.ts";
 
@@ -103,6 +105,8 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
     [HOLDS.name]: SAYS_NOTHING,
     [ENDS.name]: SAYS_NOTHING,
     [REACH.name]: SAYS_NOTHING,
+    [UNLAWFUL.name]: SAYS_NOTHING,
+    [LET_IN.name]: SAYS_NOTHING,
     [LINKS.name]: SAYS_NOTHING,
     [KEYS.name]: SAYS_NOTHING,
     [MOVES.name]: SAYS_NOTHING,

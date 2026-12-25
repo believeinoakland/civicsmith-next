@@ -7,14 +7,15 @@ import type * as Contract from "../contract.ts";
 import type { DocketEntry, EditionRef, EntryRefusal, OrderRef, PublishedEntry, RefusalDetail } from "../contract.ts";
 import { type EntryAct, readyEntryOf } from "./crossing.ts";
 import { copyDeletedBy, forgetText, removedSince } from "./deletion.ts";
+import { otherFormsOf } from "./documents.ts";
 import { fileOf, readDocketEntry, writeDocketEntry } from "./entry-format.ts";
-import { type Effects, editionsConcerned, judgeEntry, lastEntry } from "./judge.ts";
+import { type Effects, editionsConcerned, fittingFacts, judgeEntry, lastEntry } from "./judge.ts";
 import { add, Kernel, keyAsActor, text, whole } from "./kernel.ts";
 import { entryWithheldBy, newestOf, type Reached } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
 import { page } from "./positions.ts";
 import { keepKey, keepWords, tell } from "./publish.ts";
-import { ENDS, ENTRIES, HOLDS, REACH, STAMPS } from "./tables.ts";
+import { ENDS, ENTRIES, HOLDS, REACH, STAMPS, UNLAWFUL } from "./tables.ts";
 import { putText, textOf, written } from "./texts.ts";
 import { projectOf } from "./verify.ts";
 import { wordsOfEntry } from "./words.ts";
@@ -146,13 +147,14 @@ type Placed = { readonly entry: number; readonly publishedAt: Instant; readonly 
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication, ready) => {
   const kernel = Kernel.of(publication);
-  const { act, delivered, sizes, removals } = readyEntryOf(kernel, ready);
-  if (delivered === null) throw new Error("publication: an entry is ready with nobody delivering it");
+  const { act, delivered, facts, sizes, removals } = readyEntryOf(kernel, ready);
+  if (delivered === null || facts === null)
+    throw new Error("publication: an entry is ready with nobody delivering it, or nothing said of it");
   const { entry, project, key } = act;
   const { case: of, body } = entry;
   let detail: RefusalDetail = {};
   const done = kernel.write(keyAsActor(key), (tx): Outcome<Placed, EntryRefusal> => {
-    const { judged, effects } = judgeEntry(kernel, act);
+    const { judged, effects } = judgeEntry(kernel, act, facts);
     if (judged === "held") {
       const row = kernel.one(sql`SELECT published_at FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry.entry}`);
       if (row === null) throw new Error("publication: an entry it answers for is not held");
@@ -193,7 +195,9 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
       captured_named: captured?.sha256 ?? null,
       captured_sha256: captured === null ? null : fileOf(captured),
       captured_bytes: captured?.carried === true ? (sizes.get(fileOf(captured)) ?? null) : null,
+      captured_document: facts.brings,
     });
+    for (const cause of facts.unlawful) add(tx, UNLAWFUL, { case_id: of, entry: entry.entry, cause });
     keepWords(tx, wordsOfEntry(entry), { case: of, entry: entry.entry });
     if (body.kind === "withdrawal" || body.kind === "deletion")
       for (const edition of editionsConcerned(entry.edition)) {
@@ -227,7 +231,7 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
 
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-export const foreseeEntry: typeof Contract.foreseeEntry = (publication, entry, signer) => {
+export const foreseeEntry: typeof Contract.foreseeEntry = (publication, entry, signer, given) => {
   const kernel = Kernel.of(publication);
   const signed = writeDocketEntry(entry);
   const read = readDocketEntry(signed);
@@ -236,15 +240,29 @@ export const foreseeEntry: typeof Contract.foreseeEntry = (publication, entry, s
   const { case: of } = entry;
   const project = projectOf(kernel, of);
   if (project === null) return refuse("case_unknown");
-  const { judged, effects } = judgeEntry(kernel, { entry, text: { sha256: sha256(signed) }, project, signer });
+  const act = { entry, text: { sha256: sha256(signed) }, project, signer };
+  const { judged, effects } = judgeEntry(kernel, act, fittingFacts(entry, given));
   if (typeof judged === "object") return judged;
-  const { kind } = entry.body;
+  const { body } = entry;
+  const { kind } = body;
   const isStamping = kind === "withdrawal" || kind === "deletion" || kind === "court_order";
   const stamps = isStamping ? editionsConcerned(entry.edition).map((edition) => ({ case: of, edition })) : [];
   const reached = new Map(
     effects.reached.map(inEdition).flatMap((ref) => (ref === null ? [] : [[canonicalJson(ref), ref]])),
   );
-  return accept({ stamps, reaches: [...reached.values()] });
+  const entries = new Map(
+    effects.reached.flatMap((one) =>
+      one.reached === "entry" ? [[canonicalJson([one.case, one.entry]), { case: one.case, entry: one.entry }]] : [],
+    ),
+  );
+  const parts =
+    judged === "clear" && body.kind === "court_order" && body.order.effect !== "unseal" ? body.order.parts : [];
+  return accept({
+    stamps,
+    reaches: [...reached.values()],
+    entries: [...entries.values()],
+    otherForms: otherFormsOf(kernel, of, parts),
+  });
 };
 
 // ---- reading it ----

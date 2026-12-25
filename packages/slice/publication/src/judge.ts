@@ -15,9 +15,13 @@ import { type CaseMoment, dayOf } from "@civicsmith/slice-case-facts";
 import { caseFilePath } from "@civicsmith/slice-case-judging";
 import type {
   CourtOrder,
+  DocketEntry,
   EditionRef,
   EditionRefusal,
+  EntryFacts,
   EntryRefusal,
+  MaterialUnderOrder,
+  MaterialUnlawful,
   NextEdition,
   OrderedPart,
   OrderRef,
@@ -26,6 +30,7 @@ import type {
 } from "../contract.ts";
 import type { EditionAct, EntryAct } from "./crossing.ts";
 import { beingDestroyed, copyDeletedBy, deletedBy, deletionAt } from "./deletion.ts";
+import { documentsNamed, firstNamed, firstUnlawful, hasFileOf } from "./documents.ts";
 import { fileOf } from "./entry-format.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import {
@@ -144,6 +149,29 @@ function saidAgain(kernel: Kernel, said: readonly Said[]): RefusalDetail | null 
   return found === null || first === undefined ? null : { at: first.at, order: found.by };
 }
 
+/** Why an act may not bring what it brings: a court order that stands names one of its documents, under whatever
+ *  fingerprint, or withholds a file or a fingerprint it states; or one of them was unlawful to hold, and nobody let it in
+ *  again. The files and fingerprints are looked for in the order given. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+function barred(
+  kernel: Kernel,
+  stated: readonly { readonly document: Id<string>; readonly material: Sha256Hex }[],
+  files: readonly Sha256Hex[],
+): Refused<MaterialUnderOrder | MaterialUnlawful, RefusalDetail> | null {
+  const documents = stated.map((one) => one.document);
+  const statedOf = (document: Id<string>) => stated.find((one) => one.document === document)?.material as Sha256Hex;
+  const file = firstWithheld(kernel, "file", files);
+  if (file !== null) return refuse("material_under_order", { file: files[file.place] as Sha256Hex, order: file.by });
+  const named = firstNamed(kernel, documents);
+  if (named !== null) return refuse("material_under_order", { file: statedOf(named.document), order: named.by });
+  const unlawful = firstUnlawful(kernel, documents, files);
+  if (unlawful === null) return null;
+  const { of, by, cause } = unlawful;
+  return refuse("material_unlawful", { file: "file" in of ? of.file : statedOf(of.document), order: by, cause });
+}
+
 export function judgeEdition(
   kernel: Kernel,
   act: EditionAct,
@@ -179,10 +207,12 @@ export function judgeEdition(
   }
 
   // A document only named is refused as one carried is, and so is a finding's text an order names.
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  const files = [...parts.map((one) => one.sha256), ...owed.map((one) => one.sha256)];
-  const file = firstWithheld(kernel, "file", files);
-  if (file !== null) return no("material_under_order", { file: files[file.place] as Sha256Hex, order: file.by });
+  const refused = barred(
+    kernel,
+    document.materials.map((one) => ({ document: one.document, material: one.sha256 })),
+    [...parts.map((one) => one.sha256), ...owed.map((one) => one.sha256)],
+  );
+  if (refused !== null) return refused;
   const again = saidAgain(kernel, wordsOfDocument(document));
   if (again !== null) return no("words_under_order", again);
   const going = beingDestroyed(
@@ -276,6 +306,16 @@ const requiresCopyDeletion = (kernel: Kernel, order: OrderRef, of: Id<"CASE">, e
     sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND h.effect = 'delete' AND ((r.reached = 'file' AND r.sha256 = ${copy}) OR (json_extract(h.part, '$.part') = 'entry' AND r.reached = 'entry' AND r.case_id = ${of} AND r.entry = ${entry})) AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
 
+/** What its caller says of an entry, where that fits the entry's text; anything else is a defect and throws. */
+export function fittingFacts({ body }: DocketEntry, { brings, unlawful }: EntryFacts): EntryFacts {
+  const states = "captured" in body && body.captured !== null;
+  if (states !== (typeof brings === "string" && brings !== ""))
+    throw new TypeError("publication: an entry's document is given where its text states a copy, and nowhere else");
+  if (unlawful.length > 0 && !("ground" in body && body.ground.is === "unlawful_to_hold"))
+    throw new TypeError("publication: unlawful files are given with a deletion on that ground alone");
+  return Object.freeze({ brings, unlawful: Object.freeze([...new Set(unlawful)]) });
+}
+
 /** What an entry does beyond being placed, found while it is judged: what its order reaches, or which of an earlier
  *  order's parts it ends. */
 export type Effects = { readonly reached: readonly Reached[]; readonly ended: readonly number[] };
@@ -290,6 +330,7 @@ export function judgeEntry(
   }: Pick<EntryAct, "entry" | "project" | "signer"> & {
     readonly text: Pick<EntryAct["text"], "sha256">;
   },
+  { brings, unlawful }: EntryFacts,
 ): { readonly judged: Judged<EntryRefusal>; readonly effects: Effects } {
   const none: Effects = { reached: [], ended: [] };
   const no = (code: EntryRefusal, detail: RefusalDetail = {}) => ({ judged: refuse(code, detail), effects: none });
@@ -342,6 +383,10 @@ export function judgeEntry(
     if (deletedBy(kernel, ref) !== null) return no("already_deleted");
     if (body.ground.is === "court_order" && !requiresDeletion(kernel, body.ground.order, ref))
       return no("order_unmatched");
+    if (body.ground.is === "unlawful_to_hold") {
+      const other = unlawful.find((cause) => !hasFileOf(kernel, ref, cause));
+      if (other !== undefined || unlawful.length === 0) return no("cause_unknown", other && { cause: other });
+    }
   }
 
   if (body.kind === "copy_deletion") {
@@ -349,11 +394,13 @@ export function judgeEntry(
     if (target === null || target["captured_bytes"] === null) return no("entry_unknown");
     if (copyDeletedBy(kernel, of, body.entry) !== null) return no("already_deleted");
     const { ground } = body;
-    if (
-      ground.is === "court_order" &&
-      !requiresCopyDeletion(kernel, ground.order, of, body.entry, text(target, "captured_sha256"))
-    )
+    const copy = text(target, "captured_sha256");
+    if (ground.is === "court_order" && !requiresCopyDeletion(kernel, ground.order, of, body.entry, copy))
       return no("order_unmatched");
+    if (ground.is === "unlawful_to_hold") {
+      const other = unlawful.find((cause) => cause !== copy);
+      if (other !== undefined || unlawful.length === 0) return no("cause_unknown", other && { cause: other });
+    }
   }
 
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
@@ -404,13 +451,16 @@ export function judgeEntry(
   const own = (reached: "file" | "words", digest: string): boolean =>
     effects.reached.some((one) => one.reached === reached && one.sha256 === digest);
   const captured = "captured" in body ? body.captured : null;
-  if (captured !== null) {
+  // An order that goes without its copy brings nothing but the fingerprint, and never waits for another.
+  if (captured !== null && brings !== null && (captured.carried || body.kind !== "court_order")) {
     const file = fileOf(captured);
-    // An order that names a document does so by its fingerprint, and one over a file by its digest.
-    for (const one of new Set([file, captured.sha256])) {
-      const by = own("file", one) ? itself : (firstWithheld(kernel, "file", [one])?.by ?? null);
-      if (by !== null) return no("material_under_order", { file: one, order: by });
-    }
+    const files = [...new Set([file, captured.sha256])];
+    const ordered = body.kind === "court_order" && body.order.effect !== "unseal" ? body.order.parts : [];
+    const isNamed = ordered.some((part) => documentsNamed(kernel, of, part).includes(brings));
+    const its = files.find((one) => own("file", one)) ?? (isNamed ? captured.sha256 : null);
+    if (its !== null) return no("material_under_order", { file: its, order: itself });
+    const refused = barred(kernel, [{ document: brings, material: captured.sha256 }], files);
+    if (refused !== null) return { judged: refused, effects: none };
     if (beingDestroyed(kernel, [file]) !== null) return no("file_being_destroyed", { file });
   }
   const said = wordsOfEntry(entry);
