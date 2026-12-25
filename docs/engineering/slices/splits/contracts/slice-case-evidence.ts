@@ -107,7 +107,6 @@ import type {
   CaseMoment,
   Credit,
   HowTheyKnow,
-  LeftVisible,
   Material,
 } from "@civicsmith/slice-case-facts";
 import type { Contents, ObservationId } from "@civicsmith/slice-content";
@@ -144,8 +143,8 @@ import type { Ties } from "@civicsmith/substrate-ties";
 export type RegistrationRefused = "registration_refused";
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables and its dependencies.
- *  The levels members chose and what each published edition showed of them, what members decided to cover in a document
- *  or to leave visible, what is left out, how a source knows, that something was asked for again with the token it
+ *  The levels members chose and what each published edition showed of them, what members decided to cover in a
+ *  document, what is left out, how a source knows, that something was asked for again with the token it
  *  brought, and that something was expunged are exported. The requests put to members, whether they might see a source,
  *  and the secrets by which `AsShown` and `EvidencePins` are made never are. None of its tables is a source's: what an
  *  owner says of how one knows is written to be published, and names nobody. */
@@ -362,15 +361,11 @@ export type Lacking = "timestamp" | "archive_save";
 export type LeavesOut = "timestamp" | "archived_copy" | "signed_accounts";
 
 /** How something found in a document stands in a case: `covered`, which it is unless a member says otherwise;
- *  `not_personal`, as a member said of an office's or an organization's address or number, or of words that only look like
- *  one, so that it stays; or left visible, though a person's, with why, by whom and when. The case states the reason, and
- *  not who gave it. */
+ *  or `not_personal`, as a member said of an office's, an organization's or a place's address or number, or of words
+ *  that only look like one, so that it stays. A person's home address or telephone number is never left visible. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export type DetailStands =
-  | { readonly as: "covered" }
-  | { readonly as: "not_personal" }
-  | { readonly as: "left_visible"; readonly reason: string; readonly by: Actor; readonly at: Instant };
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type DetailStands = { readonly as: "covered" | "not_personal" };
 
 /** What a case may tell of who gave a document, or of the source an observation relays: whether they are withheld; each
  *  source, with what may be shown of them, why they are withheld, their receipts by fingerprint and day, and which
@@ -415,14 +410,13 @@ export type ConfirmedHere = {
   readonly askedAgain: Instant | null;
 };
 
-/** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody; what was
- *  left visible, with why, by whom and when; whether its own address, or an archive's copy of it, still shows the whole
+/** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
+ *  whether its own address, or an archive's copy of it, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type CoversHere = {
   readonly looked: { readonly by: Actor; readonly at: Instant } | null;
-  readonly visible: readonly (LeftVisible & { readonly by: Actor; readonly at: Instant })[];
   readonly publicElsewhere: boolean;
   readonly fingerprintPublic: boolean;
 };
@@ -891,18 +885,15 @@ export declare const homeDetails: Op<
 >;
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
-/** What is asked to stay visible is a person's telephone number, which is always covered. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export type NumberStaysCovered = "number_stays_covered";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
- *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or left visible;
- *  or the finding does without the document. */
+ *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or
+ *  the finding does without the document. */
 export type DetailUnplaced = "detail_unplaced";
 /** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
  *  covered that was not found, and records that this member looked through the document, making the copy in which all
  *  the rest is covered; and answers how it stands. A document that nobody checked holds the case back
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
- *  the place of the check before it, but for what was left visible, which stays so. A document that could not be looked
+ *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
  *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
@@ -934,47 +925,12 @@ export declare const checkHomeDetails: Op<
   | FilesUnavailable,
   "authored"
 >;
-/** Takes a draft, a document of its case as it was shown, something found in it that is a person's, and why it is to stay
- *  visible, such as that whether an official lives in the district is the question; or `null` to cover it again; and
- *  records it, making the copy anew, and answers how it stands. Everywhere it stands in the document it then does. The
- *  case says that a person's home address is left visible there, and gives this reason word for word, which the
- *  screen says; so the reason must not repeat it. It is permanent once the edition is published. What was marked by hand
- *  is left visible by marking it no more, and saying why here, by the place marked. A telephone number is refused, since
- *  none is published. Admitted to a session of a member who has joined the project and holds contribute. Rung:
- *  reasoned. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export declare const leaveVisible: Op<
-  DraftNamed & {
-    readonly document: string;
-    readonly shown: string;
-    readonly detail: { readonly found: string } | { readonly marked: ToCover };
-    readonly reason: string | null;
-  },
-  HomeDetailsShown,
-  | ArgumentsMalformed
-  | NotASession
-  | DraftUnknown
-  | CapabilityMissing
-  | DraftPublished
-  | DraftAside
-  | NotInTheCase
-  | DocumentNotInUse
-  | ShownMoved
-  | DetailUnknown
-  | NumberStaysCovered
-  | DetailUnplaced
-  | CoverRefused
-  | FilesUnavailable
-  | TextMalformed,
-  "authored"
->;
 
 // ---- whether it still stands ----
 
 /** Why the evidence of a case stands no longer as it was told: what it shows of a source has no consent and is not
  *  public; a withdrawal waits; what is told of a source, or of how they know, is another; a copy, a photo's marks or an
- *  archive is; what is covered, left visible or left out was decided anew; a level of credit was; or a document or an
+ *  archive is; what is covered or left out was decided anew; a level of credit was; or a document or an
  *  observation was removed or is out of use. */
 export type EvidenceLapsed =
   | "consent_lacking"
@@ -1054,8 +1010,7 @@ export declare const creditsPublished: (
 
 /** Words held here that no other act takes away: the reasons for how a contribution is credited, and the cover or
  *  handle kept with it, by the contribution and never by its member, `everything_else` being every member's in that
- *  draft; what was said of how a source knows; or why something of a person was left visible in a document, which is
- *  then covered again until a member says why. */
+ *  draft; or what was said of how a source knows. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type ExpungedPlace =
@@ -1064,8 +1019,7 @@ export type ExpungedPlace =
       readonly draft: string;
       readonly for: { readonly observation: string } | { readonly attested: string } | "publishing" | "everything_else";
     }
-  | { readonly at: "how_they_know"; readonly draft: string; readonly material: string }
-  | { readonly at: "left_visible"; readonly draft: string; readonly document: string };
+  | { readonly at: "how_they_know"; readonly draft: string; readonly material: string };
 /** Nothing is held at a place named, or it is one the caller may not see. It is never the answer for a credit whose
  *  contribution the caller may see: that nobody chose there is not told, and it is answered as one removed. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
