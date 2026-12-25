@@ -1254,7 +1254,7 @@ export const archiveFolder: (
 
 /** Takes fetch's handle, the open transaction, which it joins, a document and an address it came at, and keeps what the
  *  archives' index says of that address with the document, what is read of it later too, so that those rows leave in an
- *  export with it. The address is the document's own, its receipt's locator, and not the one it was fetched from where a
+ *  export with it. The address leaves with them, so that a copy put back goes on in the same way. The address is the document's own, its receipt's locator, and not the one it was fetched from where a
  *  redirect or an archive led elsewhere; `archiveFolder` is asked by the same. It is a part of `oweAttestations` of
  *  `intake/attestations`, which alone calls it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not

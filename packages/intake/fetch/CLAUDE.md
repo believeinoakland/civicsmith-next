@@ -23,7 +23,7 @@ Every request the team's copy makes to an outside host. It leaves by the team's 
 
 It keeps no evidence and hashes no body: `intake/capture` does. `reachabilityOf` and `attemptsAfter` take no context, and their callers show them only as they say.
 
-`FETCH_READINGS` says what the exported rows name: nothing a check follows. Export classes: the archives' index rows of an address the record holds a document from (without when each was read) are exported; hosts' paces and the last number given to an attempt are for administrators only; attempts, other index rows, visits and members' browser identifications never leave.
+`FETCH_READINGS` says what the exported rows name: nothing a check follows. Export classes: each address the record holds a document from, and the archives' index rows of it (without when each was read), are exported; hosts' paces and the last number given to an attempt are for administrators only; attempts, other index rows, visits and members' browser identifications never leave.
 
 ## Where things are
 
