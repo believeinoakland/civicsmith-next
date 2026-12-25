@@ -1,4 +1,5 @@
-// What the places chosen give a member to choose from: their deadline rules, and their kinds of proceeding.
+// What the places chosen give a member to choose from: their deadline rules, their kinds of proceeding, and the statuses an
+// office may report.
 import type {
   Combination,
   DayCount,
@@ -48,6 +49,12 @@ type OwnDeadline = {
 };
 type ActionKind = { readonly kind: string; readonly label: string };
 type Proceeding = Based & { readonly kind: string; readonly label: string; readonly forum_kind: ForumKind };
+type Status = Based & {
+  readonly status: string;
+  readonly label: string;
+  readonly citation: string;
+  readonly applies_to?: string;
+};
 
 /** The fact of a rule that a field of its entry belongs to; a field that is not here is no part of the answer. */
 const FACT_OF: ReadonlyMap<string, C.RuleDifference["fact"]> = new Map<string, C.RuleDifference["fact"]>([
@@ -212,5 +219,36 @@ export function kindsOf({ view }: Combined): readonly C.ProceedingKind[] {
           differs: true,
           meanings: meanings.map((one) => ({ label: one.label, forum: one.forum_kind, bases: basesOf(one.bases) })),
         };
+  });
+}
+
+/** The values under each key, both in the order given. */
+function grouped<T>(values: readonly T[], keyOf: (value: T) => string): readonly (readonly [string, readonly T[]])[] {
+  const keys = [...new Set(values.map(keyOf))];
+  return keys.map((key) => [key, values.filter((value) => keyOf(value) === key)]);
+}
+
+/** The response statuses of the places combined, one to a key. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export function statusesOf({ view }: Combined): readonly C.ResponseStatus[] {
+  const vocabulary = view.vocabulary as { readonly response_statuses?: readonly Status[] } | undefined;
+  const actions = (view.action_kinds ?? []) as unknown as readonly ActionKind[];
+  const givenBy = ({ citation, applies_to, bases }: Status): C.StatusGiven => {
+    const action = actions.find(({ kind }) => kind === applies_to);
+    return {
+      citation,
+      appliesTo: action === undefined ? null : { kind: action.kind, label: action.label },
+      bases: basesOf(bases),
+    };
+  };
+  return grouped(vocabulary?.response_statuses ?? [], ({ status }) => status).map(([status, given]) => {
+    const meanings = grouped(given, ({ label }) => label).map(([label, alike]) => ({
+      label,
+      givenBy: alike.map(givenBy),
+    }));
+    const [one] = meanings;
+    return one !== undefined && meanings.length === 1
+      ? { status, differs: false, ...one }
+      : { status, differs: true, meanings };
   });
 }

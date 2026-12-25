@@ -1,12 +1,14 @@
 // What the lists answer where the places chosen differ, over a combination of a held profile and an altered copy of it: no
-// two profiles held today differ on a rule or on a kind of proceeding.
+// two profiles held today differ on a rule, a kind of proceeding or a response status.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type Combination, combine, get, list, type Profile } from "@civicsmith/found-jurisdictions";
-import { kindsOf, rulesOf } from "../src/place-lists.ts";
+import { kindsOf, rulesOf, statusesOf } from "../src/place-lists.ts";
 
 type Entry = Record<string, unknown>;
-type Altered = Profile & { readonly deadlines: Entry[]; readonly proceeding_kinds: Entry[] };
+type Altered = Profile & { readonly deadlines: Entry[]; readonly proceeding_kinds: Entry[] } & {
+  readonly vocabulary: { readonly response_statuses: Entry[] };
+};
 
 /** The held profile made up for a test, or else the other one held, read with a copy of it that `alter` changed. */
 function withAltered(
@@ -122,4 +124,34 @@ test("a kind of proceeding with two meanings stands once, said to be differed on
     ],
   );
   assert.equal(kinds.find(({ kind }) => kind === "commitment_suit")?.differs, false);
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a response status that the places word differently is said to be differed on, and one given under another law alone is not", () => {
+  const { given } = withAltered(({ vocabulary: { response_statuses } }) => {
+    entry(response_statuses, "status", "implemented").label = "Done";
+    entry(response_statuses, "status", "declined").citation = "Test Stat. § 9.99";
+  });
+  const statuses = statusesOf(given);
+  const [held, altered] = given.view.profiles.map((profile) => [{ profile, basis: "TEST" }]);
+  const by = (citation: string, bases: unknown) => ({ citation, appliesTo: null, bases });
+  assert.deepEqual(
+    statuses.filter(({ status }) => status === "implemented" || status === "declined"),
+    [
+      {
+        status: "implemented",
+        differs: true,
+        meanings: [
+          { label: "Implemented", givenBy: [by("Test Stat. § 3.40", held)] },
+          { label: "Done", givenBy: [by("Test Stat. § 3.40", altered)] },
+        ],
+      },
+      {
+        status: "declined",
+        differs: false,
+        label: "Will not be implemented",
+        givenBy: [by("Test Stat. § 3.41", held), by("Test Stat. § 9.99", altered)],
+      },
+    ],
+  );
 });
