@@ -38,27 +38,31 @@ const OF_THE_PROGRAM: Readonly<Record<ProgramCode, readonly [says: Phrase, next:
  *  caller. */
 export const isOfTheProgram = (code: string): boolean => Object.hasOwn(OF_THE_PROGRAM, code);
 
-/** What a refusal says to do next, and the items it names, after its sentence. */
+const list = (each: readonly (readonly Content[])[]): readonly Content[] =>
+  each.length === 0
+    ? []
+    : [
+        element(
+          "ul",
+          { class: "mk-list" },
+          each.map((one) => element("li", {}, one)),
+        ),
+      ];
+
+/** What a refusal tells after its sentence: its facts, the items it names, and what to do next. */
 const said = (given: RefusalShown): { readonly says: Content; readonly rest: readonly Content[] } => {
   const { refusal, op, names } = given;
   const own = isOfTheProgram(refusal.code) ? OF_THE_PROGRAM[refusal.code as ProgramCode] : null;
   const words =
     own === null
-      ? refusalWords({ code: refusal.code, op: op ?? null })
-      : { says: own[0], next: own[1], nothingWritten: null };
+      ? refusalWords({ code: refusal.code, op: op ?? null, facts: refusal.facts })
+      : { says: own[0], facts: [], next: own[1], nothingWritten: null };
   const items = refusal.items ?? [];
   return {
     says: sayIt(words.says),
     rest: [
-      ...(items.length === 0 || names === undefined
-        ? []
-        : [
-            element(
-              "ul",
-              { class: "mk-list" },
-              items.map((item) => element("li", {}, parts(names(item)))),
-            ),
-          ]),
+      ...list(words.facts.map((fact) => [sayIt(fact)])),
+      ...(names === undefined ? [] : list(items.map((item) => parts(names(item))))),
       ...parts(given.also),
       element("span", { class: "next" }, [space, sayIt(words.next)]),
       ...(given.act === true && words.nothingWritten !== null ? [space, sayIt(words.nothingWritten)] : []),

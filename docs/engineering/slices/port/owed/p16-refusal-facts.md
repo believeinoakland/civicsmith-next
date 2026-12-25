@@ -27,6 +27,7 @@ Each contract below promises in an op's refusal a detail that no caller gets, si
 
 ## Must act
 
-- `edge/words` `Refused`, `RefusalWords` -> `ui/shell`: give `RefusalCame` the field `facts` as `RefusalFact` of `kernel/ops` has it; in `src/kit/states.ts` pass `refusal.facts` to `refusalWords`, and draw each of the `facts` it answers after the refusal's sentence and before what to do next.
+- `edge/words` `Refused`, `RefusalWords` -> none: `ui/shell`, their one user, is brought into step in the same pull request. It passes a refusal's facts on and shows each after the refusal's sentence.
 - `edge/words` * -> none: the other items are as they were.
+- `ui/shell` * -> none: `RefusalCame` has a new field that may be left out, and `refusal` draws it for every screen.
 - `kernel/ops` * -> none: the field is new and may be left out, and what every refusal carries today reaches its caller as before. Which contracts promise a detail and don't fill the field yet is under "Owed by others", each for its package's own next job.

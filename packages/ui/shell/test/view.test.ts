@@ -53,6 +53,7 @@ import {
 } from "../contract.ts";
 import { daysBetween } from "../src/days.ts";
 import { draw, wordsAlone } from "../src/drawn.ts";
+import { readTold } from "../src/reach.ts";
 import { contentOf } from "../src/view.ts";
 
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
@@ -285,16 +286,24 @@ test("what was asked is drawn in one of the ordinary states, its own only once i
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-test("a refusal says its condition, then what to do next, and names its items; the program's own codes have words too", () => {
+test("a refusal says its condition, then what to do next, tells its facts and names its items; the program's own codes have words too", () => {
+  const facts = [
+    { name: "size", value: 12 },
+    { name: "reason", code: "present" },
+  ];
+  const came = readTold({ ok: false, code: "capability_missing", items: ["a"], facts: [...facts, { name: "size" }] });
+  assert.ok(came.is === "refused");
+  assert.deepEqual(came.refusal.facts, facts);
   const keys = keysIn(
     refusal({
-      refusal: { code: "capability_missing", items: ["a"] },
+      refusal: came.refusal,
       act: true,
       names: () => said("screen.shell.pick"),
     }),
   );
   const at = [
     "refusal.capability_missing.says",
+    "refusal.fact-told",
     "screen.shell.pick",
     "refusal.capability_missing.next",
     "refusal.nothing-written",
