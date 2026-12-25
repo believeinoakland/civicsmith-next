@@ -112,19 +112,15 @@ import {
   noteRead as noteReadImpl,
   registerImportsSeen as registerImportsSeenImpl,
 } from "./src/held.ts";
-import {
-  keepRows as keepRowsImpl,
-} from "./src/keeping.ts";
+import { keepRows as keepRowsImpl } from "./src/keeping.ts";
+import { later } from "./src/later.ts";
+import { REGISTERS_READINGS as REGISTERS_READINGSImpl } from "./src/readings.ts";
 import {
   keptOf as keptOfImpl,
   rowsOfReading as rowsOfReadingImpl,
   sourceFileOf as sourceFileOfImpl,
 } from "./src/rows.ts";
-import {
-  startRegisters as startRegistersImpl,
-} from "./src/start.ts";
-import { later } from "./src/later.ts";
-import { REGISTERS_READINGS as REGISTERS_READINGSImpl } from "./src/readings.ts";
+import { startRegisters as startRegistersImpl } from "./src/start.ts";
 
 // ---- binding ----
 

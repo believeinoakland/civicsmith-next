@@ -49,12 +49,17 @@ export const useOf = (state: State): RegisterUse => ({
       ({ part }) => String(part),
     );
     const changed = textOrNull(state.one(sql`SELECT changed FROM ${HELD} WHERE register = ${register}`)?.changed);
-    const lastRead = [changed, ...seen.map(({ last }) => last?.at ?? null)].filter((at) => at !== null).sort().at(-1);
+    const lastRead = [changed, ...seen.map(({ last }) => last?.at ?? null)]
+      .filter((at) => at !== null)
+      .sort()
+      .at(-1);
     const rows = state.one(
       sql`SELECT count(*) AS rows FROM ${ROW} r JOIN ${DATA} d ON d.data = r.data WHERE d.register = ${register} AND r.standing = 'stands' AND r.into_row IS NULL`,
     );
     return {
-      held: isHeld(state, register) ? { rows: Number(rows?.rows ?? 0), lastRead: (lastRead ?? null) as Instant | null } : null,
+      held: isHeld(state, register)
+        ? { rows: Number(rows?.rows ?? 0), lastRead: (lastRead ?? null) as Instant | null }
+        : null,
       proved: [...proved].flatMap(([part, all]) => {
         const last = all.at(-1);
         return last === undefined
@@ -121,7 +126,13 @@ export const noteRead: typeof C.noteRead = (registers, open, { reading, register
 /** A file its source said is unchanged is another file that it gave then, of the same bytes, by which every row stands as
  *  the one before it had it. What a member said that it covers and of its standing is said of the same bytes; what they
  *  said of its date is said of the first. */
-function noteGivenAgain(state: State, tx: Parameters<typeof takePlace>[1], reading: C.ReadingId, given: C.SourceFileId, at: Instant): void {
+function noteGivenAgain(
+  state: State,
+  tx: Parameters<typeof takePlace>[1],
+  reading: C.ReadingId,
+  given: C.SourceFileId,
+  at: Instant,
+): void {
   const row = state.one(sql`SELECT n FROM ${FILE} WHERE file = ${given}`);
   const file = row === null ? null : fileAt(state, Number(row.n));
   if (file === null) throw new TypeError("registers: the file said to be unchanged was never read");
@@ -157,7 +168,8 @@ export const forgetNamedWords: typeof C.forgetNamedWords = (registers, open, reg
   if (now === undefined) return accept(true);
   const words = new Set(gone.value);
   for (const row of state.rows(sql`SELECT * FROM ${DESCRIBED} WHERE register = ${register}`)) {
-    const still = (field: "name" | "source" | "address"): string => (words.has(String(row[field])) ? now[field] : String(row[field]));
+    const still = (field: "name" | "source" | "address"): string =>
+      words.has(String(row[field])) ? now[field] : String(row[field]);
     runIn(
       tx,
       sql`UPDATE ${DESCRIBED} SET name = ${still("name")}, source = ${still("source")}, address = ${still("address")} WHERE n = ${row.n ?? null}`,

@@ -25,7 +25,7 @@ Where the contract says otherwise than the paper:
 ## Owed by others
 
 - `slice/registers`: takes `list` in its start and fills `RegisterUse` (`registerRegisterUse`). A part's key, in `proved` too, is its file's name. `moved` is called inside the correction's transaction, at most once for each of its two codes, and only where the name, the source or the address changed, or the limit did.
-- `slice/registers`: `forgetStatedWords` answers the older names, sources and addresses that what stands doesn't have, an empty list where only other things differ, and `null` where nothing older is held. It asks nothing of the record: the register's bundle holds no word. The hold is asked over the register's own id.
+- `slice/registers`: `forgetStatedWords` answers the older names, sources and addresses that what stands doesn't have, an empty list where only other things differ, and `null` where nothing older is held. It asks nothing of the record: the register's bundle holds no word. The hold is asked over the whole store.
 - `slice/registers`: `describedNow` and `registerOf` read the profiles anew at each call; one that shows many rows of one register asks once.
 - `slice/register-imports`: `openRegisterFile` takes, last, the `ReadFrom` the reading goes on from, `null` at the start. It reads the stretch that begins there, some 256 KB; the first `stretch` from there gives it, whatever size is asked, and the source isn't asked again. It is called outside a transaction.
 - `slice/register-imports`: headings that stand at an address of their own are had by `readStretch` over that file, with the same form and `first_row`; a file of one line answers its headings and no rows.

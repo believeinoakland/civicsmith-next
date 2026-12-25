@@ -21,11 +21,12 @@
 //   what may not come in again                       `bar`
 //   whether what was compared still holds            `mark`
 //   what an import is, and who sees it               the slot
+
+import { useReader } from "@civicsmith/intake-file-safety";
+import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import { useReader } from "@civicsmith/intake-file-safety";
 import {
   parseActor,
   type Row,

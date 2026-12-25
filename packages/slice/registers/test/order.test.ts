@@ -30,34 +30,66 @@ test("the same files have the same places in whatever order they were brought in
     assert.deepEqual(placed(order.reverse()), expected, order.join());
   }
   // Of two of the very same date the first brought in has the place.
-  assert.deepEqual([...placesOf([{ n: 4, on: day("2024-05-14") }, { n: 3, on: day("2024-05-14") }])], [[4, null], [3, 1]]);
+  assert.deepEqual(
+    [
+      ...placesOf([
+        { n: 4, on: day("2024-05-14") },
+        { n: 3, on: day("2024-05-14") },
+      ]),
+    ],
+    [
+      [4, null],
+      [3, 1],
+    ],
+  );
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a row stands by every file in order, and each line of the tables is met", () => {
-  const world = new Map<number, number | null>([[1, 1], [2, 2], [3, 3], [4, null]]);
+  const world = new Map<number, number | null>([
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, null],
+  ]);
   const says = (dids: readonly (Did | null)[], texts: readonly (number | null)[]) =>
-    dids.flatMap((did, at) => (did === null ? [] : [{ file: at + 1, did, text: did === "reads" ? (texts[at] ?? null) : null }]));
-  const stands = (dids: readonly (Did | null)[], texts: readonly (number | null)[]) => historyOf(says(dids, texts), world, same);
+    dids.flatMap((did, at) =>
+      did === null ? [] : [{ file: at + 1, did, text: did === "reads" ? (texts[at] ?? null) : null }],
+    );
+  const stands = (dids: readonly (Did | null)[], texts: readonly (number | null)[]) =>
+    historyOf(says(dids, texts), world, same);
   for (const [from, tos] of Object.entries(STANDS))
     for (const [did, to] of Object.entries(tos)) {
       const first = from === "stands" ? "reads" : (from as Did);
       assert.equal(stands([first, did as Did], [10, 10]).standing, to, `${from}, then ${did}`);
-      assert.equal(TOLD[from as keyof typeof TOLD][from as keyof typeof TOLD], null, "a row that stays as it was tells nothing");
+      assert.equal(
+        TOLD[from as keyof typeof TOLD][from as keyof typeof TOLD],
+        null,
+        "a row that stays as it was tells nothing",
+      );
     }
   // An earlier file changes neither what is shown nor how the row stands; one read otherwise is a version in its place.
   const between = stands(["reads", "reads", "reads"], [10, 11, 10]);
-  assert.deepEqual(between.runs.map(({ text, from, order }) => [text, from, order]), [
-    [10, 3, "last"],
-    [11, 2, "earlier"],
-    [10, 1, "earlier"],
-  ]);
+  assert.deepEqual(
+    between.runs.map(({ text, from, order }) => [text, from, order]),
+    [
+      [10, 3, "last"],
+      [11, 2, "earlier"],
+      [10, 1, "earlier"],
+    ],
+  );
   // The first in order that has it so is the one it is told from, and a row that came back is no other version.
   assert.deepEqual(stands(["reads", "gone", "reads"], [10, null, 10]).runs, [{ text: 10, from: 1, order: "last" }]);
   // One out of order stands beside the others where it reads otherwise.
   const beside = stands(["reads", null, null, "reads"], [10, null, null, 12]);
-  assert.deepEqual(beside.runs.map(({ order }) => order), ["last", "out_of_order"]);
-  assert.deepEqual(stands([null, null, null, "reads"], [null, null, null, 12]).runs.map(({ order }) => order), ["out_of_order"]);
+  assert.deepEqual(
+    beside.runs.map(({ order }) => order),
+    ["last", "out_of_order"],
+  );
+  assert.deepEqual(
+    stands([null, null, null, "reads"], [null, null, null, 12]).runs.map(({ order }) => order),
+    ["out_of_order"],
+  );
   // What a reading found otherwise and hasn't kept is said by nobody yet.
   assert.deepEqual(until(says(["reads", "unkept"], [10, null]), world, null), { did: "reads", text: 10 });
 });

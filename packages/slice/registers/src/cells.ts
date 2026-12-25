@@ -1,4 +1,7 @@
 // A row's cells: cut down as they arrive, compared, and read back. Pure.
+
+import { isCalendarDate } from "@civicsmith/found-civil-time";
+import type { View } from "@civicsmith/found-jurisdictions";
 import {
   type AddressKept,
   addressSaid,
@@ -9,11 +12,9 @@ import {
   type RowCutter,
   rowCutter,
 } from "@civicsmith/found-register-files";
-import type { View } from "@civicsmith/found-jurisdictions";
-import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { ColumnRole, DayOrder, RegisterRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
-import { decimalOf, type CellOf } from "./filter.ts";
+import { type CellOf, decimalOf } from "./filter.ts";
 import { accept, digestOf, headingForm, refuse, there, utf8 } from "./values.ts";
 
 /** A column kept, as a kept file has it: its heading, and what it holds. */
@@ -145,7 +146,16 @@ export function takerOf(read: RegisterRead, headings: readonly string[], view: V
   const by = columns.map(({ heading }) => headingForm(heading));
   const from = by.map((form) => forms.indexOf(form));
   if (from.includes(-1)) throw new TypeError("registers: the file has not the columns its register keeps");
-  return { columns, by, from, cutter: rowCutter(view, columns.map(({ role }) => cutOf(role))), view: viewed };
+  return {
+    columns,
+    by,
+    from,
+    cutter: rowCutter(
+      view,
+      columns.map(({ role }) => cutOf(role)),
+    ),
+    view: viewed,
+  };
 }
 
 export function takeRow(taker: Taker, key: readonly string[], cells: readonly (string | null)[]) {
@@ -160,7 +170,8 @@ export function takeRow(taker: Taker, key: readonly string[], cells: readonly (s
   const keyed = keyCells(taker.by, written, key);
   // One blank among several may tell a row still, as the original's number of amendment is; a key all blank tells none.
   if (key.length > 0 && keyed.every((cell) => cell === "" || cell === null)) return refuse("key_missing");
-  if (written.reduce((sum, cell) => sum + utf8(cell).length, 0) > REGISTER_LIMITS.rowBytes) return refuse("cells_too_long");
+  if (written.reduce((sum, cell) => sum + utf8(cell).length, 0) > REGISTER_LIMITS.rowBytes)
+    return refuse("cells_too_long");
   return accept({
     kept,
     known: knownBy(key.length === 0 ? null : (keyed as string[]), comparedOf(kept).stated),
@@ -227,7 +238,10 @@ export function readCell(
       return { name: said.name, ...(areaOf(kind, address.town) ?? { map: { title: "", publisher: "" }, basis: [] }) };
     };
     const { town, postalCode } = address;
-    return { address: { town, postalCode, neighborhood: whole("neighborhood"), district: whole("district") }, since: null };
+    return {
+      address: { town, postalCode, neighborhood: whole("neighborhood"), district: whole("district") },
+      since: null,
+    };
   }
   if (role.holds === "amount") {
     const amount = amountOf(written);

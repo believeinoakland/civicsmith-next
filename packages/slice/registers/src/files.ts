@@ -96,7 +96,9 @@ export const filesHeld = (state: State, register: string, part: string | null): 
     .map(fileOf);
 export const filesOf = (state: State, data: number): readonly FileRow[] =>
   state
-    .rows(sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.data = ${data} ORDER BY f.n`)
+    .rows(
+      sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.data = ${data} ORDER BY f.n`,
+    )
     .map(fileOf);
 
 /** Whether this program read a file at its source itself, so that when it was given is its date. */
@@ -200,23 +202,24 @@ const readDate = ({ arrival, at }: C.FileReadFrom): C.FileDate =>
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export function isTold(state: State, ctx: CallContext, file: FileRow, places: World): boolean {
   if (places.has(file.n)) return true;
-  const readings = state.rows(sql`SELECT reading FROM ${PASS} WHERE file = ${file.n}`).map(({ reading }) => String(reading));
+  const readings = state
+    .rows(sql`SELECT reading FROM ${PASS} WHERE file = ${file.n}`)
+    .map(({ reading }) => String(reading));
   const seen = new Set(state.importsSeen(ctx, file.register).map(({ last }) => last?.reading as string | undefined));
   return readings.some((reading) => seen.has(reading) || state.askedOf(reading, file.sha256)?.open === true);
 }
 
-type Known = Pick<FileRow, "covers" | "part" | "confirmed" | "dated" | "datedBy" | "standing" | "standingBy" | "from" | "whole">;
+type Known = Pick<
+  FileRow,
+  "covers" | "part" | "confirmed" | "dated" | "datedBy" | "standing" | "standingBy" | "from" | "whole"
+>;
 /** The words and the page of a standing, and the words of a date, go with the document that has them. */
 const without = (standing: C.FileStanding): C.FileStanding => ({ ...standing, words: null, passage: null });
 
 /** The one place that says what a file is and where it came from. Its address is asked of capture for a document, as it
  *  stands there now; and its own words go once that document is expunged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function toldOf(
-  state: State,
-  known: Known,
-  told: Pick<C.SourceFile, "file" | "order" | "why">,
-): C.SourceFile {
+export function toldOf(state: State, known: Known, told: Pick<C.SourceFile, "file" | "order" | "why">): C.SourceFile {
   const { from } = known;
   const isDocument = from.arrival !== null;
   const facts = from.document === null ? null : (documentFacts(state.given.capturing, [from.document])[0] ?? null);
@@ -261,7 +264,11 @@ function whyOf(state: State, file: FileRow): C.WhyLesser {
 }
 export const tellFile = (state: State, file: FileRow, places: World): C.SourceFile =>
   toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, file) });
-export const nameFile = (told: C.SourceFile): C.FileNamed => ({ file: told.file, dated: told.dated, origin: told.origin });
+export const nameFile = (told: C.SourceFile): C.FileNamed => ({
+  file: told.file,
+  dated: told.dated,
+  origin: told.origin,
+});
 
 export const documentsLimited = (state: State, document: string): boolean | null => {
   const facts = documentFacts(state.given.capturing, [document as Id<string>])[0] ?? null;
@@ -288,7 +295,11 @@ export function sourceOf(state: State, file: C.FileToPlace): C.SourceFile {
     from: file.from,
     whole: file.from.of,
   };
-  return toldOf(state, known, { file: `file_${same}` as C.SourceFileId, order: null, why: file.reason ?? "none_needed" });
+  return toldOf(state, known, {
+    file: `file_${same}` as C.SourceFileId,
+    order: null,
+    why: file.reason ?? "none_needed",
+  });
 }
 
 /** Whether a document is a register's kept file, or one that rows were read from. */

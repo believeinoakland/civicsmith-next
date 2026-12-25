@@ -844,8 +844,8 @@ export const describedNow: (
 ) => { readonly then: RegisterThen; readonly useLimit: UseLimit | null } | null = describedNowImpl;
 
 /** Takes the handle, the open transaction of `forgetNamedWords` of `slice/registers`, which it joins, a register a
- *  member named, the ground, the member whose act it is and what the litigation hold's check answered of that register,
- *  and removes every version of what was said of it before the one that stands, answering what only those had of a
+ *  member named, the ground, the member whose act it is and what the litigation hold's check answered of the whole
+ *  store, and removes every version of what was said of it before the one that stands, answering what only those had of a
  *  name, a source or an address, so that its caller takes it from the rows; `null` where there is none; or refuses. In
  *  either of the last two it writes nothing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -123,7 +123,12 @@ async function misstatedIn(
   const { document, place } = standing.passage;
   const extent = readExtent(place);
   if ("refused" in extent || ("ok" in extent && !extent.ok)) return misstated("place");
-  const read = await readPassage(state.given.record, ctx, { document, extent: place } as unknown as Parameters<typeof readPassage>[2], null);
+  const read = await readPassage(
+    state.given.record,
+    ctx,
+    { document, extent: place } as unknown as Parameters<typeof readPassage>[2],
+    null,
+  );
   if (!read.ok && read.code === "passage_unknown") return refuse("document_unknown");
   // Every reader of the file is told where its standing stands, so the page is one they all may read.
   if (documentsLimited(state, document) !== false) return refuse("document_limited");
@@ -176,7 +181,14 @@ export async function settleRun(
     const counts = before.get(file.data)?.has(n) === true;
     const times = state.one(sql`SELECT count(*) AS times FROM ${SETTLED} WHERE file = ${n}`);
     must(
-      append(tx, SETTLED, { file: n, n: Number(times?.times ?? 0) + 1, said: jsonOf(settled), reason, by_actor: by, at }),
+      append(tx, SETTLED, {
+        file: n,
+        n: Number(times?.times ?? 0) + 1,
+        said: jsonOf(settled),
+        reason,
+        by_actor: by,
+        at,
+      }),
       "what was said of a file",
     );
     runIn(
@@ -195,8 +207,11 @@ export async function settleRun(
           return [data, placedAs(filesOf(state, data).filter((one) => one.n === n || stood.has(one.n)))];
         }),
       );
-      for (const data of datas) writePlaces(tx, there(before.get(data), "the files"), there(after.get(data), "the files"));
-      const others = datas.flatMap((data) => displaced(there(before.get(data), "the files"), there(after.get(data), "the files")));
+      for (const data of datas)
+        writePlaces(tx, there(before.get(data), "the files"), there(after.get(data), "the files"));
+      const others = datas.flatMap((data) =>
+        displaced(there(before.get(data), "the files"), there(after.get(data), "the files")),
+      );
       const [was, is] = [there(before.get(file.data), "the files"), there(after.get(to), "the files")];
       const isMoved = to !== file.data || others.length > 0 || orderOf(was) !== orderOf(is);
       if (isMoved) {
@@ -206,7 +221,12 @@ export async function settleRun(
           changed: [...new Set([n, ...others])],
           moved: to === file.data ? null : { file: n, from: file.data, to },
           // Dated as the last, it is a later state of the data that the source has; anything else puts a word right.
-          source: to === file.data && typeof date === "object" && date !== null && orderIn(is, n) === "last" && orderIn(was, n) !== "last",
+          source:
+            to === file.data &&
+            typeof date === "object" &&
+            date !== null &&
+            orderIn(is, n) === "last" &&
+            orderIn(was, n) !== "last",
           done: [],
         };
         leaveMoves(state, tx, register, part, job);
@@ -227,7 +247,9 @@ export async function settleRun(
   return accept(tellFile(state, file, worldOf(state, file.data)));
 }
 const orderOf = (world: World): string =>
-  jsonOf([...world].sort(([a, x], [b, y]) => (x ?? 0) - (y ?? 0) || a - b).map(([file, place]) => [file, place === null]));
+  jsonOf(
+    [...world].sort(([a, x], [b, y]) => (x ?? 0) - (y ?? 0) || a - b).map(([file, place]) => [file, place === null]),
+  );
 function seenFile(state: State, ctx: CallContext, asked: string): FileRow | null {
   const row = state.one(sql`SELECT n FROM ${FILE} WHERE file = ${asked}`);
   const file = row === null ? null : fileAt(state, Number(row.n));

@@ -138,7 +138,11 @@ export async function cellsOf(state: State, texts: Iterable<TextRow>): Promise<M
           text.n,
           kept.columns.map((column, cell) => {
             const written = cells[cell] ?? "";
-            return { role: column.role, written, read: readCell(column, written, areaOf, later.get(`${text.n}/${cell}`) ?? null) };
+            return {
+              role: column.role,
+              written,
+              read: readCell(column, written, areaOf, later.get(`${text.n}/${cell}`) ?? null),
+            };
           }),
         );
       }
@@ -147,7 +151,10 @@ export async function cellsOf(state: State, texts: Iterable<TextRow>): Promise<M
   }
   return read;
 }
-type Later = { readonly address: Extract<CellOf["read"], { readonly address: unknown }>["address"]; readonly since: string };
+type Later = {
+  readonly address: Extract<CellOf["read"], { readonly address: unknown }>["address"];
+  readonly since: string;
+};
 function filledIn(state: State, texts: readonly TextRow[]): ReadonlyMap<string, Later> {
   const rows = rowsIn(
     (statement) => state.rows(statement),

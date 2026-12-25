@@ -1,25 +1,51 @@
 // Rows kept as a file: meant, filed, and then held. What is to be filed is put by whole before capture is asked, so
 // that whoever comes after a stop goes on from there, and finds what was filed by its bytes, which nothing else has.
-import { arrivalsOf, type DocumentUnknown, documentFacts, holdersOf, type InformationId } from "@civicsmith/intake-capture";
+
+import { KEPT_FILE_MAX, writeLine } from "@civicsmith/found-register-files";
+import {
+  arrivalsOf,
+  type DocumentUnknown,
+  documentFacts,
+  holdersOf,
+  type InformationId,
+} from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { MemberGone } from "@civicsmith/intake-fetch";
 import { admitRegisterPart } from "@civicsmith/intake-gathering";
-import { KEPT_FILE_MAX, writeLine } from "@civicsmith/found-register-files";
 import { type Outcome, type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentNotInUse } from "@civicsmith/kernel-passages";
 import type { PartOfRegister } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type Actor, acquireClaim, deleteFile, parseActor, releaseClaim, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  acquireClaim,
+  deleteFile,
+  parseActor,
+  releaseClaim,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import { describedNow, registerRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
-import { amends, type Cells, cellsKept, type Column, comparedOf, keptColumns, leftOut } from "./cells.ts";
-import { cellsAsRead, displace, notBarred, noteFound, takePlace, toKeep, type ToKeep } from "./comparing.ts";
-import { dataHeld, fileAt, fileHeld, noteFile, placedAs, filesOf, judgeLesser, worldOf } from "./files.ts";
+import { amends, type Cells, type Column, cellsKept, comparedOf, keptColumns, leftOut } from "./cells.ts";
+import { cellsAsRead, displace, notBarred, noteFound, type ToKeep, takePlace, toKeep } from "./comparing.ts";
+import { dataHeld, fileAt, fileHeld, filesOf, judgeLesser, noteFile, placedAs, worldOf } from "./files.ts";
+import { putStream, streamOf } from "./filing.ts";
 import { asksNothing, meets } from "./filter.ts";
 import type { World } from "./history.ts";
-import { putStream, streamOf } from "./filing.ts";
-import { ENDED, jobOf, type Moving, newRow, passesOf, readied, restate, type RowRow, rowOf, writeSay } from "./moving.ts";
+import {
+  ENDED,
+  jobOf,
+  type Moving,
+  newRow,
+  passesOf,
+  type RowRow,
+  readied,
+  restate,
+  rowOf,
+  writeSay,
+} from "./moving.ts";
 import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, parsed, rowsIn, runIn, State } from "./state.ts";
 import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PUT_BY, ROW, TEXT } from "./tables.ts";
 import { accept, jsonOf, must, refuse, there, utf8 } from "./values.ts";
@@ -155,13 +181,19 @@ function whyNot(state: State, ctx: CallContext, { read, source }: C.RowsKeep): R
   const barring = state.one(
     sql`SELECT 1 AS held FROM ${KEPT_FILE} WHERE register = ${register} AND part = ${part} AND stands = 'barring' LIMIT 1`,
   );
-  if (barring !== null || isBeingKept(state, register, part) || jobOf(state, register, part) !== null) return "compared_stale";
+  if (barring !== null || isBeingKept(state, register, part) || jobOf(state, register, part) !== null)
+    return "compared_stale";
   const held = fileHeld(state, register, part, source.from);
   return held !== null && held.data !== dataHeld(state, register, source.data) ? "compared_stale" : null;
 }
 
 /** Puts the file by, and writes that it is to be kept; or, where a mark stands against every row, that none is. */
-async function mean(state: State, ctx: CallContext, keep: C.RowsKeep, also: Also): Promise<Outcome<C.RowsKeptNow | null, Refused>> {
+async function mean(
+  state: State,
+  ctx: CallContext,
+  keep: C.RowsKeep,
+  also: Also,
+): Promise<Outcome<C.RowsKeptNow | null, Refused>> {
   const { read, reading, file, source } = keep;
   const { register } = read;
   const { part } = source.data;
@@ -169,7 +201,8 @@ async function mean(state: State, ctx: CallContext, keep: C.RowsKeep, also: Also
     const refused = whyNot(state, ctx, keep);
     if (refused !== null) return refuse(refused);
     const mark = markOf(state, register, part);
-    const forget = (tx: Transaction): void => void runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);
+    const forget = (tx: Transaction): void =>
+      void runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${file}`);
     state.transact(ctx, (tx) => accept(forget(tx)));
     const columns = keptColumns(read);
     const put = await putRowsBy(state, ctx, keep, columns);
@@ -251,7 +284,10 @@ async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, colu
         };
         begins += bytes.length;
         noteAreas(tx, cells, told);
-        runIn(tx, sql`INSERT INTO ${PUT_BY} (reading, file_no, line, keep) VALUES (${reading}, ${file}, ${line}, ${JSON.stringify(row)})`);
+        runIn(
+          tx,
+          sql`INSERT INTO ${PUT_BY} (reading, file_no, line, keep) VALUES (${reading}, ${file}, ${line}, ${JSON.stringify(row)})`,
+        );
       }
       return accept(true);
     });
@@ -289,7 +325,9 @@ function behindOf(state: State, register: string, source: C.FileToPlace) {
   const world = worldOf(state, data);
   const n = held?.n ?? Number.MAX_SAFE_INTEGER;
   const itself = held ?? { n, dated: source.dated, datedBy: null, from: source.from };
-  const after: World = world.has(n) ? world : placedAs([...filesOf(state, data).filter((one) => world.has(one.n)), itself]);
+  const after: World = world.has(n)
+    ? world
+    : placedAs([...filesOf(state, data).filter((one) => world.has(one.n)), itself]);
   const place = after.get(n) ?? null;
   const later = [...after]
     .filter(([file, at]) => file !== n && at !== null && (place === null || at > place))
@@ -298,7 +336,10 @@ function behindOf(state: State, register: string, source: C.FileToPlace) {
   const speaking = later.flatMap(([file]) =>
     (passes.get(file) ?? [])
       .filter(({ open, upto }) => open && upto === ENDED)
-      .map((pass) => ({ ...pass, filter: state.askedOf(pass.reading, fileAt(state, file)?.sha256 ?? "")?.filter ?? null })),
+      .map((pass) => ({
+        ...pass,
+        filter: state.askedOf(pass.reading, fileAt(state, file)?.sha256 ?? "")?.filter ?? null,
+      })),
   );
   return (columns: readonly Column[], cells: Cells): PutBy["behind"] => {
     for (const { file, every, speaks, keyed, filter } of speaking) {
@@ -311,7 +352,12 @@ function behindOf(state: State, register: string, source: C.FileToPlace) {
 }
 
 /** The bytes of the file: its headings, its rows but for those left out, and as many blank lines as tell it apart. */
-async function* linesOf(keep: C.RowsKeep, columns: readonly Column[], barred: ReadonlySet<number>, blank: number): AsyncIterable<Uint8Array> {
+async function* linesOf(
+  keep: C.RowsKeep,
+  columns: readonly Column[],
+  barred: ReadonlySet<number>,
+  blank: number,
+): AsyncIterable<Uint8Array> {
   let text = writeLine(columns.map(({ heading }) => heading));
   let seen = 0;
   for await (const one of keep.rows()) {
@@ -359,7 +405,9 @@ function observedOf({ read, source, fetch, servedBy }: C.RowsKeep): PartOfRegist
 /** A file's name: the register's key, or the id of one a member named, never their words, which may be expunged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 const nameOf = ({ read, reading, file, source }: C.RowsKeep): string =>
-  read.listed === "member" ? `${read.register}-${reading}-${file}.csv` : `${read.register}-${source.data.part}-${file}.csv`;
+  read.listed === "member"
+    ? `${read.register}-${reading}-${file}.csv`
+    : `${read.register}-${source.data.part}-${file}.csv`;
 
 // ---- 2. filed ----
 
@@ -379,10 +427,18 @@ async function fileIt(state: State, ctx: CallContext, begun: Meant, also: Also, 
     let document = filedAs(state, meant);
     if (document === null) {
       const { derived, gathering } = state.given;
-      const answered = await admitRegisterPart(gathering, ctx, meant.observed, streamOf(derived, meant.sha256), meant.name, meant.by);
+      const answered = await admitRegisterPart(
+        gathering,
+        ctx,
+        meant.observed,
+        streamOf(derived, meant.sha256),
+        meant.name,
+        meant.by,
+      );
       if (!answered.ok) {
         const { code } = answered;
-        if (code !== "member_gone" && code !== "document_unknown" && code !== "files_unavailable") throw new TypeError(`registers: a kept file was refused (${code})`);
+        if (code !== "member_gone" && code !== "document_unknown" && code !== "files_unavailable")
+          throw new TypeError(`registers: a kept file was refused (${code})`);
         if (!(isAlone && code === "files_unavailable")) drop(state, meant);
         return refuse(code);
       }
@@ -417,7 +473,10 @@ async function tellApart(state: State, meant: Meant): Promise<Outcome<Meant, Fil
   const stored = await putStream(state.given.derived, sha256, longer());
   if (!stored.ok) return stored;
   state.transact(null, (tx) => {
-    runIn(tx, sql`UPDATE ${MEANT} SET sha256 = ${sha256} WHERE reading = ${meant.reading} AND file_no = ${meant.fileNo}`);
+    runIn(
+      tx,
+      sql`UPDATE ${MEANT} SET sha256 = ${sha256} WHERE reading = ${meant.reading} AND file_no = ${meant.fileNo}`,
+    );
     runIn(tx, sql`INSERT INTO ${LET_GO} (sha256) VALUES (${meant.sha256}) ON CONFLICT DO NOTHING`);
     return accept(true);
   });
@@ -474,7 +533,10 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
           counts[did.did] += 1;
         }
       }
-      runIn(tx, sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind} WHERE n = ${kept}`);
+      runIn(
+        tx,
+        sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind} WHERE n = ${kept}`,
+      );
       runIn(tx, sql`DELETE FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo}`);
       runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);
       noteChanged(tx, register, at);
@@ -505,7 +567,21 @@ function holdOne(
   isFrozen: boolean,
 ): { readonly did: "added" | "changed" | "behind"; readonly row: number; readonly before: number | null } {
   // `restate` compares by these alone, and asks where the text lies.
-  m.ready.texts.set(text, { ...one.compared, n: text, kept, line: one.line, begins: one.begins, bytes: one.bytes, file, fileLine: one.fileLine, reading: "", at: m.at, described: 0, entry: null, nth: null });
+  m.ready.texts.set(text, {
+    ...one.compared,
+    n: text,
+    kept,
+    line: one.line,
+    begins: one.begins,
+    bytes: one.bytes,
+    file,
+    fileLine: one.fileLine,
+    reading: "",
+    at: m.at,
+    described: 0,
+    entry: null,
+    nth: null,
+  });
   const finding = { file, did: "reads", text, isOpen: true } as const;
   const was = one.row === null ? undefined : held.get(one.row);
   if (was !== undefined && !was.frozen && !isFrozen) {
@@ -520,7 +596,13 @@ function holdOne(
   return { did: "added", row: row.n, before: null };
 }
 /** Rows a mark was made against since they were put by: they went with another file. */
-function barredNow<T extends PutBy>(state: State, tx: Transaction, register: string, part: string, rows: readonly T[]): ReadonlySet<T> {
+function barredNow<T extends PutBy>(
+  state: State,
+  tx: Transaction,
+  register: string,
+  part: string,
+  rows: readonly T[],
+): ReadonlySet<T> {
   const secret = barKey(state, register);
   if (secret === null) return new Set();
   const bars = rows.map(({ known, compared }) => barsOf(secret, part, known, compared.stated));
@@ -539,14 +621,20 @@ const judgeLesserOnce = (state: State, tx: Transaction, file: number, before: Wo
 };
 /** The register as it is described now, once for all rows read while it is so. */
 function describedAs(state: State, tx: Transaction, register: string): number {
-  const { name, source, address } = there(describedNow(state.given.list, register as C.RegisterId), "the register").then;
+  const { name, source, address } = there(
+    describedNow(state.given.list, register as C.RegisterId),
+    "the register",
+  ).then;
   const [held] = runIn(
     tx,
     sql`SELECT n FROM ${DESCRIBED} WHERE register = ${register} AND name = ${name} AND source = ${source} AND address = ${address} LIMIT 1`,
   );
   const [made] =
     held === undefined
-      ? runIn(tx, sql`INSERT INTO ${DESCRIBED} (register, name, source, address) VALUES (${register}, ${name}, ${source}, ${address}) RETURNING n`)
+      ? runIn(
+          tx,
+          sql`INSERT INTO ${DESCRIBED} (register, name, source, address) VALUES (${register}, ${name}, ${source}, ${address}) RETURNING n`,
+        )
       : [held];
   return Number(made?.n);
 }

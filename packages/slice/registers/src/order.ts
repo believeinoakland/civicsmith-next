@@ -25,9 +25,7 @@ const DAY = 86_400_000;
 function spanOf(on: When): { readonly begins: number; readonly spans: number } {
   if (isInstant(on)) return { begins: Date.parse(on), spans: 0 };
   const band =
-    on.precision === "edtf"
-      ? parseEdtf(on.value)
-      : { earliest: on.value.slice(0, 10), latest: on.value.slice(0, 10) };
+    on.precision === "edtf" ? parseEdtf(on.value) : { earliest: on.value.slice(0, 10), latest: on.value.slice(0, 10) };
   const open = { begins: Number.NEGATIVE_INFINITY, spans: Number.POSITIVE_INFINITY };
   if ("refused" in band || band.earliest === null || band.latest === null) return open;
   const days = dayRange(band.earliest, band.latest, on.zone, "2000-01-01T00:00:00Z");

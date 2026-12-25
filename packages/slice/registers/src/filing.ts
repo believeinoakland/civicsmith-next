@@ -1,15 +1,16 @@
 // Files of bytes put among this package's derived files, and streamed back.
+
+import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   beginFile,
   completeFile,
   FILE_PART_MIN,
-  type FilesUnavailable,
   type FileStore,
+  type FilesUnavailable,
   putFile,
   putFilePart,
   readFile,
 } from "@civicsmith/kernel-store";
-import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { accept, must, refuse } from "./values.ts";
 
 const PART = 8 * 1_048_576;

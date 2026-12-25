@@ -34,7 +34,21 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration and the readings stand in `src/declare.ts` and `src/readings.ts`, the two bounds in `src/bounds.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+- `src/state.ts`: which one place answers each fact, at its head; `KEPT_MOVES`, the states of a kept file, and `moveKept`; the marks of a part; the feed; positions of a page.
+- `src/tables.ts`: the storage of the whole package. A row's cells stand in its kept file and in no table.
+- `src/order.ts`: the place of a file (`placesOf`), and which of two is the better. `src/history.ts`: `STANDS` and `TOLD`, the tables of a row, and its versions by what files said of it. Both pure.
+- `src/cells.ts`, `src/filter.ts`: a row cut down, compared and read; a filter's one form, and whether a row meets it. Both pure.
+- `src/files.ts`: which file this is, and what is told of it. `src/settling.ts`: the files listed, and what a member says of one.
+- `src/moving.ts`: `restate`, the one function that moves a row; and the jobs that move the rows of a part in parts.
+- `src/comparing.ts`: which row is which, and a stretch marked. `src/keeping.ts`: rows kept as a file. `src/filing.ts`: bytes among the derived files.
+- `src/texts.ts`: a row's cells read from its file. `src/searched.ts`: a file's index, the bounds of its blocks. `src/rows.ts`: rows as they are answered.
+- `src/held.ts`: what is held of a register as a whole, and the slot. `src/consumer.ts`: `register-rows`. `src/start.ts`, `src/declare.ts`, `src/readings.ts`: as they are named.
+
+What a file says of a row is written only where it differs from the file before it in order. Whoever takes a file out, puts one in or moves one first writes what it and the next to speak had said by nothing being written: `restate` does so, and nobody else writes `say` but for a row that comes in.
+
+A row's cells are read from the derived copy of its kept file, by the bytes `text` gives, and only while file safety has the captured document released and the index is ready.
+
+Not written yet: the search, `readRow`, two files side by side, a row as evidence, its removal, the forgetter, what rests on a document, and what is done once a copy is put back. Each is bound to `later` of `src/later.ts`, which throws once it is called.
 
 ## Dependencies
 

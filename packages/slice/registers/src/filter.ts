@@ -1,7 +1,8 @@
 // Which rows are wanted: a filter's one form, why one can't be answered, and whether a row meets it. Pure.
+
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { CellRead } from "@civicsmith/found-register-files";
 import { FILTER_LIMITS } from "@civicsmith/found-register-files";
-import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { ColumnRole } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { accept, byText, coded, folded, refuse, said, sizeOf } from "./values.ts";
@@ -69,7 +70,8 @@ export function normalFilter(roles: readonly ColumnRole[] | null, filter: Filter
       const bounds = [from, to].map((bound) => (bound === null ? null : read(bound)));
       const [first = null, last = null] = bounds;
       if ((from !== null && first === null) || (to !== null && last === null)) return faulty(field);
-      const compared = first === null || last === null ? 0 : field === "amount" ? byAmount(first, last) : byText(first, last);
+      const compared =
+        first === null || last === null ? 0 : field === "amount" ? byAmount(first, last) : byText(first, last);
       if (compared > 0) return faulty(field);
       normal[field] = { from: first, to: last };
     } else {
@@ -84,7 +86,9 @@ export function normalFilter(roles: readonly ColumnRole[] | null, filter: Filter
           : JSON.stringify({ is: entry.is, space: entry.space, value: entry.value.trim() }),
       );
       const isFaulty = list.some((entry, at) =>
-        typeof entry === "string" ? texts[at] === "" : !/\d/.test(entry.value) || (roles === null && entry.space === null),
+        typeof entry === "string"
+          ? texts[at] === ""
+          : !/\d/.test(entry.value) || (roles === null && entry.space === null),
       );
       if (isFaulty) return faulty(field);
       const once = [...new Set(texts)].sort(byText);
@@ -160,7 +164,9 @@ export function meets(filter: Filter, cells: readonly CellOf[]): boolean | "unde
     order: (a: string, b: string) => number,
   ): boolean => {
     if (bounds === null) return true;
-    const read = cells.filter(({ role }) => role.holds === holds).map((cell) => cell.read as Record<string, string> | null);
+    const read = cells
+      .filter(({ role }) => role.holds === holds)
+      .map((cell) => cell.read as Record<string, string> | null);
     const isMet = read.some((one) => {
       const value = one?.[holds];
       if (value === undefined) return false;

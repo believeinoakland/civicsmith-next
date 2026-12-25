@@ -94,12 +94,20 @@ export function saysOf(state: State, rows: readonly number[]): Map<number, Say[]
     (list) => sql`SELECT * FROM ${SAY} WHERE row IN (SELECT value FROM json_each(${list}))`,
   );
   return grouped(
-    says.map((say) => ({ row: Number(say.row), file: Number(say.file), did: String(say.did) as Did, text: numberOrNull(say.text) })),
+    says.map((say) => ({
+      row: Number(say.row),
+      file: Number(say.file),
+      did: String(say.did) as Did,
+      text: numberOrNull(say.text),
+    })),
     ({ row }) => row,
   );
 }
 export async function readied(state: State, rows: readonly RowRow[], data: readonly number[]): Promise<Ready> {
-  const says = saysOf(state, rows.map(({ n }) => n));
+  const says = saysOf(
+    state,
+    rows.map(({ n }) => n),
+  );
   const texts = textsAt(
     state,
     [...says.values()].flat().flatMap(({ text }) => (text === null ? [] : [text])),
@@ -131,7 +139,10 @@ const shaOf = (state: State, file: number): string =>
 export const spoke = (state: State, ready: Ready, row: RowRow, file: number): boolean =>
   (ready.passes.get(row.data)?.get(file) ?? []).some(
     (pass) =>
-      pass.open && row.came < pass.listed && row.known <= pass.upto && covers(state, ready, row.n, pass, shaOf(state, file)),
+      pass.open &&
+      row.came < pass.listed &&
+      row.known <= pass.upto &&
+      covers(state, ready, row.n, pass, shaOf(state, file)),
   );
 
 // ---- a row moved ----
@@ -179,7 +190,11 @@ export function writeSay(m: Pick<Moving, "tx" | "ready">, row: number, say: Say)
  *  told, its files are modified at their source, and nothing else is. */
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export function restate(m: Moving, row: RowRow, { before, after, changed, finding, isNew }: Move): readonly C.RowMoved["did"][] {
+export function restate(
+  m: Moving,
+  row: RowRow,
+  { before, after, changed, finding, isNew }: Move,
+): readonly C.RowMoved["did"][] {
   const { state, tx, ready } = m;
   const saysNow = (): readonly Say[] => ready.says.get(row.n) ?? [];
   const isWritten = (file: number): boolean => saysNow().some((say) => say.file === file && say.did !== "unkept");
@@ -194,7 +209,9 @@ export function restate(m: Moving, row: RowRow, { before, after, changed, findin
   const nextAfter = (world: World, file: number): void => {
     const place = world.get(file) ?? null;
     if (place === null) return;
-    const next = [...world].filter(([other, at]) => at !== null && at > place && !changed.includes(other) && other !== finding?.file);
+    const next = [...world].filter(
+      ([other, at]) => at !== null && at > place && !changed.includes(other) && other !== finding?.file,
+    );
     next.sort(([, a], [, b]) => (a as number) - (b as number));
     for (const [other] of next) if (settle(other)) return;
   };
@@ -230,7 +247,8 @@ export function restate(m: Moving, row: RowRow, { before, after, changed, findin
     runIn(tx, sql`UPDATE ${ROW} SET standing = ${standing}, since = ${since}, shown = ${shown} WHERE n = ${row.n}`);
   }
   for (const did of told) tell(tx, m.register, row.row, did, m.at);
-  if (m.source && told.some((did) => did !== "came_back")) markModified(m, row.n, after, shown, told.includes("changed"));
+  if (m.source && told.some((did) => did !== "came_back"))
+    markModified(m, row.n, after, shown, told.includes("changed"));
   return told;
 }
 
@@ -271,7 +289,9 @@ export type Job =
   | { readonly job: "key"; readonly key: readonly string[] };
 type Standing = { readonly register: string; readonly part: string; readonly job: Job; readonly upto: string };
 export function jobOf(state: State, register: string, part: string): Standing | null {
-  const row = state.one(sql`SELECT job, upto FROM ${JOB} WHERE register = ${register} AND part = ${part} ORDER BY kind LIMIT 1`);
+  const row = state.one(
+    sql`SELECT job, upto FROM ${JOB} WHERE register = ${register} AND part = ${part} ORDER BY kind LIMIT 1`,
+  );
   return row === null ? null : { register, part, job: parsed(row.job), upto: String(row.upto) };
 }
 export const setJob = (tx: Transaction, register: string, part: string, job: Job, upto: string): void =>
@@ -313,12 +333,24 @@ const endJob = (tx: Transaction, { register, part, job }: Standing): void =>
   void runIn(tx, sql`DELETE FROM ${JOB} WHERE register = ${register} AND part = ${part} AND kind = ${job.job}`);
 /** Leaves the rows of files that stand elsewhere to be moved. Where some are being moved already, all go on from where
  *  the files stood before either: what was written of a row on the way says the same when it is met again. */
-export function leaveMoves(state: State, tx: Transaction, register: string, part: string, job: Extract<Job, { job: "files" }>): void {
+export function leaveMoves(
+  state: State,
+  tx: Transaction,
+  register: string,
+  part: string,
+  job: Extract<Job, { job: "files" }>,
+): void {
   const standing = jobOf(state, register, part)?.job;
   if (standing?.job !== "files") return setJob(tx, register, part, job, "");
   const stood = new Map([...job.stood, ...standing.stood].map((one) => [one[0], one]));
   const changed = [...new Set([...standing.changed, ...job.changed])];
-  setJob(tx, register, part, { ...standing, stood: [...stood.values()], changed, source: standing.source || job.source, done: [] }, "");
+  setJob(
+    tx,
+    register,
+    part,
+    { ...standing, stood: [...stood.values()], changed, source: standing.source || job.source, done: [] },
+    "",
+  );
 }
 
 async function filesStep(state: State, ctx: CallContext, standing: Standing, job: Extract<Job, { job: "files" }>) {
@@ -414,7 +446,13 @@ function recover(
   return group.filter((row) => !settled.has(row.n));
 }
 /** A row that comes in, of which nothing is said yet. */
-export function newRow(m: Pick<Moving, "state" | "tx">, data: number, known: string, at: Instant, frozen = false): RowRow {
+export function newRow(
+  m: Pick<Moving, "state" | "tx">,
+  data: number,
+  known: string,
+  at: Instant,
+  frozen = false,
+): RowRow {
   const id = `row_${m.state.drawn().slice(0, 32)}`;
   const [made] = runIn(
     m.tx,
@@ -433,9 +471,15 @@ async function rekeyStep(state: State, standing: Standing, job: Extract<Job, { j
       sql`SELECT r.* FROM ${ROW} r JOIN ${DATA} d ON d.data = r.data WHERE d.register = ${register} AND d.part = ${part} AND r.n > ${Number(standing.upto)} ORDER BY r.n LIMIT ${AT_A_TIME}`,
     )
     .map(rowOf);
-  const shown = textsAt(state, rows.flatMap((row) => (row.shown === null ? [] : [row.shown])));
+  const shown = textsAt(
+    state,
+    rows.flatMap((row) => (row.shown === null ? [] : [row.shown])),
+  );
   const cells = await cellsOf(state, shown.values());
-  const files = keptAt(state, [...shown.values()].map(({ kept }) => kept));
+  const files = keptAt(
+    state,
+    [...shown.values()].map(({ kept }) => kept),
+  );
   state.transact(null, (tx) => {
     if (!isStill(state, standing)) return accept(false);
     const at = state.instant();
@@ -443,13 +487,23 @@ async function rekeyStep(state: State, standing: Standing, job: Extract<Job, { j
       const text = row.shown === null ? undefined : shown.get(row.shown);
       const written = text === undefined ? null : (cells.get(text.n)?.map((cell) => cell.written) ?? null);
       const columns = text === undefined ? [] : (files.get(text.kept)?.columns ?? []);
-      const keyed = written === null ? [null] : keyCells(columns.map(({ heading }) => headingForm(heading)), written, job.key);
+      const keyed =
+        written === null
+          ? [null]
+          : keyCells(
+              columns.map(({ heading }) => headingForm(heading)),
+              written,
+              job.key,
+            );
       if (text !== undefined && job.key.length === 0)
         runIn(tx, sql`UPDATE ${ROW} SET known = ${knownBy(null, text.stated)} WHERE n = ${row.n}`);
       else if (written !== null && text !== undefined && !keyed.includes(null)) {
         const said = amends(columns, written, job.key);
         runIn(tx, sql`UPDATE ${ROW} SET known = ${knownBy(keyed as string[], "")} WHERE n = ${row.n}`);
-        runIn(tx, sql`UPDATE ${TEXT} SET entry = ${said?.entry ?? null}, nth = ${said?.nth ?? null} WHERE n = ${text.n}`);
+        runIn(
+          tx,
+          sql`UPDATE ${TEXT} SET entry = ${said?.entry ?? null}, nth = ${said?.nth ?? null} WHERE n = ${text.n}`,
+        );
       } else if (!row.frozen) {
         runIn(tx, sql`UPDATE ${ROW} SET frozen = 1, standing = 'not_read', since = ${at} WHERE n = ${row.n}`);
         if (row.into === null) tell(tx, register, row.row, "not_read", at);

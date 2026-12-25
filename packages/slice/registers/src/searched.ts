@@ -5,8 +5,8 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { hasFile, putFile, readFile, sql } from "@civicsmith/kernel-store";
 import { readCell } from "./cells.ts";
-import { byAmount } from "./filter.ts";
 import { putStream } from "./filing.ts";
+import { byAmount } from "./filter.ts";
 import { moveKept, runIn, type State } from "./state.ts";
 import { KEPT_FILE, TEXT } from "./tables.ts";
 import { cellsIn, type KeptRow } from "./texts.ts";
@@ -46,7 +46,10 @@ export async function takeIn(state: State, ctx: CallContext, kept: KeptRow): Pro
   if ((await hasFile(derived, sha)) !== true) {
     const captured = async function* (): AsyncIterable<Uint8Array> {
       for (let [offset, size] = [0, 1]; offset < size; offset += RANGE) {
-        const read = must(await readForUse(safety, ctx, document as never, null, { offset, length: RANGE }), "a kept file");
+        const read = must(
+          await readForUse(safety, ctx, document as never, null, { offset, length: RANGE }),
+          "a kept file",
+        );
         size = read.size;
         yield read.bytes;
       }
@@ -72,7 +75,8 @@ export async function takeIn(state: State, ctx: CallContext, kept: KeptRow): Pro
         const { holds } = column.role;
         if (holds !== "amount" && holds !== "day") return;
         const said = readCell(column, cells[cell] ?? "", () => null, null);
-        if (holds === "amount") amounts = widened(amounts, said !== null && "amount" in said ? said.amount : null, byAmount);
+        if (holds === "amount")
+          amounts = widened(amounts, said !== null && "amount" in said ? said.amount : null, byAmount);
         else days = widened(days, said !== null && "day" in said ? said.day : null, byText);
       });
     }

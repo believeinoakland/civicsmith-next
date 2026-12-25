@@ -23,6 +23,7 @@ import { type Actor, fileKey, type PackageDeclaration, type Transaction, transac
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
 import {
   type ListedLimit,
+  type ListedRegister,
   nameRegister,
   openRegisterFile,
   REGISTER_LIST_PACKAGE,
@@ -34,7 +35,7 @@ import {
 } from "@civicsmith/slice-register-list";
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, bytesOf, packageName, SCHEDULER, starter, value, type World, world as begin } from "@civicsmith/world";
+import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
@@ -54,17 +55,17 @@ import {
   keepRows,
   markRows,
   partStands,
+  REGISTERS_PACKAGE,
   type ReadingId,
   type Registers,
-  REGISTERS_PACKAGE,
   type RowArrived,
   type RowFilter,
   type RowsKeptNow,
   type RowToKeep,
   registerImportsSeen,
   rowsMeeting,
-  setAgainstHeld,
   type StretchCompared,
+  setAgainstHeld,
   startRegisters,
 } from "../../contract.ts";
 
@@ -215,7 +216,12 @@ const contents = starter("content", (w) => {
 });
 const listed = starter("the list of registers", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
-  const profiles = { registers: [], limits: [] as readonly ListedLimit[], words: [] };
+  const profiles = {
+    registers: [] as readonly ListedRegister[],
+    limits: [] as readonly ListedLimit[],
+    words: [],
+    isPlaceless: false,
+  };
   const { capturing, reviewing } = capture(w);
   const list = value(
     startRegisterList({
@@ -240,6 +246,13 @@ const listed = starter("the list of registers", (w) => {
 type Imports = {
   readonly asked: Map<string, { readonly filter: RowFilter; readonly open: boolean }>;
   seen: ImportsSeen;
+  /** Done once, as the rows a reading is to look for have been listed and before any is compared. */
+  listing: (() => Promise<unknown>) | null;
+};
+/** The team's profiles as this package reads them, without what `profilesOf` hides of where addresses are. */
+const viewOf = (w: World) => {
+  const { view } = w.jurisdiction();
+  return listed(w).profiles.isPlaceless ? { ...view, localities: undefined } : view;
 };
 const started = starter("slice-registers", (w) => {
   const own = w.holds(REGISTERS_PACKAGE);
@@ -259,7 +272,7 @@ const started = starter("slice-registers", (w) => {
       safety: safe(w).safety,
       contents: contents(w),
       entities: entitiesOf(w),
-      view: () => w.jurisdiction().view,
+      view: () => viewOf(w),
       zone: () => null,
       contribute: w.authority.contribute,
       demandKnown: w.demandKnown,
@@ -267,7 +280,7 @@ const started = starter("slice-registers", (w) => {
       randomness: w.randomness,
     }),
   );
-  const imports: Imports = { asked: new Map(), seen: () => [] };
+  const imports: Imports = { asked: new Map(), seen: () => [], listing: null };
   value(
     registerImportsSeen(
       registers,
@@ -347,7 +360,9 @@ const yearOf = (year: number) =>
     covers: "period",
     period: { unit: "year", start: `${year}-01-01`, end: `${year}-12-31` },
   }) as const;
-export const dayOf = (day: string) => ({ value: day, precision: "day", zone: "UTC" }) as const;
+/** A day, or a month where no day is given. */
+export const dayOf = (day: string) =>
+  ({ value: day, precision: day.length === 10 ? "day" : "edtf", zone: "UTC" }) as const;
 export type Given = {
   readonly filter?: RowFilter;
   readonly open?: boolean;
@@ -411,6 +426,9 @@ export async function reads(w: World, read: RegisterRead, csv: string, given: Gi
   };
   assert.ok(partStands(registers, read, PART, file.from), "the part's rows can't be compared yet");
   const covered = (await rowsMeeting(registers, read, file.data, filter, null, 2000)).rows;
+  const { listing } = importsOf(w);
+  importsOf(w).listing = null;
+  await listing?.();
   const arrived = await arrive(w, read, filter, body);
   const listed = new Set(covered.map(({ known }) => known));
   const came = arrived.filter((row) => row.wanted === true || listed.has(row.known));
@@ -421,6 +439,8 @@ export async function reads(w: World, read: RegisterRead, csv: string, given: Gi
   const stretch = { read, file, after: null, upTo: null, came, dropped, covered };
   const compared = await setAgainstHeld(registers, ctx, stretch);
   inOne(w, (tx) => value(markRows(registers, tx, ctx, reading, compared)));
+  // Rows of a file that lost its place by this one are moved first, by `register-rows`.
+  if (partStands(registers, read, PART, file.from) === null) await w.settle();
   const keep = keepOf(read, reading, file, compared.keep);
   const kept = keeps && compared.keep.length > 0 ? value(await keepRows(registers, ctx, keep, () => undefined)) : null;
   await w.settle();
@@ -468,7 +488,11 @@ export async function arrive(w: World, read: RegisterRead, filter: RowFilter, bo
   return [...taken].sort((a: RowArrived, b: RowArrived) => (a.known < b.known ? -1 : a.known > b.known ? 1 : 0));
 }
 /** Has a member bring in a file as a document of the record, once it is released. */
-export async function brought(w: World, text: string, limitedTo: readonly string[] | null = null): Promise<InformationId> {
+export async function brought(
+  w: World,
+  text: string,
+  limitedTo: readonly string[] | null = null,
+): Promise<InformationId> {
   const bytes = bytesOf(text);
   const { upload } = await w.done("ann", beginUpload, {
     sha256: sha256(bytes),

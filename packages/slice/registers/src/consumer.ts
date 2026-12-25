@@ -5,10 +5,10 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import { endKeeping, letGo } from "./keeping.ts";
 import { jobStep } from "./moving.ts";
+import { takeIn } from "./searched.ts";
 import type { State } from "./state.ts";
 import { JOB, KEPT_FILE, LET_GO, MEANT } from "./tables.ts";
 import { type KeptRow, keptOfRow } from "./texts.ts";
-import { takeIn } from "./searched.ts";
 import { must } from "./values.ts";
 
 /** How long a file that is meant waits for its reading to come back for it, which it does at its next turn. */
@@ -22,7 +22,9 @@ const released = (state: State): readonly KeptRow[] =>
   state
     .rows(sql`SELECT * FROM ${KEPT_FILE} WHERE stands IN ('waits', 'taking') ORDER BY n`)
     .map(keptOfRow)
-    .filter(({ document, sha256 }) => document !== null && sha256 !== null && state.heldFrom(document, sha256) === null);
+    .filter(
+      ({ document, sha256 }) => document !== null && sha256 !== null && state.heldFrom(document, sha256) === null,
+    );
 const leftAt = (state: State): string | null => {
   const row = state.one(sql`SELECT min(at) AS at FROM ${MEANT}`);
   return row === null || row.at === null ? null : new Date(Date.parse(String(row.at)) + LEFT_ALONE).toISOString();
