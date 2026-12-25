@@ -11,9 +11,7 @@ type Met = Codes<
   | Organisations.Sector
   | At<Organisations.HolderAt, "undetermined">
   | Organisations.RosterNotReadCode
-  | Organisations.ClaimKind
-  | At<Organisations.Binding, "as">
-  | Organisations.ObligationsUnread
+  | At<Organisations.RemovedForGood, "what">
 >;
 
 export const organisations = vocabulary<Met>()({
@@ -70,18 +68,7 @@ export const organisations = vocabulary<Met>()({
   line_undetermined: "because the record of it has no certain dates",
   read_truncated: "because there was too much to read all of it",
   vintage_undetermined: "It can't be told whether the roster covers that day.",
-  same_as: "Claimed the same person",
-  not_same_as: "Claimed not the same person",
-  unsure: "Unsure",
-  obligor: "Owes it",
-  obligee: "Is owed it",
-  obligations_unread: "What binds this person can't be read just now.",
-});
-
-export const organisationsPersonFactKind = vocabulary<Codes<Organisations.PersonFactKind>>()({
-  name: "Name",
-  contact: "Public contact",
-  birth: "Birth",
-  death: "Death",
-  locality: "Town or area",
+  line: "A position, membership or tie",
+  identity_claim: "A statement on whether two records are one person",
+  person_fact: "A fact about this person",
 });

@@ -223,6 +223,9 @@ export const READ_AS: Readonly<
   "substrate/obligations": {
     obligations: ["SourceKind"],
   },
+  "substrate/organisations": {
+    people: ["Binding"],
+  },
   "substrate/time": {
     dimension: ["DatedFactGiven"],
     // Refused by `substrate/calendar`'s `rulesDue` alone.
@@ -481,7 +484,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   secrets_unready: ["intake/file-safety", "kernel/members"],
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/credentials", "kernel/members"],
-  source_unknown: ["intake/sources", "substrate/organisations"],
+  source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],

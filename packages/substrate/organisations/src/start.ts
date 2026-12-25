@@ -1,6 +1,5 @@
-// Starting organisations: its lines, claims and person facts registered as row kinds with `kernel/record`, its kinds
-// and their read with `kernel/dimension`, its consumer with `kernel/scheduler`, every op provided, and its handle
-// made.
+// Starting organisations: its lines registered as a row kind with `kernel/record`, its kinds and their read with
+// `kernel/dimension`, its consumer with `kernel/scheduler`, every op provided, and its handle made.
 import { type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -14,39 +13,15 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { sql } from "@civicsmith/kernel-store";
-import type {
-  Capacity,
-  ClaimKind,
-  LineKind,
-  Organisations,
-  OrganisationsStart,
-  RegistrationRefused,
-} from "../contract.ts";
+import type { Capacity, LineKind, Organisations, OrganisationsStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { organisationsFind } from "./find.ts";
-import {
-  claimIdentityRun,
-  claimSeen,
-  identityOfRun,
-  samePersonCandidatesRun,
-  withdrawIdentityClaimRun,
-} from "./identity.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
 import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
-import {
-  factRow,
-  factView,
-  linkSourceToPersonRun,
-  personFactsOfRun,
-  recordPersonFactRun,
-  sourceLinksOfRun,
-  withdrawPersonFactRun,
-} from "./people.ts";
 import {
   acceptOrganisationsProposalRun,
   openOrganisationsProposalsRun,
@@ -58,12 +33,10 @@ import {
   careerOfRun,
   holderAtRun,
   partiesOfRun,
-  personAtRun,
   proceedingLinksRun,
   staffingAtRun,
   structureAtRun,
 } from "./structure.ts";
-import { IDENTITY_CLAIM } from "./tables.ts";
 import {
   attestTiesRun,
   declareTieRun,
@@ -81,8 +54,8 @@ type Run<T extends JsonValue, C extends string> = (
   given: unknown,
 ) => Promise<Outcome<T, C, OffendingItems>>;
 
-/** Takes what organisations is given and starts it. A line, a claim and a person fact are row kinds whose resolver
- *  answers one only where the call may see what it rests on; a member's declared tie resolves to no one, so no
+/** Takes what organisations is given and starts it. A line is a row kind whose resolver answers one only where the
+ *  call may see what it rests on; a member's declared tie resolves to no one, so no
  *  finding cites one. Each handler marks organisations as serving, closing its slots, and runs its op's parser first. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -96,25 +69,14 @@ export function startOrganisations(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new OrgState(start);
-  const rowKinds = [
-    registerRowKind(state.record, D.LINE_ID, (id, ctx) => {
-      const row = lineRow(state, id);
-      return row !== null && !isTie(row) && lineView(state, ctx, row, "no ties") !== null;
-    }),
-    registerRowKind(state.record, D.IDENTITY_CLAIM_ID, (id, ctx) => {
-      const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
-      return row !== undefined && claimSeen(state, ctx, row);
-    }),
-    registerRowKind(state.record, D.PERSON_FACT_ID, (id, ctx) => {
-      const held = factRow(state, id);
-      return held !== null && factView(state, ctx, held.row) !== null;
-    }),
-  ];
-  for (const row of rowKinds)
-    if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
+  const rowKind = registerRowKind(state.record, D.LINE_ID, (id, ctx) => {
+    const row = lineRow(state, id);
+    return row !== null && !isTie(row) && lineView(state, ctx, row, "no ties") !== null;
+  });
+  if (!rowKind.ok) return refuse("registration_refused", { kernel: "record", kernelCode: rowKind.code });
   const names = kindsToRegister();
   const registered = registerDimension(state.dimension, {
-    recordTypes: [D.LINE_TYPE, D.IDENTITY_CLAIM_TYPE, D.PERSON_FACT_TYPE],
+    recordTypes: [D.LINE_TYPE],
     relationshipKinds: names.map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" })),
     // A member's declared tie is never answered or counted by either read, whoever calls.
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
@@ -132,7 +94,6 @@ export function startOrganisations(
       "line_",
     ),
     holds: pick<Capacity>(D.CAPACITIES, "line_holds_"),
-    identity: pick<ClaimKind>(D.CLAIM_KINDS, "identity_"),
   };
   const made = registerConsumer(state.scheduler, tieMatchesConsumer(state));
   if (!made.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: made.code });
@@ -162,16 +123,6 @@ export function startOrganisations(
     provide(D.tieDisclosuresOf, tieDisclosuresOfRun),
     provide(D.disclosedTies, disclosedTiesRun),
     provide(D.tieMatches, tieMatchesRun),
-    provide(D.claimIdentity, claimIdentityRun),
-    provide(D.withdrawIdentityClaim, withdrawIdentityClaimRun),
-    provide(D.identityOf, identityOfRun),
-    provide(D.samePersonCandidates, samePersonCandidatesRun),
-    provide(D.recordPersonFact, recordPersonFactRun),
-    provide(D.withdrawPersonFact, withdrawPersonFactRun),
-    provide(D.personFactsOf, personFactsOfRun),
-    provide(D.personAt, personAtRun),
-    provide(D.linkSourceToPerson, linkSourceToPersonRun),
-    provide(D.sourceLinksOf, sourceLinksOfRun),
     provide(D.expunge, expungeRun),
     provide(D.proposeToOrganisations, proposeToOrganisationsRun),
     provide(D.openOrganisationsProposals, openOrganisationsProposalsRun),

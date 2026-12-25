@@ -2,7 +2,7 @@
 // earned and never given, its one write site, its withdrawal, and its sight. A member's declared tie is a line whose
 // `from` is the member's handle; every read but the tie reads leaves it out.
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import type { Instant, Refused } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -20,11 +20,20 @@ import type {
 import { seesTiesOf } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { contactIn } from "./contacts.ts";
-import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
+import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS, ROW_ID } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, LINES_MARK, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, RUN } from "./tables.ts";
+import {
+  LINE,
+  LINE_REMOVED,
+  LINE_REMOVED_DOCUMENT,
+  LINE_WITHDRAWAL,
+  LINES_MARK,
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
+  RUN,
+} from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 /** Why a line's fields are refused, as `recordLine` refuses them. */
@@ -412,6 +421,39 @@ export function linesAt(
     }
     if (rows.length < ROWS_BATCH) return { lines: out, more: false };
   }
+}
+
+/** What a line, held, is seen by: the document its passage lies in, and each event that bounds it. A declared tie names
+ *  neither. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenBy(row: Row): {
+  readonly documents: readonly Id<string>[];
+  readonly events: readonly Id<string>[];
+} {
+  const named = (...ids: readonly unknown[]) =>
+    ids.filter((id) => id !== null && id !== undefined).map((id) => text(id) as Id<string>);
+  return { documents: named(row.document), events: named(row.from_event, row.to_event) };
+}
+
+/** Keeps beside the tombstone of a line which entity it led from and what it was seen by, in the transaction that
+ *  expunges it; of a declared tie, nothing. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
+  if (isTie(row)) return;
+  const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
+  const { documents, events } = seenBy(row);
+  const line = text(row.id);
+  const kept = {
+    id,
+    line,
+    entity: text(row.from_entity),
+    cited: documents.length,
+    events: JSON.stringify([...new Set(events)]),
+  };
+  must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
+  for (const document of documents)
+    must(append(tx, LINE_REMOVED_DOCUMENT, { line, document }), "the document of a line removed");
 }
 
 /** A line without the position a page reads after. */

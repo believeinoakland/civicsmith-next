@@ -202,6 +202,7 @@ import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substra
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
 import {
   holdEvent,
@@ -244,6 +245,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [NORM_BINDING_PACKAGE, NORM_BINDING_READINGS],
   [OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS],
   [ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS],
+  [PEOPLE_PACKAGE, PEOPLE_READINGS],
   [TIES_PACKAGE, TIES_READINGS],
 ];
 

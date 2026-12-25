@@ -1,5 +1,5 @@
 // Expunging: a named member's act, in their own session, on one of the four grounds, through `kernel/store`, leaving a
-// tombstone and never the content. Expunging a member's declared tie expunges its disclosures and what the machine
+// tombstone and never the content, and beside it by what the line was seen. Expunging a member's declared tie expunges its disclosures and what the machine
 // noticed of it in the same act.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -15,23 +15,11 @@ import {
 } from "@civicsmith/kernel-store";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
-import { claimSeen } from "./identity.ts";
-import { isTie, lineRow, lineView, moveLinesMark } from "./lines.ts";
+import { isTie, keepRemoved, lineRow, lineView, moveLinesMark } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factRow, factView } from "./people.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
-import {
-  IDENTITY_CLAIM,
-  LINE,
-  LINE_WITHDRAWAL,
-  MEMBER_TIE,
-  MEMBER_TIE_WITHDRAWAL,
-  SOURCE_LINK,
-  SOURCE_LINK_REPLACED,
-  TIE_DISCLOSURE,
-  TIE_NOTICED,
-} from "./tables.ts";
+import { LINE, LINE_WITHDRAWAL, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -39,9 +27,6 @@ type Code =
   | "arguments_malformed"
   | "not_a_member"
   | "line_unknown"
-  | "claim_unknown"
-  | "fact_unknown"
-  | "source_unknown"
   | "ground_incomplete"
   | "demand_kind_unlisted"
   | "hold_in_place"
@@ -61,8 +46,7 @@ function demandListed(state: OrgState, kind: string): boolean {
 
 const isSaid = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
-/** Expunges a line, an identity claim, a person fact or a source link the caller may see, on the ground named. No row
- *  here belongs to one bundle, so the hold asked is any over the whole store. */
+/** Expunges a line the caller may see, on the ground named. No row here belongs to one bundle, so the hold asked is any over the whole store. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -87,50 +71,21 @@ function expungeUnder(
   if (!isObject(item) || !isObject(ground) || typeof ground.ground !== "string") return refuse("arguments_malformed");
   const has = (table: TableDeclaration, statement: ReturnType<typeof sql>) =>
     ({ table, held: state.rows(statement).length > 0 }) as const;
-  let removals: readonly Removal[];
-  if (keysAre(item, ["line"])) {
-    const row = lineRow(state, item.line);
-    if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
-    const line = text(row.id);
-    const withdrawals = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
-    removals = [
-      { table: isTie(row) ? MEMBER_TIE : LINE, key: { id: line }, held: true },
-      { ...has(withdrawals, sql`SELECT 1 AS h FROM ${withdrawals} WHERE line = ${line}`), key: { line } },
-      ...(isTie(row)
-        ? [
-            {
-              ...has(TIE_DISCLOSURE, sql`SELECT 1 AS h FROM ${TIE_DISCLOSURE} WHERE tie = ${line}`),
-              key: { tie: line },
-            },
-            { ...has(TIE_NOTICED, sql`SELECT 1 AS h FROM ${TIE_NOTICED} WHERE tie = ${line}`), key: { tie: line } },
-          ]
-        : []),
-    ];
-  } else if (keysAre(item, ["claim"])) {
-    const [row] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${String(item.claim)}`);
-    if (row === undefined || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
-    removals = [{ table: IDENTITY_CLAIM, key: { id: text(row.id) }, held: true }];
-  } else if (keysAre(item, ["fact"])) {
-    const held = factRow(state, item.fact);
-    if (held === null || factView(state, ctx, held.row) === null) return refuse("fact_unknown");
-    removals = [{ table: held.table, key: { id: text(held.row.id) }, held: true }];
-  } else if (keysAre(item, ["source", "person"])) {
-    const source = String(item.source);
-    const person = String(item.person);
-    const [row] = state.rows(sql`SELECT sight FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person}`);
-    if (row === undefined || !(JSON.parse(text(row.sight)) as string[]).includes(ctx.caller))
-      return refuse("source_unknown");
-    removals = [
-      { table: SOURCE_LINK, key: { source, person }, held: true },
-      {
-        ...has(
-          SOURCE_LINK_REPLACED,
-          sql`SELECT 1 AS h FROM ${SOURCE_LINK_REPLACED} WHERE source = ${source} AND person = ${person}`,
-        ),
-        key: { source, person },
-      },
-    ];
-  } else return refuse("arguments_malformed");
+  if (!keysAre(item, ["line"])) return refuse("arguments_malformed");
+  const row = lineRow(state, item.line);
+  if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
+  const line = text(row.id);
+  const withdrawals = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
+  const removals: readonly Removal[] = [
+    { table: isTie(row) ? MEMBER_TIE : LINE, key: { id: line }, held: true },
+    { ...has(withdrawals, sql`SELECT 1 AS h FROM ${withdrawals} WHERE line = ${line}`), key: { line } },
+    ...(isTie(row)
+      ? [
+          { ...has(TIE_DISCLOSURE, sql`SELECT 1 AS h FROM ${TIE_DISCLOSURE} WHERE tie = ${line}`), key: { tie: line } },
+          { ...has(TIE_NOTICED, sql`SELECT 1 AS h FROM ${TIE_NOTICED} WHERE tie = ${line}`), key: { tie: line } },
+        ]
+      : []),
+  ];
   // A demand that is not named whole is the store's to refuse, as every ground is.
   const { ground: named, demandKind: kind, demand } = ground as { readonly [part: string]: unknown };
   if (named === "lawful_demand" && isSaid(kind) && isSaid(demand) && !demandListed(state, kind))
@@ -148,7 +103,8 @@ function expungeUnder(
         throw new TypeError(`organisations: an expunging was refused (${done.code})`);
       }
     }
-    if (removals.some(({ table }) => table === LINE)) moveLinesMark(tx);
+    keepRemoved(state, tx, row);
+    if (!isTie(row)) moveLinesMark(tx);
     return accept({ expunged: true as const });
   });
 }

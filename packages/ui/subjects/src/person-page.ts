@@ -44,6 +44,10 @@ export type Memory = {
   readonly statedBy: string;
   readonly claimBasis: string;
   readonly ground: string;
+  /** What is chosen to be removed for good, as `removable` names it; and what was last removed, whose act keeps its
+   *  receipt. A line is one package's to remove and a person fact another's. */
+  readonly removing: string;
+  readonly removed: string;
   /** The kind last stated, whose act stays drawn with its receipt until another is chosen. */
   readonly stated: string;
   /** How many times each form was sent, so that its fields begin blank for the next. */

@@ -76,7 +76,7 @@ const person: Recording = {
     return inZone(view, (zone) =>
       form(
         chooseOf(of("kind"), "screen.find-in.fact-kind", PERSON_FACTS, (kind) =>
-          codeWord("organisations.person-fact-kind", kind),
+          codeWord("people.person-fact-kind", kind),
         ),
         lineOf(of("value"), "screen.find-in.fact-value", "screen.find-in.fact-value-help"),
         layout("small", said("screen.find-in.fact-not-office")),

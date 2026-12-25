@@ -46,7 +46,7 @@ const factRow = (names: Names, fact: PersonFact): View =>
   row({
     key: fact.id,
     mark: withIcon("subject"),
-    words: [said(codeWord("organisations.person-fact-kind", fact.kind)), called(": "), strong(called(fact.value))],
+    words: [said(codeWord("people.person-fact-kind", fact.kind)), called(": "), strong(called(fact.value))],
     end: gradeOf(fact.grade),
     beneath: [
       period(fact.valid),
@@ -118,11 +118,7 @@ const removable = (part: Part): readonly Choice[] => {
           (one): Choice => ({
             value: `fact ${one.id}`,
             words: inLine(
-              together(
-                said(codeWord("organisations.person-fact-kind", one.kind)),
-                called(": "),
-                strong(called(one.value)),
-              ),
+              together(said(codeWord("people.person-fact-kind", one.kind)), called(": "), strong(called(one.value))),
               ...recorded(one, documentSaid(facts.value.names, one.cites.document)),
             ),
           }),
@@ -167,6 +163,9 @@ function lineCalled(names: Names, line: Line, self: string): View {
       );
 }
 
+/** The act that removes what was chosen, its owner's. */
+const removes = (chosen: string) => (chosen.startsWith("fact ") ? OPS.expungeOfPerson : OPS.expunge);
+
 /** Removing something for good: what it does, what goes, on which ground, and what the ground has to name. */
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -200,6 +199,7 @@ export function removing(part: Part): ViewPart {
             label: "screen.person.remove-what",
             takes: { one: choices },
             choices: "plain",
+            atOnce: { stands: memory.removing, choose: (chosen) => remember({ removing: chosen }) },
           }),
           field({
             name: `${key}-ground`,
@@ -225,24 +225,30 @@ export function removing(part: Part): ViewPart {
             : null,
           layout(
             "acts",
-            act(OPS.expunge, {
+            act(removes(memory.removing), {
               key,
-              args: ({ chosen, typed }) => {
-                const [what, id] = (chosen(`${key}-what`) ?? "").split(" ");
+              args: ({ typed }) => {
+                const [what, id] = memory.removing.split(" ");
                 if (what === undefined || id === undefined) return { missing: "screen.person.remove-needed" };
                 const ground = groundFrom(memory.ground, (name) => typed(`${key}-${name}`).trim());
                 if (ground === null) return { missing: "screen.intake.ground-needed" };
                 if (Object.values(ground).includes("")) return { missing: "screen.intake.ground-more" };
                 return { item: { [what]: id }, ground };
               },
-              then: () => remember({ made: onceMore(memory, "remove"), ground: "" }),
+              then: () =>
+                remember({
+                  made: onceMore(memory, "remove"),
+                  ground: "",
+                  removing: "",
+                  removed: memory.removing,
+                }),
             }),
             // What can never be undone is pressed once, so each removal has an act of its own; the last one keeps its
             // receipt beside it.
             // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
             gone === 0
               ? null
-              : act(OPS.expunge, {
+              : act(removes(memory.removed), {
                   key: `remove-${gone - 1}`,
                   args: () => ({ missing: "screen.person.remove-needed" }),
                 }),
