@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { place, publish, seal } from "./editions.ts";
+import { deleteEdition, place, publish, seal } from "./editions.ts";
 import { ABOVE, actor, citing, inDocument, onQuestion, PARA, TIPS, text, value, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
@@ -181,7 +181,7 @@ export const Cases = casesObject({
     await seal(w, withheld.of, [{ part: "edition" }]);
     assert.deepEqual(await read(withheld.on), [[["edition_withheld", true]], "undetermined"]);
     const deleted = await cited("Who signed the lease?");
-    await place(w, deleted.of, { kind: "deletion", shelf: "listed", ground: { is: "unlawful_to_hold" }, reason });
+    await deleteEdition(w, deleted.of);
     assert.deepEqual(await read(deleted.on), [[["edition_deleted", true]], "undetermined"]);
     const { question: other } = await w.open("Who else signed?");
     const args = citing(other, { target: deleted.target });

@@ -3,8 +3,8 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { Answer, Op } from "@civicsmith/kernel-ops";
 import type { docketDoor, sendToDocket } from "@civicsmith/slice-docket";
+import type { DocketEntry, EntryBody, PublishedEntry } from "@civicsmith/slice-public-docket";
 import type { DocketPage, EntryPage } from "@civicsmith/slice-public-read";
-import type { DocketEntry, EntryBody, PublishedEntry } from "@civicsmith/slice-publication";
 import {
   type Address,
   act,

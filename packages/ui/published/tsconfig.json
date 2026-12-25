@@ -20,9 +20,6 @@
       "path": "../../found/signatures"
     },
     {
-      "path": "../../intake/inbox"
-    },
-    {
       "path": "../../kernel/grammar"
     },
     {
@@ -45,9 +42,6 @@
     },
     {
       "path": "../../slice/public-read"
-    },
-    {
-      "path": "../../slice/publication"
     },
     {
       "path": "../../slice/review-copies"
