@@ -390,8 +390,9 @@ export type RosterNoMatchCode =
    *  read. */
   | "no_language";
 
-/** A text matched as a roster or chart, or not: the counts the decision read, and for a match the self-naming line,
- *  whose presence raises `likely` to `certain` and which is never sufficient alone. */
+/** A text matched as a roster or chart, or not: the counts the decision read, `named` being the lines that carry a name
+ *  or what was counted as one, and for a match the self-naming line, whose presence raises `likely` to `certain` and
+ *  which is never sufficient alone. It raises nothing where lines counted only because of it make the match. */
 export type RosterDetection =
   | {
       readonly match: true;
@@ -404,10 +405,11 @@ export type RosterDetection =
   | ({ readonly match: false } & OverLimit);
 
 /** Takes a text and the jurisdiction, and returns whether it is a staff or membership roster: its rows are its body,
- *  carry no contact points as their body, are not dated, and are not a chart's boxes. A line that may be a name printed
- *  surname first, as `LineUndividedCode` says, counts as a name only where a comma or semicolon sets a staff title of
- *  the jurisdiction off after it, or where the document names itself a roster or prints `ROSTER_FLOOR` such lines with a
- *  title. */
+ *  carry no contact points as their body, are not dated, and are not a chart's boxes. A line told as
+ *  `may_be_surname_first`, or divided as a name printed so, counts as a name where a comma or semicolon sets a staff
+ *  title of the jurisdiction off after it; where words of it are shaped as a name printed the other way, "Garcia, Maria
+ *  Elena"; and where the document names itself a roster or prints `ROSTER_FLOOR` such lines with a title, which may as
+ *  well be posts over two units each, so that they make a roster only `likely`. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:sg26r9 — Roster
 export const detectStaffRoster: (document: CivicText, jurisdiction: Jurisdiction) => RosterDetection =
@@ -423,18 +425,24 @@ export const detectOrgChart: (document: CivicText, jurisdiction: Jurisdiction) =
 export type LineUndividedCode =
   /** What follows the line's colon is not names alone. */
   | "colon_not_names"
-  /** The line prints staff titles and names that do not divide into one name beside its title. */
+  /** The line prints staff titles and words shaped as names, a surname of several words among them, that do not divide
+   *  into one name beside its title. */
   | "titles_not_divided"
-  /** The line opens with a name, and what follows is not a staff title of the jurisdiction. */
+  /** The line opens with words shaped as a name, and what follows is not a staff title of the jurisdiction: a name and
+   *  words about its bearer, or, before a comma, a surname of several words and its given names, "Van Dyke, Dick". */
   | "name_not_divided"
-  /** Words, a comma and words open the line, or stand beside its staff title: a name printed surname first, or as well
-   *  two units, a place, or two people by one name each. */
+  /** Words, a comma and words open the line, stand beside its staff title or are all that follows its colon: a name printed surname
+   *  first, or as well two units, a place, or two people by one name each. The words before the comma are not shaped as a
+   *  name themselves, and neither side opens with a word of headings and sentences, as "Office" or "The". */
   | "may_be_surname_first";
 
 /** One roster row as its line states it: a name, with the post's title and unit where a staff title of the
  *  jurisdiction divides it; or the line kept whole with why, never paired by guess. A name printed surname first is
  *  read as a name only where a comma or semicolon sets a staff title off after it, and given as printed, never turned
- *  round. A contact point is never read. */
+ *  round. After a colon, words shaped as names and parted by commas are a name each. What is given as a name has the
+ *  shape of one and stands where one does, and nothing says that it is a person's: "Dredging, Moorings, Harbour Master"
+ *  reads as "Birch, Bo, Harbour Master" does. A contact point is never read, nor a number of seven digits or more, which
+ *  may be a telephone's, or what may be a street in a line kept whole. */
 export type RosterRow =
   | {
       readonly name: string;
@@ -445,11 +453,14 @@ export type RosterRow =
   | { readonly line: string; readonly why: LineUndividedCode; readonly source: Position | null };
 
 /** A line of a document whose words its reading does not otherwise all give, without its contact points: a heading, a
- *  note, or a line whose name the reader cannot see, as one in capitals or of a single word. Which of these it is, is
- *  not known. */
+ *  note, or a line whose name the reader cannot see, as one in capitals, of a single word, or opening with a month's name.
+ *  Which of these it is, is not known. The line is `null`, its place alone being told, where it may be an address that no
+ *  street's word shows, "1234 Broadway"; a shorter number opening such a line, a row's as soon as a house's, is left out
+ *  of it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export interface UnreadLine {
-  readonly line: string;
+  readonly line: string | null;
   readonly source: Position | null;
 }
 
@@ -529,14 +540,16 @@ export const readOrgChart: (
 ) => OrgChartReading | OverLimit | WordsLacking = roster.readOrgChart;
 
 /** Takes two readings of one roster, and compares them by row: a name gone, added, or with its title or unit moved;
- *  a row kept whole is keyed by its line. A name gone is `possibly_delisted` where a line that the later reading kept
- *  whole or left unread holds all its words. */
+ *  a row kept whole is keyed by its line. What is gone is `possibly_delisted` where one line of the later reading, read
+ *  or not, still holds all its words, as when a roster turns its names round. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareStaffRosters: (before: StaffRosterReading, after: StaffRosterReading) => Comparison =
   roster.compareStaffRosters;
 
 /** Takes two readings of one chart, and compares them by box: a unit or post gone or added, or the names beside a
- *  post moved. */
+ *  post moved. A unit or post gone is `possibly_delisted` where a line that the later reading left unread holds all its
+ *  words. Where such a line of either reading holds all the words of a post and of a name that the other gives beside it,
+ *  the whole line stands among the post's names. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export const compareOrgCharts: (before: OrgChartReading, after: OrgChartReading) => Comparison =
   roster.compareOrgCharts;
@@ -670,7 +683,9 @@ export type DirectoryNameCode =
   | "spans_several"
   /** No name-shaped span remains once the line's address, phone numbers and staff titles are removed. */
   | "no_name_span"
-  /** What remains may be a name printed surname first, or as well two units, a place, or two people by one name each. */
+  /** What remains may be a name printed surname first, or as well two units, a place, two people by one name each, or a
+   *  name and a word about its bearer. Letters after a name, "Bo Birch, PE", are no given name: two capitals, more
+   *  without a vowel, or a word ending in a capital after a small letter. */
   | "may_be_surname_first";
 
 /** Why an entry given is no directory entry. */

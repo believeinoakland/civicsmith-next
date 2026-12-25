@@ -32,6 +32,10 @@ function wordTest(j: Jurisdiction, kinds: readonly LanguageWordKind[]): (w: stri
 export interface RosterWords {
   /** Whether a word, cleaned and lower-cased, makes a span a phrase rather than a name. */
   readonly phraseWord: (w: string) => boolean;
+  /** Whether a phrase word, cleaned and lower-cased, is a name too: a month's, or a function word's but "and". */
+  readonly alsoName: (w: string) => boolean;
+  /** Whether a word, lower-cased, joins the parts of a list. */
+  readonly conjunction: (w: string) => boolean;
   /** Whether a word, lower-cased, names a kind of unit. */
   readonly unitWord: (w: string) => boolean;
   /** Whether a word, lower-cased, joins a unit's kind to what it is of. */
@@ -44,10 +48,12 @@ export interface RosterWords {
   readonly nameAll: RegExp;
   /** The opening of a line that may be a name printed surname first: the words before its comma, then those after. */
   readonly surnameFirstAt: RegExp;
-  /** What may follow a name-shaped surname to the end of a string: a comma and one given name, with its initials. */
-  readonly oneGivenAfter: RegExp;
+  /** What may follow a name-shaped surname to the end of a string: a comma and up to three given names. */
+  readonly givenAfter: RegExp;
   readonly contacts: ContactFinder;
   readonly street: RegExp;
+  readonly looseStreet: RegExp;
+  readonly looseUnit: RegExp;
   readonly phone: RegExp;
   readonly extension: RegExp;
   readonly datesInRows: string;
@@ -72,8 +78,9 @@ export function rosterWords(j: Jurisdiction): RosterWords {
   // Two to four name words, optionally one quoted nickname and one generational suffix.
   const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${NEXT}){1,3}${SUFFIX}?`;
   // A name printed surname first: up to three words, a comma, and up to three more. A comma is the mark it goes by, so
-  // a word may stand in capitals or have a capital after an apostrophe, and an initial may lack its full stop.
-  const LOOSE = `${L}[\\p{L}'’-]*\\.?`;
+  // a word may stand in capitals, have a capital after an apostrophe or a small particle joined before it, "al-Rashid",
+  // and an initial may lack its full stop.
+  const LOOSE = `(?:\\p{Ll}{1,3}[-'’])?${L}[\\p{L}'’-]*\\.?`;
   const GIVEN = `(?!${suffixes}(?![\\p{L}\\p{N}]))${LOOSE}`;
   const PARTICLES = `(?:${PARTICLE}\\s+){0,2}`;
   const SURNAME_FIRST_SRC = `(${PARTICLES}${LOOSE}(?:\\s+${PARTICLES}${LOOSE}){0,2}?)${SUFFIX}?\\s*,\\s*(${GIVEN}(?:\\s+${PARTICLES}(?:${NICK}\\s+)?${GIVEN}){0,2}(?:\\s+${NICK})?)${SUFFIX}?`;
@@ -85,12 +92,20 @@ export function rosterWords(j: Jurisdiction): RosterWords {
   const EXTENSION_SRC = `\\b${ext}\\s*\\d{3,6}\\b`;
   // A street address: a number, up to four capitalized words, a street word, and a suite, floor or room.
   const STREET_SRC = `\\b\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?(?:[A-Z0-9][\\w'.-]*\\s+){0,4}${languagePiece(j, "street_words")}\\b\\.?(?:,?\\s*${languagePiece(j, "address_unit_words")}\\s*[\\w-]+)?`;
+  // A street with none of those words, "1234 Broadway, Apt 5": a number that opens the line or follows a mark, or one of
+  // four digits or more that is no year, and up to four capitalized words that end there.
+  const UNIT_SRC = `${languagePiece(j, "address_unit_words")}\\s*#?[\\w-]*\\d[\\w-]*`;
+  const LOOSE_STREET_SRC = `(?:(?:^|(?<=[,;:(]\\s*))\\d{1,6}|(?<=\\s)(?!(?:19|20)\\d\\d\\b)\\d{4,6})[A-Za-z]?(?:\\s+\\d\\/\\d)?(?:\\s+(?:${L}[\\p{L}'’.-]*|\\d{1,3}(?:st|nd|rd|th))){1,4}?(?:,?\\s*${UNIT_SRC})?(?=\\s*(?:$|[,;()]))`;
   const MONTH = `(?:${languagePiece(j, "months")}|${languagePiece(j, "month_abbreviations")})`;
   const months = [...languageEntries(j, "months"), ...languageEntries(j, "month_abbreviations")].map((e) => ({
     re: compile(e.pattern, (x) => `^(?:${x})$`, "i"),
     value: e.value,
   }));
+  const conjunction = wordTest(j, ["conjunctions"]);
+  const alsoName = wordTest(j, ["months", "sentence_words"]);
   return {
+    alsoName: (w) => alsoName(w) && !conjunction(w),
+    conjunction,
     phraseWord: wordTest(j, ["not_name_words", "months", "weekdays"]),
     unitWord: wordTest(j, ["unit_words"]),
     unitJoin: wordTest(j, ["unit_joiners"]),
@@ -99,9 +114,11 @@ export function rosterWords(j: Jurisdiction): RosterWords {
     nameWhole: new RegExp(`^(?:${NAME_SRC})$`, "u"),
     nameAll: new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu"),
     surnameFirstAt: new RegExp(`^(?:${SURNAME_FIRST_SRC})(?![\\p{L}\\p{N}])`, "u"),
-    oneGivenAfter: new RegExp(`^\\s*,\\s*(${GIVEN})(?:\\s+${L}\\.?)*${SUFFIX}?[\\s,;]*$`, "u"),
+    givenAfter: new RegExp(`^\\s*,\\s*(${GIVEN}(?:\\s+${GIVEN}){0,2})${SUFFIX}?[\\s,;]*$`, "u"),
     contacts: contactFinder(j.view),
     street: new RegExp(STREET_SRC, "g"),
+    looseStreet: new RegExp(LOOSE_STREET_SRC, "gu"),
+    looseUnit: new RegExp(`^${UNIT_SRC}$`, "i"),
     phone: new RegExp(PHONE_SRC, "gi"),
     extension: new RegExp(EXTENSION_SRC, "gi"),
     // A date in the forms a schedule prints: a month named with a day, or a three-part numeric date.
@@ -147,9 +164,11 @@ function countWords(s: string, cap = Number.POSITIVE_INFINITY): number {
   return n;
 }
 
-const phraseWord = (rw: RosterWords, w: string): boolean => rw.phraseWord(w.replace(/["“”.,]+/g, "").toLowerCase());
+const cleaned = (w: string): string => w.replace(/["“”.,]+/g, "").toLowerCase();
+const phraseWord = (rw: RosterWords, w: string): boolean => rw.phraseWord(cleaned(w));
+const isAlsoName = (rw: RosterWords, w: string): boolean => rw.alsoName(cleaned(w));
 
-// An initial after a name's first word is never the article or pronoun it is spelled as.
+// An initial after a name's first word, or after its comma, is never the article or pronoun it is spelled as.
 const INITIAL = /^\p{Lu}\.?$/u;
 
 // A name ends where a phrase word begins: a run is cut at its first phrase word, and what is left is a name only while
@@ -230,7 +249,8 @@ export function leadingName(rw: RosterWords, s: string): string | null {
 /** The opening of a string that may be a name printed surname first, "Birch, Bo A.": where it ends, and the string
  *  itself, as `wholeName` trims it, where it is that and no more. The same shape is two units, a place or two people by
  *  one name each, so nothing here says that it is a name. Null where the string opens with a name printed the other
- *  way, or a phrase word stands on either side of the comma. */
+ *  way, or a phrase word stands on either side of the comma; but a word that is a name too, as "June" or "Will", is
+ *  taken for one where nothing, or a mark, follows the whole. */
 export function surnameFirst(
   rw: RosterWords,
   s: string,
@@ -238,20 +258,54 @@ export function surnameFirst(
   if (!s.includes(",")) return null;
   const m = rw.surnameFirstAt.exec(s);
   if (!m?.[1] || !m[2] || leadingName(rw, s)) return null;
-  if (m[1].split(/\s+/).some((w) => phraseWord(rw, w))) return null;
+  const surname = m[1].split(/\s+/);
   const given = m[2].split(/\s+/);
-  const stop = given.findIndex((w, i) => phraseWord(rw, w) && !(i > 0 && INITIAL.test(w)));
-  if (stop === 0) return null;
-  const isWhole = stop < 0 && /^[\s,;]*$/.test(s.slice(m[0].length));
-  return { end: m[0].length, whole: isWhole ? m[0] : null };
+  const isPhrase = (w: string): boolean => phraseWord(rw, w) && !INITIAL.test(w);
+  const isPhraseSurname = surname.some((w) => phraseWord(rw, w));
+  const stop = given.findIndex(isPhrase);
+  if (isPhraseSurname || stop === 0) {
+    const [word, rest] = isPhraseSurname ? [surname, given] : [given.slice(0, 1), given.slice(1)];
+    const isTaken = word.length === 1 && isAlsoName(rw, word[0] ?? "") && !(isPhraseSurname && stop === 0);
+    if (!isTaken || rest.some(isPhrase) || !/^\s*(?:$|[,;(–—-])/.test(s.slice(m[0].length))) return null;
+  } else if (stop > 0) {
+    // The opening ends before its first phrase word, as a name does.
+    const kept = new RegExp(`^(?:\\S+\\s+){${stop}}`).exec(m[2])?.[0].trimEnd() ?? "";
+    return { end: m[0].lastIndexOf(m[2]) + kept.length, whole: null };
+  }
+  return { end: m[0].length, whole: /^[\s,;]*$/.test(s.slice(m[0].length)) ? m[0] : null };
 }
 
-/** Whether a string opening with a name-shaped span may be a surname of several words and one given name, "Van Dyke,
- *  Dick", as well as a name and a word about its bearer. A word in capitals, "Randy Mach, PE", is no given name here. */
-export function mayBeLongSurname(rw: RosterWords, s: string): boolean {
+/** Whether a mark sets off what follows the first `end` characters of a string, and no "and" goes on with a list. */
+export const isSetOff = (rw: RosterWords, s: string, end: number): boolean => {
+  const mark = /^\s*(?:[,;(]|[–—-]\s)\s*/.exec(s.slice(end));
+  return !!mark && !rw.conjunction(firstWord(s.slice(end + mark[0].length)).toLowerCase());
+};
+
+/** The words after a name-shaped span and a comma, where they end the string and may be given names, so that the span
+ *  may be a surname of several words, "Van Dyke, Dick"; or null. */
+export function givenAfterLongSurname(rw: RosterWords, s: string): string[] | null {
   const surname = leadingName(rw, s);
-  const given = surname ? rw.oneGivenAfter.exec(s.slice(surname.length))?.[1] : undefined;
-  return !!given && /\p{Ll}/u.test(given) && !phraseWord(rw, given);
+  const rest = surname ? s.slice(surname.length) : "";
+  const given = rw.givenAfter.exec(rest)?.[1]?.split(/\s+/);
+  if (!given || hasNameSpan(rw, rest)) return null;
+  return given.some((w) => phraseWord(rw, w) && !INITIAL.test(w) && !isAlsoName(rw, w)) ? null : given;
+}
+
+// Letters after a name, "Randy Mach, PE": two capitals, more without a vowel, or a word ending in a capital after a small
+// letter, "PhD". Measured on the charts: 13 such lines, and none whose given name stands in capitals after a surname that
+// doesn't. Any other word in capitals may be a name.
+const CREDENTIAL = /^(?:\p{Lu}{2}|[B-DF-HJ-NP-TV-XZ]{3,}|\p{Lu}\p{L}*\p{Ll}\p{Lu})$/u;
+
+/** Whether a string opening with a name-shaped span may be a surname of several words and its given names, as well as a
+ *  name and a word about its bearer. */
+export const mayBeLongSurname = (rw: RosterWords, s: string): boolean =>
+  !!givenAfterLongSurname(rw, s)?.some((w) => !CREDENTIAL.test(w));
+
+/** Whether a string may be one name printed surname first, or open with one that a mark sets off: a person's line,
+ *  which names no organization, as "Parks, Recreation Commission" does. */
+export function isSurnameFirstLine(rw: RosterWords, s: string): boolean {
+  const opening = surnameFirst(rw, s);
+  return opening ? !!opening.whole || isSetOff(rw, s, opening.end) : !!givenAfterLongSurname(rw, s);
 }
 
 /** The name printed surname first that a comma or semicolon sets off from the staff titles ending a string, as it is
@@ -269,6 +323,13 @@ export function surnameFirstBeforeTitle(rw: RosterWords, s: string, titles: read
   const head = s.slice(0, first.index).trim();
   return /[,;]$/.test(head) ? (surnameFirst(rw, head)?.whole ?? null) : null;
 }
+
+/** Whether one word, no kind of unit, and a comma open a string: a surname, though of a form or a sense that
+ *  `surnameFirst` doesn't take for one, as "Page, Jimmy". */
+export const isWordSetBefore = (rw: RosterWords, s: string): boolean => {
+  const word = /^([\p{L}'’-]+)\s*,/u.exec(s)?.[1];
+  return !!word && !rw.unitWord(word.toLowerCase());
+};
 
 /** What stands beside a string's staff titles, from its first letter on. */
 export const besideTitles = (s: string, titles: readonly Span[]): string =>
@@ -345,6 +406,39 @@ export function withoutContacts(rw: RosterWords, line: string, isKept = false): 
     parts: marked.split(MARK).map(tidy).filter(Boolean),
     removed: cuts,
   };
+}
+
+// Seven digits or more, with the marks a telephone number is written with. Years and dates are written so too, and so is
+// a number before a term's two years, "Local 107 17-19".
+const LONG_NUMBER = /(?<![\p{L}\d.,$/])\+?\(?\d(?:[\s()–-]{0,2}\d){6,}(?!\d|[.,]\d|\p{L})/gu;
+const YEARS = /^(?=.*\b(?:19|20)\d\d\b)(?:\d{1,2}|(?:19|20)\d\d)(?:[\s–-]+(?:\d{1,2}|(?:19|20)\d\d))*$|\s\d\d[–-]\d\d$/;
+
+/** A line whose words are kept, without any number long enough to be a telephone's in any plan. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export const withoutLongNumbers = (line: string): string =>
+  /\d{2}/.test(line) ? line.replace(LONG_NUMBER, (n) => (YEARS.test(n) ? n : MARK)) : line;
+
+/** A line kept as it is printed, without what may be a house number and street that no word of a street shows, "Birch,
+ *  Bo, 1234 Broadway, Apt 5". A number that opens the line may be a row's, and one before a staff title a post's. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export function withoutLooseStreets(rw: RosterWords, titles: readonly RegExp[], line: string): string {
+  if (!/\d/.test(line)) return line;
+  const out = line.replace(rw.looseStreet, (m, ...rest) =>
+    rest.includes(0) || titleSpans(titles, m).length ? m : " ",
+  );
+  return tidy(out.replace(/([,;])(?:\s*[,;])+/g, "$1"));
+}
+
+/** What is told of a line that gave nothing else: its words without a street, or null where it may be an address: it is
+ *  an apartment's number, or opens with a number and words that may be a street. A number of three digits or fewer is a
+ *  row's as soon as a house's, so where no apartment follows it is left out and the words are told. */
+export function tellable(rw: RosterWords, titles: readonly RegExp[], line: string): string | null {
+  if (rw.looseUnit.test(line)) return null;
+  const street = /^\d/.test(line) && !isUnitLine(rw, line) ? new RegExp(rw.looseStreet, "u").exec(line) : null;
+  if (street?.index !== 0) return withoutLooseStreets(rw, titles, line) || null;
+  const words = line.replace(/^\d{1,3}\s+/, "");
+  if (words === line || /\s\S*\d\S*$/.test(street[0])) return null;
+  return withoutLooseStreets(rw, titles, words) || null;
 }
 
 /** Every distinct e-mail address of a text, lower-cased. */

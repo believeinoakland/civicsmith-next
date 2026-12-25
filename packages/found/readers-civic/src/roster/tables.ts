@@ -19,6 +19,7 @@ import type {
 import { compile, hasLanguage, hits, isObj, overLimit, vocabulary, wordsLacking } from "../shared.ts";
 import {
   besideTitles,
+  isWordSetBefore,
   mayBeLongSurname,
   nameSpans,
   rosterWords,
@@ -171,7 +172,7 @@ export function readRosterTable(
 // A directory keys an entry by its address, the identifier the document assigns; a name is read beside it only when
 // the line, its address, phone numbers and staff titles removed, leaves exactly one name-shaped span, since a
 // two-column directory puts two people's text on one line. Of what may be a name printed surname first, the words after
-// its comma are never given as the name. A name alone is grade C, a ceiling the matcher applies.
+// its comma are never given as the name, though the word before it is one the reader takes for no surname. A name alone is grade C, a ceiling the matcher applies.
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 export function directoryPersonRefs(
   entries: readonly DirectoryEntry[],
@@ -208,8 +209,13 @@ export function directoryPersonRefs(
         return [];
       }
       const opening = surnameFirst(rw, rest);
+      const spans = nameSpans(rw, rest.slice(opening?.end ?? 0)).map((x) => x.text);
       if (opening) maybe++;
-      return nameSpans(rw, rest.slice(opening?.end ?? 0)).map((x) => x.text);
+      else if (spans.length === 1 && isWordSetBefore(rw, rest)) {
+        maybe++;
+        return [];
+      }
+      return spans;
     });
     const [only] = names;
     if (names.length === 1 && only && !maybe) out.push({ contactKey: e.key, name: only, matchGrade: "C" });

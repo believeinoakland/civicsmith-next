@@ -5,7 +5,7 @@
 // boxes). A short line the jurisdiction's roster words match raises `likely` to `certain` and is never sufficient
 // alone. A line that may be a name printed surname first may as well be two units or a place, so it counts only where a
 // comma sets a staff title off after it, or in a document that names itself a roster or prints enough such lines with a
-// title. It cannot see a roster in capitals with no comma in its names or in a script without case, a roster laid out
+// title; and where only the document's name for itself makes such lines count, that name does not also make it certain. It cannot see a roster in capitals with no comma in its names or in a script without case, a roster laid out
 // as a table the text read column by column, or which of two capitalized phrases on one line is the person: such a line
 // is kept whole or told as unread.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
@@ -42,6 +42,8 @@ import {
   emailsIn,
   hasNameSpan,
   isName,
+  isSetOff,
+  isSurnameFirstLine,
   isUnitLine,
   type Line,
   leadingName,
@@ -57,10 +59,13 @@ import {
   statedDate,
   surnameFirst,
   surnameFirstBeforeTitle,
+  tellable,
   titlePatterns,
   titleSpans,
   wholeName,
   withoutContacts,
+  withoutLongNumbers,
+  withoutLooseStreets,
 } from "./lines.ts";
 
 export const MAX_TEXT_CHARS: number = readBounds.content.held_text_chars.standard;
@@ -111,6 +116,20 @@ interface LineReading {
 }
 const none: LineReading = { rows: [], paired: false, named: false };
 
+// Whether a line, or what stands on one side of its colon, is title-case prose. Of a name printed surname first, the
+// word after its comma and any initial, as "Will" or "A", is no function word.
+function isProse(lw: LineWords, s: string): boolean {
+  if (!lw.titleCaseProse.test(s)) return false;
+  const text = s.trim();
+  const end = surnameFirst(lw.rw, text)?.end;
+  if (end === undefined) return true;
+  const opening = text
+    .slice(0, end)
+    .replace(/,\s*\S+/, ",")
+    .replace(/\s\p{Lu}(?=\s|$)/gu, "");
+  return lw.titleCaseProse.test(opening) || lw.titleCaseProse.test(text.slice(end));
+}
+
 /** One line as a roster reads it: its rows (several for `Chair: A & B`, none where no name is seen), and whether it
  *  carries a name with more beside it. */
 export function readLine(
@@ -122,10 +141,9 @@ export function readLine(
   const rw = lw.rw;
   const t = bare.text.replace(ROW_NUMBER, "").trim();
   if (!t) return none;
-  // The initial "A" of a name printed surname first is no article.
-  if (lw.titleCaseProse.test(t) && lw.titleCaseProse.test(t.slice(surnameFirst(rw, t)?.end ?? 0))) return none;
   // `<post>: <name>[, <name>]`: a staff title inside the post is the title, and what precedes it the unit.
   const colon = t.indexOf(":");
+  if (colon > 0 ? isProse(lw, t.slice(0, colon)) || isProse(lw, ` ${t.slice(colon + 1)}`) : isProse(lw, t)) return none;
   if (colon > 0) {
     const left = t.slice(0, colon).trim();
     const right = t.slice(colon + 1).trim();
@@ -147,6 +165,19 @@ export function readLine(
       };
     }
     if (leadingName(rw, right)) return { rows: [{ line: t, why: "colon_not_names" }], paired: true, named: true };
+    // More words after another comma make a list, "Departments: Finance, Human Resources, IT", unless a title is there.
+    const opening = left ? surnameFirst(rw, right) : null;
+    const isTitled = titleSpans(titles, t).length > 0;
+    if (
+      opening &&
+      (opening.whole || (isTitled ? isSetOff(rw, right, opening.end) : /^\s*[;(]/.test(right.slice(opening.end))))
+    )
+      return {
+        rows: [{ line: t, why: "may_be_surname_first" }],
+        paired: false,
+        named: hasNameSpan(rw, right),
+        surnameFirst: isTitled ? "titled" : "beside",
+      };
   }
   // A title printed before or after one name: the jurisdiction's titles, never a guess.
   const ts = titleSpans(titles, t);
@@ -195,8 +226,13 @@ export function readLine(
     return none;
   }
   if (isName(rw, t)) return { rows: [{ name: t }], paired: false, named: true };
-  // A heading ending in a kind of unit names the organization or a part of it, not a person.
+  const name = leadingName(rw, t);
+  const opening = surnameFirst(rw, t);
+  const end = name?.length ?? opening?.end;
+  // A heading ending in a kind of unit names the organization or a part of it, not a person, unless a mark sets the unit
+  // off after what may be a name.
   if (
+    !(end !== undefined && isSetOff(rw, t, end)) &&
     rw.unitWord(
       t
         .slice(t.lastIndexOf(" ") + 1)
@@ -205,24 +241,29 @@ export function readLine(
     )
   )
     return none;
-  if (leadingName(rw, t)) return { rows: [{ line: t, why: "name_not_divided" }], paired: true, named: true };
+  if (name) return { rows: [{ line: t, why: "name_not_divided" }], paired: true, named: true };
   const named = hasNameSpan(rw, t);
-  const opening = surnameFirst(rw, t);
   if (opening)
     return {
       rows: [{ line: t, why: "may_be_surname_first" }],
       paired: false,
       named,
-      surnameFirst: opening.whole ? "alone" : "beside",
+      surnameFirst: /\p{L}/u.test(t.slice(opening.end)) ? "beside" : "alone",
     };
   return { rows: [], paired: false, named };
+}
+
+/** A line that gave nothing else, its text null where it may be an address. */
+export interface Untold {
+  readonly text: string | null;
+  readonly offset: number;
 }
 
 interface Rows {
   readonly lines: Line[];
   readonly count: number;
   readonly rows: (Omit<LineRow, "source"> & { offset: number })[];
-  readonly unread: Line[];
+  readonly unread: Untold[];
   readonly self: SelfLine[];
   readonly paired: number;
   readonly named: number;
@@ -246,7 +287,7 @@ function readRows(raw: string, j: Jurisdiction, keep: boolean): Rows {
   const selfPatterns = keep ? [] : rosterWordPatterns(j);
   const lines: Line[] = [];
   const rows: Rows["rows"] = [];
-  const unread: Line[] = [];
+  const unread: Untold[] = [];
   const maybe = { titled: 0, paired: 0, named: 0, boxes: 0 };
   const self: SelfLine[] = [];
   let count = 0;
@@ -261,7 +302,7 @@ function readRows(raw: string, j: Jurisdiction, keep: boolean): Rows {
       const s = selfNamingLine(x, selfPatterns);
       if (s) self.push(s);
     }
-    const bare = withoutContacts(lw.rw, x.text, keep);
+    const bare = withoutContacts(lw.rw, keep ? withoutLongNumbers(x.text) : x.text, keep);
     if (bare.removed) contactLines++;
     const r = readLine(lw, x.text, titles, bare);
     if (r.paired) paired++;
@@ -274,8 +315,11 @@ function readRows(raw: string, j: Jurisdiction, keep: boolean): Rows {
       if (r.surnameFirst) maybe.boxes++;
     }
     if (!keep) return;
-    for (const row of r.rows) rows.push({ ...row, offset: x.offset });
-    if (!r.rows.length && bare.text) unread.push({ text: bare.text, offset: x.offset });
+    for (const row of r.rows) {
+      const told = "line" in row ? { ...row, line: withoutLooseStreets(lw.rw, titles, row.line as string) } : row;
+      rows.push({ ...told, offset: x.offset });
+    }
+    if (!r.rows.length && bare.text) unread.push({ text: tellable(lw.rw, titles, bare.text), offset: x.offset });
   });
   return { lines, count, rows, unread, self, paired, named, surnameFirst: maybe, contactLines, boxes };
 }
@@ -305,10 +349,17 @@ export function detectStaffRoster(document: CivicText, j: Jurisdiction): RosterD
   const { count, self, contactLines } = read;
   const n = namedAs(self, "roster");
   // A line that may be a name printed surname first is taken for one where the document itself bears it out.
-  const isBorneOut = n.as.length > 0 || read.surnameFirst.titled >= ROSTER_FLOOR;
-  const paired = read.paired + (isBorneOut ? read.surnameFirst.paired : 0);
-  const named = read.named + (isBorneOut ? read.surnameFirst.named : 0);
-  const boxes = read.boxes - (isBorneOut ? read.surnameFirst.boxes : 0);
+  const isBorneOut = read.surnameFirst.titled >= ROSTER_FLOOR;
+  const counted = (isTaken: boolean) => ({
+    paired: read.paired + (isTaken ? read.surnameFirst.paired : 0),
+    named: read.named + (isTaken ? read.surnameFirst.named : 0),
+    boxes: read.boxes - (isTaken ? read.surnameFirst.boxes : 0),
+  });
+  const { paired, named, boxes } = counted(isBorneOut || n.as.length > 0);
+  // Whether the counts would do without the document's name for itself, which is never sufficient alone.
+  const unaided = counted(isBorneOut);
+  const isUnaided =
+    unaided.paired >= ROSTER_FLOOR && unaided.named / count >= ROSTER_SHARE && unaided.boxes < unaided.paired;
   const no = (code: Extract<RosterDetection, { code: string; lines: number }>["code"]): RosterDetection => ({
     match: false,
     code,
@@ -326,7 +377,7 @@ export function detectStaffRoster(document: CivicText, j: Jurisdiction): RosterD
   const first = n.as[0];
   return {
     match: true,
-    confidence: first ? "certain" : "likely",
+    confidence: first && isUnaided ? "certain" : "likely",
     lines: count,
     named,
     selfNamed: first ? first.text.slice(0, 80) : null,
@@ -335,7 +386,8 @@ export function detectStaffRoster(document: CivicText, j: Jurisdiction): RosterD
 
 /** The organization a title names: the heading just before the self-naming line; else the self-naming line itself,
  *  its roster words removed, when what remains names a unit; else the first line when it is a heading. A heading has
- *  no digit and no colon, is not a lone name, printed surname first or not, and prints no staff title. */
+ *  no digit and no colon, is not a lone name, prints no staff title, and is not a line that a name printed surname first may open, alone or before
+ *  a mark. */
 export function organizationOf(lines: readonly Line[], selfLines: readonly SelfLine[], j: Jurisdiction): Line | null {
   const titles = titlePatterns(j);
   const rw = rosterWords(j);
@@ -344,7 +396,7 @@ export function organizationOf(lines: readonly Line[], selfLines: readonly SelfL
     !!x &&
     !/[\d:]/.test(x.text) &&
     !isName(rw, x.text) &&
-    !surnameFirst(rw, x.text) &&
+    !isSurnameFirstLine(rw, x.text) &&
     !selfAt.has(x.offset) &&
     !titleSpans(titles, x.text).length;
   const firstSelf = selfLines[0];
@@ -389,7 +441,7 @@ export function asOfOf(lines: readonly Line[], selfLines: readonly SelfLine[], j
 export function placedDate(d: ReturnType<typeof statedDate>, locate: CivicText["locate"]): StatedDate | null {
   return d ? { text: d.text, date: d.date, precision: d.precision, source: at(locate, d.offset) } : null;
 }
-export function placedLines(lines: readonly Line[], locate: CivicText["locate"]): UnreadLine[] {
+export function placedLines(lines: readonly Untold[], locate: CivicText["locate"]): UnreadLine[] {
   return lines.map((x) => ({ line: x.text, source: at(locate, x.offset) }));
 }
 export function placedOrganization(o: Line | null, locate: CivicText["locate"]): NamedOrganization | null {
@@ -460,22 +512,27 @@ export function compareRows(
 // The words of a string, case and the order they stand in aside.
 const wordsOf = (s: string): Set<string> => new Set(s.toLowerCase().match(/\p{L}+/gu));
 
+/** The lines that hold all the words of a string, looked for among those of its rarest word. */
+export function holding(lines: readonly (string | null)[]): (words: string) => string[] {
+  const linesOf = new Map<string, Set<string>>();
+  for (const line of lines)
+    for (const w of wordsOf(line ?? "")) {
+      const at = linesOf.get(w);
+      if (at) at.add(line ?? "");
+      else linesOf.set(w, new Set([line ?? ""]));
+    }
+  return (words) => {
+    const held = [...wordsOf(words)].map((w) => linesOf.get(w) ?? new Set<string>());
+    const [rarest, ...others] = held.sort((a, b) => a.size - b.size);
+    return rarest ? [...rarest].filter((x) => others.every((at) => at.has(x))) : [];
+  };
+}
+
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export function compareStaffRosters(before: StaffRosterReading, after: StaffRosterReading): Comparison {
-  // Each word with the lines that hold it, so that a name is looked for only on the lines of its rarest word.
-  const linesOf = new Map<string, Set<number>>();
-  [...(after?.rows ?? []), ...(after?.unread ?? [])].forEach((x, i) => {
-    if (!("line" in x)) return;
-    for (const w of wordsOf(x.line)) {
-      const at = linesOf.get(w);
-      if (at) at.add(i);
-      else linesOf.set(w, new Set([i]));
-    }
-  });
-  return compareRows(rowEntities(before), rowEntities(after), (key) => {
-    if (!key.startsWith("name:")) return false;
-    const held = [...wordsOf(key.slice("name:".length))].map((w) => linesOf.get(w) ?? new Set<number>());
-    const [rarest, ...others] = held.sort((a, b) => a.size - b.size);
-    return !!rarest && [...rarest].some((i) => others.every((at) => at.has(i)));
-  });
+  const held = holding([
+    ...(after?.rows ?? []).map((x) => ("line" in x ? x.line : [x.name, x.title, x.unit].join(" "))),
+    ...(after?.unread ?? []).map((x) => x.line),
+  ]);
+  return compareRows(rowEntities(before), rowEntities(after), (key) => held(key.slice("name:".length)).length > 0);
 }

@@ -32,20 +32,24 @@ import {
   selfNamingLine,
   selfNamingLines,
   surnameFirstBeforeTitle,
+  tellable,
   titlePatterns,
   titleSpans,
   wholeName,
   withoutContacts,
+  withoutLongNumbers,
   wordCount,
 } from "./lines.ts";
 import {
   asOfOf,
   compareRows,
+  holding,
   organizationOf,
   placedDate,
   placedLines,
   placedOrganization,
   textOver,
+  type Untold,
 } from "./staff-roster.ts";
 
 // Measured with the first profile's words: the charts carry 23 to 756 box lines, of which 4 to 218 name a unit or a
@@ -67,7 +71,7 @@ interface Boxes {
   readonly units: (Omit<ChartBox, "source"> & { offset: number })[];
   readonly posts: (Omit<ChartBox, "source"> & { offset: number })[];
   readonly pairs: (Omit<StatedReport, "source"> & { offset: number })[];
-  readonly unread: Line[];
+  readonly unread: Untold[];
   readonly named: number;
   readonly unitLines: Set<number>;
   readonly postLines: Set<number>;
@@ -106,7 +110,7 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
       const s = selfNamingLine(x, selfPatterns);
       if (s) b.self.push(s);
     }
-    const { text } = withoutContacts(rw, x.text, keep);
+    const { text } = withoutContacts(rw, keep ? withoutLongNumbers(x.text) : x.text, keep);
     if (!text) return;
     const rep = keep ? REPORTS.exec(text) : null;
     if (rep?.[1] && rep[2]) b.pairs.push({ from: rep[1].trim(), to: rep[2].trim(), offset: x.offset });
@@ -139,7 +143,7 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
       if (keep) b.units.push({ label: text, offset: x.offset });
       isTold = true;
     }
-    if (keep && !isTold) b.unread.push({ text, offset: x.offset });
+    if (keep && !isTold) b.unread.push({ text: tellable(rw, titles, text), offset: x.offset });
   });
   return { ...b, count, named };
 }
@@ -206,7 +210,10 @@ export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartRead
   };
 }
 
-function boxEntities(r: OrgChartReading): Keyed[] {
+// A chart's boxes keyed by label, a post with the names beside it. `other` is the reading compared: where a line left
+// unread here holds all the words of a post and of a name that stands beside it there, that line stands for the name.
+function boxEntities(r: OrgChartReading, other: OrgChartReading): Keyed[] {
+  const held = holding((r?.unread ?? []).map((x) => x.line));
   const by = new Map<string, Set<string> | null>();
   for (const u of r?.units ?? []) if (!by.has(`unit:${u.label}`)) by.set(`unit:${u.label}`, null);
   for (const p of r?.posts ?? []) {
@@ -214,6 +221,10 @@ function boxEntities(r: OrgChartReading): Keyed[] {
     const names = by.get(k) ?? new Set<string>();
     if (p.name) names.add(p.name);
     by.set(k, names);
+  }
+  for (const p of other?.posts ?? []) {
+    const names = by.get(`post:${p.label}`);
+    if (names && p.name && !names.has(p.name)) for (const x of held(`${p.label} ${p.name}`)) names.add(x);
   }
   return [...by].map(([key, names]) => ({
     key,
@@ -223,5 +234,10 @@ function boxEntities(r: OrgChartReading): Keyed[] {
 
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export function compareOrgCharts(before: OrgChartReading, after: OrgChartReading): Comparison {
-  return compareRows(boxEntities(before), boxEntities(after));
+  const held = holding((after?.unread ?? []).map((x) => x.line));
+  return compareRows(
+    boxEntities(before, after),
+    boxEntities(after, before),
+    (key) => held(key.replace(/^(?:unit|post):/, "")).length > 0,
+  );
 }
