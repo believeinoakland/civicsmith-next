@@ -15,6 +15,7 @@ Each contract below promises in an op's refusal a detail that no caller gets, si
 - (`nc9mbjwqb`) `slice/content`: `PlaceMalformed`. `PlaceOutside` gives its finding as `bounds`, and is to give it as `outside`.
 - (`ndq3mkvfv`) `slice/registers`: `SourceUnread`, `StatementMalformed`, `ColumnIsContact`, `RegisterListed`, `FilterMalformed`, `FilterUnanswerable`, `PartUnknown`, `Unwatchable`, `RowRemovedAlready`.
 - (`n1wwcd62w`) `substrate/analysis` (and `substrate/datasets`, as the items move there): `TextMalformed`, `VocabularyUnknown`, `PortRefused`, `TableOver`, `SchemaRefused`, `BindingRolesRefused`, `InputUnknown`, `RecipeRefused`, `ThresholdRefused`, `RecomputeDiffers`, `ExportRefused`, `DrawRefused`, `WorkbookOver`.
+- (`n2hg4t53r`) `substrate/interest-checks`: `TextMalformed` (which text), `VocabularyUnknown` (which word of the condition).
 - (`ne9r878gq`) `substrate/judgments`: `NotAJudgment`, `TreatmentPathRefused`.
 - (`nppthsxwd`) `substrate/money`: `TextMalformed`, `FigureMalformed`, `VocabularyUnknown`, `PeriodMalformed`, `RecipeMalformed`.
 - (`njvk2213z`) `substrate/norms`: `TextMalformed`, `DetailRefused` (whose comment says that an op's refusal has no place for a layer's code: it has one now), `PortionNotInText`, `RelationEndsRefused`.
