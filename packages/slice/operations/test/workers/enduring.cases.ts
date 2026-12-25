@@ -1,26 +1,12 @@
 // Being stopped at any instant, overlapping, waiting on a browser or a host, and a purge.
 import assert from "node:assert/strict";
-import { readBundle } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, parseStoreName, purge } from "@civicsmith/kernel-store";
+import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, ratifySweep, startOperations, stopAct, sweepRuns } from "../../contract.ts";
+import { checkNow, ratifySweep, startOperations, sweepRuns } from "../../contract.ts";
 import { draft, list, looks, watchOf } from "./acts.ts";
-import {
-  actor,
-  DAY,
-  everyRow,
-  HOUR,
-  HUSH,
-  id,
-  linksPage,
-  MINUTE,
-  SITE,
-  value,
-  WEEK,
-  type World,
-  world,
-} from "./support.ts";
+import { actor, DAY, everyRow, HOUR, id, linksPage, MINUTE, SITE, value, WEEK, type World, world } from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
@@ -115,16 +101,25 @@ export const Cases = casesObject({
       ],
     );
   },
-  // canon:97q32s — A member authors every transition that binds
-  "what the system stops is written to the act's own record by its next run": async (state, env) => {
+  "a look that ends after its watch was stopped and set going again takes no turn of the new standing": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, TEXT);
-    const { watch, version } = await watchOf(w, "sam", document, HUSH);
-    await w.expunge(document);
+    w.pages.set(MINUTES, "browser absent");
+    const { watch } = await watchOf(w, "ann", document);
     await w.settle();
-    const held = readBundle(w.aboveRecord, await w.as("sam"), id(watch));
-    assert.ok(held.ok && String(held.value.state) === "stopped" && held.value.version !== version);
-    assert.equal(readBundle(w.aboveRecord, await w.as("ann"), id(watch)).ok, false);
+    assert.equal((await looks(w, "ann", watch))[0]?.found.found, "waiting");
+    await w.done("ann", stopAct, { act: watch, reason: null });
+    await watchOf(w, "ann", document);
+    w.pages.set(MINUTES, { type: "text/plain", body: TEXT });
+    await w.pass(12 * HOUR);
+    assert.deepEqual(
+      (await looks(w, "ann", watch)).map(({ found }) => found.found),
+      ["unchanged", "unchanged"],
+      "the first turn of the new standing is its own",
+    );
   },
   "a purge of an act clears all that is held of it here": async (state, env) => {
     const w = await world(state, env);
@@ -142,8 +137,8 @@ export const Cases = casesObject({
     assert.deepEqual(again, {
       ok: false,
       code: "registration_refused",
-      package: "@civicsmith/intake-fetch",
-      packageCode: "unattended_gate_registered",
+      package: "@civicsmith/slice-standing-acts",
+      packageCode: "slot_filled",
     });
   },
 });

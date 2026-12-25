@@ -1,40 +1,15 @@
 // The figures operations works by, and values as rows hold them and as pages give them.
 import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
-import type * as C from "../contract.ts";
+import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-export const REASON_MAX = 2000;
-export const OPERATIONS_PAGE_MAX = 200;
-// canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
-export const FREQUENCIES: readonly C.Frequency[] = Object.freeze([
-  "hourly",
-  "daily",
-  "weekly",
-  "monthly",
-  "per_meeting",
-]);
-export const INTERVAL_HOURS = Object.freeze({ hourly: 1, daily: 24, weekly: 168, monthly: 720 });
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export const REMOVAL_WINDOW_HOURS = 24;
 // canon:79x0sj — A quiet source earns a longer interval step by step, never past monthly, and only from a contract default
 export const QUIET_LOOKS = 10;
-export const STANDING_LIMITS = Object.freeze({
-  titleChars: 200,
-  descriptionChars: 2000,
-  requestAddresses: 10,
-  scopePrefixes: 20,
-  listingPages: 10,
-  terms: 20,
-  termChars: 200,
-  paths: 20,
-  formats: 10,
-  fetchesPerRun: 100,
-  backlog: 1000,
-  matchedChars: 2048,
-} as const);
 export const SILENT_RUNS = 4;
 export const YIELD_ANOMALY = Object.freeze({ runsBefore: 4, over: 8, times: 3, least: 5, noneFrom: 2 } as const);
 
@@ -74,7 +49,7 @@ export const said = (value: string, most: number): boolean =>
   value.length <= most && !/\p{Cs}/u.test(value) && value.replace(UNSEEN, "") !== "";
 
 /** A limit as every read takes one. */
-export const limitOf = (limit: number, most = OPERATIONS_PAGE_MAX): number =>
+export const limitOf = (limit: number, most: number = OPERATIONS_PAGE_MAX): number =>
   limit > most ? most : Number.isInteger(limit) && limit >= 1 ? limit : 1;
 
 /** A page of what is read in order, each item kept or passed over, with the place of the last one kept where another
