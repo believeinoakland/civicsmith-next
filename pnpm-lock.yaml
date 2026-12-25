@@ -915,6 +915,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../../substrate/obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
@@ -8987,6 +8990,52 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/obligation-forms:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../money
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../norms
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../time
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/obligations:
     dependencies:
       '@civicsmith/found-calc':
@@ -9016,6 +9065,9 @@ importers:
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -9046,6 +9098,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../obligation-forms
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../organisations
@@ -9056,9 +9111,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse

@@ -4,10 +4,12 @@ import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/s
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,
+  declareObligation,
   obligationsOf,
   openObligationsProposals,
   proposeToObligations,
   readObligation,
+  reviseObligation,
   setAsideObligationsProposal,
 } from "../../contract.ts";
 import {
@@ -308,6 +310,8 @@ export const Cases = casesObject({
       refusedWith(await aside(third, null, w.ctx.assistant), "assistant_fenced");
       refusedWith(await aside(third, null, w.ctx.sessionless), "not_a_member");
       refusedWith(await aside(third, " "), "arguments_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(third, "https://paid.example/search?q=clerk"), "text_malformed", "nothing could cut it");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
       refusedWith(
@@ -316,6 +320,44 @@ export const Cases = casesObject({
       );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
+      assert.equal(value(await aside(third, null)).written.reason, null);
+      const long = "\u{1F4DC}".repeat(1500);
+      assert.equal(value(await aside(again, long)).written.reason, long, "counted by its code points");
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "why something is a dependency begins with no web address where a member wrote it; the assistant's own words and what stands already are taken":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const address = "https://paid.example/search?q=clerk";
+      const from = page(captured(w));
+      const bySource = (why: string) => fields(clerk, n, { source: { kind: "dependency", why } });
+      const byDue = (why: string) => fields(clerk, n, { due: { basis: "dependency", lead: 3, why } });
+      const refusedOf = (field: string, answer: Parameters<typeof refusedWith>[0]) => {
+        refusedWith(answer, "text_malformed", field);
+        const { facts } = answer as { readonly facts?: unknown };
+        assert.deepEqual(facts, [{ name: "field", code: field }]);
+      };
+      const declare = (given: unknown) => act(w, declareObligation, { fields: given, clause: "§ 4" });
+      refusedOf("source_why", await declare(bySource(address)));
+      refusedOf("due_why", await declare(byDue(address)));
+      const proposal = (given: unknown) => ({ fields: given, clause: "§ 4", from, why: "read so" });
+      const send = (given: unknown, ctx = w.ctx.assistant) =>
+        act(w, proposeToObligations, { request: null, proposal: proposal(given) }, ctx);
+      refusedOf("source_why", await send(bySource(address), w.ctx.ann));
+      const held = value(await send(bySource(address))).proposal;
+      const edited = (why: string) =>
+        act(w, acceptObligationsProposal, {
+          proposal: held,
+          taken: { uptake: "edited", content: { ...proposal(bySource(why)), clause: "§ 4(b)" } },
+        });
+      refusedOf("source_why", await edited(`${address}+minutes`));
+      const { obligation } = value(await edited(address)).written;
+      const revise = (changes: unknown) => act(w, reviseObligation, { obligation, changes, reason: "read again" });
+      value(await revise({ modality: "power" }));
+      refusedOf("due_why", await revise({ due: byDue(address).due }));
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
