@@ -48,6 +48,7 @@ import type {
   RenderingPart,
   TableStated,
   Taken,
+  TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_ID } from "./constants.ts";
 import { must, refuse } from "./outcome.ts";
@@ -166,7 +167,12 @@ type Given = ArgumentsMalformed | ExportUnknown | ExportEnded;
 
 export const beginExport: Op<
   { readonly reason: string },
-  { readonly export: ExportId; readonly ends: Instant; readonly tables: readonly TableStated[] },
+  {
+    readonly export: ExportId;
+    readonly kind: TeamCopyKind;
+    readonly ends: Instant;
+    readonly tables: readonly TableStated[];
+  },
   ArgumentsMalformed | ReasonMalformed | ReadingsUnready,
   "authored"
 > = authoredOp("begin_export", parser<{ readonly reason: string }>({ reason: text }), BEGINS);
@@ -232,6 +238,7 @@ const parseExport = parser<ExportArgs>({ export: text });
 export const exportProgress: Op<
   ExportArgs,
   {
+    readonly kind: TeamCopyKind;
     readonly began: Instant;
     readonly ends: Instant;
     readonly completed: Instant | null;

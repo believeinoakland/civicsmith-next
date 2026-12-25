@@ -246,6 +246,7 @@ export const Cases = casesObject({
       const { empty, ...entry } = entries[0] ?? assert.fail("no entry");
       assert.deepEqual(entry, {
         export: copy.manifest.export,
+        kind: "reduced",
         completed: "2027-01-04T00:00:01.000Z",
         by: "operator",
         reason: "The team has moved.",

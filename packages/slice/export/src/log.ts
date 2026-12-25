@@ -13,6 +13,7 @@ import type {
   ReasonMalformed,
   RenderingFormat,
   TableStated,
+  TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_DAYS, EXPORT_ID, LOG_PAGE, NOTICES_MAX, REASON_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -21,6 +22,10 @@ import { SCOPES } from "./shapes.ts";
 import { daysAfter, type ExportState, positionOf, positionText, reached, unreadyIn } from "./state.ts";
 import { COMPLETIONS, LEFT_OUT, LOG, RENDERINGS, RUNS, TALLY } from "./tables.ts";
 
+/** The kind of every copy begun: a complete one can't be made. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+const KIND: TeamCopyKind = "reduced";
+
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export function beginExportRun(
@@ -28,7 +33,12 @@ export function beginExportRun(
   ctx: CallContext,
   { reason }: { readonly reason: string },
 ): Outcome<
-  { readonly export: ExportId; readonly ends: Instant; readonly tables: readonly TableStated[] },
+  {
+    readonly export: ExportId;
+    readonly kind: TeamCopyKind;
+    readonly ends: Instant;
+    readonly tables: readonly TableStated[];
+  },
   ReasonMalformed | ReadingsUnready
 > {
   if (reason.trim() === "" || reason.length > REASON_MAX) return refuse("reason_malformed");
@@ -40,14 +50,15 @@ export function beginExportRun(
     const ends = daysAfter(began, EXPORT_DAYS);
     const year = new Date(state.start.clock.now()).getUTCFullYear();
     const id = must(allocateId(tx, EXPORT_ID, year, null), "an export's id");
-    must(append(tx, LOG, { export: id, began, ends, by_actor: ctx.caller, reason }), "an export's row in the log");
+    const row = { export: id, began, ends, by_actor: ctx.caller, reason, kind: KIND };
+    must(append(tx, LOG, row), "an export's row in the log");
     query(sql`INSERT INTO ${RUNS} (export, ends) VALUES (${id}, ${ends})`);
     for (const { owner, what } of state.leavesOut)
       query(sql`INSERT INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${what}, NULL)`);
     // What was removed before the export began is no removal from what it takes.
     for (const scope of SCOPES)
       keepReadTo(query, id, scope, removedSince(state.start.exporter, scope, READ_NOTHING).to);
-    return accept({ export: id, ends, tables: state.allStated() });
+    return accept({ export: id, kind: KIND, ends, tables: state.allStated() });
   });
 }
 
@@ -68,6 +79,7 @@ function pageOf(state: ExportState, before: number, limit: number): LogPage {
 
 const entryOf = (row: Row): ExportLogEntry => ({
   export: row.export as ExportId,
+  kind: row.kind as TeamCopyKind,
   began: row.began as Instant,
   ends: row.ends as Instant,
   by: row.by_actor as Actor,

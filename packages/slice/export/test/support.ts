@@ -168,6 +168,7 @@ export function written(from: Draft): Written {
   const manifest = from.manifest({
     form: 1,
     export: ID,
+    kind: "reduced",
     team: "harbor-team",
     producedBy: { component: "@civicsmith/slice-export", version: "0.1.0" },
     began: "2026-12-22T09:30:00.000Z",

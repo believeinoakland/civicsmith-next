@@ -426,7 +426,7 @@ export const ACTS = {
   say_no_difference: ["Say that nothing explains it", "Both projects have to settle it from now on."],
   say_one_is_wrong: ["Say which one is wrong", "It is marked as out of date wherever it is shown, with your reason."],
   take_up_candidate: ["Take up as a question", "A question is opened that cites both sides."],
-  complete_export: ["Finish the copy", "The copy is complete as of today."],
+  complete_export: ["Finish the copy", "It is closed as it stands today, and nothing is added to it."],
   make_export_manifest: [
     "Make the list of contents",
     "It lists everything in the copy, so anybody can check that nothing is missing or changed.",
@@ -1040,7 +1040,7 @@ export const WARNED_ACTS = {
   set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
-    "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy, without who your sources are and what is held of them. Every administrator is told.",
   ],
   delete_for_cause: [
     "Delete for cause",

@@ -27,6 +27,7 @@ import type {
   ReadingsUnready,
   RenderingFormat,
   TableStated,
+  TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_FORM, PART_ENTRIES } from "./constants.ts";
 import { heldApart } from "./files.ts";
@@ -62,6 +63,7 @@ const carriedOf = (tables: readonly TableStated[]): readonly Carried[] =>
 
 type TablePlace = Pick<TableStated, "scope" | "owner" | "table">;
 type Progress = {
+  readonly kind: TeamCopyKind;
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
@@ -90,7 +92,7 @@ export function exportProgressRun(
 ): Outcome<Progress, ExportUnknown | ExportEnded> {
   const opened = openRun(state, state.query, args.export);
   if (!opened.ok) return opened;
-  const { export: id, began, ends, completed } = opened.value;
+  const { export: id, kind, began, ends, completed } = opened.value;
   const taken = partsTaken(state.query, id);
   const read = readTo(state.query, id);
   const lost = new Set(
@@ -104,6 +106,7 @@ export function exportProgressRun(
   const carried = partsCarried(stated);
   const rendered = state.query(sql`SELECT format, stale FROM ${RENDERED} WHERE export = ${id} ORDER BY format`);
   return accept({
+    kind,
     began,
     ends,
     completed,
@@ -218,13 +221,14 @@ const unsettledOf = (query: Query, run: Run, tables: readonly TableStated[]): re
     .filter((table) => !heldStill(query, run.export, partOf(table)))
     .map(({ scope, owner, table }) => ({ scope, owner, table }));
 
-/** The manifest that stands, where it states the tables declared, those that did not hold still, and what is left out,
+/** The manifest that stands, where it states its kind, the tables declared, those that did not hold still, and what is left out,
  *  as they are now. */
 function standing(query: Query, run: Run, tables: readonly TableStated[], leftOut: readonly LeftOut[]): Made | null {
   const made = madeOf(query, run);
   if (made === null) return null;
-  const { tables: stated, unsettled = [], leftOut: said } = made.manifest;
+  const { kind, tables: stated, unsettled = [], leftOut: said } = made.manifest;
   const isStated =
+    kind === run.kind &&
     canonicalJson(stated) === canonicalJson(tables) &&
     canonicalJson(unsettled) === canonicalJson(unsettledOf(query, run, tables)) &&
     said !== undefined &&
@@ -291,6 +295,8 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
   const manifest: ExportManifest = {
     form: EXPORT_FORM,
     export: run.export,
+    // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+    kind: run.kind,
     team: state.start.team(),
     producedBy: PRODUCED_BY,
     began: run.began,
