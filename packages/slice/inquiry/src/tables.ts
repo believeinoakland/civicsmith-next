@@ -27,8 +27,9 @@ const table = (
 
 /** What each project last told that it makes of each question. `told` is the project's own number of the change; a row
  *  stays, with `draws` 0, once the project draws on it no more, so that an earlier change that comes late is still
- *  known for one. `since` is when it began to draw, `null` while it doesn't. `begun` is when the question was asked or
- *  surfaced, by which a project's questions are listed newest first, `n` telling two of one instant apart. */
+ *  known for one. `since` is when it last began to draw, or stopped, `null` where it never drew. `begun` is when the
+ *  question was asked or surfaced, by which a project's questions are listed newest first, `n` telling two of one
+ *  instant apart. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
 export const DRAWING = table(

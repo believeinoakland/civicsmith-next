@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { questionBegun, questionOf, questionsChangedAfter, reopenQuestion, setQuestionAside } from "../../contract.ts";
+import {
+  questionBegun,
+  questionOf,
+  questionsChangedAfter,
+  reopenQuestion,
+  setQuestionAside,
+  surfaceQuestion,
+} from "../../contract.ts";
 import { asked, cited, surfaced } from "./support.ts";
 import { AI, aiIn, id, MINE, QUIET, value, world } from "./world.ts";
 
@@ -73,6 +80,7 @@ export const Cases = casesObject({
 
   // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
   // canon:yhdy2t — One check across many instances is one item with many instances
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
   "each question the machine raised is one item to whoever sees it, until a member judges it": async (state, env) => {
     const w = await world(state, env);
     const team = await surfaced(w);
@@ -97,5 +105,19 @@ export const Cases = casesObject({
     await w.done("ann", setQuestionAside, { question: quiet, seen, to: "dismissed", reason: "Known" });
     await w.publish(team);
     assert.deepEqual(await told("ann"), [[team, ["take_up_question"], 2]]);
+
+    // What one was raised from is named as it is called.
+    const [question, document] = [await asked(w, "ann"), await w.document(null)];
+    const from = { instances: [question, document], why: "They differ" };
+    const raised = value(await w.ask(AI, surfaceQuestion, { question: "Which holds?", about: [], from }));
+    const item = (await w.items("cy")).find(({ subject }) => subject.id === raised.question);
+    const names = item?.instances.map(({ id, kind, title }) => [id, kind, title]);
+    assert.deepEqual(
+      new Set(names),
+      new Set([
+        [question, "question", "Was the harbor lease put to a vote?"],
+        [document, "document", "A document"],
+      ]),
+    );
   },
 });
