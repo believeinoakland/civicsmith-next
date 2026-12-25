@@ -111,7 +111,8 @@ const parsed = (line: string): unknown => {
     return null;
   }
 };
-function rowOf(line: string): readonly [string, LockedRow] | null {
+/** The row a line holds, with whose it is, or `null` where it isn't written as any here is. */
+export function rowOf(line: string): readonly [string, LockedRow] | null {
   const read = parsed(line);
   if (!Array.isArray(read)) return null;
   const [owner, table, key, row] = read as readonly unknown[];

@@ -53,15 +53,22 @@ export const copyPutBack: typeof C.copyPutBack = (handle, copy, kind, taken) => 
   state.write((tx) => copyKept(tx, copy, kind, taken, state.instant()));
 };
 
-const standingOf = ({ copy, kind, taken, put_back, opened }: Row): C.SourcePartStanding["copies"][number] =>
-  ({ copy, kind, taken, putBack: put_back, opened }) as unknown as C.SourcePartStanding["copies"][number];
+const standingOf = ({ copy, kind, taken, put_back, kept, opened }: Row): C.SourcePartStanding["copies"][number] =>
+  ({
+    copy,
+    kind,
+    taken,
+    putBack: put_back,
+    kept: kept === 1,
+    opened,
+  }) as unknown as C.SourcePartStanding["copies"][number];
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const sourcePartStandingRun: RunOf<typeof C.sourcePartStanding> = async (state, ctx) => {
   if (!state.isSession(ctx)) return refuse("not_a_session");
   const copies = state
     .rows(
-      sql`SELECT p.copy, p.kind, p.taken, p.put_back, o.at AS opened FROM ${PUT_BACK} p LEFT JOIN ${OPENED} o ON o.copy = p.copy AND o.member = ${ctx.caller} ORDER BY p.seq DESC`,
+      sql`SELECT p.copy, p.kind, p.taken, p.put_back, EXISTS (SELECT 1 FROM ${PART_PAGE} g WHERE g.copy = p.copy) AS kept, o.at AS opened FROM ${PUT_BACK} p LEFT JOIN ${OPENED} o ON o.copy = p.copy AND o.member = ${ctx.caller} ORDER BY p.seq DESC`,
     )
     .map(standingOf);
   return accept({ copies });

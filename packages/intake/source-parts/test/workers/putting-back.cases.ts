@@ -9,15 +9,14 @@ function give(parts: Begun["parts"], { made, pages }: Taken): void {
   for (const [part, held] of pages.entries())
     for (const [page, sealed] of held.entries()) C.keepPartPage(parts, COPY, made, { part, page }, sealed);
 }
+const named = (state: DurableObjectState, table: string) =>
+  state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%${table}`).one().name;
 const kept = (state: DurableObjectState) =>
   state.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%part_page'")
-    .toArray()
-    .flatMap(({ name }) =>
-      state.storage.sql
-        .exec(`SELECT part, page, lock, state, hex(sealed) AS sealed FROM "${name}" ORDER BY part, page`)
-        .toArray(),
-    );
+    .exec(
+      `SELECT part, page, lock, state, hex(sealed) AS sealed FROM "${named(state, "part_page")}" ORDER BY part, page`,
+    )
+    .toArray();
 
 export const Cases = casesObject({
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -62,7 +61,7 @@ export const Cases = casesObject({
     C.copyPutBack(parts, COPY, "complete", at(START));
     C.copyPutBack(parts, COPY, "reduced", at(START + 1));
     const putBack = at(w.clock.now());
-    const closed = { copy: COPY, kind: "complete", taken: at(START), putBack, opened: null };
+    const closed = { copy: COPY, kind: "complete", taken: at(START), putBack, kept: true, opened: null };
     assert.deepEqual(await standing("bo"), [closed]);
     // Nobody can say that dee, who sees nothing here, has no part.
     C.askForParts(parts, "COPY-2" as never, at(w.clock.now() + 1000));
@@ -108,6 +107,13 @@ export const Cases = casesObject({
     assert.deepEqual(kept(state), after, "nothing of a part that was opened comes back");
     assert.equal(await open("ann", ann.opener), "accepted");
     assert.equal(first.back.size, 3);
+
+    // As a further copy brings it: that this one was put back goes along, and neither its parts nor who opened one.
+    for (const table of ["part_page", "opened"]) state.storage.sql.exec(`DELETE FROM "${named(state, table)}"`);
+    assert.deepEqual(await standing("bo"), [{ ...closed, kept: false }]);
+    C.askForParts(parts, "COPY-4" as never, at(w.clock.now() + 1000));
+    assert.deepEqual(await w.done("dee", C.partsAsked, {}), [], "no part is here that could be dee's");
+    assert.equal((await w.done("ann", C.partsAsked, {})).length, 1);
   },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

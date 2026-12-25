@@ -8,9 +8,10 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Randomness, sql } from "@civicsmith/kernel-store";
 import { boundTo, drawInto, headOf, lineOf, PAGE_BYTES, PartWriter, pagesFor, sizeOf } from "./form.ts";
 import { forgetParts, partsToForget } from "./opening.ts";
-import { expungedSoFar, saidBy } from "./owners.ts";
+import { expungedSoFar } from "./owners.ts";
 import type { State } from "./state.ts";
 import { type Copy, copiesTaken, copyHeld, made, makingBegun, pageMade, stands } from "./states.ts";
+import { staysOut } from "./staying-out.ts";
 import { CHOICE } from "./tables.ts";
 import { defect, must } from "./values.ts";
 
@@ -63,6 +64,9 @@ type Read = {
   readonly stayedOut: readonly string[];
 };
 
+/** One row as one member sees it: which row it is, and its line. */
+type SeenRow = { readonly id: string; readonly line: string };
+
 /** What every member may see at this instant, awaiting nothing. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:m3nb22 — A count is a disclosure
@@ -75,47 +79,48 @@ function readAll(state: State, { copy }: Copy, members: readonly Member[]): Read
   // Each line is kept once, however many members see it alike.
   const once = new Map<string, string>();
   const largest = new Map<string, number>();
-  /** What of each row somebody's part holds, by the columns that say something in it. */
+  /** The lines in which some part holds each row. */
   const locked = new Map<string, Set<string>>();
   const parts: Part[] = [];
-  const unlocked: { readonly member: string; readonly said: readonly (readonly [string, readonly string[]])[] }[] = [];
+  const unlocked: { readonly member: string; readonly rows: readonly SeenRow[] }[] = [];
   for (const { member, ctx } of members) {
     const lock = chosen.get(member);
     const lines: string[] = [];
-    const said: (readonly [string, readonly string[]])[] = [];
+    const rows: SeenRow[] = [];
     for (const { owner, seen } of state.owners)
       for (const row of seen(ctx)) {
         const line = lineOf(owner, row);
         const id = JSON.stringify([owner, row.table, row.key]);
-        const held = once.get(line);
-        if (held === undefined) {
+        const held = once.get(line) ?? line;
+        if (!once.has(line)) {
           once.set(line, line);
           largest.set(id, Math.max(largest.get(id) ?? 0, sizeOf(line)));
         }
         if (lock === undefined) {
-          said.push([id, saidBy(row)]);
+          rows.push({ id, line: held });
           continue;
         }
-        lines.push(held ?? line);
-        const columns = locked.get(id) ?? new Set();
-        for (const column of saidBy(row)) columns.add(column);
-        locked.set(id, columns);
+        lines.push(held);
+        locked.set(id, (locked.get(id) ?? new Set()).add(held));
       }
     if (lock === undefined) {
       parts.push(null);
-      unlocked.push({ member, said });
+      unlocked.push({ member, rows });
     } else parts.push({ lock, lines: [headOf(copy, member, lines.length), ...lines] });
   }
-  const isLocked = (id: string, column: string): boolean => locked.get(id)?.has(column) === true;
+  const isOut = new Map<string, boolean>();
+  const out = ({ id, line }: SeenRow): boolean => {
+    const known = isOut.get(line) ?? staysOut(line, locked.get(id) ?? new Set());
+    isOut.set(line, known);
+    return known;
+  };
   // The first line is as long as the longest any member's would be, with as many rows as there are.
   const head = Math.max(0, ...members.map(({ member }) => sizeOf(headOf(copy, member, largest.size))));
   return {
     parts,
     pages: pagesFor([...largest.values()].reduce((sum, bytes) => sum + bytes, head)),
     expunged: expungedSoFar(state),
-    stayedOut: unlocked
-      .filter(({ said }) => said.some(([id, columns]) => columns.some((column) => !isLocked(id, column))))
-      .map(({ member }) => member),
+    stayedOut: unlocked.filter(({ rows }) => rows.some(out)).map(({ member }) => member),
   };
 }
 
@@ -145,15 +150,15 @@ async function makeParts(state: State, copy: Copy): Promise<boolean> {
 }
 
 /** When a copy's parts are to be made, or `null` where they stand. */
-const dueAt = (state: State, copy: Copy, now: Instant): Instant | null => {
+const dueAt = (copy: Copy, now: Instant): Instant | null => {
   if (copy.state === "asked") return copy.until;
-  return stands(state, copy) ? null : now;
+  return stands(copy) ? null : now;
 };
 
 /** The earliest instant at which something is to be made or forgotten. */
 const next = (state: State, now: Instant): Instant | null => {
   if (partsToForget(state).length > 0) return now;
-  const due = copiesTaken(state).flatMap((copy) => dueAt(state, copy, now) ?? []);
+  const due = copiesTaken(state).flatMap((copy) => dueAt(copy, now) ?? []);
   return due.reduce<Instant | null>(
     (first, one) => (first === null || compareInstants(one, first) < 0 ? one : first),
     null,
@@ -175,7 +180,7 @@ export const makingConsumer = (state: State): ConsumerSpec => ({
     for (const { copy } of copiesTaken(state)) {
       const held = copyHeld(state, copy);
       const now = state.instant();
-      const due = held === null || held.state === "done" ? null : dueAt(state, held, now);
+      const due = held === null || held.state === "done" ? null : dueAt(held, now);
       // An alarm may fire a little early, and until the instant given members still choose.
       if (held === null || due === null || compareInstants(due, now) > 0) continue;
       await makeParts(state, held);

@@ -27,17 +27,17 @@
 // part, so that it stayed out, and never what. The administrators, whoever makes the copy and whoever reads it are told
 // in every complete copy alike, by `slice/export`, that something may have stayed out, and nothing here tells them
 // more: no answer to them says who chose, how many did, or that anything did stay out. Every other member is told
-// nothing of a copy here. Where a complete copy was put back, a member who hasn't opened a part of it counts as one who
-// may see something, since nobody can say that they have none. A row that holds nothing beside its own key, as the mark
-// that something was expunged, which every part has, makes nobody one who may see something, and is told to nobody as
-// left out.
+// nothing of a copy here. While the parts of a complete copy put back are kept here, a member who hasn't opened one of
+// them counts as one who may see something, since nobody can say that they have none. A row that holds nothing beside
+// its own key, as the mark that something was expunged, which every part has, makes nobody one who may see something,
+// and is told to nobody as left out.
 
 // Rule: the states of a copy's parts.
 //
 // | State | From | Then |
 // |---|---|---|
 // | asked for | `askForParts`, once `slice/export` was asked for a complete copy | a member chooses, and may choose again, their last choice counting; at the instant given nobody chooses any more, and the parts are made |
-// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). They are made anew, and what was taken of the earlier ones is taken again, once something held of a source is expunged: from the moment that no page of that making is left that was never given out. And by chance too, one time in two that this moment comes, so that a new making tells nobody that something was expunged |
+// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). Whether they stand is settled once for each making: the first time that `partsMade` is asked after every page of it was given out. They are then made anew, and what was taken of the earlier ones is taken again, where something held of a source was expunged since they were read; and by chance too, one time in two, so that a new making tells nobody that something was expunged. Until then nothing here says that it was; and once they stand, what is expunged later changes nothing here, as after the copy was completed |
 // | done with | `endParts`: the copy was completed, or given up, or its time ended | the locks and the pages are gone; what a copy holds is out of reach |
 //
 // And of one part in a Civicsmith where the copy was put back:
@@ -229,7 +229,10 @@ export type PartsMade = {
 };
 
 /** Takes the handle and a copy, and returns its parts as they stand, or `null` while they are not made, or are to be
- *  made anew. `slice/export` completes no complete copy whose parts it didn't take whole of the making that stands. */
+ *  made anew. Asked for the first time after every page of a making was given out, it settles whether that making stands
+ *  (rule: the states of a copy's parts). So `slice/export` asks it then in the call that completes the copy and no
+ *  sooner, and completes it only where the making whose pages it took is answered: a copy completed so holds nothing that
+ *  had been expunged by then. */
 export const partsMade: (parts: SourceParts, copy: Id<string>) => PartsMade | null = partsMadeImpl;
 
 /** That making of the parts doesn't stand, or has no such part or page. */
@@ -272,9 +275,11 @@ export const copyPutBack: (parts: SourceParts, copy: Id<string>, kind: TeamCopyK
   copyPutBackImpl;
 
 /** How the source part of this team's copies stands: each copy the record has been through, the latest first, its kind,
- *  when it was taken and put back, and when the caller opened their part of it, `null` where they haven't, whether or
- *  not they have one. Whether others have parts still closed, and whether anything stayed out, is told to nobody (rule:
- *  the states of a copy's parts). */
+ *  when it was taken and put back; whether its parts are kept here (`kept`), as those of a complete copy put back here
+ *  are, whoever opened theirs, and not those of a reduced one, nor of one from before a further copy, which stayed
+ *  behind; and when the caller opened their part of it here, `null` where they haven't, whether or not they have one.
+ *  Who opened a part elsewhere is not known here. Whether others have parts still closed, and whether anything stayed
+ *  out, is told to nobody (rule: the states of a copy's parts). */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export type SourcePartStanding = {
   readonly copies: readonly {
@@ -282,6 +287,7 @@ export type SourcePartStanding = {
     readonly kind: TeamCopyKind;
     readonly taken: Instant;
     readonly putBack: Instant;
+    readonly kept: boolean;
     readonly opened: Instant | null;
   }[];
 };
@@ -298,16 +304,15 @@ export const sourcePartStanding: Op<
 > = sourcePartStandingImpl;
 
 /** The opener opens no part of that copy that is the caller's: the passphrase isn't the one, they never chose one,
- *  their part of a later copy it came along with isn't open, or no such copy was put back here. All answer alike. */
+ *  no such copy was put back here, or its parts aren't kept here (`SourcePartStanding`). All answer alike. */
 export type PartNotOpened = "part_not_opened";
 
 /** Takes a copy put back here and the opener that the caller's browser made of their passphrase, and opens the caller's
  *  part: each owner puts back what it holds, each in a transaction of its own, and the part is open once all have. A
- *  part that opens for another member's handle is not the caller's. One that came along with a later copy is opened
- *  once the caller's part of that one was. It answers when it was opened, again where it was open already, and how many
- *  rows no owner here could read (`unread`), as of a release since this one. The opener is used for this call and kept
- *  nowhere. What comes to light against what was recorded here meanwhile is `intake/sources`' to say
- *  (`WITHDRAWAL_ITEMS`). Admitted to a member's own session. */
+ *  part that opens for another member's handle is not the caller's. It answers when it was opened, again where it was
+ *  open already, and how many rows no owner here could read (`unread`), as of a release since this one. The opener is
+ *  used for this call and kept nowhere. What comes to light against what was recorded here meanwhile is
+ *  `intake/sources`' to say (`WITHDRAWAL_ITEMS`). Admitted to a member's own session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const openMyPart: Op<
@@ -320,8 +325,8 @@ export const openMyPart: Op<
 // ---- what members are told ----
 
 /** What an item about choosing a passphrase says: that a complete copy was asked for, and until when one is chosen;
- *  that a lost one can't be replaced; and that a file still waiting in the inbox stays behind, and that without a
- *  passphrase a part of an earlier copy that they haven't opened can't be opened in the new one. */
+ *  that a lost one can't be replaced; and that a file still waiting in the inbox stays behind, and so does their part
+ *  of an earlier copy where they haven't opened it here. */
 export type ChooseByCode = "choose_passphrase";
 /** What an item about what stayed out says: that something the member may see is in nobody's part of a copy. */
 export type StayedOutCode = "stayed_out_of_copy";

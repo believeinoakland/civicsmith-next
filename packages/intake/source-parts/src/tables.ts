@@ -26,9 +26,10 @@ const table = (
 
 /** Each copy whose parts were asked for, and where they stand (`states.ts`). Of the making that stands: its number;
  *  how many pages each part has; the locks, in the order of the parts; how many rows each owner had ever expunged as it
- *  was made; which pages were given out, a byte for each; and whether chance has it made anew. */
+ *  was made; which pages were given out, a byte for each; and whether it is made anew, `NULL` until that is
+ *  settled. */
 export const COPY = table("copy", "never", ["copy"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, copy TEXT NOT NULL UNIQUE, state TEXT NOT NULL, asked_at TEXT NOT NULL, until TEXT NOT NULL, making INTEGER NOT NULL DEFAULT 0, pages INTEGER, locks TEXT, expunged TEXT, given BLOB, anew INTEGER NOT NULL DEFAULT 0)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, copy TEXT NOT NULL UNIQUE, state TEXT NOT NULL, asked_at TEXT NOT NULL, until TEXT NOT NULL, making INTEGER NOT NULL DEFAULT 0, pages INTEGER, locks TEXT, expunged TEXT, given BLOB, anew INTEGER)`,
 ]);
 
 /** The lock each member gave last for a copy. */

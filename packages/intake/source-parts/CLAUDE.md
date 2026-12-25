@@ -25,19 +25,20 @@ What a change must keep:
 - **Every write that moves a state is a function of `src/states.ts`,** where the contract's two tables of states stand once.
 - **All that a making reads, it reads in one turn** (`readAll` of `src/making.ts`): nothing in it may wait.
 - **Nobody learns who chose.** Whatever is done for a member who chose is done for each of the others: the same pages, the same chance, the same sealing, in an order drawn by chance. A new answer, row, count or time is held to that.
-- **An expunging is told by nothing.** It has the parts made anew only when chance may too, once every page of the making was given out (`stands`).
+- **An expunging is told by nothing.** It has the parts made anew only at the one moment when chance may too, the first asking of `partsMade` after every page was given out (`isToSettle`); neither an answer nor the time one takes may show it before or after.
 - **The form of a part is read for as long as a copy may hold it.** Another form takes another number in its first line, and form 1 is still read; `boundTo` likewise.
 - Neither an opener nor a passphrase is named by an error, a log or a row. An opener is held for one call.
-- A row that says nothing beside its own key is a mark (`saidBy`): an owner that puts more into one would have members told of a copy who may see nothing.
+- A row that says nothing beside its own key is a mark (`saysSomething`): an owner that puts more into one would have members told of a copy who may see nothing.
 
 ## How it is built
 
 - `src/form.ts` is the form of a part: pages of 1 MiB as they are kept and carried, the first line, and one line of JSON for each row, with chance after the last.
 - `src/making.ts` makes the parts at the alarm. A member's rows are kept in memory as lines, each once however many members see it; pages are sealed and written one by one, since all parts together may be larger than an object's memory.
-- What stayed out is told column by column: a member who alone may see one field of a row is told, though the row is in another's part.
+- What stayed out is told by what a row says, value by value, inside lists and objects too (`src/staying-out.ts`): a member who alone may see one of them, or sees it more exactly, is told, though the row is in another's part. An instant that is held holds its day.
+- What a member sees of a source is looked for at each reading of their queue, whether or not a copy is taken, so that the time it takes tells of none.
 - `askForParts` and `partPage` await nothing, so they arm no alarm. The program heals its alarm once each request has ended, and the watchdog does so where none comes.
 - An opened part is written over at the next firing, which `openMyPart` arms; the owners' own consumers run at the same one.
-- `part_page` is `never` until Bob has answered `qs50tj6m6`: parts put back stay behind in every further copy.
+- `part_page` is `never` until Bob has answered `qs50tj6m6`: parts put back stay behind in every further copy, while `put_back` goes along. So a copy named there may have no part here, and whatever goes by a part asks `part_page`.
 
 ## Dependencies
 

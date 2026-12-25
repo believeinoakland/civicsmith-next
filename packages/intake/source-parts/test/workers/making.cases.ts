@@ -51,7 +51,7 @@ export const Cases = casesObject({
     }
     assert.equal(new Set(made.locks).size, 4);
     assert.ok(made.locks.includes(ann.lock) && !made.locks.includes(other.lock), "the last choice counts");
-    assert.deepEqual(take(parts).pages, pages);
+    assert.deepEqual(value(C.partPage(parts, COPY, 1, 3, 0)), pages[3]?.[0]);
     for (const [making, part, page] of [
       [2, 0, 0],
       [1, 4, 0],
@@ -61,31 +61,36 @@ export const Cases = casesObject({
       assert.equal(answer.ok || answer.code, "part_page_unknown");
     }
 
-    // Made anew by an expunging once every page was given out.
+    // Made anew by an expunging, which is told only when it is settled whether the making stands.
     first.expunged += 1;
     assert.equal(C.partsMade(parts, COPY), null);
+    const gone = C.partPage(parts, COPY, 1, 0, 0);
+    assert.equal(gone.ok || gone.code, "part_page_unknown");
     await w.settle();
     const again = C.partsMade(parts, COPY) ?? assert.fail("the parts are made anew");
     assert.equal(again.making, 2);
-    // While a page is left that never was, nothing tells of an expunging; with the last one it is as by chance.
     value(C.partPage(parts, COPY, 2, 0, 0));
     first.expunged += 1;
-    assert.deepEqual(C.partsMade(parts, COPY), again);
+    assert.deepEqual(C.partsMade(parts, COPY), again, "while a page is left that never was given out, nothing tells");
     await w.settle();
     assert.equal(take(parts).made.making, 2);
     assert.equal(C.partsMade(parts, COPY), null);
-    const gone = C.partPage(parts, COPY, 2, 0, 0);
-    assert.equal(gone.ok || gone.code, "part_page_unknown");
     // Made anew by chance, with nothing expunged.
     await w.settle();
     around.coin = 1;
     assert.equal(take(parts).made.making, 3);
     assert.equal(C.partsMade(parts, COPY), null);
     await w.settle();
+    // Once they stand, neither has another say: what stopped them then could only be an expunging.
     around.coin = 0;
-    assert.equal(take(parts).made.making, 4);
+    const last = take(parts).made;
+    assert.equal(last.making, 4);
+    assert.deepEqual(C.partsMade(parts, COPY), last);
     around.coin = 1;
-    assert.equal(take(parts).made.making, 4, "chance is asked once for each making");
+    first.expunged += 1;
+    assert.deepEqual(C.partsMade(parts, COPY), last);
+    await w.settle();
+    assert.deepEqual(take(parts).made, last);
 
     // Done with.
     C.endParts(parts, COPY);
@@ -106,9 +111,10 @@ export const Cases = casesObject({
       const { w, first, second } = begun;
       // Dee sees marks alone, that something was expunged. Cy is told something of a row that bo isn't.
       second.rows.push({ key: "m1", row: { mark: "m1", none: null }, to: ["ann", "bo", "cy", "dee"] });
-      const [key, row] = ["k4", { key: "k4", words: "Of all three." }];
+      const [key, row] = ["k4", { key: "k4", at: "2026-12-22", cites: '{"words":"Seen.","in":null}' }];
+      const exact = { ...row, at: at(START) };
       second.rows.push({ key, row, to: ["ann", "bo"] }, { key, row: { ...row, evidence: "Cy's own." }, to: ["cy"] });
-      const [bo, cy] = [await passphrase(), await passphrase()];
+      const bo = await passphrase();
       await make(begun, async () => {
         const [todo] = await w.items("ann", C.SOURCE_PARTS_PACKAGE);
         assert.deepEqual([todo?.summary.code, todo?.deadline], ["choose_passphrase", { at: UNTIL }]);
@@ -123,15 +129,20 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "cy"), ["stayed_out_of_copy"]);
       assert.deepEqual(await told(w, "dee"), []);
 
-      // Where cy's own is no more, all that cy may see is in bo's part.
-      second.rows.pop();
-      second.rows.push({ key, row, to: ["cy"] });
-      first.expunged += 1;
-      take(begun.parts);
-      await w.settle();
-      assert.deepEqual(await told(w, "cy"), []);
-      assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
-      assert.equal(cy.lock.length, bo.lock.length);
+      // By what is said, not by where: what cy alone is told of in the same column, or more exactly, is in no part.
+      for (const [bos, cys, codes] of [
+        [row, { ...row, cites: '{"words":"Seen.","in":"DOC-1"}' }, ["stayed_out_of_copy"]],
+        [row, exact, ["stayed_out_of_copy"]],
+        [exact, row, []],
+      ] as const) {
+        second.rows.splice(-2, 2, { key, row: bos, to: ["bo"] }, { key, row: cys, to: ["cy"] });
+        first.expunged += 1;
+        take(begun.parts);
+        C.partsMade(begun.parts, COPY);
+        await w.settle();
+        assert.deepEqual(await told(w, "cy"), codes);
+        assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
+      }
     },
 
   // canon:m3nb22 — A count is a disclosure

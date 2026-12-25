@@ -81,8 +81,12 @@ function itemsFor(state: State, ctx: CallContext): readonly Item[] {
   const chose = new Set(
     state.rows(sql`SELECT copy FROM ${CHOICE} WHERE member = ${ctx.caller}`).map(({ copy }) => String(copy)),
   );
+  // Looked for whether or not a copy is taken, as `partsAsked` does: a queue that is read more slowly while one is would
+  // tell of it.
+  // canon:m3nb22 — A count is a disclosure
+  const sees = seesSomething(state, ctx);
   const open = copiesTaken(state).filter((copy) => isChosenFor(state, copy) && !chose.has(copy.copy));
-  const toChoose = open.length > 0 && seesSomething(state, ctx) ? open : [];
+  const toChoose = sees ? open : [];
   const stayed = state.rows(
     sql`SELECT s.copy, s.at FROM ${STAYED_OUT} s JOIN ${COPY} c ON c.copy = s.copy WHERE s.member = ${ctx.caller} ORDER BY c.seq`,
   );

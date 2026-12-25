@@ -5,7 +5,6 @@ import type { PartLock } from "@civicsmith/found-part-locks";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { expungedSoFar } from "./owners.ts";
 import { runIn, type State } from "./state.ts";
 import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT } from "./tables.ts";
 
@@ -25,7 +24,8 @@ export type Copy = {
   readonly expunged: string;
   /** A byte for each page of the making, 1 once it was given out. */
   readonly given: Uint8Array;
-  readonly anew: boolean;
+  /** Whether it is made anew, or `null` until that is settled. */
+  readonly anew: boolean | null;
 };
 const copyOf = (row: Row): Copy => ({
   copy: String(row.copy),
@@ -37,7 +37,7 @@ const copyOf = (row: Row): Copy => ({
   locks: JSON.parse(String(row.locks ?? "[]")) as readonly PartLock[],
   expunged: String(row.expunged),
   given: row.given instanceof Uint8Array ? row.given : new Uint8Array(),
-  anew: row.anew === 1,
+  anew: row.anew === null ? null : row.anew === 1,
 });
 
 export const copyHeld = (state: State, copy: string): Copy | null => {
@@ -48,12 +48,11 @@ export const copyHeld = (state: State, copy: string): Copy | null => {
 export const copiesTaken = (state: State): readonly Copy[] =>
   state.rows(sql`SELECT * FROM ${COPY} WHERE state <> 'done' ORDER BY seq`).map(copyOf);
 
-/** Whether the making stands. What was expunged since has it made anew only once every page of it was given out, which is
- *  when chance may too: before, a making that stood no more would tell of the expunging. */
-export const stands = (state: State, copy: Copy): boolean =>
-  copy.state === "made" &&
-  !copy.anew &&
-  !(copy.given.every((given) => given === 1) && copy.expunged !== expungedSoFar(state));
+/** Whether the making stands, as far as that is settled. */
+export const stands = (copy: Copy): boolean => copy.state === "made" && copy.anew !== true;
+/** Whether it is to be settled now: every page was given out, and nobody has asked since. */
+export const isToSettle = (copy: Copy): boolean =>
+  copy.state === "made" && copy.anew === null && copy.given.every((given) => given === 1);
 
 /** Nobody asked before -> asked for. */
 export const askedFor = (tx: Transaction, copy: string, until: Instant, at: Instant): void =>
@@ -93,7 +92,7 @@ export function made(tx: Transaction, of: Copy, { pages, locks, expunged, stayed
   const { copy, making } = of;
   const changed = runIn(
     tx,
-    sql`UPDATE ${COPY} SET state = 'made', making = ${making + 1}, pages = ${pages}, locks = ${JSON.stringify(locks)}, expunged = ${expunged}, given = ${new Uint8Array(pages * locks.length)}, anew = 0 WHERE copy = ${copy} AND state <> 'done' AND making = ${making} RETURNING 1 AS made`,
+    sql`UPDATE ${COPY} SET state = 'made', making = ${making + 1}, pages = ${pages}, locks = ${JSON.stringify(locks)}, expunged = ${expunged}, given = ${new Uint8Array(pages * locks.length)}, anew = NULL WHERE copy = ${copy} AND state <> 'done' AND making = ${making} RETURNING 1 AS made`,
   );
   if (changed.length === 0) return;
   const told = JSON.stringify(stayedOut);
@@ -107,25 +106,30 @@ export function made(tx: Transaction, of: Copy, { pages, locks, expunged, stayed
   );
 }
 
-/** Made -> made: a page was given out. Once none is left that never was, `anew` says whether chance has the parts made
- *  again. */
-export function pageGiven(tx: Transaction, copy: Copy, part: number, page: number, anew: () => boolean): void {
+/** Made -> made: a page was given out. */
+export function pageGiven(tx: Transaction, copy: Copy, part: number, page: number): void {
   const at = part * copy.pages + page;
   if (copy.given[at] === 1) return;
   const given = copy.given.slice();
   given[at] = 1;
-  const isLast = given.every((one) => one === 1);
   runIn(
     tx,
-    sql`UPDATE ${COPY} SET given = ${given}, anew = ${isLast && anew() ? 1 : 0} WHERE copy = ${copy.copy} AND making = ${copy.making} AND state = 'made'`,
+    sql`UPDATE ${COPY} SET given = ${given} WHERE copy = ${copy.copy} AND making = ${copy.making} AND state = 'made'`,
   );
 }
+
+/** Made -> made for good, or to be made anew: settled once for each making. */
+export const settled = (tx: Transaction, { copy, making }: Copy, anew: boolean): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${COPY} SET anew = ${anew ? 1 : 0} WHERE copy = ${copy} AND making = ${making} AND state = 'made' AND anew IS NULL`,
+  );
 
 /** Asked for, or made -> done with: the locks and the pages go. */
 export function doneWith(tx: Transaction, copy: string): void {
   runIn(
     tx,
-    sql`UPDATE ${COPY} SET state = 'done', pages = NULL, locks = NULL, expunged = NULL, given = NULL, anew = 0 WHERE copy = ${copy}`,
+    sql`UPDATE ${COPY} SET state = 'done', pages = NULL, locks = NULL, expunged = NULL, given = NULL, anew = NULL WHERE copy = ${copy}`,
   );
   runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
   runIn(tx, sql`DELETE FROM ${CHOICE} WHERE copy = ${copy}`);

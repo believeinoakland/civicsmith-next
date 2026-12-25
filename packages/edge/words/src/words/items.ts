@@ -72,7 +72,7 @@ export const ITEMS = {
     name: "Something you may see stayed out of a copy",
     says: {
       stayed_out_of_copy:
-        "Nobody who may see it chose a passphrase in time, so something you may see of your team's sources is not in this copy. Only the members it concerns are told so.",
+        "Something you may see of your team's sources is not in this copy, since it is in nobody's locked part. Only the members it concerns are told so.",
     },
   },
   scan_hold_placed: {
