@@ -40,14 +40,16 @@
 // Which place answers each fact, and no other:
 //
 //   which text is told, and whether it may be given       `State.told`
+//   whether a call may be given it, or land in it         `outOfUse` (`gate.ts`)
 //   whether a landing goes on                             `landingOf` (`gate.ts`)
 //   whether a document is a register's file               `State.isRegisterFile`
-//   what text is missing, and so how whole a text is      `missing.ts`
+//   what text is missing, and so how whole a text is,
+//   or a place in it, and what is beside it               `missing.ts`
 //   whether a machine read a page's words                 `machineRead` (`held.ts`), from the chain
 //   how a landing would end                               `judgeEnd` (`ending.ts`), for `bodyText` and `endBody` alike
 //   which pages two texts differ on                       `pagesDiffer` (`ending.ts`)
 //   what a page was before it was read again in place     `PAGE_PAST`, of the reading before
-//   which pictures stand beside a text, and where         `picturesBeside` (`pictures.ts`)
+//   which pictures stand beside a text, and where         `picturesBeside` (`picture-places.ts`)
 //   the order of a document's readings                    `READING.n`
 //   the numbers given                                     `NUMBERED` and `COUNT`
 

@@ -19,8 +19,8 @@ import {
   writeBeside,
   writeMissed,
 } from "./held.ts";
-import { beginInPlace, landInPlace } from "./inPlace.ts";
-import { isPictureAlone, missingOfPage, whyUnread } from "./missing.ts";
+import { beginInPlace, landInPlace } from "./in-place.ts";
+import { missingOfPage, whyUnread } from "./missing.ts";
 import { landUnits, landWithout, statedBy } from "./pieces.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, PAGE, READING, UNIT } from "./tables.ts";
@@ -282,20 +282,14 @@ export const pagesStand: typeof C.pagesStand = function* (landing, document) {
     for (; come < page; come += 1) yield notComeTo(come);
     come += 1;
     const pictured = isPicture(state, body, record);
-    const items = [...missingOfPage(record, half)];
-    const unread = items.find((item) => item.of === "page");
+    const lacks = [...missingOfPage(record, half)];
+    const unread = lacks.flatMap(({ item }) => (item.of === "page" ? [item] : []))[0];
     const byPicture = half
       ? readFromPicture(record)
       : pictured && !(unread !== undefined && OWN_TEXT.includes(unread.why));
     yield {
       page,
-      words: half
-        ? "half"
-        : record.glyphs === 0
-          ? "none"
-          : items.some((item) => !isPictureAlone(item))
-            ? "some"
-            : "all",
+      words: half ? "half" : record.glyphs === 0 ? "none" : lacks.some(({ text }) => text) ? "some" : "all",
       lacks: unread?.owed ? (byPicture ? "picture" : "whole") : null,
       isPicture: pictured,
       producers,

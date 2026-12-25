@@ -43,6 +43,7 @@ import {
   type Op,
   provideOp,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerPasswordCheck,
@@ -134,9 +135,16 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
+  assistant: {
+    caller: actor("agent"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "run-1" as RunId, context: { kind: "record" } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "away" | "scheduler";
+export type CallerName = "ann" | "bo" | "away" | "assistant" | "scheduler";
 const TAKE_CONTEXT = value(
   declareOp<null, "one", boolean, never, "authored">({
     owner: READER.name,
@@ -447,7 +455,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** The context of a call by a caller; a member's own comes through the door. */
   async function as(who: CallerName): Promise<CallContext> {
-    if (who === "away" || who === "scheduler") return value(await admitCaller(ops, who));
+    if (who === "away" || who === "assistant" || who === "scheduler") return value(await admitCaller(ops, who));
     const asked = { op: "take_context", args: null, dryRun: undefined, target: undefined };
     value(await serve(ops, { ...asked, credential: who, browser: `Mozilla/5.0 (${who})` }));
     if (taken === undefined) throw new Error("the door made no context");

@@ -93,13 +93,19 @@ import * as clear from "./src/clearing.ts";
 import {
   ACQUISITION_PAGE_MAX as ACQUISITION_PAGE_MAXImpl,
   ASSISTANT_READS as ASSISTANT_READSImpl,
+  pagesOf as pagesOfImpl,
+  picturesOf as picturesOfImpl,
+  pictureTriesOf as pictureTriesOfImpl,
+  readingsOf as readingsOfImpl,
   TEXT_PACKAGE as TEXT_PACKAGEImpl,
+  unreadOf as unreadOfImpl,
 } from "./src/declare.ts";
 import * as end from "./src/ending.ts";
 import * as land from "./src/landing.ts";
 import { later } from "./src/later.ts";
 import * as picture from "./src/pictures.ts";
 import { TEXT_READINGS as TEXT_READINGSImpl, textRebuild as textRebuildImpl } from "./src/readings.ts";
+import { textsHeld as textsHeldImpl } from "./src/stands.ts";
 import * as start from "./src/start.ts";
 
 // ---- binding ----
@@ -312,7 +318,7 @@ export const textsHeld: (
   text: TextKeeping,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (TextHeld | TextUntold | null)[] = later("textsHeld");
+) => readonly (TextHeld | TextUntold | null)[] = textsHeldImpl;
 
 // ---- what was not read ----
 
@@ -394,7 +400,7 @@ export const unreadOf: Op<
   AcquisitionPage<UnreadItem>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("unreadOf");
+> = unreadOfImpl;
 
 /** Why a picture beside a document's text is unread: nobody asked for it (`not-reached`); no OCR worker was installed;
  *  or it was asked for, and by the ladder's codes the worker failed, was not given the file, refused it, answered as
@@ -478,7 +484,7 @@ export const picturesOf: Op<
   AcquisitionPage<PictureShown> & { readonly undetermined: boolean },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("picturesOf");
+> = picturesOfImpl;
 
 /** One request for a picture beside a document's text that has ended: who asked, when and why; when it ended; the
  *  engine it was tried with, `null` where none was reached; and what it gave. `words`: their chain, the digest of
@@ -512,7 +518,7 @@ export const pictureTriesOf: Op<
   AcquisitionPage<PictureTry>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceMalformed | PictureAbsent | PositionMalformed,
   "look"
-> = later("pictureTriesOf");
+> = pictureTriesOfImpl;
 
 /** One page's account, without its text: who produced it, its characters and glyphs, the digest of its text, what
  *  could not be decoded, and how legible it was; and, for a page an OCR engine read, whether the file it was cut from
@@ -530,7 +536,7 @@ export const pagesOf: Op<
   AcquisitionPage<PageShown>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("pagesOf");
+> = pagesOfImpl;
 
 /** One reading a document has had: its id, when it ended (`ReadingHeld`), its build, its chain, how whole it was
  *  (`stated`, refused whole), how it compares with the one before it, who asked for it and why, and the programs and
@@ -557,7 +563,7 @@ export const readingsOf: Op<
   AcquisitionPage<ReadingPast>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("readingsOf");
+> = readingsOfImpl;
 
 // ---- reading the text ----
 

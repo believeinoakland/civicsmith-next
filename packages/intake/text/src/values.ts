@@ -1,6 +1,6 @@
 // Makers of the shared result shapes, readers of what a foundation or the kernel makes, and the one form in which what
 // is no plain value is kept. Pure.
-import type { Accepted, Refused } from "@civicsmith/kernel-grammar";
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -30,3 +30,25 @@ export const unpacked = (json: string): unknown =>
   JSON.parse(json, (_, part: unknown) =>
     typeof part === "object" && part !== null && MAP in part ? new Map(part[MAP] as [unknown, unknown][]) : part,
   );
+
+type Check = (value: unknown) => boolean;
+/** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+/** Any value given: what it holds is judged by whoever reads it. */
+export const json: Check = (value) => value !== undefined;
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+/** A parser of arguments that hold exactly the fields named. It checks what each is; the read judges what it holds. */
+export const parser =
+  <A>(fields: Readonly<Record<string, Check>>) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> => {
+    const isObject = typeof input === "object" && input !== null && !Array.isArray(input);
+    const given: Readonly<Record<string, unknown>> = isObject ? (input as Record<string, unknown>) : {};
+    const holds =
+      Object.keys(given).every((key) => Object.hasOwn(fields, key)) &&
+      Object.entries(fields).every(([key, check]) => Object.hasOwn(given, key) && check(given[key]));
+    return isObject && holds ? accept(input as A) : refuse("arguments_malformed");
+  };

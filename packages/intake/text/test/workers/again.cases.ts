@@ -1,75 +1,15 @@
 // What is read again of a text that is held: some of its pages where they stand, and the pictures beside it; and what
 // goes with a text that is cleared or forgotten. The index and the listener are told of each in the same commit.
 import assert from "node:assert/strict";
-import type { DocumentStructure, Unread } from "@civicsmith/found-formats";
-import type { Extent } from "@civicsmith/found-passages";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  beginBody,
-  bodyText,
-  endPictures,
-  forgetText,
-  landPicture,
-  mayLand,
-  type PictureGave,
-  type PieceGiven,
-  picturesStand,
-  type ReadingAsked,
-  type ReadingId,
-  registerRegisterFiles,
-  tellIndex,
-  voidText,
-} from "../../contract.ts";
+import { beginBody, forgetText, mayLand, registerRegisterFiles, tellIndex, voidText } from "../../contract.ts";
 import { CUT, FILE, one, readOf, runs, seen } from "./one.ts";
-import { chainOf, OCR, type PageMade, PICTURE_CHAIN, paragraphs, reading } from "./pieces.ts";
+import { asked, NONE, OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
+import { chainOf, OCR, type PageMade, PICTURE_CHAIN, reading } from "./pieces.ts";
 import { codeOf, value } from "./world.ts";
 
-const asked = (reason: string) => ({ by: "ann", at: "2026-12-22T09:00:00.000Z", reason }) as unknown as ReadingAsked;
-const PLACE = [10, 10, 90, 90] as const;
-const OTHER = [10, 100, 90, 190] as const;
-const painted = (page: number, rect: typeof PLACE | typeof OTHER): Extent => ({ kind: "image", ref: "", page, rect });
 const chains = (pages: Record<number, PageMade>) =>
   chainOf(new Map(Object.entries(pages).map(([page, made]) => [Number(page), made])));
-const read = (text: string): PictureGave["read"] => ({
-  ok: true,
-  text,
-  lines: [],
-  chain: PICTURE_CHAIN,
-  producer: OCR,
-  partlyLegible: false,
-});
-const NONE: PictureGave["read"] = { ok: false, unread: "nothing-read", refusal: null, producer: null };
-
-type Read = Awaited<ReturnType<typeof one>>;
-/** The calls for the pictures beside a text, each in a transaction of its own; and the text's own words in order. */
-function pictures({ w, document, ctx, begin, giveUp }: Read) {
-  const land = (of: ReadingId, picture: Extent, reason: string, gave: PictureGave["read"]) =>
-    w.inTx((tx) =>
-      landPicture(w.landing, tx, ctx, document, {
-        picture,
-        reading: of,
-        asked: asked(reason),
-        read: gave,
-        digestChecked: true,
-      }),
-    );
-  const ended = (reason: string) =>
-    value(
-      w.inTx((tx) => {
-        endPictures(w.landing, tx, document, asked(reason));
-        return { ok: true, value: true };
-      }),
-    );
-  const stand = () => [...picturesStand(w.landing, document)].map(({ read, owed, askable }) => [read, owed, askable]);
-  /** The units of the text held, in the document's order, as a reading given up would leave it. */
-  const inOrder = () => {
-    const id = value(begin("whole"));
-    const units = [...(value(bodyText(w.landing, document, id, null))?.units ?? [])];
-    value(giveUp(id));
-    return units;
-  };
-  return { land, ended, stand, inOrder };
-}
 const cleared = ({ w, document }: Read) =>
   value(
     w.inTx((tx) => {
@@ -217,40 +157,15 @@ export const Cases = casesObject({
   "a picture of an office file stands after its paragraph where the file has one, and at the end where it has several":
     async (state, env) => {
       const r = await one(state, env);
-      const { w, document, begin, whole, end } = r;
+      const { w, document } = r;
       const { land, stand, inOrder } = pictures(r);
-      const at = (para: number): Extent => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
-      const shown = (para: number): Unread => ({
-        code: "picture-unread",
-        textLost: true,
-        apart: true,
-        misses: [],
-        part: "word/document.xml",
-        at: at(para),
-        detail: null,
-        count: null,
-      });
-      const image = (part: string, mime: string) =>
-        ({ kind: "image", ref: "image", part: w.digestOf(part), mime, name: part }) as never;
-      const office = (images: DocumentStructure["images"], unread: readonly Unread[]): PieceGiven => {
-        const given = paragraphs(0, ["a", "b", "c"], 0, 1000);
-        const lists = { tables: [], named: [], images, links: [], envelope: [], active: [], unread };
-        return { ...given, piece: { ...given.piece, structure: { lists, end: null } as never } };
-      };
-      const landed = (reads: "first" | "whole", given: PieceGiven): ReadingId => {
-        const id = value(begin(reads));
-        whole(id, given);
-        const facts = reading(0).finished().facts;
-        value(end(id, reading(0).finished({ chain: given.piece.chain, facts })));
-        return id;
-      };
-      const member = (part: string): Extent => ({ kind: "image", ref: "", part: w.digestOf(part) });
-      const single = landed("first", office([image("seal", "image/png")], [shown(1)]));
+      const { landed, member, image, shown } = officeFile(r);
+      const single = landed("first", [image("seal", "image/png")], [shown(1)]);
       value(land(single, member("seal"), "the seal", read("the seal")));
       const words = () => inOrder().map(({ text }) => text);
       assert.deepEqual(words(), ["a", "b", "the seal", "c"]);
 
-      landed("whole", office([image("seal", "image/png"), image("map", "image/x-emf")], [shown(0), shown(1)]));
+      landed("whole", [image("seal", "image/png"), image("map", "image/x-emf")], [shown(0), shown(1)]);
       assert.deepEqual(words(), ["a", "b", "c", "the seal"]);
       assert.deepEqual(stand(), [
         [true, false, true],

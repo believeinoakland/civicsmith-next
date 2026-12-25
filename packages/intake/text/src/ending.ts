@@ -29,9 +29,9 @@ import {
   writeMissed,
   writeUnits,
 } from "./held.ts";
-import { endInPlace, gaveWords, recounted, stands } from "./inPlace.ts";
+import { endInPlace, gaveWords, recounted, stands } from "./in-place.ts";
 import { hasPages, pageWithWordsLeft } from "./landing.ts";
-import { completeOf, isMissing, isPictureAlone, missingOf, tierOf, whyUnread } from "./missing.ts";
+import { completeOf, missingOf, tierOf, whyUnread } from "./missing.ts";
 import { settlePictures } from "./pictures.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, LINES, OF_BODY, PAGE, READING, UNIT } from "./tables.ts";
@@ -165,8 +165,8 @@ function textOf(
   const profile = says(state, body, "profile");
   if (profile === null) throw new Error("text: a text has no profile");
   let whole = carried.halves.length === 0;
-  for (const item of missingOf(state, body, rest === null ? null : restOf(rest)))
-    if (isMissing(item) && !isPictureAlone(item)) {
+  for (const { text } of missingOf(state, body, { ending: rest === null ? null : restOf(rest) }))
+    if (text) {
       whole = false;
       break;
     }

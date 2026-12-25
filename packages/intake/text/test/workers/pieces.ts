@@ -49,6 +49,8 @@ export type PageMade = {
   readonly kept?: true;
   /** Where the page paints pictures beside its text, whose words nobody read. */
   readonly pictures?: readonly Rect[];
+  /** What else its account says. */
+  readonly more?: Partial<PageRecord>;
 };
 const unitsOf = (page: number, { words = [] }: PageMade): Unit[] =>
   words.map((text, run) => ({
@@ -87,6 +89,7 @@ const recordOf = (page: number, made: PageMade): PageRecord => {
     unreadPictures: (made.pictures ?? []).length,
     legible: null,
     partlyLegible: false,
+    ...made.more,
   };
 };
 const LAYER = { by: "layer", tier: 1, container: "pdf", producer: null } as const;

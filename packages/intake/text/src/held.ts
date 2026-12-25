@@ -97,7 +97,10 @@ export type Account = {
 export function accountOf(state: State, body: Body): Account {
   const [row] = state.rows(sql`SELECT * FROM ${READING[body.side]} WHERE reading = ${body.reading}`);
   if (row === undefined) throw new Error("text: a text has no account");
-  return {
+  return accountFrom(row);
+}
+export const accountFrom = (row: Row): Account =>
+  ({
     at: row.at,
     n: row.n,
     build: row.build,
@@ -108,8 +111,7 @@ export function accountOf(state: State, body: Body): Account {
     tier: row.tier,
     compared: readOrNull(row.compared),
     why: readOrNull(row.why),
-  } as unknown as Account;
-}
+  }) as unknown as Account;
 
 /** Whether a machine read the words of a page, or of a document without pages (`null`), by the chain they were read
  *  under. A step whose pages can't be told counts, since no reader may take a machine's words for the publisher's. */
@@ -252,8 +254,9 @@ export function countUnits(state: State, body: Body, page: number | null): { uni
   );
   return { units: Number(row?.units), words: Number(row?.words) };
 }
-export function* pagesIn(state: State, body: Body): Generator<PageKept> {
-  let after = -1;
+/** The accounts of a text's pages, in order, from one page on. */
+export function* pagesIn(state: State, body: Body, from = 0): Generator<PageKept> {
+  let after = from - 1;
   for (;;) {
     const rows = state.rows(
       sql`SELECT page, half, record, digest_checked FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page > ${after} ORDER BY page LIMIT ${BATCH}`,
@@ -360,17 +363,26 @@ export type Tried = {
     | Omit<Extract<PictureRead, { readonly ok: true }>, "text" | "lines">
     | Extract<C.PictureGave["read"], { readonly ok: false }>;
 };
-/** The words held of a text's pictures, each with the chain it was read by, by the picture's place. */
-export type WordsRead = { readonly unit: UnitKept; readonly chain: Chain };
+/** The words held of a text's pictures, by the picture's place: each with the chain it was read by, and the request it
+ *  came of. */
+export type WordsRead = {
+  readonly unit: UnitKept;
+  readonly chain: Chain;
+  readonly read: Extract<Tried["read"], { readonly ok: true }>;
+  readonly asked: C.ReadingAsked;
+  readonly digestChecked: boolean;
+};
 export function wordsRead(state: State, body: Body): ReadonlyMap<string, WordsRead> {
   const rows = state.rows(
-    sql`SELECT u.*, t.read AS tried_read FROM ${UNIT[body.side]} u JOIN ${PICTURE_TRY} t ON t.n = u.try WHERE u.body = ${body.body} AND u.at_seq > 0 ORDER BY u.seq, u.at_seq, u.n`,
+    sql`SELECT u.*, t.read AS tried_read, t.asked AS tried_asked, t.digest_checked AS tried_checked FROM ${UNIT[body.side]} u JOIN ${PICTURE_TRY} t ON t.n = u.try WHERE u.body = ${body.body} AND u.at_seq > 0 ORDER BY u.seq, u.at_seq, u.n`,
   );
   return new Map(
     rows.map((row) => {
       const read = unpacked(String(row.tried_read)) as Tried["read"];
       if (!read.ok) throw new Error("text: a picture's words came of a request that gave none");
-      return [String(row.spot), { unit: unitOf(row), chain: read.chain }];
+      const asked = unpacked(String(row.tried_asked)) as C.ReadingAsked;
+      const words = { unit: unitOf(row), chain: read.chain, read, asked, digestChecked: row.tried_checked === 1 };
+      return [String(row.spot), words];
     }),
   );
 }
