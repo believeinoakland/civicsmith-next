@@ -1487,6 +1487,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **621** [An order is held as an obligation from Proceeding, and what sets a date is chosen from cards](rulings/621.md). 25 December, a session, under Bob's delegation
 - **622** [The interest checks read whole and keep each match once](rulings/622.md). 25 December, a session, under Bob's delegation
 - **623** [`slice/content` is divided in two: `slice/content` and `slice/renditions`](rulings/623.md). 25 December, a session, under Bob's delegation
+- **624** [`slice/operations` is divided in three: `slice/standing-acts`, `slice/operations` and `slice/sweeps`](rulings/624.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
