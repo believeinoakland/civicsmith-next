@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { registerTimelineSource, timeline } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { type About, asCoveredCopy, fileOf, publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { type About, asCoveredCopy, fileOf, publish } from "./editions.ts";
 import {
   DAY,
   deletionOrdered,

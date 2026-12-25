@@ -5,8 +5,8 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { docketEntryAt, docketOf } from "@civicsmith/slice-public-docket";
 import { carryPart, publishedFileSize } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
 import {
   DAY,
   deletionOrdered,
