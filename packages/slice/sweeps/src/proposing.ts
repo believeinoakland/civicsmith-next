@@ -26,6 +26,7 @@ import { judgeStanding, type StandingRefused, standAsked } from "@civicsmith/sli
 import {
   type ActId,
   type ActUptake,
+  actSeen,
   type FieldsRefused,
   type OperationsPage,
   type PositionMalformed,
@@ -172,13 +173,14 @@ function takeUp(
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export async function acceptStanding(
   state: SweepsState,
   ctx: CallContext,
   { proposal, taken: uptake }: Acceptance<StandingProposal>,
 ): Promise<
   Outcome<
-    { readonly act: ActId },
+    { readonly act: ActId | null },
     ArgumentsMalformed | ProposalUnknown | OtherProject | Exclude<TakenCode, ProjectUnknown>
   >
 > {
@@ -210,7 +212,8 @@ export async function acceptStanding(
   // Its project was seen a moment ago: one that is gone since takes the proposal with it.
   if (!act.ok) return act.code === "project_unknown" ? refuse("proposal_unknown") : (act as TakenRefused);
   await state.arm();
-  return accept({ act: act.value });
+  // The watch that stood at the address may be judged against a document the caller may not see.
+  return accept({ act: actSeen(state.given.acts, ctx, act.value) === null ? null : act.value });
 }
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

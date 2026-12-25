@@ -156,6 +156,7 @@ function watching(
           ? { missing: "screen.document.watch-page-needed" }
           : { document, project, page: how, archiveSave: memory.save, until: null };
       },
+      then: ({ written }) => remember({ watchUnseen: written.watch.watch === null }),
     }),
   );
 }
@@ -165,12 +166,14 @@ function watching(
 function watched(view: DocumentView, held: HeldDocument): View {
   const { within } = view.address;
   const project = within !== null && isProject(within) ? within : null;
+  const unseen = view.memory.watchUnseen;
   return state(view.readings.watches, ({ items, standings }) =>
     together(
-      items.length === 0
-        ? layout("note", said("screen.document.watched-by-none"))
-        : layout("sheet", ...items.map((one) => row(watchRow(one, standings)))),
-      items.some((one) => one.project === project && stillStands(one)) ? null : watching(view, held),
+      items.length > 0
+        ? layout("sheet", ...items.map((one) => row(watchRow(one, standings))))
+        : layout("note", said(unseen ? "screen.add.watched" : "screen.document.watched-by-none")),
+      items.length > 0 && unseen ? layout("note", said("screen.add.watched")) : null,
+      unseen || items.some((one) => one.project === project && stillStands(one)) ? null : watching(view, held),
     ),
   );
 }

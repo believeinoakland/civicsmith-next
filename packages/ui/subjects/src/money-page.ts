@@ -3,16 +3,8 @@
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
-import type {
-  AmountCheck,
-  AuthorityChain,
-  FactRead,
-  FundTypeRead,
-  MoneyFact,
-  MoneySet,
-  Party,
-  Reconciled,
-} from "@civicsmith/substrate-money";
+import type { AuthorityChain, FactRead, FundTypeRead, MoneyFact, MoneySet, Party } from "@civicsmith/substrate-money";
+import type { AmountCheck, Reconciled } from "@civicsmith/substrate-money-sums";
 import {
   type Ask,
   called,

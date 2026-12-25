@@ -29,6 +29,7 @@ import {
   projectJoined,
   type ReasonMalformed,
   reviseAct,
+  reviseActUnseen,
   type StandingAct,
   setGoing,
   type WatchId,
@@ -42,6 +43,7 @@ import type {
   VersionUnknown,
   Watch,
   WatchBasis,
+  WatchUnseen,
 } from "../contract.ts";
 import { isClosed, isPublic } from "./address.ts";
 import { keepAsking } from "./asking.ts";
@@ -133,11 +135,30 @@ export function watchable(
 ): Outcome<Watchable, DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited> {
   const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
   if (held === null) return refuse("document_unknown");
-  const { address } = held;
-  if (address === null || held.addressCut || !isPublic(address)) return refuse("no_public_address");
+  const fit = fitAddress(state, held, document, project);
+  return fit.ok ? accept({ address: fit.value, key: addressKey(fit.value), held }) : fit;
+}
+
+/** The address a document would be watched at for a project, or why it can have no watch, whoever asks. */
+function fitAddress(
+  state: OperationsState,
+  { address, addressCut }: Pick<HeldDocument, "address" | "addressCut">,
+  document: string,
+  project: string | null,
+): Outcome<string, NoPublicAddress | AddressClosed | DocumentLimited> {
+  if (address === null || addressCut || !isPublic(address)) return refuse("no_public_address");
   if (isClosed(state, address)) return refuse("address_closed");
   if (isLimitedFrom(state, document, project)) return refuse("document_limited");
-  return accept({ address, key: addressKey(address), held });
+  return accept(address);
+}
+
+/** The key of the address a document's watch for a project stands at, whoever may see the document, or `null` where it
+ *  can have none. It is told to nobody. */
+export function keyWithoutSight(state: OperationsState, document: string, project: string): string | null {
+  const [facts = null] = documentFacts(state.given.capturing, [document as Id<string>]);
+  if (facts === null) return null;
+  const fit = fitAddress(state, facts, document, project);
+  return fit.ok ? addressKey(fit.value) : null;
 }
 
 type AskedCode =
@@ -222,8 +243,9 @@ export function askWatch(
     // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
     if (before.basis === "investigation" || from !== null) {
       const said: WatchFields = before.basis === "investigation" ? { ...before, basis: "asked" } : before;
-      const change = { fields: said as unknown as JsonValue, version: null, from, behind: "as_it_was" } as const;
-      must(reviseAct(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
+      // The caller may not see what it is judged against, and it is that watch all the same which they asked for.
+      const change = { fields: said as unknown as JsonValue, from };
+      must(reviseActUnseen(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
     }
     return { watch, stood: true };
   }
@@ -237,13 +259,16 @@ export async function watchDocument(
   state: OperationsState,
   ctx: CallContext,
   asked: WatchAsked,
-): Promise<Outcome<{ readonly watch: Watch; readonly stood: boolean }, AskedCode>> {
+): Promise<Outcome<{ readonly watch: Watch | WatchUnseen; readonly stood: boolean }, AskedCode>> {
   const watched = judgeAsked(state, ctx, asked, true);
   if (!watched.ok) return watched;
   keepBrowser(state.given.fetching, ctx);
   const done = state.write(ctx.caller, (tx) => askWatch(state, tx, ctx, asked, watched.value, null));
   await state.arm();
-  return accept({ watch: watchNow(state, ctx, done.watch), stood: done.stood });
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const seen = seenAsking(state, ctx, done.watch, "watch");
+  const unseen: WatchUnseen = { watch: null, address: watched.value.address, against: null };
+  return accept({ watch: seen === null ? unseen : watchOf(state, ctx, seen), stood: done.stood });
 }
 
 // ---- changing one ----

@@ -34,7 +34,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
-import { calendarDate, canonical, json, memberText, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
+import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type Layer, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
 
@@ -66,9 +66,6 @@ export function appendRow(
   const appended = append(tx, table, row);
   if (!appended.ok) throw new TypeError(`norms: a row was refused (${appended.code})`);
 }
-
-/** The member's reason, or `null` where it is blank or too long. */
-const reasonOf = (value: unknown) => memberText(value, REASON_MAX);
 
 /** The judgment of a fact's detail by the layer of the norm's kind: what to hold, or the refusal, which tells the
  *  layer's own code as that layer's. A layer that gives no validator takes no detail. */
@@ -239,7 +236,7 @@ function forceJudged<K extends string>(
   const path = parsePortionPath(args.value.path);
   const cites = passage(args.value.cites);
   if (!path.ok || cites === null) return refuse("arguments_malformed");
-  const reason = reasonOf(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
@@ -370,7 +367,7 @@ function knownThroughJudged(
   if (source === null) return refuse("arguments_malformed");
   const through = args.value.through;
   if (!calendarDate(through)) return refuse("date_malformed");
-  const reason = reasonOf(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
@@ -498,7 +495,7 @@ export async function withdrawFactRun(
   const args = parseWithdrawFact(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = reasonOf(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const fact = args.value.fact;
   const seen = factSeen(state, ctx, fact);

@@ -64,6 +64,7 @@ import {
   reviewOriginBy,
   reviewPageLinkPartition,
   reviewVerdictBasis,
+  reviewWhyBroughtIn,
 } from "./intake-review.ts";
 import { sourceParts } from "./intake-source-parts.ts";
 import {
@@ -203,6 +204,7 @@ import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
+import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
@@ -267,6 +269,7 @@ export const VOCABULARIES = {
   "review.furniture.basis": reviewFurnitureBasis,
   "review.page-link.partition": reviewPageLinkPartition,
   "review.verdict-basis": reviewVerdictBasis,
+  "review.why-brought-in": reviewWhyBroughtIn,
   "review.not-in-abatch": reviewNotInAbatch,
   withholding,
   "withholding.opening-tells": withholdingOpeningTells,
@@ -418,6 +421,7 @@ export const VOCABULARIES = {
   "judgments.treatment": judgmentsTreatment,
   law,
   money,
+  "money-sums": moneySums,
   "norm-binding": normBinding,
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,

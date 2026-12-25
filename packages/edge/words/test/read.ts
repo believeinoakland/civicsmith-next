@@ -294,6 +294,18 @@ export const READ_AS: Readonly<
   "substrate/entities": {
     refusal: ["PassageJudge"],
   },
+  "substrate/money": {
+    // Declared by money still, and worded under the package that passes them on.
+    "money-sums": [
+      "AmountCheckName",
+      "AmountCheckUndetermined",
+      "Population",
+      "ReconcileDimension",
+      "Reconciled",
+      "SumAxis",
+      "Summable",
+    ],
+  },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
     // The acts that refuse by the last five are of the layers above and of `substrate/norm-binding`.
@@ -581,7 +593,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/datasets",
     "substrate/entities",
     "substrate/money",
-    "substrate/norms",
     "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",

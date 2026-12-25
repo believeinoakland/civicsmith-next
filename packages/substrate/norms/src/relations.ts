@@ -16,7 +16,6 @@ import {
 } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { releaseRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
@@ -46,7 +45,7 @@ import {
   isObject,
   isWords,
   json,
-  memberText,
+  memberReason,
   REASON_MAX,
   RELEASE_REASON_MAX,
   text,
@@ -345,7 +344,7 @@ function relationJudged<K extends string>(
   if (!isMember(ctx)) return refuse("not_a_member");
   const info = state.kindInfo.get(relation.kind);
   if (info === undefined || (layer !== null && info.layer !== layer)) return refuse("relation_kind_unregistered");
-  const reason = memberText(relation.reason, REASON_MAX);
+  const reason = memberReason(relation.reason);
   if (reason === null) return textRefused("reason", relation.reason, REASON_MAX);
   const fromEnd = endOf(relation.from);
   const toEnd = endOf(relation.to);
@@ -538,7 +537,7 @@ function overrideJudged(
   override: Parameters<typeof C.writeOverride>[2],
 ): Ready<C.Override, OverrideCodes> {
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(override.reason, REASON_MAX);
+  const reason = memberReason(override.reason);
   if (reason === null) return textRefused("reason", override.reason, REASON_MAX);
   const by = state.normRow(ctx, override.by.norm);
   const target = state.normRow(ctx, override.target.norm);
@@ -604,10 +603,8 @@ export function releaseNorm(
   const { state, layer } = LayerHoldOf.of(hold);
   state.serve();
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(release.reason, RELEASE_REASON_MAX);
-  // The record keeps the reason where it can't be cut later.
-  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  if (reason === null || beginsWithAddress(reason)) return textRefused("reason", release.reason, RELEASE_REASON_MAX);
+  const reason = memberReason(release.reason, RELEASE_REASON_MAX);
+  if (reason === null) return textRefused("reason", release.reason, RELEASE_REASON_MAX);
   const row = state.normRow(ctx, release.norm);
   if (row === null) return refuse("norm_unknown");
   if (state.kinds.get(kindOf(row))?.layer !== layer) return refuse("kind_not_the_layers");

@@ -19,11 +19,11 @@ const named = (holds: (op: (typeof ops)[number]) => boolean): readonly string[] 
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-test("no table is cleared by a purge; what is held of a source leaves locked, and the words that show genuine never", () => {
+test("no table is cleared by a purge; what is held of a source leaves locked, and so do the words that show genuine", () => {
   const { tables } = contract.SOURCES_PACKAGE;
   const left: Readonly<Record<string, string>> = {
     ...{ paid: "exported", genuine: "exported", made_from: "exported", begun: "exported" },
-    ...{ genuine_words: "never", cut: "never", telling: "never", changed: "never", place: "never" },
+    ...{ cut: "never", telling: "never", changed: "never", place: "never" },
   };
   assert.ok(Object.keys(left).every((name) => tables.some((table) => table.name === name)));
   for (const { name, purge, exportClass, derivedFrom, bundleColumn } of tables)

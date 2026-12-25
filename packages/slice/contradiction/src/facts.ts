@@ -5,7 +5,7 @@ import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { entityOf, referencesIn } from "@civicsmith/substrate-entities";
-import { reconcile } from "@civicsmith/substrate-money";
+import { reconcile } from "@civicsmith/substrate-money-sums";
 import { normOf } from "@civicsmith/substrate-norms";
 import type { RespectFact, Side, Unstated } from "../contract.ts";
 import { type Bearing, FACT_RESPECT } from "./respects.ts";

@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { addressServings, setDocumentEdge } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { takeCopy } from "@civicsmith/workers-test/copies";
 import {
   adjacentFrontier,
   captureAccounts,
@@ -373,32 +375,45 @@ export const Cases = casesObject({
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:59fezs — Verdicts are dated and appended, never overwritten
   // canon:m3nb22 — A count is a disclosure
-  "what is removed takes with it all that was said and worked out of it, and the verdicts that rest on it": async (
-    state,
-    env,
-  ) => {
-    const w = await site(state, env);
-    const plan = await w.fetched("ann", PLAN, "the plan");
-    await w.settle();
-    const page = await w.fetched("ann", PAGE, `<a href="/plan">plan</a><a href="/x">x</a>`);
-    await w.settle();
-    await w.done("ann", classifyLink, { document: page, index: 1, furniture: true, reason: "It is a footer." });
-    await w.done("bo", setAsideDocuments, { documents: [plan], reason: "Not needed." });
-    await w.account("ann", plan, "I saved it.");
-    assert.deepEqual(await verdictsOn(w, page), [["contemporaneous", "timestamp"]]);
-    await w.expunge(plan);
-    assert.deepEqual(await verdictsOn(w, page), []);
-    const [link] = await linksIn(w, page);
-    assert.deepEqual([link?.target, link?.verdict], [null, null]);
-    assert.equal(await w.refused("ann", captureAccounts, { document: plan }), "document_unknown");
-    await w.settle();
-    await w.expunge(page);
-    await w.settle();
-    assert.equal(codeOf(await companionOf(w.reviewing, await w.as("ann"), page)), "document_unknown");
-    assert.deepEqual(await w.filesDerived(), []);
-    assert.deepEqual(value(linkFrontier(w.reviewing).page(await w.as("ann"), null, 9)).items, []);
-  },
+  "what is removed takes with it all that was said and worked out of it, and a verdict that rested on it leaves no gap and is told to nobody":
+    async (state, env) => {
+      const w = await site(state, env);
+      const plan = await w.fetched("ann", PLAN, "the plan");
+      await w.settle();
+      const page = await w.fetched("ann", PAGE, `<a href="/plan">plan</a><a href="/x">x</a>`);
+      await w.settle();
+      await w.done("ann", classifyLink, { document: page, index: 1, furniture: true, reason: "It is a footer." });
+      await w.done("bo", setAsideDocuments, { documents: [plan], reason: "Not needed." });
+      await w.account("ann", plan, "I saved it.");
+      assert.deepEqual(await verdictsOn(w, page), [["contemporaneous", "timestamp"]]);
+      await w.expunge(plan);
+      assert.deepEqual(await verdictsOn(w, page), []);
+      // The verdict is the page's and stays with it: its number leaves no gap, and of the plan it has the bare id.
+      const copy = takeCopy(kernelStore, state, w.store, "@civicsmith/slice-export");
+      const rowsOf = (name: string) => Object.entries(copy.rows).find(([table]) => table.endsWith(name))?.[1] ?? [];
+      assert.deepEqual(
+        [rowsOf("verdict"), rowsOf("verdict_rests")].map((rows) => rows.map((row) => [row.document, Number(row.n)])),
+        [[[page, 1]], [[page, 1]]],
+      );
+      assert.deepEqual(
+        rowsOf("verdict_rests").map((row) => [row.held, row.capture]),
+        [[plan, null]],
+      );
+      await w.settle();
+      assert.deepEqual(await verdictsOn(w, page), [], "judged anew, it is told to nobody still");
+      const [link] = await linksIn(w, page);
+      assert.deepEqual([link?.target, link?.verdict], [null, null]);
+      assert.equal(await w.refused("ann", captureAccounts, { document: plan }), "document_unknown");
+      await w.settle();
+      await w.expunge(page);
+      await w.settle();
+      assert.equal(codeOf(await companionOf(w.reviewing, await w.as("ann"), page)), "document_unknown");
+      assert.deepEqual(await w.filesDerived(), []);
+      assert.deepEqual(value(linkFrontier(w.reviewing).page(await w.as("ann"), null, 9)).items, []);
+    },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess

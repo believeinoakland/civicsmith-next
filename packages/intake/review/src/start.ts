@@ -9,6 +9,7 @@ import { registerFrontierSource } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { accountRun, accountsRun } from "./accounts.ts";
 import { restoreRun, setAsideRun } from "./aside.ts";
+import { giveReasonRun, whyBroughtInRun } from "./brought.ts";
 import { deriveConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { heldCapturesRun } from "./held.ts";
@@ -78,6 +79,8 @@ export const startReview: typeof C.startReview = (start) => {
     provide(D.wantSuggestions, PARSE.wantSuggestions, wantRun),
     provide(D.declareOrigin, PARSE.declareOrigin, declareRun),
     provide(D.originsDeclared, PARSE.originsDeclared, originsRun),
+    provide(D.giveReasonBroughtIn, PARSE.giveReasonBroughtIn, giveReasonRun),
+    provide(D.whyBroughtIn, PARSE.whyBroughtIn, whyBroughtInRun),
     provide(D.corroborateCopy, PARSE.corroborateCopy, corroborateRun),
     provide(D.withdrawMatch, PARSE.withdrawMatch, withdrawRun),
     provide(D.matchesRecorded, PARSE.matchesRecorded, matchesRun),

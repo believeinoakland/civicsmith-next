@@ -31,6 +31,7 @@
     "@civicsmith/substrate-judgments": "workspace:*",
     "@civicsmith/substrate-law": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-money-sums": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
