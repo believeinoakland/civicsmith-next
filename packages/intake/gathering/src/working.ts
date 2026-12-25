@@ -7,14 +7,24 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { attempt, type Call, fetchedWhole, isLast, isSigned, orderOf } from "./attempt.ts";
+import { attempt, type Call, fetchedWhole, isInPlace, isLast, isSigned, orderOf } from "./attempt.ts";
 import { bringParts, type Left } from "./bringing.ts";
 import type { Work } from "./consumers.ts";
-import { fileCame, leaveForLogin, mine } from "./filed.ts";
+import { fileCame, isLeftForLogin, leaveForLogin, mine } from "./filed.ts";
 import { lookEnded } from "./looked.ts";
-import { type Attempted, type Came, nothing } from "./nothing.ts";
-import { wholeness } from "./pages.ts";
-import { come, type Held, hold, noteAsked, type Request, requestOf, requestsOf } from "./requests.ts";
+import { type Attempted, type Came, stoppedHere } from "./nothing.ts";
+import { browserOf, wholeness } from "./pages.ts";
+import {
+  attemptedAt,
+  come,
+  type Held,
+  heldFor,
+  hold,
+  noteAsked,
+  type Request,
+  requestOf,
+  requestsOf,
+} from "./requests.ts";
 import { type Rows, rowsIn, type State } from "./state.ts";
 import { PAGE, PART, REQUEST } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -39,8 +49,11 @@ export const FIRING = 150_000;
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export function take(state: State, tx: Transaction, r: Request, isShort: boolean): Request {
   r.stops += 1;
-  r.doing = doingOf(r.held);
-  come(state, tx, r, "working", state.from(CLAIM[isShort ? "short" : "long"]));
+  r.doing = doingOf(heldFor(r));
+  const claim = CLAIM[isShort ? "short" : "long"];
+  const until = state.from(claim);
+  // The claim says whose call is at it, so one taken from another call is never the same.
+  come(state, tx, r, "working", until === r.until ? state.from(claim + 1) : until);
   return r;
 }
 const doingOf = (held: Held | null): Request["doing"] =>
@@ -70,7 +83,7 @@ export async function workAt(state: State, call: Call, taken: Request): Promise<
   while (call.ctx.class !== "assistant") {
     const { came } = tried;
     if (came.came !== "ready" && came.came !== "unchanged") break;
-    const filed = await fileCame(state, call, taken, came);
+    const filed = await fileCame(state, call, taken, came, tried.visit);
     if (filed.ok) return { ...WORKED, filed: await withParts(state, call, filed.value, taken.request) };
     if (filed.code === "gone") return WORKED;
     if (filed.code === "document_unknown") {
@@ -82,7 +95,7 @@ export async function workAt(state: State, call: Call, taken: Request): Promise<
     const ended: Came =
       filed.code === "member_gone"
         ? { came: "order", code: filed.code }
-        : { came: "stopped", said: nothing(filed.code), held };
+        : { came: "stopped", said: stoppedHere(filed.code), held };
     tried = { ...tried, came: ended };
   }
   const { came, source } = tried;
@@ -104,17 +117,18 @@ async function workAtPage(state: State, call: Call, taken: Request): Promise<Wor
   if (left?.left === "order" && left.isUnasked) return { filed: null, refused: left.code, isUnasked: true };
   state.transact(call.ctx, (tx) => {
     const r = mine(tx, taken);
-    if (r !== null) pageLeft(state, tx, r, left);
+    if (r !== null) pageLeft(state, tx, call.ctx, r, left);
     return accept(true);
   });
   return WORKED;
 }
 /** Leaves a request whose document is in: `captured`, or to its asker where what is left needs a sign-in, `left` saying
- *  why the last call that was signed in brought in no more. */
-function pageLeft(state: State, tx: Transaction, r: Request, left: Left | null): void {
+ *  why the last call that was signed in brought in no more, `null` where that was cut off or none was. */
+function pageLeft(state: State, tx: Transaction, ctx: CallContext, r: Request, left: Left | null): void {
   r.stops = 0;
   come(state, tx, r, "captured", null);
   if (left?.left === "waits") r.browser = left.browser;
+  if (isLeftForLogin(tx, r)) r.toldByItem = isUntold(r, ctx);
   leaveForLogin(state, tx, r, left?.left === "waits" ? left.until : null);
 }
 /** Brings in the parts of a page that a call has just filed signed in, and answers the filing as the page then is. */
@@ -130,7 +144,7 @@ async function withParts<F extends Captured | AlreadyHeld>(
   const left = await bringParts(state, call, r);
   state.transact(call.ctx, (tx) => {
     const now = requestOf(rowsIn(tx), request);
-    if (now?.state === "needs_login" && left.left === "waits") pageLeft(state, tx, now, left);
+    if (now?.state === "needs_login" && left.left === "waits") pageLeft(state, tx, call.ctx, now, left);
     return accept(true);
   });
   return filed.outcome === "captured" ? { ...filed, page: wholeness(state.rows, filed.document) } : filed;
@@ -146,9 +160,12 @@ export const SIGNED_OUT: readonly OrderCode[] = [
 
 /** Writes what an attempt came to that filed nothing. */
 export function settle(state: State, tx: Transaction, ctx: CallContext, r: Request, tried: Attempted): void {
-  const { came, source, visit } = tried;
+  const { came, source, visit, isAnswered } = tried;
   if (source !== null) noteAsked(state, r, source);
+  // What an attempt found that asked nobody is of the file it went on from.
+  const at = source === null ? (heldFor(r)?.source.observed.at ?? state.instant()) : attemptedAt(state, source);
   if (visit !== undefined) r.visit = visit;
+  if (isAnswered === true) Object.assign(r, { failures: 0, stops: Math.min(r.stops, 1) });
   if (came.came !== "stopped") r.stops = Math.max(0, r.stops - 1);
   switch (came.came) {
     case "ready":
@@ -165,14 +182,14 @@ export function settle(state: State, tx: Transaction, ctx: CallContext, r: Reque
       return goOn(state, tx, ctx, r, came.held, came.until);
     case "failed":
     case "stopped": {
-      if (isLast(r, came.came, came.held)) return refused(state, tx, ctx, r, came.said);
+      if (isLast(r, came.came, came.held)) return refused(state, tx, ctx, r, came.said, at);
       if (came.came === "failed") r.failures += 1;
       r.refusal = came.said;
       const times = came.came === "failed" ? r.failures : r.stops;
       return goOn(state, tx, ctx, r, came.held, state.from(times < 2 ? WAITS[0] : WAITS[1]));
     }
     case "nothing":
-      return refused(state, tx, ctx, r, came.said);
+      return refused(state, tx, ctx, r, came.said, at);
     case "order":
       if (isSigned(r, r.held) && SIGNED_OUT.includes(came.code)) return goOn(state, tx, ctx, r, null, null);
       return orderRefused(state, tx, ctx, r, came.code);
@@ -190,10 +207,17 @@ function goOn(state: State, tx: Transaction, ctx: CallContext, r: Request, held:
 /** Whether a member's request comes to an end, or can go no further, in no call of theirs. */
 const isUntold = (r: Request, ctx: CallContext | null): boolean => r.by === "member" && ctx?.caller !== r.member;
 
-/** Ends a request that brought nothing in: for what came of the last attempt; or for the code its order is refused with,
- *  when the attempts before it came to no end. */
-function refused(state: State, tx: Transaction, ctx: CallContext, r: Request, why: C.NotCaptured | OrderCode): void {
-  lookEnded(state, tx, ctx, r, typeof why === "string" ? null : why);
+/** Ends a request that brought nothing in: for what came of the last attempt, made at `at`; or for the code its order is
+ *  refused with, when the attempts before it came to no end. */
+function refused(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  r: Request,
+  why: C.NotCaptured | OrderCode,
+  at: Instant = state.instant(),
+): void {
+  lookEnded(state, tx, ctx, r, typeof why === "string" ? null : { said: why, at });
   r.refusal = why;
   r.toldByItem = isUntold(r, ctx);
   come(state, tx, r, "refused", null);
@@ -209,7 +233,7 @@ function orderRefused(state: State, tx: Transaction, ctx: CallContext, r: Reques
 }
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function pause(state: State, tx: Transaction, r: Request): void {
-  if (r.state === "working") noteAsked(state, r, cutOff(r));
+  if (r.state === "working") noteCutOff(state, r);
   come(state, tx, r, "paused", r.by === "act" ? state.from(DAY) : null);
 }
 
@@ -243,12 +267,13 @@ export function leftBehind(state: State, rows: Rows): Set<string> {
     members.map(({ member }) => String(member)).filter((one) => state.given.activeMember(one as Actor) === false),
   );
 }
-/** The first instant at which a run's request runs out, and those that have. */
+/** The first instant at which a run's request runs out, and those that have. One whose file came whole was answered, and
+ *  is filed first. */
 const expiring = (rows: Rows, by: Instant): Request[] =>
   requestsOf(
     rows(
-      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured') AND NOT (state = 'captured' AND
-        document NOT IN (SELECT value FROM json_each(${JSON.stringify(pagesToCome(rows))}))) ORDER BY expires LIMIT 200`,
+      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured') AND NOT (state = 'waiting' AND coalesce(json_extract(file, '$.held'), '') = 'ready')
+        AND NOT (state = 'captured' AND document NOT IN (SELECT value FROM json_each(${JSON.stringify(pagesToCome(rows))}))) ORDER BY expires LIMIT 200`,
     ),
   );
 
@@ -272,12 +297,29 @@ export const passing: Work = {
     return isAny;
   },
 };
-/** A call that says nothing more of what it did since it took the request up: it may have asked the source. */
-const cutOff = ({ since }: Request): SourceAsked => ({ asked: "perhaps", host: "", at: since });
-/** Ends a request before it brought in what it was to. */
-export function end(state: State, tx: Transaction, ctx: CallContext, r: Request, to: "expired" | "withdrawn"): void {
-  if (r.state === "working") noteAsked(state, r, cutOff(r));
+/** What a call may have asked the source that says nothing more of what it did since it took the request up; `null` where
+ *  all it had to do asks the source nothing: filing a file, or rendering a page that an archive served in its place. */
+function cutOff(r: Request): SourceAsked | null {
+  const held = heldFor(r);
+  if (held?.held === "ready" || (held?.held === "page" && isInPlace(r, held.source))) return null;
+  return { asked: "perhaps", host: "", at: r.since };
+}
+/** Takes note that the call at a request is at it no more, though it said nothing. */
+export function noteCutOff(state: State, r: Request): void {
+  const source = cutOff(r);
+  if (source !== null) noteAsked(state, r, source);
+}
+/** Ends a request before it brought in what it was to; `ctx` is `null` where the end is no act of whoever calls. */
+export function end(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext | null,
+  r: Request,
+  to: "expired" | "withdrawn",
+): void {
+  if (r.state === "working") noteCutOff(state, r);
   lookEnded(state, tx, ctx, r, null);
+  if (to === "expired" && r.document !== null && r.state === "captured") r.browser = browserOf(rowsIn(tx), r.document);
   come(state, tx, r, to, null);
 }
 
@@ -324,21 +366,22 @@ export const turns: Work = {
 };
 /** What a request whose turn has come is due: it is taken up, and answered; or it is moved on at once. */
 function turnOf(state: State, tx: Transaction, ctx: CallContext, r: Request): Request | null {
-  if (r.state === "working") {
-    const came: Came = { came: "stopped", said: nothing("capture_stopped"), held: r.held };
+  if (r.state === "working" && r.document === null) {
+    const came: Came = { came: "stopped", said: stoppedHere("capture_stopped"), held: heldFor(r) };
     settle(state, tx, ctx, r, { came, source: cutOff(r) });
     return null;
   }
   if (r.state === "paused") {
+    // Where its document is in and its act is over, what is to come of the page is given up as the page's turn comes.
     const judged = judgeOrder(state.given.fetching, ctx, orderOf(r, { signIn: null, isNamed: false }));
-    if (judged.ok) come(state, tx, r, "waiting", state.instant());
-    else if (judged.code === "member_gone" || judged.code === "unattended_paused") pause(state, tx, r);
+    if (!judged.ok && (judged.code === "member_gone" || judged.code === "unattended_paused")) pause(state, tx, r);
+    else if (judged.ok || r.document !== null) come(state, tx, r, "waiting", state.instant());
     else refused(state, tx, ctx, r, judged.code);
     return null;
   }
   if (r.document !== null) {
-    // Another member took it over once its document was in: what is to come of its page is all that is left.
-    pageLeft(state, tx, r, null);
+    // What is to come of its page is all that is left: another took it over, its act goes on, or a call was cut off.
+    pageLeft(state, tx, ctx, r, null);
     return null;
   }
   return take(state, tx, r, false);

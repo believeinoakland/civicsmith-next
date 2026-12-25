@@ -3,6 +3,7 @@
 // the place of what is above it: what cites a document, and whoever a case names as keeping something of one.
 import assert from "node:assert/strict";
 import type { Oversight, Visit } from "@civicsmith/fleet-browser";
+import { TSA_ENDPOINTS } from "@civicsmith/found-signatures";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
@@ -40,7 +41,7 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -99,7 +100,8 @@ import {
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
-import { type Redactor, startWithholding, WITHHOLDING_PACKAGE } from "../../contract.ts";
+import { type Redactor, startWithholding, WITHHOLDING_ITEMS, WITHHOLDING_PACKAGE } from "../../contract.ts";
+import { granted } from "./timestamps.ts";
 
 export const DAY = 24 * 60 * 60_000;
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
@@ -212,10 +214,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       project === TIPS || project === DUES ? { owners: [actor("ann")], active: [actor("ann")] } : null) as never),
   );
   value(registerEveryProjectReader(record, () => [TIPS, DUES] as never));
-  /** Why a document is out of use; one not named here is in use. */
+  /** Why a document, or a file by its digest, is out of use; what is not named here is in use. */
   const heldFor = new Map<string, string>();
-  const use: Parameters<typeof registerUseReader>[1] = (document) => {
-    const code = heldFor.get(document);
+  const use: Parameters<typeof registerUseReader>[1] = (document, files) => {
+    const code = [document, ...files].map((one) => heldFor.get(one)).find((one) => one !== undefined);
     return code === undefined ? { use: "released" } : { use: "held", code: code as never };
   };
   value(registerUseReader(record, use));
@@ -300,10 +302,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     const observed = { sent: [], redirects: [], servedFrom: asked.address, status, headers, at };
     return { ok: true, what: asked.what, observed, body };
   };
+  type Sent = { readonly address: string; readonly headers: readonly Asked[]; readonly body?: Uint8Array | null };
   const browser = new Proxy(
     {
-      send: async ({ address, headers }: { readonly address: string; readonly headers: readonly Asked[] }) =>
-        stands.browser === null ? served(address, headers) : refusal(stands.browser),
+      send: async ({ address, headers, body }: Sent) => {
+        if (stands.browser !== null) return refusal(stands.browser);
+        if (!TSA_ENDPOINTS.includes(address as never)) return served(address, headers);
+        // The timestamp authorities answer, or the consumers would ask them again and again as time goes by.
+        const type = { name: "content-type", value: "application/timestamp-reply" };
+        const answer = granted(body ?? new Uint8Array(), when());
+        return { ok: true, status: 200, headers: [type], body: bodyOf(answer, false), at: when() };
+      },
       visit,
     },
     { get: (target, asked) => Reflect.get(target, asked) ?? unreachable },
@@ -345,10 +354,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     }),
   );
 
+  const catalog = createItemCatalog();
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),
-      items: value(bindItemPackage(createItemCatalog(), GATHERING_PACKAGE.name, GATHERING_ITEMS)),
+      items: value(bindItemPackage(catalog, GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
       signIns,
@@ -388,7 +398,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   const withholding = value(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
-      items: null as never,
+      items: value(bindItemPackage(catalog, WITHHOLDING_PACKAGE.name, WITHHOLDING_ITEMS)),
       provenance,
       attesting,
       looks,
@@ -445,6 +455,26 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     op: Op<A, T, C, N>,
     args: A,
   ) => value(await ask(who, op, args));
+  /** The whole of a file sent by a member, and not filed yet. */
+  const uploaded = async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}) => {
+    now += 1000;
+    const bytes = typeof words === "string" ? bytesOf(words) : words;
+    const { upload } = await done(who, beginUpload, {
+      sha256: sha256(bytes),
+      bytes: bytes.length,
+      name: "minutes.txt",
+      mediaType: null,
+      arrival: { came: "given", from: "a clerk at the counter", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+      ...over,
+    });
+    await done(who, putUploadPart, { upload, index: 0, bytes });
+    return upload;
+  };
   return {
     withholding,
     reviewing,
@@ -495,26 +525,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
         .filter((row) => row.includes(words)).length,
     captureHold: captureHold(capturing),
     fileHold: fileHold(keeping),
-    /** A file that somebody gave a member, a second after what came before. */
-    bring: async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> => {
-      now += 1000;
-      const bytes = typeof words === "string" ? bytesOf(words) : words;
-      const { upload } = await done(who, beginUpload, {
-        sha256: sha256(bytes),
-        bytes: bytes.length,
-        name: "minutes.txt",
-        mediaType: null,
-        arrival: { came: "given", from: "a clerk at the counter", where: null },
-        evidence: "document",
-        letter: "B",
-        weighing: { classification: "fact", criticality: "supporting" },
-        purpose: { question: null, project: null },
-        limitedTo: null,
-        ...over,
-      });
-      await done(who, putUploadPart, { upload, index: 0, bytes });
-      return (await done(who, finishUpload, { upload })).document;
+    /** Everything this package puts before a member. */
+    items: async (who: Who): Promise<readonly ReadItem[]> => {
+      const read = value(await readItems(itemReader(catalog), await as(who), 50, new Promise<never>(() => {})));
+      const [one] = read.producers.filter(({ producer }) => producer.owner === WITHHOLDING_PACKAGE.name);
+      return one !== undefined && "items" in one ? one.items : assert.fail(JSON.stringify(read));
     },
+    uploaded,
+    /** A file that somebody gave a member, a second after what came before. */
+    bring: async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> =>
+      (await done(who, finishUpload, { upload: await uploaded(who, words, over) })).document,
     /** What an address serves now, captured in a member's own call, a second after what came before. */
     fetched: async (who: Who, address: string, words: string, over: object = {}): Promise<InformationId> => {
       now += 1000;
@@ -551,6 +571,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     /** How many rows a table of the package has. */
     keeps: (table: string): number =>
       Number(state.storage.sql.exec(`SELECT count(*) AS n FROM corpus__intake_withholding__${table}`).one().n),
+    /** The rows of a table of the package, as an export carries them. */
+    rows: (table: string) => state.storage.sql.exec(`SELECT * FROM corpus__intake_withholding__${table}`).toArray(),
     /** A copy of the team's record, as an export carries it. */
     copy: () => takeCopy(storeContract, state, store, "@civicsmith/slice-export"),
     /** The bytes that wait outside the record. */

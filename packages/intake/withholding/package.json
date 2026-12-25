@@ -31,6 +31,7 @@
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

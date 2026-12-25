@@ -77,11 +77,12 @@ export const UPLOAD = table(
 );
 
 /** How often a piece of work of a document was begun and not ended, and until when it waits: the reading of a page, one
- *  of its parts, its rendering, the opening of an archive or the cutting of a file. */
+ *  of its parts, its rendering, the opening of an archive or the cutting of a file. `browser` is what the team's browser
+ *  said, where the parts of a page wait for that (`wait`). */
 export const BEGUN = table(
   "begun",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, work TEXT NOT NULL, times INTEGER NOT NULL, until TEXT, PRIMARY KEY (document, work))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, work TEXT NOT NULL, times INTEGER NOT NULL, until TEXT, browser TEXT, PRIMARY KEY (document, work))`,
   ],
   { ...NEVER, ...OF_DOCUMENT, key: ["document", "work"] },
 );
@@ -131,7 +132,8 @@ export const PART = table(
 
 /** What is still to be asked for of a page that was read, as `found/html-capture` writes its plan (`planJson`), in pieces
  *  no longer than a row may be. Piece 0 stands from the moment the page was read here, and is empty once nothing is to
- *  come: a page `read` without one stands in a copy put back, and is read again. */
+ *  come: a page `read` without one stands in a copy put back, and is read again. One that would name an address that was
+ *  cut back isn't kept: `AGAIN` of `pages.ts` stands in its place, and it is made anew by each call that needs it. */
 export const PLAN = table(
   "plan",
   (t) => [

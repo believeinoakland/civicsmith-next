@@ -66,6 +66,9 @@
     },
     {
       "path": "../../../../found/formats-container"
+    },
+    {
+      "path": "../../../../found/signatures"
     }
   ]
 }

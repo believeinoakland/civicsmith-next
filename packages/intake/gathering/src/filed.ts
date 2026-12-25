@@ -9,12 +9,13 @@ import {
   markUnprotected,
   WORDS_MAX,
 } from "@civicsmith/intake-capture";
+import type { Visit } from "@civicsmith/intake-fetch";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { Observation } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { baseOf, type Call, charsetOf, ownAddress } from "./attempt.ts";
 import { fileKept, PLAIN } from "./filing.ts";
-import { lookFiled, servedBefore } from "./looked.ts";
+import { lookFiled, seenBefore } from "./looked.ts";
 import type { Came } from "./nothing.ts";
 import { wholeness } from "./pages.ts";
 import { come, hostOf, type Request, requestOf, requestsOf, type Shown, type Source } from "./requests.ts";
@@ -90,23 +91,32 @@ export function mine(tx: Transaction, taken: Request): Request | null {
 }
 
 type Filed = Outcome<Captured | AlreadyHeld, "gone" | "files_unavailable" | "member_gone" | "document_unknown">;
-/** Files what came, whole or as unchanged; the request comes to `captured` in that transaction. */
+/** Files what came, whole or as unchanged; the request comes to `captured` in that transaction. `visit` is the leave the
+ *  page was served with, where this very call was, by which its parts are asked for. */
 export async function fileCame(
   state: State,
   call: Call,
   taken: Request,
   came: Extract<Came, { readonly came: "ready" | "unchanged" }>,
+  visit: Visit | undefined,
 ): Promise<Filed> {
   const { ctx } = call;
-  const before = servedBefore(state, taken.address);
-  const first = (tx: Transaction) => (mine(tx, taken) === null ? refuse("gone") : accept(true as const));
+  const source: Source = came.came === "ready" ? came.held.source : { through: { route: "publisher" }, ...came.source };
+  const at = (came.came === "ready" ? came.held.shown?.at : undefined) ?? source.observed.at;
+  let before: string | null = null;
+  const first = (tx: Transaction) => {
+    if (mine(tx, taken) === null) return refuse("gone");
+    before = seenBefore(state, taken, source);
+    return accept(true as const);
+  };
   const then = (tx: Transaction, filed: Captured | AlreadyHeld, isUnprotected: boolean): void => {
     const r = mine(tx, taken);
     if (r === null) throw new TypeError("gathering: a request changed within its own transaction");
-    lookFiled(state, tx, ctx, r, filed, before);
+    lookFiled(state, tx, ctx, r, filed, at, before);
     if (isUnprotected) markUnprotected(state.given.captureHold, tx, filed.document);
     Object.assign(r, { document: filed.document, served: filed.served, failures: 0, stops: 0, refusal: null });
     r.arrival = filed.arrival;
+    if (visit !== undefined) r.visit = visit;
     r.confirmed = filed.outcome === "already_held" ? filed.confirmed : null;
     // Its member is answered in their own call, and told by an item otherwise.
     r.toldByItem = r.by === "member" && ctx.caller !== r.member;
@@ -130,7 +140,6 @@ export async function fileCame(
 
   function unchanged(asked: Request) {
     if (came.came !== "unchanged") throw new TypeError("gathering: a file came");
-    const source: Source = { through: { route: "publisher" }, ...came.source };
     const filing = filingOf(call, asked, source, null);
     return state.transact(ctx, (tx) => {
       const ours = first(tx);
@@ -171,11 +180,13 @@ function fileWhole(
 const cameOpenly = (state: State, document: Captured["document"]): boolean =>
   addressServings(state.given.captureHold, { document }).some(({ signedIn }) => signedIn === false);
 
-/** Leaves a request whose document is in to its asker, where what is to come of its page must be fetched signed in. */
+/** Whether what is to come of a request's page must be fetched signed in. */
+export const isLeftForLogin = (tx: Transaction, { place, document }: Request): boolean =>
+  place !== null && document !== null && (wholeness(rowsIn(tx), document)?.outstanding ?? 0) > 0;
+/** Leaves a request whose document is in to its asker, where that is so. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export function leaveForLogin(state: State, tx: Transaction, r: Request, until: Instant | null = null): void {
-  if (r.place === null || r.document === null) return;
-  if ((wholeness(rowsIn(tx), r.document)?.outstanding ?? 0) > 0) come(state, tx, r, "needs_login", until);
+  if (isLeftForLogin(tx, r)) come(state, tx, r, "needs_login", until);
 }
 /** Brings the requests that waited for a sign-in, or for another member to take them over, to `captured` once nothing of
  *  their page is to come, whichever request brought it in. Called wherever a part of a page may have been settled. */

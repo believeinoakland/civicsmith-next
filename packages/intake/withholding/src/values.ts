@@ -1,5 +1,21 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
+import type { RemovalClass } from "@civicsmith/intake-capture";
 import { type Accepted, frontMatterCarries, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+
+/** The classes of a removal, as `RemovalClass` of `intake/capture` lists them. */
+const CLASSES: Readonly<Record<RemovalClass, true>> = {
+  identity: true,
+  home_address: true,
+  contact: true,
+  health: true,
+  child: true,
+  financial_account: true,
+  security: true,
+  privileged: true,
+  confidential_source: true,
+  other: true,
+};
+export const REMOVAL_CLASSES: readonly string[] = Object.keys(CLASSES);
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -23,6 +39,15 @@ export const word =
   (...words: readonly string[]): Check =>
   (value) =>
     typeof value === "string" && words.includes(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const list =
+  (check: Check, least: number, most: number): Check =>
+  (value) =>
+    Array.isArray(value) && value.length >= least && value.length <= most && value.every(check);
 export const either =
   (...checks: readonly Check[]): Check =>
   (value) =>
@@ -49,6 +74,23 @@ export const ground: Check = either(
   record({ ground: word("court_order"), order: text }),
   record({ ground: word("lawful_demand"), demandKind: text, demand: text }),
 );
+
+const place = (value: unknown): boolean => Number.isSafeInteger(value) && Number(value) >= 0;
+/** Where a removal is, by its form alone: whether the file has such a place is the redactor's to say. */
+const removalPlace: Check = either(
+  record({ at: word("extent"), extent: (value) => value !== undefined }),
+  record({ at: word("extent"), extent: (value) => value !== undefined, chars: list(place, 2, 2) }),
+  record({ at: word("area"), page: place, box: list(number, 4, 4) }),
+  record({ at: word("page"), page: place }),
+  record({ at: word("metadata"), field: text }),
+);
+/** One removal: where, its class and why. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export const removal: Check = record({
+  place: removalPlace,
+  class: word(...REMOVAL_CLASSES),
+  reason: text,
+});
 
 /** Whether words say something. */
 export const isSaid = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);

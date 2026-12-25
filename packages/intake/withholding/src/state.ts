@@ -23,14 +23,15 @@
 //                                       one it became that was purged has no `APPROVAL`, and the redaction is told no more
 //
 // 3. A flagged place, in `CANDIDATE.state`.
-//      none               -> open       `flagForRedaction`
+//      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
+//                                       a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
 //      open               -> passed     `passOverCandidates`
 //      any                -> gone       the document is expunged
 //
 // 4. A member's last try to have a copy made here, in `COPY_REFUSED`.
 //      any                -> refused    the redactor refuses; it takes the place of an earlier one
-//      refused            -> none       a copy the member asks for is made; or the document is expunged
+//      refused            -> none       a copy that the member asks for here is made; or the document is expunged
 //
 // 5. The round of `withholding-clear` (`clearing.ts`), in `KEPT`. It is due while a removal is `kept` or `partly`.
 //      resting            -> claimed    a day after `looked`, or at once where nothing was looked at yet; `until` is written
@@ -48,8 +49,10 @@
 //   whether a file waits outside the record                                          `waitsOutside` of `intake/captured-files`
 //   which places in public carried a removed document                                `PUBLISHED_IN`
 //   whom a document is limited to, and who holds it                                  `holdingOf` of `intake/capture`
+//   whether a document may be opened, and whom to ask                                `mayOpen` (`confiding.ts`)
+//   which files an archive holds, and so what goes with it                           `filesInArchive` of `intake/gathering`
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
-//   which redaction made which copy, and whether it is approved                      `REDACTION`, `APPROVAL`
+//   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
 //   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
 //   at which address an arrival came                                                 `addressOf` (`cutting.ts`)

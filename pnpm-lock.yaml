@@ -2334,6 +2334,9 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch

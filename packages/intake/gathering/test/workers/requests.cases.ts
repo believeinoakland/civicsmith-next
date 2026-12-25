@@ -141,6 +141,20 @@ export const Cases = casesObject({
     assert.equal(w.sent.filter(({ address }) => address === PLAN).length, 1);
     assert.equal(await w.looked("ann", PAGE), null);
     assert.equal((await w.looked("cy", PLAN))?.condition, "capture_unfinished");
+    // One that our own pacing held back says so, and one that waited for the browser waits for it no more.
+    const held = "https://busy.example.org/plan.pdf";
+    w.pages.set("https://busy.example.org/", { ...pdf, status: 429 });
+    await w.done("ann", captureAddress, asking("https://busy.example.org/"));
+    const paced = await ask(w, held);
+    w.stands.browser = "browser-absent";
+    const waits = await ask(w, "https://city.example.org/later.pdf");
+    await w.settle();
+    assert.equal((await now(w, waits)).browser, "browser_down");
+    for (const { request } of [paced, waits])
+      assert.equal((await w.done("ann", withdrawCaptureRequest, { request })).browser, null);
+    w.stands.browser = null;
+    const look = await w.looked("cy", held);
+    assert.deepEqual([look?.governed, look?.condition], [true, "cooling_off"]);
     // What a page still lacks is given up with the last request that brought it in.
     w.pages.set(PAGE, page);
     const filed = await w.done("ann", captureAddress, asking(PAGE));
@@ -191,6 +205,18 @@ export const Cases = casesObject({
       assert.equal((await w.looked("cy", PLAN))?.state, "present");
       w.active.add("ann");
       assert.equal((await now(w, inProject)).state, "paused");
+      // One is taken over before its pause is written too, and what a call may have asked for ann stands in her name.
+      const other = "https://city.example.org/other.pdf";
+      w.pages.set(other, { ...pdf, stands: "throws" });
+      const cut = await ask(w, other);
+      await w.stoppedIn(0);
+      w.active.delete("ann");
+      await w.done("bo", takeOverCaptureRequest, { request: cut.request });
+      w.pages.set(other, pdf);
+      await w.done("bo", withdrawCaptureRequest, { request: cut.request });
+      await w.settle();
+      const look = await w.looked("cy", other);
+      assert.deepEqual([look?.condition, look?.by], ["capture_unfinished", "ann"]);
     },
 
   // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -257,6 +283,68 @@ export const Cases = casesObject({
       [[asked.request, "captured"]],
     );
     assert.ok(ended[0]?.document != null);
+  },
+
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  "a login that a run is given changes nothing where it can't be used, and else is used at once": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.done("ann", captureAddress, asking("https://city.example.org/before"));
+    await w.signIn("city.example.org");
+    const signedIn = async (address: string) =>
+      requesting(address, { place: login.place, opening: (await w.openForRun("city.example.org")) as never });
+    // A page on its way publicly, which waits for the browser.
+    const shell = `<div id="root"></div>${"<div></div>".repeat(500)}<script>window.__INITIAL_STATE__={}</script><script src="/static/js/main.4f3a2b1c.js"></script>`;
+    const app = { type: "text/html", body: bytesOf(`<!doctype html><title>t</title>${shell}`) };
+    w.pages.set(PAGE, { ...app, shown: { stands: "browser-full" } });
+    const waiting = await w.done("assistant", requestCapture, requesting(PAGE));
+    await w.settle();
+    const signs = await signedIn(PAGE);
+    w.stands.browser = "not-remembered";
+    assert.equal(await w.refused("assistant", requestCapture, signs), "not_remembered");
+    w.stands.browser = null;
+    await w.settle();
+    w.pages.set(PAGE, { ...app, shown: { html: String.fromCharCode(...page.body) } });
+    await w.pass(HOUR);
+    assert.equal((await now(w, waiting, "assistant")).state, "captured");
+
+    // One that the system's own call is at.
+    await w.pass(HOUR);
+    w.pages.set(PLAN, { ...pdf, stands: "throws" });
+    const asked = await w.done("assistant", requestCapture, requesting(PLAN));
+    await w.stoppedIn(0);
+    assert.equal((await now(w, asked, "assistant")).state, "working");
+    w.pages.set(PLAN, { ...pdf, status: 401 });
+    const refused = await w.done("assistant", requestCapture, await signedIn(PLAN));
+    assert.deepEqual([refused.request, refused.state, why(refused)], [asked.request, "refused", "source_refused"]);
+    // One taken up again after its day has another.
+    await w.pass(DAY + HOUR);
+    w.pages.set(PLAN, pdf);
+    await w.done("assistant", requestCapture, await signedIn(PLAN));
+    await w.settle();
+    assert.equal((await now(w, asked, "assistant")).state, "captured");
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a call signed in that is cut off at a page's parts leaves them to the next": async (state, env) => {
+    const w = await world(state, env);
+    await w.signIn("city.example.org");
+    w.pages.set(PAGE, page);
+    const seal = { type: "image/png", body: bytesOf("a seal") };
+    w.pages.set(PICTURE, { ...seal, stands: "browser-full" });
+    await w.done("ann", captureAddress, asking(PAGE, { signIn: login }));
+    const [{ request }] = (await all(w, "ann")) as [CaptureRequest];
+    await w.pass(HOUR);
+    w.pages.set(PICTURE, { ...seal, stands: "throws" });
+    await assert.rejects(w.ask("ann", retryCaptureRequest, { request, signIn: login }));
+    await w.stoppedIn(HOUR);
+    const left = await now(w, { request });
+    assert.deepEqual([left.state, left.outstanding], ["needs_login", 1]);
+    w.pages.set(PICTURE, seal);
+    const whole = await w.done("ann", retryCaptureRequest, { request, signIn: login });
+    assert.deepEqual([whole.state, whole.outstanding, w.whole(whole.document ?? "")[0]?.partsHeld], ["captured", 0, 1]);
   },
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -344,11 +432,26 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual([one().state, one().refusal], ["refused", "act_not_in_force"]);
     assert.equal(requestsEnded(w.gathering, null, 10).ended.length, 1);
+    // One that had its document in when its act was over captured it, and what was to come of the page is given up.
+    w.acts.watch = true;
+    w.pages.set(PICTURE, { type: "image/png", body: bytesOf("a seal"), stands: "browser-absent" });
+    w.pages.set(PAGE, page);
+    const filed = value(await captureUnder(w.gathering, ctx, standing(PAGE)));
+    assert.ok(filed.outcome === "captured");
+    await w.settle();
+    w.active.delete("ann");
+    await w.pass(HOUR);
+    assert.equal(one().state, "paused");
+    w.active.add("ann");
+    w.acts.watch = false;
+    await w.pass(DAY);
+    assert.deepEqual([one().state, one().outstanding], ["captured", 0]);
+    assert.deepEqual(w.whole(filed.document)[0]?.partsNotHeld, [{ why: "deferred", count: 1 }]);
     const ground = { ground: "confidential" } as never;
     const gone = await w.expunging((tx, hold) =>
       forgetRequestsUnder(w.gathering, tx, WATCH, ground, "ann" as never, hold),
     );
-    assert.equal(value(gone as never), 1);
+    assert.equal(value(gone as never), 2);
     assert.deepEqual(value(requestsUnder(w.gathering, WATCH, null, 10)).items, []);
     assert.deepEqual(requestsEnded(w.gathering, null, 10).ended, []);
   },

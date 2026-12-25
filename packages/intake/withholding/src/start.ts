@@ -2,11 +2,16 @@
 // it.
 import { registerWake } from "@civicsmith/intake-capture";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { clearConsumer } from "./clearing.ts";
+import { handRun, limitedRun, openRun } from "./confiding.ts";
 import * as D from "./declare.ts";
+import { producer } from "./items.ts";
+import { limitRun } from "./limiting.ts";
+import { approveRun, flagRun, passOverRun, redactionsRun, redactRun } from "./redacting.ts";
 import { expungeRun } from "./removing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -17,6 +22,7 @@ export const startWithholding: typeof C.startWithholding = (start) => {
   const state = new State(start);
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, clearConsumer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -41,7 +47,18 @@ export const startWithholding: typeof C.startWithholding = (start) => {
       null,
     );
   const { PARSE } = D;
-  const provided = [provide(D.expungeDocument, PARSE.expungeDocument, expungeRun)];
+  const provided = [
+    provide(D.limitedDocuments, PARSE.limitedDocuments, limitedRun),
+    provide(D.openToTeam, PARSE.openToTeam, openRun),
+    provide(D.handOver, PARSE.handOver, handRun),
+    provide(D.limitToProjects, PARSE.limitToProjects, limitRun),
+    provide(D.flagForRedaction, PARSE.flagForRedaction, flagRun),
+    provide(D.redactionsOf, PARSE.redactionsOf, redactionsRun),
+    provide(D.passOverCandidates, PARSE.passOverCandidates, passOverRun),
+    provide(D.redactDocument, PARSE.redactDocument, redactRun),
+    provide(D.approveRedaction, PARSE.approveRedaction, approveRun),
+    provide(D.expungeDocument, PARSE.expungeDocument, expungeRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.WithholdingActs);
 };
@@ -58,5 +75,13 @@ export const registerDocumentForgetter: typeof C.registerDocumentForgetter = (wi
   if (!state.given.forgetters.includes(owner)) return refuse("document_forgetter_unexpected");
   if (state.forgetters.has(owner)) return refuse("document_forgetter_registered");
   state.forgetters.set(owner, forget);
+  return accept(true);
+};
+
+export const registerRestingReader: typeof C.registerRestingReader = (withholding, owner, reader) => {
+  const state = State.of(withholding);
+  if (!state.given.resting.includes(owner)) return refuse("resting_reader_unexpected");
+  if (state.resting.has(owner)) return refuse("resting_reader_registered");
+  state.resting.set(owner, reader);
   return accept(true);
 };

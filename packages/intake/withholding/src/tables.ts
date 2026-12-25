@@ -122,7 +122,7 @@ export const NUMBERED = table(
   (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last INTEGER NOT NULL)`],
   { exportClass: "administrators_only" },
 );
-/** Where the round of `withholding-clear` stands, and the secret that positions are sealed under. */
+/** Where the round of `withholding-clear` stands. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });

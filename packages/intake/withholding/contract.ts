@@ -92,16 +92,29 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { Looks } from "@civicsmith/slice-looks";
+import { heldInConfidence as heldInConfidenceImpl, whoMayOpen as whoMayOpenImpl } from "./src/confiding.ts";
 import { cutPaidAddress as cutPaidAddressImpl } from "./src/cutting.ts";
 import {
+  approveRedaction as approveRedactionImpl,
   expungeDocument as expungeDocumentImpl,
+  flagForRedaction as flagForRedactionImpl,
+  handOver as handOverImpl,
+  limitedDocuments as limitedDocumentsImpl,
+  limitToProjects as limitToProjectsImpl,
+  openToTeam as openToTeamImpl,
+  passOverCandidates as passOverCandidatesImpl,
+  redactDocument as redactDocumentImpl,
+  redactionsOf as redactionsOfImpl,
   WITHHOLDING_PACKAGE as WITHHOLDING_PACKAGEImpl,
 } from "./src/declare.ts";
+import { giveWayToCopy as giveWayToCopyImpl } from "./src/giving-way.ts";
 import { documentsGone as documentsGoneImpl, expungedUnderHold as expungedUnderHoldImpl } from "./src/gone.ts";
-import { later } from "./src/later.ts";
+import { WITHHOLDING_ITEMS as WITHHOLDING_ITEMSImpl } from "./src/items.ts";
+import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
   registerPublishedReader as registerPublishedReaderImpl,
+  registerRestingReader as registerRestingReaderImpl,
   startWithholding as startWithholdingImpl,
 } from "./src/start.ts";
 
@@ -121,7 +134,7 @@ export const WITHHOLDING_PACKAGE: PackageDeclaration<CorpusScope> = WITHHOLDING_
 /** What this package's exported rows name, for an export: each redacted copy that waits, as a captured file. The
  *  composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const WITHHOLDING_READINGS: OwnerReadings = later("WITHHOLDING_READINGS");
+export const WITHHOLDING_READINGS: OwnerReadings = WITHHOLDING_READINGSImpl;
 
 /** This package's handle, given by the composition root to the packages that remove documents, that keep something of
  *  them, or that ask who may open one. */
@@ -223,7 +236,7 @@ export const giveWayToCopy: (
     { readonly copy: InformationId; readonly underHold: boolean },
     DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
   >
-> = later("giveWayToCopy");
+> = giveWayToCopyImpl;
 
 // ---- what was limited to named projects ----
 
@@ -281,7 +294,7 @@ export const limitedDocuments: Op<
   CapturePage<LimitedDocument>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
-> = later("limitedDocuments");
+> = limitedDocumentsImpl;
 
 /** The document is open to the team. */
 export type NotLimited = "not_limited";
@@ -305,7 +318,7 @@ export const openToTeam: Op<
   readonly ItemOutcome<{ readonly opened: readonly InformationId[] }, DocumentUnknown | NotLimited | NotTheReceiver>[],
   ArgumentsMalformed | NotASession | WordsMalformed,
   "authored"
-> = later("openToTeam");
+> = openToTeamImpl;
 
 /** The member named can't hold the document: it is the caller, or is no active member of the team, or has joined none
  *  of the projects that it, or something that would go with it, is limited to that the caller sees. What is limited to
@@ -329,12 +342,12 @@ export const handOver: Op<
   >[],
   ArgumentsMalformed | NotASession | WordsMalformed,
   "authored"
-> = later("handOver");
+> = handOverImpl;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks before a member is deactivated: how many pieces of
  *  confidential material that member holds. An archive is one piece with the files cut from it that they hold. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
-export const heldInConfidence: (withholding: WithholdingActs) => ConfidentialReader = later("heldInConfidence");
+export const heldInConfidence: (withholding: WithholdingActs) => ConfidentialReader = heldInConfidenceImpl;
 
 /** Whether the caller could open a limited document to the team now, and whom to ask who can: the member who holds it,
  *  or, for whoever holds an archive a file of which they do not, the member who holds that; or `nobody` once that one
@@ -351,7 +364,7 @@ export const whoMayOpen: (
   withholding: WithholdingActs,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<MayOpen | null, DocumentUnknown> = later("whoMayOpen");
+) => Outcome<MayOpen | null, DocumentUnknown> = whoMayOpenImpl;
 
 /** A document named is limited to projects already; the items name it. */
 export type LimitedAlready = "limited_already";
@@ -398,7 +411,7 @@ export const limitToProjects: Op<
   | HeldOpenly
   | RestsElsewhere,
   "authored"
-> = later("limitToProjects");
+> = limitToProjectsImpl;
 
 /** Takes documents, the projects they are to be limited to and every project there is, and answers the ids of what of
  *  one package's own rests on any of them and is seen by somebody who sees none of those projects: a norm whose text
@@ -424,7 +437,7 @@ export const registerRestingReader: (
   withholding: WithholdingActs,
   owner: PackageName,
   reader: RestingReader,
-) => Outcome<true, RestingReaderRegistered | RestingReaderUnexpected> = later("registerRestingReader");
+) => Outcome<true, RestingReaderRegistered | RestingReaderUnexpected> = registerRestingReaderImpl;
 
 // ---- redaction ----
 
@@ -510,7 +523,7 @@ export const flagForRedaction: Op<
   { readonly flagged: number },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | WordsMalformed,
   "propose"
-> = later("flagForRedaction");
+> = flagForRedactionImpl;
 
 /** A redaction's id. */
 export type RedactionId = Branded<string, "RedactionId">;
@@ -561,7 +574,7 @@ export const redactionsOf: Op<
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
-> = later("redactionsOf");
+> = redactionsOfImpl;
 
 /** Takes a flagged document and candidates a member looked at and will not redact, and passes them over. Admitted to
  *  a session of a member who holds contribute. */
@@ -571,7 +584,7 @@ export const passOverCandidates: Op<
   { readonly passed: number },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown,
   "authored"
-> = later("passOverCandidates");
+> = passOverCandidatesImpl;
 
 /** The copy is the original's own bytes. */
 export type CopyUnchanged = "copy_unchanged";
@@ -609,7 +622,7 @@ export const redactDocument: Op<
   | CopyUnchanged
   | FilesUnavailable,
   "authored"
-> = later("redactDocument");
+> = redactDocumentImpl;
 
 /** The redaction is not held, or the caller may not see it. */
 export type RedactionUnknown = "redaction_unknown";
@@ -656,7 +669,7 @@ export const approveRedaction: Op<
   | FilesUnavailable
   | WordsMalformed,
   "authored"
-> = later("approveRedaction");
+> = approveRedactionImpl;
 
 // ---- expunging ----
 
@@ -933,7 +946,8 @@ export const cutPaidAddress: (
 // ---- what members are told ----
 
 /** What an item about bytes removed elsewhere says: that the same bytes were removed elsewhere, as unlawful to hold, as
- *  confidential, or because an order or a demand required it. */
+ *  confidential, or because an order or a demand required it; each with the day of the removal, `on`, as `YYYY-MM-DD`
+ *  by UTC. */
 export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 
 /** The kind of item this package puts before members, for the composition root to bind to the catalog.
@@ -952,4 +966,4 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export const WITHHOLDING_ITEMS: readonly [ItemKind<BytesHeldCode>] = later("WITHHOLDING_ITEMS");
+export const WITHHOLDING_ITEMS: readonly [ItemKind<BytesHeldCode>] = WITHHOLDING_ITEMSImpl;

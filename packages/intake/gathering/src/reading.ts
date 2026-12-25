@@ -10,7 +10,7 @@ import { TIMES } from "./attempt.ts";
 import type { Work } from "./consumers.ts";
 import { pageCame } from "./filed.ts";
 import { BROWSER_WAITS } from "./nothing.ts";
-import { comingOf, keepPlan, type PageRead, readPage, settleToCome, writeRead } from "./pages.ts";
+import { AGAIN, comingOf, isNamedCut, keepPlan, type PageRead, readPage, settleToCome, writeRead } from "./pages.ts";
 import { begin, ended, holdOff, keep, orNull, type Rows, rowsIn, runIn, type State } from "./state.ts";
 import { BEGUN, KEPT, PAGE, PLAN } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -133,7 +133,8 @@ function write(state: State, tx: Transaction, page: Row, found: PageRead): void 
   // It has its parts, each as it was settled: only what to ask for next is made again.
   ended(tx, document, "read");
   if (found.page === "unreadable") settleToCome(tx, document, () => "capture_stopped");
-  keepPlan(tx, document, found.page === "read" && comingOf(rowsIn(tx), document) > 0 ? found.plan : "");
+  const isToCome = found.page === "read" && comingOf(rowsIn(tx), document) > 0;
+  keepPlan(tx, document, !isToCome ? "" : isNamedCut(rowsIn(tx), document) ? AGAIN : found.plan);
 }
 /** Ends the reading anew of a copy's pages with the last of them. */
 function rest(tx: Transaction): void {
