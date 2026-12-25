@@ -13,6 +13,7 @@
   "dependencies": {
     "@civicsmith/dist-ai-list": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
+    "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/fleet-keyholder": "workspace:*",

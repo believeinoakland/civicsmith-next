@@ -156,6 +156,7 @@ export const FOLLOW_UNREAD = kind<FollowUnreadCode>({
     "held_from_use",
     "not_taken",
     "held_by_our_pacing",
+    "stopped_here",
     "browser_unread",
     "body_unread",
     "address_closed",
@@ -458,14 +459,14 @@ function ofDocument(state: FollowingState, ctx: CallContext, document: string, s
     return toldAlready(state, ctx, look, row) || (row.kind === "dataset" && look.word === "changed");
   };
   const changes: MarkedChange[] = [];
-  const newer = newerDocuments(state.given.capturing)(document as Id<string>) ?? [];
+  const newer = newerDocuments(state.given.reviewing)(document as Id<string>) ?? [];
   for (const one of newer) {
     const [facts = null] = documentFacts(state.given.capturing, [one]);
     if (facts === null || msOf(facts.entered) <= since || !seesDocument(state, ctx, one)) continue;
     if (looks.some((look) => look.document === one && isKept(look))) continue;
     changes.push({ at: facts.entered, code: "newer_copy", way: "by_comparison", rests: documentRef(one) });
   }
-  const source = heldDocuments(state.given.capturing, ctx, [document as Id<string>])[0]?.source ?? null;
+  const source = heldDocuments(state.given.reviewing, ctx, [document as Id<string>])[0]?.source ?? null;
   if (source === null || msOf(source.at) <= since) return changes;
   const isLooks = (word: string) =>
     looks.some((look) => look.before === document && look.word === word && isKept(look));
@@ -695,7 +696,7 @@ function unreadBy(state: FollowingState, ctx: CallContext, row: Row): Unread | n
   return isOverdue(state, row) ? { code: "overdue", since, values: {} } : null;
 }
 
-/** The last look at something followed that says something of its source or of our pacing. */
+/** The last look at something followed that says something of its source, of our pacing or of a stop of our own. */
 function* firstLooks(state: FollowingState, ctx: CallContext, row: Row): Generator<Row> {
   for (const look of looksBefore(state, String(row.followed), Number.MAX_SAFE_INTEGER))
     if (seesLook(state, ctx, look) && reachOf(look) !== "silent") {
@@ -720,6 +721,7 @@ function unreadLook(look: Row): Pick<Unread, "code" | "values"> | null {
       return { code: "not_taken", values };
     case "indeterminate":
       if (found.why === "held_from_use") return { code: "held_from_use", values };
+      if (found.why === "browser_stopped" || found.why === "capture_stopped") return { code: "stopped_here", values };
       return found.why === "shell" || found.why === "not_rendered" ? { code: "shell_only", values } : null;
     default:
       return null;

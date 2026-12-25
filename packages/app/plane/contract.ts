@@ -4,6 +4,7 @@
 // package's, and this one only puts them together.
 
 import type { TesterBinding } from "@civicsmith/fleet-ai-tester";
+import type { ArchiveWorkerBinding } from "@civicsmith/fleet-archive-worker";
 import type { BrowserBinding } from "@civicsmith/fleet-browser";
 import type { ScannerBinding } from "@civicsmith/fleet-file-scanner";
 import type { KeyholderBinding } from "@civicsmith/fleet-keyholder";
@@ -63,8 +64,8 @@ export type Release = {
  *    since no host could be told from the team's own. `OWN_HOSTS`, a comma-separated list of the team's other hosts, its
  *    workers' among them.
  *  - `FETCH_APPETITE`, how many requests a minute the team is willing to send one host.
- *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `PDF_WORKER`, `OCR_WORKER`, `SHEET_WORKER`,
- *    `KEYHOLDER` (to the entrypoint its own configuration names) and `AI_TESTER`.
+ *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `ARCHIVE_WORKER`, `PDF_WORKER`, `OCR_WORKER`,
+ *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names) and `AI_TESTER`.
  *  - `AI`, the hosting platform's AI, with `SEARCH_GATEWAY`, the name of the gateway set as `slice/web-search`'s
  *    `SEARCH_GATEWAY` says. `FEDERATED_ACCOUNTS`, a JSON list of `slice/ai-accounts`' `FederatedAccount`.
  *    `SERVICE_ADDRESS`, the address of Civicsmith's service of the list of AIs. */
@@ -90,6 +91,7 @@ export type Installed = {
   readonly FETCH_APPETITE?: string;
   readonly BROWSER?: BrowserBinding;
   readonly FILE_SCANNER?: ScannerBinding;
+  readonly ARCHIVE_WORKER?: ArchiveWorkerBinding;
   readonly PDF_WORKER?: PdfWorkerBinding;
   readonly OCR_WORKER?: OcrBinding;
   readonly SHEET_WORKER?: SheetWorkerBinding;
