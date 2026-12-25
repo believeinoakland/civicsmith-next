@@ -374,15 +374,16 @@ export type SlotFilled = "slot_filled";
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 export type OpenedTo = "closed" | "team" | "public";
 /** Answers how far a project's thinking was opened, `closed` for one that published nothing, and whether what an act
- *  wrote, or a thing the record holds, would tell of a source that the published case withholds: `true` too for one
- *  nobody has judged, as one written since. With a case being composed, whose text can't be taken back, it is given that
- *  case's own withheld materials too, by digest, and answers `true` of what nobody has judged against them; for a read of
- *  the project there are none. It answers `null` where it cannot be read, which is taken as closed. */
+ *  wrote, of any package that keeps a project's work, or a thing the record holds, would tell of a source that the
+ *  published case withholds: `true` too for one nobody has judged, as one written since. With a case being composed,
+ *  whose text can't be taken back, it is given that case's own withheld materials too, by digest, and answers `true`
+ *  of what nobody has judged against them; for a read of the project there are none. It answers `null` where it cannot
+ *  be read, which is taken as closed. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type OpenedReader = (project: Id<string>) => {
   readonly to: OpenedTo;
-  readonly tellsOfSource: (what: ActId | Id<string>, composing: readonly Sha256Hex[]) => boolean;
+  readonly tellsOfSource: (what: string, composing: readonly Sha256Hex[]) => boolean;
 } | null;
 /** Takes the handle and the reader of the package that signs a case, and registers it; there is one. Until it is, every
  *  project's thinking is closed. Once it answers `team` or `public` of a project, the gate lets any member's session
@@ -399,15 +400,16 @@ export type OpenedReader = (project: Id<string>) => {
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export declare const registerOpened: (stances: ProjectStances, reader: OpenedReader) => Outcome<true, SlotFilled>;
 
-/** Takes the handle, a project, an act of its own or a thing the record holds, and the withheld materials of a case
- *  being composed, by digest, none for any other read, and answers whether the act's words, or the thing, would tell of
- *  a source: as the reader of `registerOpened` answers, and `true` where there is none or it can't be read. Whoever
- *  shows something of a project to a caller the gate lets in as `opened` asks it, and of nobody else. */
+/** Takes the handle, a project, an act or a thing the record holds, and the withheld materials of a case being
+ *  composed, by digest, none for any other read, and answers whether the act's words, or the thing, would tell of a
+ *  source. The act is named by its id, whichever package keeps it, this one or one above. It answers as the reader of
+ *  `registerOpened` answers, and `true` where there is none or it can't be read. Whoever shows something of a project
+ *  to a caller the gate lets in as `opened` asks it, and of nobody else. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export declare const tellsOfSource: (
   stances: ProjectStances,
   project: Id<string>,
-  what: ActId | Id<string>,
+  what: string,
   composing: readonly Sha256Hex[],
 ) => boolean;
 
