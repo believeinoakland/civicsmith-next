@@ -13,4 +13,4 @@
 - `substrate/contracts` `TextMalformed` -> none: as above.
 - `substrate/norm-binding` `setAsideNormsProposal`, `proposeToNorms` -> none: their users show the refusal by its code, whose words name the cause already.
 
-The same path of a member's own `why` stands open in `substrate/obligations`, `proposeToObligations`: a notice of its own, NOTICE_ID, to be mended with `nrh3zb8ea`.
+The same path of a member's own `why` stands open in `substrate/obligations`, `proposeToObligations`: a notice of its own, `nm1cw6qp9`, to be mended with `nrh3zb8ea`.
