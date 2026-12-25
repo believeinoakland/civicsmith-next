@@ -5,8 +5,10 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { INQUIRY_TYPES } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import * as D from "./declare.ts";
+import { drawingsRun } from "./drawings.ts";
 import { hunchesRun, hunchNeighbours } from "./hunches.ts";
 import { State } from "./state.ts";
+import { strengthRun, whatIfRun } from "./strength.ts";
 import { accept, refuse } from "./values.ts";
 
 /** How many hunches one node may have before a walk is told their number instead. */
@@ -41,7 +43,19 @@ export const startQuestionReading: typeof C.startQuestionReading = (start) => {
       null,
       null,
     );
-  const provided = [provide(D.hunchesToClear, D.PARSE.hunchesToClear, hunchesRun)];
+  const provided = [
+    provide(D.hunchesToClear, D.PARSE.hunchesToClear, hunchesRun),
+    provide(D.strengthOf, D.PARSE.strengthOf, strengthRun),
+    provide(D.whatIf, D.PARSE.whatIf, whatIfRun),
+    provide(D.drawingsOf, D.PARSE.drawingsOf, drawingsRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.QuestionReading);
+};
+
+export const registerSuggestedVersions: typeof C.registerSuggestedVersions = (reading, reader) => {
+  const state = State.of(reading);
+  if (state.suggested !== null) return refuse("suggested_versions_registered");
+  state.suggested = reader;
+  return accept(true);
 };

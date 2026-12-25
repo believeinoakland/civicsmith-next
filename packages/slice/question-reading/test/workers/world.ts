@@ -74,6 +74,7 @@ import {
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, startInquiry } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import { casesResting, PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import { INQUIRY_TYPES, QUESTION_KEEPING_PACKAGE, startQuestionKeeping } from "@civicsmith/slice-question-keeping";
@@ -162,6 +163,7 @@ const ABOVE: PackageDeclaration<"meaning"> = {
   dependsOn: [
     QUESTION_READING_PACKAGE,
     QUESTION_KEEPING_PACKAGE,
+    INQUIRY_PACKAGE,
     LOOKS_PACKAGE,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
@@ -885,6 +887,25 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       whole: wholeNow,
     }),
   );
+  const inquiries = value(
+    startInquiry({
+      store: bound(INQUIRY_PACKAGE),
+      held,
+      writing,
+      ops: holdOf(INQUIRY_PACKAGE),
+      scheduler: schedulerOf(INQUIRY_PACKAGE),
+      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, INQUIRY_ITEMS)),
+      norms,
+      contribute,
+      position,
+      fence,
+      activeMember,
+      jurisdiction,
+      clock,
+      randomness,
+      whole: wholeNow,
+    }),
+  );
   const reading = value(
     startQuestionReading({
       store: bound(QUESTION_READING_PACKAGE),
@@ -894,8 +915,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       dimension: dimensionOf(QUESTION_READING_PACKAGE),
       dimensions: dimensionsReader(dimensions),
       held,
-      // What projects make of a question is read by none of what these cases ask.
-      inquiries: {} as never,
+      inquiries,
       contents,
       text,
       capturing,
@@ -945,6 +965,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     dimensions: dimensionsReader(dimensions),
     held,
     writing,
+    inquiries,
     reading,
     contents,
     entities,

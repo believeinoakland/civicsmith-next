@@ -9,6 +9,7 @@ import type { HeldLeg, Subject } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { type Earns, earnsOf, type Look } from "./earns.ts";
 import { type Now, type Raised, raisedOn, weightOf } from "./now.ts";
+import { calculationFrom } from "./origins.ts";
 import { must } from "./values.ts";
 
 /** For whom a reading is made, and how the author of a passage is credited in it. */
@@ -21,8 +22,8 @@ export const FOR_THE_TEAM: For = Object.freeze({ audience: "team", credits: Obje
 export type LegRead = {
   readonly held: HeldLeg;
   readonly earns: Earns;
-  /** What `slice/basis` grades it by, but for which other legs of its basis are independent evidence beside it: none,
-   *  until the whole basis is read. */
+  /** What `slice/basis` grades it by. Which other legs are independent evidence beside it is told of a whole basis
+   *  alone (`walk`), and there only where a letter can turn on it. */
   readonly facts: LegFacts;
   readonly conditions: readonly Raised[];
 };
@@ -129,7 +130,7 @@ function inheritsFrom(now: Now): LegFacts["inherits"] {
 function withheldAs(look: Look, target: LegTarget, earns: Earns): WithheldAs | null {
   const { given, whole } = look.state;
   if (earns.relaysUnnamed) return "account";
-  const all = documentsUnder(target, earns).flatMap((document): readonly WithheldAs[] => {
+  const all = documentsUnder(look, target, earns).flatMap((document): readonly WithheldAs[] => {
     const rests = restsOf(given.sources, whole, document, "public");
     if (!rests.ok) return ["document"];
     if (rests.value === "no_source" || rests.value === "named") return [];
@@ -139,9 +140,11 @@ function withheldAs(look: Look, target: LegTarget, earns: Earns): WithheldAs | n
   });
   return all.includes("document") ? "document" : (all[0] ?? null);
 }
-/** The documents that what a leg names is taken from: a passage's own, and those a law or an occurrence stands in. */
-function documentsUnder(target: LegTarget, earns: Earns): readonly Id<string>[] {
+/** The documents that what a leg names is taken from: a passage's own, those a law or an occurrence stands in, and
+ *  those that hold the figures a calculation was made of. */
+function documentsUnder(look: Look, target: LegTarget, earns: Earns): readonly Id<string>[] {
   if (target.kind === "content") return parseId(OBSERVATION_ID, target.document).ok ? [] : [target.document];
+  if (target.kind === "calculation") return calculationFrom(look.state, target.calculation).documents;
   return target.kind === "standard" || target.kind === "occurrence"
     ? earns.rows.filter((row) => row !== earns.startedBy)
     : [];

@@ -42,8 +42,12 @@ Which one place answers each fact, and what goes through states here, stands at 
 
 - `src/now.ts`: how a thing that a leg names stands with its owner, what became of it since, and to whom it is limited. It waits for nothing. `CONDITIONS` is the one table of what each condition takes from what a leg counts for. What a later reading is compared with (`LegStood.compared`) is made and read there alone.
 - `src/earns.ts`: what the thing earns a leg, axis by axis: the only place where something is waited for. `Look` is what one call has read already.
-- `src/legs.ts`: a leg read whole, and the facts `slice/basis` grades it by. `independentOf` is empty there, since it is told of a whole basis.
+- `src/legs.ts`: a leg read whole, and the facts `slice/basis` grades it by. Which legs are independent evidence beside it is told of a whole basis, so `walk` adds that, and only where a leg is credited to the team or the project: no letter turns on it elsewhere.
 - `src/walk.ts`: the findings that one comes to rest on, each at the account it stands on. A version that can't be read is `unread`, and no other is read in its place.
+- `src/origins.ts`: what a leg comes from, by which `independentWithin` and `originsWithin` answer. It never says that two things are apart where the record can't tell: who issued a document isn't told to this package, so of one that nobody is said to have given it can't say whose word it is (`wordOf`). A body's lines are read of the dimension that keeps them, under the names `substrate/organisations` keeps for its readers, since its ops refuse the scheduler's call.
+- `src/chain.ts`: `chainRead`, the one resolving of a chain, by which `chainOf` and every strength answer.
+- `src/strength.ts`: what a call is given of a chain. The answer on an axis is the method's over everything. The sets beside it are the method's too, over the legs the call may see, each at what it was read to count for among all of them.
+- `src/drawings.ts`: the projects that draw on a question. A page's position is sealed by `positionAt` and read by `placeAfter` (`src/state.ts`), which serve every list here.
 - `src/judge.ts`: `judgeLeg`, `citableStill`, `lettersJudged`.
 - `src/show.ts`: what a call is shown of a leg and of a basis: the one filter. Everything before it is read under the scheduler's context.
 - `src/hunches.ts`: the hunches to clear, and the hunch as a connection.

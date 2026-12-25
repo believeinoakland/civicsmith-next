@@ -4,6 +4,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type ChainFacts,
   DEPTH_BOUND,
   type FrozenStrength,
   freezeStrength,
@@ -15,6 +16,7 @@ import { type HeldBasis, type HeldQuestion, type HeldVersion, heldQuestion } fro
 import type * as C from "../contract.ts";
 import type { Look } from "./earns.ts";
 import { type For, type LegRead, readLeg } from "./legs.ts";
+import { independentWithin } from "./origins.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
 
@@ -80,7 +82,14 @@ export async function walk(
     const about = question.about.map((one) => one.subject);
     const legs: LegRead[] = [];
     for (const leg of basis.legs) legs.push(await readLeg(look, leg, about, asked));
-    return { question, version, basis, legs };
+    if (legs.length < 2 || !legs.some(({ facts }) => facts.credit === "team" || facts.credit === "project"))
+      return { question, version, basis, legs };
+    const independent = independentWithin(look.state, legs);
+    const borne = legs.map((leg, place) => ({
+      ...leg,
+      facts: { ...leg.facts, independentOf: independent[place] ?? [] },
+    }));
+    return { question, version, basis, legs: borne };
   };
   const { state } = look;
   const root = await read(asked.question, asked.version, asked.basis);
@@ -115,9 +124,11 @@ const findingOf = (facts: LegFacts): readonly string[] =>
  *  beside a leg, for a later reading to be compared with. */
 // canon:xndp3h — Strength is derived, never stated
 export function strengthIn(walked: Walked, finding: string): FrozenStrength {
-  const facts = new Map([...walked.findings].map(([key, one]) => [key, one.legs.map((leg) => leg.facts)]));
-  return freezeStrength(must(gradeFinding(GRADING_VERSION, facts, finding), "a finding just read"));
+  return freezeStrength(must(gradeFinding(GRADING_VERSION, factsOf(walked), finding), "a finding just read"));
 }
+/** The facts of every finding of a walk, by the question's id. */
+export const factsOf = (walked: Walked): ChainFacts =>
+  new Map([...walked.findings].map(([key, one]) => [key, one.legs.map((leg) => leg.facts)]));
 
 const NOBODY: ReadonlyMap<Id<string>, string> = new Map();
 /** How a question reads now to a leg on it: the version it stands on and its strength, read as deep as a leg on it is. */
