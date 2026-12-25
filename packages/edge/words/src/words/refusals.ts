@@ -1643,7 +1643,7 @@ export const REFUSALS = {
     "Ask how far the copy is, and take the pages it names.",
   ],
   sources_unready: [
-    "What is held of your team's sources can't all be locked for a complete copy yet.",
+    "What is held of your team's sources, and words that may name who gave something, can't all be locked for a complete copy yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working. A reduced copy can still be taken.",
   ],
   team_unrecorded: [
