@@ -10,6 +10,7 @@ import {
   attestationSeen,
   attestationsSeen,
   concernsSeen,
+  datedInOrder,
   deriveWhen,
   entityHeld,
   eventIdOf,
@@ -42,7 +43,7 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>): TeamEvent 
   if (event === null) return null;
   const seen = attestationsSeen(open, ctx, event);
   if (seen.length === 0) return null;
-  const { when } = deriveWhen(open, null, event, new Set(seen.map((att) => text(att.id))));
+  const { when } = deriveWhen(datedInOrder(open, null, event), new Set(seen.map((att) => text(att.id))));
   const { status, putOff } = statusSeen(open, ctx, event, when);
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {

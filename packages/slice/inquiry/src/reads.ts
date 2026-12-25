@@ -185,7 +185,7 @@ function asideActs(state: InquiryState, ctx: CallContext, question: string): rea
   const acts: Aside[] = [];
   let after: string | null = null;
   do {
-    const page = asideActsOf(state.given.capturing, ctx, question as Id<string>, after, 200);
+    const page = asideActsOf(state.given.reviewing, ctx, question as Id<string>, after, 200);
     if (!page.ok) return acts;
     acts.push(...page.value.items);
     after = page.value.next;

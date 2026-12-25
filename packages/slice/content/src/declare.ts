@@ -34,7 +34,9 @@ export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
         (name) => `kernel-${name}`,
       ),
       ...["ties", "policies"].map((name) => `substrate-${name}`),
-      ...["capture", "file-safety", "acquisition"].map((name) => `intake-${name}`),
+      ...["capture", "gathering", "review", "withholding", "file-safety", "acquisition"].map(
+        (name) => `intake-${name}`,
+      ),
       "slice-basis",
       "slice-case-document",
     ].map((name) => named(`@civicsmith/${name}`)),

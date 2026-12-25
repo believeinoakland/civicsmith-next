@@ -70,7 +70,7 @@ export class DocumentFacts {
     const { given } = call.state;
     const { ctx } = call;
     this.rows = new Known((ids) => this.#readRows(ids));
-    this.held = new Known((ids) => heldDocuments(given.capturing, ctx, ids));
+    this.held = new Known((ids) => heldDocuments(given.reviewing, ctx, ids));
     this.texts = new Known((ids) => textStatesOf(given.acquiring, ctx, ids));
     this.#kinds = new Known((ids) => kindsTold(given.acquiring, ctx, ids));
     this.#usable = new Known((ids) =>
@@ -80,7 +80,7 @@ export class DocumentFacts {
       }),
     );
     this.#newer = new Known((ids) => {
-      const read = newerDocuments(given.capturing);
+      const read = newerDocuments(given.reviewing);
       const newer = ids.map((id) => read(id));
       this.rows.ready(newer.flatMap((some) => some ?? []));
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

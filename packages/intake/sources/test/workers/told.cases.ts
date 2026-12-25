@@ -167,7 +167,7 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const kept = value(
       await admitRegisterPart(
-        w.capturing,
+        w.gathering,
         ann,
         {
           route: "register_part",

@@ -41,7 +41,7 @@ import type {
 } from "@civicsmith/fleet-file-scanner";
 import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
-import type { MayOpen, NotTheReceiver } from "@civicsmith/intake-withholding";
+import type { MayOpen, NotTheReceiver, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -176,16 +176,18 @@ export type OtherFiguresReader = (
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
 /** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
- *  no other package is given; its own space of the files the system derives (`kernel/store`'s `derived`), where views
- *  and copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has
- *  none; its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members,
- *  bound with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and
- *  of the figures other packages count (`null` for none); the clock and the randomness. */
+ *  no other package is given; the handle of withholding, by which it learns who may open a limited document, and
+ *  forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
+ *  copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none;
+ *  its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound
+ *  with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of
+ *  the figures other packages count (`null` for none); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
   readonly store: PackageStore;
   readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
   readonly raw: RawFiles;
   readonly derived: FileStore;
   readonly keyOf: FileKeyReader;
@@ -1161,9 +1163,9 @@ export type ToolAsked = {
   readonly handling: AsData<Handling>;
 };
 
-/** Whom to ask for what is not the caller's to ask for, as `intake/capture`'s `whoMayOpen` answers it: the member who
- *  holds the material now, since they brought it in or it was handed to them; or `nobody`, once that member has left
- *  the team without handing it on, or where it is a file that the caller may not see. */
+/** Whom to ask for what is not the caller's to ask for, as `intake/withholding`'s `whoMayOpen` answers it: the member
+ *  who holds the material now, since they brought it in or it was handed to them; or `nobody`, once that member has
+ *  left the team without handing it on, or where it is a file that the caller may not see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -1174,7 +1176,7 @@ export type AskOf = MayOpen["ask"];
  *  company's, and the material is limited to projects by somebody else (`not_the_receiver`).
  *
  *  A file of a document limited to projects is sent to an outside company only as its receiver asks: the member who
- *  could open the document to the whole team now (`intake/capture`'s `openToTeam`). The same is so of a tool that
+ *  could open the document to the whole team now (`intake/withholding`'s `openToTeam`). The same is so of a tool that
  *  works on every file, which nobody asks: the weekly scan sends it no such file.
  *
  *  A tool is an outside company's unless its `Handling` shows that it is none, by three things together: `ownServers`;

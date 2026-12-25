@@ -180,7 +180,7 @@ export const Cases = casesObject({
       value(
         await askHold(w.aboveStore, { form: "whole" }, (hold) =>
           transact(w.aboveStore, as, (tx) =>
-            cutPaidAddress(w.capturing, tx, hold, ctx, first, arrived?.at ?? ("" as never), null),
+            cutPaidAddress(w.withholding, tx, hold, ctx, first, arrived?.at ?? ("" as never), null),
           ),
         ),
       );
