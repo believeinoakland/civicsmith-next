@@ -1,6 +1,7 @@
 // Projects: creation and forks, the sight setting, the lifecycle, and the reads of a project's standing, participants,
-// history and the directory.
+// history and the directory, and the administrators' roster.
 import type { Instant } from "@civicsmith/kernel-grammar";
+import type { MemberStanding } from "@civicsmith/kernel-members";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -12,9 +13,10 @@ import type {
   ProjectSight,
   ProjectStanding,
   Remark,
+  RosterEntry,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, add, exec, type MemberRow } from "./authority.ts";
+import { type Authority, add, exec } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { isCounselMatter, markCounsel } from "./marks.ts";
@@ -116,7 +118,7 @@ function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId
 
 /** What a member who sees a project reads of its history: all of it, the sight setting's entries alone, or none. */
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
-export const historyRead = (member: MemberRow, { position }: Seen): "all" | "sight" | "none" => {
+export const historyRead = (member: MemberStanding, { position }: Seen): "all" | "sight" | "none" => {
   if (position === "joined" || position === "owner") return "all";
   return position === "invited" || member.administrator || member.founder ? "sight" : "none";
 };
@@ -163,6 +165,20 @@ export const requestOf = (row: Record<string, unknown>): JoinRequest => ({
   words: wordsIn("request", String(row.request), row.comment, row.comment_gone),
   answerWords: wordsIn("answer", String(row.request), row.answer_comment, row.answer_gone),
 });
+
+// canon:qqr8d8 — An administrator's roster lists only projects they can see in full
+function rosterOf(auth: Authority, reader: MemberStanding): readonly RosterEntry[] {
+  return auth.members.rostered().map((member) => {
+    const taking = auth.rows(sql`SELECT project FROM ${PARTICIPANTS} WHERE member = ${member.member} ORDER BY project`);
+    const projects = taking
+      .map((r) => String(r.project))
+      .filter((project) => {
+        const seen = seenBy(auth, reader, project);
+        return seen !== null && inFull(reader, seen);
+      }) as ProjectId[];
+    return { ...member, projects };
+  });
+}
 
 export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | null {
   const fork = standingOf(auth, "joined", "create_projects");
@@ -380,6 +396,11 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         more: rows.length > applied,
         after: last === undefined ? null : (last.project as ProjectId),
       });
+    }) ??
+    // canon:0p9vnr — Names and the roster
+    provide(pkg, H.roster, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
+      return admin.ok ? accept(rosterOf(auth, admin.value.member)) : admin;
     })
   );
 }

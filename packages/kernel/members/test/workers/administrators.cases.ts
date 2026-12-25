@@ -1,4 +1,4 @@
-// Administrators through authority's ops in workerd: the endorsed addition, the operator's proposal, the majority
+// Administrators through their ops in workerd: the endorsed addition, the operator's proposal, the majority
 // removal and stepping down; and the website key and the join link.
 import assert from "node:assert/strict";
 import { sql } from "@civicsmith/kernel-store";
@@ -20,10 +20,10 @@ import {
   proposeAdministrator,
   type Remark,
   reactivateMember,
-  roster,
   setJoinLink,
   stepDown,
   voteAdministratorRemoval,
+  waysToJoin,
   withdrawInvitation,
   withdrawWebsiteKey,
 } from "../../contract.ts";
@@ -235,12 +235,15 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:fay", createWebsiteKey, { ...args, dailyCap: 0 }), "cap_malformed");
     refusedWith(await w.act("session:fay", createWebsiteKey, { ...args, invitationDays: 1.5 }), "term_malformed");
     const { key } = await w.done("session:fay", createWebsiteKey, args);
+    const way = { ...args, by: "fay", at: new Date(w.clock.now()).toISOString() };
+    assert.deepEqual(await w.look("session:fay", waysToJoin, {}), { websiteKey: way, joinLink: null });
+    refusedWith(await w.act("session:ann", waysToJoin, {}), "not_an_administrator");
     const first = await w.done(undefined, inviteThroughWebsite, { key, cover: "Visitor one" });
     await w.done(undefined, inviteThroughWebsite, { key, cover: "Visitor two" });
     refusedWith(await w.act(undefined, inviteThroughWebsite, { key, cover: "Visitor three" }), "daily_cap_reached");
     refusedWith(await w.act(undefined, inviteThroughWebsite, { key, cover: "" }), "arguments_malformed");
     await w.done(undefined, enroll, { invitation: first.secret, handle: "vic", password: PASSWORD });
-    const vic = (await w.look("session:fay", roster, {})).find((e) => e.member === "vic");
+    const vic = w.toAuthority.rostered().find((e) => e.member === "vic");
     assert.deepEqual(
       [vic?.administrator, vic?.capabilities, vic?.invitedBy, vic?.through],
       [false, ["publish"], "fay", "website"],
@@ -444,11 +447,14 @@ export const Cases = casesObject({
     const made = await w.done(undefined, inviteThroughJoinLink, { link, cover: "Passer-by" });
     refusedWith(await w.act(undefined, inviteThroughJoinLink, { link, cover: "Another" }), "daily_cap_reached");
     await w.done(undefined, enroll, { invitation: made.secret, handle: "pat", password: PASSWORD });
-    const pat = (await w.look("session:fay", roster, {})).find((e) => e.member === "pat");
+    const pat = w.toAuthority.rostered().find((e) => e.member === "pat");
     assert.deepEqual([pat?.invitedBy, pat?.through, pat?.administrator], ["fay", "join_link", false]);
     const { link: second } = await w.done("session:fay", setJoinLink, on);
+    const { joinLink } = await w.look("session:fay", waysToJoin, {});
+    assert.deepEqual([joinLink?.dailyCap, joinLink?.invitationDays], [1, 7]);
     refusedWith(await w.act(undefined, inviteThroughJoinLink, { link, cover: "Old link" }), "issued_key_unusable");
     assert.deepEqual(await w.done("session:fay", setJoinLink, { on: false }), { link: null });
+    assert.equal((await w.look("session:fay", waysToJoin, {})).joinLink, null);
     refusedWith(await w.act(undefined, inviteThroughJoinLink, { link: second, cover: "Off" }), "issued_key_unusable");
     refusedWith(
       await w.door({ op: "set_join_link", args: { on: "yes" }, credential: "session:fay" }),

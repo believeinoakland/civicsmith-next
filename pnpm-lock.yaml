@@ -118,6 +118,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -654,6 +657,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -1689,6 +1695,9 @@ importers:
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -1722,6 +1731,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -1823,6 +1835,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../review
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
@@ -1943,6 +1958,9 @@ importers:
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks
@@ -1984,9 +2002,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
-      '@civicsmith/kernel-notice':
+      '@civicsmith/kernel-members':
         specifier: workspace:*
-        version: link:../notice
+        version: link:../members
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
@@ -2018,6 +2036,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../notice
@@ -2089,6 +2110,34 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/kernel/members:
+    dependencies:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -2432,6 +2481,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -3280,6 +3332,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -3611,6 +3666,9 @@ importers:
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
@@ -5411,6 +5469,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -6376,12 +6437,12 @@ importers:
         specifier: workspace:*
         version: link:../traverse
     devDependencies:
-      '@civicsmith/kernel-authority':
-        specifier: workspace:*
-        version: link:../../kernel/authority
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -7664,6 +7725,9 @@ importers:
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../packages/kernel/dimension
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../packages/kernel/members
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../packages/kernel/provenance

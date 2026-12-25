@@ -69,6 +69,7 @@ import { credentials } from "./kernel-credentials.ts";
 import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
 import { instance } from "./kernel-instance.ts";
+import { members } from "./kernel-members.ts";
 import { ops } from "./kernel-ops.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
@@ -261,6 +262,7 @@ export const VOCABULARIES = {
   "sources.shown.basis": sourcesShownBasis,
   "sources.shown.is": sourcesShownIs,
   "sources.shown-genuine.by": sourcesShownGenuineBy,
+  members,
   authority,
   credentials,
   dimension,

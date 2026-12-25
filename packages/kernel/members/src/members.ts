@@ -1,15 +1,15 @@
 // Members: invitations, enrollment and the founder's claim, capabilities and status, expertise, the pairing, the
-// hosting account's holder, and what a caller may read of a member.
+// hosting account's holder, and what a caller may read of a member and of being one.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AdministratorNeedsVote,
-  AuthorityRoot,
   Confirmation,
   Cover,
   Expertise,
   ExpertiseLabel,
+  HostingHolder,
   InvitationEntry,
   InvitationId,
   InvitationMade,
@@ -17,32 +17,23 @@ import type {
   MemberAbsent,
   MemberFacts,
   MemberSettings,
+  Membership,
+  MembersRoot,
   NotAnAdministrator,
   NotASession,
-  ProjectId,
-  RosterEntry,
+  Remark,
   StatusUnchanged,
   UnconfirmedExpertiseReader,
   WorkingCapability,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { Authority, add, capabilitiesOf, digestOf, exec, type MemberRow, memberOf, workingIn } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mustBeSeen, pausesOf } from "./pauses.ts";
-import { inFull, seenBy } from "./seen.ts";
-import {
-  CLAIM,
-  EXPERTISE,
-  HOSTING,
-  INVITATIONS,
-  MEMBER_EVENTS,
-  MEMBER_SETTINGS,
-  MEMBERS,
-  PARTICIPANTS,
-} from "./tables.ts";
-import { HANDLE_MAX, nameKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
+import { add, capabilitiesOf, digestOf, exec, type MemberRow, Members, workingIn } from "./state.ts";
+import { CLAIM, EXPERTISE, HOSTING, INVITATIONS, MEMBER_EVENTS, MEMBER_SETTINGS, MEMBERS } from "./tables.ts";
+import { HANDLE_MAX, labelKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
 
 /** How many days an invitation an administrator makes stays usable; an invitation through the join link lapses so too,
  *  and a website key's unless it carries its own term. */
@@ -64,7 +55,7 @@ export type NewInvitation = {
 
 /** Writes a one-time invitation and answers its secret, this once; only the secret's digest is kept. */
 // canon:r78066 — An invitation is a one-time link, sent by the administrator's own channel
-export function issueInvitation(auth: Authority, tx: Transaction, made: NewInvitation): InvitationMade {
+export function issueInvitation(auth: Members, tx: Transaction, made: NewInvitation): InvitationMade {
   const invitation = auth.draw(8) as InvitationId;
   const secret = auth.secret() as InvitationSecret;
   exec(
@@ -89,7 +80,7 @@ type LiveInvitation = {
 
 /** The open, unlapsed invitation a secret opens, or `null`: used, withdrawn, lapsed and never issued answer alike. */
 // canon:f726xp — A used or leaked invitation link reveals nothing
-function liveInvitation(auth: Authority, secret: unknown): LiveInvitation | null {
+function liveInvitation(auth: Members, secret: unknown): LiveInvitation | null {
   if (typeof secret !== "string" || secret === "") return null;
   const row = auth.one(
     sql`SELECT * FROM ${INVITATIONS} WHERE digest = ${digestOf(secret)} AND state = 'open'
@@ -111,7 +102,7 @@ function liveInvitation(auth: Authority, secret: unknown): LiveInvitation | null
 /** Records one change to a member's status, with its actor. */
 // canon:n7b2zp — Every change to a member's status records its actor
 export function recordEvent(
-  auth: Authority,
+  auth: Members,
   tx: Transaction,
   member: string,
   event: string,
@@ -142,7 +133,7 @@ type NewMember = {
   readonly through: string;
 };
 
-function writeMember(auth: Authority, tx: Transaction, made: NewMember): void {
+function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
   exec(
     tx,
     sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, invited_by, through,
@@ -155,7 +146,7 @@ function writeMember(auth: Authority, tx: Transaction, made: NewMember): void {
 
 /** Free handles close to a taken one: the handle with `-2`, `-3` and so on, as many as three. */
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
-function suggestionsFor(auth: Authority, handle: string): readonly Actor[] {
+function suggestionsFor(auth: Members, handle: string): readonly Actor[] {
   const found: Actor[] = [];
   for (let n = 2; n < 100 && found.length < 3; n++) {
     const candidate = `${handle}-${n}`;
@@ -170,7 +161,7 @@ function suggestionsFor(auth: Authority, handle: string): readonly Actor[] {
 
 type ExpertiseEntry = { readonly label: string; readonly key: string; readonly event: string; by: Actor; at: Instant };
 
-function expertiseEntries(auth: Authority, member: string, key: string | null): readonly ExpertiseEntry[] {
+function expertiseEntries(auth: Members, member: string, key: string | null): readonly ExpertiseEntry[] {
   const rows =
     key === null
       ? auth.rows(sql`SELECT * FROM ${EXPERTISE} WHERE member = ${member} ORDER BY write_order`)
@@ -209,8 +200,8 @@ const confirmedBy = (expertise: Expertise | undefined, by: Actor): boolean =>
 
 // A label is declared once by a member, so its declaration's row stands for it.
 // canon:87rkyy — Expertise is declared by the member and confirmed by an administrator
-export function unconfirmedExpertiseReader(root: AuthorityRoot): UnconfirmedExpertiseReader {
-  const auth = Authority.of(root);
+export function unconfirmedExpertiseReader(root: MembersRoot): UnconfirmedExpertiseReader {
+  const auth = Members.of(root);
   return (ctx) =>
     auth.administrator(ctx).ok
       ? auth
@@ -239,7 +230,7 @@ export const pairingPublished = (member: MemberRow): boolean =>
 /** A member as a caller sees them: the cover only to an administrator, or where the pairing is published. */
 // canon:0mywrp — Only administrators see cover and handle together
 // canon:t9bwdt — The record shows handles
-export function factsOf(auth: Authority, member: MemberRow, viewerAdministers: boolean): MemberFacts {
+export function factsOf(auth: Members, member: MemberRow, viewerAdministers: boolean): MemberFacts {
   return {
     member: member.member,
     active: member.active,
@@ -251,26 +242,28 @@ export function factsOf(auth: Authority, member: MemberRow, viewerAdministers: b
   };
 }
 
-// canon:qqr8d8 — An administrator's roster lists only projects they can see in full
-function rosterOf(auth: Authority, reader: MemberRow): readonly RosterEntry[] {
-  return auth.rows(sql`SELECT * FROM ${MEMBERS} ORDER BY member`).map((row) => {
-    const member = memberOf(row);
-    const taking = auth.rows(sql`SELECT project FROM ${PARTICIPANTS} WHERE member = ${member.member} ORDER BY project`);
-    const projects = taking
-      .map((r) => String(r.project))
-      .filter((project) => {
-        const seen = seenBy(auth, reader, project);
-        return seen !== null && inFull(reader, seen);
-      }) as ProjectId[];
-    // canon:dbway1 — Joins by website or link are listed for the administrators
-    const through = member.through as RosterEntry["through"];
-    return { ...factsOf(auth, member, true), invitedBy: member.invitedBy, through, projects };
-  });
+/** What a member and the administrators read of that person's being a member. */
+// canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
+const membershipOf = (member: MemberRow): Membership => {
+  const byAdministrator = member.pairingAdministrator === null ? null : "administrator";
+  return {
+    member: member.member,
+    pairingPublished: pairingPublished(member),
+    decidedBy: member.pairingMember === null ? byAdministrator : "member",
+    since: member.joinedAt,
+  };
+};
+
+/** Who holds the hosting account, as it was last recorded. */
+// canon:yxpsw8 — Setup asks who holds the hosting account and records it
+function hostingHolderOf(auth: Members): HostingHolder | null {
+  const row = auth.one(sql`SELECT holder, by, at FROM ${HOSTING} ORDER BY write_order DESC LIMIT 1`);
+  return row === null ? null : { holder: row.holder as Remark, by: row.by as Actor, at: row.at as Instant };
 }
 
 /** A member's settings: what they chose, and for the rest what a member starts with. */
 // canon:4v1g1z — Sounds are each member's own choice and are off to start
-function settingsOf(auth: Authority, member: string): MemberSettings {
+function settingsOf(auth: Members, member: string): MemberSettings {
   const row = auth.one(sql`SELECT * FROM ${MEMBER_SETTINGS} WHERE member = ${member}`);
   if (row === null) return { language: null, pace: "promptly", theme: "device", sounds: false };
   return {
@@ -286,7 +279,7 @@ function settingsOf(auth: Authority, member: string): MemberSettings {
 /** The codes a deactivation refuses with before what pauses is read. */
 type DeactivationCode = NotASession | NotAnAdministrator | MemberAbsent | AdministratorNeedsVote | StatusUnchanged;
 
-export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | null {
+export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | null {
   // The custodial acts the operator's class reaches are recorded as the operator's; any other caller must be an
   // administrator's session.
   // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
@@ -497,12 +490,14 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       // The caller and the member are judged again, since either may have changed while the readers answered.
       const by = judge();
       if (!by.ok) return by;
-      return auth.write(by.value, (tx) => {
+      const deactivated = auth.write(by.value, (tx) => {
         // The instant lets credentials refuse what it issued the member before, presented or not meanwhile.
         exec(tx, sql`UPDATE ${MEMBERS} SET active = 0, deactivated_at = ${auth.now()} WHERE member = ${member}`);
         recordEvent(auth, tx, member, "deactivated", by.value, reason);
         return accept({ member, pauses: pauses.value });
       });
+      if (deactivated.ok) await tellDeparture(auth, member);
+      return deactivated;
     }) ??
     provide(pkg, H.memberPauses, args.memberArg, async (ctx, { member }) => {
       const by = custodial(ctx);
@@ -528,7 +523,7 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       const session = auth.session(ctx);
       if (!session.ok) return session;
       const member = session.value.member.member;
-      const key = nameKey(label);
+      const key = labelKey(label);
       if (expertiseEntries(auth, member, key).some((e) => e.event === "declared")) return refuse("expertise_declared");
       return auth.write(member, (tx) => {
         add(tx, EXPERTISE, {
@@ -548,7 +543,7 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       const admin = auth.administrator(ctx);
       if (!admin.ok) return admin;
       if (auth.member(member) === null) return refuse("member_absent");
-      const key = nameKey(label);
+      const key = labelKey(label);
       const held = expertiseOf(expertiseEntries(auth, member, key))[0];
       if (held === undefined) return refuse("expertise_absent");
       const by = admin.value.member.member;
@@ -571,7 +566,7 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       const admin = auth.administrator(ctx);
       if (!admin.ok) return admin;
       if (auth.member(member) === null) return refuse("member_absent");
-      const key = nameKey(label);
+      const key = labelKey(label);
       const held = expertiseOf(expertiseEntries(auth, member, key))[0];
       const by = admin.value.member.member;
       if (held === undefined || !confirmedBy(held, by)) return refuse("expertise_absent");
@@ -594,7 +589,7 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       if (!session.ok) return session;
       const rows = auth.rows(
         sql`SELECT DISTINCT e.member AS member FROM ${EXPERTISE} AS e JOIN ${MEMBERS} AS m ON m.member = e.member
-          WHERE e.label_key = ${nameKey(label)} AND e.event = 'declared' AND m.active = 1 ORDER BY e.member`,
+          WHERE e.label_key = ${labelKey(label)} AND e.event = 'declared' AND m.active = 1 ORDER BY e.member`,
       );
       return accept(rows.map((row) => row.member as Actor));
     }) ??
@@ -628,6 +623,11 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         add(tx, HOSTING, { entry: auth.entry(), holder, by, at: auth.now() });
         return accept({ holder });
       });
+    }) ??
+    // canon:2hqff5 — Administrator settings carry a card: who controls this copy
+    provide(pkg, H.hostingHolder, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
+      return admin.ok ? accept(hostingHolderOf(auth)) : admin;
     }) ??
     // canon:0mywrp — Only administrators see cover and handle together
     provide(pkg, H.memberFacts, args.memberArg, (ctx, { member }) => {
@@ -664,29 +664,55 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         return accept(now);
       });
     }) ??
-    // canon:0p9vnr — Names and the roster
-    provide(pkg, H.roster, args.noArgs, (ctx) => {
-      const admin = auth.administrator(ctx);
-      return admin.ok ? accept(rosterOf(auth, admin.value.member)) : admin;
+    // canon:5eypw9 — Your account
+    provide(pkg, H.membership, args.memberArg, (ctx, { member }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const target = auth.member(member);
+      if (target === null) return refuse("member_absent");
+      const caller = session.value.member;
+      return caller.member === member || caller.administrator ? accept(membershipOf(target)) : refuse("not_yours");
+    }) ??
+    // canon:t9bwdt — The record shows handles
+    provide(pkg, H.membersByHandle, args.beginningArgs, (ctx, { beginning, after, limit }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const applied = Math.min(limit, args.MEMBERS_LIMIT);
+      const begins = beginning ?? "";
+      const rows = auth.rows(
+        sql`SELECT member FROM ${MEMBERS} WHERE active = 1 AND member > ${after ?? ""}
+          AND substr(member, 1, length(${begins})) = ${begins} ORDER BY member LIMIT ${applied + 1}`,
+      );
+      const page = rows.slice(0, applied).map((row) => row.member as Actor);
+      return accept({ members: page, limit: applied, more: rows.length > applied, after: page.at(-1) ?? null });
     })
   );
 }
 
+/** Tells the watcher, if one is registered, that a member was deactivated. What it fails at is its own to make good. */
+async function tellDeparture(auth: Members, member: Actor): Promise<void> {
+  try {
+    await auth.departures?.(member);
+  } catch {
+    // The member has left either way, and whoever keeps something for them compares their latest deactivation.
+  }
+}
+
 /** Whether the team has its founder, who may have come with a copy put back: no claim then makes another. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-const isFounded = (auth: Authority): boolean =>
+const isFounded = (auth: Members): boolean =>
   auth.one(sql`SELECT 1 AS held FROM ${MEMBERS} WHERE founder = 1 LIMIT 1`) !== null;
 
 // The install act is the composition root's, for whoever installs the copy or holds the hosting account.
 const INSTALLER: Actor = (() => {
   const named = parseActor("installer");
-  if (!named.ok) throw new TypeError("authority: the installer is not a name");
+  if (!named.ok) throw new TypeError("members: the installer is not a name");
   return named.value;
 })();
 
 /** Keeps the one-time password's digest while the claim is unspent. */
 // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
-export function keepClaim(auth: Authority, oneTime: unknown): Outcome<true, "claim_spent" | "claim_secret_empty"> {
+export function keepClaim(auth: Members, oneTime: unknown): Outcome<true, "claim_spent" | "claim_secret_empty"> {
   if (typeof oneTime !== "string" || oneTime.trim() === "") return refuse("claim_secret_empty");
   const held = auth.one(sql`SELECT spent FROM ${CLAIM} WHERE slot = 1`);
   if (isFounded(auth) || (held !== null && Number(held.spent) === 1)) return refuse("claim_spent");

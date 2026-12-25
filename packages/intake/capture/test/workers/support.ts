@@ -51,6 +51,7 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
@@ -182,6 +183,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     CAPTURE_PACKAGE.name,
     FETCH_PACKAGE.name,
     LOOKS_PACKAGE.name,
+    MEMBERS_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     CREDENTIALS_PACKAGE.name,
   ],
@@ -306,6 +308,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = filesName(state, options.newFiles);
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const stores = {
+    members: value(bindPackage(store, MEMBERS_PACKAGE)),
     authority: value(bindPackage(store, AUTHORITY_PACKAGE)),
     credentials: value(bindPackage(store, CREDENTIALS_PACKAGE)),
     provenance: value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -318,6 +321,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   const ops = createOps<string, string>(clock);
   const holds = {
+    members: value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
     authority: value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
     credentials: value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
     provenance: value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
@@ -358,7 +362,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   value(registerHoldCheck(store, async () => here.hold));
 
-  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness));
+  const members = value(startMembers(stores.members, holds.members, clock, randomness));
+  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
   const credentials = value(
     startCredentials(
       stores.credentials,
@@ -389,9 +394,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerQuestionCheck(credentials.root, async () => true));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(members.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
@@ -458,9 +463,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const isKnown = (member: string) => CALLERS[member] !== undefined;
   const [contributes, isActive, stillContributes] = [
-    contributeReader(authority.root),
-    activeMemberReader(authority.root),
-    memberContributesReader(authority.root),
+    contributeReader(members.root),
+    activeMemberReader(members.root),
+    memberContributesReader(members.root),
   ];
   const contribute = (ctx: CallContext) =>
     isKnown(ctx.caller) ? ctx.class === "interface" && !here.idle.has(ctx.caller) : contributes(ctx);
@@ -525,7 +530,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     randomness,
   };
   const capturing = value(startCapture(start));
-  value(registerConfidentialReader(authority.root, heldInConfidence(capturing)));
+  value(registerConfidentialReader(members.root, heldInConfidence(capturing)));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
   if (options.unready !== true) {
     value(registerFileUse(capturing, (_document, digests) => useOf(digests)));
@@ -600,7 +605,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Claims the copy as its founder, a member signed in for real, for what a known name cannot do. */
   async function founder(): Promise<CallContext> {
     const stranger = value(await admitCaller(ops, undefined));
-    value(installClaim(authority.root, "the one-time password of the install"));
+    value(installClaim(members.root, "the one-time password of the install"));
     const password = "a long enough password";
     await done(stranger, claim, { oneTime: "the one-time password of the install", handle: "fay", password });
     return as(

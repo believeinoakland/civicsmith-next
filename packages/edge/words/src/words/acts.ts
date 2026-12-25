@@ -974,6 +974,10 @@ export const WARNED_ACTS = {
     "Share counts with Civicsmith",
     "Numbers of how the assistant was used leave your team's Civicsmith, never what was asked or answered.",
   ],
+  expunge_member_words: [
+    "Remove what was written about this member for good",
+    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. What was done, by whom and when, stays. This can never be undone.",
+  ],
   expunge_words: [
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",

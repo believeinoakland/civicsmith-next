@@ -15,6 +15,7 @@
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",

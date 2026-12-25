@@ -16,6 +16,8 @@ import { actor, refusedWith, value, world } from "./support.ts";
 const WATCH = "WTCH-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 const SWEEP = "SWEP-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 const FENCED = "SWEP-2026-cccccccccccccccc" as Id<string>;
+const OPEN = "PROJ-2026-dddddddddddddddd" as Id<string>;
+const HIDDEN = "PROJ-2026-eeeeeeeeeeeeeeee" as Id<string>;
 const member = actor("bea");
 
 async function team(state: DurableObjectState, options: Parameters<typeof world>[1] = {}) {
@@ -33,9 +35,9 @@ export const Cases = casesObject({
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "whoever deactivates a member is first shown what will pause, and the act answers it": async (state) => {
     const { w, deactivate, active } = await team(state);
-    const open = await w.project("ann", "Open", "discoverable");
+    w.sees.set("fay", [OPEN]);
     w.behind.watch = async () => [{ ref: WATCH, project: null }];
-    w.behind.sweep = async () => [{ ref: SWEEP, project: open }];
+    w.behind.sweep = async () => [{ ref: SWEEP, project: OPEN }];
     refusedWith(await deactivate(), "pauses_unseen", "nothing given back");
     refusedWith(await deactivate(null), "pauses_unseen");
     refusedWith(await deactivate("made up" as PausesSeen), "pauses_unseen");
@@ -43,7 +45,7 @@ export const Cases = casesObject({
     const shown = await w.look("session:fay", memberPauses, { member });
     assert.deepEqual(shown, {
       items: [
-        { kind: "sweep", ref: SWEEP, project: open },
+        { kind: "sweep", ref: SWEEP, project: OPEN },
         { kind: "watch", ref: WATCH, project: null },
       ],
       withheld: false,
@@ -77,14 +79,14 @@ export const Cases = casesObject({
     state,
   ) => {
     const { w, deactivate } = await team(state);
-    const hidden = await w.project("ann", "Hidden", null);
-    w.behind.sweep = async () => [{ ref: FENCED, project: hidden }];
+    w.sees.set("fay", [OPEN]);
+    w.behind.sweep = async () => [{ ref: FENCED, project: HIDDEN }];
     refusedWith(await deactivate(), "pauses_unseen", "that something is withheld is shown first too");
     const one = await w.look("session:fay", memberPauses, { member });
     assert.deepEqual([one.items, one.withheld], [[], true]);
     w.behind.sweep = async () => [
-      { ref: FENCED, project: hidden },
-      { ref: SWEEP, project: hidden },
+      { ref: FENCED, project: HIDDEN },
+      { ref: SWEEP, project: HIDDEN },
     ];
     assert.deepEqual(await w.look("session:fay", memberPauses, { member }), one, "a second changes nothing shown");
     // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class

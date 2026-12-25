@@ -4,10 +4,10 @@ import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type {
-  AuthorityRoot,
   ConfidentialReader,
   ConfidentialReaderRegistered,
   MemberPauses,
+  MembersRoot,
   PauseKind,
   PauseReader,
   PauseReaderRegistered,
@@ -16,18 +16,18 @@ import type {
   StoodBehind,
   WillPause,
 } from "../contract.ts";
-import { Authority } from "./authority.ts";
 import { accept, refuse } from "./outcome.ts";
+import { Members } from "./state.ts";
 
 const KINDS: readonly PauseKind[] = ["watch", "sweep"];
 
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function registerPauseReader(
-  root: AuthorityRoot,
+  root: MembersRoot,
   kind: PauseKind,
   reader: PauseReader,
 ): Outcome<true, PauseReaderRegistered> {
-  const auth = Authority.of(root);
+  const auth = Members.of(root);
   if (auth.pauseReaders.has(kind)) return refuse("pause_reader_registered");
   auth.pauseReaders.set(kind, reader);
   return accept(true);
@@ -35,10 +35,10 @@ export function registerPauseReader(
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export function registerConfidentialReader(
-  root: AuthorityRoot,
+  root: MembersRoot,
   reader: ConfidentialReader,
 ): Outcome<true, ConfidentialReaderRegistered> {
-  const auth = Authority.of(root);
+  const auth = Members.of(root);
   if (auth.confidential !== null) return refuse("confidential_reader_registered");
   auth.confidential = reader;
   return accept(true);
@@ -71,7 +71,7 @@ const inSight = (ctx: CallContext, project: string): boolean =>
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
 // canon:m3nb22 — A count is a disclosure
 export async function pausesOf(
-  auth: Authority,
+  auth: Members,
   ctx: CallContext,
   member: Actor,
 ): Promise<Outcome<MemberPauses, PausesUnready>> {

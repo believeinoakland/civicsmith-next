@@ -1,4 +1,4 @@
-// The acts that give someone access, through authority's ops in workerd: that each asks for the password, and is told to
+// The acts that give someone access, through their ops in workerd: that each asks for the password, and is told to
 // the administrators and to nobody else.
 import assert from "node:assert/strict";
 import {
@@ -13,12 +13,12 @@ import { registerPasswordCheck } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   ACCESS_ITEMS,
-  AUTHORITY_PACKAGE,
   type Cover,
   createWebsiteKey,
   deactivateMember,
   endorseAdministrator,
   inviteMember,
+  MEMBERS_PACKAGE,
   reactivateMember,
   registerAccessItems,
   setCapabilities,
@@ -72,7 +72,7 @@ export const Cases = casesObject({
     await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("ann") } });
     const reader = (() => {
       const catalog = createItemCatalog();
-      value(registerAccessItems(w.root, value(bindItemPackage(catalog, AUTHORITY_PACKAGE.name, ACCESS_ITEMS))));
+      value(registerAccessItems(w.root, value(bindItemPackage(catalog, MEMBERS_PACKAGE.name, ACCESS_ITEMS))));
       return itemReader(catalog);
     })();
     const told = async (by: string): Promise<readonly ReadItem[]> => {

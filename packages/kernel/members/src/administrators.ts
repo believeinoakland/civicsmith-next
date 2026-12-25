@@ -7,28 +7,27 @@ import type {
   AdditionStanding,
   AdministratorBallot,
   AdministratorBallotsReader,
-  AuthorityRoot,
   Cover,
   InvitationMade,
   InviteeCandidate,
   MemberCandidate,
+  MembersRoot,
   RemovalStanding,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { Authority, exec } from "./authority.ts";
 import { oldestFirst, tallyOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
+import { exec, Members } from "./state.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
-import { reasonHeld } from "./words.ts";
 
 type Candidate = MemberCandidate | InviteeCandidate;
 
 /** The open addition of a candidate, if any. */
-function openAddition(auth: Authority, candidate: Candidate): string | null {
+function openAddition(auth: Members, candidate: Candidate): string | null {
   const row =
     "member" in candidate
       ? auth.one(sql`SELECT addition FROM ${ADDITIONS} WHERE member = ${candidate.member} AND state = 'open'`)
@@ -38,7 +37,7 @@ function openAddition(auth: Authority, candidate: Candidate): string | null {
 
 /** The administrators, as they stand, who have endorsed the addition: an endorsement by one who has since stepped down
  *  or been removed no longer counts. */
-function endorsersOf(auth: Authority, addition: string): readonly Actor[] {
+function endorsersOf(auth: Members, addition: string): readonly Actor[] {
   const endorsed = new Set(
     auth.rows(sql`SELECT voter FROM ${ENDORSEMENTS} WHERE addition = ${addition}`).map((r) => String(r.voter)),
   );
@@ -47,13 +46,13 @@ function endorsersOf(auth: Authority, addition: string): readonly Actor[] {
 
 /** Who must still endorse: every active administrator who has not. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-const outstandingOf = (auth: Authority, addition: string): readonly Actor[] => {
+const outstandingOf = (auth: Members, addition: string): readonly Actor[] => {
   const endorsed = new Set<string>(endorsersOf(auth, addition));
   return auth.administrators().filter((admin) => !endorsed.has(admin));
 };
 
 /** Opens an addition, or finds the open one, for the candidate. */
-function additionFor(auth: Authority, tx: Transaction, candidate: Candidate, by: Actor): string {
+function additionFor(auth: Members, tx: Transaction, candidate: Candidate, by: Actor): string {
   const held = openAddition(auth, candidate);
   if (held !== null) return held;
   const addition = auth.entry();
@@ -69,7 +68,7 @@ function additionFor(auth: Authority, tx: Transaction, candidate: Candidate, by:
 /** Carries the addition once every administrator has endorsed it and at least one has: the member is made an
  *  administrator, or the invitation issues; before that, no invitation exists. */
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
-function carry(auth: Authority, tx: Transaction, addition: string, candidate: Candidate, by: Actor): AdditionStanding {
+function carry(auth: Members, tx: Transaction, addition: string, candidate: Candidate, by: Actor): AdditionStanding {
   const outstanding = outstandingOf(auth, addition);
   const endorsers = endorsersOf(auth, addition);
   if (outstanding.length > 0 || endorsers.length === 0) return { outstanding, added: null, invitation: null };
@@ -101,7 +100,7 @@ function carry(auth: Authority, tx: Transaction, addition: string, candidate: Ca
 }
 
 /** Refuses a member candidate who cannot be made an administrator. */
-function judgeCandidate(auth: Authority, candidate: Candidate) {
+function judgeCandidate(auth: Members, candidate: Candidate) {
   if (!("member" in candidate)) return null;
   const member = auth.member(candidate.member);
   if (member === null) return refuse("member_absent");
@@ -111,19 +110,26 @@ function judgeCandidate(auth: Authority, candidate: Candidate) {
 
 /** The votes cast to remove an administrator, still open, by administrators as they stand. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-const openVotes = (auth: Authority, target: string) => {
+const openVotes = (auth: Members, target: string) => {
   const current = new Set<string>(auth.administrators());
   return auth
     .rows(sql`SELECT voter, reason, at FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
     .filter((vote) => current.has(String(vote.voter)));
 };
 
+/** The reason a carried removal is recorded with: the first still held, or that of the vote that carried it. An expunged
+ *  one is empty. */
+// canon:xnd1m9 — A removal is recorded with the deciders and a reason
+const reasonHeld = (votes: readonly { readonly reason?: unknown }[], carrying: string): string =>
+  votes.map((vote) => vote.reason).find((reason): reason is string => typeof reason === "string" && reason !== "") ??
+  carrying;
+
 /** How many administrators must vote to remove one, of as many as there are. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-const removalNeeds = (auth: Authority): number => Math.floor(auth.administrators().length / 2) + 1;
+const removalNeeds = (auth: Members): number => Math.floor(auth.administrators().length / 2) + 1;
 
 /** Every open ballot on who administers, the oldest first. */
-function openBallots(auth: Authority): readonly AdministratorBallot[] {
+function openBallots(auth: Members): readonly AdministratorBallot[] {
   const administrators = auth.administrators();
   const isActive = (handle: Actor) => auth.member(handle)?.active === true;
   const proposed = auth
@@ -157,8 +163,8 @@ function openBallots(auth: Authority): readonly AdministratorBallot[] {
   return [...proposed, ...removals].sort(oldestFirst);
 }
 
-export function administratorBallotsReader(root: AuthorityRoot): AdministratorBallotsReader {
-  const auth = Authority.of(root);
+export function administratorBallotsReader(root: MembersRoot): AdministratorBallotsReader {
+  const auth = Members.of(root);
   return (ctx) => (auth.administrator(ctx).ok ? openBallots(auth) : []);
 }
 
@@ -166,7 +172,7 @@ export function administratorBallotsReader(root: AuthorityRoot): AdministratorBa
 const closeVotes = (tx: Transaction, member: string) =>
   exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE (target = ${member} OR voter = ${member}) AND open = 1`);
 
-export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovided | null {
+export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovided | null {
   return (
     // canon:t7ttpj — An administrator's proposal is their endorsement
     // canon:2jsg1h — The system names the voter from the session

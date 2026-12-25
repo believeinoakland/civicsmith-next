@@ -40,6 +40,7 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
@@ -210,6 +211,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const stores = {
+    members: value(bindPackage(store, MEMBERS_PACKAGE)),
     authority: value(bindPackage(store, AUTHORITY_PACKAGE)),
     credentials: value(bindPackage(store, CREDENTIALS_PACKAGE)),
     provenance: value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -221,6 +223,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   const ops = createOps<string, string>(clock);
   const holds = {
+    members: value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
     authority: value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
     credentials: value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
     provenance: value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
@@ -243,7 +246,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   value(registerHoldCheck(store, async () => here.hold));
 
-  value(startAuthority(stores.authority, holds.authority, clock, randomness));
+  const members = value(startMembers(stores.members, holds.members, clock, randomness));
+  value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
   const credentials = value(
     startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, `a seal key, ${KEY}`),
   );

@@ -8,6 +8,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../fleet/browser"
     },
     {

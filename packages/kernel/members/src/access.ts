@@ -5,9 +5,9 @@ import { declareItemKind, type Item, type ItemHold, registerItemProducer } from 
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { Authority } from "./authority.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
+import { Members } from "./state.ts";
 import { DOORS, INVITATIONS, MEMBER_EVENTS, PACKAGE_NAME } from "./tables.ts";
 
 /** How long an act is told, in milliseconds: long enough for an administrator who is away some weeks. */
@@ -32,7 +32,7 @@ function declared(): C.AccessItemKinds {
       "if_not_meant",
     ],
   });
-  if (!kind.ok) throw new TypeError(`authority: its kind of item is refused (${kind.code})`);
+  if (!kind.ok) throw new TypeError(`members: its kind of item is refused (${kind.code})`);
   return Object.freeze([kind.value] as const);
 }
 
@@ -58,7 +58,7 @@ const EVENTS: Readonly<Record<string, Pick<Act, "code" | "back">>> = {
 };
 
 /** What gave someone access since the instant given, the latest first. */
-function actsSince(auth: Authority, since: Instant): readonly Act[] {
+function actsSince(auth: Members, since: Instant): readonly Act[] {
   const text = String;
   const invited = auth.rows(
     sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND made_at > ${since}`,
@@ -126,8 +126,8 @@ function itemOf({ entry, at, by, code, of, id, who, back }: Act): Item<C.AccessI
 }
 
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export function registerAccessItems(root: C.AuthorityRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
-  const auth = Authority.of(root);
+export function registerAccessItems(root: C.MembersRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
+  const auth = Members.of(root);
   return registerItemProducer(items, {
     name: "access_given",
     raises: ACCESS_ITEMS,
