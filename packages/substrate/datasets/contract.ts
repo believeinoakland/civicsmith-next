@@ -244,10 +244,14 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen only
  *  with it. It names the passage the table was read from (the sheet's range, or the whole document), of a declaration
  *  the call sees, one whose document is in use where there is one; none for a frozen table of uses, which was read from
- *  no document. Money's slot names a table and a binding by this package's own keys (money's `TableKey` and
+ *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
+ *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
+ *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
+ *  has said it, nor the first where the source says it row by row. Money's slot names a table and a binding by this package's own keys (money's `TableKey` and
  *  `BindingKey` are these), which are their only identity, and a row crosses to money as the decimal form of the row
  *  number its sheet gave it. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;
 
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
@@ -703,7 +707,9 @@ export type IngestUnknown = "ingest_unknown";
 /** Takes a binding and the rows asked (their row numbers, or `null` for every row with a stated reason), and records
  *  the caller's request to write a money fact from each row whose payer and payee resolve; the consumer
  *  `datasets-money-ingest` then writes them within its budget through `substrate/money`'s `writeFactsFromTable`, in
- *  pages of 500, so no member's call waits on a ledger. Reading a ledger writes nothing by itself. Each fact cites the
+ *  pages of 500, so no member's call waits on a ledger. Reading a ledger writes nothing by itself. A table with a column
+ *  of the role `standing` gives each row's cell of it along, whatever the binding maps, in the words read there: that is
+ *  the fact's standing, and never the table's. Each fact cites the
  *  table's document anew, so the request is refused while that is not released for use, and a row whose turn comes
  *  after its release was withdrawn is kept as refused (`binding_refused`, with `document_not_in_use`). */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

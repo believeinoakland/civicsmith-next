@@ -65,7 +65,6 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
-import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -210,21 +209,18 @@ export type ContributeReader = (ctx: CallContext) => boolean;
 
 /** What money is given at startup: its store handle; its holds on ops, the dimension registry, the record and work; the
  *  handles of entities, time and traverse (through which `authorityChain` and `followFlow` walk); the jurisdiction
- *  reader; the team's fiscal-year reader; and the clock. `scheduler` and `contribute` may be left out: nothing here reads
- *  them. */
+ *  reader; the team's fiscal-year reader; and the clock. */
 export type MoneyStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly dimension: DimensionHold;
   readonly record: RecordHold;
-  readonly scheduler?: SchedulerHold;
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly time: Time;
   readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
   readonly fiscalYear: TeamFiscalYearReader;
-  readonly contribute?: ContributeReader;
   readonly clock: Clock;
 };
 
