@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { FirstEntry, FirstEntryChoices, ResetSecret } from "@civicsmith/kernel-credentials";
 import { type Instant, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   bindOpsPackage,
   createOps,
@@ -43,6 +44,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   carriedAs,
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   registerLeftOut,
@@ -50,7 +52,13 @@ import {
   startExport,
   type TableExpected,
 } from "@civicsmith/slice-export";
-import { RESTORE_PACKAGE, RESTORE_READINGS, registerRestoredReadings, startRestore } from "@civicsmith/slice-restore";
+import {
+  RESTORE_ITEMS,
+  RESTORE_PACKAGE,
+  RESTORE_READINGS,
+  registerRestoredReadings,
+  startRestore,
+} from "@civicsmith/slice-restore";
 import {
   type Civicsmith,
   type CopyFolder,
@@ -195,12 +203,14 @@ export async function world(
     imported: value(openFiles(env.FILES, named, "imported")),
   };
   const unread = {} as never;
+  const catalog = createItemCatalog();
   const exporter = value(nameExporter(database, EXPORT_PACKAGE.name));
   const exporting = value(
     startExport({
       store: value(bindPackage(database, EXPORT_PACKAGE)),
       ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
       exporter,
+      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
       ...files,
       team: () => "harbor-team" as never,
       entities: unread,
@@ -216,6 +226,7 @@ export async function world(
       store: value(bindPackage(database, RESTORE_PACKAGE)),
       ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
+      items: value(bindItemPackage(catalog, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: entryOf(choices),
       clock,

@@ -1,4 +1,4 @@
-// What export puts before members: to every administrator, each export begun here; and to the author of private leads,
+// What export puts before members: to every administrator, each export the log holds, to a bound; and to the author of private leads,
 // each export that left out some of theirs. Both are worked out at each read from what the ops answer from.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -139,7 +139,7 @@ export function producersOf(state: ExportState): readonly ItemProducerSpec[] {
     // canon:pg8wrt — Every full export is recorded and every administrator is told
     producer(EXPORT_BEGUN, (ctx) => {
       if (!ctx.sight.administers) return [];
-      const { placed, more } = newestExports(state, "begun_here");
+      const { placed, more } = newestExports(state);
       return placed.map(({ place, entry }) => ({ place, item: begunItem(entry, more) }));
     }),
     // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones

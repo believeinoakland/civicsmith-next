@@ -469,8 +469,8 @@ export const firstInChoices: Op<
  *  the one to name where they still administer the team; another may be named instead, and the reason then says why the
  *  founder was not. It may be asked again, for a link lost or lapsed or another administrator, which ends the link
  *  before; and is refused once an administrator has a password. Only once the restoration is completed. Every
- *  administrator is told, with the reason (`FIRST_IN_NAMED`, `letInNotices`). The act is reasoned, no rung being assigned it, so the
- *  founder is named with a reason too. */
+ *  administrator is told, with the reason (`FIRST_IN_NAMED`, `letInNotices`). The act is reasoned, no rung being assigned it, so
+ *  the founder is named with a reason too. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
@@ -493,9 +493,8 @@ export type LetInNotice = {
   readonly entered: Instant | null;
 };
 
-/** Takes nothing, and answers what every administrator is told, the founder too where another was named: the namings,
- *  newest first, at most `LOG_LISTED`. The queue shows each as an item (`FIRST_IN_NAMED`), but for those of a copy
- *  before this one, whose administrators were told there. Admitted to an administrator's session alone. */
+/** Takes nothing, and answers the notice every administrator's queue shows, the founder's too where another was named:
+ *  the namings, newest first, at most `LOG_LISTED`. Admitted to an administrator's session alone. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const letInNotices: Op<
   Record<never, never>,
@@ -506,14 +505,13 @@ export const letInNotices: Op<
 
 /** What an item about a naming says: who was named to get in first (`named`), or, once they chose a password by the link
  *  of that naming, that they got in (`entered`); and in its detail the reason given (`reason_given`). Each comes with the
- *  values `member`, `by` (the operator it is recorded as), `at`, `reason` and `entered` (when, or `null`). */
+ *  values `member`, `by` (the operator it is recorded as), `at`, `reason` and `entered` (when, or `null`, as `LetInNotice` has it). */
 export type FirstInNamedCode = "named" | "entered" | "reason_given";
 
-/** An administrator was named to get in first, once a copy was put back here: a Noticed item of the team's installation,
+/** An administrator was named to get in first, once a copy was put back: a Noticed item of the team's installation,
  *  one a naming, told to the administrators, the founder among them where they still administer, and answered to them
- *  alone. It stays the same item once the one named has chosen a password. No project sets it aside. It is worked out as
- *  `letInNotices` is, but for the namings of a copy before this one, which are not told of anew; so there is none before
- *  a restoration is completed. */
+ *  alone. It stays the same item once the one named has chosen a password. No project sets it aside. Every
+ *  naming the log holds is told, those of a copy before this one too, each as `letInNotices` answers it. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
 export const FIRST_IN_NAMED: ItemKind<FirstInNamedCode> = FIRST_IN_NAMEDImpl;

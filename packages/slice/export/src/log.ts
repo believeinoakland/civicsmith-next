@@ -53,7 +53,6 @@ export function beginExportRun(
     const row = { export: id, began, ends, by_actor: ctx.caller, reason, kind: KIND };
     must(append(tx, LOG, row), "an export's row in the log");
     query(sql`INSERT INTO ${RUNS} (export, ends) VALUES (${id}, ${ends})`);
-    query(sql`INSERT INTO ${TALLY} (export, rows, markers, files, last_at) VALUES (${id}, 0, 0, 0, NULL)`);
     for (const { owner, what } of state.leavesOut)
       query(sql`INSERT INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${what}, NULL)`);
     // What was removed before the export began is no removal from what it takes.
@@ -70,15 +69,13 @@ type LogPage = {
   readonly placed: readonly { readonly place: number; readonly entry: ExportLogEntry }[];
   readonly more: boolean;
 };
-/** Every export the log holds, those a copy put back here brought with it included; or those begun here alone. */
-type Whose = "all" | "begun_here";
 
 const FIRST = Number.MAX_SAFE_INTEGER;
 
-// The newest exports before a place in the log. Only an export begun here has a tally, since that does not travel.
-function pageOf(state: ExportState, whose: Whose, before: number, limit: number): LogPage {
+// The newest exports before a place in the log.
+function pageOf(state: ExportState, before: number, limit: number): LogPage {
   const rows = state.query(
-    sql`SELECT l.*, t.rows, t.markers, t.files, t.last_at, c.at, c.fingerprint, c.counts, (SELECT json_group_array(format) FROM (SELECT r.format FROM ${RENDERINGS} AS r WHERE r.export = l.export ORDER BY r.write_order)) AS rendered FROM ${LOG} AS l LEFT JOIN ${TALLY} AS t ON t.export = l.export LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export WHERE l.write_order < ${before} AND (${whose === "all" ? 1 : 0} = 1 OR t.export IS NOT NULL) ORDER BY l.write_order DESC LIMIT ${limit + 1}`,
+    sql`SELECT l.*, t.rows, t.markers, t.files, t.last_at, c.at, c.fingerprint, c.counts, (SELECT json_group_array(format) FROM (SELECT r.format FROM ${RENDERINGS} AS r WHERE r.export = l.export ORDER BY r.write_order)) AS rendered FROM ${LOG} AS l LEFT JOIN ${TALLY} AS t ON t.export = l.export LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit + 1}`,
   );
   const placed = rows.slice(0, limit).map((row) => ({ place: Number(row.write_order), entry: entryOf(row) }));
   return { placed, more: rows.length > limit };
@@ -122,7 +119,7 @@ export function exportLogRun(
   if (!ctx.sight.administers) return refuse("not_an_administrator");
   const before = after === null ? String(FIRST) : positionOf(LIST, after);
   if (before === null || !/^[1-9]\d{0,15}$/.test(before)) return refuse("position_unknown");
-  const { placed, more } = pageOf(state, "all", Number(before), LOG_PAGE);
+  const { placed, more } = pageOf(state, Number(before), LOG_PAGE);
   return accept({
     entries: placed.map(({ entry }) => entry),
     after: more ? positionText(LIST, String(placed.at(-1)?.place)) : null,
@@ -131,7 +128,7 @@ export function exportLogRun(
 
 /** The newest exports to the bound, and whether there are more: what the notice holds, and the queue shows. */
 // canon:ztvy8h — The export notice is bounded to the newest entries
-export const newestExports = (state: ExportState, whose: Whose): LogPage => pageOf(state, whose, FIRST, NOTICES_MAX);
+export const newestExports = (state: ExportState): LogPage => pageOf(state, FIRST, NOTICES_MAX);
 
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export function exportNoticesRun(
@@ -142,7 +139,7 @@ export function exportNoticesRun(
   NotAnAdministrator
 > {
   if (!ctx.sight.administers) return refuse("not_an_administrator");
-  const { placed, more } = newestExports(state, "all");
+  const { placed, more } = newestExports(state);
   return accept({ notices: placed.map(({ entry }) => entry), bound: NOTICES_MAX, more });
 }
 

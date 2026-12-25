@@ -13,9 +13,9 @@ import type { ExportId, NotAnAdministrator, ReasonMalformed } from "@civicsmith/
 import type { LetInNotice, RestorationUnbegun, StepOther } from "../contract.ts";
 import { LOG_LISTED, REASON_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { runAt } from "./run.ts";
+import { runAt, stepOf } from "./run.ts";
 import type { RestoreState } from "./state.ts";
-import { LET_IN } from "./tables.ts";
+import { LET_IN, LOG } from "./tables.ts";
 
 type Refusal = ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | AlreadyEntered;
 
@@ -60,19 +60,22 @@ type Naming = { readonly place: number; readonly n: number; readonly notice: Let
 /** The place that every naming comes before. */
 export const FIRST = Number.MAX_SAFE_INTEGER;
 
-/** The newest namings before a place, at most so many: every one the log holds, those of copies before this one
- *  included, or those made here alone. The op answers from it, and the queue. */
+/** The export this copy was put back from, `null` until that is completed. A purge of the whole store clears the
+ *  restoration's row and never the log, whose newest row is then the one written here: none begins after a purge. */
+function putBackFrom(state: RestoreState): string | null {
+  const step = stepOf(state.query);
+  if (step !== null && step !== "completed") return null;
+  const [last] = state.query(sql`SELECT export FROM ${LOG} ORDER BY write_order DESC LIMIT 1`);
+  return last === undefined ? null : String(last.export);
+}
+
+/** The newest namings before a place, at most so many, those of copies before this one included. The op answers from it,
+ *  and the queue. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-export function namingsBefore(
-  state: RestoreState,
-  whose: "all" | "made_here",
-  before: number,
-  limit: number,
-): readonly Naming[] {
-  const here = runAt(state.query, "completed");
-  const completed = here.ok ? here.value.manifest.export : null;
+export function namingsBefore(state: RestoreState, before: number, limit: number): readonly Naming[] {
+  const completed = putBackFrom(state);
   const rows = state.query(
-    sql`SELECT l.*, (SELECT n.at FROM ${LET_IN} AS n WHERE n.write_order > l.write_order ORDER BY n.write_order LIMIT 1) AS next_at FROM ${LET_IN} AS l WHERE l.write_order < ${before} AND (${whose === "all" ? 1 : 0} = 1 OR l.export = ${completed}) ORDER BY l.write_order DESC LIMIT ${limit}`,
+    sql`SELECT l.*, (SELECT n.at FROM ${LET_IN} AS n WHERE n.write_order > l.write_order ORDER BY n.write_order LIMIT 1) AS next_at FROM ${LET_IN} AS l WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit}`,
   );
   return rows.map((row) => {
     const member = row.member as Actor;
@@ -97,5 +100,5 @@ export function letInNoticesRun(
   ctx: CallContext,
 ): Outcome<{ readonly notices: readonly LetInNotice[] }, NotAnAdministrator> {
   if (!ctx.sight.administers) return refuse("not_an_administrator");
-  return accept({ notices: namingsBefore(state, "all", FIRST, LOG_LISTED).map(({ notice }) => notice) });
+  return accept({ notices: namingsBefore(state, FIRST, LOG_LISTED).map(({ notice }) => notice) });
 }

@@ -529,12 +529,12 @@ export const ITEMS = {
     },
   },
   first_in_named: {
-    name: "Who gets in first now that your team's record was put back",
+    name: "Who gets in first after your team's record was put back",
     says: {
       named:
-        "Your team's record was put back here, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
+        "Your team's record was put back, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
       entered:
-        "Your team's record was put back here, and {member} got in first, named by whoever installed your team's Civicsmith.",
+        "Your team's record was put back, and {member} got in first, named by whoever installed your team's Civicsmith.",
       reason_given: "The reason given: {reason}",
     },
   },

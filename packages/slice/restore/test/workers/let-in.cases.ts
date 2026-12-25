@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { FirstEntry, ResetSecret } from "@civicsmith/kernel-credentials";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { Actor } from "@civicsmith/kernel-store";
+import { type Actor, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { firstInChoices, letFirstIn, letInNotices, writePage } from "../../contract.ts";
 import {
@@ -16,6 +16,7 @@ import {
   refusedWith,
   taken,
   testClock,
+  value,
   type World,
   world,
   wrote,
@@ -142,7 +143,7 @@ export const Cases = casesObject({
 
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
   // canon:pg8wrt — Every full export is recorded and every administrator is told
-  "an administrator's queue shows each naming, and that the one named got in, and nothing told of in an earlier copy":
+  "an administrator's queue shows each naming, and that the one named got in, after a purge too, and the export the copy came from":
     async (s, env) => {
       const old = await world(s, env, { name: "queued" });
       await fill(old);
@@ -156,11 +157,13 @@ export const Cases = casesObject({
       const giver = new Giver(copy, w);
       await giver.checked();
       await giver.pages(writePage);
-      assert.deepEqual(await shown(), [], "while the copy is put back it answers too");
+      const from = ["export_begun", "reduced_begun", undefined];
+      assert.deepEqual(await shown(), [from], "while the copy is put back it answers too");
       await giver.complete();
-      assert.deepEqual(await shown(), [], "the export this copy came from was told of where it was taken");
+      assert.deepEqual(await shown(), [from], "nobody is known to have been told of it where it was taken");
       await wrote(w, letFirstIn, { member: "ann", reason: REASON });
-      const [item] = await queued(w, "admin");
+      const naming = async () => (await queued(w, "admin")).find(({ kind }) => kind.name === "first_in_named");
+      const item = await naming();
       const at = "2026-12-22T09:30:00.000Z";
       const values = { member: "ann", by: "operator", at, reason: REASON, entered: null };
       assert.deepEqual(
@@ -168,8 +171,11 @@ export const Cases = casesObject({
         [{ code: "named", values }, { code: "reason_given", values }, [{ to: "administrators" }]],
       );
       told.entered.ann = "2026-12-22T09:31:00Z" as Instant;
-      assert.deepEqual(await shown(), [["first_in_named", "entered", "ann"]]);
-      assert.equal((await queued(w, "admin"))[0]?.id, item?.id, "it is the same item still");
+      const entered = [from, ["first_in_named", "entered", "ann"]];
+      assert.deepEqual(await shown(), entered);
+      assert.equal((await naming())?.id, item?.id, "it is the same item still");
+      value(await purge(w.database, value(parseStoreName("queued-new")), { form: "whole" }));
+      assert.deepEqual(await shown(), entered, "a purge of the whole store takes nothing told from the queue");
       assert.deepEqual(await queued(w, "member"), []);
     },
 });

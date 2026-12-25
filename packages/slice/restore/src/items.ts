@@ -61,7 +61,7 @@ export const producerOf = (state: RestoreState): ItemProducerSpec => ({
     if (after !== null && !/^[1-9]\d{0,14}$/.test(after)) return refuse("position_unknown" as string as ForeignCode);
     if (ctx.class !== "interface" || ctx.session === null || !ctx.sight.administers)
       return accept({ items: [], next: null });
-    const found = namingsBefore(state, "made_here", after === null ? FIRST : Number(after), limit + 1);
+    const found = namingsBefore(state, after === null ? FIRST : Number(after), limit + 1);
     const page = found.slice(0, limit);
     return accept({
       items: page.map(({ n, notice }) => namedItem(n, notice)),

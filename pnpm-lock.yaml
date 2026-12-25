@@ -8045,6 +8045,9 @@ importers:
         specifier: workspace:*
         version: link:../../slice/restore
     devDependencies:
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

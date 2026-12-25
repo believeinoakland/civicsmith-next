@@ -712,10 +712,8 @@ export const exportLog: Op<
 // canon:ztvy8h — The export notice is bounded to the newest entries
 export const NOTICES_MAX: 200 = NOTICES_MAXImpl;
 
-/** Takes nothing, and answers what every administrator is told: the newest exports, newest first, one from the moment it
- *  begins; the bound; and whether the log holds more. The queue shows each as an item (`EXPORT_BEGUN`), but for those
- *  the log brought with it from an earlier copy of the record, whose administrators were told there. Admitted to an
- *  administrator's session alone. */
+/** Takes nothing, and answers the notice every administrator's queue shows: the newest exports, newest first, one from
+ *  the moment it begins; the bound; and whether the log holds more. Admitted to an administrator's session alone. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:ztvy8h — The export notice is bounded to the newest entries
 export const exportNotices: Op<
@@ -763,10 +761,10 @@ export const leftOutNotices: Op<
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type ExportBegunCode = "complete_begun" | "reduced_begun" | "reason_given" | "reason_given_older_ones";
 
-/** An export was begun here: a Noticed item of the team's installation, one an export, keyed by its id, from the moment
- *  it begins, told to the administrators and answered to them alone; the newest `NOTICES_MAX`. It offers `exportLog`,
- *  which holds them all. No project sets it aside. It is worked out as `exportNotices` is, but for exports taken from an
- *  earlier copy of the record, before it was put back here, which are not told of anew. */
+/** An export was begun: a Noticed item of the team's installation, one an export, keyed by its id, from the moment it
+ *  begins, told to the administrators and answered to them alone; the newest `NOTICES_MAX`, as `exportNotices` answers
+ *  them. Those the log brought with it when a copy was put back are among them, the one that copy came from too. It
+ *  offers `exportLog`, which holds them all. No project sets it aside. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:ztvy8h — The export notice is bounded to the newest entries
 // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
