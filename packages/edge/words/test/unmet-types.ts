@@ -929,6 +929,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CorrectionUnauthored",
       "CreationNotLowest",
       "DateMoved",
+      "DeclaredCheck",
       "DocumentMissing",
       "DocumentUnreadable",
       "EdgeKindMalformed",

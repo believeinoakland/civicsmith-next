@@ -1,6 +1,6 @@
 # w2-record-declared: what packages tell the record as it starts
 
-`packages/kernel/record-declared` has the code and the contract that stood on paper, word for word, each function bound to its code: 63,919 bytes. `kernel/record` passes its 136 items on, and no user changes. The record's contract comes to about 100,300 bytes until `kernel/passages` takes its own, which is the next unit of the family.
+`packages/kernel/record-declared` has the code and the contract that stood on paper, word for word, each function bound to its code: 63,919 bytes. `kernel/record` passes its 136 items on, and no user changes. The record's contract comes to 100,169 bytes, just over the limit, until `kernel/passages` takes its own, which is the next unit of the family.
 
 ## Owes
 
