@@ -31,14 +31,16 @@ const OF_CANDIDATE = { key: ["candidate"] } as const;
 /** Every candidate, in the order raised: its two sides, always in the one order; what joined them (`join_key`, `null`
  *  where a member put them side by side); the label given, `null` with no key; where in each side the words gone by
  *  stand; and what was told of it last: whether each side was held (`held_a`, `held_b`) and where it stood (`told`),
- *  `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that a run over a hidden project judged it and no member has acted on
- *  it since, that project being in `RUN` alone; `gave_way`, that one everybody sees took its place. */
+ *  `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that
+ *  a run over a hidden project judged it and no member has acted on it since, that project being in `RUN` alone;
+ *  `in_part`, that a side was read only in part when it was raised; `gave_way`, that one everybody sees took its
+ *  place. */
 // canon:y69pab — A candidate is append-only
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export const CANDIDATE = table(
   "candidate",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL UNIQUE, pair TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, join_key TEXT, through TEXT, roles TEXT, label TEXT, raised_by TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, hides INTEGER NOT NULL, gave_way INTEGER NOT NULL, stands_on INTEGER NOT NULL, quoted TEXT, proposal TEXT, held_a INTEGER NOT NULL, held_b INTEGER NOT NULL, told TEXT NOT NULL, looked INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL UNIQUE, pair TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, join_key TEXT, through TEXT, roles TEXT, label TEXT, raised_by TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, hides INTEGER NOT NULL, in_part INTEGER NOT NULL, gave_way INTEGER NOT NULL, stands_on INTEGER NOT NULL, quoted TEXT, proposal TEXT, held_a INTEGER NOT NULL, held_b INTEGER NOT NULL, told TEXT NOT NULL, looked INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair)`,
     sql`CREATE INDEX ${t}_by_look ON ${t} (looked)`,
   ],

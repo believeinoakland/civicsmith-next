@@ -14,6 +14,7 @@ import {
   KEPT_WORDS_MAX,
   markCitable,
   markPhoto,
+  type PieceAsked,
   proposeCitable,
   readContent,
   recordObservation,
@@ -23,6 +24,7 @@ import {
   typePart,
   withdrawMark,
 } from "../../contract.ts";
+import { photo } from "./images.ts";
 import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
 
@@ -248,6 +250,40 @@ export const Cases = casesObject({
     assert.deepEqual([old.stale, old.current, old.text.words], [true, false, "WEIGHT LIMIT 3 TONS"]);
     assert.equal((await w.done("ann", readContent, { document, address: page.address })).stale, false);
   },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
+  "a place that holds no text is told from one nobody read, and one where more may stand says so until it was read":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      const w = await world(state, env, { ocr });
+      const rect = [100, 100, 500, 500] as const;
+      const document = await w.read(pdf([{ text: ["A bridge"], pictures: [rect] }, {}, SCAN]));
+      const opened = async (piece: PieceAsked) => {
+        const { document: of, address } = piece;
+        const { readInPart, text } = await w.done("ann", readContent, { document: of, address });
+        return [readInPart, text.words ?? ("why" in text && text.why)];
+      };
+      const blank = await mark(w, document, PAGE(1));
+      assert.deepEqual(await opened(blank), [false, "no_text"]);
+      const unread = await w.ask("ann", markCitable, { document, place: PAGE(2), quote: null });
+      assert.deepEqual(
+        [!unread.ok && unread.code, !unread.ok && unread.facts],
+        ["place_without_text", [{ name: "reason", code: "not_read", owner: "@civicsmith/slice-content" }]],
+      );
+      const page = await mark(w, document, PAGE(0));
+      assert.deepEqual(await opened(page), [true, "A bridge"]);
+      ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 3 TONS"]);
+      await w.again(document, "pictures");
+      assert.deepEqual(await opened(page), [false, "A bridge"]);
+
+      // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
+      const drawn = await w.read(docx(["Intro"], [["Fee", ""]], await photo(1, 1)));
+      const empty = await mark(w, drawn, { kind: "doc-table", ref: "x", table: 0, cell: "B1" });
+      assert.deepEqual(await opened(empty), [true, "not_read"], "a picture beside it was not read");
+
+      const scan = await w.read(pdf([SCAN], "alone"));
+      assert.deepEqual(await opened(await mark(w, scan, null)), [true, "not_read"]);
+    },
   "the pieces of a document are listed in its order, a page at a time": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read(pdf([{ text: ["one"] }, { text: ["two"] }, { text: ["three"] }]));

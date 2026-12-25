@@ -50,6 +50,9 @@
       "path": "../../../../../tools/world-acquisition"
     },
     {
+      "path": "../../../../../tools/clock"
+    },
+    {
       "path": "../../../../../tools/world-capture"
     }
   ]

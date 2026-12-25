@@ -20,8 +20,10 @@ import { actRefused, type ContradictionState } from "./state.ts";
 import { lineOf } from "./values.ts";
 import { keepAct, openToAll, raise } from "./write.ts";
 
-/** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the other
- *  order than the one they are kept in; `null` where it forms none. */
+/** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the
+ *  other order than the one they are kept in; `null` where it forms none, or no words of a side can be given to judge
+ *  it by. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 async function formedOf(
   eyes: Eyes,
@@ -30,6 +32,7 @@ async function formedOf(
   if (KEYS_AWAITING_TEST.includes(key)) return null;
   const [one, other] = [eyes.named(a), eyes.named(b)];
   if (one === null || other === null) return null;
+  if (eyes.words(one).words === null || eyes.words(other).words === null) return null;
   const formed = await formedBy(eyes, key, one, other);
   return formed === null ? null : { formed, turned: inOrder(one, other).turned };
 }
@@ -43,18 +46,23 @@ async function judgedSide(stated: Stated, side: C.Side, role: C.SideRole | undef
   const document = eyes.documentOf(side);
   const date = document === null ? null : await stated.date(document);
   const kind = document === null ? null : stated.kind(document);
+  const { words, inPart } = eyes.words(side);
+  if (words === null) throw new TypeError("contradiction: a pair is judged of a side without words");
   return {
     side: askedOf(side),
-    words: eyes.words(side).words ?? "",
+    words,
     ...(date === null || isUnstated(date) ? {} : { date: dateText(date) }),
     ...(kind === null || isUnstated(kind) ? {} : { kind: kind.value }),
     ...(role === undefined ? {} : { role }),
+    ...(inPart ? { inPart } : {}),
   };
 }
-function throughWords(eyes: Eyes, { through }: Formed): string {
-  if ("question" in through) return eyes.question(through.question)?.words ?? "";
-  if ("entity" in through) return labelOf(eyes, through.entity);
-  return eyes.words(passageSide(through.passage.document, through.passage.address)).words ?? "";
+// canon:8ghvb1 — Undetermined is a first-class answer
+function throughWords(eyes: Eyes, { through }: Formed): Pick<C.PairToJudge, "through" | "throughInPart"> {
+  if ("question" in through) return { through: eyes.question(through.question)?.words ?? null };
+  if ("entity" in through) return { through: labelOf(eyes, through.entity) };
+  const { words, inPart } = eyes.words(passageSide(through.passage.document, through.passage.address));
+  return { through: words, ...(inPart ? { throughInPart: inPart } : {}) };
 }
 
 export async function toJudgeRun(
@@ -77,7 +85,7 @@ export async function toJudgeRun(
       await judgedSide(stated, formed.a, formed.roles?.a),
       await judgedSide(stated, formed.b, formed.roles?.b),
     ];
-    answered.push({ key: formed.key, ...(turned ? { a: b, b: a } : { a, b }), through: throughWords(eyes, formed) });
+    answered.push({ key: formed.key, ...(turned ? { a: b, b: a } : { a, b }), ...throughWords(eyes, formed) });
   }
   return accept(answered);
 }
@@ -172,7 +180,11 @@ export async function proposeRun(
     if (reason === null) return refuse("text_malformed");
     if (!isTested(state, ctx, "judgment", formed.key)) return refuse("judge_untested");
 
-    const { conflict, none } = candidatesOver(eyes, a, b);
+    const over = candidatesOver(eyes, a, b);
+    const { conflict } = over;
+    // One that there is no conflict, given on text read in part, is given anew once all of it is read.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;
     const saysConflict = label !== "precision" && label !== "unrelated";
     if (conflict !== null && isMember && label === "record") sayTheyConflict(eyes, tx, conflict, reason);
     const held = conflict ?? (isMember && saysConflict ? null : none);

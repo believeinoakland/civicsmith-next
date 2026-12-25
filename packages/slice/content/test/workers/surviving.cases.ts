@@ -83,7 +83,8 @@ export const Cases = casesObject({
     const piece = await mark(w, document, PARA(0));
     const scan = await w.read(pdf([SCAN]));
     const cause = async (one: ContentShown, other: string) => why(await survives(w, one, other));
-    assert.equal(await cause(piece, scan), "there_without_text");
+    assert.equal(await cause(piece, scan), "there_unread");
+    assert.equal(await cause(piece, await w.read(pdf([{}]))), "there_without_text");
     const partly = pdf([{ text: ["Nothing alike"] }, SCAN]);
     const inPart = await w.read(partly);
     const page = await mark(w, await w.read(pdf([{ text: [FEE] }, { text: [OTHER] }, { text: ["Three"] }])), PAGE(0));

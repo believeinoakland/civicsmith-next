@@ -59,6 +59,9 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/ai-catalog"
+    },
+    {
       "path": "../../slice/ai-use"
     },
     {
