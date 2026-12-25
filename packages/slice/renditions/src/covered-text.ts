@@ -118,7 +118,7 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, cop
   return accept({ units, leftOut });
 };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const tellsCovered: typeof C.tellsCovered = (renditions, stated, texts) => {
   const state = RenditionsState.of(renditions);
   // What was covered is known by its row, also where the copy stands no more, or another was made in its place.

@@ -53,7 +53,7 @@ const isWrittenAsNumber = (words: string): boolean =>
 
 /** What looks for both in a text. Of a table's row only an address is told across its cells, as its house number and its
  *  street stand in two, since any two figures beside each other would make a number. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
   (finder: ContactFinder) =>
   (text: string, of: LookedAt = "passage"): readonly Found[] =>
