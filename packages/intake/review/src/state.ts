@@ -55,9 +55,8 @@
 //      refused            -> to_read    the document is due again, so another act may have met it
 //      any                -> gone       the document is expunged, or its address cut back (`cutReviewed`)
 //
-// 6. What is to be judged anew (`judging.ts`), in `TO_JUDGE`: a page's links, those that lead to an address, or the
-//    edges that name a document (`target`), once that was limited or retired by a call that may not see every page. A
-//    row stands from when it falls due until its last is judged; a step judges some, and moves it on in the same
+// 6. What is to be judged anew (`judging.ts`), in `TO_JUDGE`: a page's links, or those that lead to an address. A row
+//    stands from when it falls due until its last is judged; a step judges some, and moves it on in the same
 //    transaction.
 //
 // A verdict on a link has no states: each is added, and the latest that the call may see governs.

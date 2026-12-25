@@ -2,7 +2,7 @@
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
 import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import { cutReceiptAddress } from "@civicsmith/kernel-provenance";
+import { cutReceiptAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, expunge, type HoldAnswer, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalColumns, type ArrivalRow, arrivalOf, arrivalRows, insertArrival } from "./arrivals.ts";
@@ -140,6 +140,26 @@ function unnameFile(state: State, tx: Transaction, first: ArrivalRow): void {
   nameFile(fileHold, tx, String(capture) as Sha256Hex, { as: "document", document, name: null, mediaType, fetched });
 }
 
+/** The redacted copies that a cut reaches, each by the row that says what was withheld in it: every one made from a
+ *  document cut, or from such a copy; and where the longer address stands whole nowhere, any other one of whose reasons
+ *  is that address. */
+function copiesReached(
+  state: State,
+  cut: ReadonlySet<string>,
+  isEverywhere: boolean,
+  isIt: (words: string) => boolean,
+): readonly Row[] {
+  const rows = state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE copy_said IS NOT NULL ORDER BY n`);
+  const from = new Set(cut);
+  // A copy is filed after what it was made from.
+  for (const row of rows) if (from.has(String(row.from_document))) from.add(String(row.document));
+  return rows.filter(
+    (row) =>
+      from.has(String(row.from_document)) ||
+      (isEverywhere && (arrivalOf(row).copy?.withheld.some(({ reason }) => isIt(reason)) ?? false)),
+  );
+}
+
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, document, arrived, kept) => {
   const state = Hold.of(hold);
@@ -155,6 +175,8 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
   const { own, cut } = keeping(state, address);
   const elsewhere = isMoved ? mentioning(state, address) : [];
   const reached = new Set<string>();
+  /** Every document of which something was cut, that a copy made from it may tell. */
+  const cutAnywhere = new Set<string>();
   const documents = new Set<C.InformationId>();
   /** The receipts to cut, by the address each is kept under. */
   const receipts = new Map<string, { readonly document: C.InformationId; readonly at: Instant }[]>();
@@ -175,6 +197,7 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
       continue;
     }
     reached.add(one.arrival);
+    cutAnywhere.add(one.document);
     if (one.ownReceipt) cutReceipt(kept, one);
     if (isMoved) documents.add(one.document);
     // From which address a run made the longer one tells it too.
@@ -234,12 +257,27 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
     const one = arrivalOf(row);
     if (one.root === null || !(reached.has(one.root.arrival) || isReached(ctx.caller, one.root))) continue;
     cutReceipt(kept, one);
+    cutAnywhere.add(one.document);
+    putChanged(tx, one.document);
     runIn(tx, sql`UPDATE ${ARRIVAL} SET root_address = ${kept} WHERE arrival = ${one.arrival}`);
   }
   for (const { row } of elsewhere)
     if (reached.has(String(row.arrival)))
       for (const file of state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE root_arrival = ${row.arrival ?? null}`))
         cutReceipt(String(file.root_address), arrivalOf(file));
+  // What a copy says was withheld may be the longer address and nothing more, here and in its receipt.
+  const isIt = (words: string): boolean => words !== kept && isSameAddress(words, address);
+  for (const row of copiesReached(state, cutAnywhere, !wholeElsewhere, isIt)) {
+    const one = arrivalOf(row);
+    if (one.copy === null) continue;
+    if (one.receiptAt !== null) cutReceipt(kept, one);
+    const withheld = one.copy.withheld.map((each) => (isIt(each.reason) ? { ...each, reason: kept } : each));
+    if (withheld.some((each, at) => each !== one.copy?.withheld[at])) {
+      const copy = canonicalJson({ ...one.copy, withheld } as unknown as JsonValue);
+      replace(tx, row, { copy_said: copy, said: "" }, ctx.caller, answer);
+    }
+    putChanged(tx, one.document);
+  }
   for (const [under, arrivals] of receipts) {
     const given = { arrivals, kept: under, hold: answer };
     must(cutReceiptAddress(state.given.provenance, tx, ctx, given), "the cut of a receipt's address");

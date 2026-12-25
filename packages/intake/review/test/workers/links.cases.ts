@@ -2,9 +2,9 @@
 // that they are, and what the log of looks is told of; and what becomes of all this as a document is limited, opened,
 // removed or has its address cut back.
 import assert from "node:assert/strict";
-import { addressServings } from "@civicsmith/intake-capture";
+import { addressServings, setDocumentEdge } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { dependentsOf } from "@civicsmith/kernel-record";
+import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adjacentFrontier,
@@ -21,7 +21,7 @@ import {
   retireDocument,
   setAsideDocuments,
 } from "../../contract.ts";
-import { codeOf, DAY, TIPS, value, type Who, type World, world } from "./world.ts";
+import { codeOf, DAY, DUES, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const SITE = "https://city.example.org";
 const PAGE = `${SITE}/minutes/may`;
@@ -265,6 +265,8 @@ export const Cases = casesObject({
     await w.done("cy", retireDocument, { document: plan, reason: "The clerk withdrew it." });
     await w.settle();
     assert.deepEqual(await linking(w, plan), []);
+    const { fields } = value(readBundle(w.record, await w.as("ann"), own));
+    assert.equal(fields.reeval_pending, false, "a page that only linked to it is marked by nothing");
     w.use(plan, null);
     await w.settle();
     assert.deepEqual(await linking(w, plan), [], "one that is retired is named by no link again");
@@ -289,6 +291,24 @@ export const Cases = casesObject({
     await w.open("ann", [own]);
     await w.settle();
     assert.deepEqual(await linking(w, plan, "cy"), [own]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a page's link keeps nobody from limiting what it leads to, not even one they may not see": async (state, env) => {
+    const w = await site(state, env);
+    const given = await w.bring("cy", "a clerk's own notes");
+    const pages = [
+      await w.bring("ann", "<!doctype html>tips", { limitedTo: [TIPS] }),
+      await w.bring("ann", "<!doctype html>dues", { limitedTo: [DUES] }),
+    ] as const;
+    for (const page of pages)
+      await w.inOne("ann", (tx, ctx) => {
+        setDocumentEdge(w.hold, tx, ctx, page, w.linksTo, given, true, null);
+        return { ok: true, value: true } as const;
+      });
+    assert.deepEqual(await linking(w, given, "cy"), [pages[1]]);
+    value(await w.limit("cy", [given], [DUES]));
+    assert.deepEqual(await linking(w, given), [pages[1]]);
   },
 
   // canon:0jk819 — The frontier has two sources: derived and authored

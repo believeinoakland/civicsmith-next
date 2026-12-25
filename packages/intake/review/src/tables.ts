@@ -200,8 +200,7 @@ export const VERDICT_RESTS = table(
   ],
   { key: ["document", "n", "held"] },
 );
-/** What is to be judged anew: the links of a page, those that lead to an address, or the edges that name a document
- *  (`target`), as `of_what` says and `what` names. `entered`, `document` and `link` are of the last judged. */
+/** What is to be judged anew: the links of a page, or those that lead to an address, as `of_what` says and `what` names. `entered`, `document` and `link` are of the last judged. */
 export const TO_JUDGE = table(
   "to_judge",
   (t) => [

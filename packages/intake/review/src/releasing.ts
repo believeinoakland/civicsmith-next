@@ -6,16 +6,14 @@ import {
   type InformationId,
   moveDocument,
   REASON_MAX,
-  setDocumentEdge,
   WORDS_MAX,
+  withdrawLinks,
 } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome } from "@civicsmith/kernel-ops";
-import { dependentsOf } from "@civicsmith/kernel-record";
 import { append } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { asideActs } from "./aside.ts";
-import { judgeLater } from "./judging.ts";
 import { matchesOf } from "./matches.ts";
 import { heldOf } from "./seen.ts";
 import { actRefused, factsOf, isSeen, isSession, State } from "./state.ts";
@@ -142,7 +140,7 @@ export async function retireRun(
   ctx: CallContext,
   args: { readonly document: string; readonly reason: string },
 ) {
-  const { record, linksTo, captureHold: hold, capturing } = state.given;
+  const { linksTo, captureHold: hold, capturing } = state.given;
   const document = args.document as InformationId;
   const done = state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);
@@ -151,14 +149,10 @@ export async function retireRun(
     if (factsOf(state, [document])[0]?.state !== "verified") return refuse("not_verified");
     if (!isLine(args.reason, REASON_MAX)) return refuse("words_malformed");
     // A page's link to it is no citation, and goes first; where something else cites it, this is undone with the rest.
-    // One of a page that the call may not see is withdrawn by the consumer alone, after the retirement.
     // canon:gse9ge — Retirement is refused while a live edge cites the item
-    for (const { from, edge } of must(dependentsOf(record, ctx, document), "what leads to a document"))
-      if (edge.kind === linksTo && edge.status !== "severed")
-        setDocumentEdge(hold, tx, ctx, from, linksTo, document, false, null);
+    withdrawLinks(hold, tx, ctx, linksTo, document);
     const moved = moveDocument(hold, tx, ctx, document, "retired", args.reason);
     if (!moved.ok) return moved;
-    judgeLater(state, tx, "target", document);
     return accept({ document, state: "retired" as const });
   });
   if (done.ok) await armCapture(capturing);

@@ -18,9 +18,8 @@ import { accept, must, textOrNull } from "./values.ts";
 /** How many links one transaction judges. */
 const STEP = 50;
 
-/** Has the links of a page, those that lead to an address, or the edges that name a document judged anew from the
- *  first. */
-export const judgeLater = (state: State, tx: Transaction, of: "page" | "address" | "target", what: string): void =>
+/** Has the links of a page, or those that lead to an address, judged anew from the first. */
+export const judgeLater = (state: State, tx: Transaction, of: "page" | "address", what: string): void =>
   void runIn(
     tx,
     sql`INSERT INTO ${TO_JUDGE} (of_what, what, since, entered, document, link) VALUES (${of}, ${what}, ${state.instant()}, '', '', -1) ON CONFLICT (of_what, what) DO UPDATE SET entered = '', document = '', link = -1`,
@@ -193,32 +192,15 @@ class Judge {
     if (this.factsOf(document) === null || !this.inUse(document)) return null;
     const served = addressServings(hold, { document }).filter((one) => one.by !== "stated");
     const { edges } = must(readBundle(record, this.ctx, document), "a page the consumer sees");
-    const named = new Set<string>();
-    for (const edge of edges)
-      if (edge.kind === linksTo && edge.status !== "severed") {
-        if (this.mayStand(document, edge.target)) named.add(edge.target);
-        else this.name(document, edge.target, false);
-      }
+    const named = new Set<string>(
+      edges.flatMap(({ kind, status, target }) => (kind === linksTo && status !== "severed" ? [target] : [])),
+    );
     return { at: served.at(-1)?.at ?? null, named };
   }
-  /** Whether an edge may go on naming a document. What limited or retired either withdrew only what its call saw. */
+  /** Whether an edge may name a document. One that stands was withdrawn before either was limited, opened or retired. */
   // canon:gse9ge — Retirement is refused while a live edge cites the item
   private mayStand(page: string, target: string): boolean {
     return mayName(this.limits(page), this.limits(target)) && this.factsOf(target)?.state !== "retired";
-  }
-  /** Withdraws each edge to a document that may not stand, of the next pages that name it; answers the last looked at,
-   *  `null` once there is none more. */
-  fitTarget(target: Id<string>, after: string): string | null {
-    const { record, linksTo } = this.state.given;
-    // One that was expunged since has none.
-    const found = dependentsOf(record, this.ctx, target);
-    const pages = (found.ok ? found.value : [])
-      .filter(({ from, edge }) => edge.kind === linksTo && edge.status !== "severed" && from > after)
-      .map(({ from }) => from)
-      .sort()
-      .slice(0, STEP);
-    for (const page of pages) if (!this.mayStand(page, target)) this.name(page, target, false);
-    return pages.length < STEP ? null : (pages.at(-1) ?? null);
   }
   private name(page: Id<string>, target: string, stands: boolean): void {
     const { captureHold: hold, linksTo } = this.state.given;
@@ -351,12 +333,6 @@ export function judgeNext(state: State, ctx: CallContext): boolean {
     const { of_what: of = null, what = null, entered = null, document = null, link = null } = owed;
     const judge = new Judge(state, tx, ctx);
     const isDone = (): void => void runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = ${of} AND what = ${what}`);
-    if (of === "target") {
-      const reached = judge.fitTarget(String(what) as Id<string>, String(document));
-      if (reached === null) isDone();
-      else runIn(tx, sql`UPDATE ${TO_JUDGE} SET document = ${reached} WHERE of_what = ${of} AND what = ${what}`);
-      return accept(true);
-    }
     const rows =
       of === "page"
         ? runIn(tx, sql`SELECT * FROM ${LINK} WHERE document = ${what} AND link > ${link} ORDER BY link LIMIT ${STEP}`)

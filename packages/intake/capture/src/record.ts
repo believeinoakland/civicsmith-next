@@ -11,6 +11,7 @@ import {
   readBundle,
   type StateName,
   type Writer,
+  withdrawEdges,
 } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -114,6 +115,13 @@ export const moveDocument: typeof C.moveDocument = (hold, open, ctx, document, t
     sql`INSERT INTO ${COURSE} (n, document, did, at, by_actor, reason) VALUES (${nextOf(tx, COURSE)}, ${document}, ${to === "verified" ? "released" : "retired"}, ${at}, ${ctx.caller}, ${reason})`,
   );
   return accept({ at });
+};
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const withdrawLinks: typeof C.withdrawLinks = (hold, open, ctx, kind, to) => {
+  const state = Hold.of(hold);
+  const withdrawn = { kind, to, operation: state.linking };
+  must(withdrawEdges(state.given.record, state.join(open), ctx, withdrawn), "the withdrawal of links to a document");
 };
 
 // canon:xaka4d — The references of every document are held as edges between documents

@@ -158,7 +158,11 @@ import {
   registerFollowsFiling as registerFollowsFilingImpl,
   waitingReady as waitingReadyImpl,
 } from "./src/ready.ts";
-import { moveDocument as moveDocumentImpl, setDocumentEdge as setDocumentEdgeImpl } from "./src/record.ts";
+import {
+  moveDocument as moveDocumentImpl,
+  setDocumentEdge as setDocumentEdgeImpl,
+  withdrawLinks as withdrawLinksImpl,
+} from "./src/record.ts";
 import { registerPaidReader as registerPaidReaderImpl, startCapture as startCaptureImpl } from "./src/start.ts";
 import { captureHold as captureHoldImpl } from "./src/state.ts";
 import {
@@ -1189,7 +1193,7 @@ export const moveDocument: (
 ) => Outcome<{ readonly at: Instant }, RetirementCited> = moveDocumentImpl;
 /** Takes the hold, the open transaction, the call's context, a document, a kind of edge, the document it leads to and
  *  whether the edge is to stand, and writes or withdraws it on the first: as the caller's own act with their words, or
- *  with `null` as the system's own. One that stands so already changes nothing. */
+ *  with `null` as the system's own. One that stands so already changes nothing. The call sees the first. */
 // canon:xaka4d — The references of every document are held as edges between documents
 export const setDocumentEdge: (
   hold: CaptureHold,
@@ -1201,6 +1205,19 @@ export const setDocumentEdge: (
   stands: boolean,
   words: string | null,
 ) => void = setDocumentEdgeImpl;
+/** Takes the hold, the open transaction, the call's context, a kind of edge and a document that the call sees, and
+ *  withdraws, as the system's own act, each edge of that kind that the system wrote to it, whether or not the call sees
+ *  the document it leads from; so that such a link, which is no citation, keeps nobody from limiting or retiring what it
+ *  leads to. One that a member's own write made or altered stays. It tells nothing of what there was. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+export const withdrawLinks: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  edge: EdgeKind,
+  to: Id<string>,
+) => void = withdrawLinksImpl;
 /** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
  *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
  *  brought it in, `null` once they have left the team. */
@@ -1286,8 +1303,10 @@ export type AddressShortened = {
 /** Takes the hold, the open transaction, the context of the member's own call, what the litigation hold's check
  *  answered of the whole store, a document, the instant of the caller's own arrival of it and the shorter address, and
  *  keeps every arrival that `cutPaidAddress` of `intake/withholding` says it reaches under the shorter, with what was
- *  observed of its fetch, a name taken from the address, and its receipts and those of the files cut from it; answering
- *  what was cut. It is a part of that act, which alone calls it and has judged the address and the hold. */
+ *  observed of its fetch, a name taken from the address, and its receipts and those of the files cut from it. In a
+ *  redacted copy, whose removal may give the longer as its reason and nothing more (`isSameAddress` of
+ *  `kernel/provenance`), the shorter takes its place, there and in the receipt: in each made from a document cut, and in
+ *  any other where the longer stands whole nowhere. Answers what was cut. It is a part of that act, which alone calls it and has judged the address and the hold. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutArrivals: (
   hold: CaptureHold,

@@ -1,6 +1,6 @@
 // What `intake/withholding` calls down as a document is limited, opened, expunged, or has its address cut back.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { type AddressShortened, setDocumentEdge } from "@civicsmith/intake-capture";
+import { type AddressShortened, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -27,8 +27,9 @@ import {
 } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** A page that the call doesn't see keeps its link here, since `setDocumentEdge` writes no edge of what a call may not
- *  see. The consumer comes too late for it: the limiting that follows is refused by that link, and this is undone. */
+/** Every link to a document about to be limited is withdrawn, from a page that the call doesn't see too, and those that
+ *  may stand are written again from the pages that it does; the consumer writes the others, as the limited document falls
+ *  due. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within) => {
   const state = State.of(handle);
@@ -37,16 +38,20 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
   const fitted = new Set<string>(documents);
   const limits = (document: string) =>
     fitted.has(document) ? within : (factsOf(state, [document])[0]?.limitedTo ?? null);
-  const fit = (page: Id<string>, target: Id<string>): void => {
-    if (!mayName(limits(page), limits(target))) setDocumentEdge(hold, tx, ctx, page, linksTo, target, false, null);
-  };
   for (const document of fitted) {
     const of = document as Id<string>;
-    for (const { from, edge } of must(dependentsOf(record, ctx, of), "what leads to a document"))
-      if (edge.kind === linksTo && edge.status !== "severed") fit(from, of);
-    for (const edge of must(readBundle(record, ctx, of), "a document being limited or opened").edges)
-      if (edge.kind === linksTo && edge.status !== "severed") fit(of, edge.target);
-    judgeLater(state, tx, "target", document);
+    // What leads to a document that was opened may name it to everybody.
+    if (within !== null) {
+      const pages = must(dependentsOf(record, ctx, of), "what leads to a document").filter(
+        ({ edge }) => edge.kind === linksTo && edge.status !== "severed",
+      );
+      withdrawLinks(hold, tx, ctx, linksTo, of);
+      for (const { from } of pages)
+        if (mayName(limits(from), within)) setDocumentEdge(hold, tx, ctx, from, linksTo, of, true, null);
+    }
+    for (const { kind, status, target } of must(readBundle(record, ctx, of), "a document being limited or opened").edges)
+      if (kind === linksTo && status !== "severed" && !mayName(within, limits(target)))
+        setDocumentEdge(hold, tx, ctx, of, linksTo, target, false, null);
   }
 };
 
@@ -82,7 +87,7 @@ export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, 
   }
   dropMade(tx, document);
   for (const table of [FOLDER, BESIDE]) runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
-  runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what IN ('page', 'target') AND what = ${document}`);
+  runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = 'page' AND what = ${document}`);
 };
 
 /** An address as it is told from another in words, with its scheme or not. */
