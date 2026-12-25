@@ -104,6 +104,8 @@ export const Cases = casesObject({
     const rest = await w.done("cy", partsOf, { document: page.document, after: first.next, limit: 3 });
     assert.deepEqual([first.items.length, rest.items.map(({ address }) => address), rest.next], [3, [GONE], null]);
     assert.deepEqual(w.naming(png("seal").body), [{ document: page.document, as: "part" }]);
+    // Its parts ride the leave it was served with: the page itself is asked for once.
+    assert.equal(w.sent.filter(({ address }) => address === PAGE).length, 1);
     const other = await captured(w, SEAL);
     assert.equal(pageParts(w.gathering, other.document), null);
     assert.deepEqual(await partsTold(w, other.document), []);
@@ -124,7 +126,9 @@ export const Cases = casesObject({
     const args = { page: page.document, part: part.held.capture, weighing };
     assert.equal(await w.refused("cy", fileOnItsOwn, args), "capability_missing");
     assert.equal(await w.refused("bo", fileOnItsOwn, { ...args, part: page.capture }), "part_unknown");
-    const own = await w.done("bo", fileOnItsOwn, args);
+    // Of two calls at it at once, one makes it a document, and the other answers that.
+    const [own, beside] = await Promise.all([w.done("bo", fileOnItsOwn, args), w.done("bo", fileOnItsOwn, args)]);
+    assert.deepEqual([beside.outcome, beside.document, beside.arrival], ["already_held", own.document, null]);
     assert.deepEqual([own.outcome, own.grade.letter, own.grade.rests], ["captured", page.grade.letter, "page"]);
     assert.equal((await partsTold(w, page.document))[0]?.document, own.document);
     const again = await w.done("ann", fileOnItsOwn, args);
@@ -200,6 +204,10 @@ export const Cases = casesObject({
     await w.settle();
     // To come: it waits for the browser, which its request says.
     assert.deepEqual([(await only(w)).browser, (await only(w)).outstanding], ["browser_full", 3]);
+    // So does one that meets the page only now.
+    w.pages.set(PAGE, { ...pageOf(`<img src="back.png"><img src="seal.png"><img src="gone.png">`) });
+    assert.equal((await w.done("bo", captureAddress, asking(PAGE))).outcome, "already_held");
+    assert.equal((await only(w, "bo")).browser, "browser_full");
     w.pages.set(BACK, png("back"));
     await w.pass(60_000);
     // To come to held; and one that stops the browser is asked for twice more.

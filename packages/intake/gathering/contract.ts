@@ -324,8 +324,8 @@ export type NotCapturedReason =
 
 /** The attempt came to no end before its request did: whoever asked withdrew it, its day was over, its address was cut
  *  back or no right to ask was left, while the source, a browser or the team's files were still to answer, or once the
- *  call that was at it was cut off. It says nothing of the source. Only the log of looks has it: the request itself
- *  says how that ended, and no act answers it. */
+ *  call that was at it was cut off. It says nothing of the source. The log of looks has it, and it is what a call that
+ *  is still at a request answers once another call ended that; the request itself says how it ended. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export type CaptureUnfinished = "capture_unfinished";
 
@@ -341,7 +341,8 @@ export type FormatNotTaken = "format_not_taken";
  *  that is not taken (`null` beside `format_not_taken` for one that can't be told), and where a refused redirect led,
  *  `null` where the browser stopped it without saying, or where the page that asks for a password was served; for a
  *  source's refusal, whether it came over an unprotected connection, so that anyone on the way could have made it in
- *  the source's name, which its look says too; each route tried; and what could be done next, the lightest first.
+ *  the source's name, which its look says too; each route tried that brought nothing usable, and so none beside
+ *  `format_not_taken`, whose file was served; and what could be done next, the lightest first.
  *
  *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
  *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
@@ -522,22 +523,25 @@ export type AskedBy =
 
 /** Where a request stands, and what moves it on; nothing else does.
  *
- *  From `waiting`: to `working` as its turn comes. From `working`: to `captured` in the transaction that files its
- *  document; back to `waiting` where a host holds it, the browser is down or full, the source failed or the team's own
- *  copy stopped; to `needs_login`; or to `refused`. From `needs_login`: on by an act of its asker's
- *  (`retryCaptureRequest`, `requestCapture`); and to `captured` once nothing of its page is left to come, whichever
- *  request brought that in. From `refused`: on by the same acts, a run's only signed in. From `captured`, while
- *  something is still to come: to `needs_login`. From any with something still to be done: to `withdrawn`; a member's
- *  or another package's act's to `paused`; and a run's to `expired`. From `paused`: to `waiting`, a member's once it is
- *  taken over, and another package's act's as that act goes on. From `withdrawn` and `expired` nothing moves it.
+ *  From `waiting`: to `working` as its turn comes; and where its document is in already, to `captured` or
+ *  `needs_login`. From `working`: to `captured` in the transaction that files its document; back to `waiting` where a
+ *  host holds it, the browser is down or full, the source failed or the team's own copy stopped; to `needs_login`; or
+ *  to `refused`. From `needs_login`: on by an act of its asker's (`retryCaptureRequest`, `requestCapture`). From
+ *  `refused`: on by the same acts, a run's only signed in. From `captured`, while something is still to come: to
+ *  `needs_login`. From any with something still to be done: to `withdrawn`; a member's or another package's act's to
+ *  `paused`; and a run's to `expired`. From `paused`: to `waiting`, a member's once it is taken over, and another
+ *  package's act's as that act goes on; and that one to `refused` where its act is over and it brought nothing in.
+ *  From each of these but `refused`, with its document in: to `captured` once nothing of that is left to come,
+ *  whichever request brought it in, or once the document is removed or its address cut back. From `withdrawn` and
+ *  `expired` nothing moves it.
  *
  *  That a request ended is told at the first of `captured`, `refused`, `expired` and `withdrawn` that it comes to,
  *  though parts are then still to come, and what follows `captured` is told no more; one that a run took up again from
  *  `refused` is told anew (`requestsEnded`).
  *
- *  Two things are counted, each by itself: the source's failures, and the times the team's own copy or browser stopped
- *  at it. An answer puts both back to none, and so does an act that takes the request up again; a host's hold or a
- *  browser's wait counts as neither. */
+ *  Two things are counted, each by itself: the source's failures, and the times in a row that the team's own copy or
+ *  browser stopped at it, which a call that worked at it and wasn't stopped ends. An answer puts both back to none, and
+ *  so does an act that takes the request up again; a host's hold or a browser's wait counts as neither. */
 export type RequestState =
   /** It waits its turn, for a host or for a browser, until the instant beside it where one is known. One whose source
    *  failed, and did not refuse, or at which the team's own copy or browser stopped, waits an hour, then a day, and
@@ -721,8 +725,9 @@ export type NamedRequestsRegistered = "named_requests_registered";
 
 /** Takes the handle and the readers of the package that keeps named requests, and registers them; there is one. This
  *  package answers fetch, provenance and the log for every act of the kind `request`: for its own by their id's kind,
- *  and for every other through these. An own request covers its address to be captured while it is open; and once it
- *  ended `captured`, to be read in a web archive's index for `intake/review` (`adjacentFrontier`) and for nothing else.
+ *  and for every other through these. An own request covers its address, and wherever a redirect leads from there as the
+ *  source's own answer, to be captured while it is open; and once it ended `captured`, its address alone, to be read in a
+ *  web archive's index for `intake/review` (`adjacentFrontier`) and for nothing else.
  *  Until they are registered, a named request directs nothing and is seen by no one. */
 // canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -872,7 +877,8 @@ export type Arrival =
       readonly attestation: string;
     };
 
-/** What a member states of a file they bring: its digest and size, which their browser computed; the name they give
+/** What a member states of a file they bring: its digest and size, which their browser computed, a file with no bytes
+ *  being one like any other, of which no part is put; the name they give
  *  it and the media type it was given, each `null` for none; where it came from; what kind of evidence it is; the
  *  letter they put on it; its weighing; what it is for; and the projects it is limited to, `null` for the whole
  *  team. */
@@ -1100,7 +1106,8 @@ export const admitPulled: (
  *  as analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes
  *  had come when a file over its limit was stopped. In the scheduler's call the member is to be active still
  *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Naming none
- *  there, or another than the caller in a member's own call, is a defect and throws. No archive is asked to save its
+ *  there, or another than the caller in a member's own call, is a defect and throws. A name or a media type that can't be
+ *  held, blank or too long, is left out, and the file is filed without it. No archive is asked to save its
  *  address, whatever the team's setting: a save tells the public, and nobody chose that for a case. For the package
  *  that imports a published case. */
 // canon:rwrmga — Every submission carries its classification and its criticality
@@ -1126,7 +1133,7 @@ export const admitImported: (
  *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, and the member whose
  *  bringing in it is; and files it as a document of the team's; or refuses. The bytes given are all that is held: what
  *  was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
- *  there. A part of a document limited to projects is limited to them too, and is held by the member who holds that
+ *  there. A name that can't be held is left out, as `admitImported` does. A part of a document limited to projects is limited to them too, and is held by the member who holds that
  *  document, whoever brings it in. Named as brought in by a member who has left, it is refused; a call of any other
  *  class is a defect and throws. For the package that brings public registers in. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -1253,11 +1260,13 @@ export type ArchiveRefused =
  *  whole, for the fleet's archive worker, which is asked again by itself until it answers. `no_archive_worker`: it
  *  needs that worker and this installation has none; it is read once there is one. `file_unsound`: what is held is no
  *  longer the file's bytes, so it is not opened until the same bytes come again (`FileArrived.sound` of
- *  `intake/captured-files`). */
+ *  `intake/captured-files`). `stopped_here`: the team's own calls were cut off at it each time, or at every file of it
+ *  that is still to be cut, or its bytes can't be reached now; it is taken up again by itself, ever more seldom where
+ *  calls are cut off, and nothing is said by that of the archive. */
 // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type ArchiveWaits = {
-  readonly why: "not_opened" | "needs_memory" | "no_archive_worker" | "file_unsound";
+  readonly why: "not_opened" | "needs_memory" | "no_archive_worker" | "file_unsound" | "stopped_here";
   readonly since: Instant;
 };
 
@@ -1355,9 +1364,10 @@ export const cutGathered: (
 
 /** What an item about a capture that ended says: that it brought a document in, or found it held already, with the
  *  letter it was given; that some of its parts or files are not held; that it waits for its member's login; that it
- *  brought nothing in, for what the source answered or failed to; or that the team's own copy or browser stopped at it
- *  each time (`capture_stopped`, `browser_stopped`), or its files could not be reached, which says nothing of the
- *  source. */
+ *  brought nothing in, which by itself doesn't say whose doing that was: the source's, by what it answered or failed to,
+ *  a limit of size, or what the team's copy may fetch (`CaptureRequest.refusal` tells); or that the team's own copy or
+ *  browser stopped at it each time (`capture_stopped`, `browser_stopped`), or its files could not be reached, which says
+ *  nothing of the source. */
 export type CaptureEndedCode =
   "captured" | "already_held" | "not_whole" | "needs_login" | "brought_nothing" | "stopped_here";
 
@@ -1367,10 +1377,11 @@ export type RequestPausedCode = "asker_left";
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog.
  *
  *  A Noticed item when a member's own request ends, or can go no further without their login, in no call of theirs:
- *  told to that member alone, once for each request, with the letter and the gap of its grade note. It offers
- *  `heldDocument` of `intake/review`, or `retryCaptureRequest` where that fits. A capture that ended in the member's
+ *  told to that member alone, once for each request, with the letter and the gap of its grade note. It names the
+ *  document, which a screen opens by `heldDocument` of `intake/review`, or offers `retryCaptureRequest` where that fits.
+ *  A capture that ended in the member's
  *  own call raises none, as they were answered. Its values are the address, and beside `captured` and `already_held`
- *  the letter and the gap; beside `not_whole` how many parts or files are not held.
+ *  the letter and the gap; beside `not_whole` how many parts or files are not held, an archive refused whole being one.
  *
  *  A To-do for each request paused because its member left, addressed to nobody yet and seen by whoever
  *  `captureRequests` shows it to, with the address and the member who asked. It leaves by `takeOverCaptureRequest`, or

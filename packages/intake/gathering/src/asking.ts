@@ -2,19 +2,12 @@
 // package keeps; and what its asker does of a request that stands.
 import { armCapture, judgeFiling, type Purpose } from "@civicsmith/intake-capture";
 import { letFilesGo } from "@civicsmith/intake-captured-files";
-import {
-  type AddressCode,
-  judgeOrder,
-  keepBrowser,
-  type OrderCode,
-  type PublicAddress,
-  readPublicAddress,
-  type SignIn,
-} from "@civicsmith/intake-fetch";
+import { judgeOrder, keepBrowser, type OrderCode, type PublicAddress, type SignIn } from "@civicsmith/intake-fetch";
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { addressOf } from "./address.ts";
 import { type Call, orderOf } from "./attempt.ts";
 import { type AnswerOf, type ArgsOf, CAPTURE_REQUEST_ID } from "./declare.ts";
 import { PLAIN } from "./filing.ts";
@@ -25,6 +18,7 @@ import {
   type Asked,
   afresh,
   come,
+  heldFor,
   hold,
   hostOf,
   isOpen,
@@ -40,7 +34,7 @@ import { actRefused, rowsIn, State, sessionRefused } from "./state.ts";
 import { REQUEST } from "./tables.ts";
 import { pausedFor, tell, theirs } from "./told.ts";
 import { accept, only, refuse } from "./values.ts";
-import { end, take, type Worked, workAt } from "./working.ts";
+import { end, noteCutOff, take, type Worked, workAt } from "./working.ts";
 
 const DAY = 24 * 60 * 60_000;
 /** How long an answer waits for what it asked: seconds where the rest can go on by itself; and where it can't, being
@@ -49,29 +43,6 @@ const WAITS = { short: 10_000, long: 10 * 60_000 } as const;
 
 const NO_ACT = { member: null, run: null, act: null, look: null, formats: null, archives: null, place: null } as const;
 const NO_PURPOSE = PLAIN.purpose;
-
-/** Whether an address carries a user name or a password within another address in it, however often that is escaped. */
-function carriesLogin(address: string): boolean {
-  let text = address;
-  for (;;) {
-    if (/[a-z][a-z0-9+.-]*:\/\/[^/?#\s]*@/i.test(text)) return true;
-    const plain = text.replace(/(?:%[0-9a-f]{2})+/gi, (escaped) => {
-      try {
-        return decodeURIComponent(escaped);
-      } catch {
-        return " ";
-      }
-    });
-    if (plain === text) return false;
-    text = plain;
-  }
-}
-/** An address from outside as one that may be asked for. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-function addressOf(given: string): Outcome<PublicAddress, AddressCode> {
-  const address = readPublicAddress(given);
-  return address.ok && carriesLogin(address.value) ? refuse("address_not_public") : address;
-}
 
 /** Judges an address and what its capture is for as the filing of it will be, in the member's own call. */
 function filingRefused(state: State, ctx: CallContext, address: PublicAddress, purpose: Purpose) {
@@ -123,7 +94,8 @@ async function here(
     const up = takeUp(tx);
     if (!up.ok) return up;
     const { r, before } = up.value;
-    return accept({ r: take(state, tx, r, isShort), before });
+    take(state, tx, r, isShort);
+    return accept({ r: { ...r, held: heldFor(r) }, before });
   });
   if (!taken.ok) return taken;
   const { r, before } = taken.value;
@@ -136,7 +108,7 @@ async function here(
 function undo(state: State, tx: Transaction, taken: Request, before: Request | null): void {
   const now = requestOf(rowsIn(tx), taken.request);
   if (now === null || now.state !== "working" || now.until !== taken.until) return;
-  if (before !== null) return write(tx, before);
+  if (before !== null) return write(tx, { ...before, looks: now.looks });
   rowsIn(tx)(sql`DELETE FROM ${REQUEST} WHERE request = ${taken.request}`);
 }
 
@@ -204,7 +176,11 @@ export const captureUnder: typeof C.captureUnder = async (handle, ctx, order) =>
     return outcomeOf({ filed: null, refused: null, isUnasked: false }, standing);
   const done = await here(state, ctx, { signIn: null, isNamed: false }, (tx) => {
     const paused = standing === undefined ? null : requestOf(rowsIn(tx), standing.request);
-    if (paused?.state === "paused" && paused.document === null) return accept({ r: paused, before: { ...paused } });
+    if (paused?.state === "paused" && paused.document === null) {
+      const before = { ...paused };
+      come(state, tx, paused, "waiting", state.instant());
+      return accept({ r: paused, before });
+    }
     const r = newRequest(state, tx, { ...NO_ACT, ...asked, address: address.value, by: "act", expires: null });
     return accept({ r, before: null });
   });
@@ -267,7 +243,7 @@ export async function requestRun(
     // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
     expires: state.from(DAY),
   };
-  if (held !== undefined && (signIn === null || !takesLogin(state, held))) return accept(tell(state, ctx, held));
+  if (held !== undefined && (signIn === null || !takesLogin(held))) return accept(tell(state, ctx, held));
   if (signIn === null) {
     const made = ask(state, ctx, asked);
     if (!made.ok) return made;
@@ -281,10 +257,13 @@ export async function requestRun(
     const r = now ?? newRequest(state, tx, asked);
     const judged = judgeOrder(state.given.fetching, ctx, orderOf(r, { signIn, isNamed: false }));
     if (!judged.ok) return judged;
-    // What was coming publicly is asked for anew.
-    if (r.place === null) drop(state, tx, r);
+    // The system's own call at it is at it no more.
+    if (r.state === "working") noteCutOff(state, r);
+    // What was coming publicly is asked for anew, and let go once the source was asked.
+    if (r.place === null) Object.assign(r, { held: r.held === null ? null : { ...r.held, isOver: true }, visit: null });
     goOnWith(r, signIn);
-    // Its run waits for it again, and is told again as it ends.
+    // Its run waits for it again, for a day from now, and is told again as it ends.
+    if (r.state === "refused") r.expires = asked.expires;
     if (r.document === null) r.ended = null;
     return accept({ r, before });
   });
@@ -294,12 +273,15 @@ export async function requestRun(
   return r === null ? refuse("act_not_in_force") : accept(tell(state, ctx, r));
 }
 /** Whether a request of a run goes on by a login: one that is still to bring its document in, or that waits for one.
- *  What a signed-in call brought, and the system is about to file, needs none. */
-const takesLogin = (state: State, r: Request): boolean =>
+ *  What a signed-in call brought whole, and the system is about to file, needs none; nor does what such a call is still
+ *  at. */
+const takesLogin = (r: Request): boolean =>
   r.state === "needs_login" ||
   r.state === "refused" ||
-  (r.state === "waiting" && r.document === null && r.held?.held !== "ready") ||
-  (r.state === "working" && r.place === null && r.until !== null && Date.parse(r.until) <= state.now());
+  (r.state === "waiting" && r.document === null && r.held?.held !== "ready" && !isWhole(r)) ||
+  (r.state === "working" && r.document === null && r.place === null);
+
+const isWhole = ({ held, place }: Request): boolean => held?.held === "parts" && held.all && place !== null;
 
 const goOnWith = (r: Request, signIn: SignIn | null): void => {
   afresh(r);
@@ -388,7 +370,8 @@ export async function takeOverRun(
     if (r === null)
       return refuse(theirs(state, rowsIn(tx), ctx, request) === null ? "request_unknown" : "request_standing");
     if (!isUndone(tx, r)) return refuse("request_standing");
-    // What was tried last was tried for the member who left.
+    // What was tried last was tried for the member who left, by a call that may be at it still.
+    if (r.state === "working") noteCutOff(state, r);
     lookEnded(state, tx, ctx, r, null);
     drop(state, tx, r);
     afresh(r);

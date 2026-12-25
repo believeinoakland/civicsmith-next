@@ -122,6 +122,8 @@ type Page = {
   readonly stands?: string;
   /** Whether the body breaks off at its end. */
   readonly isBroken?: boolean;
+  /** How long each piece of the body takes to come, in milliseconds. */
+  readonly takes?: number;
   readonly shown?: {
     readonly html?: string;
     readonly parts?: readonly string[];
@@ -244,7 +246,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     const at = Number(isRest ? from : 0);
     const range = isRest ? { "content-range": `bytes ${at}-${page.body.length - 1}/${page.body.length}` } : {};
     const all = Object.entries({ "content-type": page.type, ...page.headers, ...range });
-    const body = bodyOf(isSame ? new Uint8Array() : page.body.subarray(at), page.isBroken === true && !isRest);
+    const body = bodyOf(isSame ? new Uint8Array() : page.body.subarray(at), page.isBroken === true && !isRest, () => {
+      now += page.takes ?? 0;
+    });
     const status = isSame ? 304 : isRest ? 206 : (page.status ?? 200);
     return { ok: true, status, headers: all.map(([name, value]) => ({ name, value })), body, at: when() };
   };
@@ -496,17 +500,22 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   };
 }
 /** A body in two pieces, that may break off before its end. */
-function bodyOf(bytes: Uint8Array, isBroken: boolean): ReadableStream<Uint8Array> {
+function bodyOf(bytes: Uint8Array, isBroken: boolean, waits: () => void): ReadableStream<Uint8Array> {
   const half = bytes.length >> 1;
   const pieces = isBroken ? [bytes.slice(0, half)] : [bytes.slice(0, half), bytes.slice(half)];
-  return new ReadableStream<Uint8Array>({
-    pull(controller) {
-      const piece = pieces.shift();
-      if (piece !== undefined) controller.enqueue(piece);
-      else if (isBroken) controller.error(new Error("broke off", { cause: "broke-off" }));
-      else controller.close();
+  return new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        const piece = pieces.shift();
+        if (piece !== undefined) {
+          waits();
+          controller.enqueue(piece);
+        } else if (isBroken) controller.error(new Error("broke off", { cause: "broke-off" }));
+        else controller.close();
+      },
     },
-  });
+    { highWaterMark: 0 },
+  );
 }
 export type World = Awaited<ReturnType<typeof world>>;
 export const page = (filed: { readonly outcome: string }) => (filed as Captured).page;

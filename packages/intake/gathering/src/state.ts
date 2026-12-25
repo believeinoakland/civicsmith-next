@@ -7,16 +7,22 @@
 // A REQUEST (`request`). Its states, and what moves it, are the comment on `RequestState` of the contract. Beside them:
 //   | what is kept            | counted, or set                                      | put back                               |
 //   | `failures`              | the source failed, and refused nothing               | an answer; an act that takes it up     |
-//   | `stops`                 | one more as it goes to `working`: a call that is cut | that one, as a call ends that nothing  |
-//   |                         | off has counted itself                               | of ours stopped; all, by an answer, or |
+//   | `stops`                 | one more as it goes to `working`: a call that is cut | that one, as a call ends that only     |
+//   |                         | off has counted itself                               | waited; all, by an answer, a failure   |
+//   |                         |                                                      | of the source, a call that got on, or  |
 //   |                         |                                                      | an act that takes it up                |
 //   | `until` while `waiting` | a host's or a browser's instant; else an hour after  | as it goes to `working`                |
 //   |                         | the first of either count and a day after the second |                                        |
 //   | `until` while `working` | when the claim of the call at it ends, which the row | as that call ends; past it, the call   |
 //   |                         | is                                                   | was cut off, and the request waits     |
+//   | `expires`               | a run's, a day after it asked; one whose file came   | a day anew, as its run takes it up     |
+//   |                         | whole is filed first                                 | from `refused`                         |
+//   | `browser`               | what the browser said, where the request waits for   | as it goes on, and at every end but    |
+//   |                         | that; of its page's parts, `begun` says it (`wait`)  | `expired`                              |
 //   | `ended`                 | a run's or an act's request comes to the first of    | a run takes it up from `refused`       |
 //   |                         | `captured`, `refused`, `expired`, `withdrawn`        |                                        |
-//   At the third of either count it reads `refused`; at the first, where it was asked signed in. A request brings in what
+//   At the third of either count it reads `refused`; at the first, where it was asked signed in. One whose document is in
+//   counts neither: a call that is cut off at its page leaves it as it was. A request brings in what
 //   is to come of the page it names while it is none of `refused`, `expired` and `withdrawn`, and its address wasn't cut
 //   back. Whatever of them needs a sign-in, or another member to take it over, for the parts of its page comes to
 //   `captured` once none is to come, or the document or its address is gone.
@@ -57,7 +63,7 @@
 // AN UPLOAD (`upload`).
 //   | from       | to           | as                                                                                       |
 //   | (none)     | `open`       | `beginUpload`                                                                            |
-//   | `open`     | `open`       | a part came: `touched` anew                                                              |
+//   | `open`     | `open`       | a part came: `touched` anew; the last again changes nothing, then or once it is `whole`  |
 //   | `open`     | `whole`      | every part has come and their whole is kept, named by the upload as work                 |
 //   | either     | (gone)       | filed or spent; abandoned; nothing new for seven days; or its bytes are held no more, or |
 //   |            |              | refused as over a limit or as other bytes                                                |
@@ -67,27 +73,33 @@
 //   | from       | to           | as                                                                                       |
 //   | (none)     | `waiting`    | it is filed: `not_opened`. Its turn comes once its file was given as sound               |
 //   | `waiting`  | `waiting`    | it needs more memory: `needs_memory`, asked again by itself; `no_archive_worker`, until  |
-//   |            |              | there is one; its bytes are unsound: `file_unsound`, until they come again: `not_opened` |
+//   |            |              | there is one; its bytes are unsound: `file_unsound`, until they come again: `not_opened`;|
+//   |            |              | its bytes can't be reached, or its third taking up began: `stopped_here`                 |
 //   | `waiting`  | `listed`     | its files are listed; or, where they were before, they are being cut again               |
 //   | `waiting`  | `refused`    | it is refused whole                                                                      |
 //   | `waiting`  | (gone)       | its bytes, read for the first time, are no archive's                                     |
 //   | `listed`   | `waiting`    | as files of it are still to be cut, the archive worker must cut them and doesn't answer  |
-//   |            |              | or isn't there, or its bytes prove unsound; its entries then stand beside `waits`        |
+//   |            |              | or isn't there, its bytes prove unsound or can't be reached, or each such file is passed |
+//   |            |              | over (`stopped_here`); its entries then stand beside `waits`                             |
 //   | `listed`   | `refused`    | the first of its files can't be filed, as lying too deep                                 |
-//   Counted in `begun` as `open`, one more as a call takes the archive up; put back as its files are listed or
-//   begin to be cut, as the archive worker or the team's files don't answer, and as that call ends. The row is the call's claim: `until` is when
-//   it ends by itself. From the third call cut off on, it is taken up a day later, then two, and so on: nothing tells
-//   why a call was cut off, so the archive is neither refused for it nor said to be at fault. `sound` says which
-//   archives' files `intake/captured-files` gave as sound (`filesTaken`).
+//   Counted in `begun` as `open`, one more as a call takes the archive up; put back as its files are listed or begin to be
+//   cut, as the archive worker or the team's files don't answer, and as that call ends. The row is the call's claim:
+//   `until` is when it ends by itself, or until when the archive waits: an hour for the archive worker, or for the team's
+//   files. From the third call cut off on, it is taken up a day later, then two, and so on: nothing tells why a call was
+//   cut off, so the archive is neither refused for it nor said to be at fault. `since` is when it began to wait for the
+//   same, which a call that settles no file of it leaves as it was. `sound` says which archives' files
+//   `intake/captured-files` gave as sound (`filesTaken`), and hasn't given otherwise since; what a call read of one whose
+//   bytes proved unsound meanwhile is written nowhere.
 //
 // AN ENTRY (`entry`).
 //   | from       | to           | as                                                                                       |
 //   | (none)     | `waiting`    | the archive was listed, and its file can be cut                                          |
 //   | (none)     | `no_file`, `not_filed` | the listing says that it holds none, or that it can't be cut, and why          |
 //   | `waiting`  | `filed`, `already_held`, `not_filed` | in the transaction that files its file; or as cutting it fails   |
-//   Counted in `begun` as `cut:<place>`, as the cutting of it begins; put back as it ends, however it does. From the third
-//   that was cut off on, it is passed over for a day, then two, and so on, and the others are cut. `held` is told only
-//   while that document is held and the call may see it.
+//   Counted in `begun` as `cut:<place>`, as the cutting of it begins; put back as it ends, but not where the archive worker
+//   broke off at it, or gave other bytes than it stated. From the third time that it was cut off or broken off on, it is
+//   passed over for a day, then two, and so on, and the others are cut. `held` is told only while that document is held and
+//   the call may see it.
 //
 // WHO ANSWERS EACH FACT. Where a request stands, and what it is for: `request`. Which requests bring a page's parts in:
 // `isBrought` over `request`, asked anew each time. How whole a page is, and what is to come of it: `wholeness` of

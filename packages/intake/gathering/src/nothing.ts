@@ -63,9 +63,27 @@ export const nothing = (why: C.NotCaptured["why"], more: Partial<C.NotCaptured> 
   next: [],
   ...more,
 });
+/** What is left to a member whom neither a wait nor a sign-in would help. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+export const BY_HAND = [{ step: "own_browser" }, { step: "upload" }, { step: "records_request" }] as const;
+/** Nothing, for a stop of the team's own copy: the member may bring the document in by another way. */
+export const stoppedHere = (why: "capture_stopped" | "files_unavailable"): C.NotCaptured =>
+  nothing(why, { next: BY_HAND });
+/** The route by which a file came that is not kept, with what came of that as fetch would say it. */
+export const triedBy = (
+  { through, observed }: Pick<Source, "through" | "observed">,
+  outcome: C.NotCaptured["tried"][number]["outcome"],
+): C.NotCaptured["tried"] => [{ route: through.route, outcome, at: observed.at }];
 /** A file over its kind's limit. A size it stated that less had come of than did is none. */
-export const overLimit = (code: C.NotCaptured["why"], came: number, statedBytes: number | null): C.NotCaptured =>
+export const overLimit = (
+  code: C.NotCaptured["why"],
+  source: Source,
+  came: number,
+  statedBytes: number | null,
+): C.NotCaptured =>
   nothing(code, {
+    // However it is brought, it is held to the same limit, so no step is offered, as fetch offers none.
+    tried: triedBy(source, "body_too_large"),
     statedBytes: statedBytes !== null && statedBytes >= came ? statedBytes : null,
     limitBytes: CAPTURE_LIMITS[code.replace("over_limit_", "") as SizedKind],
   });
@@ -79,9 +97,9 @@ export const BROWSER_WAITS = 15 * 60_000;
 
 /** What a browser that carried nothing comes to: a wait, but where it stopped at the very work. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export const browserDown = (state: State, fault: string, held: Held | null): Came =>
+export const browserDown = (state: State, fault: string, held: Held | null, tried: C.NotCaptured["tried"]): Came =>
   fault === "stopped"
-    ? { came: "stopped", said: nothing("browser_stopped"), held }
+    ? { came: "stopped", said: nothing("browser_stopped", { tried, next: BY_HAND }), held }
     : { came: "waits", until: state.from(BROWSER_WAITS), browser: "browser_down", said: null, held };
 
 /** Why a fetch or a rendering brought nothing. `held` is what the request goes on from. */
@@ -103,7 +121,7 @@ export function refusedBy(
       return { came: "waits", until, browser: null, said, held };
     }
     case "browser_down":
-      return browserDown(state, refused.fault, held);
+      return browserDown(state, refused.fault, held, tried);
     case "browser_full":
       return { came: "waits", until: refused.until, browser: "browser_full", said: null, held };
     case "source_refused": {
@@ -111,7 +129,8 @@ export function refusedBy(
       return ends("source_refused", { reason, status, until, unprotected });
     }
     case "sign_in_asked":
-      return ends("source_refused", { reason: "login" });
+      // An address signed in to is asked over https alone.
+      return ends("source_refused", { reason: "login", unprotected: false });
     case "source_failed": {
       const { reason, status } = refused;
       return { came: "failed", said: nothing("source_failed", { reason, status, tried, next }), held };
@@ -141,4 +160,6 @@ export type Attempted = {
   readonly source: SaysAsked["source"] | null;
   /** The leave its page was served with, where one was fetched here. */
   readonly visit?: Visit;
+  /** Whether the source gave the file whole in this attempt: what was counted before it is none again. */
+  readonly isAnswered?: boolean;
 };

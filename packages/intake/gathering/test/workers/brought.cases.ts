@@ -1,6 +1,7 @@
 // What members and other packages bring in: an upload through its states, each way a file may have come, the slot after a
 // filing, and what is pulled, imported or kept of a register.
 import assert from "node:assert/strict";
+import { documentFacts } from "@civicsmith/intake-capture";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -70,7 +71,10 @@ export const Cases = casesObject({
     assert.equal((await w.done("ann", putUploadPart, first)).partsHeld, 1);
     assert.equal((await w.done("ann", putUploadPart, first)).partsHeld, 1, "the part last kept, given again");
     assert.equal(await w.refused("ann", finishUpload, { upload }), "upload_incomplete");
-    assert.equal((await w.done("ann", putUploadPart, last)).partsHeld, 2);
+    const { partsHeld: all, until } = await w.done("ann", putUploadPart, last);
+    assert.equal(all, 2);
+    await w.pass(DAY);
+    assert.equal((await w.done("ann", putUploadPart, last)).until, until, "nothing new came");
     assert.deepEqual(
       (await w.done("ann", openUploads, {})).map((one) => [one.upload, one.partsHeld]),
       [[upload, 2]],
@@ -92,7 +96,9 @@ export const Cases = casesObject({
     assert.deepEqual([again.outcome, again.document], ["already_held", first.document]);
     const upload = await sent(w, "ann", bytes, { limitedTo: [TIPS] });
     assert.equal(await w.refused("ann", finishUpload, { upload }), "held_openly");
-    assert.equal((await w.done("ann", openUploads, {})).length, 1, "a refused filing leaves the upload as it was");
+    const [open] = await w.done("ann", openUploads, {});
+    assert.equal(open?.upload, upload, "a refused filing leaves the upload as it was");
+    assert.deepEqual(await w.done("ann", putUploadPart, { upload, index: 0, bytes }), open);
   },
 
   "bytes other than those stated end the upload": async (state, env) => {
@@ -109,6 +115,9 @@ export const Cases = casesObject({
     const over = { ...stated(bytesOf("small")), bytes: 5_000_000_000 };
     assert.match(String(await w.refused("ann", beginUpload, over)), /^over_limit_/);
     assert.deepEqual(await w.done("ann", openUploads, {}), []);
+    // One with no bytes is a file like any other.
+    const none = await brought(w, "ann", new Uint8Array());
+    assert.deepEqual([none.outcome, none.capture], ["captured", sha256(new Uint8Array())]);
   },
 
   "an upload is dropped by its member, or by itself after seven days with nothing new": async (state, env) => {
@@ -237,9 +246,12 @@ export const Cases = casesObject({
       edition: sha256("the edition"),
     } as const;
     const [scheduler, ann] = [await w.as("scheduler"), await w.as("ann")];
-    const bring = (ctx: typeof ann, member?: string) =>
-      admitImported(w.gathering, ctx, observed, stream(bytesOf("their file")), "a.txt", null, "B", member as never);
+    const bring = (ctx: typeof ann, member?: string, words = "their file", name = "a.txt") =>
+      admitImported(w.gathering, ctx, observed, stream(bytesOf(words)), name, null, "B", member as never);
     assert.equal(value(await bring(scheduler, "bo")).outcome, "captured");
+    // One whose name can't be held is filed without it.
+    const { document } = value(await bring(scheduler, "bo", "another file", " "));
+    assert.equal(documentFacts(w.capturing, [document])[0]?.name, null);
     w.active.delete("bo");
     assert.equal(codeOf(await bring(scheduler, "bo")), "member_gone");
     await assert.rejects(bring(scheduler), "a call that names nobody is a defect");
@@ -280,7 +292,8 @@ export const Cases = casesObject({
     const cite = { why: "the building's plaque", weighing, purpose };
     const { grade } = await w.done("ann", recordUncaptured, { ...cite, source: { words: "the plaque at city hall" } });
     assert.equal(grade.letter, "C");
-    const inside = { address: "https://intranet/plans" };
-    assert.equal(await w.refused("ann", recordUncaptured, { ...cite, source: inside }), "address_not_public");
+    const login = "https://web.example.net/?of=https%3A%2F%2Fann%3Apass%40city.example.org%2F";
+    for (const address of ["https://intranet/plans", login])
+      assert.equal(await w.refused("ann", recordUncaptured, { ...cite, source: { address } }), "address_not_public");
   },
 });

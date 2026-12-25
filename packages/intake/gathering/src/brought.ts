@@ -57,11 +57,23 @@ function broughtBy(ctx: CallContext, member: Actor | undefined): Actor | null {
   throw new TypeError("gathering: the call doesn't say truly whose bringing in this is");
 }
 
+/** What is stated of a file, without the name or the media type that can't be held, as a file that was fetched is filed
+ *  without one. */
+// canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
+function held(state: State, ctx: CallContext, stated: DocumentFiling): DocumentFiling {
+  const without = [{}, { name: null }, { mediaType: null }, { name: null, mediaType: null }];
+  const each = without.map((left) => ({ ...stated, ...left }));
+  const isHeld = (filing: DocumentFiling): boolean => {
+    const judged = judgeFiling(state.given.captureHold, ctx, filing);
+    return judged.ok || judged.code !== "words_malformed";
+  };
+  return each.find(isHeld) ?? stated;
+}
 /** Keeps a file as it arrives, and files it. What is stated of it is judged before any of it is read. */
 async function broughtIn<K extends string>(
   state: State,
   ctx: CallContext,
-  filing: DocumentFiling,
+  stated: DocumentFiling,
   told: Told,
   bytes: AsyncIterable<Uint8Array>,
   judge: () => K | null,
@@ -71,7 +83,7 @@ async function broughtIn<K extends string>(
     const refused = judge();
     return refused === null ? accept(true as const) : refuse(refused);
   };
-  /** A name or a type that can't be held is no word a member could mend here: it is told as what can't have happened. */
+  /** What else is stated in words is of the observation. */
   const refusal = (refused: { readonly ok: false; readonly code: string }) =>
     refused.code === "words_malformed"
       ? refuse("observation_malformed")
@@ -79,6 +91,7 @@ async function broughtIn<K extends string>(
   const { captureHold, fileHold } = state.given;
   const now = first();
   if (!now.ok) return now;
+  const filing = held(state, ctx, stated);
   const judged = judgeFiling(captureHold, ctx, filing);
   if (!judged.ok) return refusal(judged);
   const kept = await keptFiles(fileHold).keep(bytes, null);

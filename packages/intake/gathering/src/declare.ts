@@ -171,7 +171,7 @@ export const PARSE = {
   beginUpload: parser<ArgsOf<typeof C.beginUpload>>(
     record({
       sha256: digest,
-      bytes: (value) => count(value) && value !== 0,
+      bytes: count,
       name: orNull(text),
       mediaType: orNull(text),
       arrival: ARRIVAL,

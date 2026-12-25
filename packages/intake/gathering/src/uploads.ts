@@ -2,11 +2,11 @@
 // judged again after it: another call of the same member may have filed or dropped the upload meanwhile.
 import { armCapture, CAPTURE_LIMITS, type DocumentFiling, fileCitation, judgeFiling } from "@civicsmith/intake-capture";
 import { type FileBegun, keptFiles, letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
-import { readPublicAddress } from "@civicsmith/intake-fetch";
 import { instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { addressOf } from "./address.ts";
 import { filingOf } from "./arrivals.ts";
 import { type AnswerOf, type ArgsOf, UPLOAD_PART_BYTES } from "./declare.ts";
 import { fileKept } from "./filing.ts";
@@ -128,14 +128,26 @@ export async function partRun(
   if (one === null) return refuse("upload_unknown");
   const last = partsOf(one.bytes) - 1;
   const size = index === last ? one.bytes - last * UPLOAD_PART_BYTES : UPLOAD_PART_BYTES;
-  if (one.capture !== null || index > last || bytes.length !== size) return refuse("part_malformed");
+  if (index > last || bytes.length !== size) return refuse("part_malformed");
   const files = keptFiles(state.given.fileHold);
+  const before = one.capture === null ? files.held(one.begun) : null;
+  if (before === null) {
+    // Its parts are one file already, where the last of them changes nothing; or they are held no more.
+    const made = one.capture === null ? await whole(state, ctx, upload) : accept(null);
+    if (!made.ok) return refuse(made.code === "files_unavailable" ? made.code : "upload_unknown");
+    if (index !== last) return refuse("part_malformed");
+    const ready = own(state, ctx, upload);
+    const open = ready === null ? null : shown(state, ready);
+    return open === null ? refuse("upload_unknown") : accept(open);
+  }
   const put = await files.part(one.begun, index, bytes);
   if (put.ok && put.value !== null) {
-    state.transact(ctx, (tx) => {
-      runIn(tx, sql`UPDATE ${UPLOAD} SET touched = ${state.instant()} WHERE upload = ${upload}`);
-      return accept(true);
-    });
+    // The part last kept, given again, is nothing new.
+    if (put.value.parts > before.parts)
+      state.transact(ctx, (tx) => {
+        runIn(tx, sql`UPDATE ${UPLOAD} SET touched = ${state.instant()} WHERE upload = ${upload}`);
+        return accept(true);
+      });
   } else if (put.ok ? files.held(one.begun) === null : put.code !== "files_unavailable") {
     // The file was refused with this part, or had been dropped before: nothing of the upload is held any more.
     state.transact(ctx, (tx) => accept(end(state, tx, upload)));
@@ -231,9 +243,22 @@ export async function openRun(state: State, ctx: CallContext): Promise<AnswerOf<
   return accept(rows.flatMap((row) => shown(state, uploadFrom(row)) ?? []));
 }
 
-/** Drops an upload and what has come of it. */
-async function drop(state: State, ctx: CallContext | null, one: Upload): Promise<void> {
-  state.transact(ctx, (tx) => accept(end(state, tx, one.upload)));
+/** Drops an upload and what has come of it, as it stands at the instant it is dropped: while `isDue` of that. */
+async function drop(
+  state: State,
+  ctx: CallContext | null,
+  { upload }: Pick<Upload, "upload">,
+  isDue: (one: Upload) => boolean = () => true,
+): Promise<void> {
+  const dropped = state.transact(ctx, (tx) => {
+    const [row] = runIn(tx, sql`SELECT * FROM ${UPLOAD} WHERE upload = ${upload}`);
+    const one = row === undefined ? null : uploadFrom(row);
+    if (one === null || !isDue(one)) return refuse("standing");
+    end(state, tx, upload);
+    return accept(one);
+  });
+  if (!dropped.ok) return;
+  const one = dropped.value;
   if (one.capture === null) await keptFiles(state.given.fileHold).drop(one.begun);
   await armCapture(state.given.capturing);
 }
@@ -257,10 +282,12 @@ export const staleUploads = {
     return first?.touched == null ? null : Date.parse(String(first.touched)) + UPLOAD_KEPT;
   },
   run: async (state: State): Promise<boolean> => {
+    const over = state.from(-UPLOAD_KEPT);
     const stale = state
-      .rows(sql`SELECT * FROM ${UPLOAD} WHERE touched <= ${state.from(-UPLOAD_KEPT)} ORDER BY touched LIMIT 20`)
+      .rows(sql`SELECT * FROM ${UPLOAD} WHERE touched <= ${over} ORDER BY touched LIMIT 20`)
       .map(uploadFrom);
-    for (const one of stale) await drop(state, null, one);
+    // A part of one may have come while another was dropped.
+    for (const one of stale) await drop(state, null, one, ({ touched }) => touched <= over);
     return stale.length > 0;
   },
 };
@@ -291,7 +318,7 @@ export async function uncapturedRun(
   if (refused !== null) return refuse(refused);
   let cited = source;
   if ("address" in source) {
-    const address = readPublicAddress(source.address);
+    const address = addressOf(source.address);
     if (!address.ok) return address;
     cited = { address: address.value };
   }

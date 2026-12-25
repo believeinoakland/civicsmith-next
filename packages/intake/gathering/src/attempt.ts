@@ -8,8 +8,10 @@ import { type FileKept, keptFiles } from "@civicsmith/intake-captured-files";
 import {
   type FetchBounds,
   fetchAddress,
+  namesAddress,
   type Order,
   openVisit,
+  type PublicAddress,
   type Rendered,
   type RenderLoad,
   readPublicAddress,
@@ -24,11 +26,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { fromOf, takeIn, whole } from "./body.ts";
 import { servedBefore } from "./looked.ts";
-import { type Attempted, type Came, LARGEST, nothing, refusedBy } from "./nothing.ts";
+import { type Attempted, BY_HAND, type Came, LARGEST, nothing, refusedBy, stoppedHere, triedBy } from "./nothing.ts";
 import { isShell, type LoadKept, markupOf, type PartFile, type ServedAs } from "./pages.ts";
 import { type Held, hostOf, isSame, type Request, type Shown, type Source } from "./requests.ts";
 import type { State } from "./state.ts";
-import { PAGE } from "./tables.ts";
+import { PAGE, REQUEST } from "./tables.ts";
 
 /** A call that works at a request: whose it is; what signs it in; when it is to end; whether somebody waits for its
  *  answer some seconds only, when what is slow is left for later; and whether it is the very call that named the
@@ -70,7 +72,9 @@ export async function attempt(state: State, call: Call, r: Request): Promise<Att
   if (held?.held === "parts" && held.all) {
     const made = await whole(state, held, call.stop);
     if ("came" in made) return { came: made.came, source: null };
-    return judged(state, call, r, held.source, made.file, r.visit);
+    // Left to the next call, a page's rendering is asked for by none that only made a file whole.
+    const on = isSigned(r, held) ? call : { ...call, isShort: true };
+    return judged(state, on, r, held.source, made.file, r.visit);
   }
   return fetched(state, call, r, true);
 }
@@ -127,8 +131,11 @@ async function fetched(state: State, call: Call, r: Request, mayBeUnchanged: boo
   const taken = await takeIn(state, served, r.held, call.stop, call.isShort);
   if ("came" in taken) return { came: taken.came, source: asked };
   const { through, observed, made } = served;
-  const came = await judged(state, call, r, { through, observed, made }, taken.file, served.visit);
-  return { came: came.came, visit: served.visit, source: came.source?.asked === "yes" ? came.source : asked };
+  // What was counted before the source gave the file counts no more; this call is counted as begun.
+  const answered = { ...r, failures: 0, stops: Math.min(r.stops, 1) };
+  const came = await judged(state, call, answered, { through, observed, made }, taken.file, served.visit);
+  const source = came.source?.asked === "yes" ? came.source : asked;
+  return { came: came.came, visit: served.visit, source, isAnswered: true };
 }
 /** Asks for the whole, where what was held proves to be held no more, or to name another address. */
 export const fetchedWhole = (state: State, call: Call, r: Request): Promise<Attempted> =>
@@ -148,17 +155,18 @@ export const charsetOf = ({ observed }: Source): string | null => {
   return /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(type)?.[1] ?? null;
 };
 /** The document's own address: the one asked for, but where that is itself an archive's of a copy. */
-export function ownAddress(r: Request, { through, observed }: Source): string {
+export function ownAddress(r: Request, { through, observed }: Pick<Source, "through" | "observed">): PublicAddress {
   if (through.route !== "archive" || hostOf(r.address) !== observed.servedBy) return r.address;
   const original = readPublicAddress(through.original);
   return original.ok ? original.value : r.address;
 }
-/** What is left to a member whom neither a wait nor a sign-in would help. */
-const BY_HAND = [{ step: "own_browser" }, { step: "upload" }, { step: "records_request" }] as const;
+/** Whether an archive served a file in the place of the source that was asked. */
+export const isInPlace = (r: Request, { through, observed }: Source): boolean =>
+  through.route === "archive" && hostOf(r.address) !== observed.servedBy;
 /** What a source refuses with that shows a page asking for a password in a document's place. */
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-const asksLogin = ({ through, observed }: Source, target: string, unprotected: boolean): Came => {
-  const tried = [{ route: through.route, outcome: "source_refused", at: observed.at }] as const;
+const asksLogin = (source: Source, target: string, unprotected: boolean): Came => {
+  const tried = triedBy(source, "source_refused");
   const next = [{ step: "sign_in" }, ...BY_HAND] as const;
   return { came: "nothing", said: nothing("source_refused", { reason: "login", target, unprotected, tried, next }) };
 };
@@ -182,7 +190,7 @@ async function judged(
   if (!markup.ok) {
     // A page that can't be read is filed as it is, and says so itself.
     if (markup.code !== "files_unavailable") return { came: asServed, source: null };
-    return { came: { came: "stopped", said: nothing(markup.code), held: page }, source: null };
+    return { came: { came: "stopped", said: stoppedHere("files_unavailable"), held: page }, source: null };
   }
   const base = baseOf(source);
   const shell = isShell(markup.value, base, charsetOf(source));
@@ -209,6 +217,16 @@ function unrendered(said: C.NotCaptured, shell: boolean, asServed: Came): Came {
   const next = BY_HAND;
   return { came: "nothing", said: nothing("application_shell", { reason: because, status, target, tried, next }) };
 }
+
+/** Whether whoever asks for this address was told of it as that of a page asking for a password, and so named it as the
+ *  document itself. An act that is carried out again and again names nothing by that. */
+const isNamedAgain = (state: State, r: Request): boolean =>
+  state
+    .rows(
+      sql`SELECT json_extract(refusal, '$.target') AS target FROM ${REQUEST} WHERE request <> ${r.request} AND state = 'refused'
+        AND (member = ${r.member} OR run = ${r.run}) AND json_extract(refusal, '$.reason') = 'login'`,
+    )
+    .some(({ target }) => target !== null && isSame(String(target), r.address));
 
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
 async function rendered(
@@ -250,14 +268,19 @@ async function rendered(
   if (!shown.ok) return { came: refusedBy(state, shown, page), source };
   const { value } = shown;
   // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-  if (value.asksPassword && (shell || !isSame(value.servedFrom, r.address)))
-    return { came: asksLogin(page.source, value.servedFrom, value.unprotected), source };
+  const isAsked = namesAddress(value.servedFrom, ownAddress(r, page.source));
+  if (value.asksPassword && !(isAsked && (!shell || isNamedAgain(state, r)))) {
+    // An archive's copy counts as the page it is a copy of.
+    const original = readPublicAddress(baseOf(page.source));
+    const isIt = original.ok && namesAddress(value.servedFrom, original.value);
+    return { came: asksLogin(page.source, isIt ? original.value : value.servedFrom, value.unprotected), source };
+  }
   const read = decodeText(value.document, { declared: "utf-8", kind: "html" });
   const text = read.ok ? read.text : "";
   if (isShell(text, value.servedFrom, "utf-8"))
     return { came: { came: "nothing", said: nothing("application_shell") }, source };
   const file = await keep(value.document);
-  if (isUnreachable) return { came: { came: "stopped", said: nothing("files_unavailable"), held: page }, source };
+  if (isUnreachable) return { came: { came: "stopped", said: stoppedHere("files_unavailable"), held: page }, source };
   if (file === null)
     return { came: { came: "nothing", said: nothing("application_shell", { reason: "render_empty" }) }, source };
   return {
@@ -270,7 +293,7 @@ async function rendered(
 }
 const partOf = ({ capture, bytes }: FileKept, mediaType: string | null): PartFile => ({ capture, bytes, mediaType });
 function shownAs(
-  { servedFrom, hostAlone, otherOrigins, unprotected, made, ended }: Rendered,
+  { servedFrom, hostAlone, otherOrigins, unprotected, made, at: shownAt, ended }: Rendered,
   { source, file: served }: Extract<Held, { readonly held: "page" }>,
   file: FileKept,
   loads: readonly Omit<LoadKept, "as">[],
@@ -289,7 +312,8 @@ function shownAs(
     const as = { ...page.as, retrievedFrom: load.address, servedBy, servedAt: at, unprotected, transport: null };
     return { ...load, as };
   });
-  return { servedFrom, hostAlone, otherOrigins, unprotected, made, file, kept: { ended, served: page, loads: loaded } };
+  const kept = { ended, served: page, loads: loaded };
+  return { servedFrom, hostAlone, otherOrigins, unprotected, made, at: shownAt, file, kept };
 }
 /** How a file that a source, or an archive, served was served, as a page's part says it. */
 export function servedAs({ through, observed, made }: Source, place: Request["place"]): ServedAs {
