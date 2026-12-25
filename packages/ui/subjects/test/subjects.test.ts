@@ -33,6 +33,7 @@ import { calculation } from "../src/calculation.ts";
 import { numberGiven } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
+import { originSaid } from "../src/office-origins.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
 import { person } from "../src/person.ts";
@@ -118,6 +119,7 @@ type Given = {
 /** A screen as it stands with what is given: the words it says, the acts it offers, and all it is made of, as text. */
 function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }: Given) {
   const remembered: object[] = [];
+  const gone: string[] = [];
   const view = screen.draw({
     address: { subject: subject ?? null, within: within ?? null, secret: null },
     beside: null,
@@ -126,7 +128,7 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }
     memory: { ...screen.memory, ...memory },
     remember: (more: object) => remembered.push(more),
     offers: () => true,
-    go: () => {},
+    go: (to: unknown) => gone.push(JSON.stringify(to)),
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     now: () => NOW,
   } as unknown as ScreenView<R, M>);
@@ -142,6 +144,7 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }
     text: JSON.stringify(view),
     act,
     remembered,
+    gone,
   };
 }
 
@@ -266,6 +269,16 @@ test("People opens on the offices by their address, and says of each who holds i
   assert.ok(held.text.includes("City roster") && held.text.includes("page 1"));
   const untold = listed({ holder: null, undetermined: "no_line_covers", lines: [] }).keys;
   assert.ok(untold.includes("organisations.no_line_covers"));
+});
+
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+test("an administrator who said that an office is another is given those words alone, and not what a later one said of that other", () => {
+  const latest = { correctedTo: "ENT-8", by: "ana", at: "2026-10-05T10:00:00.000Z" };
+  const names = { ...NAMES, entity: (id: string) => ({ label: `Office ${id}`, kind: "office" }) };
+  const origin = yes({ given: [{ office: "ENT-2", seeded: null, latest, readAs: "ENT-9" }], names });
+  const told = JSON.stringify(originSaid(origin, "ENT-2", undefined));
+  const [really, by, onward] = ["Office ENT-8", "office-corrected", "Office ENT-9"].map((one) => told.indexOf(one));
+  assert.ok(Number(really) > 0 && Number(really) < Number(by) && Number(by) < Number(onward));
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -2259,11 +2272,9 @@ test("what members could not tell, and where they disagree, is counted apart fro
 
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
 test("a sample is drawn from the set as it is frozen by the same press, with the seed the member wrote", async () => {
-  const draw = calculated(
-    { inputs: [{ name: "m", ref: { moneyFacts: ["MNY-1", "MNY-2"] } }] },
-    {},
-    { form: "draw" },
-  ).act(OPS.recordDraw) as unknown as {
+  const page = calculated({ inputs: [{ name: "m", ref: { moneyFacts: ["MNY-1", "MNY-2"] } }] }, {}, { form: "draw" });
+  const draw = page.act(OPS.recordDraw) as unknown as {
+    then: (answer: object) => void;
     args: (given: object) => object;
     first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
   };
@@ -2275,6 +2286,9 @@ test("a sample is drawn from the set as it is frozen by the same press, with the
   });
   assert.deepEqual(frozen, [{ query: "Reports closed within seven days", ids: ["MNY-1", "MNY-2"], focus: null }]);
   assert.deepEqual(sent, { set: "c".repeat(64), n: 1, seed: "oct-5", question: "Was it paid?", focus: null });
+  // No list has a sample of such a set, so its own page opens, whose address leads back to it.
+  draw.then({ written: { key: SAMPLE.key } });
+  assert.ok(page.gone.length === 1 && page.gone[0]?.includes(`draw-${SAMPLE.key}`));
 });
 
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
@@ -2345,15 +2359,28 @@ test("a table's row that was drawn goes by its number, with its cells under the 
   });
   const row = {
     item: `${SAMPLE.set}:17`,
-    row: { row: 17, cells: ["R-204", null] },
+    row: { row: 17, cells: ["R-204", null, ...Array.from({ length: 12 }, (_, nth) => `cell ${nth}`)] },
     visits: [visit("ana", "yes"), visit("bo", "no")],
   };
-  const undetermined = { count: 1, listed: [{ row: 17, column: "closed", why: "type_mismatch" }] };
-  const table = { table: { header: ["report", "closed"], undetermined } };
-  const { view, text, keys } = drawn(calculation, {
-    subject: `draw-${SAMPLE.key}`,
-    readings: { drawn: sampled([row], { table: yes(table) }), spot: UNJUDGED, over: yes(page()) },
-  });
+  const listed = [{ row: 17, column: "closed", why: "type_mismatch" }];
+  const read = (undetermined: object) =>
+    drawn(calculation, {
+      subject: `draw-${SAMPLE.key}`,
+      readings: {
+        drawn: sampled([row], { table: yes({ table: { header: ["report", "closed"], undetermined } }) }),
+        spot: UNJUDGED,
+        over: yes(page()),
+      },
+    });
+  const { view, text, keys } = read({ count: 1, listed });
+  assert.ok(text.includes("cell 11"));
+  // Nothing is judged where the only thing visited is disputed, and that members disagree is said all the same.
+  assert.ok(keys.includes("screen.calculation.visits-disagree") && keys.includes("screen.calculation.found-disagree"));
+  // The table lists the first of its unread cells alone, so one it may not have listed is not taken for empty.
+  const untold = "screen.calculation.cell-untold";
+  assert.ok(
+    read({ count: 500, listed: [] }).keys.includes(untold) && !read({ count: 0, listed: [] }).keys.includes(untold),
+  );
   assert.ok(text.includes('"row":"17"') && text.includes("report: ") && text.includes("R-204"));
   assert.ok(keys.includes("analysis.type_mismatch"));
   assert.ok(keys.includes("analysis.yes") && keys.includes("analysis.no"));
@@ -2365,6 +2392,32 @@ test("a table's row that was drawn goes by its number, with its cells under the 
           name === "key" || name === "place" ? [] : typeof one === "string" ? [one] : said(one),
         );
   assert.ok(!said(view).some((one) => one.includes(row.item)));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a list of uses of powers is told as that among the tables, and never as one read from a document that is hidden", () => {
+  const table = (key: string, listed: readonly object[]) => ({
+    key,
+    capture: key,
+    extent: { whole: "export" },
+    columns: [],
+    rows: 1,
+    undetermined: { count: listed.length, listed },
+    vintage: null,
+    supersededBy: null,
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+  });
+  const uses = table("a", [{ row: 1, column: "outcome", why: "not_looked_for" }]);
+  const more = { a: named(page()), b: named(page()) };
+  const { keys } = drawn(calculation, { readings: { tables: yes({ given: page(uses, table("b", [])), more }) } });
+  assert.ok(keys.includes("screen.calculation.of-uses") && keys.includes("screen.calculation.no-document"));
+  for (const one of [
+    "screen.subject.document-unseen",
+    "screen.calculation.whole-file",
+    "screen.calculation.read-in-by",
+  ])
+    assert.ok(!keys.includes(one), one);
 });
 
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
@@ -2395,8 +2448,12 @@ test("a spreadsheet that differs can be accepted, and whoever accepts it is show
   const accept = before.act(OPS.acceptCalculation);
   assert.deepEqual(accept?.args({ reason: "It is ours." }), { calculation: "CALC-1", reason: "It is ours." });
   assert.ok(!before.keys.includes("screen.calculation.status-differs"));
-  accept?.then?.({ written: { recompute: recompute() } });
-  const { keys, text } = calculated(given, { workbook: named(book) }, before.remembered.at(-1));
+  const answer = { calculation: "CALC-1", by: "ana", at: "2026-10-05T10:00:01.000Z", recompute: recompute() };
+  accept?.then?.({ written: answer });
+  const after = calculated(given, { workbook: named(book) }, before.remembered.at(-1));
+  const { keys, text } = after;
+  // The act stays drawn, or its receipt would go with it.
+  assert.ok(after.act(OPS.acceptCalculation) !== undefined && !keys.includes("screen.calculation.not-accepted"));
   assert.ok(keys.includes("screen.calculation.recompute-at-acceptance"));
   assert.ok(text.includes("Sums!B2") && /recompute-first","values":\{"shown":1,"count":23\}/.test(text));
   assert.ok(text.includes("ironcalc") && keys.includes("screen.calculation.recompute-unmeasured"));
@@ -2406,9 +2463,13 @@ test("a spreadsheet that differs can be accepted, and whoever accepts it is show
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 test("a spreadsheet that wasn't worked out here says why, and counts no cell as none", () => {
   const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
-  const why = { why: "no_worker", code: null };
-  const one = recompute({ outcome: "not_recomputed_here", counts, differing: [], why, engine: null });
-  const { keys } = calculated({ engine: "workbook" }, { workbook: named({ ...book, recomputes: [one] }) });
+  const told = (why: string, code: string | null) => {
+    const more = { outcome: "not_recomputed_here", counts, differing: [], why: { why, code }, engine: null };
+    return calculated({ engine: "workbook" }, { workbook: named({ ...book, recomputes: [recompute(more)] }) }).keys;
+  };
+  const keys = told("no_worker", null);
+  assert.ok(told("worker_refused", "not-enabled").includes("sheet-worker.not-enabled"));
+  assert.ok(told("file_unread", "document_not_in_use").includes("refusal.document_not_in_use.says"));
   assert.ok(keys.includes("analysis.not_recomputed_here") && keys.includes("analysis.no_worker"));
   assert.ok(keys.includes("screen.calculation.recompute-open") && !keys.includes("screen.calculation.recompute-agree"));
 });

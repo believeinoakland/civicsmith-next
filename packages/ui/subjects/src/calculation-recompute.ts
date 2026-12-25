@@ -1,7 +1,7 @@
 // What was found each time a member's spreadsheet was worked out again here: whether two programs come to the same, where
 // they don't, and what couldn't be compared.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { Recompute } from "@civicsmith/substrate-analysis";
 import {
   called,
@@ -22,6 +22,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { gapless, inLine, note, wordFor } from "./parts.ts";
 
+/** Whose codes a file that can't be read is refused with (`CaptureReader` of `substrate/datasets`). */
+const READER = "@civicsmith/intake-file-safety" as Parameters<typeof foreignCodeWord>[0];
+
 type Cell = { readonly sheet: string; readonly cell: string };
 const at = ({ sheet, cell }: Cell): string => `${sheet}!${cell}`;
 /** The most cells of one kind that are listed. */
@@ -33,12 +36,12 @@ const cut = (all: number): ViewPart =>
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 const notHere = ({ why, code }: NonNullable<Recompute["why"]>): View => {
   const word =
-    code === null ? null : why === "file_unread" ? wordFor("formats", code) : wordFor(WORDS, `refused-${code}`);
+    code === null ? null : why === "file_unread" ? foreignCodeWord(READER, code) : wordFor("sheet-worker", code);
   return inLine(said(codeWord("analysis", why)), word !== null ? said(word) : code === null ? null : identifier(code));
 };
-const WORDS = "screen.calculation";
+/** Why a cell could not be worked out: the program's own code, or analysis' where it gave nothing for the cell. */
 const causeSaid = (cause: string): View => {
-  const word = wordFor(WORDS, `cause-${cause}`);
+  const word = cause === "not_computed" ? "screen.calculation.cause-not-computed" : wordFor("sheet-worker", cause);
   return word === null ? identifier(cause) : said(word);
 };
 

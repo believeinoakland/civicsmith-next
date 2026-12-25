@@ -17,12 +17,12 @@ import { placeNamed } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import { entityNamed, gapless, inLine, type Named, named } from "./parts.ts";
 
-/** How each office of a page stands, with the name of the one that another is really. */
+/** How each office of a page stands, with the names of those that another was corrected to. */
 export type OriginsRead = Named<readonly OfficeState[]>;
 /** Asks it of all of them at once: 200 at most, which is more than a page of any list here. */
 export const askOrigins = (offices: readonly string[]): Ask<OriginsRead> =>
   named(look(OPS.officesAsHeld, { offices }), (all) => ({
-    entities: all.flatMap(({ readAs }) => (readAs === null ? [] : [readAs])),
+    entities: all.flatMap(({ readAs, latest }) => [readAs, latest?.correctedTo ?? null].filter((one) => one !== null)),
   }));
 
 /** What is said of one of them. */
@@ -44,15 +44,21 @@ export function originSaid(
         ? said("screen.places.office-named")
         : null;
   if (latest === null) return inLine(by);
+  const { correctedTo } = latest;
   const act: View =
-    readAs === null
+    correctedTo === null
       ? said({ key: "screen.places.office-confirmed", values: { member: latest.by } })
       : together(
           said("screen.places.office-really"),
           gapless,
-          entityNamed(origins.value.names, readAs),
+          entityNamed(origins.value.names, correctedTo),
           called(", "),
           said({ key: "screen.places.office-corrected", values: { member: latest.by } }),
         );
-  return inLine(by, together(act, gapless, moment(latest.at)));
+  // Who said that this is another said nothing of what that other was corrected to after.
+  const onward: ViewPart =
+    correctedTo === null || readAs === null || readAs === correctedTo
+      ? null
+      : together(said("screen.places.office-onward"), gapless, entityNamed(origins.value.names, readAs));
+  return inLine(by, together(act, gapless, moment(latest.at)), onward);
 }

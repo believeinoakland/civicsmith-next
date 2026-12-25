@@ -10,6 +10,10 @@
 
 - `substrate/analysis` (`Workbook`): which of a spreadsheet's `recomputes` was kept with its acceptance is told by no read, so Calculation says it only to whoever accepted, just then. Its flaw notice is `n0p5n3k54`; with it, `recomputesOn` in `src/calculation-recompute.ts` of `ui/subjects` marks that one from the read.
 
+- `substrate/datasets` (`drawsFrom`): no read leads to a sample drawn from documents or from a trail's figures, as nothing tells the key of the set frozen for it. Calculation opens such a sample's own page as it is drawn, and says that its address leads back to it. The flaw notice is `n2ra7kejd`; with a read of the draws, `/app/calculation` lists them.
+- `substrate/datasets` (`Table`): nothing says that a table is a frozen list of uses of powers. Calculation knows one by a cell that nothing was looked for in, and says of any other table with no document that it was read from none that the member can see. The flaw notice is `nznx2jrak`; with it, `isOfUses` in `src/calculation-tables.ts` of `ui/subjects` asks the table itself.
+- `substrate/analysis` (`Recompute`): the code `not_computed` of a cell stands in no contract, so its word in `ui/subjects` is found by its text alone. The flaw notice is `n3g0cjzyg`.
+
 ## Must act
 
 - `ui/subjects` * -> none: the comments of People, Person and Calculation say what is new on them; `ui/interface` only lists its screens.

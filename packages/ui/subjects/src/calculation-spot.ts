@@ -2,7 +2,6 @@
 // of the whole, with how far it can be off.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { DrawMade } from "@civicsmith/substrate-datasets";
 import {
   act,
   called,
@@ -25,9 +24,10 @@ import {
   together,
   type View,
   type ViewPart,
+  withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type DrawnRead, isOfRows, itemSaid, questionOf, thingsDrawn } from "./calculation-draw.ts";
+import { type DrawnRead, isDisputed, isOfRows, itemSaid, questionOf, thingsDrawn } from "./calculation-draw.ts";
 import { sourceIn } from "./calculation-forms.ts";
 import {
   BEGUN,
@@ -53,6 +53,7 @@ import {
   note,
   only,
   pager,
+  type Turned,
   tableAt,
   zoneIn,
 } from "./parts.ts";
@@ -122,10 +123,11 @@ function drawing(view: CalculationView, frames: Frames): View {
                 set: (await send(OPS.freezeSet, { query: frame.query, ids: frame.ids, focus: null })).written.key,
               },
         then: ({ written: { key } }) => {
-          // The page of one sample is never shown with another's: its address says which it is of.
-          const isOwnPage = ofAddress(address.subject).of === "draw";
-          remember({ ...cleared(memory), form: "", draw: isOwnPage ? null : key, turnedThings: [] });
-          if (isOwnPage) go(drawAt(key));
+          // The page of one sample is never shown with another's: its address says which it is of. One of a set frozen
+          // just now opens its own page too, since no list has it and that address alone leads back to it.
+          const opensOwn = ofAddress(address.subject).of === "draw" || (frame !== undefined && "ids" in frame);
+          remember({ ...cleared(memory), form: "", draw: opensOwn ? null : key, turnedThings: [] });
+          if (opensOwn) go(drawAt(key));
         },
       }),
     ),
@@ -307,11 +309,34 @@ function counting(view: CalculationView, read: DrawnRead): View {
   );
 }
 
+/** What was found while nothing is judged, told apart by reason: of the things on the page now shown, since no estimate
+ *  counts them all. */
+// canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
+function unjudged({ given: { things } }: DrawnRead, turned: Turned): { readonly value: View; readonly says: View } {
+  const { items, next } = things;
+  const visited = items.filter(({ visits }) => visits.length > 0);
+  const disagree = visited.filter(isDisputed).length;
+  const unsure = visited.filter(({ visits }) => visits.every(({ finding }) => finding === "could_not_tell")).length;
+  return {
+    value: inLine(
+      said("screen.calculation.none-judged"),
+      said({ key: "screen.calculation.visited", values: { count: visited.length, drawn: items.length } }),
+      unsure === 0 ? null : said({ key: "screen.calculation.found-unsure", values: { count: unsure } }),
+      disagree === 0 ? null : said({ key: "screen.calculation.found-disagree", values: { count: disagree } }),
+    ),
+    says: together(
+      said("screen.calculation.none-judged-says"),
+      ...(next === null && turned.length === 0 ? [] : [gapless, said("screen.calculation.found-on-page")]),
+    ),
+  };
+}
+
 /** The three readings of a spot-check: the draw, what members found, and what it estimates. `spot` is `null` while
  *  nothing of the sample is judged. */
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-function foundBy(draw: DrawMade, spot: SpotRead | null): View {
+function foundBy(read: DrawnRead, spot: SpotRead | null, turned: Turned): View {
+  const { draw } = read.given;
   const theDraw = {
     name: "screen.calculation.the-draw",
     value: inLine(
@@ -325,8 +350,7 @@ function foundBy(draw: DrawMade, spot: SpotRead | null): View {
       theDraw,
       {
         name: "screen.calculation.found",
-        value: said("screen.calculation.none-judged"),
-        says: said("screen.calculation.none-judged-says"),
+        ...unjudged(read, turned),
       },
     ]);
   const { estimate } = spot;
@@ -377,8 +401,9 @@ function foundBy(draw: DrawMade, spot: SpotRead | null): View {
 
 /** The sample a page shows, as the record holds it, and what members found of it. */
 function theSample(view: CalculationView, read: DrawnRead, spot: Reading<SpotRead>): View {
-  const { memory, remember } = view;
+  const { memory, remember, address } = view;
   const { draw, things } = read.given;
+  const isOwnPage = ofAddress(address.subject).of === "draw";
   const none = spot.is === "refused" && spot.refusal.code === "none_judged";
   const found = spot.is === "read" ? spot.value : null;
   return together(
@@ -390,7 +415,7 @@ function theSample(view: CalculationView, read: DrawnRead, spot: Reading<SpotRea
       ["screen.calculation.who-drew", inLine(called(draw.by), moment(draw.at))],
     ]),
     found !== null || none
-      ? foundBy(draw, found)
+      ? foundBy(read, found, memory.turnedThings)
       : together(
           facts([
             [
@@ -401,10 +426,13 @@ function theSample(view: CalculationView, read: DrawnRead, spot: Reading<SpotRea
           ]),
           state(spot, () => null),
         ),
+    isOwnPage
+      ? things.items.some(({ item }) => /^(INFO|MNY)-/.test(item))
+        ? note("screen.calculation.draw-keep")
+        : null
+      : layout("links", link(drawAt(draw.key), withIcon("finding", said("screen.calculation.a-draw")))),
     note("screen.calculation.spot-limits"),
-    thingsDrawn(read, found?.estimate.inTension ?? [], memory.turnedThings, (turnedThings) =>
-      remember({ turnedThings }),
-    ),
+    thingsDrawn(read, memory.turnedThings, (turnedThings) => remember({ turnedThings })),
   );
 }
 

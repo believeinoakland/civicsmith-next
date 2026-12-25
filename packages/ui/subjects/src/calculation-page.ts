@@ -30,6 +30,13 @@ export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note"
 export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account";
 /** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
 export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
+/** An acceptance as it is answered, with what was found as a spreadsheet was worked out again for it. */
+export type Acceptance = {
+  readonly calculation: string;
+  readonly by: Calculation["by"];
+  readonly at: Calculation["computedAt"];
+  readonly recompute: Recompute | null;
+};
 type FieldType = Column["type"];
 export type Memory = {
   readonly form: FormName | "";
@@ -50,8 +57,8 @@ export type Memory = {
   readonly from: string;
   /** The sample drawn here, by its key: what it is, the record tells. */
   readonly draw: string | null;
-  /** What was found as this member accepted the spreadsheet here. */
-  readonly accepted: Recompute | null;
+  /** The member's acceptance here, of the calculation it names. */
+  readonly accepted: Acceptance | null;
   /** The account of the member's own that a visit is to rest on. */
   readonly testimony: Account | null;
   /** The pages turned to: of what was worked out from the same thing, of the tables, of the things drawn, of the samples

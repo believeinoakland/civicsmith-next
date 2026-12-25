@@ -9,6 +9,7 @@ import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
+  fold,
   grade,
   layout,
   link,
@@ -55,7 +56,7 @@ import { eventSaid } from "./timeline-page.ts";
 /** How many of the things drawn, and of the samples drawn from one thing, stand on a page. */
 const THINGS = 25;
 const DRAWS = 25;
-/** The most of a table's cells that are shown of one row. */
+/** The most of a row's cells, or of a table's columns, that stand open. */
 export const CELLS = 12;
 
 type DrawRead = { readonly draw: DrawMade; readonly things: Page<DrawnThing> };
@@ -112,21 +113,25 @@ const CELLS_TOLD = 3;
 /** A row's cells under the names of the table's columns, and why one that holds nothing could not be read. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function cellsOf(table: Table | null, { row: number, cells }: Row): readonly ViewPart[] {
-  const shown = cells.slice(0, CELLS).map((cell, nth): View => {
+  return cells.map((cell, nth): View => {
     const name = table?.header[nth];
-    const untold = table?.undetermined.listed.find((one) => one.row === number && one.column === name);
-    const is =
-      cell !== null
-        ? called(cell)
-        : untold === undefined
-          ? called("–")
-          : undetermined(said(codeWord("analysis", untold.why)));
+    const is = cellSaid(table, number, name, cell);
     return name === undefined ? is : together(called(`${name}: `), is);
   });
-  return cells.length <= CELLS ? shown : [...shown, moreColumns(cells.length)];
 }
-export const moreColumns = (all: number): View =>
-  said({ key: "screen.calculation.more-columns", values: { count: all - CELLS } });
+/** One cell. The table lists only the first of its cells that could not be read, so one that holds nothing is said to
+ *  be empty only where every such cell is listed. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function cellSaid(table: Table | null, row: number, column: string | undefined, cell: string | null): View {
+  if (cell !== null) return called(cell);
+  const untold = table?.undetermined.listed.find((one) => one.row === row && one.column === column);
+  if (untold !== undefined) return undetermined(said(codeWord("analysis", untold.why)));
+  return table !== null && table.undetermined.count <= table.undetermined.listed.length
+    ? called("–")
+    : undetermined(said("screen.calculation.cell-untold"));
+}
+export const moreColumns = (all: number) =>
+  ({ key: "screen.calculation.more-columns", values: { count: all - CELLS } }) as const;
 
 // ---- the sample ----
 
@@ -158,14 +163,13 @@ const visitSaid = ({ finding, by, observedAt, testimony, exhibits }: Visit): Vie
     ),
   );
 
-/** Each thing drawn, in the order the draw ranked them, with every visit to it. `inTension` names those on which the
- *  visits disagree, as far as the estimate tells. */
-export function thingsDrawn(
-  read: DrawnRead,
-  inTension: readonly string[],
-  turned: Turned,
-  turn: (turned: Turned) => void,
-): View {
+/** Whether members disagree on a thing: one found yes, and another no. */
+// canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
+export const isDisputed = ({ visits }: DrawnThing): boolean =>
+  (["yes", "no"] as const).every((one) => visits.some(({ finding }) => finding === one));
+
+/** Each thing drawn, in the order the draw ranked them, with every visit to it. */
+export function thingsDrawn(read: DrawnRead, turned: Turned, turn: (turned: Turned) => void): View {
   const { things } = read.given;
   const names = namesFrom(read.more);
   const table = read.more[TABLE];
@@ -179,22 +183,23 @@ export function thingsDrawn(
       : null,
     layout(
       "sheet",
-      ...things.items.map((one) =>
-        row({
+      ...things.items.map((one) => {
+        const cells = one.row === null ? [] : cellsOf(held, one.row);
+        return row({
           key: one.item,
           mark: withIcon(one.visits.length === 0 ? "todo" : "subject"),
           words: strong(itemNamed(names, one)),
-          beneath: one.row === null ? null : cellsOf(held, one.row),
-          says:
-            one.visits.length === 0
-              ? said("screen.calculation.visits-none")
-              : layout(
-                  "stack",
-                  ...one.visits.map(visitSaid),
-                  inTension.includes(one.item) ? said("screen.calculation.visits-disagree") : null,
-                ),
-        }),
-      ),
+          beneath: cells.slice(0, CELLS),
+          says: layout(
+            "stack",
+            cells.length <= CELLS
+              ? null
+              : fold(`cells-${one.row?.row}`, moreColumns(cells.length), inLine(...cells.slice(CELLS))),
+            ...(one.visits.length === 0 ? [said("screen.calculation.visits-none")] : one.visits.map(visitSaid)),
+            isDisputed(one) ? said("screen.calculation.visits-disagree") : null,
+          ),
+        });
+      }),
     ),
     pager("things", turned, things.next, turn),
   );

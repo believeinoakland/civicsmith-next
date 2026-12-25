@@ -34,9 +34,10 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { askDraw, askDrawsFrom, drawsListed } from "./calculation-draw.ts";
+import { askDraw, askDrawsFrom, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
 import {
+  type Acceptance,
   BEGUN,
   type CalculationView,
   inputSaid,
@@ -58,16 +59,7 @@ import {
 } from "./calculation-page.ts";
 import { recomputesOn } from "./calculation-recompute.ts";
 import { type Frame, type Frames, framesFound, sampleOn, spotCheckOn } from "./calculation-spot.ts";
-import {
-  askFile,
-  askTables,
-  extentSaid,
-  fileNamed,
-  newerOf,
-  readInBy,
-  tablesHeld,
-  vintageOf,
-} from "./calculation-tables.ts";
+import { askFile, askTables, newerOf, readInBy, sourceOf, tablesHeld, vintageOf } from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -77,7 +69,6 @@ import {
   bundled,
   calculationAt,
   dateShown,
-  drawAt,
   figureText,
   gapless,
   gradeOf,
@@ -97,6 +88,8 @@ import {
 
 const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account"];
 const ROWS = 20;
+/** How many cells of a column stand for what it holds. */
+const EXAMPLES = 5;
 const OVER = 50;
 /** The most of the member's own accounts that are offered for a visit. */
 const ACCOUNTS = 50;
@@ -225,12 +218,12 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
             gapless,
             undetermined(said("screen.subject.unchecked")),
           ),
-      standing(given),
+      standing(view, given),
       layout(
         "acts",
         opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
-        accepting(given),
+        accepting(view, given),
       ),
       formsOn(view, from),
     ),
@@ -239,8 +232,10 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
 /** Where it stands: whether it was checked, when and in what version of the method it was worked out, and who accepted
  *  it. */
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
-const standing = ({ engine, status, method: version, computedAt, accepted }: Calculation): View =>
-  layout(
+const standing = (view: CalculationView, given: Calculation): View => {
+  const { engine, status, method: version, computedAt } = given;
+  const accepted = given.accepted ?? acceptedHere(view, given);
+  return layout(
     "note",
     inLine(
       // How a spreadsheet stands is told by each time it was worked out again, and by no one word.
@@ -256,11 +251,24 @@ const standing = ({ engine, status, method: version, computedAt, accepted }: Cal
           ),
     ),
   );
+};
+/** The member's acceptance of this one while they are on the page, which the calculation as read may not have yet. */
+const acceptedHere = ({ memory: { accepted } }: CalculationView, { id }: Calculation): Acceptance | null =>
+  accepted?.calculation === id ? accepted : null;
+/** Accepting it, until somebody has. To whoever did so here the act stays, with nothing more to send, to keep its receipt.
+ */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
-const accepting = ({ id, accepted }: Calculation): ViewPart =>
-  accepted !== null
-    ? null
-    : act(OPS.acceptCalculation, { tone: "primary", args: ({ reason }) => ({ calculation: id, reason }) });
+// canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+const accepting = (view: CalculationView, given: Calculation): ViewPart => {
+  const { id, accepted, engine } = given;
+  const isDone = acceptedHere(view, given) !== null;
+  if (accepted !== null && !isDone) return null;
+  return act(OPS.acceptCalculation, {
+    ...(engine !== "workbook" && !isDone && { tone: "primary" }),
+    args: ({ reason }) => (isDone ? { missing: "screen.calculation.accepted-already" } : { calculation: id, reason }),
+    then: ({ written }) => view.remember({ accepted: written }),
+  });
+};
 /** The rows a step set aside, by why each was. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const asideOf = (setAside: Calculation["results"]["trace"][number]["setAside"]): readonly ViewPart[] =>
@@ -301,19 +309,14 @@ const formsOn = (view: CalculationView, from: From | null): ViewPart => {
 
 /** Accepting a member's spreadsheet: whatever is found as it is worked out again, it is accepted. */
 // canon:2r71bh — Nothing about a workbook is a gate
-const acceptingBook = ({ memory, remember }: CalculationView, { id, accepted }: Calculation): ViewPart =>
-  accepted !== null || memory.accepted !== null
-    ? null
-    : together(
-        note("screen.calculation.accept-workbook"),
-        layout(
-          "acts",
-          act(OPS.acceptCalculation, {
-            args: ({ reason }) => ({ calculation: id, reason }),
-            then: ({ written: { recompute } }) => remember({ accepted: recompute }),
-          }),
-        ),
-      );
+const acceptingBook = (view: CalculationView, given: Calculation): ViewPart => {
+  const accept = accepting(view, given);
+  if (accept === null) return null;
+  return together(
+    acceptedHere(view, given) === null ? note("screen.calculation.accept-workbook") : null,
+    layout("acts", accept),
+  );
+};
 
 /** That something under a result changed, or that its steps come to something else now. A spreadsheet that differs isn't
  *  marked for it. */
@@ -373,7 +376,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
             }),
           ),
     ),
-    recomputesOn(recomputes, memory.accepted),
+    recomputesOn(recomputes, acceptedHere(view, whole)?.recompute ?? null),
     // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
     layout("acts", act(OPS.recomputeWorkbook, { args: () => ({ calculation }) })),
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
@@ -444,7 +447,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
             ),
           ),
         ),
-    standing(whole),
+    standing(view, whole),
     acceptingBook(view, whole),
     layout(
       "acts",
@@ -559,8 +562,8 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
 const tableOn = (view: CalculationView): View =>
   state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from } }) =>
     together(
-      layout("note", said("screen.calculation.read-from"), gapless, inLine(fileNamed(from), extentSaid(table.extent))),
-      layout("note", readInBy(table)),
+      layout("note", sourceOf(table, from)),
+      layout("note", readInBy(table, from)),
       table.vintage === null ? null : layout("note", vintageOf(table)),
       table.supersededBy === null ? null : layout("note", newerOf(table)),
       layout(
@@ -571,12 +574,8 @@ const tableOn = (view: CalculationView): View =>
             mark: withIcon("document"),
             words: strong(called(name)),
             end: inLine(said(TYPES[type]), unit === null ? null : called(unit)),
-            beneath: called(
-              rows.items
-                .slice(0, ROWS)
-                .map(({ cells }) => cells[nth] ?? "–")
-                .slice(0, 5)
-                .join(" · "),
+            beneath: inLine(
+              ...rows.items.slice(0, EXAMPLES).map((one) => cellSaid(table, one.row, name, one.cells[nth] ?? null)),
             ),
           }),
         ),
@@ -766,9 +765,6 @@ export const calculation: Screen<Reads, Memory> = {
               : null,
           ),
           spotCheckOn(view, view.memory.draw ?? rested, frames, drawsOver(view, is, frames)),
-          rested === null
-            ? null
-            : layout("links", link(drawAt(rested), withIcon("finding", said("screen.calculation.a-draw")))),
         );
       }),
     );

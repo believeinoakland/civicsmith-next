@@ -62,28 +62,50 @@ export const askTables = (turned: Turned): Ask<TablesRead> =>
     ({ items }) => Object.fromEntries(items.map(({ capture }) => [capture, askFile(capture)])),
   );
 
-const fromFile = (from: Reading<FileRead> | undefined, name: (names: Names, id: string) => View): View => {
+/** Whether a table is a list of the held uses of powers, which was read from no document: only in one of those was
+ *  nothing looked for in a cell. One with no rows can't be told so. */
+const isOfUses = ({ undetermined }: Table): boolean => undetermined.listed.some(({ why }) => why === "not_looked_for");
+/** Whether a table is known to have no document that the member can see. */
+const hasNoFile = (table: Table, from: Reading<FileRead> | undefined): boolean =>
+  isOfUses(table) || (from?.is === "read" && from.value.given.items.length === 0);
+
+/** What a table was read from, by its document's name; or that it is a list of uses, or has no document to be seen, and
+ *  never that one is hidden. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const fromFile = (
+  table: Table,
+  from: Reading<FileRead> | undefined,
+  name: (names: Names, id: string) => View,
+): View => {
+  if (isOfUses(table)) return said("screen.calculation.of-uses");
   if (from?.is === "waiting") return said(UNTOLD.waiting);
   if (from?.is !== "read") return said(UNTOLD.unread);
   const [first] = from.value.given.items;
-  return first === undefined ? said("screen.subject.document-unseen") : name(from.value.names, first.document);
+  return first === undefined ? said("screen.calculation.no-document") : name(from.value.names, first.document);
 };
-/** The document a table was read from, leading to it. */
-export const fileNamed = (from: Reading<FileRead>): View => fromFile(from, documentNamed);
+/** Where a table comes from, on its own page: its document, leading to it, and which part of the file. */
+export const sourceOf = (table: Table, from: Reading<FileRead>): View => {
+  const named_ = fromFile(table, from, documentNamed);
+  return hasNoFile(table, from)
+    ? named_
+    : together(said("screen.calculation.read-from"), gapless, inLine(named_, extentSaid(table.extent)));
+};
 
-export const extentSaid = (extent: Table["extent"]): View =>
+const extentSaid = (extent: Table["extent"]): View =>
   "whole" in extent
     ? said("screen.calculation.whole-file")
     : extent.range === null
       ? said({ key: "screen.calculation.whole-sheet", values: { sheet: extent.sheet } })
       : called(`${extent.sheet}!${extent.range}`);
 
-/** Who read a table in, when, and how many rows it has. */
-export const readInBy = ({ rows, by, at }: Table): View =>
-  inLine(
-    said({ key: "screen.calculation.rows", values: { count: rows } }),
-    together(said({ key: "screen.calculation.read-in-by", values: { member: by } }), gapless, moment(at)),
+/** Who read a table in, or kept it, when, and how many rows it has. */
+export const readInBy = (table: Table, from: Reading<FileRead> | undefined): View => {
+  const key = hasNoFile(table, from) ? "screen.calculation.kept-by" : "screen.calculation.read-in-by";
+  return inLine(
+    said({ key: "screen.calculation.rows", values: { count: table.rows } }),
+    together(said({ key, values: { member: table.by } }), gapless, moment(table.at)),
   );
+};
 /** For which dates this version of what it holds is the one that counts. */
 export const vintageOf = ({ vintage }: Table): ViewPart =>
   vintage === null
@@ -108,20 +130,20 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPa
   row({
     key: table.key,
     mark: withIcon("document"),
-    words: strong(link(tableAt(table.key), fromFile(from, documentSaid))),
+    words: strong(link(tableAt(table.key), fromFile(table, from, documentSaid))),
     end,
     beneath: [
-      extentSaid(table.extent),
+      hasNoFile(table, from) ? null : extentSaid(table.extent),
       called(
         table.columns
           .slice(0, CELLS)
           .map(({ name }) => name)
           .join(", "),
       ),
-      table.columns.length <= CELLS ? null : moreColumns(table.columns.length),
+      table.columns.length <= CELLS ? null : said(moreColumns(table.columns.length)),
       vintageOf(table),
       newerOf(table),
-      readInBy(table),
+      readInBy(table, from),
     ],
   });
 
