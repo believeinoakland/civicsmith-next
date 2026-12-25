@@ -617,7 +617,9 @@ export type CalculationGiven = Pick<Calculation, "terms" | "period" | "recipe" |
  *  composes its default recipe), a threshold (or `null`), a method note (or `null`), what it is evidence of, and a
  *  project as its focus (or `null`), and creates the calculation, as the caller's act: it is evaluated by
  *  `found/calc`'s evaluator at once over its bound inputs, and its results are stored under the result key. No number
- *  is taken from the caller. Each passage it cites is asked of the record: its document must be released for use and
+ *  is taken from the caller. A recipe given in `bio-calc/1` that adds figures of a table whose rows' periods that
+ *  version would miss (their column has another name than `period`, or a grouping or a join stands between) is worked
+ *  out and kept in `bio-calc/2`, which holds the sum to them. Each passage it cites is asked of the record: its document must be released for use and
  *  hold it, and one the record cannot place is admitted and said to be so. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

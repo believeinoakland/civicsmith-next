@@ -238,6 +238,7 @@ const askedAgain = (state: AnalysisState, row: Row): Asked => ({
   inputs: inputsHeld(state, text(row.id)).map(({ name, ref }) => ({ name, ref })),
   recipe: heldOf<JsonValue>(state, heldAs.recipe(text(row.id))),
   threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
+  again: true,
 });
 
 /** Which result of a recipe worked out again differs from what is stored, or `null` where none does. */
@@ -247,6 +248,10 @@ function differing(state: AnalysisState, ctx: CallContext, row: Row): RefusedPar
   if (again.resultKey !== text(row.result_key)) return "result_key";
   const results = heldOf<JsonValue>(state, heldAs.results(text(row.id)));
   if (canonicalJson(again.results as unknown as JsonValue) !== canonicalJson(results)) return "results";
+  // A table is stored as its count of rows: whether they still read alike, as under a fiscal year since changed, its
+  // digest tells.
+  const answered = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.answered;
+  if (answered !== undefined && again.read.answered !== answered) return "results";
   const target = again.target === null ? null : canonicalJson(again.target as unknown as JsonValue);
   return target === (row.target === null ? null : canonicalJson(json<JsonValue>(row.target))) ? null : "target";
 }

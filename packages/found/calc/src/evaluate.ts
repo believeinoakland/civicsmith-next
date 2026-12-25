@@ -120,12 +120,26 @@ type Cell = { readonly v: unknown } | Undetermined;
 // A bound field's locale marks, worked out once when its table is bound and carried by the field (a symbol, so a
 // renamed copy keeps them and nothing the caller reads shows them).
 const MARKS: unique symbol = Symbol("marks");
-type Field = TableField & { readonly [MARKS]?: Marks };
+// In the later version, what a sum of the field is held to that the table's own columns don't tell: the columns that hold
+// the axes of the table it was joined from, and the axes a grouping dropped the columns of.
+const OWN: unique symbol = Symbol("own");
+const DROPPED: unique symbol = Symbol("dropped");
+type AxisName = (typeof sumRule)[number][0];
+/** An axis whose column a grouping dropped, and why its rows aren't surely alike on it. */
+interface Dropped {
+  readonly code: EvaluationRefusalCode;
+  readonly how: "differ" | "blank" | "loose";
+}
+type Field = TableField & {
+  readonly [MARKS]?: Marks;
+  readonly [OWN]?: { readonly [axis in AxisName]?: string };
+  readonly [DROPPED]?: readonly Dropped[];
+};
 
-// A field as the caller declared it, without the marks it was bound with.
+// A field as the caller declared it, without what is marked on it here.
 function declared(f: Field): TableField {
-  if (!(MARKS in f)) return f;
-  const { [MARKS]: _marks, ...rest } = f;
+  if (Object.getOwnPropertySymbols(f).length === 0) return f;
+  const { [MARKS]: _marks, [OWN]: _own, [DROPPED]: _dropped, ...rest } = f;
   return rest;
 }
 
@@ -397,6 +411,14 @@ function fieldOf(table: Table, name: string, step: string): TableField {
 /** The column said to hold the rows' periods. */
 const periodField = (table: Table): TableField | undefined => table.fields.find(({ role }) => role === "period");
 
+/** The column that holds an axis of a field's figures: that of the table the field was joined from, where it had one, and
+ *  else the table's own. */
+function axisField(table: Table, f: Field | null, axis: AxisName): TableField | undefined {
+  const own = f?.[OWN]?.[axis];
+  const held = own === undefined ? undefined : table.fields.find(({ name }) => name === own);
+  return held ?? (axis === "period" ? periodField(table) : table.fields.find(({ name }) => name === axis));
+}
+
 const countFigure = (n: number): Figure => ({ value: String(n), sign: "+", precision: "exact" });
 
 interface Total {
@@ -408,35 +430,84 @@ interface Total {
 /** An axis a sum's rows must agree on: the code a sum that mixes it is refused with, how a row's cell of it is read,
  *  what two cells that agree have alike, and whether a cell says too little for two alike to be surely the same. */
 interface Axis {
+  /** The column it is read from, or `null` for one whose column was dropped. */
+  readonly column: string | null;
   readonly code: EvaluationRefusalCode;
   readonly read: (row: Row) => unknown;
   readonly alike: (v: unknown) => string;
   readonly isLoose?: (v: unknown) => boolean;
 }
 
-// The axes a sum over a table's rows is held to. The older version finds the period by its field's name; the later one by
-// the column's role, two ways of writing one period agreeing, and leaves it out where the rows are added over a period
-// asked for, whose own rule that is.
+// The axes a sum of a field over a table's rows is held to. The older version finds each by its field's name; the later
+// one finds the period by the column's role, two ways of writing one period agreeing, and leaves it out where the rows
+// are added over a period asked for, whose own rule that is. There the figures of a joined table keep its axes, and those
+// a grouping answered keep the axes whose columns it dropped: none is lost on the way to a sum.
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
-function axesOf(t: Table, { method, spend }: Options, over: boolean): readonly Axis[] {
-  const named = (name: string) => t.fields.some((x) => x.name === name);
-  const byName = (rules: typeof sumRule): readonly Axis[] =>
-    rules.filter(([name]) => named(name)).map(([name, code]) => ({ code, read: t.reader(name), alike: String }));
-  if (method === "bio-calc/1") return byName(sumRule);
-  const others = byName(sumRule.filter(([name]) => name !== "period"));
-  const field = periodField(t);
-  if (over || field === undefined) return others;
-  const periodOf = periodReader(field, spend);
-  const alike = (v: unknown): string => {
-    const own = periodOf(v);
-    // A cell that is no period is told apart by what is written in it.
-    return isUndetermined(own) ? groupKey(v) : own.key;
-  };
-  const isLoose = (v: unknown): boolean => {
-    const own = periodOf(v);
-    return !isUndetermined(own) && !own.exact;
-  };
-  return [...others, { code: "sum_mixed_period", read: t.reader(field.name), alike, isLoose }];
+function axesOf(t: Table, f: Field, { method, spend }: Options, over: boolean): readonly Axis[] {
+  if (method === "bio-calc/1")
+    return sumRule
+      .filter(([name]) => t.fields.some((x) => x.name === name))
+      .map(([name, code]) => ({ column: name, code, read: t.reader(name), alike: String }));
+  const axes = sumRule.flatMap(([name, code]): readonly Axis[] => {
+    const field = over && name === "period" ? undefined : axisField(t, f, name);
+    if (field === undefined) return [];
+    const one = { column: field.name, code, read: t.reader(field.name) };
+    if (name !== "period") return [{ ...one, alike: String }];
+    const periodOf = periodReader(field, spend);
+    const alike = (v: unknown): string => {
+      const own = periodOf(v);
+      // A cell that is no period is told apart by what is written in it.
+      return isUndetermined(own) ? groupKey(v) : own.key;
+    };
+    const isLoose = (v: unknown): boolean => {
+      const own = periodOf(v);
+      return !isUndetermined(own) && !own.exact;
+    };
+    return [{ ...one, alike, isLoose }];
+  });
+  const dropped = (f[DROPPED] ?? []).map(({ code, how }): Axis => {
+    let row = 0;
+    const read = () => (how === "blank" ? null : how === "differ" ? row++ : how);
+    return { column: null, code, read, alike: String, isLoose: () => how === "loose" };
+  });
+  return [...axes, ...dropped];
+}
+
+/** What a later sum of a field that a grouping answers is held to, of the axes whose columns the answer hasn't: each on
+ *  which the rows grouped differ, or can't be told to agree. */
+function droppedAxes(
+  t: Table,
+  f: Field,
+  opts: Options,
+  gid: readonly number[],
+  kept: ReadonlySet<string>,
+): readonly Dropped[] {
+  const axes = axesOf(t, f, opts, false)
+    .filter(({ column }) => column === null || !kept.has(column))
+    .map((axis) => ({ ...axis, seen: new Set<string>(), blank: false, loose: 0 }));
+  if (axes.length === 0) return [];
+  let i = -1;
+  for (const row of t.scan()) {
+    i += 1;
+    if ((gid[i] as number) < 0) continue;
+    for (const axis of axes) {
+      const v = axis.read(row);
+      if (empty(v)) axis.blank = true;
+      else {
+        if (axis.seen.size < 2) axis.seen.add(axis.alike(v));
+        if (axis.isLoose?.(v)) axis.loose += 1;
+      }
+    }
+  }
+  return axes.flatMap(({ code, seen, blank, loose }): readonly Dropped[] =>
+    seen.size > 1
+      ? [{ code, how: "differ" }]
+      : blank
+        ? [{ code, how: "blank" }]
+        : loose > 1
+          ? [{ code, how: "loose" }]
+          : [],
+  );
 }
 
 // The sum rule, then the exact totals of `fieldName` over each group's rows: row i is in group `gid[i]` (-1 for none),
@@ -456,7 +527,7 @@ function totals(
   const f = fieldOf(t, fieldName, step);
   if (f.type !== "number" && f.type !== "integer") stop("recipe_invalid", step);
   const groupOf = gid ? (i: number) => gid[i] as number : () => 0;
-  const rules = axesOf(t, opts, over).map((axis) => ({
+  const rules = axesOf(t, f, opts, over).map((axis) => ({
     ...axis,
     seen: [] as string[][],
     blank: [] as number[][],
@@ -951,7 +1022,7 @@ const RUN: Ops = {
     const field = measure.op === "count" ? null : fieldOf(t, measure.field, st.as);
     // The rows' own periods are read where they are grouped over one, and for the last and the first.
     const ofPeriod = over !== undefined || measure.op === "last" || measure.op === "first";
-    const column = ofPeriod ? (periodField(t) ?? stop("period_unstated", st.as)) : null;
+    const column = ofPeriod ? (axisField(t, field, "period") ?? stop("period_unstated", st.as)) : null;
     // The periods asked for are of whole days in the zone the column's dates are read in.
     const zone = column?.zone ?? "UTC";
     const overField: TableField[] =
@@ -977,7 +1048,9 @@ const RUN: Ops = {
             },
             ...(measure.op === "average" ? [{ name: "count", type: "integer" as const }] : []),
           ];
-    const fields = [...by, ...overField, ...measures];
+    // The period asked for is the answer's one column of its rows' period.
+    const grouped = overField.length ? by.map(({ role: _role, ...f }): TableField => f) : by;
+    const fields = [...grouped, ...overField, ...measures];
     // Two columns of one name would lose a cell; the older version answers such a table as it always did. The check of a
     // recipe finds the names it states; which column holds the periods is known only here.
     if (opts.method !== "bio-calc/1" && new Set(fields.map((f) => f.name)).size !== fields.length)
@@ -1010,7 +1083,7 @@ const RUN: Ops = {
     for (const row of t.scan()) {
       i += 1;
       spend(weight);
-      if (measure.op !== "count" || ofPeriod) gid.push(-1);
+      gid.push(-1);
       if (ofPeriod) periods.push(null);
       const cells = by.map((f, k) => readCell(f, (reads[k] as (r: Row) => unknown)(row)));
       const open = cells.find(isUndetermined);
@@ -1049,7 +1122,7 @@ const RUN: Ops = {
         counts.push(0);
       }
       counts[g] = (counts[g] as number) + 1;
-      if (gid.length) gid[i] = g;
+      gid[i] = g;
     }
     // A group that a row set aside may belong to is not told as if it were whole.
     const isOpen = firsts.map((_, g) => {
@@ -1077,6 +1150,15 @@ const RUN: Ops = {
         }
       } else results = taken(t, measure.field, st.as, measure.op, gid, firsts.length, periods, spend);
     }
+    // A later sum of what is answered here is held to the axes whose columns are not in the answer.
+    const kept = new Set([...by, ...overField].map(({ name }) => name));
+    const isNumber = ({ type }: TableField) => type === "number" || type === "integer";
+    const answered = fields.map((f, k): Field => {
+      const from = k < by.length && isNumber(f) ? by[k] : f.name === measure.op ? field : null;
+      if (opts.method === "bio-calc/1" || firsts.length < 2 || !from) return f;
+      const dropped = droppedAxes(t, from, opts, gid, kept);
+      return dropped.length ? { ...f, [DROPPED]: dropped } : f;
+    });
     const rows = firsts.map((cells, g) => {
       const count = isOpen[g] ? null : String(counts[g]);
       const values: unknown[] = [];
@@ -1103,7 +1185,7 @@ const RUN: Ops = {
     });
     return {
       kind: "table",
-      value: t.streamed ? heldTable(fields, rows as Cells[]) : objectTable(fields, rows as ObjectRow[]),
+      value: t.streamed ? heldTable(answered, rows as Cells[]) : objectTable(answered, rows as ObjectRow[]),
       inputRows: t.size,
       setAside: set.sort((a, b) => a.row - b.row),
       ...(over !== undefined && { leftOut }),
@@ -1243,13 +1325,21 @@ const RUN: Ops = {
         }
       j += 1;
     }
-    // A joined table has one column of the rows' period at most: the left table's, where it has one.
+    // A joined table has one column of the rows' period at most: the left table's, where it has one. The right table's
+    // figures are still of its own.
     const hasPeriod = periodField(L) !== undefined;
-    const rightField = ({ role, ...f }: TableField): TableField => ({
-      ...f,
-      name: `${st.right}.${f.name}`,
-      ...(role !== undefined && !hasPeriod && { role }),
-    });
+    const rightField = ({ role, ...f }: Field): Field => {
+      const own = sumRule.flatMap(([axis]) => {
+        const held = axisField(R, f, axis);
+        return held === undefined ? [] : [[axis, `${st.right}.${held.name}`] as const];
+      });
+      return {
+        ...f,
+        name: `${st.right}.${f.name}`,
+        ...(role !== undefined && !hasPeriod && { role }),
+        ...(opts.method !== "bio-calc/1" && own.length > 0 && { [OWN]: Object.fromEntries(own) }),
+      };
+    };
     const fields = [...L.fields, ...R.fields.map(rightField)];
     // A right field named as a left one already is would overwrite its cells: the join is refused, never coerced.
     if (new Set(fields.map((f) => f.name)).size !== fields.length) stop("recipe_invalid", st.as);

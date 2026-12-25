@@ -454,7 +454,11 @@ export type GroupMeasure =
  *  rows each of an approximate month, the measure is undetermined and the trace names them. An average carries how
  *  many rows it is of, in a field `count`. The last and the first go by the rows' own periods, whatever the order of
  *  the rows: where more than one may be it and their figures differ, the measure is undetermined, and so is a highest
- *  or a lowest that the figures' readings don't settle; the trace names those rows. */
+ *  or a lowest that the figures' readings don't settle; the trace names those rows.
+ *
+ *  Nor is an axis of `sumRule` lost between steps there: figures joined from the right table are of its own period, kind,
+ *  basis and so on where it has the column, and are placed by that period; and figures that a `group` answered without
+ *  the column of an axis are added only where all the rows it grouped agree on it. Counts are held to none. */
 // canon:rwz6hm — A coarser figure is never turned into finer ones
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 export type Step = { readonly as: string } & (
@@ -667,8 +671,8 @@ export interface Evaluation {
  *  inputs, by the method version the recipe names. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
  *  it cannot decide is set aside and named, never coerced and never read as zero. A sort orders by one numeric or
  *  date field, ties kept in input order; a value that may stand either side of another no vaguer than it is set
- *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused; its rows' period
- *  is the left table's where both have one. Never throws for a refusal. */
+ *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused; the column
+ *  of its rows' period is the left table's where both have one. Never throws for a refusal. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
