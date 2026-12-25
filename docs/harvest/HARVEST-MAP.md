@@ -1648,6 +1648,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **781** [How who gave a document leaves locked and comes back](rulings/781.md). 25 December, a session, under Bob's delegation
 - **782** [A match taken back: whose the acts are, and what is told of them](rulings/782.md). 25 December, a session, under Bob's delegation
 - **783** [How a removed link's fingerprint is kept and tested](rulings/783.md). 25 December, a session, under Bob's delegation
+- **784** [How a stranger's note leaves locked, and what a document says without it](rulings/784.md). 25 December, a session, under Bob's delegation
+- **785** [What the contracts of money and of its sums say of a figure in several states](rulings/785.md). 25 December, a session, under Bob's delegation
+- **786** [What becomes of an investigation's source that the member may not see](rulings/786.md). 25 December, a session, under Bob's delegation; one reading asked of Bob
 
 ### Leaning, not yet firm
 
