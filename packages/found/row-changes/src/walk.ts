@@ -12,9 +12,9 @@ export interface Walk {
 
 /** Where the rows of a text that nests stand: the way to one of them from the outermost, an element of a list as
  *  `null` and what a name leads to as that name; whether it is one record, and no element of a list; and whether
- *  anything stands in the text at the end of a way. */
+ *  the text has the list or element that a way to a row leads through last, while its own rows are others. */
 export type Way = readonly (string | null)[];
-export type Stand = { readonly way: Way; readonly isAlone: boolean; readonly has: (way: Way) => boolean };
+export type Stand = { readonly way: Way; readonly isAlone: boolean; readonly passesBy: (way: Way) => boolean };
 
 /** How a text is read, once its form is known: a walk that begins anew each time; and where its rows stand, `null` for
  *  a text that doesn't nest and for one that has none. */

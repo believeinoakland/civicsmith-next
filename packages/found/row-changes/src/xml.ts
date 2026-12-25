@@ -5,7 +5,7 @@ import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { DEPTH_MAX, ROW_CHARS_MAX } from "./limits.ts";
 import { attributesOf, Markup, type MarkupMeets } from "./markup.ts";
-import { type Branch, leads, mostOf, namesRows, Places, placesOf, placeUnder, settled, wayTo } from "./places.ts";
+import { type Branch, mostOf, namesRows, Places, placeAt, placesOf, placeUnder, settled, wayTo } from "./places.ts";
 import { type Field, held, keyOf, rowOf } from "./values.ts";
 import { type Reading, rowOver, type Walk } from "./walk.ts";
 
@@ -144,7 +144,8 @@ export class XmlProbe implements MarkupMeets {
       stand: rows && {
         way: [root.name, ...wayTo(rows)],
         isAlone: rows.elements === 1,
-        has: ([name, ...way]) => name === root.name && leads(root, way),
+        passesBy: ([name, ...way]) =>
+          name === root.name && placeAt(root, way.slice(0, -1)) !== null && placeAt(root, way) !== rows,
       },
     });
     const feed = feedOf(root);

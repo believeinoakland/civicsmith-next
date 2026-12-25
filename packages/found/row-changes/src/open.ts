@@ -119,17 +119,17 @@ const planned = (form: Plan["form"], reading: Reading | null): Tried =>
 const stands = new WeakMap<RowsGiven["rows"], Stand>();
 
 /** Whether the rows of one version stand nowhere in the other: within what that one gives as its only row, which is then
- *  no row of theirs but what was around them; or in a list that is empty there, so that another was read. A key that both
- *  have is then no key in common. */
+ *  no row of theirs but what was around them; or in a list that it has too, but passed by for another, since it is empty
+ *  there or the other has more. A key that both have is then no key in common. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function areApart(one: RowsGiven, other: RowsGiven): boolean {
   const [a, b] = [stands.get(one.rows), stands.get(other.rows)];
   return a !== undefined && b !== undefined && (lacks(a, b.way) || lacks(b, a.way));
 }
 
-function lacks({ way, isAlone, has }: Stand, rows: Way): boolean {
+function lacks({ way, isAlone, passesBy }: Stand, rows: Way): boolean {
   const isWithin = typeof rows[way.length] === "string" && way.every((step, at) => step === rows[at]);
-  return (isAlone && isWithin) || (!has(rows) && has(rows.slice(0, -1)));
+  return (isAlone && isWithin) || passesBy(rows);
 }
 
 // canon:v4vvtc — What is followed, and how each is read

@@ -116,9 +116,9 @@ export type RowsCompared = {
  *  version, is `undetermined`, but where both versions hold the same words as often it is counted in nothing. Where one
  *  version lists nothing and the other did, or no key stands in both, no row is told as gone or added: all of them are
  *  `undetermined`, since an outage looks the same. Two versions that list nothing differ in nothing. Nor does a key
- *  stand in both where the rows of one stand within the only row of the other, or in a list or element that is in the
- *  other too and holds none there: that list was emptied. So what `openRows` answered is given here as it is, with its
- *  own `rows`.
+ *  stand in both where the rows of one stand within the only row of the other, or in a list or element that the other
+ *  has too, while its rows were read from another place: the list was emptied, or another has more now. So what
+ *  `openRows` answered is given here as it is, with its own `rows`.
  *
  *  Each is read in one pass, whatever its length, and once more, as far as its last row, for a page. It is compared by
  *  three numbers that stand for each row, so what it costs grows with the rows and never with their square. Two rows

@@ -46,6 +46,18 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
     '{"permits":[],"staff":[{"id":1}]}',
     { undetermined: 3 },
   ],
+  [
+    "a list that another beside it outgrew",
+    '{"permits":[{"id":1},{"id":2}],"staff":[{"id":1}]}',
+    '{"permits":[{"id":1},{"id":2}],"staff":[{"id":1},{"id":2},{"id":3}]}',
+    { undetermined: 5 },
+  ],
+  [
+    "the same of XML",
+    '<l><permit id="1"/><permit id="2"/><staff id="1"/></l>',
+    '<l><permit id="1"/><permit id="2"/><staff id="1"/><staff id="2"/><staff id="3"/></l>',
+    { undetermined: 5 },
+  ],
   ["a list under another name", '{"permits":[{"id":1},{"id":2}]}', '{"licenses":[{"id":1}]}', { removed: 1 }],
   [
     "a record that has an empty list",

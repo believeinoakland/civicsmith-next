@@ -106,11 +106,11 @@ export function wayTo<P extends Branch<P> & { readonly name: string }>(place: P)
   return [...wayTo(up), place === up.items ? null : place.name];
 }
 
-/** Whether a way leads to a place, once the places are settled. */
-export function leads<P extends Branch<P>>(place: P, way: readonly (string | null)[]): boolean {
+/** The place that a way leads to, once the places are settled. */
+export function placeAt<P extends Branch<P>>(place: P, way: readonly (string | null)[]): P | null {
   let at: P | null = place;
   for (const step of way) at = at === null ? null : step === null ? at.items : placeUnder(at, step);
-  return at !== null;
+  return at;
 }
 
 /** The place that has the most of something, among those that have any and stand within no other that has; the first of

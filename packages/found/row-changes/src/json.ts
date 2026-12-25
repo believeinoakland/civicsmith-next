@@ -5,7 +5,7 @@ import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { type JsonMeets, JsonTokens } from "./json-tokens.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
-import { type Branch, leads, mostOf, namesRows, Places, placesOf, placeUnder, settled, wayTo } from "./places.ts";
+import { type Branch, mostOf, namesRows, Places, placeAt, placesOf, placeUnder, settled, wayTo } from "./places.ts";
 import { keyOf, rowOf, rowUnder } from "./values.ts";
 import { type Reading, rowOver, type Walk } from "./walk.ts";
 
@@ -251,7 +251,10 @@ export class JsonProbe implements JsonMeets {
       stand: {
         way: [...wayTo(best), null],
         isAlone: single && best === this.#root,
-        has: (way) => leads(this.#root, way),
+        passesBy: (way) => {
+          const list = placeAt(this.#root, way.slice(0, -1));
+          return list !== null && list !== best;
+        },
       },
     };
   }
