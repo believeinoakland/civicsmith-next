@@ -594,6 +594,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
+      withholding: capturing,
       raw: rawFiles(capturing),
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
@@ -622,6 +623,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const acquisition: AcquisitionStart = {
     store: bound(ACQUISITION_PACKAGE),
     capturing,
+    reviewing: capturing,
+    withholding: capturing,
     safety,
     looks,
     pdf: null,
@@ -651,6 +654,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(CONTENT_PACKAGE),
       derived: value(openFiles(bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
       capturing,
+      reviewing: capturing,
+      withholding: capturing,
       safety,
       acquiring,
       provenance,
@@ -680,6 +685,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...SOURCES_ITEMS])),
       provenance,
       capturing,
+      gathering: capturing,
+      withholding: capturing,
       secretKey: "a key for knockers' secrets, of these cases alone",
       contribute,
       activeMember,

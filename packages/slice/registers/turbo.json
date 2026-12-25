@@ -5,6 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!test/**/{apart,evidence,reaching,standing}.{test,cases}.ts"
       ]
@@ -13,6 +14,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{alerts,apart,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
@@ -22,6 +24,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{alerts,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reaching,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
@@ -31,6 +34,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{alerts,apart,assisted,bringing,contacts,declared,filtering,index,naming,reaching,reading,registers,shapes,standing,stopped}.{test,cases}.ts"
@@ -40,6 +44,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{alerts,apart,assisted,bringing,contacts,declared,evidence,filtering,index,naming,reaching,reading,registers,shapes,stopped}.{test,cases}.ts"

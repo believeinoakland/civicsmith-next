@@ -10,7 +10,6 @@ import { type Combination, combine, get, type View } from "@civicsmith/found-jur
 import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import type { Chain } from "@civicsmith/found-text-chain";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -28,7 +27,7 @@ import {
 } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -110,6 +109,7 @@ import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACK
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
@@ -172,7 +172,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   idKinds: [FIND],
   dependsOn: [
     ACQUISITION_PACKAGE.name,
-    CAPTURE_PACKAGE.name,
+    ...CAPTURE_FAMILY.map(({ name }) => name),
     FILE_SAFETY_PACKAGE.name,
     ENTITIES_PACKAGE.name,
     TIES_PACKAGE.name,
@@ -541,38 +541,35 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const capturing = value(
-    startCapture({
-      store: bound(CAPTURE_PACKAGE),
-      files: value(openFiles(bucket, filesOf, "captured")),
-      derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holdOf(CAPTURE_PACKAGE),
-      record: corpus(CAPTURE_PACKAGE, [INFORMATION]),
-      scheduler: schedulerOf(CAPTURE_PACKAGE),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      contribute,
-      activeMember,
-      joined: (project, member) =>
-        (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
-      owners,
-      everyProject: () => [TIPS, DUES] as unknown as readonly never[],
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => true,
-      redactor: null,
-      forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name],
-      resting: [],
-      clock,
-      randomness,
-    }),
-  );
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
+    captured: value(openFiles(bucket, filesOf, "captured")),
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: linksTo(ties),
+    contribute,
+    activeMember,
+    joined: (project, member) =>
+      (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
+    owners,
+    everyProject: () => [TIPS, DUES] as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => true,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name],
+    resting: [],
+    clock,
+    randomness,
+  });
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
   const verdicts = new Map<string, readonly string[]>();
@@ -602,7 +599,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
-      raw: rawFiles(capturing),
+      withholding,
+      raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
         files === "derived"
@@ -630,6 +628,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const start: AcquisitionStart = {
     store: bound(ACQUISITION_PACKAGE),
     capturing,
+    reviewing,
+    withholding,
     safety,
     looks,
     pdf: options.pdf ?? null,
@@ -739,6 +739,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     acquiring,
     capturing,
+    withholding,
     safety,
     looks,
     entities,

@@ -88,7 +88,7 @@ export async function markPaidResult(
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const kept = await askHold(state.given.store, { form: "whole" }, (hold) =>
     state.commit(ctx.caller, (tx) => {
-      const cut = cutPaidAddress(state.given.capturing, tx, hold, ctx, document as Id<string>, own.at, keep);
+      const cut = cutPaidAddress(state.given.withholding, tx, hold, ctx, document as Id<string>, own.at, keep);
       if (!cut.ok) return cut;
       mark(state, tx, ctx, document, own, service.trim(), cut.value.wholeElsewhere);
       const { address: left, wholeElsewhere } = cut.value;
