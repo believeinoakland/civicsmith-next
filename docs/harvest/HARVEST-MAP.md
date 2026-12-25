@@ -1497,6 +1497,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **631** [A link that Civicsmith wrote is withdrawn from every page that holds it, whoever sees the page](rulings/631.md). 25 December, a session, under Bob's delegation
 - **632** [What is held of a person beside their lines is a package of its own](rulings/632.md). 25 December, a session, under Bob's delegation
 - **633** [A copy says its kind from its beginning, and a table that leaves only locked is never taken open](rulings/633.md). 25 December, a session, under Bob's delegation
+- **634** [`slice/following` is divided in three: `slice/follow-readings`, `slice/following` and `slice/watches`, over `found/row-changes`](rulings/634.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
