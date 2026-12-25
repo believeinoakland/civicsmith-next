@@ -72,14 +72,15 @@ export function placeHeld(
   return asked(() => state.slots.places?.placeFor(member, place, host)) ?? refuse("not_remembered");
 }
 
-/** Whether an opening was made for the member, the place and the run, and has not ended. */
+/** Whether an opening was made for the member, the place and the run, and has not ended; `null` where that can't be
+ *  told. */
 export const standsFor = (
   state: FetchState,
   opening: Opening,
   member: Actor,
   place: SourcePlace,
   run: Id<string>,
-): boolean => asked(() => state.slots.places?.standsFor(opening, member, place, run)) === true;
+): boolean | null => asked(() => state.slots.places?.standsFor(opening, member, place, run) ?? null);
 
 /** Opens the member's place for the call: with their secret, or by the opening their page made for the run. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one

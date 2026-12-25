@@ -75,13 +75,14 @@ export const OPENING = table(
 );
 
 /** What of a member's browser is to be destroyed and is not yet confirmed to be: one place, or, with no site, the
- *  whole. `due` says when it is next asked for. */
+ *  whole. It says whose, since that member may have been given another browser meanwhile. `due` says when it is next
+ *  asked for. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export const FORGETTING = table(
   "forgetting",
   { key: ["owner", "site", "whose"], exportClass: "never", purge: "exempt" },
   created((t) => [
-    sql`CREATE TABLE ${t} (owner TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, PRIMARY KEY (owner, site, whose))`,
+    sql`CREATE TABLE ${t} (owner TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, member TEXT NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, PRIMARY KEY (owner, site, whose))`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
   ]),
 );

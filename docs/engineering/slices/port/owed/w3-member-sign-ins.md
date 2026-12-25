@@ -1,6 +1,6 @@
 # `w3-member-sign-ins`: `intake/member-sign-ins` has its code
 
-The browser kept for a member, the places remembered in it, openings and what is to be forgotten, which document came through which place, hand-overs from a member's own browser, and the consumer `forget-sign-ins`, with their seven tables, moved up from `intake/fetch`. Its paper in `../../splits/contracts/` is now `contract.ts`, word for word; that of `intake/fetch` still stands.
+The browser kept for a member, the places remembered in it, openings and what is to be forgotten, which document came through which place, hand-overs from a member's own browser, and the consumer `forget-sign-ins`, with their seven tables, moved up from `intake/fetch`. Its paper in `../../splits/contracts/` is now `contract.ts`, word for word but for two comments: `browserOwner` and `armMemberSignIns` say that the second is called after the first, since a browser drawn in place of one left behind leaves that one to be destroyed, and `browserOwner` answers at once and can't arm the alarm itself (canon 9pt351); that of `intake/fetch` still stands.
 
 ## Met
 
@@ -21,4 +21,4 @@ The browser kept for a member, the places remembered in it, openings and what is
 ## Must act
 
 - `intake/fetch` * -> none: what has gone was taken from `intake/member-sign-ins` by every user already, the start's `scheduler` is out of `app/plane` and the worlds here, what is new is for `intake/member-sign-ins` alone, and the comments that changed name the package that has the item now.
-- `intake/member-sign-ins` * -> none: each item promises what it did when it was passed on, `MemberSignIns` is given already by everybody who takes it, `forgetMemberSignIns` is called by `app/plane` alone, which this pull request brings into step, and `ownBrowserName` asks nothing of anybody.
+- `intake/member-sign-ins` * -> none: each item promises what it did when it was passed on, `MemberSignIns` is given already by everybody who takes it, `forgetMemberSignIns` is called by `app/plane` alone, which this pull request brings into step, `ownBrowserName` asks nothing of anybody, `browserOwner` is called by tests alone so far, and what `armMemberSignIns` says anew asks nothing of `intake/attestations`.

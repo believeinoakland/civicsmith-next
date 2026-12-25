@@ -40,7 +40,16 @@ export function ownerOf(state: MemberSignInsState, member: Actor): OwnerName | n
     : (String(row.owner) as OwnerName);
 }
 
-/** The same, drawn now where there is none. One left from before is owed its destruction in the same commit. */
+/** Every browser that is or was a member's and may still stand: the one kept for them, though they were deactivated
+ *  since it was drawn, and each of which something is still to be destroyed. */
+export const browsersOf = (state: MemberSignInsState, member: Actor): readonly OwnerName[] =>
+  state
+    .rows(
+      sql`SELECT owner FROM ${OWNER} WHERE member = ${member} UNION SELECT owner FROM ${FORGETTING} WHERE member = ${member}`,
+    )
+    .map((row) => String(row.owner) as OwnerName);
+
+/** The name of the browser kept for a member, drawn now where there is none. One left from before is owed its destruction in the same commit. */
 export function ownerDrawn(state: MemberSignInsState, member: Actor): OwnerName {
   const held = ownerOf(state, member);
   if (held !== null) return held;
@@ -202,13 +211,19 @@ export function forgetPlaceIn(
   runIn(tx, sql`DELETE FROM ${LOGIN} WHERE member = ${member} AND site = ${site} AND whose = ${whose}`);
   runIn(tx, sql`DELETE FROM ${OPENING} WHERE member = ${member} AND site = ${site} AND whose = ${whose}`);
   runIn(tx, sql`DELETE FROM ${SIGN_IN} WHERE member = ${member} AND site = ${site} AND whose = ${whose}`);
-  oweForgetting(state, tx, owner, site, whose);
+  oweForgetting(state, tx, { owner, member }, site, whose);
 }
 
-const oweForgetting = (state: MemberSignInsState, tx: Transaction, owner: string, site: string, whose: string): void =>
+const oweForgetting = (
+  state: MemberSignInsState,
+  tx: Transaction,
+  { owner, member }: { readonly owner: string; readonly member: Actor },
+  site: string,
+  whose: string,
+): void =>
   void runIn(
     tx,
-    sql`INSERT INTO ${FORGETTING} (owner, site, whose, due, tries) VALUES (${owner}, ${site}, ${whose}, ${state.now()}, 0) ON CONFLICT (owner, site, whose) DO UPDATE SET due = excluded.due`,
+    sql`INSERT INTO ${FORGETTING} (owner, site, whose, member, due, tries) VALUES (${owner}, ${site}, ${whose}, ${member}, ${state.now()}, 0) ON CONFLICT (owner, site, whose) DO UPDATE SET due = excluded.due`,
   );
 
 /** Has a member's whole browser forgotten, its name with it, so that one who comes back is given another. */
@@ -217,7 +232,7 @@ export function forgetMemberIn(state: MemberSignInsState, tx: Transaction, membe
   const [row] = runIn(tx, sql`DELETE FROM ${OWNER} WHERE member = ${member} RETURNING owner`);
   for (const table of [LOGIN, OPENING, SIGN_IN, HELD_PLACE])
     runIn(tx, sql`DELETE FROM ${table} WHERE member = ${member}`);
-  if (row !== undefined) oweForgetting(state, tx, String(row.owner), "", "");
+  if (row !== undefined) oweForgetting(state, tx, { owner: String(row.owner), member }, "", "");
 }
 
 /** Destroys what one row says is to be, and drops the row once that is confirmed; or says why it could not be asked. The

@@ -144,9 +144,10 @@ function signedInAt(
   if ("secret" in signIn) return charge !== null && signIn.chargeShown !== charge ? refuse("charge_unshown") : found;
   if (charge !== null) return refuse("charge_members_act");
   if (asked(() => mandate?.directsLogin(place)) !== true) return refuse("login_not_directed");
-  if (directedBy.directed === "none" || !standsFor(state, signIn.opening, member, place, directedBy.act))
-    return refuse("opening_over");
-  return found;
+  if (directedBy.directed === "none") return refuse("opening_over");
+  const stands = standsFor(state, signIn.opening, member, place, directedBy.act);
+  if (stands === null) return refuse("not_remembered");
+  return stands ? found : refuse("opening_over");
 }
 
 /** Judges an order as it stands now, sending, booking and writing nothing. */

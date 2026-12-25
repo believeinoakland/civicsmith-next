@@ -396,7 +396,7 @@ export const Cases = casesObject({
     keepBrowser(w.fetching, ann);
     stand(w, "run", RUN, "ann", "https://", { directsLogin: () => true });
     const order = { ...under("run", RUN), signIn: { place, opening: "x" as Opening } };
-    await refused(w, await w.as("run"), order, "opening_over");
+    await refused(w, await w.as("run"), order, "not_remembered");
   },
 
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it

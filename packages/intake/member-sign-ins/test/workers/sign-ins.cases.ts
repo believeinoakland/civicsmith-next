@@ -690,6 +690,38 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  "one who came back is told that a place is destroyed only once their browser from before is, and signing out ends it":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const down = { ok: false, code: "browser-stopped" } as const;
+      const back = async () => {
+        await signedInAt(w, ann);
+        const owner = value(browserOwner(w.signIns, ann));
+        w.clock.advance(MINUTE);
+        w.here.left.set("ann", at(w.clock.now()));
+        w.clock.advance(MINUTE);
+        return owner;
+      };
+      const first = await back();
+      await closeSourceSignIn(w.signIns, actor("ann"), null);
+      assert.deepEqual(w.team.closed, [null], "the browser is asked, though it is used for nothing");
+      w.team.down = down;
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: false });
+      assert.equal(w.alarm(), at(w.clock.now()));
+      // Another is theirs by now, and the first still stands.
+      value(browserOwner(w.signIns, ann));
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: false });
+      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_down");
+      w.team.down = null;
+      assert.equal(w.team.members.has(first), true);
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: true });
+      assert.equal(w.team.members.has(first), false);
+      const second = await back();
+      assert.deepEqual(await w.done(ann, forgetSavedPassword, OWN), { destroyed: true });
+      assert.equal(w.team.members.has(second), false);
+    },
+
   "an order signed in is judged inside a transaction, and what is remembered outlives a restart": async (state) => {
     const { w, ann } = await begun(state);
     const signIn = await signedInAt(w, ann);

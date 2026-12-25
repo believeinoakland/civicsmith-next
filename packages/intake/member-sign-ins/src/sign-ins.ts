@@ -55,6 +55,7 @@ import { heldOwn, hostName, isUnprotected } from "./address.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { browserRefusal, instantOf, restOf, secretRefusal } from "./outlet.ts";
 import {
+  browsersOf,
   forgetMemberIn,
   forgetNow,
   forgetPlaceIn,
@@ -122,16 +123,16 @@ export type SignInToBegin = {
   readonly secret: MemberSecret;
 };
 
-/** Destroys now what is still to be destroyed at a place, or of the whole browser it is in, since nothing new may be
- *  kept where it would go too. */
+/** Destroys now what is still to be destroyed at a member's place, and every whole browser of theirs that is: nothing
+ *  new may be kept where it would go too, and none of it is destroyed while one left from before still stands. */
 async function forgetFirst(
   state: MemberSignInsState,
-  owner: OwnerName,
+  member: Actor,
   site: string,
   whose: string,
 ): Promise<BrowserRefusal | null> {
   const rows = state.rows(
-    sql`SELECT * FROM ${FORGETTING} WHERE owner = ${owner} AND (site = '' OR (site = ${site} AND whose = ${whose}))`,
+    sql`SELECT * FROM ${FORGETTING} WHERE member = ${member} AND (site = '' OR (site = ${site} AND whose = ${whose}))`,
   );
   for (const row of rows) {
     const refused = await forgetNow(state, row);
@@ -161,7 +162,7 @@ export async function beginSignIn(
   const owner = ownerOf(state, ctx.caller);
   // A secret is made with the browser's name, so one made before a name was drawn is of another browser.
   if (owner === null) return refuse("secret_other");
-  const undone = await forgetFirst(state, owner, site, whose);
+  const undone = await forgetFirst(state, ctx.caller, site, whose);
   if (undone !== null) return toMember(undone);
   const presenting = { identification: ctx.browser, hints: ctx.browserHints };
   const got = await state.browser.beginSignIn({ owner, secret, site, whose, page, presenting, window, told });
@@ -280,8 +281,7 @@ export async function closeSourceSignIn(signIns: MemberSignIns, member: Actor, o
       );
     for (const table of [OPENING, SIGN_IN]) runIn(tx, sql`DELETE FROM ${table} WHERE member = ${member}`);
   });
-  const owner = ownerOf(state, member);
-  if (owner !== null) await state.browser.close({ owner, opening });
+  for (const owner of browsersOf(state, member)) await state.browser.close({ owner, opening });
 }
 
 // ---- what a member sees and forgets ----
@@ -315,9 +315,12 @@ export async function withdrawLogin(
 ): Promise<SignInForgotten> {
   keepBrowser(state.fetching, ctx);
   const owner = ownerOf(state, ctx.caller);
-  if (owner === null) return { destroyed: true };
-  state.write(ctx.caller, (tx) => forgetPlaceIn(state, tx, { owner, member: ctx.caller }, { site, whose }));
-  const destroyed = (await forgetFirst(state, owner, site, whose)) === null;
+  state.write(ctx.caller, (tx) => {
+    // One left from before they were deactivated still has the place, until the whole of it is destroyed.
+    if (owner === null) forgetMemberIn(state, tx, ctx.caller);
+    else forgetPlaceIn(state, tx, { owner, member: ctx.caller }, { site, whose });
+  });
+  const destroyed = (await forgetFirst(state, ctx.caller, site, whose)) === null;
   if (!destroyed) await arm(state.scheduler);
   return { destroyed };
 }
@@ -346,6 +349,12 @@ export async function forgetSaved(
   ctx: CallContext,
   { site, whose }: { readonly site: SiteName; readonly whose: Whose },
 ): Promise<Outcome<SignInForgotten, BrowserDown | BrowserFull>> {
+  if (ownerOf(state, ctx.caller) === null) state.write(ctx.caller, (tx) => forgetMemberIn(state, tx, ctx.caller));
+  const undone = await forgetFirst(state, ctx.caller, site, whose);
+  if (undone !== null) {
+    await arm(state.scheduler);
+    return toMember(undone);
+  }
   const owner = ownerOf(state, ctx.caller);
   if (owner !== null) {
     const got = await state.browser.forgetSaved({ owner, site, whose });

@@ -127,7 +127,7 @@ export const startMemberSignIns: (
 > = startMemberSignInsImpl;
 
 /** Takes the handle and leaves the alarm armed at the wake this package's consumer wants, returning the instant it is
- *  set for, or `null`. Called once a transaction that `forgetPlacesOf` joined has committed. */
+ *  set for, or `null`. Called once a transaction that `forgetPlacesOf` joined has committed, and after `browserOwner`. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export const armMemberSignIns: (signIns: MemberSignIns) => Promise<Instant | null> = armMemberSignInsImpl;
 
@@ -162,7 +162,8 @@ export type SourceLogin = SourcePlace & {
 /** Takes the handle and the context of a member's own session, and returns the name of the browser kept for that
  *  member, or refuses. Their page makes their secret with it (`memberSecret`), so whoever serves that page gives it to
  *  them. It is drawn at random the first time it is asked for, says nothing of who they are, and is another once they
- *  have left and come back. */
+ *  have left and come back: the one before may then still have to be destroyed, so the caller calls `armMemberSignIns`
+ *  after it. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export const browserOwner: (signIns: MemberSignIns, ctx: CallContext) => Outcome<OwnerName, NotASession> =
   browserOwnerImpl;
