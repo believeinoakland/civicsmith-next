@@ -1,4 +1,6 @@
 // The handlers of what a team settles as it is set up. Every value is read from the store at the moment asked.
+
+import { get } from "@civicsmith/found-jurisdictions";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
   type DryRunMismatch,
@@ -11,12 +13,15 @@ import { type Actor, append, type Clock, type PackageStore, sql } from "@civicsm
 import type { CourtTold } from "../contract.ts";
 import { checkLanguages, checkPlaceName } from "./checks.ts";
 import { COURT_NOTICES_TABLE, COURT_TOLD_TABLE, LANGUAGES_TABLE, settled, WANTED_PLACES_TABLE } from "./declaration.ts";
-import { placesHeld, turnToOf, wantedIn } from "./places.ts";
+import { kindsOf, rulesOf } from "./place-lists.ts";
+import { chosenPlaces, placesHeld, turnToOf, wantedIn } from "./places.ts";
 import {
   courtNotice,
+  deadlineRules,
   heldPlaces,
   nameWantedPlace,
   placesToTurnTo,
+  proceedingKinds,
   setCourtNotice,
   setTeamLanguages,
   teamLanguages,
@@ -78,6 +83,40 @@ export function provideSetup(
         ops,
         placesToTurnTo,
         async () => ({ ok: true, value: turnToOf(recordedChoice(store) ?? []) }),
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        deadlineRules,
+        async () => {
+          const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
+          return {
+            ok: true,
+            value: {
+              places,
+              rules:
+                given === null
+                  ? []
+                  : rulesOf(
+                      given,
+                      given.view.profiles.flatMap((id) => get(id) ?? []),
+                    ),
+            },
+          };
+        },
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        proceedingKinds,
+        async () => {
+          const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
+          return { ok: true, value: { places, kinds: given === null ? [] : kindsOf(given) } };
+        },
         null,
         null,
       ),

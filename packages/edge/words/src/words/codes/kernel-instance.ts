@@ -16,6 +16,14 @@ type Met = Codes<
   | Instance.TurnToKind
   | At<Instance.TurnToContact, "how">
   | At<Instance.OpenSpan, "day">
+  | At<Instance.RuleAppliesTo, "what">
+  | At<Instance.RuleDifference, "fact">
+  | At<Instance.DeadlineRule, "binds">
+  | At<Instance.DeadlineRule, "time.units">
+  | At<Instance.DeadlineRule, "time.count">
+  | At<Instance.DeadlineRule, "direction">
+  | At<Instance.DeadlineRule, "countedFrom.start">
+  | At<Instance.ProceedingKind, "forum">
 >;
 
 export const instance = vocabulary<Met>()({
@@ -55,4 +63,38 @@ export const instance = vocabulary<Met>()({
   fri: "Friday",
   sat: "Saturday",
   sun: "Sunday",
+  claim: "A claim at law",
+  action_kind: "A kind of action",
+  label: "What the rule is called",
+  time: "How much time it gives",
+  direction: "Whether the time runs forward or back",
+  counted_from: "What it is counted from",
+  weekdays: "The weekdays it is for",
+  change: "How the rule changes from a later day",
+  binds: "Whom it binds",
+  else: "Something else about how the rule works",
+  body: "The public body",
+  group: "Your team",
+  days: "days",
+  hours: "hours",
+  business_hours: "business hours",
+  months: "months",
+  years: "years",
+  calendar: "every day counts",
+  business: "only business days count",
+  forward: "after",
+  backward: "before",
+  received: "it is received",
+  filed: "it is filed",
+  act: "the act or the meeting",
+  known: "it becomes known",
+  entered: "it is entered",
+  served: "it is served",
+  hearing: "the hearing",
+  third_party: "another office acts",
+  court: "A court",
+  commission: "A commission",
+  grand_jury: "A grand jury",
+  auditor: "An auditor",
+  other: "Another kind of forum",
 });

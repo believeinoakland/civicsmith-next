@@ -15,7 +15,7 @@ As of 25 December 2026, 01:00 UTC, written by Arch #11 for Arch #12. One page, r
 
 1. **Done:** items [558](rulings/558.md) and [559](rulings/559.md) are folded, and their six questions are marked applied (pull request 502).
 2. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. Some 20 older ones there were judged on 24 December to need nothing.
-3. Next free item: 608; 569 is kept for whether a team whose work already cites an edition is told when a document is removed from it, which isn't recorded yet. This session gives the numbers out.
+3. Next free item: 609; 569 is kept for whether a team whose work already cites an edition is told when a document is removed from it, which isn't recorded yet. This session gives the numbers out.
 
 ## With Bob
 
