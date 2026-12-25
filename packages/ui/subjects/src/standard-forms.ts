@@ -22,9 +22,9 @@ import { OPS } from "./ops.ts";
 import { atTimes, DATE, menu, menuAtOnce, note, standardAt, zoneIn } from "./parts.ts";
 import {
   BODIES,
+  isKind,
   KINDS,
   LAWS,
-  isKind,
   type LawKey,
   type SourceKey,
   type StandardView,
@@ -194,7 +194,11 @@ export function imposed(view: StandardView, norm: string): View {
         label: "screen.standard.record-imposition",
         tone: "primary",
         args: ({ reason }) => {
-          const [body, law, source] = [memory.whom.impose.chosen, memory.law.impose.chosen, memory.source.impose.chosen];
+          const [body, law, source] = [
+            memory.whom.impose.chosen,
+            memory.law.impose.chosen,
+            memory.source.impose.chosen,
+          ];
           if (body === null) return { missing: "screen.standard.body-needed" };
           if (law === null) return { missing: "screen.standard.law-needed" };
           if (source === null) return { missing: "screen.subject.source-needed" };
@@ -251,7 +255,13 @@ export function related(view: StandardView, norm: Norm): ViewPart {
   } as const;
   const own = { norm: norm.id, path: null };
   return form(
-    note(isLaw ? "screen.standard.relate-law" : isPolicy ? "screen.standard.relate-policy" : "screen.standard.relate-standard"),
+    note(
+      isLaw
+        ? "screen.standard.relate-law"
+        : isPolicy
+          ? "screen.standard.relate-policy"
+          : "screen.standard.relate-standard",
+    ),
     isLaw
       ? menu(
           at("role"),
@@ -259,7 +269,14 @@ export function related(view: StandardView, norm: Norm): ViewPart {
           ROLES.map((value) => ({ value, words: said(codeWord("norms", value)) })),
         )
       : null,
-    lawIn(view, "relate", "screen.standard.other", "screen.standard.law-help", isPolicy || isLaw ? null : LAWS, norm.id),
+    lawIn(
+      view,
+      "relate",
+      "screen.standard.other",
+      "screen.standard.law-help",
+      isPolicy || isLaw ? null : LAWS,
+      norm.id,
+    ),
     isLaw ? dayField(at("effective"), "screen.standard.effective", "screen.standard.effective-help") : null,
     sourceIn(view, "relate", isLaw || isPolicy ? "screen.standard.relate-own" : "screen.standard.imposing-source"),
     layout(
@@ -366,7 +383,12 @@ function declared(view: StandardView): {
         ? sourceIn(view, "declare", held === "text" ? "screen.standard.text" : "screen.standard.cited-by")
         : null,
       held === "not_found"
-        ? field({ name: at("places"), label: "screen.standard.places", help: "screen.standard.places-help", takes: "lines" })
+        ? field({
+            name: at("places"),
+            label: "screen.standard.places",
+            help: "screen.standard.places-help",
+            takes: "lines",
+          })
         : null,
       held === "not_found" ? line("request", "screen.standard.request") : null,
       menu(
@@ -400,7 +422,14 @@ function declared(view: StandardView): {
             whomIn(view, "proceeding", "screen.standard.proceeding", "screen.standard.proceeding-help"),
           )
         : null,
-      lawIn(view, "supersedes", "screen.standard.supersedes", "screen.standard.supersedes-help", isKind(kind) ? [kind] : null, null),
+      lawIn(
+        view,
+        "supersedes",
+        "screen.standard.supersedes",
+        "screen.standard.supersedes-help",
+        isKind(kind) ? [kind] : null,
+        null,
+      ),
     ),
     taken: ({ typed, chosen }) => {
       const text = (name: string): string => typed(at(name)).trim();
@@ -411,7 +440,10 @@ function declared(view: StandardView): {
       if (issuer === null && text("issuer") === "") return { missing: "screen.standard.issuer-needed" };
       if (held === "") return { missing: "screen.standard.held-needed" };
       if (held !== "not_found" && source === null) return { missing: "screen.subject.source-needed" };
-      const places = typed(at("places")).split("\n").map((one) => one.trim()).filter(Boolean);
+      const places = typed(at("places"))
+        .split("\n")
+        .map((one) => one.trim())
+        .filter(Boolean);
       if (held === "not_found" && places.length === 0) return { missing: "screen.standard.places-needed" };
       const copy = chosen(at("copy"));
       if (!copy) return { missing: "screen.standard.copy-needed" };

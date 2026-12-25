@@ -1,6 +1,6 @@
 // What happened and in what order: events, two lanes of them, the steps of one walk, and facts side by side.
 
-import type { EventShown, FactShown, LanesShown, View, WalkStep } from "../../contract.ts";
+import type { EventShown, FactShown, LanesShown, View, ViewPart, WalkStep } from "../../contract.ts";
 import { type Content, contentOf, element, guidance, made, type Phrase, parts, sayIt } from "../view.ts";
 
 export const event = (given: EventShown): View => {
@@ -71,6 +71,9 @@ export const steps = (given: readonly WalkStep[]): View =>
       }),
     ),
   );
+
+export const bigNumber = (came: ViewPart, says: ViewPart): View =>
+  made(element("div", { class: "mk-bignum" }, [element("b", {}, parts(came)), element("span", {}, parts(says))]));
 
 export const sideBySide = (facts: readonly FactShown[]): View =>
   made(

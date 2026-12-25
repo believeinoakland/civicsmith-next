@@ -102,6 +102,7 @@ import {
   wait as waitImpl,
 } from "./src/kit/states.ts";
 import {
+  bigNumber as bigNumberImpl,
   event as eventImpl,
   lanes as lanesImpl,
   sideBySide as sideBySideImpl,
@@ -622,6 +623,9 @@ export const steps: (given: readonly WalkStep[]) => View = stepsImpl;
 
 /** A fact of several that are read side by side: its name, what it is, and a line about it. */
 export type FactShown = { readonly name: Phrase; readonly value: ViewPart; readonly says?: ViewPart };
+/** Shows what a calculation came to, large, in a box of its own, with what it says and out of what under it. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export const bigNumber: (came: ViewPart, says: ViewPart) => View = bigNumberImpl;
 /** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
 export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
 

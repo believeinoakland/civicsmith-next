@@ -256,7 +256,11 @@ export const chooseLaw = (given: {
     offered: ({ items }) =>
       items
         .filter(({ id, kind }) => id !== given.but && (given.kinds === null || given.kinds.includes(kind)))
-        .map((is) => ({ value: is.id, is: { id: is.id, citation: is.citation, kind: is.kind }, words: called(is.citation) })),
+        .map((is) => ({
+          value: is.id,
+          is: { id: is.id, citation: is.citation, kind: is.kind },
+          words: called(is.citation),
+        })),
     none: ({ next }) => note(next === null ? "screen.standard.law-none" : "screen.standard.law-none-cut"),
     more: ({ next }) => next !== null,
   });

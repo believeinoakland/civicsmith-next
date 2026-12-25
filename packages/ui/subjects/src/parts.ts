@@ -61,7 +61,7 @@ export const AT = {
   dueDate: ["app", "due-date", ":subject", ":within"],
   proceeding: ["app", "proceeding", ":subject"],
   money: ["app", "money", ":subject", ":within"],
-  calculation: ["app", "calculation", ":subject", ":within"],
+  calculation: ["app", "calculation", ":subject"],
   standard: ["app", "standard", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
@@ -76,9 +76,10 @@ export const dueDateOf = (id: string, occurrence: string | null = null): string 
 export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
 /** A money trail, one figure, or what the record holds of the money of somebody or something, by the id. */
 export const moneyAt = (id: string): string => screenAddress(AT.money, { subject: id });
-/** A calculation; with a draw named, the spot-check over it. */
-export const calculationAt = (id: string, draw: string | null = null): string =>
-  screenAddress(AT.calculation, { subject: id, within: draw });
+/** A calculation; what one is to be worked out from, by its id; or, by its key, a table read in or a random sample. */
+export const calculationAt = (id: string): string => screenAddress(AT.calculation, { subject: id });
+export const tableAt = (key: string): string => calculationAt(`table-${key}`);
+export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
 export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
 /** A document's own page. */
 export const screenOfDocument = (id: string): string =>

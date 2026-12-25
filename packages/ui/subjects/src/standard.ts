@@ -5,8 +5,8 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, Norm, Relation } from "@civicsmith/substrate-norms";
 import {
-  act,
   type Ask,
+  act,
   called,
   day,
   field,
@@ -151,9 +151,12 @@ const askWords = (norm: string): Ask<NonNullable<Reads["words"]>> =>
           : [
               [
                 wordsKey(nth),
-                taken(look(OPS.readText, { document, from: { place: extent as never }, limit: 1 }), ({ items }): Words => ({
-                  items,
-                })),
+                taken(
+                  look(OPS.readText, { document, from: { place: extent as never }, limit: 1 }),
+                  ({ items }): Words => ({
+                    items,
+                  }),
+                ),
               ],
             ],
       ),
@@ -192,9 +195,7 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
         const word = codeWord("norms", force);
         return line(
           id,
-          holder === null
-            ? said(word)
-            : said({ key: word, values: { holder: labelOf(names, holder) } }),
+          holder === null ? said(word) : said({ key: word, values: { holder: labelOf(names, holder) } }),
           inLine(called(path), passageNamed(names, cites)),
           holder === null || typeof more !== "object" || more === null
             ? null
@@ -210,9 +211,7 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
       ? null
       : line(
           "access",
-          access === null
-            ? undetermined(said("screen.standard.access-none"))
-            : said(codeWord("standards", access)),
+          access === null ? undetermined(said("screen.standard.access-none")) : said(codeWord("standards", access)),
         ),
     held.state === "text"
       ? line(
@@ -243,7 +242,9 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
                   : together(said("screen.standard.asked-by"), gapless, written(held.search.request)),
               ]),
         ),
-    notPublic === null ? null : line("not-public", strong(said("screen.standard.not-public")), said("screen.standard.not-public-says")),
+    notPublic === null
+      ? null
+      : line("not-public", strong(said("screen.standard.not-public")), said("screen.standard.not-public-says")),
   );
 }
 const labelOf = (names: Names, id: string): string => {
@@ -402,7 +403,10 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
     });
   const eventIn = (id: string): View => {
     const event = names.event(id);
-    return link(timelineOf([id]), typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }));
+    return link(
+      timelineOf([id]),
+      typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }),
+    );
   };
   const known = [
     ...standing(adoptions).map((is) => {
@@ -419,7 +423,9 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
           "norm" in is.act ? normIn(cited, is.act.norm) : eventIn(is.act.event),
         ),
         inLine(
-          more.edition === undefined ? null : said({ key: "screen.standard.edition-is", values: { edition: more.edition } }),
+          more.edition === undefined
+            ? null
+            : said({ key: "screen.standard.edition-is", values: { edition: more.edition } }),
           mode === null ? null : said(mode),
           "date" in is.from
             ? together(said("screen.standard.from"), gapless, dateShown(is.from.date))
@@ -450,9 +456,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
     ...standing(benchmarks).map((is) =>
       one(
         is.id,
-        together(
-          said({ key: codeWord("norms", "benchmark"), values: { body: labelOf(names, is.body) } }),
-        ),
+        together(said({ key: codeWord("norms", "benchmark"), values: { body: labelOf(names, is.body) } })),
         null,
         is.by,
         is.at,
@@ -614,7 +618,11 @@ function proposedOn(view: StandardView): ViewPart {
                   label: "screen.standard.adopt-proposed",
                   means: "screen.standard.adopt-means",
                   does: () =>
-                    remember({ ...sent(memory, "declare"), proposal: memory.proposal === id ? "" : id, kind: norm.kind ?? "" }),
+                    remember({
+                      ...sent(memory, "declare"),
+                      proposal: memory.proposal === id ? "" : id,
+                      kind: norm.kind ?? "",
+                    }),
                 }),
             act(OPS.setAsideNormsProposal, {
               key: id,
@@ -732,9 +740,7 @@ export const standard: Screen<Reads, Memory> = {
             temporal: askRelations(subject, "temporal"),
             referential: askRelations(subject, "referential"),
             versions: bundled(askNorm(subject), ({ norm: { instrument } }) =>
-              "key" in instrument
-                ? { all: look(OPS.versionsOf, { instrument: instrument.key }) }
-                : {},
+              "key" in instrument ? { all: look(OPS.versionsOf, { instrument: instrument.key }) } : {},
             ),
             ...(memory.day !== "" && {
               inForce: look(OPS.inForceAt, { norm: subject, instrument: null, path: null, date: memory.day }),
@@ -775,9 +781,7 @@ export const standard: Screen<Reads, Memory> = {
     return together(
       heading(
         "screen.standard.purpose",
-        norm === null || kind === null
-          ? "screen.standard.title"
-          : { thing: called(norm.citation), card: [said(kind)] },
+        norm === null || kind === null ? "screen.standard.title" : { thing: called(norm.citation), card: [said(kind)] },
         norm === null || told === null || kind === null
           ? null
           : inLine(
