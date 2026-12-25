@@ -1,26 +1,28 @@
 // A fetch a member begins in their own browser: its one-time ticket, and what the hand-over of its bytes states.
-import { readPublicAddress } from "@civicsmith/intake-addresses";
+import {
+  type AddressCode,
+  keepBrowser,
+  type OwnHost,
+  type PublicAddress,
+  readPublicAddress,
+} from "@civicsmith/intake-fetch";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CopyStated } from "@civicsmith/kernel-provenance";
 import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
-  AddressCode,
   CostsUnshown,
-  Fetching,
   HandOver,
   HandOverAbsent,
   HandOverMeans,
   HandOverTicket,
+  MemberSignIns,
   OwnBrowserAddress,
   OwnBrowserCost,
-  OwnHost,
-  PublicAddress,
 } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected } from "./address.ts";
-import { keepBrowserOf } from "./browsers.ts";
+import { heldOwn, isUnprotected } from "./address.ts";
 import { accept, refuse } from "./outcome.ts";
-import { FetchState, runIn } from "./state.ts";
+import { MemberSignInsState, runIn } from "./state.ts";
 import { HAND_OVER } from "./tables.ts";
 
 const HOUR = 3_600_000;
@@ -36,16 +38,19 @@ type Begun = OwnBrowserAddress & { readonly ticket: HandOverTicket; readonly unt
 
 /** The address as a member's own browser would be sent to it, in the scheme it is given in. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export function judgeOwnBrowser(state: FetchState, given: unknown): Outcome<OwnBrowserAddress, AddressCode | OwnHost> {
+export function judgeOwnBrowser(
+  state: MemberSignInsState,
+  given: unknown,
+): Outcome<OwnBrowserAddress, AddressCode | OwnHost> {
   const address = readPublicAddress(given);
   if (!address.ok) return address;
-  if (heldOwn(state, hostOf(address.value))) return refuse("own_host");
+  if (heldOwn(state, address.value)) return refuse("own_host");
   return accept({ address: address.value, unprotected: isUnprotected(address.value) });
 }
 
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export function beginOwnBrowser(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
   given: string,
   costsShown: readonly OwnBrowserCost[],
@@ -63,7 +68,7 @@ export function beginOwnBrowser(
       sql`INSERT INTO ${HAND_OVER} (ticket, address, member, began, until_ms) VALUES (${sha256(ticket)}, ${judged.value.address}, ${ctx.caller}, ${state.instant()}, ${until})`,
     );
   });
-  keepBrowserOf(state, ctx);
+  keepBrowser(state.fetching, ctx);
   return accept({
     ...judged.value,
     ticket: ticket as HandOverTicket,
@@ -74,7 +79,7 @@ export function beginOwnBrowser(
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export function takeHandOver(
-  fetching: Fetching,
+  signIns: MemberSignIns,
   tx: Transaction,
   ctx: CallContext,
   ticket: unknown,
@@ -82,7 +87,7 @@ export function takeHandOver(
   signedInAs: HandOver["signedInAs"],
   copy: CopyStated | null = null,
 ): Outcome<HandOver, HandOverAbsent> {
-  const state = FetchState.of(fetching);
+  const state = MemberSignInsState.of(signIns);
   if (typeof ticket !== "string" || ctx.class !== "interface" || ctx.session === null)
     return refuse("hand_over_absent");
   const [row] = runIn(

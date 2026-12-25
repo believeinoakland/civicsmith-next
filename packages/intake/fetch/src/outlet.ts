@@ -1,8 +1,8 @@
 // The team's own browser, as the rest of fetch asks it: each of its refusals as this package's own, and an answer's body
 // as it arrives.
 import type { Unanswered } from "@civicsmith/fleet-browser";
-import { type Instant, instantAt, parseInstant, type Refused } from "@civicsmith/kernel-grammar";
-import type { BrowserFault, BrowserRefusal, IncomingAnswer, SecretOther } from "../contract.ts";
+import { type Instant, instantAt, parseInstant } from "@civicsmith/kernel-grammar";
+import type { BrowserFault, BrowserRefusal, IncomingAnswer } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import type { FetchState } from "./state.ts";
 
@@ -34,12 +34,6 @@ export function browserRefusal(state: FetchState, got: Unanswered): BrowserRefus
     until: until.ok ? until.value : instantAt(state.now() + FULL_MS, "millisecond"),
   });
 }
-
-/** The same of a request that carries a member's secret: one that is no secret in the browser's eyes opens nothing. */
-export const secretRefusal = (state: FetchState, got: Unanswered): BrowserRefusal | Refused<SecretOther> =>
-  got.code === "request-unknown" && (got.field === "secret" || got.field === "from" || got.field === "to")
-    ? refuse("secret_other")
-    : browserRefusal(state, got);
 
 /** How long to leave a browser that could not be asked: one that lasts as it is longer than one that may be over. */
 export const restOf = (refusal: BrowserRefusal, now: number): number => {

@@ -185,6 +185,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   dependsOn: [
     CAPTURE_PACKAGE.name,
     FETCH_PACKAGE.name,
+    MEMBER_SIGN_INS_PACKAGE.name,
     LOOKS_PACKAGE.name,
     MEMBERS_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
@@ -482,7 +483,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFetch({
       store: stores.fetch,
       ops: holds.fetch,
-      scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
       contribute,
       activeMember,
       memberContributes: (member) => (isKnown(member) ? !here.idle.has(member) : stillContributes(member)),

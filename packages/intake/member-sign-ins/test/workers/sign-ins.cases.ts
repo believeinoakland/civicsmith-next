@@ -2,33 +2,31 @@
 // or at their direction, shown to no one else and kept by the browser alone, and destroyed when they are to be.
 import assert from "node:assert/strict";
 import { browserNotices, type Opening } from "@civicsmith/fleet-browser";
-import { beginCapture } from "@civicsmith/found-html-capture";
+import {
+  fetchAddress,
+  judgeOrder,
+  type Order,
+  type OrderCode,
+  type Served,
+  type SignIn,
+  type SourcePlace,
+} from "@civicsmith/intake-fetch";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armMemberSignIns,
-  attemptsAfter,
   beginSourceSignIn,
   browserOwner,
   closeSourceSignIn,
-  fetchAddress,
-  fetchPart,
   forgetMemberSignIns,
   forgetPlacesOf,
   forgetSavedPassword,
   giveUpTeamAccount,
   joinSourceSignIn,
-  judgeOrder,
   keepDocumentPlace,
   mendSourceSignIns,
-  type Order,
-  type OrderCode,
   openSourceSignIn,
-  openVisit,
-  reachabilityOf,
-  type Served,
-  type SignIn,
-  type SourcePlace,
+  ownBrowserName,
   sourceLogins,
   withdrawSourceLogin,
 } from "../../contract.ts";
@@ -55,7 +53,6 @@ import {
   under,
   value,
   type World,
-  web,
   world,
 } from "./support.ts";
 
@@ -101,7 +98,7 @@ const begin = (w: World, ctx: CallContext, given: object = {}) =>
     window: { width: 1200, height: 800 },
     told: browserNotices,
     charge: null,
-    secret: secretOf(value(browserOwner(w.fetching, ctx))),
+    secret: secretOf(value(browserOwner(w.signIns, ctx))),
     ...given,
   });
 
@@ -123,7 +120,7 @@ const rowsOf = (state: DurableObjectState): readonly string[] =>
 
 /** Runs the consumers at their own wake. */
 async function atWake(w: World): Promise<void> {
-  const wake = await armMemberSignIns(w.fetching);
+  const wake = await armMemberSignIns(w.signIns);
   if (wake === null) assert.fail("nothing is due");
   w.clock.advance(Math.max(0, Date.parse(wake) - w.clock.now()));
   const fired = await w.fire();
@@ -133,60 +130,17 @@ async function atWake(w: World): Promise<void> {
 export const Cases = casesObject({
   // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
-  "once a member has signed in, the system fetches for them at that place, and closes it once the body is read": async (
+  "once a member has signed in, the system fetches for them at that place, and what opens it is kept nowhere": async (
     state,
   ) => {
     const { w, ann } = await begun(state);
-    const refusal = await get(w, ann, named());
-    refusedWith(refusal, "source_refused", { reason: "login", takesLogin: true, signedIn: false });
+    refusedWith(await get(w, ann, named()), "source_refused", { reason: "login", takesLogin: true, signedIn: false });
     const signIn = await signedInAt(w, ann, { site: "Records.Example.gov." });
-    w.net.on(
-      PAGE,
-      behind("cookie", KNOWN_BY.page, {
-        headers: { etag: '"v1"', "content-type": "text/html", "content-location": "/x?key=1", "set-cookie": "s=2" },
-        body: ["min", "utes"],
-      }),
-    );
-    const answer = value(await get(w, ann, named(PAGE, signIn)));
-    assert.ok(answer.answer === "served");
-    assert.deepEqual(w.team.closed, [], "the body is still to be read");
-    assert.equal(new TextDecoder().decode(value(await answer.body.next()) ?? undefined), "min");
-    while (value(await answer.body.next()) !== null);
+    const answer = await served(w, ann, named(PAGE, signIn));
+    assert.equal(answer.made.signedInAs, "member");
     assert.equal(w.team.closed.length, 1);
-    const { at: _at, ...observed } = answer.observed;
-    assert.deepEqual(observed, {
-      requested: PAGE,
-      sent: [{ name: "accept", value: "text/html" }],
-      presented: true,
-      redirects: [],
-      servedFrom: PAGE,
-      servedBy: SITE,
-      unprotected: false,
-      status: 200,
-      headers: [
-        { name: "etag", value: '"v1"' },
-        { name: "content-type", value: "text/html" },
-      ],
-      mediaType: "text/html",
-      statedBytes: null,
-    });
-    assert.deepEqual(answer.made, {
-      retrievedFrom: PAGE,
-      onBehalfOf: "ann",
-      directedBy: { directed: "none" },
-      signedInAs: "member",
-    });
-    assert.deepEqual(answer.validators, { etag: '"v1"', lastModified: null });
-    assert.equal(w.net.sent.at(-1)?.by, "visit");
-    // A body its reader stops, and an answer with none, close it too.
-    const again = value(await get(w, ann, named(PAGE, signIn)));
-    assert.ok(again.answer === "served");
-    await again.body.stop();
-    w.net.on(PAGE, { status: 404 });
-    refusedWith(await get(w, ann, named(PAGE, signIn)), "source_refused", { signedIn: true, takesLogin: false });
-    assert.equal(w.team.closed.length, 3);
     // What opens a place, and what the source knows them by, is in no row and in no answer.
-    const held = [...rowsOf(state), JSON.stringify([answer, await logins(w, ann), attemptsAfter(w.fetching, null, 9)])];
+    const held = [...rowsOf(state), JSON.stringify([answer, await logins(w, ann)])];
     assert.ok(held.some((row) => row.includes(SITE)));
     for (const secret of ["secret-first", KNOWN_BY.page, ".opening-", ".ticket-"])
       assert.ok(
@@ -195,111 +149,20 @@ export const Cases = casesObject({
       );
   },
 
-  "what is asked only of the copy held goes with a fetch signed in, and a chain is told without what may hold a key":
-    async (state) => {
-      const { w, ann } = await begun(state);
-      const signIn = await signedInAt(w, ann);
-      w.net.on(PAGE, ({ headers }) =>
-        headerIn(headers, "if-none-match") === '"v1"' ? { status: 304 } : { body: "x" },
-      );
-      const unlessChanged = { etag: '"v1"', lastModified: null };
-      const same = value(await fetchAddress(w.fetching, ann, named(PAGE, signIn), bounds({ unlessChanged })));
-      assert.deepEqual([same.answer, same.made.signedInAs], ["unchanged", "member"]);
-      const led = "https://files.example.org/x?session=key-1";
-      w.net.on(PAGE, { status: 302, headers: { location: led } });
-      w.net.on(led, { body: "minutes" });
-      const { observed, made } = await served(w, ann, named(PAGE, signIn));
-      const shown = "https://files.example.org/x";
-      assert.equal(headerIn(w.net.sent.at(-1)?.headers ?? [], "cookie"), undefined);
-      assert.deepEqual(observed.redirects, [{ from: PAGE, to: shown, status: 302 }]);
-      assert.deepEqual([observed.servedFrom, made.retrievedFrom], [shown, shown]);
-      // canon:y0zxhv — How a fetch is admitted
-      const [first, second] = w.net.sent.slice(-2).map((sent) => sent.at);
-      assert.equal(first, second, "another host's own pace");
-      w.net.on(PAGE, { status: 302, headers: { location: `${PAGE}/2` } });
-      w.net.on(`${PAGE}/2`, { body: "x" });
-      await served(w, ann, named(PAGE, signIn));
-      const [one, two] = w.net.sent.slice(-2).map((sent) => sent.at);
-      assert.ok(Number(two) - Number(one) >= 3000, "the same host's gap");
-    },
-
-  // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-  "a fetch signed in is led nowhere a fetch does not go, and never to http": async (state) => {
-    const { w, ann } = await begun(state);
-    const signIn = await signedInAt(w, ann);
-    w.team.privately.add("inside.example.org");
-    for (const [location, target, why] of [
-      ["https://team.example.org/x?session=k", "https://team.example.org/x", "own_host"],
-      ["https://10.0.0.1/x?session=k", "https://10.0.0.1/x", "address_not_public"],
-      ["https://inside.example.org/x?session=k", "https://inside.example.org/x", "private_address"],
-      ["http://records.example.gov/x?session=k", null, "address_not_https"],
-    ] as const) {
-      w.net.on(PAGE, { status: 302, headers: { location } });
-      w.clock.advance(MINUTE);
-      const asked = w.net.sent.length;
-      refusedWith(await get(w, ann, named(PAGE, signIn)), "redirect_refused", { target, why });
-      assert.equal(w.net.sent.length, asked + 1);
-    }
-    // An http address is asked signed in over https alone.
-    const open = "http://records.example.gov/old";
-    w.net.on(open, { body: "x" });
-    refusedWith(await get(w, ann, named(open, signIn)), "source_failed", { reason: "unreachable" });
-    w.net.on("https://records.example.gov/old", { body: "x" });
-    w.clock.advance(MINUTE);
-    const { observed } = await served(w, ann, named(open, signIn));
-    assert.deepEqual([observed.requested, observed.servedFrom], [open, "https://records.example.gov/old"]);
-    assert.ok(!w.net.asked().some((address) => address.startsWith("http:")));
-    w.net.on(PAGE, { headers: { "content-length": "9000001" }, body: "x" });
-    w.clock.advance(MINUTE);
-    refusedWith(await get(w, ann, named(PAGE, signIn)), "body_too_large", {
-      statedBytes: 9_000_001,
-      limitBytes: 1_000_000,
-    });
-    assert.equal(w.team.closed.length, 7);
-  },
-
-  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-  "a source that sends its visitor away and back leads to the very address asked, which the act names": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const signIn = await signedInAt(w, ann);
-    const [doc, hop] = [`https://${SITE}/doc?id=5`, `https://${SITE}/hop`];
-    const asked: string[] = [];
-    stand(w, "request", "REQ-1", "ann", "https://", {
-      covers: (address) => {
-        if (address.startsWith("https:")) asked.push(address);
-        return address === doc || address === hop;
-      },
-    });
-    let came = 0;
-    w.net.on(doc, () => (came++ === 0 ? { status: 302, headers: { location: hop } } : { body: "minutes" }));
-    w.net.on(hop, { status: 302, headers: { location: doc } });
-    await served(w, ann, { ...under("request", "REQ-1", doc), signIn });
-    assert.deepEqual(asked, [doc, hop, doc]);
-    w.clock.advance(MINUTE);
-    came = 0;
-    w.net.on(hop, { status: 302, headers: { location: `https://${SITE}/doc?id=6` } });
-    const other = await get(w, ann, { ...under("request", "REQ-1", doc), signIn });
-    refusedWith(other, "redirect_refused", { target: `https://${SITE}/doc`, why: "address_not_covered" });
-  },
-
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-  // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
-  "a source that asks for a sign-in again is told as that, with no other way tried, and stays so until it is made":
-    async (state) => {
-      const { w, ann } = await begun(state);
-      const signIn = await signedInAt(w, ann);
-      w.net.on(PAGE, { status: 302, headers: { location: `https://${SITE}/sign-in` } });
-      w.net.on(`https://${SITE}/sign-in`, { body: "<form>", asksPassword: true });
-      const answer = await fetchAddress(w.fetching, ann, named(PAGE, signIn), bounds({ archive: "may" }));
-      refusedWith(answer, "sign_in_asked", { next: NEXT });
-      assert.equal((await logins(w, ann))[0]?.asksAgain, true);
-      w.net.on(PAGE, behind("cookie", KNOWN_BY.page));
-      await signedInAt(w, ann);
-      assert.equal((await logins(w, ann))[0]?.asksAgain, false);
-      await served(w, ann, named(PAGE, signIn));
-    },
+  "a source that asks for a sign-in again is shown to its member as asking, until it is made": async (state) => {
+    const { w, ann } = await begun(state);
+    const signIn = await signedInAt(w, ann);
+    w.net.on(PAGE, { status: 302, headers: { location: `https://${SITE}/sign-in` } });
+    w.net.on(`https://${SITE}/sign-in`, { body: "<form>", asksPassword: true });
+    const answer = await get(w, ann, named(PAGE, signIn));
+    refusedWith(answer, "sign_in_asked");
+    assert.equal((await logins(w, ann))[0]?.asksAgain, true);
+    w.net.on(PAGE, behind("cookie", KNOWN_BY.page));
+    await signedInAt(w, ann);
+    assert.equal((await logins(w, ann))[0]?.asksAgain, false);
+    await served(w, ann, named(PAGE, signIn));
+  },
 
   // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
   "a place presents to its source as the browser it was signed in from, whichever its member uses now": async (
@@ -365,7 +228,7 @@ export const Cases = casesObject({
         window: { width: 1, height: 1 },
         told: browserNotices,
         charge: null,
-        secret: secretOf(value(browserOwner(w.fetching, ann))),
+        secret: secretOf(value(browserOwner(w.signIns, ann))),
       }),
       "secret_other",
     );
@@ -374,16 +237,17 @@ export const Cases = casesObject({
     refusedWith(await begin(w, ann), "capability_missing");
     w.here.gone.add("ann");
     for (const outcome of [
+      await w.ask(ann, ownBrowserName, {}),
       await w.ask(ann, sourceLogins, {}),
       await w.ask(ann, withdrawSourceLogin, OWN),
       await w.ask(ann, giveUpTeamAccount, { site: SITE }),
       await w.ask(ann, forgetSavedPassword, OWN),
       await w.ask(ann, mendSourceSignIns, { from: secretOf("x" as never), to: secretOf("x" as never) }),
-      browserOwner(w.fetching, ann),
-      browserOwner(w.fetching, await w.as("scheduler")),
-      browserOwner(w.fetching, await w.as("away")),
-      await joinSourceSignIn(w.fetching, ann, new Request("https://x.example/"), "t"),
-      await openSourceSignIn(w.fetching, ann, { place: OWN, run: RUN, secret: secretOf("x" as never) }),
+      browserOwner(w.signIns, ann),
+      browserOwner(w.signIns, await w.as("scheduler")),
+      browserOwner(w.signIns, await w.as("away")),
+      await joinSourceSignIn(w.signIns, ann, new Request("https://x.example/"), "t"),
+      await openSourceSignIn(w.signIns, ann, { place: OWN, run: RUN, secret: secretOf("x" as never) }),
     ])
       refusedWith(outcome, "not_a_session");
   },
@@ -395,29 +259,18 @@ export const Cases = casesObject({
     const { ticket, until } = (value(await begin(w, ann)) as { written: { ticket: string; until: string } }).written;
     assert.equal(until, at(START + 5 * MINUTE));
     const request = () => new Request("https://team.example.org/sign-in", { headers: { upgrade: "websocket" } });
-    const join = (ctx: CallContext, given: unknown = ticket) => joinSourceSignIn(w.fetching, ctx, request(), given);
+    const join = (ctx: CallContext, given: unknown = ticket) => joinSourceSignIn(w.signIns, ctx, request(), given);
     refusedWith(await join(bo), "sign_in_over");
     refusedWith(await join(ann, "another"), "sign_in_over");
     refusedWith(await join(ann, 7), "sign_in_over");
     for (let n = 0; n < 2; n++) assert.equal(await value(await join(ann)).response.text(), "joined");
     const { oversight } = w.team.joined.at(-1) ?? assert.fail("nothing was joined");
     const { ended } = value(await join(ann));
-    // Each request is told by its origin: the first page goes at its host's pace, and all else as a page's parts do.
+    // Its requests are ruled on by fetch, at each host's pace.
     // canon:y0zxhv — How a fetch is admitted
-    const leaving = { given: "origin", kind: "document" } as const;
-    const rule = (address: string, by: "asked" | "member" | "page", what: "document" | "part" = "document") =>
-      oversight.rule({ ...leaving, address, by, for: what });
-    assert.deepEqual(await rule(`https://${SITE}/`, "asked"), { go: true, to: null });
-    const before = w.clock.now();
-    assert.deepEqual(await rule("https://accounts.example.com/", "member"), { go: true, to: null });
-    assert.deepEqual(await rule(`https://${SITE}/`, "page", "part"), { go: true, to: null });
-    assert.equal(w.clock.now(), before, "nothing else waits");
-    await rule(`https://${SITE}/`, "asked");
-    assert.ok(w.clock.now() - before >= 3000);
-    for (const address of ["https://team.example.org/", "https://10.0.0.1/"])
-      assert.deepEqual(await rule(address, "page"), { go: false });
-    oversight.answered(SITE, 429, "600");
-    assert.deepEqual(await rule(`https://${SITE}/`, "member"), { go: false });
+    const asked = { given: "origin", kind: "document", for: "document", by: "asked" } as const;
+    assert.deepEqual(await oversight.rule({ ...asked, address: `https://${SITE}/` }), { go: true, to: null });
+    assert.deepEqual(await oversight.rule({ ...asked, address: "https://team.example.org/" }), { go: false });
     w.team.signedIn(ticket as never, "box");
     await ended;
     w.inTx(() =>
@@ -443,7 +296,7 @@ export const Cases = casesObject({
     const { w, ann } = await begun(state);
     const ticketOf = async () => (value(await begin(w, ann)) as { written: { ticket: string } }).written.ticket;
     const join = (ticket: string) =>
-      joinSourceSignIn(w.fetching, ann, new Request("https://team.example.org/sign-in"), ticket);
+      joinSourceSignIn(w.signIns, ann, new Request("https://team.example.org/sign-in"), ticket);
     const first = await ticketOf();
     const replaced = value(await join(first));
     const second = await ticketOf();
@@ -495,40 +348,13 @@ export const Cases = casesObject({
       refusedWith(await w.ask(ann, giveUpTeamAccount, { site: SITE }), "capability_missing");
       w.team.down = { ok: false, code: "browser-stopped" };
       refusedWith(await w.ask(ann, sourceLogins, {}), "browser_down", { browser: "stopped" });
-      const secret = secretOf(value(browserOwner(w.fetching, ann)));
+      const secret = secretOf(value(browserOwner(w.signIns, ann)));
       w.team.down = { ok: false, code: "browser-full", until: at(START + HOUR) };
       const askAgain = at(START + HOUR);
       refusedWith(await w.ask(ann, sourceLogins, {}), "browser_full", { askAgain });
       refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_full", { askAgain });
       refusedWith(await w.ask(ann, mendSourceSignIns, { from: secret, to: secret }), "browser_full", { askAgain });
     },
-
-  // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
-  "a place whose charge the member was not shown is refused": async (state) => {
-    const { w, ann } = await begun(state);
-    const signIn = await signedInAt(w, ann, { charge: "$3 a page" });
-    for (const chargeShown of [null, "$2 a page"])
-      await refused(w, ann, named(PAGE, { ...signIn, chargeShown }), "charge_unshown");
-    await served(w, ann, named(PAGE, signIn));
-  },
-
-  "a fetch is signed in under no act or under a request of that member's own, and never unattended": async (state) => {
-    const { w, ann } = await begun(state);
-    const signIn = await signedInAt(w, ann);
-    const order = (kind: "request" | "sweep" | "follow" | "run" | "import", act: string): Order => ({
-      ...under(kind, act),
-      signIn,
-    });
-    for (const kind of ["request", "sweep", "follow", "run", "import"] as const) stand(w, kind, "ACT-1", "ann");
-    stand(w, "request", "ACT-2", "bo");
-    for (const kind of ["sweep", "follow", "run", "import"] as const)
-      await refused(w, ann, order(kind, "ACT-1"), "fetch_not_callers", false, []);
-    await refused(w, ann, order("request", "ACT-2"), "fetch_not_callers", false, []);
-    await refused(w, await w.as("scheduler"), order("request", "ACT-1"), "fetch_not_callers", false, []);
-    const opening: SignIn = { place: OWN, opening: "x" as Opening };
-    await refused(w, ann, named(PAGE, opening), "fetch_not_callers", false, []);
-    assert.equal((await served(w, ann, order("request", "ACT-1"))).made.signedInAs, "member");
-  },
 
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -541,7 +367,7 @@ export const Cases = casesObject({
       const directed = new Set<string>();
       const directsLogin = ({ site, whose }: SourcePlace) => directed.has(`${whose} ${site}`);
       const open = (ctx: CallContext, given: object = {}) =>
-        openSourceSignIn(w.fetching, ctx, { place: OWN, run: RUN, secret, ...given });
+        openSourceSignIn(w.signIns, ctx, { place: OWN, run: RUN, secret, ...given });
       refusedWith(await open(ann), "act_not_in_force");
       stand(w, "run", RUN, "ann", "https://", { directsLogin });
       refusedWith(await open(bo), "fetch_not_callers");
@@ -584,13 +410,13 @@ export const Cases = casesObject({
       await refused(w, run, order(), "opening_over");
       const next = value(await open(ann)).opening;
       await served(w, run, order({ place: OWN, opening: next }));
-      await closeSourceSignIn(w.fetching, actor("ann"), next);
+      await closeSourceSignIn(w.signIns, actor("ann"), next);
       await refused(w, run, order({ place: OWN, opening: next }), "opening_over");
       // One the browser has let go of by itself is told so too.
       const last = value(await open(ann)).opening;
-      await w.team.browser.close({ owner: value(browserOwner(w.fetching, ann)), opening: last });
+      await w.team.browser.close({ owner: value(browserOwner(w.signIns, ann)), opening: last });
       refusedWith(await get(w, run, order({ place: OWN, opening: last })), "opening_over");
-      await closeSourceSignIn(w.fetching, actor("ann"), null);
+      await closeSourceSignIn(w.signIns, actor("ann"), null);
       assert.equal(w.team.closed.at(-1), null);
     },
 
@@ -598,7 +424,7 @@ export const Cases = casesObject({
   "a secret changed since opens nothing until what is remembered is sealed anew under it": async (state) => {
     const { w, ann } = await begun(state);
     const signIn = await signedInAt(w, ann);
-    const owner = value(browserOwner(w.fetching, ann));
+    const owner = value(browserOwner(w.signIns, ann));
     const later = { ...signIn, secret: secretOf(owner, "second") };
     await refused(w, ann, named(PAGE, later), "secret_other", true);
     const mend = (from: string, to = "second") =>
@@ -614,59 +440,6 @@ export const Cases = casesObject({
     value(await w.ask(await w.as("bo"), mendSourceSignIns, { from: later.secret, to: later.secret }));
   },
 
-  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-  "a fetch made signed in is told to no one else, by the attempts or by how reachable the address is": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const signIn = await signedInAt(w, ann);
-    await get(w, ann, named());
-    const before = reachabilityOf(w.fetching, web(PAGE));
-    await served(w, ann, named(PAGE, signIn));
-    w.net.on(PAGE, { status: 500 });
-    refusedWith(await get(w, ann, named(PAGE, signIn)), "source_failed");
-    assert.deepEqual(reachabilityOf(w.fetching, web(PAGE)), before);
-    assert.equal(attemptsAfter(w.fetching, null, 10).attempts.length, 1);
-  },
-
-  "a signed-in page's parts are asked for as that page asks, in the same place, each a signed-in act": async (
-    state,
-  ) => {
-    const { w, ann } = await begun(state);
-    const order = named(PAGE, await signedInAt(w, ann));
-    const page = await served(w, ann, order);
-    const fonts = "https://fonts.example.org/b.css";
-    w.net.on(/css/, { body: "body{}" });
-    const planned = (href: string) => {
-      const made = beginCapture({ html: `<link rel="stylesheet" href="${href}">`, base: PAGE });
-      return made.ok ? made.plan : assert.fail(made.code);
-    };
-    const part = (href: string) =>
-      fetchPart(w.fetching, ann, order, page.visit, planned(href), { mostBytes: 99, answerWithinMs: 9000 });
-    for (const [href, cookie] of [
-      ["/a.css", KNOWN_BY.page],
-      [fonts, undefined],
-      ["http://records.example.gov/c.css", KNOWN_BY.page],
-    ] as const) {
-      const got = value(await part(href));
-      assert.equal(got.made.signedInAs, "member");
-      assert.deepEqual(w.team.visits.at(-1), { ...w.team.visits.at(-1), what: "part", page: PAGE });
-      assert.equal(headerIn(w.net.sent.at(-1)?.headers ?? [], "cookie"), cookie);
-      const closed = w.team.closed.length;
-      await got.body.stop();
-      assert.equal(w.team.closed.length, closed + 1);
-    }
-    w.net.on(fonts, { status: 302, headers: { location: "https://team.example.org/a?k=1" } });
-    refusedWith(await part(fonts), "redirect_refused", { target: "https://team.example.org/", why: "own_host" });
-    w.net.on(fonts, { status: 503 });
-    refusedWith(await part(fonts), "source_refused", { reason: "unavailable", signedIn: true });
-    refusedWith(await part(fonts), "host_held", { host: "fonts.example.org" });
-    // Another visit is opened with the place left shut, since the host is asked nothing.
-    const visits = w.team.closed.length;
-    value(await openVisit(w.fetching, ann, order, page.visit));
-    assert.equal(w.team.closed.length, visits);
-  },
-
   // ---- forgetting ----
 
   "a place its member gives up is used no more from then on, and is destroyed as soon as the browser can be asked":
@@ -679,14 +452,14 @@ export const Cases = casesObject({
       assert.deepEqual(await forget(), { destroyed: false });
       await refused(w, ann, named(PAGE, signIn), "not_remembered");
       await atWake(w);
-      assert.equal(await armMemberSignIns(w.fetching), at(w.clock.now() + 5 * MINUTE), "it is asked for again");
+      assert.equal(await armMemberSignIns(w.signIns), at(w.clock.now() + 5 * MINUTE), "it is asked for again");
       w.team.down = null;
-      const owner = value(browserOwner(w.fetching, ann));
+      const owner = value(browserOwner(w.signIns, ann));
       assert.equal(w.team.members.get(owner)?.places.size, 1);
       assert.deepEqual(await logins(w, ann), [], "it is shown no more");
       await atWake(w);
       assert.equal(w.team.members.get(owner)?.places.size, 0);
-      assert.equal(await armMemberSignIns(w.fetching), null);
+      assert.equal(await armMemberSignIns(w.signIns), null);
       await signedInAt(w, ann);
       assert.deepEqual(await forget(), { destroyed: true });
       assert.deepEqual(await forget(), { destroyed: true }, "again, for nothing");
@@ -702,7 +475,7 @@ export const Cases = casesObject({
     w.team.down = null;
     const signIn = await signedInAt(w, ann);
     await w.fire();
-    assert.equal(await armMemberSignIns(w.fetching), null, "nothing is left to destroy");
+    assert.equal(await armMemberSignIns(w.signIns), null, "nothing is left to destroy");
     await served(w, ann, named(PAGE, signIn));
   },
 
@@ -730,7 +503,7 @@ export const Cases = casesObject({
       await w.done(bo, giveUpTeamAccount, { site: SITE });
     };
     await w.done(ann, withdrawSourceLogin, TEAM);
-    const places = () => [...(w.team.members.get(value(browserOwner(w.fetching, ann)))?.places.keys() ?? [])];
+    const places = () => [...(w.team.members.get(value(browserOwner(w.signIns, ann)))?.places.keys() ?? [])];
     assert.deepEqual(places(), [`own ${SITE}`, `team ${SITE}`]);
     await atWake(w);
     assert.deepEqual(places(), [`own ${SITE}`]);
@@ -744,7 +517,7 @@ export const Cases = casesObject({
     const waits: number[] = [];
     for (let n = 0; n < 5; n++) {
       await atWake(w);
-      waits.push((Date.parse(String(await armMemberSignIns(w.fetching))) - w.clock.now()) / HOUR);
+      waits.push((Date.parse(String(await armMemberSignIns(w.signIns))) - w.clock.now()) / HOUR);
     }
     assert.deepEqual(waits, [6, 12, 24, 24, 24]);
   },
@@ -795,8 +568,8 @@ export const Cases = casesObject({
       await signedInAt(w, ann, { site: "other.example.gov" });
       const document = id("DOC-2026-0001");
       const place = { site: "Records.example.gov", whose: "own" } as const;
-      w.inTx((tx) => keepDocumentPlace(w.fetching, tx, document, { member: actor("ann"), place }));
-      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, document));
+      w.inTx((tx) => keepDocumentPlace(w.signIns, tx, document, { member: actor("ann"), place }));
+      w.inTx((tx) => forgetPlacesOf(w.signIns, tx, document));
       assert.deepEqual(
         (await logins(w, ann)).map(({ site }) => site),
         ["other.example.gov"],
@@ -805,9 +578,9 @@ export const Cases = casesObject({
       const [annas, bos] = [...w.team.members.values()].map(({ places }) => [...places.keys()]);
       assert.deepEqual([annas, bos], [["own other.example.gov"], [`own ${SITE}`]]);
       // Once more, for a document that goes when nothing is left of its place.
-      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, document));
+      w.inTx((tx) => forgetPlacesOf(w.signIns, tx, document));
       await w.fire();
-      assert.equal(await armMemberSignIns(w.fetching), null);
+      assert.equal(await armMemberSignIns(w.signIns), null);
     },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -823,18 +596,18 @@ export const Cases = casesObject({
       const teams = { member: actor("ann"), place: { site: "Records.Example.gov", whose: "team" } } as const;
       const held = () => rowsOf(state).filter((row) => row.includes(part) && row.includes(`"site"`));
       w.inTx((tx) => {
-        keepDocumentPlace(w.fetching, tx, page, own);
+        keepDocumentPlace(w.signIns, tx, page, own);
         for (let n = 0; n < 2; n++) {
-          keepDocumentPlace(w.fetching, tx, page, teams);
-          keepDocumentPlace(w.fetching, tx, part, { document: page });
+          keepDocumentPlace(w.signIns, tx, page, teams);
+          keepDocumentPlace(w.signIns, tx, part, { document: page });
         }
         assert.throws(
-          () => keepDocumentPlace(w.fetching, tx, page, { ...teams, place: { site: "no host", whose: "own" } }),
+          () => keepDocumentPlace(w.signIns, tx, page, { ...teams, place: { site: "no host", whose: "own" } }),
           TypeError,
         );
       });
       assert.equal(held().length, 2);
-      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, part));
+      w.inTx((tx) => forgetPlacesOf(w.signIns, tx, part));
       assert.deepEqual(held(), []);
       assert.deepEqual(
         (await logins(w, ann)).map(({ site }) => site),
@@ -852,27 +625,102 @@ export const Cases = casesObject({
     const { w, ann, bo } = await begun(state);
     const signIn = await signedInAt(w, ann);
     await signedInAt(w, bo);
-    const owner = value(browserOwner(w.fetching, ann));
-    assert.equal(value(browserOwner(w.fetching, ann)), owner, "it is drawn once");
+    const owner = value(browserOwner(w.signIns, ann));
+    assert.equal(value(browserOwner(w.signIns, ann)), owner, "it is drawn once");
     assert.ok(!owner.includes("ann"));
-    assert.equal(await armMemberSignIns(w.fetching), null);
+    assert.equal(await armMemberSignIns(w.signIns), null);
     w.here.gone.add("ann");
     await atWake(w);
     assert.equal(w.team.members.has(owner), false);
     assert.equal(w.team.members.size, 1);
     w.here.gone.delete("ann");
     await refused(w, ann, named(PAGE, signIn), "not_remembered");
-    const next = value(browserOwner(w.fetching, ann));
+    const next = value(browserOwner(w.signIns, ann));
     assert.notEqual(next, owner);
-    // Whoever sees a member leave may say so in the same commit.
+    // Whoever is told that a member has left says so, and the alarm is then armed for it.
     await signedInAt(w, ann);
-    w.inTx((tx) => forgetMemberSignIns(w.fetching, tx, actor("ann")));
-    assert.notEqual(value(browserOwner(w.fetching, ann)), next);
+    await forgetMemberSignIns(w.signIns, actor("ann"));
+    assert.equal(w.alarm(), at(w.clock.now()));
+    assert.notEqual(value(browserOwner(w.signIns, ann)), next);
     await atWake(w);
     assert.equal(w.team.members.size, 1);
-    w.inTx((tx) => forgetMemberSignIns(w.fetching, tx, actor("adm")));
-    assert.equal(await armMemberSignIns(w.fetching), null);
+    await forgetMemberSignIns(w.signIns, actor("adm"));
+    assert.equal(await armMemberSignIns(w.signIns), null);
   },
+
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  "a browser drawn before its member was last deactivated is used for nothing, though they came back, and is destroyed":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const signIn = await signedInAt(w, ann);
+      const first = value(browserOwner(w.signIns, ann));
+      const { ticket } = (value(await begin(w, ann)) as { written: { ticket: string } }).written;
+      stand(w, "run", RUN, "ann", "https://", { directsLogin: () => true });
+      const open = () => openSourceSignIn(w.signIns, ann, { place: OWN, run: RUN, secret: signIn.secret });
+      const { opening } = value(await open());
+      const leftAndBack = () => {
+        w.clock.advance(MINUTE);
+        w.here.left.set("ann", at(w.clock.now()));
+        w.clock.advance(MINUTE);
+      };
+      leftAndBack();
+      await refused(w, ann, named(PAGE, signIn), "not_remembered");
+      const order = { ...under("run", RUN), signIn: { place: OWN, opening } };
+      await refused(w, await w.as("run"), order, "not_remembered");
+      refusedWith(await open(), "not_remembered");
+      refusedWith(await joinSourceSignIn(w.signIns, ann, new Request("https://x.example/"), ticket), "sign_in_over");
+      assert.deepEqual(await logins(w, ann), []);
+      // The consumer finds it by itself, though nobody said that they had left.
+      await atWake(w);
+      assert.equal(w.team.members.has(first), false);
+      // One given another before that has the first destroyed alone.
+      await signedInAt(w, ann);
+      const second = value(browserOwner(w.signIns, ann));
+      leftAndBack();
+      const { owner: third } = await w.done(ann, ownBrowserName, {});
+      assert.notEqual(third, second);
+      assert.equal(value(browserOwner(w.signIns, ann)), third);
+      assert.equal(w.alarm(), at(w.clock.now()));
+      await signedInAt(w, ann);
+      await w.fire();
+      assert.deepEqual([...w.team.members.keys()], [third]);
+      assert.deepEqual(
+        (await logins(w, ann)).map(({ site }) => site),
+        [SITE],
+      );
+    },
+
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  "one who came back is told that a place is destroyed only once their browser from before is, and signing out ends it":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const down = { ok: false, code: "browser-stopped" } as const;
+      const back = async () => {
+        await signedInAt(w, ann);
+        const owner = value(browserOwner(w.signIns, ann));
+        w.clock.advance(MINUTE);
+        w.here.left.set("ann", at(w.clock.now()));
+        w.clock.advance(MINUTE);
+        return owner;
+      };
+      const first = await back();
+      await closeSourceSignIn(w.signIns, actor("ann"), null);
+      assert.deepEqual(w.team.closed, [null], "the browser is asked, though it is used for nothing");
+      w.team.down = down;
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: false });
+      assert.equal(w.alarm(), at(w.clock.now()));
+      // Another is theirs by now, and the first still stands.
+      value(browserOwner(w.signIns, ann));
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: false });
+      refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_down");
+      w.team.down = null;
+      assert.equal(w.team.members.has(first), true);
+      assert.deepEqual(await w.done(ann, withdrawSourceLogin, OWN), { destroyed: true });
+      assert.equal(w.team.members.has(first), false);
+      const second = await back();
+      assert.deepEqual(await w.done(ann, forgetSavedPassword, OWN), { destroyed: true });
+      assert.equal(w.team.members.has(second), false);
+    },
 
   "an order signed in is judged inside a transaction, and what is remembered outlives a restart": async (state) => {
     const { w, ann } = await begun(state);

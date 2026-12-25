@@ -13,7 +13,7 @@ import {
   liveCalibration,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
-import { ATTESTATIONS_PACKAGE, armAttestations, startAttestations } from "@civicsmith/intake-attestations";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   type Capturing,
@@ -149,7 +149,7 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
+import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
@@ -427,16 +427,7 @@ import type { Installed, Release } from "../contract.ts";
 import { aboveReader, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import {
-  isHypothesis,
-  PACKAGES,
-  PLANE_ACTOR,
-  PLANE_PACKAGE,
-  PLANE_PROJECTS,
-  READINGS,
-  RESTING,
-  rebuildsOf,
-} from "./own.ts";
+import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -1174,18 +1165,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
     }),
   );
-  // The members are in the head and the sign-ins in the corpus, and no transaction joins two scopes, so fetch's opens
-  // here, once the member has left.
-  const itself = { producedBy: { component: PLANE_PACKAGE.name, version: release.build }, actor: PLANE_ACTOR };
-  kept(
-    registerDepartureWatcher(members, async (member) => {
-      transact(storeOf(FETCH_PACKAGE), itself, (tx) => {
-        forgetMemberSignIns(signIns, tx, member);
-        return { ok: true, value: true };
-      });
-      await armAttestations(attesting);
-    }),
-  );
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  kept(registerDepartureWatcher(members, (member) => forgetMemberSignIns(signIns, member)));
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
 
   kept(registerContested(capturing, contestedReader(contradictions)));

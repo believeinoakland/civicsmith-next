@@ -1,19 +1,19 @@
 // A fetch in a member's own browser: begun by their act alone once they were shown what it costs them, and handed over
 // once, by them.
 import assert from "node:assert/strict";
+import { fetchAddress, type PublicAddress } from "@civicsmith/intake-fetch";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginOwnBrowserFetch,
-  fetchAddress,
+  cutHandOvers,
   type HandOver,
   type HandOverTicket,
   judgeOwnBrowserAddress,
   OWN_BROWSER_COSTS,
   type OwnBrowserCost,
-  type PublicAddress,
   takeHandOver,
 } from "../../contract.ts";
-import { at, bounds, HOUR, PAGE, refusedWith, START, stand, under, value, type World, world } from "./support.ts";
+import { at, bounds, HOUR, PAGE, refusedWith, START, stand, under, value, type World, web, world } from "./support.ts";
 
 const begin = async (w: World, who: "ann" | "bo" = "ann", address: unknown = PAGE, costsShown = OWN_BROWSER_COSTS) =>
   w.ask(await w.as(who), beginOwnBrowserFetch, { address: address as PublicAddress, costsShown });
@@ -27,7 +27,7 @@ const take = async (
   ...copy: readonly [HandOver["copy"]?]
 ) => {
   const ctx = await w.as(who);
-  return w.inTx((tx) => takeHandOver(w.fetching, tx, ctx, ticket, "saved_file", "member", ...copy));
+  return w.inTx((tx) => takeHandOver(w.signIns, tx, ctx, ticket, "saved_file", "member", ...copy));
 };
 
 const judged = async (w: World, address: unknown, who: "ann" | "bo" = "ann") =>
@@ -113,7 +113,7 @@ export const Cases = casesObject({
     const ctx = await w.as("ann");
     assert.throws(() =>
       w.inTx((tx) => {
-        value(takeHandOver(w.fetching, tx, ctx, ticket, "page", null));
+        value(takeHandOver(w.signIns, tx, ctx, ticket, "page", null));
         throw new Error("the upload could not begin");
       }),
     );
@@ -158,5 +158,28 @@ export const Cases = casesObject({
     refusedWith(await fetched(), "browser_unread");
     await begin(w);
     value(await fetched());
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back ends every hand-over of it still open, however it is spelled, and no other's": async (state) => {
+    const w = await world(state);
+    const paid = "https://paid.example.org/results?name=jane+doe&b=1";
+    const near = "https://paid.example.org/results?b=1&name=jane+doe2";
+    const shorter = web("https://paid.example.org/results");
+    const open = [
+      paid,
+      paid.replace("https:", "http:"),
+      "https://paid.example.org/results?b=1&name=jane+doe",
+      `https://web.archive.org/web/20260101000000/${paid.replace("paid.example.org", "PAID.example.org")}`,
+    ];
+    for (const address of [...open, near]) value(await begin(w, "ann", address));
+    // Of the two schemes of one address, neither is shorter.
+    w.inTx((tx) => cutHandOvers(w.signIns, tx, web(paid), web(paid.replace("https:", "http:"))));
+    assert.equal(held(state, "hand_over").length, 5);
+    w.inTx((tx) => cutHandOvers(w.signIns, tx, web("http://paid.example.org/results?b=1&name=jane+doe"), shorter));
+    assert.deepEqual(
+      held(state, "hand_over").map(({ address }) => address),
+      [near],
+    );
   },
 });
