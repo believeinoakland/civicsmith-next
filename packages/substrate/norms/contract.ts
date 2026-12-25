@@ -1720,7 +1720,8 @@ export const proposals: Op<
 
 /** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
  *  marked), whom it binds, and the days through which it was recorded as known in force (the latest day first,
- *  withdrawn ones included, each marked; one whose source the caller may not see is left out). */
+ *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
+ *  left out). */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export type NormRead = {
   readonly norm: Norm;

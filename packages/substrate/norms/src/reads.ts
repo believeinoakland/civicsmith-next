@@ -11,9 +11,18 @@ import { whomOf } from "./binding.ts";
 import { parseNormArgs, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
 import { inForceOf, versionRows } from "./inforce.ts";
-import { forceSeen, normFrom, portionFrom, portionRow, portionSeen, withNewer } from "./norms.ts";
+import {
+  forceSeen,
+  heldText,
+  normFrom,
+  portionFrom,
+  portionRow,
+  portionSeen,
+  textReadable,
+  withNewer,
+} from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { calendarDate, json, text } from "./shapes.ts";
+import { calendarDate, json, text, within } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
@@ -34,14 +43,21 @@ const forcesFrom = (state: NormsState, ctx: CallContext, norm: Row): C.Provision
     .filter((one) => forceSeen(state, ctx, norm, one))
     .map((one) => forceFrom(state, ctx, one));
 
-/** The days through which the norm was recorded as known in force, the latest first, withdrawn ones marked; one whose
- *  source the call may not see is left out, as `inForceAt` rests on none of them. */
+/** The days through which the norm was recorded as known in force, the latest first, withdrawn ones marked. One whose
+ *  source the call may not see is left out, as `inForceAt` rests on none of them; so is one whose source lies in the
+ *  norm's own text, where that is kept from the caller. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
-const knownOf = (state: NormsState, ctx: CallContext, norm: Row): C.KnownThrough[] =>
-  state
+function knownOf(state: NormsState, ctx: CallContext, norm: Row): C.KnownThrough[] {
+  const kept = textReadable(state, ctx, text(norm.kind), json(norm.detail)) ? null : heldText(norm);
+  return state
     .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${text(norm.id)} ORDER BY through DESC, write_order DESC`)
-    .filter((one) => state.sees(ctx, json<CitedPassage>(one.source).document))
+    .filter((one) => {
+      const source = json<CitedPassage>(one.source);
+      return state.sees(ctx, source.document) && (kept === null || !within(source, kept));
+    })
     .map((one) => knownFrom(state, ctx, one));
+}
 
 /** A norm with its portions, its provisions' forces (withdrawn ones marked), whom it binds, and the days through which
  *  it was recorded as known in force. */
