@@ -1,6 +1,6 @@
 // A piece of a reading, landed batch by batch, each in a commit of its own with the row it is the work of.
 import { answerStep, type LandStep } from "@civicsmith/found-reading";
-import { judgeKind } from "@civicsmith/intake-interpretation";
+import { followWords, judgeKind } from "@civicsmith/intake-interpretation";
 import { landPiece, textsHeld } from "@civicsmith/intake-text";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -54,13 +54,16 @@ export async function land(
       const given = { piece, profile, digestChecked: beside.checked };
       const batch = landPiece(state.given.landing, tx, ctx, document, reading, given);
       if (!batch.ok) return batch;
+      const isRetold = beside.reads === "pages" && isReadingTold(state, ctx, run);
+      if (isRetold) followWords(state.given.kinds, tx, document, pagesOf(step));
+      else if (beside.reads === "first" && piece.n === 0) followWords(state.given.kinds, tx, document, null);
       if (!batch.value.whole) {
         if (beside !== at.beside) saveBeside(tx, document, beside);
         goOn(state, tx, run, true);
         return accept(false);
       }
       restPages(tx, document, reading, piece);
-      if (beside.reads === "pages") carryWhereTold(state, tx, ctx, run, step);
+      if (isRetold) carryRests(tx, document, reading, piece);
       const { of, read, total } = piece.progress;
       const now = state.now();
       runIn(
@@ -82,15 +85,12 @@ export async function land(
     await giveWay();
   }
 }
-/** Pages read again in place are the reading told from their first words on. */
-function carryWhereTold(
-  state: State,
-  tx: Parameters<typeof carryRests>[0],
-  ctx: CallContext,
-  run: Run,
-  { piece }: LandStep,
-): void {
+/** Whether the reading in hand is the one told, as one of pages read again in place is from their first words on. */
+function isReadingTold(state: State, ctx: CallContext, run: Run): boolean {
   const [held] = textsHeld(state.given.text, ctx, [run.document]);
-  if (typeof held === "object" && held !== null && held.reading.reading === run.reading)
-    carryRests(tx, run.document, held.reading.reading, piece);
+  return typeof held === "object" && held !== null && held.reading.reading === run.reading;
 }
+/** The pages a piece has words of. */
+const pagesOf = ({ piece }: LandStep): readonly number[] => [
+  ...new Set(piece.units.flatMap(({ place }) => (place.kind === "pdf-page" ? [place.page] : []))),
+];

@@ -2,7 +2,7 @@
 import { ACQUISITION_PAGE_MAX, textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
-import { foundHeld } from "./found.ts";
+import { foundLast } from "./found.ts";
 import { State } from "./state.ts";
 
 export const kindsTold: typeof C.kindsTold = (interpreting, ctx, documents) => {
@@ -14,7 +14,7 @@ export const kindsTold: typeof C.kindsTold = (interpreting, ctx, documents) => {
   const entriesOf = (document: Id<string>, stands: "landing" | "read" | "refused"): C.KindTold["entries"] => {
     if (stands === "landing") return "not_yet";
     if (stands === "refused") return "no_text";
-    const found = foundHeld(state, document);
+    const found = foundLast(state, document);
     if (found === null) return "not_yet";
     return found.why ?? (found.ofPart ? "in_part" : "read");
   };

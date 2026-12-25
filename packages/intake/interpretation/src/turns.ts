@@ -123,7 +123,7 @@ function nextPart(state: State, turn: Turn, served: Set<string>): readonly Waiti
 // ---- a run ----
 
 /** Whether a kind of a part can be interpreted now: its document is in use and its text is read, and, but for its cells,
- *  to its end. */
+ *  to its end, with no pages of it being read again. */
 function readingOf(state: State, ctx: CallContext, { document, kind }: PartWaiting): string | null {
   const text = textStands(state, ctx, document);
   if (!text.ok) return null;
@@ -216,7 +216,8 @@ const DRAWS: Readonly<Record<C.InterpretKind, (run: Run) => Promise<boolean>>> =
   agenda_files: drawFiles,
 };
 
-/** Interprets one kind of a part, and says whether that ended. */
+/** Interprets one kind of a part, and says whether that ended, or is free again to be begun anew: its wake is then the
+ *  instant it was, which is no sign that nothing moves. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 async function interpret(run: Run, { tries, isDone }: PartWaiting): Promise<boolean> {
   const { state, part, kind, until } = run;
@@ -232,14 +233,15 @@ async function interpret(run: Run, { tries, isDone }: PartWaiting): Promise<bool
   } catch (failure) {
     // It is no try where the document went out of use, or its text is another now, whatever that made the run meet.
     if (!run.isTextHeld()) {
-      mine(
-        (tx) =>
-          void runIn(
-            tx,
-            sql`UPDATE ${PART_KIND} SET taken_until = NULL, tries = max(tries - 1, 0) WHERE part = ${part} AND kind = ${kind}`,
-          ),
-      );
-      return false;
+      let isFreed = false;
+      mine((tx) => {
+        isFreed = true;
+        runIn(
+          tx,
+          sql`UPDATE ${PART_KIND} SET taken_until = NULL, tries = max(tries - 1, 0) WHERE part = ${part} AND kind = ${kind}`,
+        );
+      });
+      return isFreed;
     }
     // Whatever else ended it, it stays taken until its claim runs out, and is then tried again. Where another run has
     // taken it since, nothing of this one is kept; and what is done stays done, whatever a new reason of it meets.

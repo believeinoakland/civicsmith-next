@@ -2324,7 +2324,7 @@ export declare const openGapReader: (projects: Projects) => OpenGapReader;
 // canon:z0917b — Pursuit record
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export declare const measurements: (projects: Projects) => PursuitSource;
-/** Takes the handle, and returns the words a project states itself in (`intake/acquisition`'s `registerPurposeWords`):
+/** Takes the handle, and returns the words a project states itself in (`intake/interpretation`'s `registerPurposeWords`):
  *  its objective, and what it is about, by name. It answers `null` for a question: the composition root joins it with
  *  `slice/inquiry`'s. */
 export declare const projectPurposeWords: (projects: Projects) => PurposeWordsReader;

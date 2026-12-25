@@ -31,9 +31,10 @@ const NEVER = { exportClass: "never" } as const;
  *  kind whose reader it was, and its version; the version of every recognizer then, by which one that nothing
  *  recognized is seen to be judged by older ones; why nothing was read; whether text was missing from what the reader
  *  was given; the first place it was not given whole, for one over what a reader takes; whether a machine read any of
- *  it; how many things were found; and when the document entered the record, by which names are listed. */
+ *  it; how many things were found; when the document entered the record, by which names are listed; and whether words
+ *  of pages read again landed in the text since, whose reading has not ended (`followWords`). */
 export const FOUND = table("found", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, at TEXT NOT NULL, type TEXT, version TEXT, judges TEXT NOT NULL, why TEXT, of_part INTEGER NOT NULL, cut_at TEXT, machine_read INTEGER NOT NULL, things INTEGER NOT NULL, entered INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, at TEXT NOT NULL, type TEXT, version TEXT, judges TEXT NOT NULL, why TEXT, of_part INTEGER NOT NULL, cut_at TEXT, machine_read INTEGER NOT NULL, things INTEGER NOT NULL, entered INTEGER NOT NULL, outdated INTEGER NOT NULL)`,
 ]);
 /** What it found, as JSON, cut into rows since no value of a row may be over the platform's limit. `of` is `facts`, whose
  *  one text begins at 0, or `things`, each text a list whose first thing has the number `first`. */

@@ -14,7 +14,7 @@ import {
   type LookGiven,
 } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
-import { type Found, foundHeld, type Thing, thingsHeld } from "./found.ts";
+import { type Found, foundHeld, foundLast, type Thing, thingsHeld } from "./found.ts";
 import { READER_TAKES } from "./given.ts";
 import type { Findable } from "./names.ts";
 import { type State, seesDocument, textStands } from "./state.ts";
@@ -78,7 +78,10 @@ function holderSeen(state: State, ctx: CallContext, capture: Sha256Hex): Id<stri
   return null;
 }
 const isTold = (state: State, ctx: CallContext, document: string): boolean =>
-  textStands(state, ctx, document).ok && foundHeld(state, document) !== null;
+  textStands(state, ctx, document).ok && foundLast(state, document) !== null;
+/** Whether the names it mentions may be told, which none are while pages of it are being read again. */
+const isNamed = (state: State, ctx: CallContext, document: string): boolean =>
+  isTold(state, ctx, document) && foundHeld(state, document) !== null;
 /** The documents after one, in an order that no reading changes, that the call sees and may be told of. */
 function* documentsAfter(state: State, ctx: CallContext, after: string): Iterable<Id<string>> {
   for (let last = after; ; ) {
@@ -160,16 +163,16 @@ export const mentionFrontier = (state: State): FrontierSource => ({
       }
       return false;
     };
-    if (begun !== "" && isTold(state, ctx, begun) && take(begun as Id<string>, Number(number) + 1))
+    if (begun !== "" && isNamed(state, ctx, begun) && take(begun as Id<string>, Number(number) + 1))
       return accept({ items, next: last });
     for (const document of documentsAfter(state, ctx, begun))
-      if (take(document, 0)) return accept({ items, next: last });
+      if (isNamed(state, ctx, document) && take(document, 0)) return accept({ items, next: last });
     return accept({ items, next: null });
   },
   known: (ctx, subjects) =>
     accept(
       subjects.map((subject) => {
-        if (subject.kind !== "reference" || !isTold(state, ctx, subject.document)) return null;
+        if (subject.kind !== "reference" || !isNamed(state, ctx, subject.document)) return null;
         for (const { thing } of thingsHeld(state, subject.document, 0))
           if (referenceOf(thing) === subject.reference) return through(subject.document);
         return null;

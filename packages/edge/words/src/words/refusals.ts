@@ -290,7 +290,10 @@ export const REFUSALS = {
     "That page already has text.",
     "Read the text it has. If the text is wrong, type the passage yourself beside it.",
   ],
-  page_not_a_picture: ["That page is not a picture, so there is nothing to read off it.", "Use the page's own text."],
+  page_not_a_picture: [
+    "Nothing says that this page is a picture, so it can't be read as one.",
+    "Use the page's own text. If that is missing, ask for the whole document to be read again.",
+  ],
   part_not_interpreted: [
     "Nobody has opened, cited or asked for this part yet, so it has not been read closely.",
     "Open the part first.",
@@ -327,7 +330,7 @@ export const REFUSALS = {
     "Read the original, or type the passage you need yourself.",
   ],
   text_waiting: [
-    "This document has not been read yet, or not to its end.",
+    "This document has not been read to its end yet, or some of its pages are being read again.",
     "Ask again later. The document says how far its reading has come.",
   ],
   words_unreadable: [

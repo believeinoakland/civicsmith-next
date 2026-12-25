@@ -1,16 +1,16 @@
 // A document through everything that holds something of it: its text, what was read closely of it, the reading itself,
 // the index a search goes through, and the passages cited from it.
 import assert from "node:assert/strict";
-import { acquisitionRebuild, textOf } from "@civicsmith/intake-acquisition";
-import { interpretationRebuild, interpretedParts, openPart } from "@civicsmith/intake-interpretation";
-import { textRebuild } from "@civicsmith/intake-text";
-import { CONTENT_PACKAGE, contentRebuild, markCitable, readContent } from "@civicsmith/slice-content";
+import { textOf } from "@civicsmith/intake-acquisition";
+import { interpretedParts, openPart } from "@civicsmith/intake-interpretation";
+import * as kernelStore from "@civicsmith/kernel-store";
+import { markCitable, readContent } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { ACQUISITION_FAMILY } from "@civicsmith/world-acquisition";
-import { checkIndex, FIND_PACKAGE, findRebuild } from "../../contract.ts";
+import { rebuilt, putBack as restored, takeCopy } from "@civicsmith/workers-test/copies";
+import { checkIndex, FIND_PACKAGE } from "../../contract.ts";
 import { hitsOf, idsOf, searched } from "./asks.ts";
 import { pdf, SCAN } from "./made.ts";
-import { DUES, fakeOcr, MINUTE, type World, world } from "./support.ts";
+import { type CasesEnv, DUES, fakeOcr, MINUTE, type Options, type World, world } from "./support.ts";
 
 const AWAY = { code: "worker-unreachable" } as const;
 
@@ -36,26 +36,17 @@ const holding = ({ state: { storage } }: World, words: string): readonly string[
       ).includes(words),
     );
 
-/** Has the storage hold what a team's copy put back would of these packages, and each take up again what it does then,
- *  the ones beneath first. */
-function putBack(w: World): void {
-  for (const { name: owner, tables } of [...ACQUISITION_FAMILY, CONTENT_PACKAGE, FIND_PACKAGE])
-    for (const { derivedFrom, exportClass, name } of tables)
-      if (exportClass === "never" || derivedFrom.length > 0) {
-        const held = `__${owner.slice(owner.indexOf("/") + 1).replaceAll("-", "_")}__${name}`;
-        const found = w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray();
-        for (const table of found.filter((one) => String(one.name).endsWith(held)))
-          w.state.storage.sql.exec(`DELETE FROM "${table.name}"`);
-      }
-  const { text, interpreting, acquiring } = w.start;
-  for (const { rebuild } of [
-    textRebuild(text),
-    interpretationRebuild(interpreting),
-    acquisitionRebuild(acquiring),
-    contentRebuild(w.contents),
-    findRebuild(w.finding),
-  ])
-    for (let after = rebuild(null); after !== null; after = rebuild(after));
+/** The team's copy put back in a new and empty store, in which each package has then taken up again what it does, the ones
+ *  beneath first. The world given is over. */
+async function putBack(w: World, env: CasesEnv, options: Options): Promise<World> {
+  const now = w.clock.now();
+  const copy = takeCopy(kernelStore, w.state, w.store, FIND_PACKAGE.name);
+  await w.state.storage.deleteAll();
+  const again = await world(w.state, env, options);
+  again.clock.advance(now - again.clock.now());
+  restored(kernelStore, again.store, FIND_PACKAGE.name, copy);
+  for (const one of again.rebuilds) rebuilt(one);
+  return again;
 }
 
 export const Cases = casesObject({
@@ -126,7 +117,7 @@ export const Cases = casesObject({
       const ocr = fakeOcr();
       ocr.say("page 0", ["The harbor lease was put off."]);
       ocr.say("page 1", ["The quay fee rose."]);
-      const w = await world(state, env, { ocr });
+      let w = await world(state, env, { ocr });
       const held = await w.read(pdf([SCAN, SCAN]), { name: "held.pdf" });
       const fee = await citedAt(w, "quay");
       ocr.say("page 0", ["The harbor bond was put off."]);
@@ -138,7 +129,7 @@ export const Cases = casesObject({
       const { again } = await w.done("ann", textOf, { document: held });
       assert.equal(again?.what, "pages");
 
-      putBack(w);
+      w = await putBack(w, env, { ocr });
       ocr.say("page 0", ["The mole was put off."]);
       ocr.say("page 1", ["The buoy fee rose."]);
       await w.pass(60 * MINUTE);

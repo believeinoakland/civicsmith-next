@@ -390,7 +390,7 @@ test("no refusal's sentence and no recommendation needs a value, since what a re
 test("a sentence of an item asks only for the values its package gives with that code", () => {
   // The contracts state the codes and not the values, which are read here from what each package gives.
   const given: Readonly<Record<string, readonly string[]>> = {
-    engine_worse: ["engine", "version", "was", "now", "documents", "probe", "at"],
+    engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],
     question_surfaced: ["words"],
     wait_due: ["what"],

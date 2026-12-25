@@ -102,6 +102,7 @@ import {
   promote,
   RECORD_PACKAGE,
   readBundle,
+  recordRebuild,
   registerProjectReader,
   registerRestrictionJudge,
   registerTeamReader,
@@ -137,26 +138,29 @@ import {
   CONTENT_PACKAGE,
   type ContentStart,
   type Contents,
+  contentRebuild,
   OBSERVATION,
   observationText,
   passageReader,
   startContent,
 } from "@civicsmith/slice-content";
-import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
+import { LOOKS_PACKAGE, looksRebuild, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
-import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import { startTime, TIME_PACKAGE, TIME_WORK_KIND, timeRebuild } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   ACQUISITION_FAMILY,
   ACQUISITION_FAMILY_FORGETTERS,
+  acquisitionFamilyRebuilds,
   startAcquisitionFamily,
 } from "@civicsmith/world-acquisition";
-import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
+import { CAPTURE_FAMILY, captureFamilyRebuilds, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   FIND_PACKAGE,
   type FindStart,
+  findRebuild,
   type Marks,
   registerFocus,
   registerMarks,
@@ -490,7 +494,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
-  value(
+  const time = value(
     startTime({
       store: bound(TIME_PACKAGE),
       ops: holdOf(TIME_PACKAGE),
@@ -572,7 +576,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { keeping, capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const captures = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -604,6 +608,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     randomness,
   });
+  const { keeping, capturing, reviewing, withholding, rawFiles } = captures;
   value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
@@ -661,7 +666,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
-  const { text, interpreting, acquiring } = startAcquisitionFamily({
+  const readings = startAcquisitionFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: corpus,
     workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
@@ -678,6 +683,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     clock,
     randomness,
   });
+  const { text, interpreting, acquiring } = readings;
   value(registerTextReader(ties, textReader(text)));
 
   const contentStart: ContentStart = {
@@ -903,6 +909,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     record,
     dimensions,
     contents,
+    /** What each package does over its own tables once a team's copy is put back, the ones beneath first. */
+    rebuilds: [
+      recordRebuild(scopes, () => [TIPS, DUES], randomness),
+      timeRebuild(time),
+      looksRebuild(looks),
+      ...captureFamilyRebuilds(captures),
+      ...acquisitionFamilyRebuilds(readings),
+      contentRebuild(contents),
+      findRebuild(finding),
+    ],
     provenance,
     ties,
     capturing,

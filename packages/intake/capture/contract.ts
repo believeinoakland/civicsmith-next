@@ -710,7 +710,7 @@ export const outOfUseSince: (
 /** Takes the handle and an address, and returns every document an arrival here gives that address, by whatever route it
  *  came, the last served first, as `heldAt` of `intake/review` has them; one whose address was cut back is at none. For
  *  the packages that must find a document by its address and keep no address of their own, which a cut would have to
- *  reach (`intake/acquisition`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
+ *  reach (`intake/interpretation`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = documentsAtImpl;
