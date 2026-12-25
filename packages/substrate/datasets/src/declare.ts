@@ -77,6 +77,7 @@ export const COLUMN_ROLES: readonly C.ColumnRole[] = Object.freeze([
   "roster_period",
   "crosswalk_from",
   "crosswalk_to",
+  "standing",
 ]);
 
 /** The locales a column may state its figures in. */
@@ -204,8 +205,17 @@ export const parseDeclareTable = parser<Args<typeof C.declareTable>>({
   header: "texts",
   vintage: "any",
   focus: "text?",
+  said: "any",
 });
 export const declareTable: typeof C.declareTable = authoredOp("declare_table", parseDeclareTable, OBSERVATION);
+
+export const parseStateTableData = parser<Args<typeof C.stateTableData>>({
+  table: "text",
+  capture: "text",
+  focus: "text?",
+  said: "any",
+});
+export const stateTableData: typeof C.stateTableData = authoredOp("state_table_data", parseStateTableData, OBSERVATION);
 
 export const parseReadTable = parser<Args<typeof C.readTable>>({ table: "text", after: "text?", limit: "number" });
 export const readTable: typeof C.readTable = lookOp("read_table", parseReadTable);

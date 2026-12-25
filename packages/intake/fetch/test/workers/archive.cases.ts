@@ -191,6 +191,25 @@ export const Cases = casesObject({
     assert.deepEqual(await asked("not_yet"), ["publisher source_failed"]);
   },
 
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "an act that counts its own failures is told that the document is gone, and no archive is asked in its place": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on(INDEX, indexed([]));
+    for (const status of [404, 410]) {
+      w.net.on(PAGE, { status });
+      const gone = await fetchAddress(
+        w.fetching,
+        await w.as("ann"),
+        named(),
+        bounds({ routes: "any", archive: "may" }),
+      );
+      refusedWith(gone, "source_refused", { reason: "not_found", status });
+      assert.deepEqual(outcomes(gone), ["publisher source_refused"]);
+    }
+  },
+
   // canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
   "a copy the archive leads to in place of the one asked for is not given the other's digest": async (state) => {
     assert.deepEqual(await ledAway(state, []), ["2025-01-01T00:00:00Z", null]);

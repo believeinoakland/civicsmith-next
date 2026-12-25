@@ -1,10 +1,12 @@
 // What an act newly cites, asked of the record before anything is written: whether each document is released for use. What
 // is held already is never asked again, so a read of it answers whatever became of its document since.
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
 import type { CaptureRead } from "../contract.ts";
-import { refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import { CODES_OF, over, passedOn } from "./refusals.ts";
 import type { DatasetsState } from "./state.ts";
 
@@ -28,6 +30,34 @@ export async function readCapture(
   if (read.code === "capture_over") return over("table_over", read.size ?? null, bound);
   return passedOn("port_refused", read.code, CODES_OF.captures);
 }
+
+/** Asks the record of a passage newly cited: refused where its document is not seen; where nothing in it can be cited
+ *  now, saying why; where it does not hold the passage, saying what the passage is outside; or where no passage can be
+ *  judged at all. Else the bound that could not be checked, or nothing. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export async function judgePassage(
+  state: DatasetsState,
+  ctx: CallContext,
+  { document, extent }: CitedPassage,
+): Promise<Outcome<Unchecked, "passage_unknown" | "document_not_in_use" | "passages_unreadable", OffendingItems>> {
+  const read = await readPassage(state.record, ctx, { document, extent: extent as unknown as JsonValue }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use"
+      ? heldOut([document], read.heldFor ?? null)
+      : read.code === "passage_unknown"
+        ? passageUnseen(document)
+        : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
+  if (bounds.within === "inside") return accept({});
+  return accept({ unchecked: { within: bounds.within, level: bounds.level, why: bounds.why } });
+}
+
+/** The refusal of a passage whose document the call may not see, naming the document as it was given. */
+export const passageUnseen = (document: Id<string>): Refused<"passage_unknown", OffendingItems> =>
+  refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [document] });
 
 /** Whether the record holds a bundle of that id and the call may see it: a row (an entity, an event) is no
  *  document. */

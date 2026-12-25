@@ -1,6 +1,6 @@
 // The shapes read from outside (an id, a date, a member's text, plain JSON) and the limits on what a member writes.
 // Pure: nothing here reads storage, the clock or the profiles.
-import { bounds, type DateTime } from "@civicsmith/found-civil-time";
+import { bounds, type DateTime, isCalendarDate } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 
@@ -82,6 +82,13 @@ export function dateTimeOf(value: unknown): AsJson<DateTime> | null {
   if (!["day", "minute", "second", "edtf"].includes(String(value.precision))) return null;
   const read = bounds(value as unknown as DateTime);
   return "refused" in read ? null : (value as unknown as AsJson<DateTime>);
+}
+
+/** The day of a local or a UTC date-time written `YYYY-MM-DDTHH:MM[:SS][Z]`, or `null` where it is none: its day and its
+ *  time are each a real one. */
+export function dayOfDateTime(value: string): string | null {
+  const [day = "", clock = ""] = value.split("T");
+  return isCalendarDate(day) && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?Z?$/.test(clock) ? day : null;
 }
 
 /** Text from a row. */
