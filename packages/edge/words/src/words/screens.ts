@@ -5091,17 +5091,6 @@ export const SCREEN_WORDS = {
   "screen.calculation.account-which": { en: "Your account of what you saw" },
   "screen.calculation.accounts-more": { en: "Only your latest accounts are listed here." },
   "screen.calculation.add-workbook": { en: "Bind your spreadsheet" },
-  "screen.calculation.again": { en: "Worked out again" },
-  "screen.calculation.again-agree": { en: "Cells that agree" },
-  "screen.calculation.again-cannot": { en: "Cells that could not be worked out" },
-  "screen.calculation.again-differ": { en: "Cells that differ" },
-  "screen.calculation.again-never": { en: "Nobody has had it worked out again yet." },
-  "screen.calculation.again-not-here": { en: "No cell was compared." },
-  "screen.calculation.again-says": {
-    en: "It says whether two programs agree. It doesn't say that the spreadsheet is right.",
-  },
-  "screen.calculation.again-stale": { en: "Cells that held an error and now have a value" },
-  "screen.calculation.again-volatile": { en: "Cells that change by themselves, which are not compared" },
   "screen.calculation.another": { en: "another calculation" },
   "screen.calculation.apart-unseen": { en: "Things it was given that you can't see: {count}. They are not counted." },
   "screen.calculation.apart-untold": {

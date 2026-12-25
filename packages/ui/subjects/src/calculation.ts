@@ -279,15 +279,14 @@ const formsOn = (view: CalculationView, from: From | null): ViewPart => {
   return form === "workbook" ? section("screen.calculation.add-workbook", aWorkbook(view)) : null;
 };
 
-/** A member's spreadsheet: what each input cell is tied to and whether they agree, what working it out again found, the
- *  usual faults looked for, how it was made, and a second member's check. */
-// canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+/** A member's spreadsheet: what each input cell is tied to and whether they agree, the usual faults looked for, how it
+ *  was made, and a second member's check. Working it out again isn't offered while its record may say that cells agree
+ *  that don't (notice n6a7ev269, on `substrate/analysis`). */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 function workbookOn(view: CalculationView, whole: Calculation, { given, names }: Named<Workbook>): View {
   const { memory } = view;
-  const { calculation, bindings, comparisons, recomputes, lint, methodNotes, checks, grade } = given;
+  const { calculation, bindings, comparisons, lint, methodNotes, checks, grade } = given;
   const { by } = whole;
-  const last = recomputes.at(-1);
   const written_ = methodNotes.at(-1);
   return together(
     subsection(
@@ -329,31 +328,6 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
           });
         }),
       ),
-    ),
-    subsection(
-      "screen.calculation.again",
-      last === undefined
-        ? note("screen.calculation.again-never")
-        : together(
-            inLine(
-              strong(said(codeWord("analysis", last.outcome))),
-              last.why === null ? null : undetermined(said(codeWord("analysis", last.why.why))),
-              last.engine === null ? null : called(`${last.engine.name} ${last.engine.version}`),
-              moment(last.at),
-            ),
-            // Where nothing was worked out nothing was compared, and a count of none would say that nothing differs.
-            last.outcome === "not_recomputed_here"
-              ? note("screen.calculation.again-not-here")
-              : facts([
-                  ["screen.calculation.again-agree", called(String(last.counts.agree))],
-                  ["screen.calculation.again-differ", called(String(last.counts.differ))],
-                  ["screen.calculation.again-cannot", called(String(last.counts.cannotCompute))],
-                  ["screen.calculation.again-volatile", called(String(last.counts.volatile))],
-                  // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
-                  ["screen.calculation.again-stale", called(String(last.counts.staleCache))],
-                ]),
-            last.outcome === "not_recomputed_here" ? null : note("screen.calculation.again-says"),
-          ),
     ),
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
     subsection(
@@ -426,7 +400,6 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
     layout(
       "acts",
       opens(view, "bind", "screen.calculation.tie"),
-      act(OPS.recomputeWorkbook, { args: () => ({ calculation }) }),
       opens(view, "note", "screen.calculation.record-note"),
       by === view.me?.member ? null : opens(view, "check", "screen.calculation.record-check"),
       accepting(whole),

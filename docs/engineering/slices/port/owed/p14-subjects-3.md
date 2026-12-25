@@ -16,6 +16,7 @@
 - `found/calc`: the comment of `Step` doesn't say that a share's `part` has to be chosen from the very rows that are its `whole`; a recipe otherwise is refused as `recipe_invalid`. Its flaw notice is `nyx6sqxfa`.
 - `slice/projects`: its projects' names, for a trail's and a calculation's place in the path; and a project's page that leads to `/app/money/<project>`, which lists its trails already.
 - `slice/action`: "Ask the city for the record" on a figure. `slice/understanding`: "Keep my reading as a hunch". `slice/steps`: "Ask a member who knows budgets" of a figure, since a step is asked for on a question.
+- `substrate/analysis` (`recomputeWorkbook`): a stored text `7` is recorded as agreeing with a computed number 7, and the spreadsheet with it (`agrees` in `src/workbooks.ts`). So Calculation offers no "Work out the workbook again" and shows none, until the job that moves analysis mends it (item 532); then it gets the act and what was found. Its flaw notice is `n6a7ev269`.
 
 ## Owes
 

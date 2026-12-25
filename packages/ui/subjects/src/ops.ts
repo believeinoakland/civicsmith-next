@@ -143,7 +143,6 @@ type Owned = Pick<
     | "noteLint"
     | "readCalculation"
     | "readWorkbook"
-    | "recomputeWorkbook"
     | "recordMethodNote"
     | "recordSecondCheck"
     | "unbindWorkbookInput"
@@ -245,7 +244,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readTable: opRef("read_table"),
   readText: opRef("read_text"),
   readWorkbook: opRef("read_workbook"),
-  recomputeWorkbook: opRef("recompute_workbook"),
   reconcile: opRef("money_reconcile"),
   recordAdoption: opRef("record_norm_adoption"),
   recordDraw: opRef("record_draw"),

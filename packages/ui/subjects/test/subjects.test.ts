@@ -1862,7 +1862,6 @@ const book = {
   calculation: "CALC-1",
   bindings: [],
   comparisons: [],
-  recomputes: [],
   lint: [],
   methodNotes: [],
   checks: [],
@@ -1907,17 +1906,6 @@ test("what was drawn is kept with all that drawing it again takes, and a visit i
     exhibits: [],
     observedAt,
   });
-});
-
-// canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
-test("a spreadsheet that was not worked out again is not said to have no cell that differs", () => {
-  const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0 };
-  const again = (outcome: string) =>
-    calculated(
-      { engine: "workbook" },
-      { workbook: named({ ...book, recomputes: [{ outcome, counts, why: null, engine: null, at: "" }] }) },
-    ).keys.includes("screen.calculation.again-differ");
-  assert.deepEqual([again("agrees"), again("not_recomputed_here")], [true, false]);
 });
 
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
