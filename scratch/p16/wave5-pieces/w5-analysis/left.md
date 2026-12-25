@@ -56,3 +56,6 @@ grades, a proposal and its uptake no longer pass the store's row bound; a workbo
 7. The bound of a recipe stands in analysis and in tool/case-checker, 2^28 each. *Tradeoff:* two places; they must be changed together.
 8. `differing` shows the cached value as the file shows it, a date as a date, beside the engine's number.
 **Questions for Bob:** none new; `qkfafhpsp` stands unanswered, so accepting a spreadsheet is as the paper has it.
+
+
+**Landing (25 December):** pull request 648 is open, not merged. Requirement notices closed by it; flaw notices met are listed in its description.

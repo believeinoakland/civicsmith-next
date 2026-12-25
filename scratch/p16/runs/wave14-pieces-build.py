@@ -1,5 +1,5 @@
 # Writes wave14-pieces.json: wave 14 by its papers (pull request 644), and one script a stage. No package of the family has code: the names go
-# first, then each of the four lands by itself. slice/determinations, with its code, comes before stage 2 and is in no script here.
+# first, then each of the four lands by itself. slice/determinations, with its code, comes before stage 2, by six-pieces-3-determinations.
 from p16h_common import *
 W8,W7=wave8(14),wave7(); MECH,WORDS,OLDT=W8['MECH'],W8['WORDS'],W7['OLDT']
 PG=pg('w14-action'); BLD=f'{DES}/action-build.md'
@@ -34,7 +34,7 @@ contracts=unit('w14-contracts','the four contracts of slice/action\'s family, be
 (e) Your page, {OW}/w14-contracts.md: what (c) changed, for whom. "Must act": each -> none. Give the four sizes in your last lines.
 Packages changed: slice/action-keeping, slice/action, slice/litigation-holds, slice/action-dates, edge/words.''',
  land=land('those on slice/action stay open for the pieces; name on the page under which package each notice\'s item now is.','claude/w13-names is on main before this lands.'))
-DET='slice/determinations with its code on main (`determinationOf` answering at once, `determinationWhole`, `successOf`): it is a job of its own, and without it this unit returns "WAITS: slice/determinations"'
+DET='claude/six-determinations, slice/determinations with its code, on main (`determinationOf` answering at once, `determinationWhole`, `successOf`): without it, on main or pushed, this unit returns "WAITS: slice/determinations"'
 kee=pc('w14-action-keeping','action-keeping','slice/action-keeping: actions as they are held','slice/action-keeping has its code: the action as it is held, who sees it, how it stands, and the one way to write it',
  '`n5w9a03y0` on slice/action is met and closed here, and its share of `n90awym4h`.',
  RD('slice/action-keeping','A1 to A8, A10 and A14, T1, T2 and T5, "One spelling", "Where two acts meet" and part 7, 3 to 5, 7, 8 and 10'),
@@ -45,7 +45,7 @@ kee=pc('w14-action-keeping','action-keeping','slice/action-keeping: actions as t
 (b) **{WORLD},** a package beside tools/world-docket: it holds what stands beneath this family, by the starters of the families there (tools/world-docket, world-stances, world-drafts): determinations, steps, guides, the docket, the drafts and the cases prepared, with a project and one of each; it starts none of the four, so that each of their worlds, and later those of slice/filings, slice/escalation and slice/plans, use it, by names that hold when all four have landed. {CIYML}
 (c) app/plane, by the contracts' page: `startActionKeeping` with `stances`; `ACTION_TYPES` bound for `ACTION_KEEPING_PACKAGE`; in `RESTING`; each reader "from the keeper" to the package beneath that asks it; its feed to slice/network's `worked` if that has a place for it, else said on the page.
 (d) edge/words only for what a member can meet by a reader of this piece: the words of an action's state stay under slice/action, which passes it on.''',
- f'slice/action-keeping, app/plane, {WORLD} and, if it needs it, edge/words',f'claude/w14-contracts on main; {DET}; claude/w13-case-preparation, claude/w12-projects, claude/w11-aspirations and claude/w10-docket-family with their code.','claude/w14-contracts, claude/w13-case-preparation and the branch that brings slice/determinations its code',
+ f'slice/action-keeping, app/plane, {WORLD} and, if it needs it, edge/words',f'claude/w14-contracts on main; {DET}; claude/w13-case-preparation, claude/w12-projects, claude/w11-aspirations and claude/w10-docket-family with their code.','claude/w14-contracts, claude/w13-case-preparation and claude/six-determinations',
  f'That of this piece takes {WORLD}, which this unit makes. ',place='3')
 act=pc('w14-action','action','slice/action: what the team does toward others, and its correspondence','slice/action has its code: starting, changing and moving an action, what was sent and what came back',
  '`nn8yq0343` on slice/action is met and closed here, and its share of `n90awym4h`.',
@@ -56,7 +56,7 @@ act=pc('w14-action','action','slice/action: what the team does toward others, an
  f'''(a) The two writers follow the parts. Ops refuse by `writeAction`'s codes and judge none of them again.
 (b) app/plane, by the contracts' page: `startActions` with `stances` and an opener for its own; `ACTION_ITEMS`; `actionKindReader` to slice/guides in place of `profiles.actionKinds` in src/compose.ts.
 (c) edge/words by the contracts' page: its acts, codes, items and facts, and the words of `ActionState`. Until claude/w14-action-dates fills `registerLawCites` a law on the list reads as cited and can't be taken off: the refusal says so truthfully.''',
- 'slice/action, app/plane and edge/words','claude/w14-action-keeping on main.','claude/w14-action-keeping',
+ 'slice/action, app/plane and edge/words','claude/w14-action-keeping on main, and claude/six-beneath (every tie of a product to a step, item 555).','claude/w14-action-keeping and claude/six-beneath',
  f'That of this piece takes {WORLD} and starts slice/action-keeping over it. ',place='4')
 hol=pc('w14-litigation-holds','litigation-holds','slice/litigation-holds: litigation holds, and pressure on the team','slice/litigation-holds has its code: which holds stand, what each reaches, and who is told of what was removed under one',
  '`nzpr2d8jd`, `nrc1mh7ag`, `nmqkbtvdv`, `nneeqyyyj`, `ndrs78cyg` and `n0kawkytq` on slice/action are met and closed here, and its share of `n90awym4h`.',

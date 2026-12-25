@@ -1,0 +1,2 @@
+import {all,parse} from './item.mjs';import fs from 'node:fs';
+for(const p of process.argv.slice(2)){const x=all().filter(x=>x.pkg===p);const y=x.find(z=>z.paper)||x[0];if(!y){console.log('## NONE '+p);continue}const t=fs.readFileSync(y.file,'utf8');console.log('## '+p+(y.paper?' PAPER ':' ')+t.length);console.log(parse(t).filter(z=>z.exported).map(z=>z.name).join(' '));for(const m of t.matchAll(/export type \{([^}]*)\} from ("[^"]+")/g))console.log('  passes on '+m[2]+': '+m[1].replace(/\s+/g,' '));}
