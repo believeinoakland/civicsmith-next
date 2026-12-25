@@ -19,7 +19,7 @@ import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
 import * as norms from "@civicsmith/substrate-norms";
-import * as organisations from "@civicsmith/substrate-organisations";
+import * as people from "@civicsmith/substrate-people";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
@@ -84,7 +84,7 @@ test("each op is asked for by its own name", () => {
     ...entities,
     ...money,
     ...norms,
-    ...organisations,
+    ...people,
     ...ties,
     ...time,
     ...traverse,

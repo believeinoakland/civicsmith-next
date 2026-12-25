@@ -28,7 +28,7 @@ No list is left out of an export because it names donors (`p454x5`): a register'
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`; for renderings alone, `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins), to run the cases in workerd (harvest map §6 item 262); and the packages a real record is bound with (`kernel/record`, `passages`, `dimension`, `scheduler`, `work`, `substrate/traverse`, `found/jurisdictions`, `found/civil-time`).
+`kernel/grammar`, `kernel/store`, `kernel/ops`; for renderings alone, `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`, `substrate/people`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins), to run the cases in workerd (harvest map §6 item 262); and the packages a real record is bound with (`kernel/record`, `passages`, `dimension`, `scheduler`, `work`, `substrate/traverse`, `found/jurisdictions`, `found/civil-time`).
 
 ## Where things are
 

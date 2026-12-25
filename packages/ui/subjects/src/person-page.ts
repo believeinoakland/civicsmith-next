@@ -1,6 +1,6 @@
 // What the parts of a person's page share: what the page asks and remembers, and what one part of it is given.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-registers";
@@ -14,7 +14,8 @@ import type {
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
-import type { Candidate, IdentityCluster, Line, PersonFact } from "@civicsmith/substrate-organisations";
+import type { Line } from "@civicsmith/substrate-organisations";
+import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";

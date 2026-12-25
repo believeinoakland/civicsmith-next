@@ -4,7 +4,8 @@ import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type AsJson, type Entity, entitiesListed, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact } from "@civicsmith/substrate-money";
-import { type Line, linesListed, type PersonFact, personFactsListed } from "@civicsmith/substrate-organisations";
+import { type Line, linesListed } from "@civicsmith/substrate-organisations";
+import { type PersonFact, personFactsListed } from "@civicsmith/substrate-people";
 import { type Event, eventsListed } from "@civicsmith/substrate-time";
 import type { ExportId, ExportStart, RenderingWithheld } from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -80,7 +81,7 @@ export class Source {
   *personFacts(): Generator<PersonFact> {
     for (let after: string | null = null; ; ) {
       const page: Page<PersonFact> = must(
-        personFactsListed(this.#start.organisations, this.#ctx, after, LISTED_AT_ONCE),
+        personFactsListed(this.#start.people, this.#ctx, after, LISTED_AT_ONCE),
         "a page of person facts",
       );
       for (const fact of page.items)

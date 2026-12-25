@@ -2,7 +2,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
-import type { Line, PersonFact } from "@civicsmith/substrate-organisations";
+import type { Line } from "@civicsmith/substrate-organisations";
+import type { PersonFact } from "@civicsmith/substrate-people";
 import {
   act,
   type Choice,

@@ -393,11 +393,10 @@ import {
   registerPositionReader as organisationsPositions,
   overlapKinds,
   partyReader,
-  registerBindingReader,
   registerRosterSource,
-  registerSourceReader,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { registerBindingReader, registerSourceReader } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import {
@@ -1307,6 +1306,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       money,
       organisations,
+      // `substrate/people` only passes items on so far: its handle is organisations' own.
+      people: organisations,
     }),
   );
   const restoring = kept(
