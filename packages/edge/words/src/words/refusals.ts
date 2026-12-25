@@ -1000,7 +1000,7 @@ export const REFUSALS = {
   ],
   name_malformed: ["The name is empty or longer than 80 characters.", "Choose a shorter name."],
   not_allowed_above: ["Your team does not allow one of these AIs.", "Choose among those your team allows."],
-  not_connected: ["This account is not connected yet, or its provider refused it.", "Connect it first."],
+  not_connected: ["This account is not connected yet, or has to be connected again.", "Connect it first."],
   not_lendable: [
     "This account can't be lent.",
     "Only a member's own account that is paid for by use, with the member's own key, can be lent.",

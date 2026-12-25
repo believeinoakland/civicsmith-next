@@ -7,7 +7,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { OwnStated } from "./catalog.ts";
 import { DAY_MS } from "./days.ts";
-import { type AiState, json, MACHINE, type Put } from "./state.ts";
+import { type AiState, json, MACHINE, type Put, textOrNull } from "./state.ts";
 import { AT_GATEWAY, OWN_AI } from "./tables.ts";
 
 /** How long after an ask to tell was made it may still make something at the gateway, where its answer isn't known
@@ -32,6 +32,8 @@ type Kept = {
   readonly asks: readonly number[];
   /** Whether something was found to stand there under the name. */
   readonly stands: boolean;
+  /** The gateway's name for the AI that an administrator gave. */
+  readonly typed: GatewayProvider | null;
 };
 
 const keptOf = (row: Row): Kept => ({
@@ -42,6 +44,7 @@ const keptOf = (row: Row): Kept => ({
   because: row.because as Because | null,
   asks: json(row.asks),
   stands: Number(row.stands) === 1,
+  typed: textOrNull(row.typed),
 });
 
 const keptBy = (state: AiState, name: OwnAiName): Kept | null => {
@@ -71,10 +74,10 @@ export const rowsAtGateway = (state: AiState): ReadonlyMap<string, Kept> =>
   new Map(state.rows(sql`SELECT * FROM ${AT_GATEWAY}`).map((row) => [String(row.ai), keptOf(row)]));
 
 /** What the gateway knows of an AI: by the name an administrator gave, where one did, or by what it was told. No row
- *  travels in a team's copy, so an AI that has neither came with one. */
-export function atGatewayOf(takesKey: boolean, typed: GatewayProvider | null, kept: Kept | null): C.AtGateway {
+ *  travels in a team's copy, so an AI that takes a key and has none came with one. */
+export function atGatewayOf(takesKey: boolean, kept: Kept | null): C.AtGateway {
   if (!takesKey) return { state: "not_needed" };
-  if (typed !== null) return { state: "typed", gateway: typed };
+  if (kept !== null && kept.typed !== null) return { state: "typed", gateway: kept.typed };
   if (kept?.stage === "to_be_told") return { state: "to_be_told", since: kept.since };
   if (kept?.stage === "told") return { state: "told", gateway: known(kept.name) };
   return { state: "to_be_typed", because: kept?.because ?? "put_back" };
@@ -99,6 +102,15 @@ export const putToBeTold = (state: AiState, put: Put, ai: C.AiId): void =>
   put(
     sql`INSERT INTO ${AT_GATEWAY} (name, ai, state, since, because, asks, stands, next_ms)
       VALUES (${state.draw("civicsmith-own")}, ${ai}, ${"to_be_told"}, ${state.now()}, NULL, ${"[]"}, 0, ${state.nowMs() + RETRY})`,
+  );
+
+/** Records the name an administrator gave. One that came with a team's copy has a row only from then on, by a name
+ *  drawn here that nothing is told. */
+export const putTyped = (state: AiState, put: Put, ai: C.AiId, typed: GatewayProvider): void =>
+  put(
+    sql`INSERT INTO ${AT_GATEWAY} (name, ai, state, since, because, asks, stands, next_ms, typed)
+      VALUES (${state.draw("civicsmith-own")}, ${ai}, ${"to_be_typed"}, ${state.now()}, ${"put_back"}, ${"[]"}, 0, 0, ${typed})
+      ON CONFLICT (ai) DO UPDATE SET typed = excluded.typed`,
   );
 
 type Told = Awaited<ReturnType<Keyholder["tellGateway"]>>;
@@ -186,6 +198,12 @@ function after({ stage, because }: Kept, said: "done" | Because | "not_now"): re
 }
 
 // ---- taking it away ----
+
+/** Whether an AI that takes a key came with a team's copy, so that what its earlier Civicsmith told isn't known. */
+export function hasComeWithCopy(state: AiState, ai: C.AiId): boolean {
+  const kept = keptFor(state, ai);
+  return kept === null || kept.because === "put_back";
+}
 
 /** Records, as an AI is removed, that what the gateway was told of it is to be taken away, and answers its name; or
  *  `null` where nothing can have been told. */

@@ -335,8 +335,9 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // ---- an account ----
 
 /** Whether an account can present itself to its provider: it can; it waits for its key to be entered; its provider no
- *  longer honors what it presents, or its sign-in ended, so it is invalid and serves nothing until its owner connects
- *  it again; or it is the built-in AI, which needs nothing. */
+ *  longer honors what it presents, its sign-in ended, or an administrator corrected the gateway's name for the team's
+ *  own AI it is on, so it is invalid and serves nothing until its owner connects it again; or it is the built-in AI,
+ *  which needs nothing. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
@@ -740,7 +741,7 @@ export const removeAccount: Op<
 
 // ---- an account's settings ----
 
-/** The account has nothing to present yet, or its provider refused it, so it cannot be turned on. */
+/** The account has nothing to present yet, or has to be connected again (`Connection`), so it cannot be turned on. */
 export type NotConnected = "not_connected";
 /** Its provider may read and train on what is sent, and the warning as it now stands was not accepted. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted

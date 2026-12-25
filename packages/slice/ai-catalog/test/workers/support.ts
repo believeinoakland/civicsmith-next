@@ -10,6 +10,7 @@ import {
   type Cover,
   claim,
   createProject,
+  custodyReader,
   enroll,
   installClaim,
   inviteMember,
@@ -27,10 +28,12 @@ import {
 } from "@civicsmith/kernel-authority";
 import {
   CREDENTIALS_PACKAGE,
+  firstEntry,
   mintAiCredential,
   openRun,
   type ResolveCode,
   registerQuestionCheck,
+  resetPassword,
   runBearers,
   signIn,
   startCredentials,
@@ -110,6 +113,7 @@ export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
 /** Every limit there is to be told of, for a case that is not about them. */
 export const LIMITS = keyholderLimits;
 const SCHEDULER = { credential: "the scheduler's own" };
+const OPERATOR_TOKEN = "an operator's token of these cases only";
 const ONE_TIME = "the one-time password of the install";
 
 /** The codes with which the keyholder does not do what it was asked. */
@@ -163,7 +167,7 @@ export async function world(
       value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
       clock,
       randomness,
-      "an operator's token of these cases only",
+      OPERATOR_TOKEN,
       "a seal key of these cases only, long enough",
     ),
   );
@@ -449,6 +453,15 @@ export async function world(
     /** Passes longer than a session lasts unused, and signs the founder in again. */
     later: async (ms: number) => {
       now += ms;
+      fay = await signedIn("fay");
+    },
+    /** Lets the founder in where a copy was put back and nobody has a password yet. */
+    enter: async () => {
+      const ctx = await admit(OPERATOR_TOKEN);
+      const by = { producedBy: { component: AI_CATALOG_PACKAGE.name, version: "0" }, actor: ctx.caller };
+      const entry = firstEntry(credentials.root, custodyReader(members.root));
+      const { link } = value(transact(own, by, (tx) => entry.letIn(tx, ctx, actor("fay"))));
+      await done(undefined, resetPassword, { link, password: PASSWORD });
       fay = await signedIn("fay");
     },
     store,

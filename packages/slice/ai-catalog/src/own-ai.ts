@@ -18,7 +18,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { isDrawn, putToBeTakenAway, putToBeTold, takeAway, tellGateway } from "./at-gateway.ts";
+import {
+  hasComeWithCopy,
+  isDrawn,
+  putToBeTakenAway,
+  putToBeTold,
+  putTyped,
+  takeAway,
+  tellGateway,
+} from "./at-gateway.ts";
 import { Catalog, type OwnMeasured, type OwnStated, partsOf } from "./catalog.ts";
 import { dropAnswersOf } from "./checks.ts";
 import { AI_TEST_ID } from "./declare.ts";
@@ -120,9 +128,10 @@ export async function saveOwnAi(
   state.write(ctx.caller, (put) => {
     put(
       sql`INSERT INTO ${OWN_AI} (ai, plan, own, recipient, result, saved_at) VALUES (${id}, ${state.draw("own-plan")}, ${JSON.stringify(stated)}, ${recipient}, NULL, ${state.now()})
-        ON CONFLICT (ai) DO UPDATE SET own = excluded.own, recipient = excluded.recipient, result = ${result}, typed = COALESCE(${gateway}, typed)`,
+        ON CONFLICT (ai) DO UPDATE SET own = excluded.own, recipient = excluded.recipient, result = ${result}`,
     );
     if (isToBeTold) putToBeTold(state, put, id);
+    if (gateway !== null) putTyped(state, put, id, gateway);
     if (isCorrected && row !== null) accounts?.doorChanged(put.tx, { plan: row.plan as C.AiPlanId, by: ctx.caller });
     // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
     if (!isTestedAs) dropAnswersOf(put, id);
@@ -155,19 +164,20 @@ export async function removeOwnAi(
   ctx: CallContext,
   { ai }: { readonly ai: C.AiId },
 ): Answer<
-  { readonly ai: C.AiId; readonly atGateway: "nothing" | "gone" | "to_be_taken_away" | "left" },
+  { readonly ai: C.AiId; readonly atGateway: "nothing" | "not_known" | "gone" | "to_be_taken_away" | "left" },
   Admin | C.AiUnknown
 > {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   const row = ownRow(state, ai);
   if (row === null) return refuse("ai_unknown");
-  const { name } = json<OwnStated>(row.own);
+  const { name, takesKey } = json<OwnStated>(row.own);
   const { accounts } = state;
   if (accounts === null) throw new TypeError("ai-catalog: an AI was removed before the accounts were registered");
   const running = state.rows(
     sql`SELECT test FROM ${OWN_AI_TEST} WHERE ai = ${ai} AND state IN (${"running"}, ${"stopping"})`,
   );
+  const cameWithCopy = takesKey && hasComeWithCopy(state, ai);
   const told = state.write(ctx.caller, (put) => {
     put(sql`UPDATE ${OWN_AI} SET removed_at = ${state.now()} WHERE ai = ${ai}`);
     put(sql`UPDATE ${OWN_AI_TEST} SET state = ${"stopping"} WHERE ai = ${ai} AND state = ${"running"}`);
@@ -180,7 +190,7 @@ export async function removeOwnAi(
   await Promise.all([accounts.settled(ctx), arm(state.given.scheduler)]);
   for (const { test } of running) await followTest(state, test as C.AiTestId);
   // The keys of the accounts are taken out first, as far as they can be now.
-  const atGateway = told === null ? "nothing" : await takeAway(state, told);
+  const atGateway = told === null ? (cameWithCopy ? "not_known" : "nothing") : await takeAway(state, told);
   await arm(state.given.scheduler);
   return accept({ ai, atGateway });
 }

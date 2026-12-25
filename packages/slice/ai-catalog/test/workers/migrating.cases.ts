@@ -2,15 +2,15 @@
 import assert from "node:assert/strict";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { AI_CATALOG_PACKAGE, type AiId, type OwnAi } from "../../contract.ts";
+import { AI_CATALOG_PACKAGE, type AiId, type OwnAi, removeOwnAi } from "../../contract.ts";
 import { STATED } from "./stated.ts";
 import { actor, value, world } from "./support.ts";
 
 const EARLIER = {
   ...AI_CATALOG_PACKAGE,
-  tables: AI_CATALOG_PACKAGE.tables.map((table) =>
-    value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })),
-  ),
+  tables: AI_CATALOG_PACKAGE.tables
+    .filter((table) => String(table.name) !== "own_ai_at_gateway")
+    .map((table) => value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) }))),
 };
 
 export const Cases = casesObject({
@@ -46,5 +46,6 @@ export const Cases = casesObject({
       assert.deepEqual(now("own-named").atGateway, { state: "typed", gateway: "custom-ours" });
       assert.deepEqual(now("own-unnamed").atGateway, { state: "not_needed" });
       assert.ok(!("gateway" in now("own-named")) && now("own-named").address === STATED.address);
+      assert.equal((await w.done(w.fay, removeOwnAi, { ai: "own-named" as AiId })).atGateway, "nothing");
     },
 });

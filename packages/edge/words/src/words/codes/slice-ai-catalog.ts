@@ -183,6 +183,8 @@ export const aiCatalogRemoveOwnAiAtGateway = vocabulary<
   Codes<At<AnswerOf<typeof AiCatalog.removeOwnAi>, "atGateway">>
 >()({
   nothing: "Civicsmith had added nothing for it at your hosting provider.",
+  not_known:
+    "This Civicsmith was made from your team's copy. What the earlier one added for this AI may still be at your hosting provider: if so, delete it there by hand.",
   gone: "What Civicsmith added for it at your hosting provider is deleted.",
   to_be_taken_away: "What Civicsmith added for it at your hosting provider will be deleted soon.",
   left: "What Civicsmith added for it at your hosting provider has to be deleted there by hand.",

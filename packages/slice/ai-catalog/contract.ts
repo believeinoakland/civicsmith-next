@@ -861,9 +861,9 @@ export type UseTotals = {
  *  - `to_be_typed`: Civicsmith cannot tell the gateway, `because` the team declined the permission or took it back;
  *    this copy has no keyholder, or one given no leave to the gateway (`not_installed`); Cloudflare refused, or the
  *    keyholder takes the address for none that is public (`refused`); somebody changed there what was told; or the AI
- *    came with a team's copy put back (`put_back`), which carries nothing of what another Civicsmith told a gateway. It
- *    asks no more. An administrator makes the custom provider in Cloudflare's dashboard, for the scheme and host of the
- *    address alone and gives its name (`saveOwnAi`): `typed`.
+ *    came with a team's copy put back (`put_back`), which carries nothing of what another Civicsmith told a gateway, nor
+ *    a name an administrator gave there. It asks no more. An administrator makes the custom provider in Cloudflare's
+ *    dashboard, for the scheme and host of the address alone and gives its name (`saveOwnAi`): `typed`.
  *  - `typed`: the gateway knows it as `gateway` by an administrator's word, which nothing here checks. Another name
  *    given corrects it, and an account connected by a key is then `refused` until its key is entered again.
  *
@@ -974,12 +974,13 @@ export const saveOwnAi: Op<
  *  Cloudflare does not answer, and `ai-catalog-upkeep` goes on with it; or `left`, now or later, where the permission
  *  is gone, this copy has no keyholder any more or one without leave to the gateway, Cloudflare refused, or the keys
  *  are not out a day after the removal. What is `left` is not tried again, and administrators are told once what to
- *  delete by hand. It is `nothing` where nothing can have been told, and a name an administrator gave is left alone. An
- *  administrator's act. */
+ *  delete by hand. It is `nothing` where nothing can have been told, and `not_known` for an AI that takes a pasted key
+ *  and came with a team's copy put back: what the Civicsmith it came from told the gateway may still stand there, for
+ *  an administrator to look for. A name an administrator gave is left alone. An administrator's act. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export const removeOwnAi: Op<
   { readonly ai: AiId },
-  { readonly ai: AiId; readonly atGateway: "nothing" | "gone" | "to_be_taken_away" | "left" },
+  { readonly ai: AiId; readonly atGateway: "nothing" | "not_known" | "gone" | "to_be_taken_away" | "left" },
   ArgumentsMalformed | NotASession | NotAnAdministrator | AiUnknown,
   "authored"
 > = OPS.removeOwnAi.op;

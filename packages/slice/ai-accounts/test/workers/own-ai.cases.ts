@@ -203,6 +203,30 @@ export const Cases = casesObject({
       assert.deepEqual(value(await test()).door, { gateway: "custom-others" });
     },
 
+  "a key entered after a correction of its AI's name at the gateway was undone is not dropped by a later act": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.ownAis.tells = "gateway-not-granted";
+    const own = await saved(w);
+    const named = (gateway: string) => save(w, { gateway: gateway as GatewayProvider }, own.ai);
+    value(await named("custom-ours"));
+    const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [] });
+    const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const { account: due } = await w.done(w.fay, reconnectAccount, again);
+    const { sql } = state.storage;
+    sql.exec(
+      "CREATE TRIGGER undoes BEFORE INSERT ON head__slice_ai_catalog__change BEGIN SELECT RAISE(ABORT, 'undone'); END",
+    );
+    await assert.rejects(async () => value(await named("custom-others")));
+    sql.exec("DROP TRIGGER undoes");
+    w.keys.set(due.keyDue as string, "k");
+    await w.done(w.fay, confirmKeyEntered, { account });
+    await w.done(w.fay, removeOwnAi, { ai: (await saved(w, { name: "Another" })).ai });
+    assert.deepEqual([...w.keys.keys()], [due.keyDue]);
+    value(await w.seam.chooseToTest(await w.admit(w.fay), account));
+  },
+
   // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
   "no key is waited for by a form made as its name at the gateway was being corrected": async (state) => {
     const meanwhile = { does: async () => {} };

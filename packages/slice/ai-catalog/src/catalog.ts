@@ -204,7 +204,7 @@ export class Catalog {
       const stated = json<OwnStated>(row.own);
       const ai: C.OwnAi = {
         ...stated,
-        atGateway: atGatewayOf(stated.takesKey, textOrNull(row.typed), told.get(String(row.ai)) ?? null),
+        atGateway: atGatewayOf(stated.takesKey, told.get(String(row.ai)) ?? null),
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
         recipient: json(row.recipient),

@@ -10,7 +10,7 @@ import { endLoansBy } from "./loans.ts";
 import { mark, putMark } from "./marks.ts";
 import { forgotten } from "./outside.ts";
 import { TEAM } from "./owners.ts";
-import { isEmptied } from "./places.ts";
+import { emptyPlace, isEmptied } from "./places.ts";
 import { putChange, setting } from "./settings.ts";
 import { type AiState, MACHINE, type Put } from "./state.ts";
 import { ACCOUNT_NAME_MAX } from "./words.ts";
@@ -92,9 +92,13 @@ export function onPlans(state: AiState): Catalog.AccountsOnPlans {
       leaving = [];
       for (const held of gone) {
         const now = heldAccount(state, held.account);
-        // A transaction that was undone took nothing from any of them.
-        const isTaken = now?.removed !== null || now.place !== held.place || now.keyDue !== held.keyDue;
-        if (ctx !== null && now !== null && isTaken) await forgotten(state, ctx, held);
+        if (ctx === null || now === null) continue;
+        if (now.removed !== null) await forgotten(state, ctx, held);
+        // The transaction may have been undone, and the account have changed since: of one that stands, only a place it
+        // has no more is emptied.
+        else
+          for (const place of [held.keyDue, held.place])
+            if (place !== now.place && place !== now.keyDue) await emptyPlace(state, place);
       }
       await wake(state);
     },
