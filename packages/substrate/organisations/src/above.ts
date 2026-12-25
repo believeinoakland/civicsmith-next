@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { LineKind, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
 import { bare, entityAt, linesAt, linesMarkOf, lineView } from "./lines.ts";
-import { sectorSeen } from "./offices.ts";
+import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
@@ -55,7 +55,10 @@ export function peopleWithLines(
   return accept({ items, next: null });
 }
 
-export const sectorFor = (organisations: Organisations, ctx: CallContext, entity: Id<string>): SectorHeld | null =>
-  sectorSeen(OrgState.of(organisations).serve(), ctx, entity);
+export const sectorsFor = (
+  organisations: Organisations,
+  ctx: CallContext,
+  entity: Id<string>,
+): readonly SectorHeld[] => [...sectorsSeen(OrgState.of(organisations).serve(), ctx, entity)];
 
 export const linesMark = (organisations: Organisations): string => linesMarkOf(OrgState.of(organisations));

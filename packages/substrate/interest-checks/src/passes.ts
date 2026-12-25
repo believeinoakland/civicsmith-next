@@ -16,14 +16,14 @@ import { RUN } from "./tables.ts";
 export const BUDGET_MS = 1000;
 
 /** One periodic run: its name, the mark of what it reads as it stands now, the number of the last pass that raised
- *  anything held, the keys of its units in the order taken, and its work as a pass begins, on each unit
- *  (evaluated outside any transaction, answering what it writes) and as the pass ends with every unit done. */
+ *  anything held, and its work: as a pass begins; the keys of its units, in the order taken, asked at each firing once
+ *  the pass has begun; on each unit (evaluated outside any transaction, answering what it writes) and as the pass ends with every unit done. */
 export type PassWork = {
   readonly name: string;
   readonly mark: () => string;
   readonly raised: () => number;
-  readonly units: readonly string[];
   readonly begin: (tx: Transaction, pass: number) => void;
+  readonly units: () => readonly string[];
   readonly unit: (key: string, pass: number) => Promise<(tx: Transaction) => void>;
   readonly end: (tx: Transaction, pass: number) => void;
 };
@@ -44,7 +44,7 @@ export async function runPass(state: ChecksState, ctx: CallContext, began: numbe
     inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${RUN} (name, last_ms, mark, pass, cursor) VALUES (${work.name}, 0, ${work.mark()}, ${begun}, '') ON CONFLICT (name) DO UPDATE SET mark = excluded.mark, pass = excluded.pass, cursor = ''`,
+        sql`INSERT INTO ${RUN} (name, last_ms, mark, pass, cursor, checks) VALUES (${work.name}, 0, ${work.mark()}, ${begun}, '', '{}') ON CONFLICT (name) DO UPDATE SET mark = excluded.mark, pass = excluded.pass, cursor = ''`,
       );
       work.begin(tx, begun);
       return accept(true);
@@ -52,7 +52,7 @@ export async function runPass(state: ChecksState, ctx: CallContext, began: numbe
     cursor = "";
   }
   let done = 0;
-  for (const key of [...work.units].sort()) {
+  for (const key of [...work.units()].sort()) {
     if (key <= cursor) continue;
     // At least one unit a firing, so a pass always moves on.
     if (done > 0 && state.nowMs() - began > BUDGET_MS) return false;

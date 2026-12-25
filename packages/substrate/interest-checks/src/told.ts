@@ -6,6 +6,7 @@ import type { When } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Entity, entityOf } from "@civicsmith/substrate-entities";
+import type { Sector } from "@civicsmith/substrate-organisations";
 import { dateGiven, type Event, eventOf, type Role } from "@civicsmith/substrate-time";
 import type { ChecksState } from "./state.ts";
 
@@ -41,8 +42,8 @@ export function othersIn(state: ChecksState, ctx: CallContext, event: Event, per
   );
 }
 
-/** The moment an event states: its when, or `null` where it has none and where time says that the event gives none,
- *  being put off or canceled. */
+/** The moment an event states to the call it was read by: its when, or `null` where it has none and where time says that
+ *  the event gives none, being put off or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const whenOf = (event: Pick<Event, "putOff" | "status" | "when">): When | null =>
   dateGiven(event) as When | null;
@@ -50,6 +51,10 @@ export const whenOf = (event: Pick<Event, "putOff" | "status" | "when">): When |
 /** How an event says a thing to the call that reads it: the attestations it shows as stating it, and, where it says so
  *  by whom it concerns, for which no attestation is named, that it does. */
 type Said = { readonly by: readonly string[]; readonly concerned: boolean };
+
+/** The attestation that governs an event's when, as the call sees it: one, or none. */
+const governing = (event: Event): readonly string[] =>
+  event.attestations.filter((one) => one.governs).map((one) => one.id);
 
 /** How the event, as the call sees it, says the thing, or `null` where it does not: a participant, a concern and a date
  *  may each rest on an attestation the event's reader may not see. */
@@ -71,7 +76,7 @@ function saidBy(state: ChecksState, ctx: CallContext, event: Event, saying: Sayi
   }
   if (canonicalJson(whenOf(event) as JsonValue) !== canonicalJson(saying.at as unknown as JsonValue)) return null;
   // The one attestation that governs gives the when, which whoever does not see it does not read.
-  return { by: event.attestations.filter((one) => one.governs).map((one) => one.id), concerned: false };
+  return { by: governing(event), concerned: false };
 }
 
 /** Whether the call sees the event say the thing. */
@@ -82,10 +87,10 @@ export function saysTo(state: ChecksState, ctx: CallContext, saying: Saying): bo
 
 // ---- when a run first read it ----
 
-/** The attestations an event held when a run first read it name whom it concerns, and those that joined them as another
- *  event was merged into it (`merged`, the aliases it had then): one of each may state it, and no other does, since an
- *  event concerns only what it was first held with. */
-type Joined = { readonly since: Instant; readonly of: readonly string[]; readonly merged: number };
+/** The attestations an event held when a run first read it name whom it concerns, and those that joined them by the time
+ *  a run found another event merged into it (`merged`, the aliases it had not had before): one of each may state it, and
+ *  no other does, since an event concerns only what it was first held with. */
+type Joined = { readonly since: Instant; readonly of: readonly string[]; readonly merged: readonly string[] };
 
 /** What gave the runs one answer in turn, each with when a run first read it by that one, the latest last: a reader who
  *  sees the last is answered since the first of those before it that they see without a break. `by` is an id, or `null`
@@ -106,36 +111,77 @@ function turnSince(turns: readonly Turn[], sees: (id: string) => boolean): Insta
   return since;
 }
 
+/** An act that settles something until a later one does, for whoever sees both: what it is told apart by (`act`), the
+ *  document or attestation it rests on (`null` for what every reader sees), whether it settles it so that the result
+ *  holds, and when a run first read it. */
+type Act = { readonly act: string; readonly by: string | null; readonly holds: boolean; readonly since: Instant };
+
+/** Since when a reader is answered by the acts, given the earliest first: the first of those that hold, back from the
+ *  latest they see; `null` where the latest they see does not hold, and `"none"` where they see none. */
+// canon:m3nb22 — A count is a disclosure
+function actsSince(acts: readonly Act[], sees: (id: string) => boolean): Instant | "none" | null {
+  const seen = acts.filter(({ by }) => by === null || sees(by));
+  if (seen.length === 0) return "none";
+  let since: Instant | null = null;
+  for (const act of seen.reverse()) {
+    if (!act.holds) break;
+    since = act.since;
+  }
+  return since;
+}
+
 /** Since when the runs have read an event say a thing: by each attestation that states it; of a concern, who may; and of
- *  a moment, the attestations that governed the event's when in turn. */
+ *  a moment, the attestations that governed the event's when in turn, and the statuses it was read with in turn, each
+ *  as an act that holds where the event gives its day by it. */
 type Read = {
   readonly by?: { readonly [attestation: string]: Instant };
   readonly concerned?: readonly Joined[];
   readonly governed?: readonly Turn[];
+  readonly given?: readonly Act[];
 };
 
-/** A way a result's events were found to match: each thing they say with since when it was read, and the pass that last
- *  found it. One that rests on no event says nothing. */
-export type Way = { readonly says: readonly { readonly saying: Saying; readonly read: Read }[]; readonly pass: number };
+/** Lines one after another, by which a match was found to hold. */
+export type Lines = readonly string[];
+
+/** A way a result's records were found to match: each thing its events say with since when it was read; the other lines
+ *  by which the same match holds that come before the ones it cites (`before`), since whoever sees any of these is told
+ *  the match by them; and the pass that last found it. One that rests on no event says nothing. */
+export type Way = {
+  readonly says: readonly { readonly saying: Saying; readonly read: Read }[];
+  readonly before: readonly Lines[];
+  readonly pass: number;
+};
+
+/** A way as one evaluation finds it. */
+export type WayFound = { readonly says: readonly Saying[]; readonly before: readonly Lines[] };
 
 /** What a run reads of a saying now, those instants kept that it read before. */
 function readNow(state: ChecksState, ctx: CallContext, saying: Saying, before: Read | null, now: Instant): Read {
   const read = eventOf(state.time, ctx, saying.event);
-  const said = read.ok ? saidBy(state, ctx, read.value, saying) : null;
-  if (!read.ok || said === null) return before ?? {};
-  const held = read.value.attestations.map((one) => one.id as string);
-  const since = (ids: readonly string[]) => Object.fromEntries(ids.map((id) => [id, before?.by?.[id] ?? now]));
-  if ("at" in saying)
+  if (!read.ok) return before ?? {};
+  const event = read.value;
+  if ("at" in saying) {
+    const given = before?.given ?? [];
+    const holds = whenOf(event) !== null;
+    const status: Act = { act: `${event.statusBy} ${holds}`, by: event.statusBy, holds, since: now };
     return {
-      governed: said.by.reduce<readonly Turn[]>((turns, id) => turnsRead(turns, id, now), before?.governed ?? []),
+      governed: governing(event).reduce<readonly Turn[]>(
+        (turns, id) => turnsRead(turns, id, now),
+        before?.governed ?? [],
+      ),
+      given: given.at(-1)?.act === status.act ? given : [...given, status],
     };
-  if (!said.concerned) return { by: since(said.by) };
+  }
+  const said = saidBy(state, ctx, event, saying);
+  if (said === null) return before ?? {};
+  const by = Object.fromEntries(said.by.map((id) => [id, before?.by?.[id] ?? now]));
+  if (!said.concerned) return { by };
   const joined = before?.concerned ?? [];
-  const merged = read.value.aliases.length;
-  if (merged === joined.at(-1)?.merged) return { by: since(said.by), concerned: joined };
+  const merged = event.aliases.filter((id) => !joined.some((one) => one.merged.includes(id)));
+  if (joined.length > 0 && merged.length === 0) return { by, concerned: joined };
   const known = new Set(joined.flatMap((one) => one.of));
-  const joining = { since: now, of: held.filter((id) => !known.has(id)), merged };
-  return { by: since(said.by), concerned: [...joined, joining] };
+  const of = event.attestations.map((one) => one.id as string).filter((id) => !known.has(id));
+  return { by, concerned: [...joined, { since: now, of, merged }] };
 }
 
 /** The ways held of a result with those a pass has found: each found again keeps since when it was read, and one the pass
@@ -144,54 +190,67 @@ export function waysRead(
   state: ChecksState,
   ctx: CallContext,
   held: readonly Way[],
-  found: readonly (readonly Saying[])[],
+  found: readonly WayFound[],
   now: Instant,
   pass: number,
 ): readonly Way[] {
   const keyOf = (says: readonly Saying[]) => canonicalJson(says as unknown as JsonValue);
   const ways = new Map(held.map((way) => [keyOf(way.says.map((one) => one.saying)), way]));
-  for (const says of found) {
+  for (const { says, before: others } of found) {
     const key = keyOf(says);
     const before = ways.get(key);
     const read = says.map((saying, i) => ({
       saying,
       read: readNow(state, ctx, saying, before?.says[i]?.read ?? null, now),
     }));
-    ways.set(key, { says: read, pass });
+    ways.set(key, { says: read, before: others, pass });
   }
   return [...ways.values()];
 }
 
-/** The sector read of the far end of a line a result cites: the acts that set it so in turn while the result stood, by
- *  the document each rests on. Two on one document are seen by the same readers, and are one turn. */
-export type SectorRead = {
+/** The sector asked of the far end of a line, and the acts that set that entity's in turn, the earliest first, each with
+ *  whether it is the one asked. */
+export type SectorFound = {
   readonly entity: string;
-  readonly acts: readonly Turn[];
+  readonly sector: Sector;
+  readonly acts: readonly Omit<Act, "since">[];
 };
+
+/** The sector read of the far end of a line a result cites, each act with when a run first read it for the result. */
+export type SectorRead = Omit<SectorFound, "acts"> & { readonly acts: readonly Act[] };
+
+/** Whether the act that governs an entity's sector for the reader sets the one asked. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const sectorHolds = ({ acts }: SectorFound, sees: (document: string) => boolean): boolean =>
+  acts.findLast(({ by }) => by === null || sees(by))?.holds === true;
 
 /** The sectors read for a result with those a pass has read. */
 export const sectorsRead = (
   held: readonly SectorRead[],
-  found: readonly { readonly entity: string; readonly document: string | null }[],
+  found: readonly SectorFound[],
   now: Instant,
 ): readonly SectorRead[] =>
-  found.map(({ entity, document }) => ({
-    entity,
-    acts: turnsRead(held.find((one) => one.entity === entity)?.acts ?? [], document, now),
-  }));
+  found.map(({ entity, sector, acts }) => {
+    const before = held.find((one) => one.entity === entity && one.sector === sector)?.acts ?? [];
+    const since = new Map(before.map((one) => [one.act, one.since]));
+    return { entity, sector, acts: acts.map((one) => ({ ...one, since: since.get(one.act) ?? now })) };
+  });
 
 // ---- what a reader is told ----
 
 const latest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a > b ? a : b));
 const earliest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a < b ? a : b));
 
-/** Since when the runs have read a concern by something among the attestations the call sees. Where it sees all that the
- *  event held at first, one of them states it; else, once events were merged, which of those seen does is not known,
- *  and it is the latest that it may be. */
-function concernSince(joined: readonly Joined[], seen: ReadonlySet<string>): readonly Instant[] {
-  const [first] = joined;
-  if (first?.of.every((id) => seen.has(id))) return [first.since];
-  const among = joined.filter((one) => one.of.some((id) => seen.has(id)));
+/** Since when the runs have read a concern by something among the attestations the call sees. Once events were merged,
+ *  which of those seen states it is not known, and it is the latest that it may be, for every reader: to tell one who
+ *  sees all of an event more than one who does not would tell the second that something is hidden. A merge the call is
+ *  not told of counts for nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function concernSince(joined: readonly Joined[], event: Event, seen: ReadonlySet<string>): readonly Instant[] {
+  const among = joined.filter(
+    ({ of, merged }, at) =>
+      of.some((id) => seen.has(id)) && (at === 0 || merged.some((id) => event.aliases.includes(id))),
+  );
   return among.length === 0 ? [] : [latest(among.map((one) => one.since))];
 }
 
@@ -208,33 +267,43 @@ function saidSince(
   const said = event.ok ? saidBy(state, ctx, event.value, saying) : null;
   if (!event.ok || said === null) return null;
   const seen = new Set(event.value.attestations.map((one) => one.id as string));
-  if ("at" in saying) return turnSince(read.governed ?? [], (id) => seen.has(id)) ?? now;
+  if ("at" in saying) {
+    const governed = turnSince(read.governed ?? [], (id) => seen.has(id));
+    const given = actsSince(read.given ?? [], (id) => seen.has(id));
+    if (governed === null || given === null) return now;
+    return given === "none" ? governed : latest([governed, given]);
+  }
   const known = said.by.flatMap((id) => read.by?.[id] ?? []);
-  if (said.concerned) known.push(...concernSince(read.concerned ?? [], seen));
+  if (said.concerned) known.push(...concernSince(read.concerned ?? [], event.value, seen));
   return known.length === 0 ? now : earliest(known);
 }
 
 /** When a run first raised a result by what the call may see: the earliest of the ways the call sees whole, each as of
  *  the latest thing its events say and of the sectors read, and none before the result itself; or `null` where the call
- *  sees no way whole, or not the document a governing sector rests on. */
+ *  sees no way whole but by lines that others it sees come before (`Way`), or where the sector act that governs for it
+ *  does not set the sector asked. */
 // canon:m3nb22 — A count is a disclosure
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function foundFor(
   state: ChecksState,
   ctx: CallContext,
   result: { readonly raised: Instant; readonly rests: readonly SectorRead[]; readonly ways: readonly Way[] },
+  seesLine: (line: string) => boolean,
   now: Instant,
 ): Instant | null {
   const least = [result.raised];
   for (const { acts } of result.rests) {
-    const since = turnSince(acts, (document) => state.sees(ctx, document));
-    if (since === null) return null;
+    const since = actsSince(acts, (document) => state.sees(ctx, document));
+    if (since === null || since === "none") return null;
     least.push(since);
   }
   const ways: Instant[] = [];
+  let isFirst = false;
   for (const way of result.ways) {
     const says = way.says.map((one) => saidSince(state, ctx, one, now));
-    if (says.every((since) => since !== null)) ways.push(latest([...least, ...says]));
+    if (!says.every((since) => since !== null)) continue;
+    ways.push(latest([...least, ...says]));
+    isFirst ||= !way.before.some((lines) => lines.every(seesLine));
   }
-  return ways.length === 0 ? null : earliest(ways);
+  return isFirst ? earliest(ways) : null;
 }

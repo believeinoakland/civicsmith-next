@@ -7,7 +7,7 @@ import {
   linesConcerning,
   linesMark,
   peopleWithLines,
-  sectorFor,
+  sectorsFor,
   setSector,
   withdrawLine,
 } from "../../contract.ts";
@@ -50,11 +50,12 @@ export const Cases = casesObject({
       const both = value(linesConcerning(w.organisations, bo, town, ["holds"], "both", 2));
       assert.deepEqual([both.lines.map(({ id }) => id), both.more], [[first, second], false]);
       refusedWith(linesConcerning(w.organisations, bo, town, ["holds"], "to", 0), "arguments_malformed");
-      assert.equal(sectorFor(w.organisations, ann, town), null);
+      const sectors = (ctx: typeof ann) => sectorsFor(w.organisations, ctx, town).map(({ sector }) => sector);
+      assert.deepEqual(sectors(ann), []);
       await wrote(w, setSector, { entity: town, sector: "government", basis: null });
       await wrote(w, setSector, { entity: town, sector: "nonprofit", basis: basis.passage });
-      assert.equal(sectorFor(w.organisations, ann, town)?.sector, "nonprofit");
-      assert.equal(sectorFor(w.organisations, bo, town)?.sector, "government", "the latest that Bo may see");
+      assert.deepEqual(sectors(ann), ["nonprofit", "government"]);
+      assert.deepEqual(sectors(bo), ["government"], "those that Bo may see");
     },
 
   // canon:ttfbje — A member's ties are seen by that member and by administrators

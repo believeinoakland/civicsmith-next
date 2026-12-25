@@ -2,7 +2,15 @@
 // machine over what the record holds, and reaching members only as "Noticed".
 import assert from "node:assert/strict";
 import { declareTie, setSector } from "@civicsmith/substrate-organisations";
-import { addParticipant, attest, chooseGoverning, type Event, holdEvent, setStatus } from "@civicsmith/substrate-time";
+import {
+  addParticipant,
+  attest,
+  chooseGoverning,
+  type Event,
+  holdEvent,
+  mergeEvents,
+  setStatus,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CHECK_EXPORT_CLASSES,
@@ -718,6 +726,148 @@ export const Cases = casesObject({
         "Bo sees the line and that the event was, not its day",
       );
     },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a match that several lines lead to is told once, by the first a reader sees, whatever is held that they may not see":
+    async (s) => {
+      const w = await world(s);
+      const [pat, kim, xan] = [
+        await entity(w, "person", "Pat Lee"),
+        await entity(w, "person", "Kim Ray"),
+        await entity(w, "person", "Xan Moss"),
+      ];
+      const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+      const hidden = document(w, true);
+      const limited = { basis: { passage: onPage(hidden) } };
+      const related = { kind: "related_to", capacity: null, valid: days(null, null) };
+      const contracts = { ...related, kind: "contracts_with" };
+      await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+      const post = await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+      const vote = await voted(w, xan, await event(w, "vote", "2021-06-01", [firm]));
+      const early = await line(w, town, firm, { ...contracts, ...limited });
+      const contract = await line(w, town, firm, contracts);
+      const [one, two] = [await line(w, pat, kim, related), await line(w, kim, xan, related)];
+      await gated(w, { from: DOOR.from, to: { eventRole: "voted" }, join: DOOR.join, order: DOOR.order, hops: 2 });
+      await fireOnce(w);
+      const told = async () => [await noticed(w), await noticed(w, w.ctx.bo, PROJECT_B)];
+      const [anns = [], bos = []] = await told();
+      assert.deepEqual(
+        [anns, bos].map((items) => items.map((item) => item.derivation)),
+        [[[post, one, two, vote.id, early]], [[post, one, two, vote.id, contract]]],
+      );
+
+      w.clock.advance(3_600_000);
+      const direct = await line(w, pat, xan, { ...related, ...limited });
+      await fireOnce(w);
+      const [shorter, same] = await told();
+      assert.deepEqual(
+        shorter?.map((item) => item.derivation),
+        [[post, direct, vote.id, early]],
+      );
+      assert.deepEqual(same, bos, "a shorter way that Bo may not see");
+
+      await wrote(w, setSector, { entity: town, sector: "nonprofit", basis: onPage(hidden) });
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [[], bos], "a sector that Bo may not see set");
+
+      await wrote(w, setSector, { entity: town, sector: "government", basis: onPage(hidden) });
+      const datedFact = (await dated(w, hidden, "2021-06-01")).id;
+      const attestation = { datedFact, passage: onPage(hidden) };
+      await wrote(w, setStatus, { event: vote.id, status: "canceled", attestation });
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [[], bos], "a cancellation that Bo may not see");
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "after a merge of events, when a result was found is the same whether or not an attestation is hidden from the reader":
+    async (s) => {
+      const w = await world(s);
+      const pat = await entity(w, "person", "Pat Lee");
+      const hidden = document(w, true);
+      const datedFact = (await dated(w, hidden, "2021-06-01")).id;
+      const pairs: (readonly [Event, Event])[] = [];
+      for (const name of ["Paving Co", "Other Co"]) {
+        const firm = await entity(w, "institution", name);
+        await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+        pairs.push([
+          await voted(w, pat, await event(w, "vote", "2021-06-01", [firm])),
+          await event(w, "vote", "2021-06-01", [firm]),
+        ]);
+      }
+      const [[first], [second]] = pairs as [readonly [Event, Event], readonly [Event, Event]];
+      await wrote(w, attest, { event: second.id, attestation: { datedFact, passage: onPage(hidden) } });
+      const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+      await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 });
+      await fireOnce(w);
+      const bos = async () =>
+        new Map((await noticed(w, w.ctx.bo, PROJECT_B)).map((one) => [one.derivation[1] as string, one.found]));
+      const begun = new Date(w.clock.now()).toISOString();
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [begun, begun]);
+      w.clock.advance(3_600_000);
+      for (const [keep, absorb] of pairs)
+        await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One vote." });
+      const merged = new Date(w.clock.now()).toISOString();
+      await fireOnce(w);
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [merged, merged]);
+      // What the call is not told of moves nothing: another event, held by a limited document alone, is merged into one.
+      w.clock.advance(3_600_000);
+      const attestation = { datedFact, passage: onPage(hidden) };
+      const unseen = { kind: "vote", status: "scheduled", attestation, where: null, concerns: [], within: null };
+      const { id: absorb } = await wrote(w, holdEvent, unseen);
+      await wrote(w, mergeEvents, { keep: first.id, absorb, reason: "One vote." });
+      await fireOnce(w);
+      assert.deepEqual([(await bos()).get(first.id), (await bos()).get(second.id)], [merged, merged]);
+    },
+
+  // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+  "within so many days is counted on local days": async (s) => {
+    const w = await world(s);
+    const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const next = await voted(w, pat, await event(w, "vote", "2021-01-01", [firm]));
+    await voted(w, pat, await event(w, "vote", "2021-01-02", [firm]));
+    const [from, to] = [{ line: "holds", sector: null }, { eventRole: "voted" }];
+    await gated(w, { from, to, join: null, order: { after: true, withinDays: 1 }, hops: 0 });
+    await fireOnce(w);
+    assert.deepEqual(
+      (await noticed(w)).map((one) => one.derivation),
+      [[post, next.id]],
+    );
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a version that another follows while a pass is under way is evaluated whole by that pass": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    for (const name of ["Pat Lee", "Kim Ray", "Xan Moss"]) {
+      const person = await entity(w, "person", name);
+      await line(w, person, firm, { valid: days("2018-01-01", "2020-12-31") });
+      await line(w, person, firm, { valid: days("2021-06-01", null) });
+    }
+    const holds = { line: "holds", sector: null };
+    const condition = { from: holds, to: holds, join: null, order: DOOR.order, hops: 0 };
+    const check = await gated(w, condition);
+    await fireOnce(w);
+    const whole = await noticed(w);
+    assert.deepEqual(
+      whole.map((one) => one.counted),
+      [3, 3, 3],
+    );
+    w.clock.advance(3_600_000);
+    w.clock.tick = 400;
+    await fireOnce(w);
+    w.clock.tick = 0;
+    const defined = { check, name: "Check", condition, denominator: "people", reason: "It is so." };
+    await wrote(w, defineCheck, defined);
+    w.clock.advance(1000);
+    await fireOnce(w);
+    assert.deepEqual(await noticed(w), whole);
+  },
 
   // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
   "a second start over the same holds is refused, the position reader is filled once, and what the checks hold is for administrators":

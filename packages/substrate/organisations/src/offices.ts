@@ -59,7 +59,7 @@ export async function setSectorRun(
  *  latest first; none where the entity is unknown to the call or no organisation. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function* sectorsSeen(state: OrgState, ctx: CallContext, organisation: string): Generator<SectorHeld> {
+export function* sectorsSeen(state: OrgState, ctx: CallContext, organisation: string): Generator<SectorHeld> {
   const entity = entityAt(state, ctx, organisation);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return;
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
@@ -74,10 +74,6 @@ function* sectorsSeen(state: OrgState, ctx: CallContext, organisation: string): 
     };
   }
 }
-
-/** The sector act that governs for the call, or `null` where it may see none. */
-export const sectorSeen = (state: OrgState, ctx: CallContext, organisation: string): SectorHeld | null =>
-  sectorsSeen(state, ctx, organisation).next().value ?? null;
 
 /** An organisation's sector acts as the call may see them, latest first; the first governs for the call. */
 // canon:kk7x03 — Every organization carries a sector from a closed list

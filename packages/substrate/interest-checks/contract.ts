@@ -144,8 +144,8 @@ export type CheckEnd =
   | { readonly money: MoneyKind; readonly side: "payer" | "payee" };
 
 /** An interest check's condition, as data: its two ends; the line kinds joining the second end to the first (or
- *  `null`); whether the second must follow the first, and within how many days (or `null`); and how many hops through
- *  "related to" and "associate of" it reaches, at most two. */
+ *  `null`); whether the second must follow the first, and within how many days, counted on local days (or `null`); and
+ *  how many hops through "related to" and "associate of" it reaches, at most two. */
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 export type CheckCondition = {
   readonly from: CheckEnd;
@@ -177,12 +177,14 @@ export type InterestCheck = {
  *  many people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
  *  version). `found` is when a run first raised it from these lines, events and money facts by what the call may see,
  *  what the events say and the sectors read included, and stays while each run since does: that a run raised it
- *  earlier by something the call may not see is never told, by `found` or by an order made of it. One from others,
- *  and one that comes back after a run that did not raise it, is found anew. Until a run has read what the call sees
- *  of it, it is the present; and where events were merged, and it can't be told which of the attestations that the
- *  call sees says whom the event concerns, it is the latest that it may be. Shown only where the call may see every
- *  input, and an event's saying what it was matched by. Held in the checks' own table, never on the person; never a
- *  fact, and never a "conflict". */
+ *  earlier by something the call may not see is never told, by `found` or by an order made of it. One from others, and
+ *  one that comes back after a run that did not raise it, is found anew. Until a run has read what the call sees of
+ *  it, it is the present; and since it can't be told which attestation says whom an event concerns, once others that
+ *  the call is told of were merged into it, it is the latest that it may be by those that the call sees, for every
+ *  reader alike. Shown only where the call may see every input, and an event's saying what it was matched by. One
+ *  match that several lines, or several chains of them, lead to is told once, by the first that the call sees, the
+ *  shortest before the others and then in the order recorded. Held in the checks' own table, never on the person;
+ *  never a fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:m3nb22 — A count is a disclosure
@@ -275,11 +277,11 @@ export const recordCheckGate: Op<
 export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], never, "look"> = interestChecksImpl;
 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what the checks switched on for it
- *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and the
- *  document each sector the check read rests on, never from members' declared ties or source links. The position is
- *  the last result's key: it tells what that result does, counts nothing withheld, and names nothing the call may not
- *  see, as what else its events were found to say. Every page says of whom the checks shown did not read all that is
- *  held (`cut`), whether or not they noticed anything. */
+ *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and each sector
+ *  asked is the one that governs by the acts it sees, never from members' declared ties or source links. The position
+ *  is the last result's key: it tells what that result does, counts nothing withheld, and names nothing the call may
+ *  not see, as what else its events were found to say. Every page says of whom the checks shown did not read all that
+ *  is held (`cut`), whether or not they noticed anything. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const checkResults: Op<

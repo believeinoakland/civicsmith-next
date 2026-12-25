@@ -1023,15 +1023,16 @@ export declare const peopleWithLines: (
   limit: number,
 ) => Outcome<Page<EntityId>, ArgumentsMalformed | PositionMalformed>;
 
-/** Takes the handle, the call's context and an organisation, and answers the sector act that governs for the call,
- *  the first that `sectorsOf` answers, with the passage it rests on; or `null` where the call may see none. */
+/** Takes the handle, the call's context and an organisation, and answers its sector acts as `sectorsOf` answers them to
+ *  the call, latest first, each with the passage it rests on: the first governs for the call; none where the call may
+ *  see none. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export declare const sectorFor: (
+export declare const sectorsFor: (
   organisations: Organisations,
   ctx: CallContext,
   entity: Id<string>,
-) => SectorHeld | null;
+) => readonly SectorHeld[];
 
 /** Takes the handle, and answers a mark of the lines and sectors held, opaque: another once a line was recorded,
  *  corrected, withdrawn or expunged, or a sector set, and the same while none was. No declared tie ever moves it. By

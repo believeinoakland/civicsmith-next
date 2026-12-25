@@ -61,8 +61,8 @@ export const CHECK_GATE = table(
 
 /** What the checks noticed, held apart: one row per check version and derivation, keyed by both alone (`result_key`, as
  *  `resultKey` makes it), so a run over unchanged inputs adds nothing and a position names nothing a reader may not see;
- *  pages read in the key's order. Beside the key, each input with its owner (`inputs`), the sector acts read (`rests`)
- *  and each way the events were found to match (`ways`), these two with when a run first read each so (all as JSON);
+ *  pages read in the key's order. Beside the key, each input with its owner (`inputs`), the sectors read, with the acts that set them (`rests`)
+ *  and each way they were found to match (`ways`), these two with when a run first read each so (all as JSON);
  *  when a run first raised it, by whatever it was, and the pass that last did; and whether a way is held that the pass
  *  which last raised it has not found again (`stale`). A result no pass raises again is removed when that pass ends,
  *  and so is a way. */
@@ -108,7 +108,8 @@ export const CHECK_CUT = table(
 );
 
 /** When the checks' run last finished a pass, the mark of the lines and sectors as that pass began (`mark`), and the pass
- *  under way (its number, and the last unit it finished, `null` between passes). It never leaves: a copy holding no row
+ *  under way (its number, the last unit it finished, `null` between passes, and the version each check stood at as it
+ *  began, as JSON). It never leaves: a copy holding no row
  *  runs at once. */
 export const RUN = table(
   "run",
@@ -116,7 +117,7 @@ export const RUN = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, mark TEXT NOT NULL, pass INTEGER NOT NULL, cursor TEXT)`,
+    sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, mark TEXT NOT NULL, pass INTEGER NOT NULL, cursor TEXT, checks TEXT NOT NULL)`,
   ]),
 );
 
