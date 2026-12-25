@@ -6,6 +6,7 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { DueDate } from "@civicsmith/substrate-calendar";
+import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type * as C from "../contract.ts";
 import type { InForceRead, ObligationFields, ObligationId, OverdueOccurrence, SourceUnread } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
@@ -24,8 +25,6 @@ import {
   deriveOccurrence,
   governingMatch,
   instantOf,
-  isKey,
-  occurrenceKey,
   timedFromTrigger,
   triggersOf,
   windowStart,
@@ -147,7 +146,7 @@ async function step(
   const version = Number(held.row.version);
   const found: OverdueOccurrence[] = [];
   for (const trigger of items) {
-    const key = occurrenceKey(id, trigger.kind, trigger.ref);
+    const key = occurrenceKeyOf(id, trigger.kind, trigger.ref);
     if (walk.seen.has(key)) continue;
     walk.seen.add(key);
     if (governingMatch(state, ctx, id, key, asOf) !== null) continue;
@@ -193,7 +192,7 @@ function placeAt(position: string): Place | null {
   if (!Array.isArray(named) || named.length !== 3) return null;
   const [since, obligation, key] = named;
   if (instantOf(since) === null || typeof obligation !== "string") return null;
-  return isKey(key) || (key === "" && obligation === "") ? { since, obligation, key } : null;
+  return isOccurrenceKey(key) || (key === "" && obligation === "") ? { since, obligation, key } : null;
 }
 
 /** The adopted obligations the call may see, but those of a person under a law that is a benchmark for them today. */

@@ -3237,6 +3237,7 @@ export const OWNERS_REFUSALS = {
   },
   obligations: {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   organisations: {
     line_unknown: [

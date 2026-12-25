@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, the reads obligations offers the packages above through its handle, and
-// what it offers the slots of lower packages: organisations' binding reader, `substrate/norm-binding`'s commitments
-// reader and calendar's live deadlines.
+// what it offers the slots of lower packages: `substrate/people`'s binding reader, `substrate/norm-binding`'s
+// commitments reader and calendar's live deadlines.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -92,8 +92,8 @@ export function registerHypothesisTest(obligations: Obligations, test: Hypothesi
   });
 }
 
-/** The reader organisations' `registerBindingReader` is filled with: the standing obligations binding a person on a
- *  date, as obligor or obligee, whose source is a held norm or an order in force for that date or undetermined, as the
+/** The reader `substrate/people`'s `registerBindingReader` is filled with: the standing obligations binding a person on
+ *  a date, as obligor or obligee, whose source is a held norm or an order in force for that date or undetermined, as the
  *  call may see them; one owed by the person under a law `substrate/norm-binding` answers does not bind them on that
  *  date is left out. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role

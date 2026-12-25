@@ -19,6 +19,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
@@ -29,12 +30,12 @@
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligation-forms": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
-    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
