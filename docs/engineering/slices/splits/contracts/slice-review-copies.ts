@@ -38,7 +38,7 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, as they now stand | a telephone number or a street address in them, told by its form, an office's too: `COVER_MARK` stands in its place. A text that a court order withholds wherever it is the whole of a field (`barsOver` of `slice/public-docket`), and a sentence that cites what may not be shown now (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A text that a court order withholds wherever it is the whole of a field (`barsOver` of `slice/public-docket`), and a sentence that cites what may not be shown now, a finding that rests on such a thing or an entry so withheld included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
 // | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use, limited to other projects or named by a court order; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
 // | names | the persons the case names; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
@@ -137,12 +137,15 @@ import type { EditionRefusal, Publication } from "@civicsmith/slice-publication"
 // ---- binding ----
 
 /** What review-copies declares to the store and to ops: its name, a project's scope, its tables, its id kind and its
- *  dependencies. Grants with their readers' names, comments, acknowledgments and what was expunged are exported. The
- *  digests of readers' secrets never are, nor the evidence drawn into a copy (`Drawn`), which is made again from the
- *  record. None is a source's: no table here tells who gave the team something. */
+ *  dependencies. Grants with their readers' names, comments, acknowledgments, and that something was expunged, by whom
+ *  and on what ground, are exported. The digests of readers' secrets never are, nor the evidence drawn into a copy
+ *  (`Drawn`), which is made again from the record. None is a source's: a reader is somebody an owner named, and what
+ *  they sent stands here only once a member recorded it, as the project's, for all who joined it to read. So it leaves
+ *  open, though what the inbox keeps of the same item leaves locked. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 export declare const REVIEW_COPIES_PACKAGE: PackageDeclaration<ProjectScope>;
 
 /** What the rows of review-copies name, for an export: no file and no history of the record's. */
@@ -391,16 +394,18 @@ export declare const drawCopy: Op<
 export declare const COVER_MARK: "▮▮▮";
 
 /** That something of the draft's own words is covered in the copy a reader outside is shown, and in its file: the part;
- *  which sentence of it, or which entry of its list, from 0, or `null` for a part that is one text; and why. `contact`:
- *  a telephone number or a street address stands there, told by its form, and it alone is covered. `by_order`: a court
- *  order that stands withholds the text. `not_shown`: the sentence cites something that may not be shown now, of which
- *  no more is said. A member rewords it, or takes the cite out. */
+ *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
+ *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
+ *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
+ *  alone is covered. `by_order`: a court order that stands withholds the text. `not_shown`: the sentence cites
+ *  something that may not be shown now, or of which that can't be told, and no more is said. The last two cover the
+ *  text whole. A member rewords it, takes the cite out, or writes `offices`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
   readonly part: DraftPart;
-  readonly place: { readonly sentence: number } | { readonly entry: number } | null;
+  readonly place: { readonly sentence: number } | { readonly entry: number | null; readonly field: string } | null;
   readonly why: "contact" | "by_order" | "not_shown";
 };
 
@@ -555,7 +560,8 @@ export declare const exportReviewCopy: Op<
 >;
 
 /** The evidence does not stand in the copy, or what it says of the project's bar or of the team's stakes could not be
- *  composed, so the file could not state them truly: an editor draws it first (rule: what a refusal tells). */
+ *  composed, so the file could not state them truly: an editor draws it first. It tells which, as a fact: `why`, by the
+ *  code `Drawn` gives, or `undrawn`, `bar` or `stakes`. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 export type CopyNotDrawn = "copy_not_drawn";
 
@@ -700,9 +706,10 @@ export type CopyForReader = {
 export type MayBePublished = "may_be_published_by_name";
 
 /** Takes a link, and answers the copy as its reader sees it. It reads the project's scope alone, but to ask whether
- *  that edition was published since and whether what was drawn may still be shown, and it writes nothing, not even that
- *  it was read. Admitted to a caller with no credential, and to a member's session, which it treats as the reader's.
- *  The secret comes among the arguments and never in an address the server is sent. */
+ *  that edition was published since, and whether what was drawn, and each of the draft's words, may be shown now (rule:
+ *  what a reader outside is shown), and it writes nothing, not even that it was read. Admitted to a caller with no
+ *  credential, and to a member's session, which it treats as the reader's. The secret comes among the arguments and
+ *  never in an address the server is sent. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:fef1ad — The outside reviewer
@@ -764,8 +771,8 @@ export declare const sendReading: Op<
 /** Nobody has written what the draft leaves out, so there is nothing to acknowledge. */
 export type StatementMissing = "statement_missing";
 
-/** A sentence or an entry of the statement is covered whole from this reader (`WordsCovered`), so nobody could say that
- *  they read it. */
+/** A sentence of the statement, or what an entry of it leaves out or why, is covered whole from this reader
+ *  (`WordsCovered`: `by_order`, `not_shown`), so nobody could say that they read it. */
 // canon:n55d14 — Who may acknowledge the statement
 export type StatementCovered = "statement_covered";
 
@@ -1040,10 +1047,12 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
- *  - `mayShow` takes a project and such cites, and answers for each whether what it names, and what that rests on, may
- *    be shown now to a reader outside, for the reasons `stands` judges by and no others; so a sentence that repeats
- *    what a court order names, or what was limited or withdrawn, is covered. It asks no caller and waits for nothing.
- *    `false` where it cannot tell. */
+ *  - `mayShow` takes a project and cites of any kind but an exclusion, which this package judges, and answers for each
+ *    whether what it names, and what that rests on, may be shown now to a reader outside: a finding or a leg by all it
+ *    rests on, and the edition before unless it was deleted or is withheld whole. What was removed, destroyed or taken
+ *    out of use, limited to projects this one is not among, named by a court order, or is of a source who withdrew, may
+ *    not. So a sentence that may repeat it is covered. It asks no caller and waits for nothing. `false` where it cannot
+ *    tell, and so is a throw. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1063,8 +1072,9 @@ export type DraftComposer = {
 export type ComposerRegistered = "composer_registered";
 
 /** Takes the handle and the composer, and registers it; there is one. Called by the composition root at startup. Until
- *  it is, a copy shows its words with no evidence, what is missing is undetermined, and most cites are refused
- *  (`CiteUnknown` of `slice/case-drafts`). */
+ *  it is, a copy shows its words with no evidence, what is missing is undetermined, a reader outside is shown no
+ *  sentence that cites anything but an exclusion, since nobody can tell whether it may be shown, and most cites are
+ *  refused (`CiteUnknown` of `slice/case-drafts`). */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export declare const registerDraftComposer: (
   copies: ReviewCopies,

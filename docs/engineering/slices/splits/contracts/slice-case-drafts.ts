@@ -285,9 +285,9 @@ export type DraftCiteAsked = AsData<DraftCite>;
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type Unseen = { readonly unseen: true };
 
-/** A cite names nothing held, or something the caller may not see; the two answer alike. While no keeper of copies is
- *  registered (`registerCopyKeeper`), or it has no composer, so is a cite of anything but a question, a level, an
- *  exclusion or the edition before (rule: what a refusal tells). */
+/** A cite names nothing held, or something the caller may not see; the two answer alike. While `slice/review-copies`
+ *  has no composer (`registerDraftComposer`), so is a cite of anything but a question, a level, an exclusion or the
+ *  edition before (rule: what a refusal tells). */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type CiteUnknown = "cite_unknown";
 
@@ -393,11 +393,17 @@ export type CommentUnknown = "comment_unknown";
 /** The words and choices of a draft, part by part; `null` for a part that holds none, which is never read as an empty
  *  one, and of which `PartShown` says whether nobody wrote it or it was expunged. The six statements are the case's
  *  about itself, `left_out` with what it names.
- *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel. */
+ *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
+ *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
+ *    or a place's, and nobody's own or their home's, by the word of whoever writes this part; each as it is written
+ *    there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`).
+ *    No case states this part. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
 // canon:2cw2bn — Every published work product carries the standard metadata
 // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type DraftWords = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
@@ -409,6 +415,7 @@ export type DraftWords = {
   readonly people: readonly DraftPerson[] | null;
   readonly related_work: readonly RelatedWork[] | null;
   readonly comments: readonly CommentId[] | null;
+  readonly offices: readonly string[] | null;
 } & { readonly [Kind in Exclude<StatementKind, "left_out">]: readonly DraftSentence[] | null };
 
 /** The name of a part. */
@@ -444,6 +451,7 @@ export type DraftWordsAsked = {
     | null;
   readonly related_work: readonly RelatedWork[] | null;
   readonly comments: readonly string[] | null;
+  readonly offices: readonly string[] | null;
 } & { readonly [Kind in Exclude<StatementKind, "left_out">]: readonly DraftSentenceAsked[] | null };
 
 /** A part as it stood when it was read, opaque: given back with a write of that part, so that two members may write two
@@ -1006,8 +1014,9 @@ export declare const draftsWorkedAfter: (
 
 // ---- the slot: the copy of a draft ----
 
-/** A draft as an act here names it to `CopyKeeper`: its project, its id, and which edition it stood for as the act
- *  found it. */
+/** A draft as an act here names it to `CopyKeeper`: its project, its id, and which edition it stands for: as the act
+ *  found it, or, for a draft just begun, as it begins; but for `evidence`, which is asked after the act, as the act
+ *  left it. For a read, as it stands. */
 export type DraftAt = {
   readonly project: Id<string>;
   readonly draft: CaseDraftId;
@@ -1062,9 +1071,9 @@ export type CopyKeeper = {
 export type CopyKeeperRegistered = "copy_keeper_registered";
 
 /** Takes the handle and the keeper of copies, and registers it; there is one, which `slice/review-copies` gives as it
- *  starts. Until it does, a draft can be written, moved, named and set aside and has no copy: no evidence stands, no
- *  link is live, no comment is any draft's, and a cite of anything but a question, a level, an exclusion or the edition
- *  before is `cite_unknown`. */
+ *  starts. Until it does, whatever would ask the keeper throws and changes nothing, every act that begins, writes,
+ *  moves or sets aside a draft among them: evidence and links may be held that nobody here can see, and none is ever
+ *  left standing beside other words. So the composition root starts both packages before any call is served. */
 export declare const registerCopyKeeper: (
   drafts: CaseDrafts,
   keeper: CopyKeeper,
