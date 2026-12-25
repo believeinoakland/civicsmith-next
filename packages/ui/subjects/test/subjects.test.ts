@@ -33,6 +33,7 @@ import { calculation } from "../src/calculation.ts";
 import { numberGiven } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
+import { originSaid } from "../src/office-origins.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
 import { person } from "../src/person.ts";
@@ -118,6 +119,7 @@ type Given = {
 /** A screen as it stands with what is given: the words it says, the acts it offers, and all it is made of, as text. */
 function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }: Given) {
   const remembered: object[] = [];
+  const gone: string[] = [];
   const view = screen.draw({
     address: { subject: subject ?? null, within: within ?? null, secret: null },
     beside: null,
@@ -126,7 +128,7 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }
     memory: { ...screen.memory, ...memory },
     remember: (more: object) => remembered.push(more),
     offers: () => true,
-    go: () => {},
+    go: (to: unknown) => gone.push(JSON.stringify(to)),
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     now: () => NOW,
   } as unknown as ScreenView<R, M>);
@@ -142,6 +144,7 @@ function drawn<R, M>(screen: Screen<R, M>, { subject, within, memory, readings }
     text: JSON.stringify(view),
     act,
     remembered,
+    gone,
   };
 }
 
@@ -186,6 +189,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
           naming: yes({ given: page(), more: {} }),
           events: named(page()),
           graph: named({ paths: [], atDepth: [], hubs: [], truncated: null }),
+          removedLines: yes(page()),
           ...more,
         },
       }),
@@ -265,6 +269,16 @@ test("People opens on the offices by their address, and says of each who holds i
   assert.ok(held.text.includes("City roster") && held.text.includes("page 1"));
   const untold = listed({ holder: null, undetermined: "no_line_covers", lines: [] }).keys;
   assert.ok(untold.includes("organisations.no_line_covers"));
+});
+
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+test("an administrator who said that an office is another is given those words alone, and not what a later one said of that other", () => {
+  const latest = { correctedTo: "ENT-8", by: "ana", at: "2026-10-05T10:00:00.000Z" };
+  const names = { ...NAMES, entity: (id: string) => ({ label: `Office ${id}`, kind: "office" }) };
+  const origin = yes({ given: [{ office: "ENT-2", seeded: null, latest, readAs: "ENT-9" }], names });
+  const told = JSON.stringify(originSaid(origin, "ENT-2", undefined));
+  const [really, by, onward] = ["Office ENT-8", "office-corrected", "Office ENT-9"].map((one) => told.indexOf(one));
+  assert.ok(Number(really) > 0 && Number(really) < Number(by) && Number(by) < Number(onward));
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -556,6 +570,29 @@ test("two terms in one post are told apart where one is chosen to be removed for
   const { text } = about({}, { lines: named(page(...terms)) });
   const [first, second] = terms.map(({ id }) => text.slice(text.indexOf(`"line ${id}"`)).slice(0, 2_000));
   assert.ok(first?.includes('"2016"') && second?.includes('"2020"'));
+});
+
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+test("what was removed for good of a person is told from both reads, with its ground and its order, and is never said to be nothing where a read failed", () => {
+  const removed = (what: string, more: object = {}) => ({
+    what,
+    ground: "confidential",
+    named: null,
+    by: "bo",
+    at: "2026-10-06T10:00:00.000Z",
+    ...more,
+  });
+  const order = { ground: "court_order", named: "Order of October 2" };
+  const told = about(
+    {},
+    { removedLines: yes(page(removed("line", order))), removedFacts: yes(page(removed("identity_claim"))) },
+  );
+  for (const key of ["organisations.line", "store.court_order", "organisations.identity_claim", "store.confidential"])
+    assert.ok(told.keys.includes(key), key);
+  assert.ok(told.text.includes("Order of October 2"));
+  const unread = about({}, { removedLines: UNREAD, removedFacts: yes(page()) });
+  assert.ok(!unread.keys.includes("screen.person.removed-lines-none"));
+  assert.ok([told, unread].every(({ keys }) => keys.includes("screen.person.removed-elsewhere")));
 });
 
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
@@ -2098,6 +2135,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     header: [],
     rows: 3,
     undetermined: { count: 0, listed: [] },
+    vintage: null,
     supersededBy: null,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
@@ -2106,7 +2144,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     subject: `table-${table.key}`,
     memory: { form: "work", kind: "share", about: "days between", test: "le" },
     readings: {
-      table: yes({ given: { table, rows: page() }, more: { from: yes(page()) } }),
+      table: yes({ given: { table, rows: page() }, more: { from: named(page()) } }),
       over: yes(page()),
       zone: yes("America/Los_Angeles"),
     },
@@ -2155,10 +2193,27 @@ test("a calculation worked out again is held to the same limit, of the same popu
   assert.deepEqual([sent.threshold, sent.terms], [threshold, terms]);
 });
 
+const SAMPLE = {
+  key: "b".repeat(64),
+  set: "a".repeat(64),
+  frameHash: "f",
+  frameSize: 812,
+  seed: "oct-5",
+  n: 1,
+  method: "m",
+  question: "Was it repaired?",
+  focus: null,
+  by: "mai",
+  at: "2026-10-05T10:00:00.000Z",
+};
+const sampled = (things: readonly object[], more: object = {}) =>
+  yes({ given: { draw: SAMPLE, things: page(...things) }, more });
+const UNJUDGED: Reading<never> = { is: "refused", refusal: { code: "none_judged" }, op: null };
+
 test("a result in a list has what it was taken from, and says where something under it changed", () => {
   const { text, keys } = drawn(calculation, {
     subject: `draw-${"b".repeat(64)}`,
-    readings: { over: yes(page(worked({ status: "stale" }))) },
+    readings: { drawn: sampled([]), spot: UNJUDGED, over: yes(page(worked({ status: "stale" }))) },
   });
   assert.ok(text.includes('"part":"812","whole":"903"') && keys.includes("screen.calculation.status-stale"));
 });
@@ -2203,7 +2258,7 @@ test("what members could not tell, and where they disagree, is counted apart fro
   };
   const { text, keys } = calculated(
     { inputs: [{ name: "d", ref: { draw: estimate.draw } }] },
-    { spot: yes({ estimate, visits: [] }) },
+    { drawn: sampled([]), spot: yes({ estimate, visits: [] }) },
   );
   for (const [key, count] of [
     ["yes", 30],
@@ -2217,11 +2272,9 @@ test("what members could not tell, and where they disagree, is counted apart fro
 
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
 test("a sample is drawn from the set as it is frozen by the same press, with the seed the member wrote", async () => {
-  const draw = calculated(
-    { inputs: [{ name: "m", ref: { moneyFacts: ["MNY-1", "MNY-2"] } }] },
-    {},
-    { form: "draw" },
-  ).act(OPS.recordDraw) as unknown as {
+  const page = calculated({ inputs: [{ name: "m", ref: { moneyFacts: ["MNY-1", "MNY-2"] } }] }, {}, { form: "draw" });
+  const draw = page.act(OPS.recordDraw) as unknown as {
+    then: (answer: object) => void;
     args: (given: object) => object;
     first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
   };
@@ -2233,12 +2286,33 @@ test("a sample is drawn from the set as it is frozen by the same press, with the
   });
   assert.deepEqual(frozen, [{ query: "Reports closed within seven days", ids: ["MNY-1", "MNY-2"], focus: null }]);
   assert.deepEqual(sent, { set: "c".repeat(64), n: 1, seed: "oct-5", question: "Was it paid?", focus: null });
+  // Nothing that this page is of lists a sample of such a set, so its own page opens.
+  draw.then({ written: { key: SAMPLE.key } });
+  assert.ok(page.gone.length === 1 && page.gone[0]?.includes(`draw-${SAMPLE.key}`));
+});
+
+// canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
+test("a sample of a table's rows is drawn from the table itself with nothing frozen first, and of two tables from the one chosen", async () => {
+  type Drawing = { args: (given: object) => object; first: (...given: readonly unknown[]) => Promise<object> };
+  const given = { typed: (name: string) => ({ "n-0": "1", "seed-0": "oct-5", "asked-0": "Was it paid?" })[name] ?? "" };
+  const inputs = ["a", "c"].map((one) => ({ name: one, ref: { table: one.repeat(64) } }));
+  const sent = async (from: string, of = inputs) => {
+    const act = calculated({ inputs: of }, {}, { form: "draw", from }).act(OPS.recordDraw) as unknown as Drawing;
+    const args = act.args(given);
+    return "missing" in args ? args : act.first(args, given, () => assert.fail("something was sent first"));
+  };
+  const drawn = { n: 1, seed: "oct-5", question: "Was it paid?", focus: null };
+  assert.deepEqual(await sent("", inputs.slice(0, 1)), { ...drawn, set: "a".repeat(64) });
+  assert.deepEqual(await sent(""), { missing: "screen.calculation.draw-which-needed" });
+  assert.deepEqual(await sent("c".repeat(64)), { ...drawn, set: "c".repeat(64) });
 });
 
 const book = {
   calculation: "CALC-1",
   bindings: [],
   comparisons: [],
+  recomputes: [],
+  atAcceptance: null,
   lint: [],
   methodNotes: [],
   checks: [],
@@ -2246,29 +2320,19 @@ const book = {
 };
 
 // canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
-test("what was drawn is kept with all that drawing it again takes, and a visit is counted by its question, on the day it was", () => {
-  const key = "b".repeat(64);
-  const draw = {
-    key,
-    set: "s",
-    frameHash: "f",
-    frameSize: 812,
-    seed: "oct-5",
-    n: 1,
-    method: "m",
-    sample: ["INFO-7"],
-    question: "Was it repaired?",
-    by: "ana",
-    at: "",
-  };
-  const kept = drawn(calculation, { subject: `draw-${key}`, memory: { draw }, readings: {} });
-  for (const one of ["oct-5", "Was it repaired?", "812", "INFO-7"]) assert.ok(kept.text.includes(one), one);
+test("a sample nobody has visited is read back whole, and any member counts a visit to one of its things, on the day it was", () => {
+  const thing = { item: "INFO-7", row: null, visits: [] };
+  const document = { name: "Report 7", address: null };
+  const readings = { drawn: sampled([thing], { "INFO-7": yes(document) }), spot: UNJUDGED, over: yes(page()) };
+  const kept = drawn(calculation, { subject: `draw-${SAMPLE.key}`, readings });
+  for (const one of ["oct-5", "Was it repaired?", "812", "mai", "Report 7"]) assert.ok(kept.text.includes(one), one);
+  assert.ok(kept.keys.includes("screen.calculation.visits-none"));
   const observedAt = { value: "2026-12-20", precision: "day", zone: "America/Los_Angeles" };
   const saw = { observation: "OBS-1", observedAt, where: "Elm St", words: "Still there.", withdrawn: null };
   const visit = drawn(calculation, {
-    subject: `draw-${key}`,
-    memory: { draw, form: "visit", testimony: { id: "OBS-1", observedAt } },
-    readings: { accounts: yes(page(saw)) },
+    subject: `draw-${SAMPLE.key}`,
+    memory: { form: "visit", testimony: { id: "OBS-1", observedAt } },
+    readings: { ...readings, accounts: yes(page(saw)) },
   });
   assert.ok(visit.text.split("Was it repaired?").length > kept.text.split("Was it repaired?").length);
   const sent = visit.act(OPS.recordVisit)?.args({
@@ -2276,13 +2340,86 @@ test("what was drawn is kept with all that drawing it again takes, and a visit i
     chosen: (name: string) => (name.startsWith("item") ? "INFO-7" : "no"),
   });
   assert.deepEqual(sent, {
-    draw: key,
+    draw: SAMPLE.key,
     item: "INFO-7",
     testimony: "OBS-1",
     finding: "no",
     exhibits: [],
     observedAt,
   });
+});
+
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+test("a table's row that was drawn goes by its number, with its cells under the table's columns and every visit beneath it", () => {
+  const visit = (by: string, finding: string) => ({
+    finding,
+    by,
+    observedAt: null,
+    testimony: "OBS-1",
+    exhibits: [],
+  });
+  const row = {
+    item: `${SAMPLE.set}:17`,
+    row: { row: 17, cells: ["R-204", null, ...Array.from({ length: 12 }, (_, nth) => `cell ${nth}`)] },
+    visits: [visit("ana", "yes"), visit("bo", "no")],
+  };
+  const listed = [{ row: 17, column: "closed", why: "type_mismatch" }];
+  const read = (undetermined: object) =>
+    drawn(calculation, {
+      subject: `draw-${SAMPLE.key}`,
+      readings: {
+        drawn: sampled([row], { table: yes({ table: { header: ["report", "closed"], undetermined } }) }),
+        spot: UNJUDGED,
+        over: yes(page()),
+      },
+    });
+  const { view, text, keys } = read({ count: 1, listed });
+  assert.ok(text.includes("cell 11"));
+  // Nothing is judged where the only thing visited is disputed, and that members disagree is said all the same.
+  assert.ok(keys.includes("screen.calculation.visits-disagree") && keys.includes("screen.calculation.found-disagree"));
+  // The table lists the first of its unread cells alone, so one it may not have listed is not taken for empty.
+  const untold = "screen.calculation.cell-untold";
+  assert.ok(
+    read({ count: 500, listed: [] }).keys.includes(untold) && !read({ count: 0, listed: [] }).keys.includes(untold),
+  );
+  assert.ok(text.includes('"row":"17"') && text.includes("report: ") && text.includes("R-204"));
+  assert.ok(keys.includes("analysis.type_mismatch"));
+  assert.ok(keys.includes("analysis.yes") && keys.includes("analysis.no"));
+  // The row's own key tells it from its neighbors and is never shown.
+  const said = (at: unknown): readonly string[] =>
+    typeof at !== "object" || at === null
+      ? []
+      : Object.entries(at).flatMap(([name, one]) =>
+          name === "key" || name === "place" ? [] : typeof one === "string" ? [one] : said(one),
+        );
+  assert.ok(!said(view).some((one) => one.includes(row.item)));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a list of uses of powers is told as that among the tables, and never as one read from a document that is hidden", () => {
+  const table = (key: string, capture: string | null) => ({
+    key,
+    capture,
+    extent: capture === null ? null : { whole: "export" },
+    columns: [],
+    rows: 1,
+    undetermined: { count: 0, listed: [] },
+    vintage: null,
+    supersededBy: null,
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+  });
+  const more = { b: named(page()) };
+  const { keys } = drawn(calculation, {
+    readings: { tables: yes({ given: page(table("a", null), table("b", "b")), more }) },
+  });
+  assert.ok(keys.includes("screen.calculation.of-uses") && keys.includes("screen.calculation.no-document"));
+  for (const one of [
+    "screen.subject.document-unseen",
+    "screen.calculation.whole-file",
+    "screen.calculation.read-in-by",
+  ])
+    assert.ok(!keys.includes(one), one);
 });
 
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
@@ -2292,9 +2429,65 @@ test("the author of a spreadsheet is not offered its check, and another member i
   assert.deepEqual([offers("ana"), offers("mai")], [false, true]);
 });
 
-// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
-test("a spreadsheet, which its op accepts without working it out again, is not offered to be accepted", () => {
-  const offers = (engine: string) =>
-    calculated({ engine }, { workbook: named(book) }).act(OPS.acceptCalculation) !== undefined;
-  assert.deepEqual([offers("recipe"), offers("workbook")], [true, false]);
+const recompute = (more: object = {}) => ({
+  outcome: "differs",
+  counts: { agree: 40, differ: 23, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 },
+  differing: [{ sheet: "Sums", cell: "B2", cached: "812", computed: "811" }],
+  cannotCompute: [],
+  volatile: [],
+  why: null,
+  engine: { name: "ironcalc", version: "0.7", agreement: null },
+  by: "ana",
+  at: "2026-10-05T10:00:00.000Z",
+  ...more,
+});
+
+// canon:2r71bh — Nothing about a workbook is a gate
+// canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+test("a spreadsheet that differs can be accepted, and whoever accepts it is shown what was found, by how many and by which program", () => {
+  const given = { engine: "workbook", status: "differs" };
+  const before = calculated(given, { workbook: named(book) });
+  const accept = before.act(OPS.acceptCalculation);
+  assert.deepEqual(accept?.args({ reason: "It is ours." }), { calculation: "CALC-1", reason: "It is ours." });
+  assert.ok(!before.keys.includes("screen.calculation.status-differs"));
+  const answer = { calculation: "CALC-1", by: "ana", at: "2026-10-05T10:00:01.000Z", recompute: recompute() };
+  accept?.then?.({ written: answer });
+  const after = calculated(given, { workbook: named(book) }, before.remembered.at(-1));
+  const { keys, text } = after;
+  // The act stays drawn, or its receipt would go with it.
+  assert.ok(after.act(OPS.acceptCalculation) !== undefined && !keys.includes("screen.calculation.not-accepted"));
+  assert.ok(keys.includes("screen.calculation.recompute-at-acceptance"));
+  assert.ok(text.includes("Sums!B2") && /recompute-first","values":\{"shown":1,"count":23\}/.test(text));
+  assert.ok(text.includes("ironcalc") && keys.includes("screen.calculation.recompute-unmeasured"));
+  assert.ok(keys.includes("screen.calculation.recompute-open"));
+});
+
+// canon:2r71bh — Nothing about a workbook is a gate
+test("any member is shown which time a spreadsheet was worked out was kept with its acceptance, though it isn't the last", () => {
+  const recomputes = [recompute(), recompute({ outcome: "agrees", at: "2026-10-06T10:00:00.000Z" })];
+  const told = (atAcceptance: number | null) =>
+    calculated({ engine: "workbook" }, { workbook: named({ ...book, recomputes, atAcceptance }) }).keys;
+  assert.ok(told(0).includes("screen.calculation.recompute-at-acceptance"));
+  assert.ok(!told(0).includes("screen.calculation.recomputes-earlier"));
+  assert.ok(!told(null).includes("screen.calculation.recompute-at-acceptance"));
+});
+
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+test("every sample drawn is listed where a calculation begins, each leading to its own page", () => {
+  const { text } = drawn(calculation, { readings: { samples: yes(page(SAMPLE)) } });
+  assert.ok(text.includes(`draw-${SAMPLE.key}`) && text.includes("Was it repaired?"));
+});
+
+// canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
+test("a spreadsheet that wasn't worked out here says why, and counts no cell as none", () => {
+  const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
+  const told = (why: string, code: string | null) => {
+    const more = { outcome: "not_recomputed_here", counts, differing: [], why: { why, code }, engine: null };
+    return calculated({ engine: "workbook" }, { workbook: named({ ...book, recomputes: [recompute(more)] }) }).keys;
+  };
+  const keys = told("no_worker", null);
+  assert.ok(told("worker_refused", "not-enabled").includes("sheet-worker.not-enabled"));
+  assert.ok(told("file_unread", "document_not_in_use").includes("refusal.document_not_in_use.says"));
+  assert.ok(keys.includes("analysis.not_recomputed_here") && keys.includes("analysis.no_worker"));
+  assert.ok(keys.includes("screen.calculation.recompute-open") && !keys.includes("screen.calculation.recompute-agree"));
 });

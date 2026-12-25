@@ -214,16 +214,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "fleet/sheet-worker": {
     between_programs: [
-      "CellCause",
       "CellError",
       "CellValue",
       "EngineFault",
       "NotAWorkbook",
       "OverLimit",
-      "RequestCode",
       "RequestMalformed",
-      "RouteUnknown",
-      "Unanswered",
       "UnsupportedSetting",
       "VersionAnswer",
       "WorkbookRefusal",

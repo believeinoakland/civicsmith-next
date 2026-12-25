@@ -22,6 +22,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type CalculationView, cleared, isRead, type SourceKey, TYPES } from "./calculation-page.ts";
+import { chooseTable } from "./calculation-tables.ts";
 import { chooseSource } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, calculationAt, menu, menuAtOnce, note, spanGiven, tableAt, zoneIn } from "./parts.ts";
@@ -502,7 +503,7 @@ export function tieAnInput(view: CalculationView, calculation: string): View {
     ),
     tied === "table"
       ? together(
-          line(view, "table", "screen.calculation.table-address", "screen.calculation.table-address-help"),
+          chooseTable(view),
           line(view, "source-range", "screen.calculation.table-range", "screen.calculation.range-help"),
         )
       : null,
@@ -522,10 +523,9 @@ export function tieAnInput(view: CalculationView, calculation: string): View {
           const [sheet, range] = [typed("sheet"), typed("range")];
           if (sheet === "" || range === "") return { missing: "screen.calculation.cells-needed" };
           if (tied === "table") {
-            const table = /table-([0-9a-f]{64})/.exec(typed("table"))?.[1];
-            if (table === undefined || typed("source-range") === "")
-              return { missing: "screen.calculation.table-needed" };
-            return { calculation, sheet, range, source: { table, range: typed("source-range") } };
+            const { table } = memory;
+            if (table === null || typed("source-range") === "") return { missing: "screen.calculation.table-needed" };
+            return { calculation, sheet, range, source: { table: table.key, range: typed("source-range") } };
           }
           const figure = plainFigure(typed("figure"));
           const cites = memory.source.cites.chosen?.passage ?? null;

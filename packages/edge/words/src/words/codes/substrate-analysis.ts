@@ -25,6 +25,7 @@ type Met = Codes<
   | At<Datasets.Estimate, "assumption">
   | Analysis.RecomputeOutcome
   | Analysis.NotRecomputedWhy
+  | At<Analysis.Recompute, "cannotCompute.cause">
   | At<Analysis.SecondCheck, "outcome">
   | Analysis.RefusedPart
 >;
@@ -108,6 +109,7 @@ export const analysis = vocabulary<Met>()({
   worker_refused: "because the program that works out workbooks could not take it",
   over_bound: "because it is too large",
   file_unread: "because its file can't be read just now",
+  not_computed: "this program gave nothing for it",
   disagrees: "Disagrees",
   could_not_check: "Could not check",
   question: "The question",

@@ -118,6 +118,14 @@ export function bundled<T, R extends object>(
   }));
 }
 
+/** One of several kinds of answer that a bundle holds, by what it holds. */
+export function only<T, U>(reading: Reading<T> | undefined, take: (value: T) => U | null): Reading<U> {
+  if (reading === undefined) return { is: "waiting" };
+  if (reading.is !== "read") return reading;
+  const value = take(reading.value);
+  return value === null ? { is: "waiting" } : { is: "read", value };
+}
+
 /** Why something named can't be shown yet: it is still being asked for; or it could not be read. */
 type Untold = "waiting" | "unread";
 /** What the record calls the things an answer names by their ids alone. */
