@@ -36,7 +36,7 @@ export function isCutBack(address: string, kept: string): boolean {
     to.password === "" &&
     to.search === "" &&
     to.hash === "" &&
-    from.pathname.startsWith(to.pathname)
+    worded(from.pathname).startsWith(worded(to.pathname))
   );
 }
 
@@ -44,11 +44,15 @@ const isSpaced = (text: string): boolean => /\S\s+\S/.test(text);
 const unspaced = (text: string): string => text.replace(/\s+/g, "");
 
 /** Whether a text begins with a web address, with its scheme or without. What follows may be words searched for, which
- *  an address may hold with a space between them, so the two can't be told apart. */
+ *  an address may hold with a space between them, so the two can't be told apart. Where a space parts a host's name
+ *  within a word, what stands before it is taken for a word that comes before an address. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function beginsWithAddress(text: string): boolean {
   // One with its scheme is an address whatever follows, a space typed in its host included, which no parser reads.
-  return /^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(parsed(text)?.host ?? "");
+  if (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /^https?:\/\//i.test(unspaced(text))) return true;
+  // One without is read with the spaces beside the marks of its host set aside, and those between it and what follows.
+  const closed = text.replace(/^[^/?#]*(?=[/?#])/, (host) => host.replace(/\s*([.:@])\s*/g, "$1").trim());
+  return /\.[^.:]{2,}\.?(?::\d+)?$/.test(parsed(closed)?.host ?? "");
 }
 
 // The words an address holds, however its characters are encoded: `+` and `%20` are both a space. A `%` that is itself

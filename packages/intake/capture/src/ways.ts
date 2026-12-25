@@ -2,7 +2,7 @@
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { beginsWithAddress, isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
+import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
@@ -154,20 +154,41 @@ export const addressServings: typeof C.addressServings = (hold, of) => {
   );
 };
 
-/** Whether words begin with the address kept and go on. The path cut off may have held a space, so what goes on can't be
- *  told from a sentence. A space in the host, or before the path's next part or the query, is a slip of the typing. */
+/** Whether words name a part of a page. No address is captured with one, so no cut finds what they say there. */
+const isPart = (words: string): boolean => /#\s*\S/.test(words);
+/** Whether words are an address and nothing more, a `#` part of their own being more. */
+const isWhole = (words: string, address: string): boolean => !isPart(words) && isSameAddress(words, address);
+/** Whether words begin with the address kept, in any spelling, and go on. The path cut off may have held a space, so
+ *  what goes on can't be told from a sentence. */
 function isPast(words: string, kept: string): boolean {
-  const host = /^\s*(?:https?:\/\/)?[^/?#]*/i;
-  const address = words.replace(host, (one) => one.replace(/\s+/g, "")).replace(/\s+(?=[/?])/g, "");
-  const isKept = !address.includes("#") && isSameAddress(address, kept);
-  return beginsWithAddress(address) && isCutBack(address, kept) && !isKept;
+  if (isWhole(words, kept)) return false;
+  // A space, or none, may stand anywhere in either.
+  const bare = (text: string): string => text.replace(/\s+|\+|%20/g, "");
+  const given = words
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^((?:https?:\/\/)?)[^/?#]*@/i, "$1");
+  const shorter = bare(kept);
+  // An address that ends within its path may end within a word; its host, and a part of the path that a slash closes,
+  // end where they end.
+  const isOpen = /^[^:/]+:\/\/[^/]+\/.*[^/]$/.test(kept);
+  // The address kept has no query, and no spelling of it is longer than its every character encoded, a space after each.
+  const end = Math.min(/[?#]/.exec(given)?.index ?? given.length, 4 * kept.length + 32);
+  for (let at = 1; at <= end; at += 1) {
+    const [start, rest] = [given.slice(0, at), given.slice(at)];
+    const isEnded = isOpen || rest === "" || /^[\s/?#]/.test(rest) || /(?:\/|%2f)\s*$/i.test(start);
+    if (isEnded && isSameAddress(bare(start), shorter)) return true;
+  }
+  return false;
 }
 /** The arrivals of any document at an address that words are, however they are spelled (`isSameAddress`). */
 function arrivalsSaid(state: State, words: string): readonly ArrivalRow[] {
   const exact = arrivalsAt(state, normalizeAddress(words));
   if (!beginsWithAddress(words.replace(/\s+/g, ""))) return exact;
-  // The address as far as its first space, encoded character or slash that may be wanting: what every spelling shares.
-  const first = /^\s*(?:https?:\/\/)?([^\s%?#]*)/i.exec(words)?.[1] ?? "";
+  // The address as far as the first space of its path, encoded character or slash that may be wanting: what every
+  // spelling shares.
+  const closed = words.replace(/^(?:[^/]*:\s*\/\s*\/)?[^/]*/, (host) => host.replace(/\s+/g, ""));
+  const first = /^(?:https?:\/\/)?([^\s%?#]*)/i.exec(closed)?.[1] ?? "";
   const start = normalizeAddress(`https://${first.replace(/^[^/]*@/, "")}`).replace(/^https:\/\/|\/+$/g, "");
   const near = arrivalsBeneath(state, start).filter(({ address }) => address !== null && isSameAddress(words, address));
   return [...exact, ...near];
@@ -183,11 +204,11 @@ export function saidOf(
   const at = arrivalsSeen(state, ctx, document).flatMap(({ address, cut }) =>
     address === null ? [] : [{ address, cut }],
   );
-  if (at.some(({ address, cut }) => !cut && isSameAddress(words, address))) return "whole";
+  if (at.some(({ address, cut }) => !cut && isWhole(words, address))) return "whole";
   if (at.some(({ address, cut }) => cut && isPast(words, address))) return "cut";
-  if (at.some(({ address }) => isSameAddress(words, address))) return "whole";
+  if (at.some(({ address }) => isWhole(words, address))) return "whole";
   const isHeld = arrivalsSaid(state, words).some(
-    (one) => seesDocument(state, ctx, one.document) && isReceiptSeen(state, ctx, one),
+    (one) => one.document !== document && seesDocument(state, ctx, one.document) && isReceiptSeen(state, ctx, one),
   );
   return isHeld ? "elsewhere" : null;
 }

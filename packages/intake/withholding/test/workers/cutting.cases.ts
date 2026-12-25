@@ -244,7 +244,11 @@ export const Cases = casesObject({
       const held = await w.bring("bo", "in hand", { limitedTo: [TIPS] });
       const weighing = { classification: "fact", criticality: "supporting" } as const;
       const weigh = (reason: string) => w.refused("ann", weighDocument, { document, weighing, reason });
-      for (const kept of ["https://db.example.com/find/J Doe", "https://db. example.com/?q=Doe Inc."])
+      for (const kept of [
+        "https://db.example.com/find/J Doe",
+        "https://db. example.com/?q=Doe Inc.",
+        "db.example.com /?q=Doe",
+      ])
         assert.equal(await weigh(kept), "words_malformed");
       for (const spelled of ["https://records.example.com/find/J Doe", "records.example.com/find/J  Doe/"])
         assert.equal(await weigh(spelled), "words_malformed");
@@ -266,6 +270,41 @@ export const Cases = casesObject({
       const [kept] = value(corroborationOf(w.reviewing, await w.as("bo"), typed));
       assert.equal(kept?.edge.note, "records.example.com/of/J Doe");
     },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "what a match's reason says after `#` is more than its document's address, since no cut reaches it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const app = "https://records.example.com/app";
+    const search = `${app}#/search?q=Doe`;
+    const held = await w.bring("ann", "in hand", {
+      arrival: { came: "given", from: "a clerk", where: { address: search } },
+    });
+    const posted = await w.fetched("ann", app, "what is posted");
+    assert.deepEqual([addressOf(w, held), addressOf(w, posted)], [app, app]);
+    assert.equal(await w.refused("ann", corroborateCopy, { held, posted, reason: search }), "words_malformed");
+    await w.done("ann", corroborateCopy, { held, posted, reason: app });
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "once an address was cut back, no other spelling of the longer is taken with its document": async (state, env) => {
+    const w = await world(state, env);
+    const site = "https://records.example.com";
+    const aside = (document: Id<string>, reason: string) =>
+      w.refused("ann", setAsideDocuments, { documents: [document], reason });
+    const closed = await w.fetched("ann", `${site}/people/search/?q=Doe`, "found at a path that a slash closes");
+    value(await cut(w, "ann", closed));
+    const spaced = await w.fetched("ann", `${site}/of/J%20Smith?q=Doe`, "found at a path with a space");
+    value(await cut(w, "ann", spaced));
+    for (const past of ["/people/search?q=Doe", "/%70eople/search/?q=Doe", "/people/ search?q=Doe"])
+      assert.equal(await aside(closed, site + past), "words_malformed", past);
+    for (const past of ["/of/J+Smith?q=Doe", "/of/J  Smith?q=Doe", "/of/JSmith? q=Doe"])
+      assert.equal(await aside(spaced, site + past), "words_malformed", past);
+    // What only begins with the same letters is another address.
+    await w.done("ann", setAsideDocuments, { documents: [closed], reason: `${site}/people/searching` });
+  },
 
   "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {
     const w = await world(state, env);

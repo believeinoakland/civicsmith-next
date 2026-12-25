@@ -1158,9 +1158,9 @@ export const addressServings: (
   of: { readonly address: string } | { readonly document: Id<string> },
 ) => readonly AddressServed[] = addressServingsImpl;
 /** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
- *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they begin with one
- *  cut back and go on, which may be what was cut off and no later cut would reach, a sentence that begins so among them,
- *  since the two can't be told apart; else `whole` where they are what is left of one cut back; else
+ *  it came at that stands whole, and nothing more, a space typed in it included, though no `#` part, which no captured
+ *  address has; else `cut` where they begin with one cut back, in any spelling, and go on, which may be what was cut off
+ *  and no later cut would reach, a sentence that begins so among them, since the two can't be told apart; else `whole` where they are what is left of one cut back; else
  *  `elsewhere` where another document that the call may see stands at them in any spelling; else `null`, as for a
  *  document or an arrival that the call may not see. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
