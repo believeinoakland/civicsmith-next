@@ -43,6 +43,8 @@ Export classes: every table is exported. `settled_stage` is derivable from the p
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, the statement of a definition's basis and how a local fact was checked included, since nothing here can cut it later.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/dimension`, `kernel/scheduler`, `kernel/notice` (what is put before a member), `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (`rereadDue`), `substrate/entities`, `substrate/time`, `substrate/traverse` (an office's governing lines). No third-party dependency. Tests also use `kernel/work`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/notice` (what is put before a member), `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (`rereadDue`), `substrate/entities`, `substrate/time`, `substrate/traverse` (an office's governing lines). No third-party dependency. Tests also use `kernel/work`.
