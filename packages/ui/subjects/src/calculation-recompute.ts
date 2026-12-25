@@ -2,7 +2,7 @@
 // they don't, and what couldn't be compared.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { Recompute } from "@civicsmith/substrate-analysis";
+import type { Recompute, Workbook } from "@civicsmith/substrate-analysis";
 import {
   called,
   day,
@@ -40,8 +40,8 @@ const notHere = ({ why, code }: NonNullable<Recompute["why"]>): View => {
   return inLine(said(codeWord("analysis", why)), word !== null ? said(word) : code === null ? null : identifier(code));
 };
 /** Why a cell could not be worked out: the program's own code, or analysis' where it gave nothing for the cell. */
-const causeSaid = (cause: string): View => {
-  const word = cause === "not_computed" ? "screen.calculation.cause-not-computed" : wordFor("sheet-worker", cause);
+const causeSaid = (cause: Recompute["cannotCompute"][number]["cause"]): View => {
+  const word = cause === "not_computed" ? codeWord("analysis", "not_computed") : wordFor("sheet-worker", cause);
   return word === null ? identifier(cause) : said(word);
 };
 
@@ -143,15 +143,16 @@ function found(one: Recompute, nth: number, isOfAcceptance: boolean): View {
 const isSame = (one: Recompute, other: Recompute | null): boolean =>
   other !== null && one.at === other.at && one.by === other.by;
 
-/** Each time it was worked out, the last first and those before folded. `accepted` is what was found as this member
- *  accepted it just now, which stands open and is said to be that; of any other the record doesn't tell. */
+/** Each time it was worked out, the last first and those before folded. The one kept with its acceptance, at the place
+ *  `kept` tells, stands open and is said to be that; as this member accepts it, `accepted` is that one until the list
+ *  is read again. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
-export function recomputesOn(held: readonly Recompute[], accepted: Recompute | null): View {
+export function recomputesOn({ recomputes: held, atAcceptance: kept }: Workbook, accepted: Recompute | null): View {
   const all = [...held, ...(accepted === null || held.some((one) => isSame(one, accepted)) ? [] : [accepted])];
-  const shown = all.map((one, nth) => ({
-    isOpen: nth === all.length - 1 || isSame(one, accepted),
-    view: found(one, nth, isSame(one, accepted)),
-  }));
+  const shown = all.map((one, nth) => {
+    const isOfAcceptance = nth === kept || isSame(one, accepted);
+    return { isOpen: nth === all.length - 1 || isOfAcceptance, view: found(one, nth, isOfAcceptance) };
+  });
   const views = (isOpen: boolean) => shown.flatMap((one) => (one.isOpen === isOpen ? [one.view] : [])).toReversed();
   const earlier = views(false);
   return subsection(

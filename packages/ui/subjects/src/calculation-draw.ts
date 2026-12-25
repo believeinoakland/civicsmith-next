@@ -78,6 +78,9 @@ export const isOfRows = (items: readonly DrawnThing[]): boolean => items.some(({
 
 export const askDrawsFrom = (set: string, turned: Turned): Ask<Page<DrawMade>> =>
   look(OPS.drawsFrom, { set, after: after(turned), limit: DRAWS });
+/** Every sample, whatever it was drawn from, the last drawn first. */
+export const askSamples = (turned: Turned): Ask<Page<DrawMade>> =>
+  look(OPS.drawsHeld, { after: after(turned), limit: DRAWS });
 
 // ---- what the things are called ----
 
@@ -205,7 +208,7 @@ export function thingsDrawn(read: DrawnRead, turned: Turned, turn: (turned: Turn
   );
 }
 
-/** The samples drawn from one table or set, each leading to its page. What the member may not see isn't told of, and the
+/** The samples drawn from one table or set, or all of them, each leading to its page. What the member may not see isn't told of, and the
  *  words are the same whether or not there is any. */
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export const drawsListed = (
@@ -213,6 +216,7 @@ export const drawsListed = (
   key: string,
   turned: Turned,
   turn: (turned: Turned) => void,
+  empty: "screen.calculation.draws-none" | "screen.calculation.samples-none" = "screen.calculation.draws-none",
 ): View =>
   state(
     reading,
@@ -235,6 +239,6 @@ export const drawsListed = (
     ],
     {
       none: ({ items, next }) => items.length === 0 && next === null && turned.length === 0,
-      empty: note("screen.calculation.draws-none"),
+      empty: note(empty),
     },
   );

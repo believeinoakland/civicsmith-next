@@ -59,12 +59,15 @@ export type TablesRead = Bundle<Page<Table>, Readonly<Record<string, FileRead>>>
 export const askTables = (turned: Turned): Ask<TablesRead> =>
   bundled<Page<Table>, Record<string, FileRead>>(
     look(OPS.tablesHeld, { after: after(turned), limit: TABLES }),
-    ({ items }) => Object.fromEntries(items.map(({ capture }) => [capture, askFile(capture)])),
+    ({ items }) =>
+      Object.fromEntries(items.flatMap(({ capture }) => (capture === null ? [] : [[capture, askFile(capture)]]))),
   );
 
-/** Whether a table is a list of the held uses of powers, which was read from no document: only in one of those was
- *  nothing looked for in a cell. One with no rows can't be told so. */
-const isOfUses = ({ undetermined }: Table): boolean => undetermined.listed.some(({ why }) => why === "not_looked_for");
+/** What was read of the file a table is from; a list of uses has none. */
+const fileOf = (more: TablesRead["more"], { capture }: Table) => (capture === null ? undefined : more[capture]);
+
+/** Whether a table is a list of the held uses of powers, which was read from no document. */
+const isOfUses = ({ capture }: Table): boolean => capture === null;
 /** Whether a table is known to have no document that the member can see. */
 const hasNoFile = (table: Table, from: Reading<FileRead> | undefined): boolean =>
   isOfUses(table) || (from?.is === "read" && from.value.given.items.length === 0);
@@ -84,19 +87,21 @@ const fromFile = (
   return first === undefined ? said("screen.calculation.no-document") : name(from.value.names, first.document);
 };
 /** Where a table comes from, on its own page: its document, leading to it, and which part of the file. */
-export const sourceOf = (table: Table, from: Reading<FileRead>): View => {
+export const sourceOf = (table: Table, from: Reading<FileRead> | undefined): View => {
   const named_ = fromFile(table, from, documentNamed);
   return hasNoFile(table, from)
     ? named_
-    : together(said("screen.calculation.read-from"), gapless, inLine(named_, extentSaid(table.extent)));
+    : together(said("screen.calculation.read-from"), gapless, inLine(named_, extentSaid(table)));
 };
 
-const extentSaid = (extent: Table["extent"]): View =>
-  "whole" in extent
-    ? said("screen.calculation.whole-file")
-    : extent.range === null
-      ? said({ key: "screen.calculation.whole-sheet", values: { sheet: extent.sheet } })
-      : called(`${extent.sheet}!${extent.range}`);
+const extentSaid = ({ extent }: Table): ViewPart =>
+  extent === null
+    ? null
+    : "whole" in extent
+      ? said("screen.calculation.whole-file")
+      : extent.range === null
+        ? said({ key: "screen.calculation.whole-sheet", values: { sheet: extent.sheet } })
+        : called(`${extent.sheet}!${extent.range}`);
 
 /** Who read a table in, or kept it, when, and how many rows it has. */
 export const readInBy = (table: Table, from: Reading<FileRead> | undefined): View => {
@@ -133,7 +138,7 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPa
     words: strong(link(tableAt(table.key), fromFile(table, from, documentSaid))),
     end,
     beneath: [
-      hasNoFile(table, from) ? null : extentSaid(table.extent),
+      hasNoFile(table, from) ? null : extentSaid(table),
       called(
         table.columns
           .slice(0, CELLS)
@@ -153,7 +158,7 @@ const listed = (view: CalculationView, end: (table: Table) => ViewPart): View =>
   return state(
     atTimes(readings.tables) ?? { is: "waiting" },
     ({ given: { items, next }, more }) => [
-      layout("sheet", ...items.map((one) => tableRow(one, more[one.capture], end(one)))),
+      layout("sheet", ...items.map((one) => tableRow(one, fileOf(more, one), end(one)))),
       pager("tables", memory.turnedTables, next, (turnedTables) => remember({ turnedTables })),
     ],
     {
@@ -187,7 +192,7 @@ export function chooseTable(view: CalculationView): View {
       listed(view, (one) => choose(one, false)),
     );
   const tables = atTimes(readings.tables);
-  const from = tables?.is === "read" ? tables.value.more[table.capture] : tables?.is === "waiting" ? tables : undefined;
+  const from = tables?.is === "read" ? fileOf(tables.value.more, table) : tables?.is === "waiting" ? tables : undefined;
   return together(
     strong(said("screen.calculation.table-which")),
     layout("sheet", tableRow(table, from, choose(table, true))),

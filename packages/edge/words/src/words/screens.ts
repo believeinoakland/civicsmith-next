@@ -5211,7 +5211,6 @@ export const SCREEN_WORDS = {
   "screen.calculation.by-workbook": {
     en: "This was worked out in a member's spreadsheet. Its figures are that spreadsheet's own.",
   },
-  "screen.calculation.cause-not-computed": { en: "this program gave nothing for it" },
   "screen.calculation.cell-untold": { en: "because it can't be told here whether it is empty or was not read" },
   "screen.calculation.cells-agree": { en: "cells that agree with their source: {count}" },
   "screen.calculation.cells-differ": { en: "cells that differ from their source: {count}" },
@@ -5262,9 +5261,6 @@ export const SCREEN_WORDS = {
   "screen.calculation.draw-documents": { en: "The documents to draw from" },
   "screen.calculation.draw-documents-help": {
     en: "Look for words that all of them hold. The sample is drawn from every document found.",
-  },
-  "screen.calculation.draw-keep": {
-    en: "This sample may be on no list. Keep the address of this page: it leads back to it, for you and for whoever you give it to.",
   },
   "screen.calculation.draw-question": { en: "The question each is judged by" },
   "screen.calculation.draw-question-help": {
@@ -5393,7 +5389,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.recompute-agrees": {
     en: "Two programs come to the same: the one that wrote the file, and the one here. That says nothing of whether the figures are right.",
   },
-  "screen.calculation.recompute-at-acceptance": { en: "This is what was found as you accepted it." },
+  "screen.calculation.recompute-at-acceptance": { en: "This is what was found as it was accepted." },
   "screen.calculation.recompute-both": { en: "in the file {file}, here {here}" },
   "screen.calculation.recompute-cannot": { en: "Cells that could not be worked out here" },
   "screen.calculation.recompute-differ": { en: "Cells that differ" },
@@ -5423,6 +5419,8 @@ export const SCREEN_WORDS = {
   "screen.calculation.rows": { en: "rows: {count}" },
   "screen.calculation.rows-aside": { en: "rows set aside: {count}" },
   "screen.calculation.rows-in": { en: "rows it was given: {count}" },
+  "screen.calculation.samples": { en: "Samples your team drew" },
+  "screen.calculation.samples-none": { en: "Your team has drawn no sample that you can see yet." },
   "screen.calculation.saw": { en: "What you saw" },
   "screen.calculation.saw-basis": { en: "How you know it" },
   "screen.calculation.saw-basis-needed": { en: "Say how you know it, such as that you stood there." },

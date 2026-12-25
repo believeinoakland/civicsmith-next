@@ -55,6 +55,7 @@ import {
   DATASETS_PACKAGE as DATASETS_PACKAGEImpl,
   declareTable as declareTableImpl,
   drawsFrom as drawsFromImpl,
+  drawsHeld as drawsHeldImpl,
   freezeSet as freezeSetImpl,
   freezeUses as freezeUsesImpl,
   readDraw as readDrawImpl,
@@ -366,16 +367,16 @@ export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
 
-/** A table as held: its key; the capture and extent it was declared from; its columns and declared header; its counts
- *  of rows and bytes; the cells left undetermined (their count, and the first 200); its vintage and the table that
- *  superseded it (the first the call may see, `null` for none); the project it names as its focus; who declared it and
- *  when. */
+/** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
+ *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
+ *  left undetermined (their count, and the first 200); its vintage and the table that superseded it (the first the call
+ *  may see, `null` for none); the project it names as its focus; who declared it and when. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type Table = {
   readonly key: TableKey;
-  readonly capture: Sha256Hex;
-  readonly extent: SourceExtent;
+  readonly capture: Sha256Hex | null;
+  readonly extent: SourceExtent | null;
   readonly columns: readonly Column[];
   readonly header: readonly string[];
   readonly rows: number;
@@ -742,6 +743,19 @@ export const drawsFrom: Op<
   ArgumentsMalformed | SetUnknown | PositionMalformed,
   "look"
 > = drawsFromImpl;
+
+/** Takes a position and a limit (at most 100), and answers a page of the draws held, whatever each was drawn from, the
+ *  last made first, and only those the call may see (the head's rule). A position is the key of a draw the read answered;
+ *  any other is refused, a hidden one's as one never made. */
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+// canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+// canon:m3nb22 — A count is a disclosure
+export const drawsHeld: Op<
+  { readonly after: string | null; readonly limit: number },
+  Page<DrawMade>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = drawsHeldImpl;
 
 /** A population estimate over a draw's visits: the size of what was drawn from (called the set here, though it be a
  *  table's rows) and the draw's; the items judged and those judged yes; the share judged yes; the exact interval at the

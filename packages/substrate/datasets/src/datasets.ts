@@ -411,8 +411,9 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
     key: text(row.key) as TableKey,
-    capture: text(row.capture) as Table["capture"],
-    extent: json<SourceExtent>(row.extent),
+    // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
+    capture: row.document === null ? null : (text(row.capture) as Table["capture"]),
+    extent: row.document === null ? null : json<SourceExtent>(row.extent),
     columns: json<readonly Column[]>(row.columns),
     header: json<readonly string[]>(row.header),
     rows: Number(row.rows),

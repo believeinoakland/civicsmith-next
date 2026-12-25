@@ -34,7 +34,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { askDraw, askDrawsFrom, cellSaid, drawsListed } from "./calculation-draw.ts";
+import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
 import {
   type Acceptance,
@@ -331,7 +331,7 @@ const doubtOf = ({ engine, status }: Calculation): ViewPart =>
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 function workbookOn(view: CalculationView, whole: Calculation, { given, names }: Named<Workbook>): View {
   const { memory } = view;
-  const { calculation, bindings, comparisons, recomputes, lint, methodNotes, checks, grade } = given;
+  const { calculation, bindings, comparisons, lint, methodNotes, checks, grade } = given;
   const { by } = whole;
   const written_ = methodNotes.at(-1);
   return together(
@@ -376,7 +376,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
             }),
           ),
     ),
-    recomputesOn(recomputes, acceptedHere(view, whole)?.recompute ?? null),
+    recomputesOn(given, acceptedHere(view, whole)?.recompute ?? null),
     // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
     layout("acts", act(OPS.recomputeWorkbook, { args: () => ({ calculation }) })),
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
@@ -644,6 +644,16 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
           layout("acts", opens(view, "table", "screen.calculation.declare-table", true)),
           view.memory.form === "table" ? formsOn(view, null) : null,
           tablesHeld(view),
+          section(
+            "screen.calculation.samples",
+            drawsListed(
+              atTimes(readings.samples) ?? { is: "waiting" },
+              "samples",
+              memory.turnedSamples,
+              (turnedSamples) => view.remember({ turnedSamples }),
+              "screen.calculation.samples-none",
+            ),
+          ),
           spreadsheet(view, null),
           spotCheckOn(view, memory.draw, framesFound(view)),
         ),
@@ -702,7 +712,7 @@ export const calculation: Screen<Reads, Memory> = {
       }),
       ...(of.of === "table" && {
         table: bundled(look(OPS.readTable, { table: of.id, after: null, limit: ROWS }), ({ table }) => ({
-          from: askFile(table.capture),
+          ...(table.capture !== null && { from: askFile(table.capture) }),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
       }),
@@ -716,6 +726,7 @@ export const calculation: Screen<Reads, Memory> = {
       ...((of.of === "nothing" || (form === "bind" && memory.tied === "table")) && {
         tables: askTables(memory.turnedTables),
       }),
+      ...(of.of === "nothing" && { samples: askSamples(memory.turnedSamples) }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
       ...((form === "work" || form === "workbook" || form === "saw" || form === "visit" || of.of === "trail") && {
         zone: placeZone(now),

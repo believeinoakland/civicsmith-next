@@ -147,6 +147,7 @@ type Owned = Pick<
     typeof datasets,
     | "declareTable"
     | "drawsFrom"
+    | "drawsHeld"
     | "freezeSet"
     | "readDraw"
     | "readTable"
@@ -224,6 +225,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   deriveThrough: opRef("derive_connections_through"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),
+  drawsHeld: opRef("draws_held"),
   entityDirectory: opRef("entity_directory"),
   eventsFor: opRef("events_for"),
   explore: opRef("explore"),

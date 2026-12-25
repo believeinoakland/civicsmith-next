@@ -61,10 +61,11 @@ export type Memory = {
   readonly accepted: Acceptance | null;
   /** The account of the member's own that a visit is to rest on. */
   readonly testimony: Account | null;
-  /** The pages turned to: of what was worked out from the same thing, of the tables, of the things drawn, of the samples
-   *  drawn from each table or set by its key, and of the member's accounts. */
+  /** The pages turned to: of what was worked out from the same thing, of the tables, of all samples, of the things
+   *  drawn, of the samples drawn from each table or set by its key, and of the member's accounts. */
   readonly turnedOver: Turned;
   readonly turnedTables: Turned;
+  readonly turnedSamples: Turned;
   readonly turnedThings: Turned;
   readonly turnedDraws: Readonly<Record<string, Turned>>;
   readonly turnedAccounts: Turned;
@@ -85,6 +86,7 @@ export const BEGUN: Memory = {
   testimony: null,
   turnedOver: [],
   turnedTables: [],
+  turnedSamples: [],
   turnedThings: [],
   turnedDraws: {},
   turnedAccounts: [],
@@ -113,7 +115,7 @@ export type Reads = {
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
   /** A table, with the documents that hold the file it was read from. */
-  readonly table?: Bundle<TableRead, { readonly from: FileRead }>;
+  readonly table?: Bundle<TableRead, { readonly from?: FileRead }>;
   /** The tables held, to go to or to choose from. */
   readonly tables?: TablesRead;
   /** The member's own accounts of what they saw, the newest first. */
@@ -125,6 +127,8 @@ export type Reads = {
   readonly drawn?: DrawnRead;
   readonly spot?: SpotRead;
   readonly draws?: Page<DrawMade>;
+  /** Every sample that the member can see. */
+  readonly samples?: Page<DrawMade>;
   readonly rests?: Bundle<Calculation, Readonly<Record<string, Rested>>>;
   readonly zone?: string | null;
   /** The document chosen to be read in, for the fingerprint of its file. */

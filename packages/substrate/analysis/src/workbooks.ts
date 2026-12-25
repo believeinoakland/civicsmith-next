@@ -957,11 +957,11 @@ function compared(
   const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
   const computed = new Map(cells.map((one) => [`${one.sheet}!${one.cell}`, one]));
   const differing: { sheet: string; cell: string; cached: string; computed: string }[] = [];
-  const cannotCompute: { sheet: string; cell: string; cause: ForeignCode }[] = [];
+  const cannotCompute: { sheet: string; cell: string; cause: ForeignCode | "not_computed" }[] = [];
   const volatile: { sheet: string; cell: string }[] = [];
   for (const formula of formulas) {
     const { sheet, cell, cached } = formula;
-    const cannot = (cause: ForeignCode) => {
+    const cannot = (cause: ForeignCode | "not_computed") => {
       counts.cannotCompute++;
       cannotCompute.push({ sheet, cell, cause });
     };
@@ -972,7 +972,7 @@ function compared(
       continue;
     }
     if (one === undefined || one.cannotCompute !== null || one.value === null) {
-      cannot(one?.cannotCompute ?? ("not_computed" as ForeignCode));
+      cannot(one?.cannotCompute ?? "not_computed");
       continue;
     }
     // The engine gives a date as its number, so what the file stores behind the cached text is compared.
@@ -1044,7 +1044,8 @@ const recomputeAt = (state: AnalysisState, calculation: string, { seq }: Row): R
 const notesOf = (state: AnalysisState, calculation: string, what: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation} AND what = ${what} ORDER BY seq`);
 
-/** Answers a workbook as read: its bindings and their comparisons, its recomputes latest last, its lint with the notes
+/** Answers a workbook as read: its bindings and their comparisons, its recomputes latest last and which was kept with its
+ *  acceptance, its lint with the notes
  *  members recorded, its method notes, its second checks and its grade facts. */
 // canon:wsb20m — Workbook
 // canon:2r71bh — Nothing about a workbook is a gate
@@ -1061,6 +1062,8 @@ export async function readWorkbookRun(
   const calculation = text(held.calc.id);
   const envelope = envelopeOf(state, calculation);
   const bindings = bindingsOf(state, calculation);
+  const recomputes = state.rows(sql`SELECT seq FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq`);
+  const atAcceptance = recomputes.findIndex(({ seq }) => seq === held.calc.accepted_recompute);
   const notes = notesOf(state, calculation, "lint").map((row) => ({
     ...json<{ readonly kind: string; readonly sheet: string; readonly cell: string; readonly note: string }>(
       row.content,
@@ -1079,9 +1082,8 @@ export async function readWorkbookRun(
     capture: text(held.book.capture) as Workbook["capture"],
     bindings,
     comparisons: comparisonsOf(state, ctx, envelope, bindings),
-    recomputes: state
-      .rows(sql`SELECT seq FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq`)
-      .map((row) => recomputeAt(state, calculation, row)),
+    recomputes: recomputes.map((row) => recomputeAt(state, calculation, row)),
+    atAcceptance: atAcceptance === -1 ? null : atAcceptance,
     lint,
     methodNotes: notesOf(state, calculation, "method").map((row) => ({
       ...json<Omit<MethodNote, "by" | "at">>(row.content),

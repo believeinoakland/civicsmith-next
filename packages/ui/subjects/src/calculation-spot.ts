@@ -124,7 +124,7 @@ function drawing(view: CalculationView, frames: Frames): View {
               },
         then: ({ written: { key } }) => {
           // The page of one sample is never shown with another's: its address says which it is of. One of a set frozen
-          // just now opens its own page too, since no list has it and that address alone leads back to it.
+          // just now opens its own page too, since nothing that this page is of leads back to it.
           const opensOwn = ofAddress(address.subject).of === "draw" || (frame !== undefined && "ids" in frame);
           remember({ ...cleared(memory), form: "", draw: opensOwn ? null : key, turnedThings: [] });
           if (opensOwn) go(drawAt(key));
@@ -426,11 +426,7 @@ function theSample(view: CalculationView, read: DrawnRead, spot: Reading<SpotRea
           ]),
           state(spot, () => null),
         ),
-    isOwnPage
-      ? things.items.some(({ item }) => /^(INFO|MNY)-/.test(item))
-        ? note("screen.calculation.draw-keep")
-        : null
-      : layout("links", link(drawAt(draw.key), withIcon("finding", said("screen.calculation.a-draw")))),
+    isOwnPage ? null : layout("links", link(drawAt(draw.key), withIcon("finding", said("screen.calculation.a-draw")))),
     note("screen.calculation.spot-limits"),
     thingsDrawn(read, memory.turnedThings, (turnedThings) => remember({ turnedThings })),
   );

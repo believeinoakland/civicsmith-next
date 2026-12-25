@@ -2312,6 +2312,7 @@ const book = {
   bindings: [],
   comparisons: [],
   recomputes: [],
+  atAcceptance: null,
   lint: [],
   methodNotes: [],
   checks: [],
@@ -2396,21 +2397,22 @@ test("a table's row that was drawn goes by its number, with its cells under the 
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("a list of uses of powers is told as that among the tables, and never as one read from a document that is hidden", () => {
-  const table = (key: string, listed: readonly object[]) => ({
+  const table = (key: string, capture: string | null) => ({
     key,
-    capture: key,
-    extent: { whole: "export" },
+    capture,
+    extent: capture === null ? null : { whole: "export" },
     columns: [],
     rows: 1,
-    undetermined: { count: listed.length, listed },
+    undetermined: { count: 0, listed: [] },
     vintage: null,
     supersededBy: null,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
   });
-  const uses = table("a", [{ row: 1, column: "outcome", why: "not_looked_for" }]);
-  const more = { a: named(page()), b: named(page()) };
-  const { keys } = drawn(calculation, { readings: { tables: yes({ given: page(uses, table("b", [])), more }) } });
+  const more = { b: named(page()) };
+  const { keys } = drawn(calculation, {
+    readings: { tables: yes({ given: page(table("a", null), table("b", "b")), more }) },
+  });
   assert.ok(keys.includes("screen.calculation.of-uses") && keys.includes("screen.calculation.no-document"));
   for (const one of [
     "screen.subject.document-unseen",
@@ -2458,6 +2460,22 @@ test("a spreadsheet that differs can be accepted, and whoever accepts it is show
   assert.ok(text.includes("Sums!B2") && /recompute-first","values":\{"shown":1,"count":23\}/.test(text));
   assert.ok(text.includes("ironcalc") && keys.includes("screen.calculation.recompute-unmeasured"));
   assert.ok(keys.includes("screen.calculation.recompute-open"));
+});
+
+// canon:2r71bh — Nothing about a workbook is a gate
+test("any member is shown which time a spreadsheet was worked out was kept with its acceptance, though it isn't the last", () => {
+  const recomputes = [recompute(), recompute({ outcome: "agrees", at: "2026-10-06T10:00:00.000Z" })];
+  const told = (atAcceptance: number | null) =>
+    calculated({ engine: "workbook" }, { workbook: named({ ...book, recomputes, atAcceptance }) }).keys;
+  assert.ok(told(0).includes("screen.calculation.recompute-at-acceptance"));
+  assert.ok(!told(0).includes("screen.calculation.recomputes-earlier"));
+  assert.ok(!told(null).includes("screen.calculation.recompute-at-acceptance"));
+});
+
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+test("every sample drawn is listed where a calculation begins, each leading to its own page", () => {
+  const { text } = drawn(calculation, { readings: { samples: yes(page(SAMPLE)) } });
+  assert.ok(text.includes(`draw-${SAMPLE.key}`) && text.includes("Was it repaired?"));
 });
 
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
