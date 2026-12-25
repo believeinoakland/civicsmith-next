@@ -20,6 +20,7 @@ import { isJudgmentKind, stayUntil } from "./detail.ts";
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, dayOf } from "./shapes.ts";
 import { JudgmentsState } from "./state.ts";
+import { field, tells } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -135,7 +136,7 @@ function standingOf(
 ): Outcome<C.StandingAnswer, N.NormUnknown | C.NotAJudgment | PortionUnknown | N.DateMalformed> {
   const norm = normOf(state.given.norms, ctx, decision);
   if (!norm.ok) return norm;
-  if (!isJudgmentKind(norm.value.kind)) return refuse("not_a_judgment");
+  if (!isJudgmentKind(norm.value.kind)) return refuse("not_a_judgment", tells(field("decision")));
   if (path !== null) {
     const portion = portionOf(state.given.norms, ctx, decision, path);
     if (!portion.ok) return refuse("portion_unknown");
