@@ -25,6 +25,7 @@ import {
   undetermined,
   type View,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 
@@ -152,7 +153,68 @@ export function standsSo(held: Told): readonly View[] {
         ]),
     ...(held.text.text === "read" && held.text.complete === "partial" ? [said("screen.find.read-in-part")] : []),
     ...(held.releases.length === 0 ? [] : [said("screen.find.was-released")]),
-  ];
+    settledSo(held.data.standing),
+  ].filter((one) => one !== null);
+}
+
+/** The most characters shown of the words by which a document says how settled its figures are. */
+const QUOTED = 90;
+const inItsWords = (words: string): View => {
+  const plain = words.replace(/\s+/g, " ").trim();
+  return called(`“${plain.length > QUOTED ? `${plain.slice(0, QUOTED)}…` : plain}”`);
+};
+/** How settled a document says its figures are. Of one whose figures nobody has read, as of most that hold none, nothing
+ *  is said. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+const settledSo = (standing: Told["data"]["standing"]): View | null =>
+  standing === null || standing === "not_read"
+    ? null
+    : together(
+        said("screen.find.settled"),
+        space,
+        typeof standing === "string"
+          ? said(codeWord("interpretation", standing))
+          : together(said(codeWord("calc.standing", standing.is)), space, inItsWords(standing.quote)),
+      );
+
+/** What is said of a document whose figures the team holds in a later or more final state: which document has them so,
+ *  by its name where the answer tells of it too, and why this one was brought in, or that nobody has said yet. A reason
+ *  that was given is said to whoever reads the document, the rest only where a later state is told. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export function besideLater({ data: { brought } }: Told, documents: readonly Told[]): View | null {
+  const { why, reasons, later: told } = brought;
+  const later = [...new Map((told ?? []).map((one) => [one.document, one])).values()];
+  const here = later.filter((one) => documents.some(({ document }) => document === one.document));
+  const [first] = later;
+  const [given] = reasons;
+  const link =
+    first === undefined
+      ? null
+      : here.length > 0
+        ? together(
+            said("screen.find.earlier-of"),
+            space,
+            joined(here.map((one) => documentOf(documents, one.document))),
+          )
+        : sentences(
+            said("screen.document.brought-later"),
+            together(said(codeWord("calc.standing", first.standing)), space, inItsWords(first.words)),
+            documentAt(first.document, "screen.find.later-open"),
+          );
+  const others = later.length - Math.max(here.length, 1);
+  const reason =
+    given !== undefined
+      ? together(said({ key: "screen.find.brought-by", values: { member: given.by } }), space, written(given.reason))
+      : link === null || why === "none_needed"
+        ? null
+        : said(codeWord("review.why-brought-in", why));
+  return link === null && reason === null
+    ? null
+    : layout(
+        "small",
+        line(link, others > 0 ? said({ key: "screen.find.later-more", values: { count: others } }) : null, reason),
+      );
 }
 
 // ---- a place in a document ----

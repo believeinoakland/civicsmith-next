@@ -18,8 +18,8 @@ import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/
 import type { Acquiring, TextRepair, TextShown } from "@civicsmith/intake-acquisition";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData, HeldWhy } from "@civicsmith/intake-file-safety";
-import type { CellShown, ContentUnread, Interpreting, Named } from "@civicsmith/intake-interpretation";
-import type { HeldDocument, Reviewing } from "@civicsmith/intake-review";
+import type { CellShown, ContentUnread, Interpreting, Named, StandingTold } from "@civicsmith/intake-interpretation";
+import type { BroughtIn, HeldDocument, Reviewing } from "@civicsmith/intake-review";
 import type { NothingReads, ReadKind, TextKeeping, UnitNumber } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed, EveryProjectReader, NotASession } from "@civicsmith/kernel-authority";
@@ -512,7 +512,11 @@ export type NotSearched =
  *  query sorts by, in the lanes that hold it; else the lane's own: documents and the team's items the last changed
  *  first, passages and pieces by document and place, subjects by name, a dimension's as its owner has it, and so within
  *  each type where they are put by `type`. Every order ends in the thing's own id. Where a lane is asked part by part
- *  (`SearchAsk`), or some documents after others (`Looked`), the order holds within each. */
+ *  (`SearchAsk`), or some documents after others (`Looked`), the order holds within each.
+ *
+ *  Unless a field orders them, documents on one page that hold the same data stand together where the first of them
+ *  would, the later state first (`DocumentTold.data`). */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:gtsnmp — The default order is relevance
 // canon:ne30sk — Relevance is published as an order, never as a score
 // canon:6ay3kf — Relevance is computed only over what the viewer can see
@@ -616,16 +620,18 @@ export type LaneHits =
   | { readonly of: "subjects"; readonly hits: readonly SubjectHit[] }
   | { readonly of: "records"; readonly hits: readonly RecordHit[] };
 
-/** A document a hit names, as `intake/review` answers it to the call: its name, address, state, grade, how its source
- *  stands, why it is out of use, and the rest; with where its text stands, so that a hit in a document read in part, or
- *  one held and why, is told as that; and the releases of its file's holds, which whoever shows its words shows beside
- *  them. */
+/** A document a hit names, as `intake/review` answers it to the call; with where its text stands, so that a hit in a
+ *  document read in part, or one held and why, is told as that; the releases of its file's holds, which whoever shows
+ *  its words shows beside them; and of its data, read for this answer and kept in no index, how settled it says that is,
+ *  `null` while it is out of use, and why it was brought in, with the later states of it that the call may see. */
 // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export type DocumentTold = HeldDocument & {
   readonly text: TextShown["state"];
   readonly releases: TextShown["releases"];
+  readonly data: { readonly standing: StandingTold | null; readonly brought: BroughtIn };
 };
 
 /** A member's observation a piece of content is of, as `slice/content` answers it to the call, without its words. */

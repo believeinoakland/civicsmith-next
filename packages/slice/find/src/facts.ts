@@ -2,8 +2,14 @@
 // how a condition on a document stands of one.
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
-import { kindsTold } from "@civicsmith/intake-interpretation";
-import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-review";
+import { kindsTold, standingOfData } from "@civicsmith/intake-interpretation";
+import {
+  type BroughtIn,
+  type HeldDocument,
+  heldDocuments,
+  newerDocuments,
+  reasonsBroughtIn,
+} from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { referencesIn } from "@civicsmith/substrate-entities";
@@ -56,6 +62,8 @@ export class DocumentFacts {
   /** What capture answers of each. */
   readonly held: Known<HeldDocument>;
   readonly texts: Known<ReturnType<typeof textStatesOf>[number] & object>;
+  /** Why each was brought in, with the later states of its data that the call may see. */
+  readonly brought: Known<BroughtIn>;
   readonly #kinds: Known<NonNullable<ReturnType<typeof kindsTold>[number]>>;
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
@@ -72,6 +80,7 @@ export class DocumentFacts {
     this.rows = new Known((ids) => this.#readRows(ids));
     this.held = new Known((ids) => heldDocuments(given.reviewing, ctx, ids));
     this.texts = new Known((ids) => textStatesOf(given.acquiring, ctx, ids));
+    this.brought = new Known((ids) => reasonsBroughtIn(given.reviewing, ctx, ids));
     this.#kinds = new Known((ids) => kindsTold(given.interpreting, ctx, ids));
     this.#usable = new Known((ids) =>
       ids.map((id) => {
@@ -150,9 +159,13 @@ export class DocumentFacts {
   /** A document an answer names, as it tells it. */
   // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
   told(document: Id<string>): DocumentTold | null {
-    const [held, text] = [this.held.of(document), this.texts.of(document)];
-    return held === null || text === null ? null : { ...held, text: text.state, releases: text.releases };
+    const [held, text, brought] = [this.held.of(document), this.texts.of(document), this.brought.of(document)];
+    if (held === null || text === null || brought === null) return null;
+    const standing = standingOfData(this.#call.state.given.interpreting, this.#call.ctx, document);
+    const data = { standing: standing.ok ? standing.value : null, brought };
+    return { ...held, text: text.state, releases: text.releases, data };
   }
 
   // ---- a condition on a document ----

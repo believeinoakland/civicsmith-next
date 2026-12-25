@@ -19,6 +19,7 @@ import {
   list,
   moment,
   paragraph,
+  press,
   row,
   said,
   section,
@@ -34,6 +35,7 @@ import { pageKept, savedToo } from "./address.ts";
 import { addressList, failingTold, foundWords, lookRow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
 import { documentAt, orNull, projectNamed, type Standings, turning } from "./parts.ts";
+import { passedOver } from "./passed.ts";
 import type { Watching } from "./watched.ts";
 
 const space = called(" ");
@@ -318,7 +320,7 @@ function runTold({ fetched, skipped, cut, anomaly }: SweepRun): View {
 }
 type RunCount = `screen.watched.run-${"unchanged" | "failed" | "redirected" | "left" | "passed"}`;
 
-const runRow = (run: SweepRun): View =>
+const runRow = ({ memory, remember }: Watching, run: SweepRun): View =>
   row({
     key: String(run.run),
     mark: withIcon("clock"),
@@ -337,7 +339,33 @@ const runRow = (run: SweepRun): View =>
           : together(said("screen.watched.run-cut"), space, op(run.ended.cut)),
     ],
     says: runTold(run),
+    // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+    end: Object.values(run.skipped).every((all) => all === 0)
+      ? null
+      : press({
+          label: "screen.watched.passed-show",
+          means: "screen.watched.passed-show-means",
+          tone: "quiet",
+          on: memory.passed === run.run,
+          does: () =>
+            remember({
+              passed: memory.passed === run.run ? null : run.run,
+              turnedPassed: [],
+              bringing: null,
+              brought: null,
+            }),
+        }),
   });
+/** The runs, and beneath the one the member looks into what it passed over. */
+function runsShown(view: Watching, sweep: Sweep, runs: readonly SweepRun[]): View {
+  const surface = (some: readonly SweepRun[]): View | null =>
+    some.length === 0 ? null : layout("sheet", ...some.map((run) => runRow(view, run)));
+  const at = runs.findIndex(({ run }) => run === view.memory.passed);
+  const into = runs[at];
+  return into === undefined
+    ? together(surface(runs))
+    : together(surface(runs.slice(0, at + 1)), passedOver(view, sweep, into.run), surface(runs.slice(at + 1)));
+}
 
 /** What a sweep may reach and what it keeps, as whoever wrote it did. */
 const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts>[0] => [
@@ -416,8 +444,8 @@ export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): 
         readings.runs,
         ({ items, next }) =>
           together(
-            layout("sheet", ...items.map(runRow)),
-            turning("runs", memory.turnedLooks, next, (turnedLooks) => remember({ turnedLooks })),
+            runsShown(view, sweep, items),
+            turning("runs", memory.turnedLooks, next, (turnedLooks) => remember({ turnedLooks, passed: null })),
           ),
         {
           none: ({ items }) => items.length === 0 && memory.turnedLooks.length === 0,

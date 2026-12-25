@@ -737,12 +737,35 @@ test("a sweep to be ratified says that a web archive is asked, and each run what
     filed: 0,
     anomaly: null,
   };
-  const { keys } = drawn(watched, {
-    subject: "SWEEP-1",
-    readings: { sweep: yes({ ...sweep, standings: [] }), runs: yes({ items: [run], next: null, paused: null }) },
-  });
+  const readings = { sweep: yes({ ...sweep, standings: [] }), runs: yes({ items: [run], next: null, paused: null }) };
+  const { keys } = drawn(watched, { subject: "SWEEP-1", readings });
   for (const key of ["screen.add.save-tells", "screen.watched.run-passed", codeWord("operations", "budget_spent")])
     assert.ok(keys.includes(key), key);
+
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  const later = { document: "INFO-1", standing: "final", words: "Certified results" };
+  const link = { address: "https://a.example/night.pdf", from: "https://a.example/p", why: "later_held", held: later };
+  const into = (over: object, memory: object = {}) =>
+    drawn(watched, {
+      subject: "SWEEP-1",
+      memory: { passed: 1, ...memory },
+      readings: { ...readings, passed: page({ ...link, ...over }) },
+    });
+  const listed = into({});
+  assert.ok(listed.keys.includes(codeWord("gathering.held-later", "final")) && listed.text.includes('"INFO-1"'));
+  assert.ok(listed.keys.includes("screen.watched.bring") && !listed.acts.includes(OPS.captureAddress.name));
+  const hidden = into({ held: null });
+  assert.ok(hidden.keys.includes(codeWord("sweeps", "later_held")) && hidden.keys.includes("screen.watched.bring"));
+  assert.ok(!into({ why: "budget_spent", held: null }).keys.includes("screen.watched.bring"));
+  const key = `${link.from} ${link.address}`;
+  const asked = into({}, { bringing: key });
+  assert.ok(asked.acts.includes(OPS.captureAddress.name));
+  // Who will read the reason, and that it may be left out, is said before it is written.
+  for (const said of ["screen.document.brought-read", "screen.watched.bring-none"])
+    assert.ok(asked.keys.includes(said));
+  const came = { outcome: "already_held", document: "INFO-2", capture: "d", confirmed: "same_bytes", grade: GRADE };
+  assert.ok(into({}, { brought: { link: key, came } }).keys.includes("screen.intake.already-held"));
 });
 
 // canon:f5684r — A consent covers one entry for one audience

@@ -178,6 +178,41 @@ test("nothing found is said of the whole only where all of it was looked through
   assert.ok(some.says("screen.find.part-none-so-far") && some.says("screen.intake.page-next"));
 });
 
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("what is found says how settled its figures are, which later state is held of them, and its reason or its lack", () => {
+  const settled = { is: "preliminary", reading: "r", place: {}, quote: "Unofficial results" };
+  const document = (id: string, standing: unknown, brought: object) => ({
+    document: id,
+    name: id,
+    address: null,
+    grade: { letter: "B", rests: "fetched", gap: "no_replayable_archive" },
+    entered: AT,
+    heldFrom: null,
+    text: { text: "read", complete: "whole" },
+    releases: [],
+    data: { standing, brought: { document: id, why: "none_needed", reasons: [], later: [], ...brought } },
+  });
+  const certified = { document: "INFO-2", standing: "final", words: "Certified results" };
+  const shown = (why: object, ...others: readonly ReturnType<typeof document>[]) => {
+    const documents = [document("INFO-1", settled, { later: [certified], ...why }), ...others];
+    const hits = documents.map((one) => ({ key: one.document, undetermined: [], document: one.document }));
+    return searched({ lanes: [lane({ hits })], documents });
+  };
+  const alone = shown({ why: "none_yet" });
+  for (const key of ["calc.standing.preliminary", "screen.document.brought-later", "calc.standing.final"])
+    assert.ok(alone.says(key), key);
+  assert.ok(alone.says("review.why-brought-in.none_yet") && alone.says("screen.find.later-open"));
+  const both = shown({ why: "none_yet" }, document("INFO-2", "not_read", {}));
+  assert.ok(both.says("screen.find.earlier-of") && !both.says("screen.document.brought-later"));
+  const reasons = [{ reason: "to show how the count changed", by: "bo", at: AT }];
+  const given = shown({ why: "given", reasons });
+  assert.ok(given.says("screen.find.brought-by") && !given.says("review.why-brought-in.none_yet"));
+  // Whoever may not see the later state reads the reason, and nothing of that state.
+  const unseen = shown({ why: "given", reasons, later: [] });
+  assert.ok(unseen.says("screen.find.brought-by") && !unseen.says("screen.document.brought-later"));
+});
+
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
 test("a cited passage that was found says where more may stand at its place than was read", () => {
   const cited = (readInPart: boolean) => {

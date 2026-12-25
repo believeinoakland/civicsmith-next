@@ -1,0 +1,18 @@
+# rs-shown: the lists show what is told of a lesser document
+
+## Met
+
+- `slice/find`: "a list that finds both leads with the latest (`dk2vmd`)" ([`rulings-figures.md`](rulings-figures.md)), "the link to the later state, the reason or its lack in `DocumentTold`" ([`rs-reason.md`](rs-reason.md)), "`standingOfData` for the standing shown" ([`fg-interpretation.md`](fg-interpretation.md)): `DocumentTold.data`. In the lane of documents two states on one page stand together, the later first. Where a field that the member asked for orders them they are linked and not moved (`t144kd`), and so are passages, records and what "find in this" finds.
+- `ui/find`: how settled a result's figures are, the later state with the way to it, and the reason or its lack ([`rulings-figures.md`](rulings-figures.md), [`rs-reason.md`](rs-reason.md)).
+- `ui/intake`: the list of what a sweep's run passed over, with "Bring it in all the same" ([`rs-listed.md`](rs-listed.md)), and the later state and the reason on Held captures ([`rs-reason.md`](rs-reason.md)).
+- `ui/intake`: "the links a run passed over one by one" (`OWED.md`).
+
+## Owed by others
+
+- `ui/intake`: no field for a reason on Add, which [`rs-listed.md`](rs-listed.md) names: nothing can be told of a document that nobody has read, so Add asks nothing, and the reason is given on the document's page once it is read. `captureAddress` and the acts for a file take one, should it be wanted.
+
+## Must act
+
+- `slice/find` `DocumentTold` -> none: `ui/find` shows it here, and `ui/subjects` takes its `name` and `address` alone.
+- `slice/find` `OrderTold` -> none: only two states of the same data on one page change places, and no user counts on more.
+- `slice/find` * -> none: what holds those two promises the same.
