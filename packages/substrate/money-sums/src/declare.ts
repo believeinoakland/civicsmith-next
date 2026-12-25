@@ -1,21 +1,34 @@
-// What this package declares to the store and to ops: its name, the meaning scope and what it depends on.
+// What this package declares to the store and to ops: its name, the meaning scope, its tables and what it depends on; and
+// its ops with the parsers their arguments enter by from outside. A parser checks only each argument's type; what each
+// holds is judged by the op.
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
   type PackageDeclaration,
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
+import type { ArgumentsMalformed, MoneyKind, Phase } from "@civicsmith/substrate-money";
+import { STAGE_FAMILIES } from "@civicsmith/substrate-money";
+import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
+import { must } from "./outcome.ts";
+import { isObject } from "./shapes.ts";
+import { TABLES } from "./tables.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`money-sums: ${name} is not a package's name`);
-  return parsed.value;
-}
+const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
+
+const PACKAGE_NAME = named("@civicsmith/substrate-money-sums");
+
+/** The version every write names as its producer. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const MONEY_SUMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
-  name: named("@civicsmith/substrate-money-sums"),
+  name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([]),
+  tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
@@ -23,6 +36,8 @@ export const MONEY_SUMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freez
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-store"),
+    named("@civicsmith/substrate-calendar"),
+    named("@civicsmith/substrate-contracts"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-money"),
     named("@civicsmith/substrate-time"),
@@ -30,11 +45,21 @@ export const MONEY_SUMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freez
   ]),
 });
 
+// ---- closed lists ----
+
+/** Every kind of money: each has its family of stages. */
+export const MONEY_KINDS = Object.keys(STAGE_FAMILIES) as readonly MoneyKind[];
+export const PHASES: readonly Phase[] = ["proposed", "adopted", "adjusted", "actual"];
+
+/** Whether a value from outside is one of a closed list. */
+export const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
+  (list as readonly unknown[]).includes(value);
+
 // ---- parsers ----
 
-/** How one argument is typed: text, a list of texts, either of those or `null`, a number, a boolean, a list of
+/** How one argument is typed: text, a list of texts, text or `null`, a number, a boolean, a list of
  *  anything, or anything (an absent nullable or `unknown` argument reads `null`). */
-type FieldType = "text" | "texts" | "text?" | "texts?" | "number" | "number?" | "boolean" | "list" | "any";
+type FieldType = "text" | "texts" | "text?" | "number" | "boolean" | "list" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
@@ -44,12 +69,8 @@ function fieldOk(value: unknown, type: FieldType): boolean {
       return Array.isArray(value) && value.every((item) => typeof item === "string");
     case "text?":
       return value === null || typeof value === "string";
-    case "texts?":
-      return value === null || (Array.isArray(value) && value.every((item) => typeof item === "string"));
     case "number":
       return typeof value === "number" && Number.isFinite(value);
-    case "number?":
-      return value === null || (typeof value === "number" && Number.isFinite(value));
     case "boolean":
       return typeof value === "boolean";
     case "list":
@@ -60,9 +81,7 @@ function fieldOk(value: unknown, type: FieldType): boolean {
 }
 
 /** A parser for arguments of the given fields: an object holding each, of its type, and nothing else. */
-export function parser<A>(
-  fields: Readonly<Record<string, FieldType>>,
-): (input: unknown) => Outcome<A, C.ArgumentsMalformed> {
+function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   return (input) => {
     if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
     if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
@@ -86,22 +105,18 @@ const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutsi
 /** An act that records what was observed, and that no act takes back. */
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
-/** An act by which a decided one lands, and no decision of its own. */
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
-/** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
+/** Declares an authored op, admitted to a member's own session. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
   weight: Weight = REASONED,
-  classes: readonly CallerClass[] = ["interface"],
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
       owner: PACKAGE_NAME,
       name,
-      classes,
+      classes: ["interface"],
       applies: "one",
       target: null,
       dryRun: false,
@@ -112,8 +127,6 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
     `the op ${name}`,
   );
 }
-
-const MODEL_USES = modelUses;
 
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
@@ -130,7 +143,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
-      model: MODEL_USES[name],
+      model: modelUses[name],
     }),
     `the op ${name}`,
   );
@@ -140,7 +153,7 @@ type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "p
 
 // ---- totals and reconciling ----
 
-export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts" });
+export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts", chosen: "any" });
 export const summable: typeof C.summable = lookOp("money_summable", parseSummable);
 
 export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "text" });
@@ -161,10 +174,14 @@ export const stateCheckParameter: typeof C.stateCheckParameter = authoredOp(
   OBSERVATION,
 );
 
-export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text" });
+export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text", chosen: "any" });
 export const contractChecks: typeof C.contractChecks = lookOp("contract_checks", parseContractChecks);
 
-export const parseFlowChecks = parser<Args<typeof C.flowChecks>>({ progression: "text", entity: "text" });
+export const parseFlowChecks = parser<Args<typeof C.flowChecks>>({
+  progression: "text",
+  entity: "text",
+  chosen: "any",
+});
 export const flowChecks: typeof C.flowChecks = lookOp("flow_checks", parseFlowChecks);
 
 // ---- detectors ----

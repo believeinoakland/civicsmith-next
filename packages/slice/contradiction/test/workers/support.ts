@@ -149,6 +149,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         phase: "actual",
         stage: "paid",
         adjusts: null,
+        standing: null,
         basis: "cash",
         period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
         debtPart: null,

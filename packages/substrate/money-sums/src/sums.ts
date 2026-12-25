@@ -1,168 +1,384 @@
-// The summation rule: facts are summed only within one kind, phase or stage, basis, currency and period (periods equal,
-// never one containing another), each differing axis named with its values; and two readings reconciled by naming each
-// dimension that differs; a fact whose period is undetermined is never counted in a period, nor left out silently: the
-// answer is undetermined, naming it. Money computes a sum only where a reader of its own needs one, and never stores
-// it. Every row given here has had its period read afresh (`rowNow`).
-import { add, addDecimals, compareDecimals, type Figure, figureReading, relate, sumRule } from "@civicsmith/found-calc";
+// Which facts of a question count, and whether they may be added: the one way by which every sum here goes, a
+// contract's sides and its checks, a debt's schedule and the detectors among them. Exact decimals throughout; a sum is
+// worked out where a reader needs one, and never held.
+import {
+  add,
+  type Figure,
+  type StateChosen,
+  type StateLeftOutCode,
+  type StatesWaitCode,
+  statesCounted,
+  sumRule,
+} from "@civicsmith/found-calc";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { Row } from "@civicsmith/kernel-store";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { AccountingPeriod, MoneyFact, MoneyFactId } from "@civicsmith/substrate-money";
 import type {
-  AccountingPeriod,
-  MoneyFactId,
-  Party,
-  ReconcileDimension,
-  Reconciled,
+  AmountCheckUndetermined,
+  LeftOut,
+  Suggested,
   SumAxis,
+  SumChosen,
   Summable,
+  WaitsOn,
 } from "../contract.ts";
-import { figureOf } from "./facts.ts";
-import { rowUndetermined } from "./period.ts";
-import { json, text } from "./shapes.ts";
+import { beside, type Lies, type Placed, periodAsked, suggested } from "./periods.ts";
+import type { Reading, Stated, StateRead } from "./reading.ts";
+import type { SumsState } from "./state.ts";
 
-/** An axis's value on a fact's row, compared as text: a period by the span it covers. */
-function axisValue(row: Row, axis: SumAxis): string {
-  if (axis === "period") return `${String(row.period_start)}/${String(row.period_end)}`;
-  if (axis === "stage") return row.stage === null ? "" : text(row.stage);
-  return text(row[axis]);
-}
-
-/** An axis's value as shown: a period as its value, with its fiscal label where it has one. */
-function axisShown(row: Row, axis: SumAxis): string {
-  if (axis !== "period") return axisValue(row, axis);
-  const held = json<AccountingPeriod>(row.period);
-  const value = held.period?.value ?? "undetermined";
-  return held.fiscal === null ? value : `${held.fiscal.label} (${value})`;
-}
-
-const AXES: readonly SumAxis[] = ["kind", "phase", "stage", "basis", "currency", "period"];
-
-/** Whether the facts may be summed: each axis whose values differ, with the values found (one shown per span), the
- *  periods compared among the facts whose period is placed; else undetermined, naming the facts whose period is
- *  undetermined; else yes, with the transfers between funds among them flagged. */
-// canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
-// canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
-// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
-// canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
-// canon:8ghvb1 — Undetermined is a first-class answer
-export function summableOf(rows: readonly Row[]): Summable {
-  const differs: { axis: SumAxis; values: string[] }[] = [];
-  const undetermined = rows.filter(rowUndetermined);
-  for (const axis of AXES) {
-    const seen = new Map<string, string>();
-    for (const row of rows) {
-      if (axis === "period" && rowUndetermined(row)) continue;
-      if (!seen.has(axisValue(row, axis))) seen.set(axisValue(row, axis), axisShown(row, axis));
-    }
-    if (seen.size > 1) differs.push({ axis, values: [...seen.values()] });
-  }
-  if (differs.length > 0) return { summable: false, differs };
-  if (undetermined.length > 0)
-    return { summable: "undetermined", periodUndetermined: undetermined.map((row) => text(row.id) as MoneyFactId) };
-  const transfersBetweenFunds = rows
-    .filter((row) => {
-      if (row.kind !== "transfer") return false;
-      const payer = json<Party>(row.payer);
-      const payee = json<Party>(row.payee);
-      return payer.stated && payee.stated && payer.fund !== null && payee.fund !== null;
-    })
-    .map((row) => text(row.id) as MoneyFactId);
-  return { summable: true, transfersBetweenFunds };
-}
-
-/** Why facts have no sum: none is held, a fact's period is undetermined, they differ on an axis, or their figures
- *  can't be added. */
-export type SumRefused =
-  | "no_fact_held"
-  | "period_undetermined"
-  | (typeof sumRule)[number][1]
-  | Extract<ReturnType<typeof add>, { readonly ok: false }>["code"];
-
-/** The sum's code `found/calc` names for the first axis the rule refuses on. */
-const codeOf = (axis: SumAxis) => sumRule.find(([field]) => field === axis)?.[1] ?? "sum_mixed_kind";
-
-/** The facts' sum under the summation rule, or the rule's refusal naming the first axis that differs, or
- *  `period_undetermined` where a fact's period is undetermined; no fact has no sum, never zero. Exact decimals throughout; a rounded figure widens the sum into a range where half its unit no
- *  longer holds every reading. */
-// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
-export function sumOf(rows: readonly Row[]): Outcome<Figure, SumRefused> {
-  if (rows.length === 0) return { ok: false, code: "no_fact_held" };
-  const rule = summableOf(rows);
-  if (rule.summable === "undetermined") return { ok: false, code: "period_undetermined" };
-  if (!rule.summable) return { ok: false, code: codeOf(rule.differs[0]?.axis ?? "kind") };
-  let total: Figure | null = null;
-  for (const row of rows) {
-    const figure = figureOf(row);
-    const { asRead: _read, ...bare } = figure;
-    const next: ReturnType<typeof add> = total === null ? (bare as Figure) : add(total, bare as Figure);
-    if ("ok" in next && next.ok === false) return { ok: false, code: next.code };
-    total = next as Figure;
-  }
-  return total === null ? { ok: false, code: "no_fact_held" } : { ok: true, value: total };
-}
-
-/** A party's ends as shown: the entity, fund or account named, else the words written, else "not stated". */
-function sideShown(party: Party): string {
-  if (!party.stated) return "not_stated";
-  return party.entity ?? party.fund ?? party.account ?? party.asWritten ?? party.identifier?.value ?? "not_stated";
-}
-
-/** A figure as reconciling reads it: an approximate one ("about $2 million") stands, as a rounded one does, for half a
- *  unit of its last stated digit either side, so it is equal within its precision to what lies there and to nothing
- *  else. */
-// canon:vg7kd8 — Amounts at different precision are not a contradiction
-const loose = (figure: Figure): Figure => {
-  const { asRead: _read, ...bare } = figure;
-  return bare.precision === "approximate" ? { ...bare, precision: "rounded" } : (bare as Figure);
+/** How the facts of one payment, and any fact, may stand in a sum that doesn't simply count each: left out of it and
+ *  named, or waited for; and the code by which a contract's side, a check and a detector say so where that is why there is
+ *  no sum, `null` where it alone never is. */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:qpafme — Where the states of a figure differ in amount, a detector notices nothing and counts the case as undetermined
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+const NO_SUM_SINCE: Readonly<Record<LeftOut["why"] | WaitsOn["why"], AmountCheckUndetermined | null>> = {
+  // Left out: another amount of its figure counts, or its own once, or what it adjusts doesn't.
+  counted_once: null,
+  earlier_state: null,
+  other_standing: null,
+  other_state: null,
+  adjusted_left_out: null,
+  // Left out by its period.
+  period_crosses_edge: "nothing_in_period",
+  period_coarser: "nothing_in_period",
+  period_outside: "nothing_in_period",
+  // Waited for, until a member says whether it is one payment or two, or chooses, or the period can be placed.
+  one_or_two_unsaid: "one_or_two_unsaid",
+  choice_needed: "states_to_choose",
+  choice_meets_none: "states_to_choose",
+  choice_meets_several: "states_to_choose",
+  latest_untold: "states_to_choose",
+  period_asked_unread: "period_asked_unread",
 };
 
-/** Whether two figures are stated at the same precision: stated alike (exact, rounded, approximate or a range, as
- *  `found/calc` reads them), and the intervals they may stand for (an approximate one read as rounded) equally wide,
- *  so two exact figures, or two rounded to the same unit, are; an approximate figure and a rounded one are not, nor a
- *  range and a single figure, whatever their widths. A figure `found/calc` cannot read stands at no precision another
- *  shares. */
-// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-function samePrecision(a: Figure, b: Figure): boolean {
-  if (a.precision !== b.precision) return false;
-  const ra = figureReading(loose(a));
-  const rb = figureReading(loose(b));
-  if (!ra.ok || !rb.ok) return false;
-  return compareDecimals(addDecimals(ra.hi, rb.lo), addDecimals(rb.hi, ra.lo)) === 0;
+/** One figure's part in a sum: the state that counts, with those of the same amount; or why it waits, and for which
+ *  states; or neither, where all of it is left out. */
+type Part = { readonly left: readonly LeftOut[] } & (
+  | { readonly counts: MoneyFact; readonly alike: readonly MoneyFactId[] }
+  | { readonly waits: StatesWaitCode; readonly states: readonly StateRead[] }
+  | { readonly none: true }
+);
+
+/** The facts of a question taken together. */
+export type Taken = {
+  readonly chosen: SumChosen;
+  /** Every fact read: those asked in their order, then the other states of their figures. */
+  readonly read: readonly MoneyFactId[];
+  readonly counted: readonly { readonly figure: Stated; readonly fact: MoneyFact }[];
+  readonly leftOut: readonly LeftOut[];
+  readonly waitsOn: readonly WaitsOn[];
+  readonly periodUndetermined: readonly MoneyFactId[];
+  readonly differs: readonly { readonly axis: SumAxis; readonly values: readonly string[] }[];
+  readonly overlapping: readonly MoneyFactId[];
+  /** The periods of the question's facts, those left out for theirs among them; and whether these are all that stands in
+   *  the way of adding them. */
+  readonly periods: readonly AccountingPeriod[];
+  readonly isPeriodAlone: boolean;
+};
+
+const AXES: Readonly<Record<Exclude<SumAxis, "period">, (figure: Stated) => string>> = {
+  kind: ({ states }) => states[0]?.fact.kind ?? "",
+  phase: ({ states }) => states[0]?.fact.phase ?? "",
+  stage: ({ states }) => states[0]?.fact.stage ?? "",
+  basis: ({ basis }) => basis,
+  currency: ({ states }) => states[0]?.fact.figure.currency ?? "",
+};
+
+/** The axes of a figure but its period, as one text. */
+export const axesOf = (figure: Stated): string => JSON.stringify(Object.values(AXES).map((of) => of(figure)));
+
+/** A period as shown: its value, with its fiscal label where it has one. */
+export function periodShown({ period, fiscal }: AccountingPeriod): string {
+  const value = period?.value ?? "undetermined";
+  return fiscal === null ? value : `${fiscal.label} (${value})`;
 }
 
-/** Two readings set side by side: consistent where every dimension agrees and the figures are equal or equal within
- *  the coarser one's precision (their readings overlap); otherwise each dimension that differs with the value on each
- *  side, periods compared only where both are placed; where none differs but a period is undetermined, undetermined,
- *  naming the readings whose period is. Figures that differ beyond the coarser one's precision are named `amount` where both are stated at the same
- *  precision, else `rounding`, with each figure as printed. */
-// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-// canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
-// canon:vg7kd8 — Amounts at different precision are not a contradiction
-// canon:n8e337 — Two readings that disagree are answered with why
-// canon:8ghvb1 — Undetermined is a first-class answer
-export function reconciled(a: Row, b: Row): Reconciled {
-  const differs: { dimension: ReconcileDimension; a: string; b: string }[] = [];
-  const undetermined = [...new Set([a, b].filter(rowUndetermined).map((row) => text(row.id) as MoneyFactId))];
-  for (const axis of ["basis", "period", "kind", "phase", "stage", "currency"] as const)
-    if (!(axis === "period" && undetermined.length > 0) && axisValue(a, axis) !== axisValue(b, axis))
-      differs.push({ dimension: axis, a: axisShown(a, axis), b: axisShown(b, axis) });
-  const ends = (row: Row) => `${sideShown(json<Party>(row.payer))} > ${sideShown(json<Party>(row.payee))}`;
-  if (ends(a) !== ends(b)) differs.push({ dimension: "parties", a: ends(a), b: ends(b) });
-  if (a.currency === b.currency) {
-    const fa = figureOf(a);
-    const fb = figureOf(b);
-    const related = relate(loose(fa), loose(fb));
-    const within =
-      related === "equal" || (typeof related === "object" && "why" in related && related.why === "readings_overlap");
-    if (!within)
-      differs.push({
-        dimension: samePrecision(fa, fb) ? "amount" : "rounding",
-        a: fa.asRead ?? fa.precision,
-        b: fb.asRead ?? fb.precision,
-      });
+/** What of a fact's question is settled figure by figure: which state of each counts, once it is known which of the
+ *  facts that it adjusts do. */
+class Parts {
+  readonly #reading: Reading;
+  readonly #chosen: SumChosen;
+  readonly #isAsked: (figure: Stated) => boolean;
+  readonly #known = new Map<Stated, Part>();
+
+  constructor(reading: Reading, chosen: SumChosen, isAsked: (figure: Stated) => boolean) {
+    this.#reading = reading;
+    this.#chosen = chosen;
+    this.#isAsked = isAsked;
   }
-  if (differs.length > 0) return { consistent: false, differs };
-  return undetermined.length > 0
-    ? { consistent: "undetermined", periodUndetermined: undetermined }
-    : { consistent: true };
+
+  of(figure: Stated): Part {
+    const known = this.#known.get(figure);
+    if (known !== undefined) return known;
+    const part = this.#settle(figure);
+    this.#known.set(figure, part);
+    return part;
+  }
+
+  /** Whether the amount that a fact adjusts counts, or stands outside what is asked; `true` for one that adjusts none, and
+   *  while it isn't settled which amount counts, since the sum then waits for that. */
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  #isAdjustedIn({ adjusts }: MoneyFact): boolean {
+    if (adjusts === null) return true;
+    const adjusted = this.#reading.fact(adjusts);
+    const figure = this.#reading.figureOf(adjusts);
+    if (adjusted === null || figure === null) return false;
+    const isOneAmount = (other: MoneyFact) => sameAmount(adjusted, other);
+    if (!this.#isAsked(figure))
+      return figure.states.some(({ fact }) => (fact.id === adjusts || isOneAmount(fact)) && this.#isAdjustedIn(fact));
+    const part = this.of(figure);
+    if ("waits" in part) return true;
+    if ("none" in part) return false;
+    return part.counts.id === adjusts || part.alike.includes(adjusts) || isOneAmount(part.counts);
+  }
+
+  #settle(figure: Stated): Part {
+    const own = figure.states.find(({ fact }) => this.#chosen.facts.includes(fact.id));
+    const choice: StateChosen<MoneyFactId> | null =
+      own === undefined ? this.#chosen.states : { by: "state", state: own.fact.id };
+    const kept = figure.states.filter(({ fact }) => this.#isAdjustedIn(fact));
+    const gone = figure.states.filter((one) => !kept.includes(one));
+    const left: LeftOut[] = gone.map(({ fact }) => ({ fact: fact.id, why: "adjusted_left_out" }));
+    const [first, ...rest] = kept;
+    if (first === undefined) return { none: true, left };
+    if (own !== undefined && !kept.includes(own))
+      return {
+        none: true,
+        left: [...left, ...kept.map(({ fact }) => ({ fact: fact.id, why: "other_state" as const }))],
+      };
+    const given = ({ fact, state }: StateRead) => ({
+      id: fact.id,
+      figure: fact.figure as Figure,
+      standing: state.standing.standing,
+      place: state.place,
+    });
+    const judged = statesCounted([given(first), ...rest.map(given)], choice);
+    if (!judged.ok && "among" in judged) return { waits: judged.code, states: kept, left };
+    // A held figure that can't be read as one is told where it is added or compared.
+    const [counts, alike, others] = judged.ok
+      ? [judged.counts, judged.alike, judged.leftOut]
+      : [first.fact.id, rest.map(({ fact }) => fact.id), []];
+    const once = kept.filter(({ fact }) => fact.id === counts || alike.includes(fact.id));
+    // Of the states of one amount, the one that leaves least open stands for them.
+    const [by = first] = [...once].sort(
+      (a, b) => statedBy(b.fact) - statedBy(a.fact) || Number(b.fact.id === counts) - Number(a.fact.id === counts),
+    );
+    left.push(...others.map(({ state, why }: { state: MoneyFactId; why: StateLeftOutCode }) => ({ fact: state, why })));
+    left.push(
+      ...once.flatMap(({ fact }) => (fact === by.fact ? [] : [{ fact: fact.id, why: "counted_once" as const }])),
+    );
+    return { counts: by.fact, alike: once.flatMap(({ fact }) => (fact === by.fact ? [] : [fact.id])), left };
+  }
+}
+
+/** Whether two facts state one amount, as `found/calc` reads it. */
+const sameAmount = (a: MoneyFact, b: MoneyFact): boolean => {
+  const given = ({ id, figure }: MoneyFact) => ({
+    id,
+    figure: figure as Figure,
+    standing: "undetermined" as const,
+    place: null,
+  });
+  return statesCounted([given(a), given(b)], null).ok;
+};
+
+/** How much a fact states of what another state of its figure may leave open. */
+const statedBy = ({ basis, period, debtPart }: MoneyFact): number =>
+  Number(basis !== "undetermined") + Number(period.period !== null) + Number(debtPart !== null);
+
+const isLeftByPeriod = (lies: Lies | null): lies is Extract<Lies, { readonly out: unknown }> =>
+  lies !== null && typeof lies === "object" && "out" in lies;
+
+/** The figures of a question that count for what was chosen, those left out and why, and what stands in the way of
+ *  adding them. First goes out what lies outside the period asked for; then of each figure one state counts; then every
+ *  axis is judged over what counts and what waits. */
+// canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
+export function take(state: SumsState, reading: Reading, asked: readonly string[], chosen: SumChosen): Taken {
+  const figures = reading.figuresOf(asked);
+  const over = chosen.resolution.by === "natural" ? null : chosen.resolution.over;
+  const lies = over === null ? null : periodAsked(state, over);
+  const placed = new Map<Stated, Lies | null>(
+    figures.map((figure) => {
+      const period = figure.period?.period ?? null;
+      return [figure, lies === null ? null : period === null ? "undetermined" : lies(period)];
+    }),
+  );
+  const within = new Set(figures.filter((figure) => !isLeftByPeriod(placed.get(figure) ?? null)));
+  const parts = new Parts(reading, chosen, (figure) => within.has(figure));
+
+  const leftOut: LeftOut[] = [];
+  const waitsOn: WaitsOn[] = [];
+  const counted: { figure: Stated; fact: MoneyFact }[] = [];
+  if (over !== null && lies === null) waitsOn.push({ why: "period_asked_unread", over });
+  const play: Stated[] = [];
+  const waiting: WaitsOn[] = [];
+  for (const figure of figures) {
+    const where = placed.get(figure) ?? null;
+    if (isLeftByPeriod(where)) {
+      leftOut.push(...figure.ids.map((fact) => ({ fact, why: where.out })));
+      continue;
+    }
+    const part = parts.of(figure);
+    leftOut.push(...part.left);
+    if ("none" in part) continue;
+    play.push(figure);
+    if ("waits" in part) waiting.push({ why: part.waits, states: part.states.map((one) => one.state) });
+    else counted.push({ figure, fact: part.counts });
+  }
+  waitsOn.push(
+    ...unsaidIn(reading, play).map((facts) => ({ why: "one_or_two_unsaid" as const, facts: [...facts].sort() })),
+    ...waiting,
+  );
+
+  // Named by the fact that counts, or where the figure waits, by each of its states.
+  const names = (figure: Stated): readonly MoneyFactId[] => {
+    const part = parts.of(figure);
+    return "counts" in part ? [part.counts.id] : figure.ids;
+  };
+  const differs: { axis: SumAxis; values: readonly string[] }[] = [];
+  for (const [axis, of] of Object.entries(AXES) as [SumAxis, (figure: Stated) => string][]) {
+    const values = [...new Set(play.map(of))];
+    if (values.length > 1) differs.push({ axis, values });
+  }
+  const areOthersAlike = differs.length === 0;
+  const unplaced = new Set<Stated>();
+  const known: { figure: Stated; period: AccountingPeriod; placed: Placed }[] = [];
+  if (over === null || lies !== null)
+    for (const figure of play) {
+      const period = figure.period;
+      if (period === null || period.period === null || placed.get(figure) === "undetermined") unplaced.add(figure);
+      else known.push({ figure, period, placed: period.period });
+    }
+  const stand = beside(known.map((one) => one.placed));
+  const at = (places: Iterable<number>) => [...places].sort((a, b) => a - b).flatMap((one) => known[one] ?? []);
+  if (over === null) {
+    if (stand.different.length > 1)
+      differs.push({ axis: "period", values: at(stand.different).map(({ period }) => periodShown(period)) });
+  } else {
+    const held = new Set(
+      known.flatMap(({ figure }) => {
+        const where = placed.get(figure);
+        return where !== null && typeof where === "object" && "within" in where
+          ? [`${where.within.start}/${where.within.end}`]
+          : [];
+      }),
+    );
+    if (held.size > 1) differs.push({ axis: "period", values: [...held].sort() });
+  }
+  for (const { figure } of at(over === null ? stand.unsure : stand.mayOverlap)) unplaced.add(figure);
+  const inPlay = new Set(play);
+  const ofAll = figures.filter((figure) => !within.has(figure) || inPlay.has(figure));
+  return {
+    chosen,
+    read: [...new Set([...(asked as readonly MoneyFactId[]), ...figures.flatMap(({ ids }) => ids)])],
+    counted,
+    leftOut,
+    waitsOn,
+    periodUndetermined: play.filter((figure) => unplaced.has(figure)).flatMap(names),
+    differs,
+    overlapping: at(stand.overlapping).flatMap(({ figure }) => names(figure)),
+    periods: ofAll.flatMap((figure) => figure.period ?? []),
+    // A balance isn't added up over time.
+    isPeriodAlone: areOthersAlike && differs.length > 0 && !play.some((figure) => AXES.kind(figure) === "balance"),
+  };
+}
+
+/** The facts of the figures given, and of those that they adjust outside of them, that may state one payment though
+ *  nobody has said so. */
+function unsaidIn(reading: Reading, play: readonly Stated[]): readonly (readonly MoneyFactId[])[] {
+  if (reading.unsaid.length === 0) return [];
+  const all = new Set(play);
+  // A set goes on over what is added to it as it is gone through.
+  for (const figure of all)
+    for (const { fact } of figure.states) {
+      const adjusted = fact.adjusts === null ? null : reading.figureOf(fact.adjusts);
+      if (adjusted !== null) all.add(adjusted);
+    }
+  return reading.unsaidAmong((id) => {
+    const figure = reading.figureOf(id);
+    return figure !== null && all.has(figure);
+  });
+}
+
+/** The shortest longer period suggested for the sums of one question, where of one or more of them the periods are all that
+ *  stands in the way: one that holds the facts of every sum, so that accepting it leaves none out; or where none does, one
+ *  by which each of those that wait for it can be added. */
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+export function suggestedFor(state: SumsState, ctx: CallContext, taken: readonly Taken[]): Suggested | null {
+  const needing = taken.filter((one) => one.isPeriodAlone);
+  if (needing.length === 0) return null;
+  const by = (some: readonly Taken[]) =>
+    suggested(
+      state,
+      ctx,
+      some.map(({ periods }) => periods),
+    );
+  return by(taken) ?? (needing.length < taken.length ? by(needing) : null);
+}
+
+/** Whether facts taken together may be summed. */
+// canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
+// canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function summableOf(state: SumsState, ctx: CallContext, taken: Taken): Summable {
+  const { chosen, leftOut, counted, waitsOn, periodUndetermined, differs, overlapping } = taken;
+  if (differs.length > 0 || overlapping.length > 0 || (counted.length === 0 && waitsOn.length === 0))
+    return { chosen, leftOut, summable: false, differs, overlapping, suggested: suggestedFor(state, ctx, [taken]) };
+  if (periodUndetermined.length > 0 || waitsOn.length > 0)
+    return { chosen, leftOut, summable: "undetermined", periodUndetermined, waitsOn };
+  const facts = counted.map(({ fact }) => fact);
+  return {
+    chosen,
+    leftOut,
+    summable: true,
+    counted: facts.map(({ id }) => id),
+    transfersBetweenFunds: facts
+      .filter(
+        ({ kind, payer, payee }) =>
+          kind === "transfer" && payer.stated && payee.stated && payer.fund !== null && payee.fund !== null,
+      )
+      .map(({ id }) => id),
+  };
+}
+
+/** Why facts taken together have no sum, or `null` where they have one: `empty` where none counts, though the period
+ *  asked for leaves none out. */
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+export function sumRefused<Empty extends string>(taken: Taken, empty: Empty): AmountCheckUndetermined | Empty | null {
+  const { counted, leftOut, waitsOn, periodUndetermined, differs, overlapping } = taken;
+  const [other] = differs.filter(({ axis }) => axis !== "period");
+  if (other !== undefined) return sumRule.find(([field]) => field === other.axis)?.[1] ?? "sum_mixed_kind";
+  if (overlapping.length > 0) return "sum_periods_overlap";
+  if (differs.length > 0) return "sum_mixed_period";
+  if (periodUndetermined.length > 0) return "period_undetermined";
+  const [waits] = waitsOn;
+  if (waits !== undefined) return NO_SUM_SINCE[waits.why] ?? empty;
+  if (counted.length > 0) return null;
+  return leftOut.map(({ why }) => NO_SUM_SINCE[why]).find((since) => since !== null) ?? empty;
+}
+
+/** The sum of the facts that count, or why there is none; no fact has no sum, never zero. A rounded figure widens the sum
+ *  into a range where half its unit no longer holds every reading. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+export function sumOf<Empty extends string>(
+  taken: Taken,
+  empty: Empty,
+): Outcome<Figure, AmountCheckUndetermined | Empty> {
+  const refused = sumRefused(taken, empty);
+  if (refused !== null) return { ok: false, code: refused };
+  let total: Figure | null = null;
+  for (const { fact } of taken.counted) {
+    const { asRead: _read, ...bare } = fact.figure;
+    const next: ReturnType<typeof add> = total === null ? (bare as Figure) : add(total, bare as Figure);
+    if ("ok" in next) return { ok: false, code: next.code };
+    total = next;
+  }
+  return total === null ? { ok: false, code: empty } : { ok: true, value: total };
 }

@@ -1,17 +1,12 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with a
-// package of documents (team-wide in the corpus) and a package of inquiries; the ops kernel with callers admitted
-// through it; the dimensions' registry; entities, traverse, time and money started over them as the composition root
+// package of documents (team-wide in the corpus) and one of inquiries; the ops kernel with callers admitted through it; the dimensions'
+// registry; entities, traverse, time, calendar, money and this package started over them as the composition root
 // would; the scheduler and the work kernel; `kernel/instance` and `kernel/members` started, whose team fiscal year and
-// contribute readers money is given; a test jurisdiction; and fakes of the exact slot types money declares.
+// contribute readers money and this package are given; a test jurisdiction; and fakes of the exact slot types they declare.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
-import {
-  bindDimensionPackage,
-  createDimensions,
-  type DimensionsReader,
-  dimensionsReader,
-} from "@civicsmith/kernel-dimension";
+import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import {
   declareIdKind,
   type Heading,
@@ -31,7 +26,6 @@ import {
   type CallContext,
   call,
   createOps,
-  type ForeignCode,
   type Op,
   type PackageOps,
   type ResolvedCaller,
@@ -41,7 +35,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
@@ -76,11 +70,10 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE } from "@civicsmith/substrate-contracts";
 import {
-  addIdentifier,
   type CitedPassage,
   createEntity,
   ENTITIES_PACKAGE,
@@ -89,8 +82,20 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  MONEY_PACKAGE,
+  MONEY_WORK_KINDS,
+  type Money,
+  type MoneyFactId,
+  type PositionReader,
+  recordFact,
+  registerHypothesisTest,
+  sayWhetherSame,
+  startMoney,
+} from "@civicsmith/substrate-money";
+import {
   type Event,
   holdEvent,
+  recordDatedFacts,
   registerHypothesisTest as registerTimeHypothesisTest,
   relateEvents,
   startTime,
@@ -98,24 +103,8 @@ import {
   TIME_WORK_KIND,
   type Time,
 } from "@civicsmith/substrate-time";
-import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/substrate-traverse";
-import {
-  type AdoptedBinding,
-  type BindingKey,
-  MONEY_PACKAGE,
-  MONEY_WORK_KINDS,
-  type Money,
-  type MoneyFactId,
-  type MoneyStart,
-  type PositionReader,
-  recordFact,
-  registerBindingResolver,
-  registerHypothesisTest,
-  registerLineReader,
-  registerPositionReader,
-  startMoney,
-  type TableKey,
-} from "../../contract.ts";
+import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { MONEY_SUMS_PACKAGE, type MoneySums, registerPositionReader, startMoneySums } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -210,13 +199,7 @@ const DOCS: PackageDeclaration<"corpus"> = {
   idKinds: [DOC],
   dependsOn: [],
 };
-const INQUIRIES: PackageDeclaration<"corpus"> = {
-  name: pkg("slice-inquiry"),
-  scope: "corpus",
-  tables: [],
-  idKinds: [INQ],
-  dependsOn: [],
-};
+const INQUIRIES: PackageDeclaration<"corpus"> = { ...DOCS, name: pkg("slice-inquiry"), idKinds: [INQ] };
 
 /** The callers the test resolver knows, by what is presented. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
@@ -245,11 +228,10 @@ export type Contexts = Readonly<
 export type World = {
   readonly clock: TestClock;
   readonly money: Money;
+  readonly sums: MoneySums;
   readonly time: Time;
   readonly entities: Entities;
   readonly caller: PackageOps;
-  readonly reader: DimensionsReader;
-  readonly traverse: Traverse;
   readonly scheduler: Scheduler;
   readonly instance: InstanceRoot;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
@@ -257,19 +239,6 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
-  /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
-  readonly lines: Set<string>;
-  /** Lines the line reader finds only for the actors listed. */
-  readonly lineSight: Map<string, readonly string[]>;
-  /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
-  readonly bindings: Map<
-    string,
-    { readonly by: string; readonly seenBy: readonly string[] | "all"; readonly passage?: CitedPassage }
-  >;
-  /** Why a captured document is held out of use, by its id; any other is released. */
-  readonly heldFor: Map<string, string>;
-  /** Whether a document's passages lie inside it, by its id; any other's do. */
-  readonly inside: Map<string, boolean | null>;
   /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
   readonly positions: Map<string, ReturnType<PositionReader>>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/members` answers. */
@@ -279,27 +248,11 @@ export type World = {
 };
 
 export type Options = {
-  /** Registers the slots money declares (each `true` unless said otherwise). */
+  /** Registers money's test of hypotheses, and this package's reader of positions (each `true` unless said otherwise). */
   readonly hypothesisTest?: boolean;
-  readonly lineReader?: boolean;
-  readonly bindingResolver?: boolean;
   readonly positionReader?: boolean;
-  /** Registers the record's reader of passages (`true` unless said otherwise). */
-  readonly passageReader?: boolean;
-  /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
-  readonly zone?: boolean;
   /** The town's profile as changed for the case (the town's own unless given). */
   readonly profile?: (town: typeof HARBOR) => object;
-  readonly before?: (money: Money, start: MoneyStart) => void;
-};
-
-/** The bound the passage reader could not check, and the one a passage lies outside, as it answers them. */
-export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
-export const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
-/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
-const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
-  if (holds === null) return { ok: true, ...UNCHECKED };
-  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
 };
 
 /** Binds every package as the composition root would and starts money. */
@@ -317,20 +270,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
     ),
   );
-  const heldFor = new Map<string, string>();
-  const inside = new Map<string, boolean | null>();
-  value(
-    registerUseReader(record, (document) => {
-      const code = heldFor.get(document);
-      return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
-    }),
-  );
-  if (options.passageReader !== false)
-    value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
-    );
+  value(registerUseReader(record, () => ({ use: "released" })));
+  value(registerPassageReader(record, () => ({ ok: true, within: "inside" })));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -353,12 +294,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
-  const inquiriesStore = value(bindPackage(store, INQUIRIES));
-  const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
+  const inquiries = {
+    store: value(bindPackage(store, INQUIRIES)),
+    hold: value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE])),
+  };
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
-  const { time_zone: _zone, ...zoneless } = HARBOR;
   const town = options.profile === undefined ? HARBOR : options.profile(HARBOR);
-  let current = jurisdiction(options.zone === false ? zoneless : town);
+  let current = jurisdiction(town);
   const entities = value(
     startEntities(
       value(bindPackage(store, ENTITIES_PACKAGE)),
@@ -369,8 +311,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const reader = dimensionsReader(dimensions);
-  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
+  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), dimensionsReader(dimensions)));
   const scheduler = value(
     createScheduler(
       value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -428,56 +369,43 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   const fromMembers = contributeReader(members.root);
   const contributors = new Set<string>();
-  const start: MoneyStart = {
-    store: value(bindPackage(store, MONEY_PACKAGE)),
-    ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
-    dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
-    record: value(bindRecordPackage(record, stores.meaning, MONEY_PACKAGE, [])),
-    scheduler: value(bindSchedulerPackage(scheduler, MONEY_PACKAGE)),
-    work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
-    entities,
-    time,
-    traverse,
-    jurisdiction: () => current,
-    fiscalYear: teamFiscalYearReader(instance),
-    contribute: (ctx) => contributors.has(ctx.caller) || fromMembers(ctx),
-    clock,
-  };
-  const money = value(startMoney(start));
+  const common = { entities, time, traverse, jurisdiction: () => current, clock };
+  const fiscalYear = teamFiscalYearReader(instance);
+  const money = value(
+    startMoney({
+      store: value(bindPackage(store, MONEY_PACKAGE)),
+      ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
+      record: value(bindRecordPackage(record, stores.meaning, MONEY_PACKAGE, [])),
+      work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
+      ...common,
+      fiscalYear,
+    }),
+  );
+  let whole: CallContext | null = null;
+  const sumsHold = value(bindRecordPackage(record, stores.meaning, MONEY_SUMS_PACKAGE, []));
+  const sums = value(
+    startMoneySums({
+      store: value(bindPackage(store, MONEY_SUMS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, MONEY_SUMS_PACKAGE)),
+      record: sumsHold,
+      scheduler: value(bindSchedulerPackage(scheduler, MONEY_SUMS_PACKAGE)),
+      money,
+      ...common,
+      fiscalYear,
+      contribute: (ctx) => contributors.has(ctx.caller) || fromMembers(ctx),
+      whole: () => whole ?? assert.fail("the scheduler's context was asked for before everything had started"),
+    }),
+  );
   const hypotheses = new Set<string>();
-  const lines = new Set<string>();
-  const lineSight = new Map<string, readonly string[]>();
-  const bindings: World["bindings"] = new Map();
   if (options.hypothesisTest !== false) value(registerHypothesisTest(money, (id) => hypotheses.has(id)));
-  if (options.lineReader !== false)
-    value(
-      registerLineReader(money, (ctx, line) => lines.has(line) && (lineSight.get(line)?.includes(ctx.caller) ?? true)),
-    );
-  if (options.bindingResolver !== false)
-    value(
-      registerBindingResolver(money, (ctx, table, binding) => {
-        const held = bindings.get(`${table}:${binding}`);
-        if (held === undefined || (held.seenBy !== "all" && !held.seenBy.includes(ctx.caller)))
-          return { ok: true, value: null };
-        const adopted: AdoptedBinding = {
-          binding: binding as BindingKey,
-          table: table as TableKey,
-          adoptedBy: actor(held.by),
-          at: "2026-12-01T00:00:00.000Z" as never,
-          ...(held.passage === undefined ? {} : { passage: held.passage }),
-        };
-        return { ok: true, value: adopted };
-      }),
-    );
   const positions: World["positions"] = new Map([
     [`ann ${PROJECT_A}`, "joined"],
     [`ada ${PROJECT_A}`, "uninvited"],
     [`ivy ${PROJECT_A}`, "invited"],
   ]);
   if (options.positionReader !== false)
-    value(registerPositionReader(money, (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null));
-  options.before?.(money, start);
-  await startScheduler(scheduler);
+    value(registerPositionReader(sums, (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null));
   const caller = value(
     bindOpsPackage(ops, {
       name: pkg("slice-test"),
@@ -486,6 +414,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       idKinds: [],
       dependsOn: [
         MONEY_PACKAGE.name,
+        MONEY_SUMS_PACKAGE.name,
         TIME_PACKAGE.name,
         CALENDAR_PACKAGE.name,
         ENTITIES_PACKAGE.name,
@@ -495,6 +424,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       ],
     }),
   );
+  whole = value(await admitCaller(ops, "scheduler"));
+  await startScheduler(scheduler);
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
@@ -502,28 +433,22 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
-    scheduler: value(await admitCaller(ops, "scheduler")),
+    scheduler: whole,
   };
   return {
     clock,
     money,
+    sums,
     time,
     entities,
     caller,
-    reader,
-    traverse,
     scheduler,
     instance,
     docs: { store: docsStore, hold: docsHold },
-    inquiries: { store: inquiriesStore, hold: inquiriesHold },
+    inquiries,
     ctx,
     hypotheses,
-    lines,
-    lineSight,
-    bindings,
     contributors,
-    heldFor,
-    inside,
     positions,
     reprofile: (edit) => {
       current = jurisdiction(edit(HARBOR));
@@ -636,27 +561,28 @@ function bundle(
   return made;
 }
 
-/** Gives an entity a supplier number, held from 2000 through 2099. */
-export async function supplier(w: World, entity: string, number: string): Promise<void> {
-  const valid = { valid: { from: "2000-01-01", to: "2099-12-31", precision: "day" } };
-  value(await act(w, addIdentifier, { entity, space: "vendor", value: number, valid, basis: null }));
-}
-
 /** A captured document held in the corpus, restricted to project A where asked; answers its id. */
 export const document = (w: World, restricted: boolean | Id<string> = false): string =>
   bundle(w.docs, w, "document", restricted);
 
-/** An inquiry held in the corpus, restricted to project A where asked, citing the ids given; answers its id. */
-export const inquiry = (w: World, restricted = false, cites: readonly string[] = []): string =>
-  bundle(w.inquiries, w, "inquiry", restricted, cites);
+/** A document that states the day it was issued on. */
+export async function issued(w: World, day: string): Promise<string> {
+  const doc = document(w);
+  await wrote(w, recordDatedFacts, {
+    document: doc,
+    requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
+    facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
+  });
+  return doc;
+}
+
+/** Says of facts that they state one figure, or each a figure of its own. */
+export const said = (w: World, same: boolean, facts: readonly string[], ctx = w.ctx.ann) =>
+  wrote(w, sayWhetherSame, { facts, same, reason: "Both name the March invoice." }, ctx);
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page = 1): CitedPassage =>
   ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
-
-/** A passage of the whole document. */
-export const whole = (document: string): CitedPassage =>
-  ({ document, extent: { kind: "document", ref: "the whole document" } }) as unknown as CitedPassage;
 
 /** A period of one day in the town's zone. */
 export const day = (value: string) => ({ period: { value, precision: "day", zone: ZONE }, fiscal: null });
@@ -676,6 +602,7 @@ export function factArgs(doc: string, fields: Record<string, unknown> = {}): Rec
     adjusts: null,
     basis: "cash",
     period: day("2026-03-01"),
+    standing: null,
     debtPart: null,
     payer: { stated: false },
     payee: { stated: false },
@@ -727,12 +654,6 @@ export async function relate(w: World, from: string, to: string, kind: string): 
 /** Fires the scheduler once, as its alarm would. */
 export const fireOnce = (w: World) => fire(w.scheduler);
 
-/** A request id in the form `kernel/work` makes. */
-export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
-
-/** A table's or a binding's key: 64 hexadecimal characters. */
-export const hex = (c: string) => c.repeat(64);
-
 /** A detector over the amounts, its one parameter citing what is given. */
 export const detector = (cites: unknown) => ({
   detector: null,
@@ -755,33 +676,3 @@ export const detector = (cites: unknown) => ({
   denominator: "the amounts",
   derivation: "the amounts over themselves",
 });
-
-/** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
-export function failUptakes(state: DurableObjectState): () => void {
-  const db = state.storage.sql;
-  const [table] = db
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%money%\\_proposal' ESCAPE '\\'")
-    .toArray();
-  if (table === undefined) assert.fail("no table of proposals is held");
-  db.exec(
-    `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
-  );
-  return () => void db.exec("DROP TRIGGER fail_uptakes");
-}
-
-/** Copies a fact held as many times as asked, each under an id of 20 characters that begins as given, written behind
- *  money's back. */
-export function copies(state: DurableObjectState, of: string, prefix: string, n: number): void {
-  const db = state.storage.sql;
-  const [table] = db
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%money%\\_fact' ESCAPE '\\'")
-    .toArray();
-  const columns = db
-    .exec(`SELECT name FROM pragma_table_info('${table?.name}') WHERE name <> 'id'`)
-    .toArray()
-    .map((one) => String(one.name))
-    .join(", ");
-  db.exec(
-    `WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM k WHERE i < ${n}) INSERT INTO "${table?.name}" (id, ${columns}) SELECT '${prefix}' || printf('%0${20 - prefix.length}d', i), ${columns} FROM k, "${table?.name}" WHERE id = '${of}'`,
-  );
-}

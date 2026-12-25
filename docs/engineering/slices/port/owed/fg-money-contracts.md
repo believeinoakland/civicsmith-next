@@ -5,7 +5,7 @@ The papers are [`substrate-money.ts`](../../splits/contracts/substrate-money.ts)
 | Paper | Formatted | Bound | At most | The drawing expected |
 |---|---|---|---|---|
 | `substrate-money.ts` | 85,392 | 88,175 | 89,130 | 79 KB |
-| `substrate-money-sums.ts` | 42,076 | 43,104 | 43,377 | 33 KB |
+| `substrate-money-sums.ts` | 42,145 | 43,271 | 43,446 | 33 KB |
 
 "Bound" is worked out by script: each constant bound from the file of `src/` it comes from today, a new one from a file for ops or for functions. "At most" has every constant that is no op in a file of its own. Neither passes 90,000. `money` has some 870 to spare at the worst, so what `slice/registers` wants of it (some 1 KB) is measured before it is added; past the line it is cut again, as the drawing names it, its types beneath.
 

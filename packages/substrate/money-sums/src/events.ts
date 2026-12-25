@@ -3,11 +3,12 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EventId, eventKinds, eventOf } from "@civicsmith/substrate-time";
 import { type Walked, walk } from "@civicsmith/substrate-traverse";
+import type { SumsState } from "./state.ts";
 
-/** A walk's refusal that only a defect can cause: money walks only kinds that are registered, from a node it checked. */
-function walked(state: MoneyState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
+/** A walk's refusal that only a defect can cause: only kinds that are registered are walked, from a node it checked. */
+function walked(state: SumsState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
   const answer = walk(state.traverse, ctx, ask);
-  if (!answer.ok) throw new TypeError(`money: a walk over registered kinds was refused (${answer.code})`);
+  if (!answer.ok) throw new TypeError(`money-sums: a walk over registered kinds was refused (${answer.code})`);
   return answer.value;
 }
 
@@ -20,7 +21,7 @@ export type Reached = { readonly events: readonly EventId[]; readonly cut: boole
 const cutOf = (found: Walked): boolean => found.hubs.length > 0 || found.truncated !== null;
 
 /** The events concerning an entity that the call may see, through time's `concerns` kind, as of the present. */
-export function eventsConcerning(state: MoneyState, ctx: CallContext, entity: string): Reached {
+export function eventsConcerning(state: SumsState, ctx: CallContext, entity: string): Reached {
   const kinds = eventKinds(state.time);
   const found = walked(state, ctx, {
     from: entity as Id<string>,
@@ -41,7 +42,7 @@ export function eventsConcerning(state: MoneyState, ctx: CallContext, entity: st
  *  second), one hop, that the call may see: the hops walked against their relationship. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 export function eventsRelated(
-  state: MoneyState,
+  state: SumsState,
   ctx: CallContext,
   event: string,
   relation: "amends" | "authorizes",

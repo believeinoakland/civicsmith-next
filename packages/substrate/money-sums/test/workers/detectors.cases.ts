@@ -1,10 +1,9 @@
 // Detectors: defined as data and versioned, switched per project, gated, run by the scheduler, read as "Noticed".
 import assert from "node:assert/strict";
 import type { Page } from "@civicsmith/substrate-entities";
+import { actInSet, createSet, withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  actInSet,
-  createSet,
   type DetectorId,
   defineDetector,
   detectorNoticedBy,
@@ -13,7 +12,6 @@ import {
   type Noticed,
   recordDetectorGate,
   switchDetector,
-  withdrawFact,
 } from "../../contract.ts";
 import {
   act,
@@ -28,6 +26,7 @@ import {
   PROJECT_B,
   party,
   refusedWith,
+  said,
   value,
   valueOf,
   type World,
@@ -334,7 +333,7 @@ export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   "a result reading a fact the call may not see is withheld and not counted, and the page is bounded": async (s) => {
     const w = await world(s);
-    await payments(w, document(w, true));
+    const { a, big } = await payments(w, document(w, true));
     const { detector } = await wrote(w, defineDetector, definition());
     await wrote(
       w,
@@ -345,6 +344,12 @@ export const Cases = casesObject({
     await fireOnce(w);
     assert.equal((await results(w)).items.length, 1);
     assert.deepEqual((await results(w, w.ctx.admin)).items.length, 1);
+    // Another state of one of the figures it read, in a document the member may not see.
+    const unseen = await fact(w, document(w, PROJECT_B), { figure: "$300", payee: party(big) }, w.ctx.admin);
+    await said(w, true, [a, unseen], w.ctx.admin);
+    await fireOnce(w);
+    assert.deepEqual(await results(w), { items: [], next: null, undetermined: 0 });
+    assert.equal((await results(w, w.ctx.admin)).items.length, 1);
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: "x", limit: 10 }), "position_malformed");
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: null, limit: 0 }), "arguments_malformed");
   },
@@ -406,7 +411,7 @@ export const Cases = casesObject({
     await paid("Beta Supply", PROJECT_B);
     await fireOnce(w);
     const page = (after: string | null, limit = 1, ctx = w.ctx.ann, project = PROJECT_A) =>
-      detectorNoticedBy(w.money, ctx, { project, detector, version: 1, after, limit });
+      detectorNoticedBy(w.sums, ctx, { project, detector, version: 1, after, limit });
     const read: Noticed[] = [];
     let after: string | null = null;
     do {

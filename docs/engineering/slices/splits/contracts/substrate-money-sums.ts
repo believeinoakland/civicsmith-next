@@ -487,7 +487,7 @@ export type AmountCheckUndetermined =
 /** An amount check's answer, with what was chosen for its sums, the facts that these counted, each side's that was
  *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
- *  serves every such side. */
+ *  holds both sides' facts whole, or where none does, the shortest that serves every such side. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result

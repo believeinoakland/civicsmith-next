@@ -2,21 +2,8 @@
 // and what they keep that rests on a document about to be limited to some projects.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { defineDetector, stateCheckParameter } from "../../contract.ts";
-import { act, detector, document, entity, onPage, type World, world, wrote } from "./support.ts";
-
-/** Every act of this package's that takes a passage, each citing the document given. */
-const acts = (w: World, doc: string): Readonly<Record<string, () => Promise<unknown>>> => ({
-  "a check's parameter": () =>
-    act(w, stateCheckParameter, {
-      check: "change_orders_against_award",
-      name: "share",
-      value: "0.1",
-      cites: { passage: onPage(doc) },
-      contract: null,
-    }),
-  "a detector's parameter": () => act(w, defineDetector, detector({ passage: onPage(doc) })),
-});
+import { defineDetector, parametersResting, stateCheckParameter } from "../../contract.ts";
+import { act, detector, document, entity, onPage, PROJECT_A, PROJECT_B, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   "two versions of a detector defined at once are each numbered": async (s) => {
@@ -58,27 +45,27 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a fund's type, a check's parameter and a detector's version that govern by a passage of the document rest on it, until another act replaces them":
+  "a check's parameter and a detector's version that govern by a passage of the document rest on it, until another act replaces them":
     async (s) => {
       const w = await world(s);
       const doc = document(w);
-      const fund = await entity(w, "fund", "Harbor fund");
       const contract = await entity(w, "contract", "Paving contract");
       const check = "change_orders_against_award";
       const word = { memberWord: "The charter's limit." };
-      const typed = (basis: unknown) => wrote(w, setFundType, { fund, type: "governmental", basis });
       const share = (cites: unknown, of: string | null) =>
         wrote(w, stateCheckParameter, { check, name: "share", value: "10%", cites, contract: of });
       const cites = { passage: onPage(doc) };
-      await typed(onPage(doc));
       await share(cites, null);
       await share(cites, contract);
       const { detector: id } = await wrote(w, defineDetector, detector(cites));
-      assert.deepEqual(resting(w, doc), [fund, contract, check, id].sort());
-      await typed(null);
+      const resting = () => {
+        const reader = parametersResting(w.sums, () => w.ctx.scheduler);
+        return [...(reader([doc as never], [PROJECT_A], [PROJECT_A, PROJECT_B]) ?? [])].map(String).sort();
+      };
+      assert.deepEqual(resting(), [contract, check, id].map(String).sort());
       await share(word, null);
       await share(word, contract);
       await wrote(w, defineDetector, { ...detector(word), detector: id });
-      assert.deepEqual(resting(w, doc), []);
+      assert.deepEqual(resting(), []);
     },
 });
