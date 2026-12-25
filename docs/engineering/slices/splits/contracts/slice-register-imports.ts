@@ -309,10 +309,10 @@ export declare const registerProjectFacts: (
 
 /** Takes a register and a project, and answers a filter filled in from what the project is about, as far as the
  *  register's columns allow: by number where the registry holds one of that register's for a person or organization,
- *  and by name where it does not; which fields were filled; `without`, whom of them the filter does not ask for, since a row
- *  must meet every field, so that one known by a number and one known by a name alone can't be asked for at once, or the
- *  register keeps no column for them; and `unread` where the project's facts could not be read.
- *  It is a beginning for the member to change, and brings nothing in. Admitted to a member's session. */
+ *  and by name where it does not; which fields were filled; `without`, whom of them the filter does not ask for, since
+ *  a row must meet every field, so that one known by a number and one known by a name alone can't be asked for at once,
+ *  or the register keeps no column for them; and `unread` where the project's facts could not be read. It is a
+ *  beginning for the member to change, and brings nothing in. Admitted to a member's session. */
 export declare const prefillFilter: Op<
   { readonly register: string; readonly project: string },
   {
@@ -392,9 +392,10 @@ export type PlanCount =
  *  stands already being told as it is; and how the count stands.
  *
  *  Each figure says whether it was stated, counted or estimated. An estimate comes from a part of the register, and the
- *  minutes from the pace of earlier readings; neither is a promise. With a plan for a project the screen says that the
- *  rows will be the whole team's, and that which rows are kept together can show others what was asked for and by whom,
- *  as any capture's receipt does, though never for which project. */
+ *  minutes from the pace of earlier readings that changed what is held or that the call may see, of no others; neither
+ *  is a promise. With a plan for a project the screen says that the rows will be the whole team's, and that which rows
+ *  are kept together can show others what was asked for and by whom, as any capture's receipt does, though never for
+ *  which project. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:aqe6nw — What a consumer costs a team
@@ -506,7 +507,8 @@ export type ReadingCut =
   /** What is said of the register changed, so that the filter asks a column it no longer keeps, or the reading had
    *  begun by what was said before. */
   | { readonly why: "register_changed" }
-  /** Meanwhile rows of that part came from a file later than the document it is read from (`OlderFile`). */
+  /** Meanwhile rows of that part came from a file later than the document it is read from (`OlderFile`); or a later one
+   *  was compared with that part and found it as held, where this document would turn a row back. */
   | { readonly why: "older_file" }
   /** The source serves the file only whole, and it is too large to be read so in one go; a second try would end the
    *  same way. A member may capture the file and bring it in from that document. */
@@ -522,9 +524,10 @@ export type ReadingCut =
  *  presents, and why it was begun; what it is doing, `waiting` never saying for what; the files read; the documents
  *  kept of them (`keptOf` of `slice/registers`); how many bytes and rows were read so far; what came of the rows:
  *  added, read otherwise than before, gone from the register, not found (`RowStanding` of `slice/registers`), held as
- *  they stood, `undetermined`, those that did not fit the headings, lacked the key or were too long, and `passedOver`,
- *  those a member removed (`RowRemovedAlready`); the columns left out, and how many cells of each kept column held a
- *  telephone number or a street address, which was left out of them (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
+ *  they stood, `undetermined`, those that did not fit the headings, lacked the key or were too long, or of which the
+ *  filter can't be told (`RowArrived.wanted`) and nothing is held, and `passedOver`, those a member removed
+ *  (`RowRemovedAlready`); the columns left out, and how many cells of each kept column held a telephone number or a
+ *  street address, which was left out of them (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
  *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.
@@ -534,18 +537,22 @@ export type ReadingCut =
  *
  *  | It is | `doing` | Moved on by | To |
  *  |---|---|---|---|
- *  | to do | `waiting` | its turn, and the source or the document asked | arriving |
+ *  | to do | `waiting` | its turn; `partStands` answers, the rows covered are listed (`rowsMeeting`), and the source or the document is asked | arriving |
+ *  | | | the source says the file is unchanged | the next file to do; after the last, done, noted, with nothing compared |
  *  | arriving | `reading` | a stretch set aside, with the place in the file | arriving; after the last, aside |
  *  | | | the source holds us off, or our own pace does | arriving, asked again at a set time; no failure |
  *  | | | the source fails | arriving; at the fifth failure in a row, cut |
+ *  | | | what came can't be read (`FileUnread`), or is served only whole and too large (`source_whole`) | cut at once: a second try would end so |
  *  | | | the source serves another file than it did (its validators differ) | cut |
  *  | aside | `waiting` | no other reading or count compares or keeps rows of the part, and `partStands` answers | comparing |
- *  | | | rows of the part came meanwhile from a later file | to do, anew; read from a document, cut |
+ *  | | | rows of the part came meanwhile from a later file | to do, anew; read from a document, cut (`older_file`) |
  *  | comparing | `reading` | a stretch compared and marked; stale, it is compared again | comparing; after the last, keeping; of a count, done |
+ *  | | | a stretch that is `older` | to do, anew; read from a document, cut where a row held would change or be marked, and else compared on: its new rows come in, each with the date of its file |
  *  | keeping | `reading` | a file kept (`keepRows`) | keeping; after the last, the next file to do, or the verdict |
- *  | the verdict | `awaiting_verdict` | file safety released them all | taking rows |
+ *  | the verdict | `awaiting_verdict` | file safety released each that wasn't expunged | taking rows |
  *  | | | it holds one from use | cut |
  *  | taking rows | `taking_rows` | each file kept is `ready`, or was expunged | done, noted (`noteRead`) |
+ *  | | | file safety holds one from use after all | cut |
  *
  *  Nothing leads out of `done` and `cut`. From any other state it is cut by a stop, by headings or a register that
  *  changed, by a document that went, was limited or put out of use; and it goes with its import when that is expunged.
@@ -557,13 +564,17 @@ export type ReadingCut =
  *  Failures in a row are counted anew with any byte that comes. Bytes, rows, `undetermined`, `emptied` and `passedOver`
  *  are kept for each file and counted anew when it begins anew. `added` and `changed` are what `keptOf` answers.
  *
+ *  **When the source may say "unchanged".** It is asked so only of a file this import last read whole, by the same
+ *  stamp, where nothing of the part came in or moved since: else what others brought in would never be judged.
+ *
  *  **Which file is asked.** Where every number a filter asks for has an address of its own (`rowsFor`), each number's
  *  answer is a file, and speaks for the rows of that number alone. A number whose space nobody said is asked at each
  *  space's address. Otherwise the whole of a part is read.
  *
  *  **What the log of looks has.** Each file asked of the source is one look, under the import, written in the commit in
- *  which the reading of it ends, whole, cut or stopped, as partial where only some of it was read; each time the source
- *  gave nothing is one more; and one it says is unchanged is noted on the look before. A document read is none.
+ *  which the reading of it ends, whole, cut, stopped or by the expunging of its import, as partial where only some of
+ *  it was read; each time the source gave nothing is one more; and one it says is unchanged is noted on the look
+ *  before. A document read is none.
  *
  *  **What is kept.** As the source's file arrives, the columns left out and the rows not wanted are dropped, and only
  *  then is anything stored; the file as served is known by its fingerprint and not held. What is kept is delimited text
@@ -571,10 +582,11 @@ export type ReadingCut =
  *  with its receipt, held until file safety releases it. A row held already as it stands is not stored again. A row
  *  gone is marked and never removed.
  *
- *  **What a kept file tells.** Its name and its receipt say the register, its part, the columns left out, the source
- *  file and when, and that it is part of that file: never the filter, the project or that there is one; though the
- *  address of an answer for one number holds that number, as its rows do, and stays when the import is expunged. It is
- *  evidence and the team's, so whoever reads it sees which rows were kept together, and that remains.
+ *  **What a kept file tells.** Its name and its receipt say the register, by its id where a member named it, its part,
+ *  the columns left out, the source file and when, and that it is part of that file: never the filter, the project or
+ *  that there is one; though the address of an answer for one number holds that number, as its rows do, and stays when
+ *  the import is expunged. It is evidence and the team's, so whoever reads it sees which rows were kept together, and
+ *  that remains.
  *
  *  **What cites a row.** Where a row reads otherwise, is gone or is not found, each kept file it stands in is set
  *  `modified` at its source, by whichever import that was found, and what cites the file is flagged, by
@@ -622,7 +634,7 @@ export type ImportReading = {
  *  | not yet | `importRegister`, for a project, where nothing forbids it (`NotWatched`) | watched |
  *  | yes | `setWatched`, off | not, `member_chose`; bringing it in again leaves it so |
  *  | yes | its last day passes | not, `ended`; the same |
- *  | yes | the register is listed no longer, or a name is found in the filter | not, and why |
+ *  | yes | the register is listed no longer, or is behind an account or a fee now; its file proves too large and is served only whole; or a name is found in the filter | not, and why |
  *  | not | `setWatched`, on, where nothing forbids it | watched, the caller behind it |
  *  | either | `expungeRegisterWords` | expunged: nothing leads out |
  *
@@ -817,9 +829,10 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  and its turns, with the plans it was begun by, their counts, and what any of them set aside: all in one transaction,
  *  or nothing goes. No answer, count, item or refusal then tells of it. The rows it brought in stay, each file with the
  *  address it was served at, which of an answer for one number holds that number. The log of looks (`slice/looks`)
- *  stays as it is, each row with the address that was asked, which may hold a number of the filter; it is shown to
- *  whoever could see the import, and to nobody else. So do the attempts of `intake/fetch`, which name the address and
- *  no member, project or act. A mark stays, with the ground, by whom and when, and the reason is kept for good, so it
+ *  stays as it is, and has the look of a file being read at that moment, written in the same transaction before the
+ *  import goes; each row has the address that was asked, which may hold a number of the filter; it is shown to whoever
+ *  could see the import, and to nobody else. So do the attempts of `intake/fetch`, which name the address and no
+ *  member, project or act. A mark stays, with the ground, by whom and when, and the reason is kept for good, so it
  *  never holds what was removed. Under a litigation hold the confidential ground is refused, and the others proceed,
  *  the mark saying that a hold stood (`registerWordsExpungedUnderHold`): a hold on the import or its project, and any
  *  hold in the team for a register or an import for the team. A lawful demand only of a kind an active profile lists.
@@ -1197,7 +1210,8 @@ export declare const declineForRegisters: Op<
 
 // ---- for the packages below and above ----
 
-/** How the turns of a watched import stand, and why one is not read, as `slice/follow-readings` keeps and tells them. */
+/** How the turns of a watched import stand, and why one is not read, as `slice/follow-readings` keeps and tells
+ *  them. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export type { InterestNotRead, InterestTurn, InterestTurns } from "@civicsmith/slice-follow-readings";
 
@@ -1213,8 +1227,9 @@ export declare const registerInterestTurns: (
  *  projects have stated are read: those watched whose last day has not passed. One call of its `read` asks of the
  *  source no more than one stretch; `covers` answers only while a reading a watch began is under way; and `rowsOf` is
  *  `readingRows`. Until it is given nothing is read by itself. One reading of an import is under way at a time, whoever
- *  asks: where a member or `register-imports` has it in hand, `read` answers `going_on`. How a reading ended is
- *  answered alike when it is asked again. Internal: it applies no sight. */
+ *  asks: where a member or `register-imports` has it in hand, `read` answers `going_on`. `unchanged` is answered where
+ *  the source said so of every file. How a reading ended is answered alike when it is asked again. Internal: it applies
+ *  no sight. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export declare const interestSource: (importing: RegisterImports) => InterestSource;
@@ -1228,7 +1243,8 @@ export declare const standingBehind: (importing: RegisterImports) => PauseReader
 /** Takes the handle, and returns what withholding asks before a document is limited to projects
  *  (`registerRestingReader`): each import with a reading under way, and each plan with a count, that takes rows from
  *  one of the documents and is seen by somebody who sees none of those projects, from the commit in which it began.
- *  What rests on a document by rows already held `slice/registers` says (`registersResting`). */
+ *  What rests on a document by rows held or being kept, which a cut does not stop, `slice/registers` says
+ *  (`registersResting`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const registerImportsResting: (importing: RegisterImports) => RestingReader;
 

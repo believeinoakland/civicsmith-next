@@ -3,11 +3,12 @@
 // address where it is.
 // It knows no register that a team holds, no member and no table, and keeps nothing. It has no clock, no sight and no
 // words, asks no source anything, and takes the bytes from whoever holds them. Which columns a register has, which rows
-// are wanted and which are known already are `slice/registers`'. Every refusal is a returned code.
+// are wanted and which are known already are `slice/registers`'; what a cell can read as, and how much is taken, is
+// declared here. Every refusal is a returned code.
 
 import type { DelimiterName } from "@civicsmith/found-formats";
 import type { AreaRead, AreaUntold, JsonValue, View } from "@civicsmith/found-jurisdictions";
-import type { Branded, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 
 // ---- parting a text into records ----
 
@@ -20,9 +21,10 @@ export type FieldParted = { readonly field: string | null; readonly value: JsonV
 export type RecordParted =
   { readonly line: number; readonly fields: readonly FieldParted[] } | { readonly line: number; readonly over: number };
 
-/** The longest record taken, in characters as its text writes it. */
+/** The longest record taken, in characters as its text writes it: the longest row `found/row-changes` reads too
+ *  (`ROW_CHARS_MAX`). */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export declare const RECORD_CHARS_MAX: 8_388_608;
+export declare const RECORD_CHARS_MAX: 8_000_000;
 
 /** How a text is to be parted, which whoever asks says. Delimited: by which mark, and whether a quotation mark that
  *  opens a field encloses it, two of them within it being one. JSON: the records of the first list whose records have
@@ -43,7 +45,8 @@ export type TextParting = {
 /** Takes how a text is parted and where to go on from (`null` for its start), and parts it into records as its pieces
  *  are given, however long it is. Where the pieces are cut changes nothing. A blank line is no record, and a record
  *  whose one field is an empty pair of quotation marks is one. This is the one place that says where a record and a
- *  field of a text end: `found/row-changes` asks it too, once it has told by itself how its text is written. */
+ *  field of a text end, for `found/row-changes` too, which asks it from the pull request that brings this package, once
+ *  it has told by itself how its text is written. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
 export declare const partText: (as: PartedAs, from: string | null) => TextParting;
 
@@ -170,6 +173,57 @@ export declare const readStretch: (
   bytes: number,
 ) => Promise<Outcome<FileStretch, FileUnread, { readonly size?: number; readonly bound?: number }>>;
 
+// ---- what a register's columns and cells hold, and its bounds ----
+
+/** That a column holds one part of a name written over several: a word that is the same on every column of that name,
+ *  such as `contributor`, and which part this is. A column that holds an organization's name whole or a person's family
+ *  name, as some registers have it, is `family`. */
+export type NamePart = {
+  readonly of: string;
+  readonly is: "title" | "given" | "middle" | "family" | "suffix";
+};
+
+/** In which order a source writes a day in figures, with or without marks between them, such as `MMDDYYYY`. */
+export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
+
+/** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export type ColumnLeftOut = "phone" | "not_said";
+
+/** What a cell reads as, by its column's role: an amount as decimal text with its currency, a day, or what was kept of
+ *  an address, in whatever column one stood, and `since`, when a later reading told it so (`Cell` of
+ *  `slice/registers`), `null` where the row's own did; `null` for a column of words; or `undetermined` where it cannot
+ *  be read so. Nothing is guessed. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type CellRead =
+  | { readonly amount: string; readonly currency: string }
+  | { readonly day: string }
+  | { readonly address: AddressKept; readonly since: Instant | null }
+  | { readonly undetermined: true }
+  | null;
+
+/** The most characters of a name or a heading, the most columns and the most files of a register, and the most bytes of
+ *  one row's kept cells: a longer row is not taken, and is counted `undetermined`, as is a record longer in its source
+ *  than `RECORD_CHARS_MAX`, whatever its columns. */
+export declare const REGISTER_LIMITS: {
+  readonly nameChars: 200;
+  readonly headingChars: 200;
+  readonly columns: 500;
+  readonly files: 200;
+  readonly rowBytes: 1_048_576;
+};
+
+/** The largest file kept, in bytes: the published limit of a spreadsheet, so that each is read whole. */
+// canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
+export declare const KEPT_FILE_MAX: number;
+
+/** The most entries of one list in a filter, and the most characters of an entry. */
+export declare const FILTER_LIMITS: { readonly entries: 200; readonly entryChars: 200 };
+
+/** Why a row that arrived is not taken: as the file had it (`RowUnread`), or it lacks its key, or its kept cells are
+ *  more than `REGISTER_LIMITS` takes. A reading counts it as `undetermined`. */
+export type RowNotTaken = RowUnread | "key_missing" | "cells_too_long";
+
 // ---- what is left out of a row ----
 
 /** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
@@ -180,7 +234,7 @@ export declare const headingReads: (view: View, heading: string) => "address" | 
 /** What becomes of a column's cells as they arrive: `left_out` whole; `address`, of which only `AddressKept` stays;
  *  `town`, `region` or `postal_code`, cleaned as any words are, a postal code besides being kept only as far as
  *  `localityReader` keeps one, and used to place the row's addresses; `words`, cleaned; or `exact`, a number, an amount
- *  or a day, kept as written. */
+ *  or a day, kept as written and searched for no contact. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_code" | "words" | "exact";
 
@@ -217,20 +271,22 @@ export type AddressKept = {
   readonly district: AreaRead;
 };
 
-/** A cell after the contacts are taken out of it: `written`, what stands of it from then on, `null` where nothing but a
- *  telephone number stood; `stated`, the same without what was worked out here of where its addresses are, by which two
- *  readings of a cell are compared whose views differ; what was kept of the address, `null` where none stood; and
- *  whether anything was left out of it. */
+/** A cell after the contacts are taken out of it: `written`, what stands of it from then on, `PHONE_LEFT_OUT` alone
+ *  where nothing but a telephone number stood, and nothing where the row gives no such cell; `stated`, the same without
+ *  what was worked out here of where its addresses are, by which two readings of a cell are compared whose views
+ *  differ; what was kept of the address, `null` where none stood; and whether anything was left out of it. */
 export type CellCut = {
-  readonly written: string | null;
-  readonly stated: string | null;
+  readonly written: string;
+  readonly stated: string;
   readonly address: AddressKept | null;
   readonly emptied: boolean;
 };
 
 /** What takes contacts out of a register's rows: whether it looks for street addresses, which it can't where the view
- *  names no language; and `cut`, which takes a row's cells and answers those of the columns kept, in their order. A
- *  street stands in no answer of it, nor does a telephone number. */
+ *  names no language; and `cut`, which takes a row's cells and answers those of the columns kept, in their order. No
+ *  street or telephone number that is looked for and found stands in an answer of it. None is looked for in an `exact`
+ *  column, nor a street where `readsStreets` is `false`, and a street that only a person would know for one is not
+ *  found (`ADDRESS_LEFT_OUT`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type RowCutter = {
   readonly readsStreets: boolean;
@@ -255,5 +311,6 @@ export type AddressSaid = Pick<AddressKept, "town" | "postalCode"> & {
 export declare const addressSaid: (written: string) => AddressSaid | null;
 
 /** Takes a row's cells, and writes them as one line of a kept file: delimited text in UTF-8, by commas. `readStretch`
- *  and any reader of delimited text read it back as the same cells, one blank cell alone included. */
-export declare const writeLine: (cells: readonly (string | null)[]) => string;
+ *  and any reader of delimited text read it back as the same cells, one blank cell alone included. A cell that a row
+ *  does not have is a blank one here (`CellCut.written`). */
+export declare const writeLine: (cells: readonly string[]) => string;
