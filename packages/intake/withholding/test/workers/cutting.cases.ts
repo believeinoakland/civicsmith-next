@@ -6,9 +6,10 @@ import {
   documentFacts,
   documentsSeen,
   transportOf,
+  weighDocument,
 } from "@civicsmith/intake-capture";
 import { fileOnItsOwn } from "@civicsmith/intake-gathering";
-import { corroborateCopy, corroborationOf } from "@civicsmith/intake-review";
+import { corroborateCopy, corroborationOf, releaseDocuments, setAsideDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { bundleHistory } from "@civicsmith/kernel-record";
@@ -17,7 +18,10 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   approveRedaction,
   cutPaidAddress,
+  expungeDocument,
   flagForRedaction,
+  limitToProjects,
+  openToTeam,
   type Removal,
   redactDocument,
   redactionsOf,
@@ -169,6 +173,37 @@ export const Cases = casesObject({
     assert.deepEqual(await reasons(typed), [PATH.replace("https://", "")]);
     assert.deepEqual(await made(), before);
     assert.equal(w.finds("Doe"), 0);
+    // No later cut would reach the longer address, given again; a sentence that begins with it is a sentence.
+    const again = { held: typed, posted, reason: `${search}+J` };
+    assert.equal(await w.refused("ann", corroborateCopy, again), "words_malformed");
+    await w.done("ann", corroborateCopy, { ...again, reason: `${search} shows the seal.` });
+    const flag = { place: { at: "page", page: 1 }, class: "other", reason: search } as const;
+    assert.equal(await w.refused("ann", flagForRedaction, { document: posted, removals: [flag] }), "words_malformed");
+    assert.equal(await w.refused("ann", setAsideDocuments, { documents: [posted], reason: search }), "words_malformed");
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a reason that no cut reaches is never the document's own address, a space typed in it included": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    const documents = [document];
+    const reason = SEARCH.replace("J+Doe", "J Doe");
+    const weighing = { classification: "fact", criticality: "supporting" } as const;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const released = { documents: [{ document, seen: null }], reason, alike: null };
+    for (const refused of [
+      w.refused("ann", weighDocument, { document, weighing, reason }),
+      w.refused("ann", releaseDocuments, released),
+      w.refused("ann", limitToProjects, { documents, projects: [TIPS], reason }),
+      w.refused("ann", openToTeam, { documents, reason }),
+      w.refused("ann", expungeDocument, { document, ground, reason }),
+    ])
+      assert.equal(await refused, "words_malformed");
+    const sentence = "https://records.example.com/list J Doe is named.";
+    await w.done("ann", weighDocument, { document, weighing, reason: sentence });
   },
 
   "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {

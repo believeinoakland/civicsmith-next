@@ -12,7 +12,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CorroboratingEdge } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { actRefused, factsOf, isSeen, State } from "./state.ts";
+import { actRefused, addressIn, factsOf, isSeen, State } from "./state.ts";
 import { accept, isLine, isWords, refuse } from "./values.ts";
 
 export const MATCHES = {
@@ -84,7 +84,8 @@ export async function corroborateRun(
       });
     // The record keeps the words of an edge as one line.
     const line = args.reason.trim().replace(/\s*[\r\n\u0085\u2028\u2029]\s*/g, " ");
-    if (!isWords(args.reason, WORDS_MAX) || !isLine(line, WORDS_MAX)) return refuse("words_malformed");
+    const isPast = [held, posted].some((document) => addressIn(state, ctx, document, line) === "cut");
+    if (!isWords(args.reason, WORDS_MAX) || !isLine(line, WORDS_MAX) || isPast) return refuse("words_malformed");
     setDocumentEdge(state.given.captureHold, tx, ctx, held, state.matches, posted, true, line);
     return accept({ held, posted });
   });

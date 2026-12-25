@@ -2,11 +2,12 @@
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { isAddressAlone, isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalOf, arrivalRows, arrivalsAt, cutFromCopy, notesOf } from "./arrivals.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
-import { isReceiptSeen } from "./grade.ts";
+import { arrivalsSeen, isReceiptSeen } from "./grade.ts";
 import { documentRow, Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
 import { ABOVE, ARRIVAL, GONE } from "./tables.ts";
 import { accept, pageOf, refuse } from "./values.ts";
@@ -144,3 +145,18 @@ export const addressServings: typeof C.addressServings = (hold, of) => {
         ],
   );
 };
+
+/** Whether words are an address alone that says more than the one kept: a path that goes on, a query, a `#` part. */
+const isPast = (words: string, kept: string): boolean =>
+  isAddressAlone(words) && isCutBack(words, kept) && (words.includes("#") || !isSameAddress(words, kept));
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function saidOf(state: State, ctx: CallContext, document: string, words: string): "whole" | "cut" | null {
+  if (!seesDocument(state, ctx, document)) return null;
+  const at = arrivalsSeen(state, ctx, document).flatMap(({ address, cut }) =>
+    address === null ? [] : [{ address, cut }],
+  );
+  if (at.some(({ address, cut }) => !cut && isSameAddress(words, address))) return "whole";
+  return at.some(({ address, cut }) => cut && isPast(words, address)) ? "cut" : null;
+}
+export const addressSaid: typeof C.addressSaid = (hold, ctx, document, words) =>
+  saidOf(Hold.of(hold), ctx, document, words);

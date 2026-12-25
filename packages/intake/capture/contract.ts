@@ -171,6 +171,7 @@ import {
   waitingFiles as waitingFilesImpl,
 } from "./src/waiting.ts";
 import {
+  addressSaid as addressSaidImpl,
   addressServings as addressServingsImpl,
   arrivalNamed as arrivalNamedImpl,
   arrivalsOf as arrivalsOfImpl,
@@ -347,7 +348,8 @@ export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
- *  than one line; or one no cut reaches is an address and nothing more. */
+ *  than one line; or one no cut reaches is an address and nothing more, a document's own in any spelling
+ *  (`addressSaid`); or words are what was cut off its document's address. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -1155,6 +1157,17 @@ export const addressServings: (
   hold: CaptureHold,
   of: { readonly address: string } | { readonly document: Id<string> },
 ) => readonly AddressServed[] = addressServingsImpl;
+/** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
+ *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they are an address
+ *  alone that goes on past one cut back, which no later cut would reach; else `null`, as for a document or an arrival
+ *  that the call may not see. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const addressSaid: (
+  hold: CaptureHold,
+  ctx: CallContext,
+  document: Id<string>,
+  words: string,
+) => "whole" | "cut" | null = addressSaidImpl;
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
  *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a

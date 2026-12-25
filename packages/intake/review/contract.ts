@@ -1163,8 +1163,9 @@ export const forgetReviewed: (
  *  itself, where which address the link leads to can be told no more, since it would tie the page to the longer one. An
  *  address that stands in a page's own links stays, being the page's words. A signed account that is the longer address
  *  and nothing more stays whole until its author has it expunged, since the signature is over those very words. A reason
- *  of a release or a retirement stays as it was given, which is why one that is an address and nothing more is refused
- *  (`words_malformed`). It is a part of `cutPaidAddress` of
+ *  of a release or a retirement stays as it was given, which is why one that is an address and nothing more, the
+ *  document's own in any spelling, is refused (`words_malformed`). Refused so with any act on such a document from then
+ *  on, but a signed account, are words that are what was cut off its address (`addressSaid` of `intake/capture`). It is a part of `cutPaidAddress` of
  *  `intake/withholding`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutReviewed: (

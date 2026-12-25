@@ -25,6 +25,7 @@ import {
 } from "./state.ts";
 import { COURSE, DOCUMENT } from "./tables.ts";
 import { accept, isWords, refuse, textOrNull } from "./values.ts";
+import { saidOf } from "./ways.ts";
 
 const MANY = 200;
 const held = (documents: readonly Id<string>[]): readonly Id<string>[] => {
@@ -172,7 +173,8 @@ export async function weighRun(
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
     if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
     // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-    if (!isWords(reason, WORDS_MAX) || isAddressAlone(reason)) return refuse("words_malformed");
+    const isOwn = saidOf(state, ctx, document, reason) !== null;
+    if (!isWords(reason, WORDS_MAX) || isAddressAlone(reason) || isOwn) return refuse("words_malformed");
     runIn(
       tx,
       sql`INSERT INTO ${COURSE} (n, document, did, at, by_actor, reason, classification, criticality) VALUES (${nextOf(tx, COURSE)}, ${document}, 'weighed', ${state.instant()}, ${ctx.caller}, ${reason}, ${weighing.classification}, ${weighing.criticality})`,

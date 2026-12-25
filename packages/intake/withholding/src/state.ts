@@ -60,7 +60,7 @@
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
 //   at which address an arrival came                                                 `addressOf` (`cutting.ts`)
 //   whether the call sees a document                                                 the record (`isSeen`)
-import { documentFacts } from "@civicsmith/intake-capture";
+import { addressSaid, documentFacts } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -154,3 +154,8 @@ export function factsOf(state: State, documents: readonly string[]): readonly Fa
 /** Whether the call sees a document. Asked of the record at every read, and never kept. */
 export const isSeen = (state: State, ctx: CallContext, document: string): boolean =>
   factsOf(state, [document])[0] !== null && heldAndVisible(state.given.record, ctx, document as Id<string>).ok;
+/** Whether words given with a document are an address of its that stands whole, or what was cut off one (`addressSaid`
+ *  of `intake/capture`). The first can be cut later wherever this package keeps the words, and the second nowhere. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const addressIn = (state: State, ctx: CallContext, document: string, words: string): "whole" | "cut" | null =>
+  addressSaid(state.given.captureHold, ctx, document as Id<string>, words);
