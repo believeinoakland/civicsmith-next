@@ -4,7 +4,8 @@
 
 ## Met
 
-- `slice/contradiction`: its start takes `reading`, for `basesHeld`, and `citing`, for `versionStanding`; `concludeFor` takes the opener, which the root binds with `citing`. The contracts' page names `reading` for `versionStanding`, whose paper is `slice-citing.ts`: the paper holds. `concludeCandidate` takes `acknowledged` and `limited`, which may be left out, and refuses `person_unacknowledged`, `hunch_uncleared` and `question_over` besides; whatever the conclusion's refusal tells, its facts too, is passed on. Which leg `readyLegs` refused is read from the fact `place`, and from `items` where there is none.
+- `slice/contradiction`: its start takes `reading`, for `basesHeld`, and `citing`, for `versionStanding`; `concludeFor` takes the opener, which the root binds with `citing`. The contracts' page names `reading` for `versionStanding`, whose paper is `slice-citing.ts`: the paper holds. `concludeCandidate` takes `acknowledged` and `limited`, which may be left out, and refuses `person_unacknowledged`, `hunch_uncleared` and `question_over` besides; whatever the conclusion's refusal tells, its facts too, is passed on. Which leg `readyLegs` refused is read from the fact `place`, and from `items` where there is none. Where `openFor` refuses a leg that moved since, whose place it does not tell, the legs are made ready once more, which names the side or lets the question open.
+- `slice/contradiction-acts`: passes `QuestionOver` on with the other refusals of `concludeCandidate`.
 - `slice/import`: its start takes `reading` in place of `inquiries`, which it used for nothing else.
 - `slice/contradiction`, `slice/import`: they declare to the store and to ops that they depend on `slice/question-reading`, and the first on `slice/citing`, whose ops they call. Without it `readVersion` and `restingOn` would be refused as no dependency's on the day those packages provide them.
 - `app/plane`: gives both. Its case of the door asked `security_period` for a second past the present, which is refused in the last second of an hour; it asks up to the present.
@@ -26,6 +27,8 @@ What the landing still changes outside its pieces, beside what [`w8-question-sta
 
 - `slice/contradiction` `ContradictionStart` -> none: `app/plane`, `tools/world` and the worlds that start it give `reading` and `citing` here.
 - `slice/contradiction` `concludeCandidate`, `QuestionOver` -> none: both arguments may be left out, and `edge/words` has the words.
+- `slice/contradiction-acts` `QuestionOver` -> none: it is only passed on, and nobody takes it from there yet.
+- `slice/contradiction-acts` * -> none: the other items are as they were.
 - `slice/contradiction` * -> none: the other items are as they were.
 - `slice/import` `ImportStart` -> none: `app/plane` gives `reading` here.
 - `slice/import` * -> none: comments name `slice/question-reading`, and promise the same.

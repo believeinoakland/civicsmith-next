@@ -66,6 +66,7 @@ export type {
   NotPlurality,
   NoWrongSide,
   OnlyALead,
+  QuestionOver,
   RealInTheRecord,
   RespectLookedInto,
   ShowsNothing,

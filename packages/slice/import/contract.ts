@@ -309,12 +309,11 @@ export type ImportConsumer =
 
 /** Takes what import is given; registers with the record `IMPORTED_EDITION_ID` as a kind of row, held from when the
  *  edition is, its expunging notwithstanding, and seen by every member and the assistant, so that a leg on one always
- *  resolves and a cascade starts from it; with
- *  fetch, and with provenance, what a bringing in and a docket watch cover, and that every member may see each; with
- *  `slice/question-reading` the reader of accepted findings (`acceptedFindings`); registers
- *  its consumers and its producer of items; provides every op below; and returns the handle, or refuses. A file store
- *  that is not of imported files is a defect and throws. Called once by the composition root, at startup, which then
- *  fills the slot of `registerProjects`.
+ *  resolves and a cascade starts from it; with fetch, and with provenance, what a bringing in and a docket watch cover,
+ *  and that every member may see each; with `slice/question-reading` the reader of accepted findings
+ *  (`acceptedFindings`); registers its consumers and its producer of items; provides every op below; and returns the
+ *  handle, or refuses. A file store that is not of imported files is a defect and throws. Called once by the
+ *  composition root, at startup, which then fills the slot of `registerProjects`.
  *
  *  Every op that looks admits a member's session and the assistant, which may read what is imported and says whose it
  *  is; every authored op, a session of a member who holds contribute, but for `stopWatching`, by which any member ends
@@ -1962,10 +1961,10 @@ export const registerProjects: (importing: Importing, reader: ProjectsReader) =>
 // ---- for the packages below and above ----
 
 /** Takes the handle, and returns the reader of accepted findings that `startImport` registers with
- *  `slice/question-reading`: in force only while an acceptance of that very edition is, and it is not suspended or its edition expunged; since when it
- *  stands so, or stands no longer; with the strength the edition published for it, which every finding accepted has,
- *  never what a lens or this team's bar makes of it. It answers `null` where none was ever accepted, and for what it
- *  can't read. */
+ *  `slice/question-reading`: in force only while an acceptance of that very edition is, and it is not suspended or its
+ *  edition expunged; since when it stands so, or stands no longer; with the strength the edition published for it,
+ *  which every finding accepted has, never what a lens or this team's bar makes of it. It answers `null` where none was
+ *  ever accepted, and for what it can't read. */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger

@@ -103,6 +103,7 @@ export async function takeUpRun(
   state: ContradictionState,
   ctx: CallContext,
   args: Taking,
+  isAgain = false,
 ): Answer<Opened, TakeRefused> {
   type Fit = { readonly one: Candidate; readonly eyes: Eyes; readonly taken: QuestionId | null };
   const judge = (): Judged<Fit, TakeRefused> => {
@@ -167,8 +168,7 @@ export async function takeUpRun(
       if (code === "subject_unknown" || code === "person_unacknowledged") return refuseOf(code, items);
       if (code === "text_malformed" || code === "not_a_session" || code === "capability_missing" || isPosition(code))
         return refuse(code);
-      const moved = NAMES.filter((name) => items.some((item) => Object.values(targets[name]).includes(item)));
-      return refuseOf("side_uncitable", moved);
+      return refuse("side_uncitable");
     }
     const { question } = opened.value;
     const named = legsOpened(new Eyes(state, ctx), question, targets, around);
@@ -180,6 +180,11 @@ export async function takeUpRun(
     openToAll(tx, one);
     return accept({ question, already: false });
   });
+  if (!done.ok && done.code === "side_uncitable") {
+    // What a leg names moved since the legs were made ready: only making them ready tells which side it is.
+    if (isAgain) throw new TypeError("contradiction: legs twice made ready were refused as the question opened");
+    return takeUpRun(state, ctx, args, true);
+  }
   if (done.ok) await arm(state.given.scheduler);
   return done;
 }
