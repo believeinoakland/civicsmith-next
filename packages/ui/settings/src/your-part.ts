@@ -29,7 +29,8 @@ import { done, space } from "./parts.ts";
 type Choice = Answer<"partsAsked">[number];
 type Standing = Answer<"sourcePartStanding">;
 type PutBack = Standing["copies"][number];
-type Came = Pick<Answer<"openMyPart">, "opened" | "unread">;
+/** What came of opening a part, and how often its member did so on this visit. */
+type Came = Pick<Answer<"openMyPart">, "opened" | "unread"> & { readonly times: number };
 export type PartReads = {
   readonly choices: Answer<"partsAsked">;
   readonly parts: Standing;
@@ -53,7 +54,14 @@ const passphrase = (
   });
 
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-function choosing(member: string, { copy, until, chosen }: Choice): View {
+function choosing(member: string, { copy, until, chosen }: Choice, now: number): View {
+  // A copy is still told of until its parts are made, and nobody chooses for it any more.
+  if (Date.parse(until) <= now)
+    return subsection(
+      "screen.team.part-choose",
+      chosen === null ? null : done("screen.team.part-chosen", moment(chosen)),
+      layout("note", said("screen.team.part-choosing-over")),
+    );
   const [once, again] = [`part-${copy}`, `part-again-${copy}`];
   return subsection(
     "screen.team.part-choose",
@@ -74,7 +82,8 @@ function choosing(member: string, { copy, until, chosen }: Choice): View {
           args: ({ typed }) =>
             typed(once) === ""
               ? { missing: "screen.team.part-passphrase-needed" }
-              : typed(once) !== typed(again)
+              : // Compared as the lock is made of them, however their characters were composed.
+                typed(once).normalize("NFC") !== typed(again).normalize("NFC")
                 ? { missing: "screen.account.passphrases-differ" }
                 : // The lock is put in once the browser has made it.
                   { copy, lock: "" },
@@ -135,7 +144,8 @@ function opening({ memory, remember }: Part, member: string, one: PutBack): View
       layout(
         "acts",
         act(OPS.openMyPart, {
-          key: copy,
+          // A part that was opened and couldn't be read whole is opened again.
+          key: `${copy} ${came?.times ?? 0}`,
           tone: "primary",
           args: ({ typed }) =>
             typed(name) === "" ? { missing: "screen.team.part-passphrase-needed" } : { copy, opener: "" },
@@ -144,7 +154,7 @@ function opening({ memory, remember }: Part, member: string, one: PutBack): View
             return made.ok ? { ...args, opener: made.value } : { missing: codeWord("part-locks", made.code) };
           },
           then: ({ written: { opened, unread: left } }) =>
-            remember({ came: { ...memory.came, [copy]: { opened, unread: left } } }),
+            remember({ came: { ...memory.came, [copy]: { opened, unread: left, times: (came?.times ?? 0) + 1 } } }),
         }),
       ),
       layout("small", said("screen.team.part-seconds")),
@@ -179,7 +189,7 @@ export function yourPart(view: Part): View | null {
     "screen.team.part",
     layout(
       "stack",
-      unasked ? null : state(choices, (all) => together(...all.map((one) => choosing(me.member, one)))),
+      unasked ? null : state(choices, (all) => together(...all.map((one) => choosing(me.member, one, view.now())))),
       unkept ? null : state(parts, (all) => together(...toOpen(all).map((one) => opening(view, me.member, one)))),
     ),
   );

@@ -827,6 +827,7 @@ type Offered = {
   readonly args: (given: object) => object;
   readonly first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
   readonly then: (answer: object) => void;
+  readonly key?: string;
 };
 function offered(view: unknown, op: { readonly name: string }, label?: string): Offered | null {
   if (typeof view !== "object" || view === null) return null;
@@ -972,13 +973,13 @@ const lastAs = (stands: string, more: object = {}) => ({
 /** Your team for an administrator, by the last complete copy asked for, and what they have typed. */
 const asksCopy = (
   last: object | null,
-  { memory = {}, keys = [KEY] as readonly object[], team: slug = "harbor-watch" as string | null } = {},
+  { memory = {}, keys = [KEY] as readonly object[], team: slug = "harbor-watch" as string | null, next = 4 } = {},
 ) =>
   drawn(teamSettings, {
     me: ADMINISTRATOR,
     memory,
     readings: {
-      complete: yes({ last, next: 4, team: slug, days: { first: "2026-10-06", last: "2026-10-14" }, lacks: LACKS }),
+      complete: yes({ last, next, team: slug, days: { first: "2026-10-06", last: "2026-10-14" }, lacks: LACKS }),
       keys: yes(keys),
     },
   });
@@ -1013,6 +1014,31 @@ test("before an administrator signs for a complete copy they read what it leaves
   const unkeyed = asksCopy(null, { keys: [waits] });
   assert.ok(unkeyed.says("screen.team.copy-key-none") === 1 && !unkeyed.acts.includes(signs));
   assert.ok(!asksCopy(null, { team: null }).acts.includes(signs));
+});
+
+test("each complete copy asked for is an act of its own, so that another can be signed for after one", () => {
+  const act = (next: number) => offered(asksCopy(null, { next }).view, OPS.askForCompleteCopy)?.key;
+  assert.notEqual(act(4), act(5));
+});
+
+test("white space that can't be told from a plain space is signed as one, as the text shown has it", () => {
+  const memory = { draftedDay: "2026-10-12", draftedReason: "We\tmove\nsoon" };
+  const act = offered(asksCopy(null, { memory, keys: [{ ...KEY, key: DEVICE_KEY }] }).view, OPS.askForCompleteCopy);
+  const typed = (name: string) => (name.includes("day") ? memory.draftedDay : memory.draftedReason);
+  assert.deepEqual(act?.args({ typed, file: () => null }), {
+    asking: 4,
+    day: "2026-10-12",
+    reason: "We move\nsoon",
+    signature: "",
+  });
+});
+
+test("an administrator whose browser keeps a key can sign with the file of another that is approved", () => {
+  const kept = { is: "read", held: { key: { ...KEY }, file: null } };
+  const file = (keys: readonly object[]) =>
+    asksCopy(null, { memory: { kept }, keys }).says("screen.team.copy-key-file");
+  assert.equal(file([KEY]), 0);
+  assert.equal(file([KEY, { ...KEY, key: "BBBBkey" }]), 1);
 });
 
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -1069,11 +1095,12 @@ test("the list of copies says who signed for a complete one, and who withdrew it
 /** Your team as it stands for a member, by what is asked of them and the copies put back. */
 const partOf = (choices: readonly object[], copies: readonly object[], more: Given = {}) =>
   drawn(teamSettings, { readings: { choices: yes(choices), parts: yes({ copies }) }, ...more });
+const LATER = "2026-10-12T06:59:59.999Z";
 const PUT_BACK = { copy: "EXPT-1", kind: "complete", taken: AT, putBack: AT, kept: true, opened: null };
 
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 test("whoever is asked for a passphrase chooses it on Your team, administrator or not, and may choose again", () => {
-  const asked = { copy: "EXPT-2", until: AT, chosen: null };
+  const asked = { copy: "EXPT-2", until: LATER, chosen: null };
   for (const me of [MEMBER, ADMINISTRATOR]) {
     const { acts, says } = partOf([asked], [], { me });
     assert.equal(acts.filter((name) => name === OPS.lockMyPart.name).length, 1);
@@ -1084,8 +1111,23 @@ test("whoever is asked for a passphrase chooses it on Your team, administrator o
     assert.ok(again.says("screen.team.part-chosen") === 1 && again.acts.includes(OPS.lockMyPart.name));
     assert.equal(partOf([], [], { me }).says("screen.team.part"), 0);
   }
+  // From that instant on nobody chooses any more, though the copy is told of until its parts are made.
+  for (const chosen of [null, AT]) {
+    const { acts, says } = partOf([{ ...asked, until: AT, chosen }], []);
+    assert.ok(says("screen.team.part-choosing-over") === 1 && !acts.includes(OPS.lockMyPart.name));
+    assert.equal(says("screen.team.part-choose-by") + says("screen.team.part-chosen-again"), 0);
+  }
   // Something in their queue led here, and there is nothing left to do.
   assert.equal(partOf([], [], { subject: "EXPT-2" }).says("screen.team.part-none"), 1);
+});
+
+test("a passphrase typed twice is the same however its characters are composed", () => {
+  const act = offered(partOf([{ copy: "EXPT-2", until: LATER, chosen: null }], []).view, OPS.lockMyPart);
+  const twice = (again: string) => ({
+    typed: (name: string) => (name.includes("again") ? again : "caf\u00e9 on the harbor"),
+  });
+  assert.deepEqual(act?.args(twice("cafe\u0301 on the harbor")), { copy: "EXPT-2", lock: "" });
+  assert.deepEqual(act?.args(twice("cafe on the harbor")), { missing: "screen.account.passphrases-differ" });
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -1095,9 +1137,11 @@ test("a part kept here is opened on Your team until all of it is, and what could
   const closed = opens({});
   assert.ok(closed.acts.includes(OPS.openMyPart.name) && closed.says("screen.team.part-sources") === 1);
   assert.equal(closed.says("screen.team.part-unopened-why"), 1);
-  for (const unread of [opens({ unread: 3 }), opens({}, { opened: null, unread: 3 })])
+  for (const unread of [opens({ unread: 3 }), opens({}, { opened: null, unread: 3, times: 1 })])
     assert.ok(unread.says("screen.team.part-unread") === 1 && unread.acts.includes(OPS.openMyPart.name));
-  const opened = opens({ opened: AT }, { opened: AT, unread: 0 });
+  const act = (came?: object) => offered(opens({}, came).view, OPS.openMyPart)?.key;
+  assert.notEqual(act(), act({ opened: null, unread: 3, times: 1 }), "it can be pressed again");
+  const opened = opens({ opened: AT }, { opened: AT, unread: 0, times: 1 });
   assert.ok(opened.says("screen.team.part-opened") === 1 && opened.says("screen.team.part-sources-answer") === 1);
   assert.ok(!opened.acts.includes(OPS.openMyPart.name));
   for (const nothing of [opens({ opened: AT }), opens({ kept: false }), opens({ kind: "reduced", kept: false })])

@@ -5,7 +5,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { CopyPermission, NS_COPY } from "@civicsmith/found-signatures";
 import type { KeyEntry } from "@civicsmith/kernel-credentials";
-import type { REASON_MAX } from "@civicsmith/slice-export";
+import type { CHOOSING_DAYS_LEAST, REASON_MAX } from "@civicsmith/slice-export";
 import {
   act,
   called,
@@ -55,7 +55,7 @@ export type CopiesMemory = {
   /** The day and the reason typed, as the text to be signed shows them. */
   readonly draftedDay: string;
   readonly draftedReason: string;
-  /** Which key is signed with, where there are several ways to one: a device's by its public half, or a file's. */
+  /** Which key was chosen to sign with, where there are several ways to one: by its public half, or a file's. */
   readonly with: string | null;
 };
 export const NO_COPIES: CopiesMemory = {
@@ -70,6 +70,7 @@ type Copies = ScreenView<CopiesReads, CopiesMemory>;
 
 const NAMESPACE: typeof NS_COPY = "civicsmith-copy";
 const REASON: typeof REASON_MAX = 1000;
+const DAYS_TO_CHOOSE: typeof CHOOSING_DAYS_LEAST = 1;
 const FILE = "file";
 
 /** The text an administrator signs, which the program makes anew and holds the signature to (`copyStatement` of
@@ -87,6 +88,10 @@ export const copyText = ({ team, asking, signer, day: until, reason }: CopyPermi
     reason,
   ].join("\n");
 
+/** The reason typed, as it is signed: any white space in it but the end of a line is a plain space, since no other can be
+ *  told by eye from the text shown. */
+const reasonFrom = (typed: string): string => typed.trim().replace(/[^\S\n]/g, " ");
+
 /** A line of it as it is drawn, so that an empty one and several spaces together are seen. */
 const asSpaced = (one: string): string => (one === "" ? "\u00a0" : one.replace(/^ | (?= )/g, "\u00a0"));
 
@@ -94,20 +99,21 @@ const asSpaced = (one: string): string => (one === "" ? "\u00a0" : one.replace(/
 
 type Way = { readonly value: string; readonly key: MemberKey | null; readonly words: View };
 
-/** The ways to a key whose signature would be accepted now: the one this browser keeps; where it keeps none such, each that
- *  a device holds, and the file of a personal one. */
+/** The ways to a key whose signature would be accepted now: the one this browser keeps, which comes first; each other that
+ *  a device holds; and the file of any other personal one. */
 function waysToSign({ kept }: CopiesMemory, keys: readonly KeyEntry[]): readonly Way[] {
   const accepted = keys.filter((one) => one.accepted);
   const held = kept.is === "read" ? kept.held?.key : undefined;
-  if (held !== undefined && accepted.some(({ key }) => key === held.key))
-    return [{ value: held.key, key: held, words: ending(held.key) }];
+  const here = held !== undefined && accepted.some(({ key }) => key === held.key) ? held : null;
+  const first: readonly Way[] = here === null ? [] : [{ value: here.key, key: here, words: ending(here.key) }];
   return accepted.reduce<readonly Way[]>((ways, { key }) => {
+    if (key === here?.key) return ways;
     const device = deviceKeyFrom(key);
     if (device !== null) return [...ways, { value: key, key: device, words: ending(key) }];
     return ways.some(({ value }) => value === FILE)
       ? ways
       : [...ways, { value: FILE, key: null, words: said("screen.team.copy-key-file") }];
-  }, []);
+  }, first);
 }
 
 /** What was given in place of a key that can sign, or the key. */
@@ -137,13 +143,20 @@ function signing(view: Copies, { next, team, days, lacks, last }: Asked, keys: r
   const { memory, remember } = view;
   const name = (part: string): string => `copy-${part}-${memory.signings}`;
   if (team === null) return layout("note", said("screen.team.copy-team-unnamed"));
+  const { kept } = memory;
   const ways = waysToSign(memory, keys);
-  const way = ways.length === 1 ? ways[0] : ways.find(({ value }) => value === memory.with);
-  const drafted = { day: memory.draftedDay, reason: memory.draftedReason.trim() };
+  // The key this browser keeps is taken unless another is chosen.
+  const way =
+    ways.find(({ value }) => value === memory.with) ??
+    (ways.length === 1 || (kept.is === "read" && kept.held?.key.key === ways[0]?.value) ? ways[0] : undefined);
+  const drafted = { day: memory.draftedDay, reason: reasonFrom(memory.draftedReason) };
   const shown = dayMissing(drafted.day, days) === null && drafted.reason !== "";
   const personal = way !== undefined && way.key?.kind !== "device";
   const before = facts([
-    ["screen.team.copy-leaves-out", list(lacks.complete.map((code) => said(codeWord("export", code))))],
+    [
+      "screen.team.copy-leaves-out",
+      list([...lacks.complete.map((code) => said(codeWord("export", code))), said("screen.team.copy-lacks-leads")]),
+    ],
     ["screen.team.copy-days", together(day(days.first), called(" – "), day(days.last))],
   ]);
   if (ways.length === 0)
@@ -181,7 +194,7 @@ function signing(view: Copies, { next, team, days, lacks, last }: Asked, keys: r
             label: "screen.team.copy-key",
             takes: { one: ways.map(({ value, words }) => ({ value, words })) },
             choices: "plain",
-            atOnce: { stands: memory.with ?? "", choose: (value) => remember({ with: value }) },
+            atOnce: { stands: way?.value ?? "", choose: (value) => remember({ with: value }) },
           }),
       way?.value === FILE
         ? field({
@@ -210,15 +223,17 @@ function signing(view: Copies, { next, team, days, lacks, last }: Asked, keys: r
         : layout("note", said("screen.team.copy-text-waits")),
       layout("note", said("screen.team.copy-signature-says")),
       layout("note", said("screen.team.copy-signature-not")),
-      layout("note", said("screen.team.copy-begins-next")),
+      layout("note", said({ key: "screen.team.copy-begins-next", values: { hours: 24 * DAYS_TO_CHOOSE } })),
       layout(
         "acts",
         act(OPS.askForCompleteCopy, {
+          // Each copy asked for is an act of its own: what came of the last one doesn't end the next.
+          key: String(next),
           tone: "primary",
           phone: "larger",
           reason: "own",
           args: ({ typed, file }) => {
-            const [until, reason] = [typed(name("day")).trim(), typed(name("reason")).trim()];
+            const [until, reason] = [typed(name("day")).trim(), reasonFrom(typed(name("reason")))];
             const missing = dayMissing(until, days);
             if (missing !== null) return missing;
             if (reason === "") return { missing: "screen.team.copy-reason-needed" };
@@ -279,11 +294,10 @@ const withdrawal = ({ by: member, at, reason }: NonNullable<Asking["withdrawn"]>
 function ahead({ stands, accepted, beginsBy, signed }: Asking, now: number): View | null {
   if (stands !== "waits" && stands !== "begun") return null;
   if (!accepted) return paragraph(said("screen.team.copy-unaccepted"));
-  if (stands === "begun" && Date.parse(signed.until) <= now)
-    return paragraph(said("screen.team.copy-choosing-over"), said("screen.team.copy-stop"));
+  if (stands === "begun" && Date.parse(signed.until) <= now) return paragraph(said("screen.team.copy-choosing-over"));
   const [words, until]: readonly [Phrase, string] =
     stands === "waits" ? ["screen.team.copy-to-begin", beginsBy] : ["screen.team.copy-choosing-until", signed.until];
-  return paragraph(said(words), space, moment(until), said("screen.team.copy-stop"));
+  return paragraph(said(words), space, moment(until));
 }
 
 function lastAsked(asking: Asking, now: number): View {
@@ -302,8 +316,14 @@ function lastAsked(asking: Asking, now: number): View {
       says: [
         paragraph(written(signed.reason)),
         ahead(asking, now),
+        open && asking.accepted ? paragraph(said("screen.team.copy-stop")) : null,
         withdrawn === null ? null : withdrawal(withdrawn),
-        open ? act(OPS.withdrawCompleteCopy, { args: ({ reason }) => ({ asking: signed.asking, reason }) }) : null,
+        open
+          ? act(OPS.withdrawCompleteCopy, {
+              key: String(signed.asking),
+              args: ({ reason }) => ({ asking: signed.asking, reason }),
+            })
+          : null,
       ],
     }),
   );

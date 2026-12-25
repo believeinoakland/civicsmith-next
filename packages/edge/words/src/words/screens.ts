@@ -4636,11 +4636,11 @@ export const SCREEN_WORDS = {
     en: "Whoever holds the hosting account can take a copy of your team's record, with a program on their own computer. It can't be done from here. Each copy is listed for good, with its kind and the reason given, for every administrator to see.",
   },
   "screen.team.copy-begins-next": {
-    en: "Once you have signed, whoever holds the hosting account begins the copy, with a program on their own computer. Until when they can stands here then. A copy that wasn't begun in time needs a new signature. A file still waiting in the inbox stays behind unless it is pulled first.",
+    en: "Once you have signed, whoever holds the hosting account begins the copy, with a program on their own computer. They can until {hours} hours before the end of the day you name, and the exact time stands here once you have signed. A copy that wasn't begun in time needs a new signature. A file still waiting in the inbox stays behind unless it is pulled first.",
     protected: true,
   },
   "screen.team.copy-choosing-over": {
-    en: "It has been begun, and the time to choose passphrases has ended",
+    en: "It has been begun, and the time to choose passphrases has ended.",
   },
   "screen.team.copy-choosing-until": {
     en: "It has been begun. Members choose their passphrases until",
@@ -4649,7 +4649,7 @@ export const SCREEN_WORDS = {
     en: "A complete copy",
   },
   "screen.team.copy-complete-says": {
-    en: "A complete copy holds your team's whole record. What is held of your sources, and words that may name who gave something, are locked in it with passphrases that only the members who may see them choose. It is taken only if an administrator signs for it.",
+    en: "A complete copy holds your team's whole record, but for what is listed below. What is held of your sources, and words that may name who gave something, are locked in it with passphrases that only the members who may see them choose. It is taken only if an administrator signs for it.",
   },
   "screen.team.copy-day": {
     en: "The day by which members choose their passphrases",
@@ -4690,7 +4690,10 @@ export const SCREEN_WORDS = {
     en: "To sign for a complete copy you need a signing key of your own that an administrator has approved. You make and register one on your account.",
   },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared.",
+  },
+  "screen.team.copy-lacks-leads": {
+    en: "Leads that their authors haven't shared. Each author is told, so that they can keep their own.",
   },
   "screen.team.copy-last": {
     en: "The last complete copy asked for",
@@ -4722,7 +4725,7 @@ export const SCREEN_WORDS = {
     en: "The whole text that you sign",
   },
   "screen.team.copy-stop": {
-    en: ". Any administrator can withdraw it until it is finished.",
+    en: "Any administrator can withdraw it until it is finished.",
   },
   "screen.team.copy-team-unnamed": {
     en: "Your team's short name can't be told yet, so nothing can be signed for it.",
@@ -4771,6 +4774,9 @@ export const SCREEN_WORDS = {
     en: "Choose a passphrase for a complete copy",
   },
   "screen.team.part-choose-by": { en: "Choose it by" },
+  "screen.team.part-choosing-over": {
+    en: "The time to choose a passphrase for this copy has ended.",
+  },
   "screen.team.part-chosen": {
     en: "You chose a passphrase.",
   },
@@ -4797,7 +4803,7 @@ export const SCREEN_WORDS = {
     en: "Open your part of a copy",
   },
   "screen.team.part-open-says": {
-    en: "Your team's record was put back from a complete copy. What you could see of your team's sources when it was made, and the words you could read that may name who gave something, are locked in your part of it until you open that with the passphrase you chose for this copy.",
+    en: "Your team's record was put back from a complete copy. If you chose a passphrase for that copy in time, what you could see then of your team's sources, and the words you could read that may name who gave something, are locked in your part of it until you open that with the same passphrase. If you chose none, you have no part to open.",
   },
   "screen.team.part-opened": {
     en: "Your part of the copy is open.",

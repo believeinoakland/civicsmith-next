@@ -15,7 +15,10 @@ Harvest map §6 items 525, 528, 529, 556, 736, 753, 757 and 758 (`2qtvrv`, `5871
 
 - The items of `intake/source-parts` lead to Your team by their subject, of the kind `team_copy`, so the screen's address may name a copy (`/app/team/<copy>`). Opened so with nothing left to do, it says that. The section stands first on the screen and not among the settings.
 - The text to be signed stands once a day that can be named and a reason are typed, a moment after the typing stops. Where what is typed differs from the text shown, nothing is signed and the member is told to read it again.
-- The key is the one this browser keeps, if its signature would be accepted; otherwise the member chooses among a key's file and the device's keys on the roster. The page names the passphrase and the file alone.
+- The key is the one this browser keeps, if its signature would be accepted, unless the member chooses another: a device's key on the roster, or the file of another personal one. The page names the passphrase and the file alone.
+- White space in the reason that can't be told from a plain space, as a tab, is signed as one, so that the text shown is the text signed.
+- The list of what a complete copy leaves out names the leads that their authors haven't shared (`awqq55`), which `COPY_LACKS` has no code for; the sentence on a reduced copy says so too.
+- From the instant given on, the section says that the time to choose has ended, though `partsAsked` names the copy until its parts are made.
 - A detail that a closed part holds has a way to Your team beside it, while the member's own part isn't open.
 
 ## Must act
