@@ -41,6 +41,7 @@ import type {
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { People } from "@civicsmith/substrate-people";
 import type { Time } from "@civicsmith/substrate-time";
 import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
 import {
@@ -133,6 +134,7 @@ export type ExportStart = {
   readonly time: Time;
   readonly money: Money;
   readonly organisations: Organisations;
+  readonly people: People;
   readonly clock: Clock;
 };
 

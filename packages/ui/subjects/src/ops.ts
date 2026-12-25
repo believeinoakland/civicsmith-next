@@ -19,6 +19,7 @@ import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as organisations from "@civicsmith/substrate-organisations";
+import type * as people from "@civicsmith/substrate-people";
 import type * as policies from "@civicsmith/substrate-policies";
 import type * as standards from "@civicsmith/substrate-standards";
 import type * as ties from "@civicsmith/substrate-ties";
@@ -47,20 +48,17 @@ type Owned = Pick<
 > &
   Pick<
     typeof organisations,
+    "expunge" | "holderAt" | "linesOf" | "recordLine" | "staffingAt" | "structureAt" | "withdrawLine"
+  > &
+  Pick<
+    typeof people,
     | "claimIdentity"
-    | "expunge"
-    | "holderAt"
     | "identityOf"
-    | "linesOf"
     | "personAt"
     | "personFactsOf"
-    | "recordLine"
     | "recordPersonFact"
     | "samePersonCandidates"
-    | "staffingAt"
-    | "structureAt"
     | "withdrawIdentityClaim"
-    | "withdrawLine"
     | "withdrawPersonFact"
   > &
   Pick<typeof ties, "deriveThrough"> &

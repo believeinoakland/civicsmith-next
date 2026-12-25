@@ -20,6 +20,7 @@ import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
+import * as personActs from "@civicsmith/substrate-people";
 import * as policies from "@civicsmith/substrate-policies";
 import * as standards from "@civicsmith/substrate-standards";
 import * as ties from "@civicsmith/substrate-ties";
@@ -191,6 +192,7 @@ test("each op is asked for by its own name", () => {
     ...traverse,
     ...entities,
     ...organisations,
+    ...personActs,
     ...text,
     ...content,
     ...authority,

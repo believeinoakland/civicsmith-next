@@ -1,7 +1,8 @@
 // What the parts of the Calculation share: what it reads and remembers, and how a value and an input are told.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { AddressVersion, CapturePage, HeldDocument } from "@civicsmith/intake-capture";
+import type { CapturePage } from "@civicsmith/intake-capture";
+import type { AddressVersion, HeldDocument } from "@civicsmith/intake-review";
 import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Calculation, Input, Workbook } from "@civicsmith/substrate-analysis";

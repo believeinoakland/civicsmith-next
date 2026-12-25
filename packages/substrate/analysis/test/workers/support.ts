@@ -134,11 +134,11 @@ import {
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   type Organisations,
-  registerBindingReader,
   registerHypothesisTest as registerOrganisationsHypothesisTest,
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { registerBindingReader } from "@civicsmith/substrate-people";
 import {
   POLICIES_PACKAGE,
   type Policies,
