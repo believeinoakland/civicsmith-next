@@ -29,7 +29,7 @@ export type LookKept = LookHeld & {
   readonly request: string | null;
   /** Whether a version from before it was judged after it was, so that it is judged again. */
   readonly stale: boolean;
-  /** The text of a policy that it told of the version it met, `null` for none. */
+  /** The text of a policy that it told of what it found, `null` for none. */
   readonly told: string | null;
 };
 export const keptOf = (row: Row): LookKept => ({

@@ -47,6 +47,7 @@ import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenan
 import {
   type BundleType,
   bindRecordPackage,
+  cascadesSetOff,
   createRecord,
   heldAndVisible,
   RECORD_PACKAGE,
@@ -670,9 +671,16 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
   }
 
+  /** How often what cites a document was flagged by how its source stands, a document that nothing cites too. */
+  const flagged = async (document: string): Promise<number> => {
+    const { cascades } = value(cascadesSetOff(reader, await as(SCHEDULER), "corpus", null, 500));
+    return cascades.filter(({ event }) => event.cause === "source_status" && event.source === document).length;
+  };
+
   return {
     clock,
     here,
+    flagged,
     store,
     readings,
     acquiring: acquisition.acquiring,

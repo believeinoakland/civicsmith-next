@@ -80,7 +80,7 @@ export const READING = table(
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
  *  waits on, or `LOST`; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell;
- *  `told` the text of a policy that it told of the version it met; `rows` what the rows show, or why not, and `handed`
+ *  `told` the text of a policy that it told of what it found; `rows` what the rows show, or why not, and `handed`
  *  what was handed on of the document it brought, each as JSON, or `due` while that is still to be done; `stale` whether
  *  a version from before it was judged after it was, so that it is judged again. What waits to be judged is found by
  *  `state`, what may be judged again, once its file is released, by `came`, and what is to be handed on by `handed`: none

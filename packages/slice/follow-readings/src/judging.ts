@@ -14,6 +14,7 @@ import { captureCame, documentWaits, type Found, REMOVAL_WINDOW_HOURS } from "@c
 import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { isBodyWhole, recordRead, takeRecords } from "./bodies.ts";
+import { PACKAGE_NAME } from "./declare.ts";
 import { whileReadable } from "./files.ts";
 import { type HandedNow, handAgain, handDue, handsOn, leftOutNow } from "./handing.ts";
 import { takeListing } from "./listings.ts";
@@ -259,31 +260,45 @@ function tellDocuments(
   const { found, before } = came;
   const { document } = look.look;
   const text = one.reads.of === "policy" ? one.reads.text : null;
-  const write = (on: readonly (string | null)[], status: C.FollowWrote): boolean =>
-    [...new Set(on)]
-      .filter((held): held is string => held !== null && isHeld(state, held))
-      .map((held) => recordSourceStatus(state.given.capturing, tx, ctx, held as Id<string>, status).ok)
+  const later = saidBy(looksAfter(state, placeOf(look)));
+  const saidOf = (held: string) => heldDocuments(state.given.reviewing, ctx, [held as Id<string>])[0]?.source ?? null;
+  const heldOf = (on: readonly (string | null)[]) =>
+    [...new Set(on)].filter((held): held is string => held !== null && isHeld(state, held));
+  /** Writes that the source of documents stands again as they are. */
+  const undo = (on: readonly (string | null)[]): boolean =>
+    heldOf(on)
+      .map((held) => recordSourceStatus(state.given.capturing, tx, ctx, held as Id<string>, "unchanged").ok)
       .includes(true);
-  /** Tells documents that their source serves the version met instead. A look judged again tells a policy's text of it no
-   *  second time. */
-  const tellChanged = (on: readonly (string | null)[]): boolean => {
-    const isTold = text !== null && look.told === text;
-    const isWritten = write(isTold ? on.filter((held) => held !== text) : on, "modified");
-    if (text !== null && !isTold && on.includes(text) && isHeld(state, text))
-      runIn(tx, sql`UPDATE ${LOOK} SET told = ${text} WHERE n = ${look.n}`);
-    return isWritten || (isTold && on.includes(text));
+  /** Tells documents that their source is gone, or serves the version met instead, which flags what cites each. A look
+   *  judged again tells a policy's text of that no second time. Where the looks made after this one say otherwise, what
+   *  it found is flagged alone, and how the source stands is left as they told it. */
+  const tell = (on: readonly (string | null)[], status: "modified" | "removed"): boolean => {
+    const isOver =
+      status === "removed"
+        ? later.document !== null && !later.isGone
+        : later.isGone ||
+          (later.document !== null && document !== null && !isSame(state, ctx, later.document, document));
+    const told = heldOf(on).filter((held) => {
+      if (held === text && look.told === text) return true;
+      const said = saidOf(held);
+      const isAnew = said?.status === status && stoodOtherwise(state, ctx, look, { held, status, since: said.at });
+      const served = status === "modified" && document !== null ? { served: document } : {};
+      const met = { by: PACKAGE_NAME, isAnew, ...served };
+      const only = isOver ? "flag" : undefined;
+      return recordSourceStatus(state.given.capturing, tx, ctx, held as Id<string>, status, only, met).ok;
+    });
+    if (text !== null && told.includes(text)) runIn(tx, sql`UPDATE ${LOOK} SET told = ${text} WHERE n = ${look.n}`);
+    return told.length > 0;
   };
   if (found.found === "removed") {
     const isTold = !found.confirmed || goneSince(state, placeOf(look)).isConfirmed;
-    return !isTold && write([before, text], "removed") ? "removed" : null;
+    return !isTold && tell([before, text], "removed") ? "removed" : null;
   }
   if (document === null || (found.found !== "changed" && found.found !== "unchanged" && found.found !== "first"))
     return null;
   const isArchives = look.look.route === "archive";
-  const later = saidBy(looksAfter(state, placeOf(look)));
   const isServed = (held: string): boolean =>
     !later.isGone && (later.document === null || isSame(state, ctx, later.document, held));
-  const saidOf = (held: string) => heldDocuments(state.given.reviewing, ctx, [held as Id<string>])[0]?.source ?? null;
   /** Whether the document was told as changed or gone, which this look's finding of it ends. */
   const isUndone = (held: string): boolean => {
     if (!isServed(held)) return false;
@@ -303,19 +318,39 @@ function tellDocuments(
     if (stands === "unchanged") undone.push(text);
     else {
       undone.splice(0, undone.length, ...undone.filter((held) => held !== text));
-      tellChanged([text]);
+      tell([text], stands);
     }
   }
   if (found.found === "changed" && found.judged !== "routine") {
-    const isBack = write(undone, "unchanged");
+    const isBack = undo(undone);
     const isFlagged = came.again === true && isFlaggedBefore(state, look, before);
     const changed = [before, text].filter((held) => held !== document);
-    if (!isFlagged && tellChanged(changed)) return "modified";
+    if (!isFlagged && tell(changed, "modified")) return "modified";
     return isBack ? "unchanged" : null;
   }
   // An ordinary confirmation is told for the whole team alone: a project's would tell others that somebody looks.
   const isOrdinary = found.found === "unchanged" && !isArchives && isTeamWide(one) && isServed(document);
-  return write(isOrdinary ? [...undone, document] : undone, "unchanged") ? "unchanged" : null;
+  return undo(isOrdinary ? [...undone, document] : undone) ? "unchanged" : null;
+}
+
+/** Whether the looks made since a document's source was last told to stand so found it to stand otherwise, so that what a
+ *  look finds now is another change or removal than the one told then: one gone was served again, or one changed served
+ *  that document again or was gone. */
+function stoodOtherwise(
+  state: State,
+  ctx: CallContext,
+  look: LookKept,
+  { held, status, since }: { readonly held: string; readonly status: "modified" | "removed"; readonly since: Instant },
+): boolean {
+  for (const earlier of looksBefore(state, placeOf(look))) {
+    const { at, document, found } = earlier.look;
+    if (msOf(at) <= msOf(since)) return false;
+    if (earlier.state !== "judged") continue;
+    const isMet = isVersion(earlier) && document !== null;
+    if (status === "removed" ? isMet : isMet && isSame(state, ctx, document, held)) return true;
+    if (status === "modified" && found.found === "removed" && found.confirmed) return true;
+  }
+  return false;
 }
 
 /** Whether a version was flagged as another met it, since the source last served something else. */

@@ -18,7 +18,6 @@ import {
   type EntityId,
   entityOf,
   entitySeen,
-  type Resolution,
   referencesIn,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
@@ -133,7 +132,7 @@ function ofDocument(state: State, ctx: CallContext, document: InformationId): re
     );
   const changed: readonly Changed[] =
     own.source?.status === "modified" && turns.length === 0
-      ? [{ at: own.source.at, what: "source_changed", by: "by_comparison", document: null }]
+      ? [{ at: own.source.since, what: "source_changed", by: "by_comparison", document: null }]
       : [];
   const versions = [...documentsRead(state, ctx, newerDocuments(reviewing)(document) ?? []), own];
   return [...copies, ...changed, ...removalsOf(state, ctx, versions)];
@@ -159,14 +158,14 @@ function turnsOf(state: State, ctx: CallContext, document: InformationId): reado
   return turns;
 }
 
-/** Each time the source was found to be gone. One removal is written on several versions of an address, and may be by
- *  several who looked: it is one until another version came. */
+/** Each time the source was found to be gone, since when it was first told so. One removal is written on several versions
+ *  of an address, and may be by several who looked: it is one until another version came. */
 function removalsOf(state: State, ctx: CallContext, versions: readonly HeldDocument[]): readonly Changed[] {
   const { following } = state.given;
   const removals = new Map<number, { at: Instant; isTold: boolean }>();
   for (const { document, source } of versions) {
     if (source?.status !== "removed") continue;
-    const { at } = source;
+    const at = source.since;
     const come = versions.filter(({ entered }) => compareInstants(entered, at) <= 0).length;
     const other = removals.get(come);
     removals.set(come, {
@@ -181,7 +180,7 @@ function removalsOf(state: State, ctx: CallContext, versions: readonly HeldDocum
 
 /** The most documents asked of an entity at first; where more name it, twice as many are asked, and so on. */
 const NAMING_AT_FIRST = 500;
-/** Of an entity: each document that names it, as that was read there. */
+/** Of an entity: each document that names it, since when it first did. */
 function ofEntity(state: State, ctx: CallContext, entity: EntityId): readonly Changed[] {
   const { entities } = state.given;
   let documents: readonly ConcernedDocument[] = [];
@@ -190,17 +189,12 @@ function ofEntity(state: State, ctx: CallContext, entity: EntityId): readonly Ch
     if (!read.ok) return [];
     ({ documents, more } = read.value);
   }
-  return documents.flatMap(({ document }): readonly Changed[] => {
-    const at = namedSince(state, ctx, document, entity);
-    return at === null ? [] : [{ at, what: "named_in", by: "by_the_record", document }];
-  });
+  return documents
+    .filter(({ document }) => isNamedStill(state, ctx, document, entity))
+    .map(({ document, since }): Changed => ({ at: since, what: "named_in", by: "by_the_record", document }));
 }
-/** Since when a document has named an entity: the first of what was read there that nobody reported as wrong, as long as
- *  a reading gives any of it still; `null` where none does. */
-function namedSince(state: State, ctx: CallContext, document: Id<string>, entity: EntityId): Instant | null {
-  const named = referencesIn(state.given.entities, ctx, document).filter(
-    (one): one is Resolution => "entity" in one && one.entity === entity && one.disputed === null,
+/** Whether a reading still gives an entity in a document, and nobody reported that as wrong. */
+const isNamedStill = (state: State, ctx: CallContext, document: Id<string>, entity: EntityId): boolean =>
+  referencesIn(state.given.entities, ctx, document).some(
+    (one) => "entity" in one && one.entity === entity && one.disputed === null && one.stale === undefined,
   );
-  if (named.every(({ stale }) => stale !== undefined)) return null;
-  return named.map(({ at }) => at).sort(compareInstants)[0] ?? null;
-}

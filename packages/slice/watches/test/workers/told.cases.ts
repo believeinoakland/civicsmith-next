@@ -4,7 +4,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { ReadItem } from "@civicsmith/kernel-notice";
 import { transact } from "@civicsmith/kernel-store";
 import { FOLLOWING_PACKAGE, stopFollow } from "@civicsmith/slice-following";
-import { resolve, testify } from "@civicsmith/substrate-entities";
+import { addIdentifier, resolve, testify } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answerWatchQuestion,
@@ -142,6 +142,43 @@ export const Cases = casesObject({
     const named = { passage, text: "Jane Roe", key: null, name: "Jane Roe" };
     await w.done("ann", resolve, { document, references: [chair, named] });
     assert.deepEqual(await told(w, "bo"), []);
+  },
+
+  // canon:yjtmcf — Watch mark
+  "a removal told again, and a connection made firmer, on a later day are each still the item of the first day": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const jane = await entity(w, "person", "Jane Roe");
+    const document = await capture(w, AGENDA, "Jane Roe spoke.\n");
+    for (const [kind, id] of [
+      ["document", document],
+      ["entity", jane],
+    ] as const)
+      await mark(w, "cy", kind, id);
+    w.clock.advance(HOUR);
+    const passage = { document, extent: { kind: "document", ref: "document" } };
+    const reference = { passage, text: "Jane Roe", key: "P001", name: "Jane Roe" };
+    const graded = async () => {
+      const [one] = await w.done("ann", resolve, { document, references: [reference] });
+      return one !== undefined && "entity" in one ? one.method : null;
+    };
+    const byName = await graded();
+    await sourceStands(w, document, "removed");
+    const items = async () =>
+      (await told(w, "cy")).map(({ summary, raised }) => [summary.code, summary.values.changes, raised.at]);
+    const first = [
+      ["source_gone", 1, at(w.clock.now())],
+      ["named_in", 1, at(w.clock.now())],
+    ];
+    assert.deepEqual(await items(), first);
+    w.clock.advance(3 * DAY);
+    // As the watch of a project that cy doesn't see would tell it.
+    await sourceStands(w, document, "removed");
+    await w.done("ann", addIdentifier, { entity: jane, space: "person", value: "P001", valid: null, basis: null });
+    assert.deepEqual([byName, await graded()], ["correspondence", "source_identifier"]);
+    assert.deepEqual(await items(), first);
   },
 
   // canon:yhdy2t — One check across many instances is one item with many instances

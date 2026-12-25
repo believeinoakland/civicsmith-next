@@ -784,4 +784,29 @@ export const Cases = casesObject({
     assert.deepEqual([held?.before, failed?.before], [document, held?.document]);
     assert.deepEqual([await sourceOf(w, document), await sourceOf(w, held?.document ?? "")], ["unchanged", "modified"]);
   },
+
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a look judged again tells a policy's text of the version it met no second time": async (state, env) => {
+    const w = await begun(state, env);
+    const address = "https://codes.example.org/ethics";
+    const text = await captured(w, address, "A member files a statement within thirty days.");
+    const reads = { of: "policy", policy: "NORM-2026-0001" as never, address, text: text as never } as const;
+    w.moves("made", registerOf(policy(1), { reads, settings: settings({ every: "weekly" }) }));
+    await w.settle();
+    const bad = "A member files a statement within ten days.";
+    w.here.threats.set(sha256(bad), ["Win.Test.EICAR_HDB-1"]);
+    for (const body of [bad, "A member files no statement."]) {
+      w.here.pages.set(address, { body });
+      w.clock.advance(7 * DAY);
+      await w.settle();
+      w.clock.advance(2 * 60_000);
+      await w.settle();
+    }
+    assert.equal(await w.flagged(text), 1);
+    await released(w);
+    const [latest, between] = await looks(w, policy(1));
+    assert.deepEqual([between?.before, latest?.before, latest?.wrote], [text, between?.document, "modified"]);
+    // Once for each version: the one released late is told of too, and the latest was told of before.
+    assert.deepEqual([await w.flagged(text), await w.flagged(between?.document ?? "")], [2, 1]);
+  },
 });
