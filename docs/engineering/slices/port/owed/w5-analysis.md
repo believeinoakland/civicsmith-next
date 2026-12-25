@@ -1,6 +1,6 @@
 # `w5-analysis`: the code of `substrate/datasets`, `substrate/analysis` and `substrate/patterns`, by their papers
 
-Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,248, 72,391 and 13,491 bytes.
+Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,248, 72,394 and 13,502 bytes.
 
 ## Met
 
