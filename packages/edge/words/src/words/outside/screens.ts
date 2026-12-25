@@ -403,7 +403,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.tour.title": { en: "How this team works, step by step" },
   "screen.doorbell.team-moved": {
-    en: "A team that moved to a new Civicsmith may not recognize a secret phrase from before. If you want to take your agreement back and your answer isn't accepted, tell a member of the team.",
+    en: "A team that moved to a new Civicsmith may not recognize a secret phrase from before, or not yet. If you want to take your agreement back and your answer isn't accepted, tell a member of the team, or try again later.",
     protected: true,
   },
   "screen.doorbell.title": { en: "Hand material to the team" },

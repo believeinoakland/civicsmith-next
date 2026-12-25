@@ -9,11 +9,12 @@ import {
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
 import type { Inbox } from "../contract.ts";
+import { keysOf } from "./keys.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { toldByDocuments } from "./notices.ts";
 import { putBack } from "./put-back.ts";
 import { InboxState } from "./state.ts";
-import { CLEARED, CONTENT, CUT, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
+import { CLEARED, CONTENT, CUT, EARLIER_KEY, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
 import { bit, dayOf, isSet, json, written } from "./values.ts";
 import { answersSeen, itemRow, View } from "./view.ts";
 
@@ -67,7 +68,10 @@ function seenLocked(state: InboxState, ctx: CallContext): readonly LockedRow[] {
   const cleared = state
     .rows(sql`SELECT * FROM ${CLEARED} ORDER BY item`)
     .filter((row) => view.item({ ...row, document: null }));
+  // A key goes along for the senders in these rows alone, so it tells nobody of another.
+  const keys = keysOf(state, new Set(senders.map(({ key_mark }) => key_mark)));
   return [
+    ...locked(EARLIER_KEY, "mark", keys),
     ...locked(SOURCE, "source", senders),
     ...locked(CLEARED, "item", cleared),
     ...locked(

@@ -10,7 +10,8 @@
 // log, an error, an item, a table or an answer.
 
 // Rule: a member's part. It holds what that member could see of any source as the parts were made, as each owner
-// answers it for them, and says nothing of what it leaves out. All parts of a copy are made together, in one turn, of
+// answers it for them, and says nothing of what it leaves out. It holds one thing besides: the keys by which the secrets
+// of the sources in it are known, so that they can answer where the copy is put back. All parts of a copy are made together, in one turn, of
 // what was held at one instant: one for each member active then who had chosen a passphrase, and for each of the others
 // one that is filled with chance and locked by a lock nobody has the opener of. They stand in an order drawn by chance.
 // So neither who made the copy, nor who signed it, nor who holds or opens it can tell whose a part is, how much it
@@ -303,7 +304,8 @@ export type SourcePartStanding = {
 
 /** Takes nothing, and answers how the source part stands. Where it names any copy, the place where a member states who
  *  gave a document, or records a consent, says that earlier withdrawals may be missing and are to be recorded again
- *  first; and that a source from before may not be known by their secret. Admitted to a member's session. */
+ *  first; and that a source from before is known by their secret only once a member who may see them has opened their
+ *  part, and after a reduced copy not at all. Admitted to a member's session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const sourcePartStanding: Op<
   Record<never, never>,

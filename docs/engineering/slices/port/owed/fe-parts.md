@@ -18,7 +18,8 @@ A row that isn't of the form this release writes is counted by each of the three
 | | a removal, a detail, a reader or what an entry was learned from, without the entry; evidence, a doubt or a reading, without its consent or entry | an altered part, or one whose entry or consent was itself unread: a part holds both or neither, and no entry or consent is ever deleted |
 | | a statement about an arrival of another document | an altered part |
 | | a statement about an arrival that names nothing here | a purge, in the ordinary course: **mended**, left out and not counted, after a first opening too |
-| `intake/inbox` | a sender whose digest, key mark or pseudonym differ | an altered part, or two copies at odds: none is ever changed |
+| `intake/inbox` | a sender whose pseudonym differs | an altered part, or two copies at odds: it is never changed. The digest and the key mark may differ (`tc-source-key.md`, point 7) |
+| | an earlier key that isn't the key of its mark | an altered part |
 | | an item whose sender isn't held | an altered part: a part holds the sender of each of its items |
 | | an item by an arrival that another item came by, or that differs in what is fixed | an altered part, or two copies at odds |
 | | what a sender gave, without the item | an altered part, or one whose item was unread; one cleared or expunged here is read and left out already |

@@ -28,6 +28,7 @@ import {
 import {
   at,
   DAY,
+  KEY,
   kept,
   MINUTE,
   moved,
@@ -41,6 +42,12 @@ import {
 } from "./support.ts";
 
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
+const OTHER = "another secret, as long as that";
+/** The key of another installation, which begins with a mark of byte order: it is to come back exactly. */
+const ELSEWHERE = "\u{FEFF}the key of another installation, long enough";
+/** Whom each sender is told to be one with, and what that is where all of them are one. */
+const sameAs = (w: World, senders: readonly SourceId[]) => senders.map((one) => senderOf(w.inbox, one)?.same);
+const oneOf = (senders: readonly SourceId[]) => senders.map((one) => senders.filter((other) => other !== one));
 const discard = (w: World, item: string, reason = "nothing in it") =>
   w.done("bo", discardItems, { items: [item], reason });
 const remove = (w: World, item: string, ground: ExpungeGround = UNLAWFUL) =>
@@ -176,10 +183,13 @@ export const Cases = casesObject({
 
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-  "a withdrawal that waited holds again once its part is opened, and two senders of one secret are told as the same":
+  // canon:e7sb3z — A source with no account consents by presenting their secret
+  // canon:t0cxsk — No secret is ever written into the record
+  "a withdrawal that waited holds again once its part is opened, a source is known by their secret there under any key, and senders of one secret are told as the same":
     async (state, env) => {
       const w = await world(state, env);
       const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+      const other = await w.knocked("a card", { secret: { own: OTHER } });
       const source = (await w.sourceBy(receipt)) as SourceId;
       const withdrawal = { source, to: "everything", answer: "withdraw" } as const;
       value(takeAnswer(w.answers, await w.as("operator"), [withdrawal]));
@@ -206,17 +216,65 @@ export const Cases = casesObject({
       const both = senderBySecret(back.inbox, SECRET).map((one) => ({ ...withdrawal, source: one }));
       value(takeAnswer(back.answers, await back.as("operator"), both));
       assert.equal(answersHeld(back.answers, null).length, 2);
-      // Under another key they keep their pseudonym, and nobody is known by the secret.
-      const { w: elsewhere, parts: later } = await moved(back, ["ann"], {
-        secretKey: "the key of another installation, long enough",
-      });
+      // Under another key nobody from before is known, and a secret makes a new sender, until the part is opened.
+      const named = senderOf(back.inbox, source)?.pseudonym;
+      const { w: elsewhere, parts: later } = await moved(back, ["ann"], { secretKey: ELSEWHERE });
+      const early = await elsewhere.knocked("a scrap", { secret: { own: SECRET } });
+      const third = (await elsewhere.sourceBy(early.receipt)) as SourceId;
+      const all = [third, meanwhile, source];
+      assert.deepEqual(senderBySecret(elsewhere.inbox, SECRET), [third]);
       assert.equal(elsewhere.putBack(later.ann), 0);
+      assert.deepEqual(senderBySecret(elsewhere.inbox, SECRET), all);
       const known = senderOf(elsewhere.inbox, source);
-      assert.deepEqual(
-        [known?.pseudonym, known?.answers, known?.same],
-        [senderOf(elsewhere.inbox, meanwhile)?.pseudonym, false, [meanwhile]],
+      assert.deepEqual([known?.pseudonym, known?.answers, known?.same], [named, true, [meanwhile]]);
+      // Whoever comes back is told the name they had, and once the secret came again all of them are one.
+      const again = await elsewhere.knocked("a letter", { secret: { own: OTHER } });
+      assert.equal(again.pseudonym, other.pseudonym);
+      const { next } = itemsChanged(elsewhere.inbox, null, 99);
+      const theirs = [third, source].flatMap((one) =>
+        itemsKnown(elsewhere.inbox, { source: one }).map(({ item }) => item),
       );
-      assert.deepEqual(senderBySecret(elsewhere.inbox, SECRET), []);
+      assert.equal((await elsewhere.knocked("a map", { secret: { own: SECRET } })).pseudonym, early.pseudonym);
+      assert.deepEqual(sameAs(elsewhere, all), oneOf(all));
+      assert.deepEqual(
+        itemsChanged(elsewhere.inbox, next, 99)
+          .changed.map(({ item }) => item)
+          .sort(),
+        theirs.sort(),
+      );
+      const before = kept(elsewhere);
+      assert.equal(before.includes(KEY), false, "the earlier key stands sealed");
+      assert.equal(elsewhere.putBack(later.ann), 0);
+      assert.equal(kept(elsewhere), before);
+      // A second move carries both keys, and an answer that is taken for several shows that they are one.
+      const { w: further, parts: last } = await moved(elsewhere, ["ann"], {
+        secretKey: "the key of a third installation, long enough",
+      });
+      const late = (await further.sourceBy(
+        (
+          await further.knocked("a note", { secret: { own: SECRET } })
+        ).receipt,
+      )) as SourceId;
+      const altered = last.ann.map((one) =>
+        one.row.key === KEY ? { ...one, row: { ...one.row, key: `${KEY}, altered` } } : one,
+      );
+      assert.equal(further.putBack(altered), 1);
+      assert.deepEqual(senderBySecret(further.inbox, OTHER), []);
+      assert.equal(further.putBack(last.ann), 0);
+      assert.equal(senderBySecret(further.inbox, OTHER).length, 1);
+      const every = senderBySecret(further.inbox, SECRET);
+      assert.deepEqual(every, [late, ...all]);
+      const answer = every.map((one) => ({ ...withdrawal, source: one }));
+      value(takeAnswer(further.answers, await further.as("operator"), answer));
+      assert.deepEqual(sameAs(further, every), oneOf(every));
+      // Where the installation's own key was replaced the earlier ones are lost with it, until a part brings them again.
+      const replaced = await world(state, env, {
+        startedAt: further.clock.now(),
+        secretKey: "a key in place of the third one, long enough",
+      });
+      assert.deepEqual(senderBySecret(replaced.inbox, OTHER), []);
+      assert.equal(replaced.putBack(last.ann), 0);
+      assert.equal(senderBySecret(replaced.inbox, OTHER).length, 1);
     },
 
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

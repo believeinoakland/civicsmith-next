@@ -85,12 +85,21 @@ export const GATEKEEPER = table("gatekeeper", "exported", ["one"], (t) => [
 ]);
 
 /** Each sender, in the order they came to be held here. `digest` is their secret's, and `key_mark` says under which key
- *  it was made, the team's own or that of the Civicsmith a copy came from; `gave_openly` that something of theirs every
- *  member could see was cleared, so that they are still seen by all. */
+ *  it was made, the team's own or that of a Civicsmith a copy came from (`EARLIER_KEY`); the two together say who is
+ *  one sender, and change only where a secret shows that several are (`joinAsOne`). `gave_openly` says that something of
+ *  theirs every member could see was cleared, so that they are still seen by all. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const SOURCE = table("source", LOCKED, ["source"], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL UNIQUE, digest TEXT, key_mark TEXT, pseudonym TEXT, gave_openly INTEGER NOT NULL DEFAULT 0)`,
   sql`CREATE INDEX ${t}_by_digest ON ${t} (digest) WHERE digest IS NOT NULL`,
+]);
+
+/** The key of each Civicsmith that this record came from, as a member's part of a copy brought it: `mark` tells which it
+ *  is and nothing of it, and `sealed` is the key under this team's own (`keys.ts`). */
+// canon:t0cxsk — No secret is ever written into the record
+// canon:e7sb3z — A source with no account consents by presenting their secret
+export const EARLIER_KEY = table("earlier_key", LOCKED, ["mark"], (t) => [
+  sql`CREATE TABLE ${t} (mark TEXT PRIMARY KEY, sealed BLOB NOT NULL)`,
 ]);
 
 /** Each removal: of an item here (`was`), or of a document elsewhere whose bytes an item still holds. The digest is kept
@@ -146,6 +155,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TURNED_AWAY,
   GATEKEEPER,
   SOURCE,
+  EARLIER_KEY,
   REMOVED,
   CLEARED,
   GONE,

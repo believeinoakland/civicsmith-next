@@ -18,6 +18,7 @@ import { countIn, countingOf } from "./bounds.ts";
 import { sayChanged } from "./feed.ts";
 import { handle } from "./inbox.ts";
 import { accept, refuse } from "./outcome.ts";
+import { joinAsOne } from "./senders.ts";
 import { type AnswerSeen, InboxState, idOf, runIn } from "./state.ts";
 import { ITEM } from "./tables.ts";
 import { json, textOrNull, written } from "./values.ts";
@@ -67,6 +68,12 @@ export function takeAnswer(
   const reached = state.write(null, (tx): BoundReached | null => {
     const met = isBounded ? countIn(state, tx, countingOf("answer", ANSWER_BOUNDS, ctx)) : null;
     if (met !== null) return met.bound;
+    if (given.length > 1)
+      joinAsOne(
+        state,
+        tx,
+        given.map(({ source }) => source),
+      );
     for (const one of given) keep(state, tx, one, received);
     return null;
   });

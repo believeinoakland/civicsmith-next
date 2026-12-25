@@ -1,6 +1,6 @@
 // What an opened part of a team's copy puts back into the inbox, beside what is held here. Its rows are read as anything
 // from outside is, and one that can't be read is left out and counted. What is held afterwards is the same however
-// often, and in whatever order, parts are opened.
+// often, and in whatever order, parts are opened, but for the digest by which a sender is known: one held stays.
 import { arrivalNamed, type CaptureFeedPosition, holdersOf } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import {
@@ -28,13 +28,14 @@ import { spelled } from "./answers.ts";
 import { type Cleared, clearItem, keepCleared } from "./cleared.ts";
 import { sayChanged, sayGone } from "./feed.ts";
 import { DISCARDS_KEPT_DAYS, stopWaiting } from "./inbox.ts";
+import { putKey } from "./keys.ts";
 import { cutAsHere, reasonOf } from "./known.ts";
 import { INBOX_ID, SOURCE_ID } from "./names.ts";
 import { must } from "./outcome.ts";
 import { markRemoved, removedOf } from "./removing.ts";
 import { gaveOpenly } from "./senders.ts";
 import { type InboxState, runIn } from "./state.ts";
-import { CLEARED, CONTENT, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
+import { CLEARED, CONTENT, EARLIER_KEY, GONE, ITEM, REMOVED, SOURCE } from "./tables.ts";
 import { DAY, isSet, json, msOf } from "./values.ts";
 
 // ---- a part's rows, read ----
@@ -81,6 +82,8 @@ const removed: Check = jsonOf(
 const holds = (row: Row, checks: Readonly<Record<string, Check>>, beside: Readonly<Record<string, Check>> = {}) =>
   Object.entries(checks).every(([column, check]) => check(row[column])) &&
   Object.entries(row).every(([column, value]) => column in checks || beside[column]?.(value) === true);
+
+const isKey = (row: Row): boolean => holds(row, { mark: digest, key: text });
 
 const isSender = (row: Row): boolean =>
   holds(row, {
@@ -195,7 +198,8 @@ function issued<P extends string>(tx: Transaction, kind: IdKind<P>, id: unknown)
   if (!recorded.ok && recorded.code !== "id_spent") must(recorded, "an id from a part of a copy");
 }
 
-/** Puts a sender back: one held here stays, and is seen by every member where a part says so. */
+/** Puts a sender back: one held here stays, with the digest they are known by here, and is seen by every member where a
+ *  part says so. Two copies may have the secret's digest under different keys, and say the same sender all the same. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 function putSender({ tx }: Putting, one: Row): boolean {
   const source = String(one.source);
@@ -208,7 +212,7 @@ function putSender({ tx }: Putting, one: Row): boolean {
     );
     return true;
   }
-  if ((["digest", "key_mark", "pseudonym"] as const).some((column) => here[column] !== one[column])) return false;
+  if (here.pseudonym !== one.pseudonym) return false;
   if (isSet(one.gave_openly)) gaveOpenly(tx, source);
   return true;
 }
@@ -425,6 +429,7 @@ export function putBack(state: InboxState, rows: readonly LockedRow[], opened: I
     const putting: Putting = { state, tx, opened };
     // Each kind of row rests on those before it.
     const each: readonly (readonly [TableDeclaration, (row: Row) => boolean, (on: Putting, row: Row) => boolean])[] = [
+      [EARLIER_KEY, isKey, ({ state, tx }, row) => putKey(state, tx, row)],
       [SOURCE, isSender, putSender],
       [CLEARED, isClearing, putCleared],
       [GONE, isMark, putMark],

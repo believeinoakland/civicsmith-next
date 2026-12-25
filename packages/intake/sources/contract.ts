@@ -723,8 +723,8 @@ export const detailReads: Op<
  *  is no credential: it answers nothing without the source's secret. */
 export type AskId = Branded<string, "AskId">;
 
-/** The source has no secret by which it could answer, or one that isn't known in this copy put back (`Sender.answers`
- *  of `intake/inbox`); a member records what it says (`recordConsent`). */
+/** The source has no secret by which it could answer, or one whose key isn't held here (`Sender.answers` of
+ *  `intake/inbox`); a member records what it says (`recordConsent`). */
 export type NoSecret = "no_secret";
 /** The entry is a hostile claim, whose detail is never shown as it stands. The source is asked whether it may be
  *  confirmed (`ConsentTo` of `intake/inbox`); it is then confirmed by an entry of its own, and that one's detail is

@@ -3,6 +3,8 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Inbox, Pseudonym, Sender, SourceId } from "../contract.ts";
+import { sayOfSender } from "./feed.ts";
+import { isKeyHeld, keysHeld } from "./keys.ts";
 import { SOURCE_ID } from "./names.ts";
 import { must } from "./outcome.ts";
 import { digestOf } from "./secret.ts";
@@ -36,14 +38,43 @@ const ofSecret = (state: InboxState, digest: string, keyMark: string): readonly 
     .rows(sql`SELECT source FROM ${SOURCE} WHERE digest = ${digest} AND key_mark = ${keyMark} ORDER BY seq`)
     .map(({ source }) => idOf<"SRC">(source));
 
-/** The senders whose secret, as it is digested here, is the one given. */
-export const ofDigest = (state: InboxState, digest: string): readonly SourceId[] =>
-  ofSecret(state, digest, state.keyMark);
+/** Whose a secret is, the one held here longest first, each as their row. It is digested under every key held, and the
+ *  same is looked for whether or not anybody is known by it. */
+// canon:e7sb3z — A source with no account consents by presenting their secret
+export function presentersOf(state: InboxState, secret: string): readonly Row[] {
+  const digests = new Map(keysHeld(state).map(({ mark, key }) => [mark, digestOf(key, secret)]));
+  const each = JSON.stringify([...digests.values()]);
+  return state
+    .rows(sql`SELECT * FROM ${SOURCE} WHERE digest IN (SELECT value FROM json_each(${each})) ORDER BY seq`)
+    .filter(({ digest, key_mark }) => digests.get(String(key_mark)) === digest);
+}
 
 // canon:e7sb3z — A source with no account consents by presenting their secret
-export function senderBySecret(inbox: Inbox, secret: string): readonly SourceId[] {
-  const state = InboxState.of(inbox);
-  return ofDigest(state, digestOf(state, secret));
+export const senderBySecret = (inbox: Inbox, secret: string): readonly SourceId[] =>
+  presentersOf(InboxState.of(inbox), secret).map(({ source }) => idOf<"SRC">(source));
+
+/** Has senders whose one secret was digested under several keys told as one from now on: they, and whoever was one with
+ *  any of them already, take the digest and mark of the one known under the team's own key, or else of the one held
+ *  longest. Each keeps their id and pseudonym. What it changes of any is said of every item of theirs. */
+// canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export function joinAsOne(state: InboxState, tx: Transaction, sources: readonly string[]): void {
+  const senders = runIn(
+    tx,
+    sql`SELECT digest, key_mark FROM ${SOURCE} WHERE source IN (SELECT value FROM json_each(${JSON.stringify(sources)})) AND digest IS NOT NULL ORDER BY seq`,
+  );
+  const one = senders.find(({ key_mark }) => key_mark === state.keyMark) ?? senders[0];
+  if (one === undefined || senders.every(({ digest }) => digest === one.digest)) return;
+  for (const { digest, key_mark } of senders)
+    runIn(
+      tx,
+      sql`UPDATE ${SOURCE} SET digest = ${one.digest ?? null}, key_mark = ${one.key_mark ?? null} WHERE digest = ${digest ?? null} AND key_mark = ${key_mark ?? null}`,
+    );
+  for (const { source } of runIn(
+    tx,
+    sql`SELECT source FROM ${SOURCE} WHERE digest = ${one.digest ?? null} AND key_mark = ${one.key_mark ?? null}`,
+  ))
+    sayOfSender(tx, String(source));
 }
 
 /** The others here who presented the same secret as a sender. */
@@ -58,7 +89,7 @@ export function senderOf(inbox: Inbox, source: Id<string>): Sender | null {
   return {
     source: idOf<"SRC">(row.source),
     pseudonym: textOrNull<Pseudonym>(row.pseudonym),
-    answers: row.digest !== null && row.key_mark === state.keyMark,
+    answers: row.digest !== null && isKeyHeld(state, String(row.key_mark)),
     same: sameAs(state, row),
     openly: isSet(row.gave_openly),
   };
