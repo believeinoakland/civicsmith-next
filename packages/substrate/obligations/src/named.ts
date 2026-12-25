@@ -6,13 +6,16 @@ import { sql } from "@civicsmith/kernel-store";
 import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
+import { AHEAD_DAYS } from "./how-far.ts";
 import {
   afterWithdrawal,
   dayOf,
   type EventRests,
   eventRests,
   eventTrigger,
+  expansion,
   occurrenceKey,
+  PIECE_DAYS,
   triggersOf,
 } from "./occurrences.ts";
 import { entityIds, namesEntity } from "./rests.ts";
@@ -23,11 +26,6 @@ import { TRANSITION } from "./tables.ts";
 /** Every day there is: what a source is asked over for one item by its reference. */
 export const EVERY_DAY = { from: "0001-01-01", to: "9999-12-31" } as const;
 
-/** How many days of a recurrence are expanded at once: fewer than the engine gives in one expansion, whether it stops at
- *  24 months or at 500 instances. */
-const PIECE_DAYS = 480;
-/** How far past the instant asked an occurrence of a recurrence is looked for, in days: two years. */
-const AHEAD_DAYS = 731;
 /** The most pieces a recurrence is looked through in, some fifty years. */
 const PIECES_MAX = 40;
 
@@ -100,6 +98,40 @@ function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: st
   return NONE;
 }
 
+/** The instance recorded as the obligation's current version gives it and the call reads it now; or `null` where it gives
+ *  it no more: a revision left it out, or its event was merged into another, which gives that one's alone. `source` is
+ *  the trigger source it was recorded from. */
+export function givenNow(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  { kind, ref }: OccurrenceTrigger,
+  source: string | null,
+): OccurrenceTrigger | null {
+  const given = fieldsOf(held).trigger;
+  if (kind !== given.kind) return null;
+  switch (given.kind) {
+    case "event": {
+      const { trigger } = ofEvent(state, ctx, held, ref);
+      return trigger?.ref === ref ? trigger : null;
+    }
+    case "source": {
+      if (source !== given.source) return null;
+      const { item } = itemOf(state, ctx, text(held.row.id), source, ref);
+      return item === null ? null : itemTrigger(item);
+    }
+    case "date":
+      return ref === given.date.value ? { kind, ref, when: given.date, label: null } : null;
+    case "recurrence": {
+      const day = ref.slice(0, 10);
+      const expanded = expansion(given, day, day);
+      const one = "instances" in expanded ? expanded.instances.find(({ value }) => value === ref) : undefined;
+      const when = one === undefined ? null : { value: one.value, precision: one.precision, zone: one.zone };
+      return when === null ? null : { kind, ref, when, label: null };
+    }
+  }
+}
+
 /** The instance the key names among all the events the trigger gives: looked for by their ids alone, so that none is
  *  past a page or a day's bound, and the one found is read. */
 function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
@@ -140,7 +172,7 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
       break;
     }
     pieces += 1;
-    const { items, unread } = await triggersOf(state, ctx, id, fields, from, to);
+    const { items, unread } = await triggersOf(state, ctx, id, fields, { from, to });
     const trigger = items.find((one) => occurrenceKey(id, one.kind, one.ref) === key);
     if (trigger !== undefined) return { trigger, resting: null, unread: [] };
     missed.push(...unread);

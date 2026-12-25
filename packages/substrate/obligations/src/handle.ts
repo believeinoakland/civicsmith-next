@@ -26,7 +26,8 @@ import type {
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
-import { allMet, dayOf } from "./occurrences.ts";
+import { allMet } from "./occurrence-reads.ts";
+import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";

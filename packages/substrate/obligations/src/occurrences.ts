@@ -9,7 +9,6 @@ import {
   type DateTime,
   type DueAnswer,
   expandRecurrence,
-  isCalendarDate,
   localDay,
   overdueOn,
   setBy,
@@ -35,33 +34,27 @@ import {
   eventsFor,
 } from "@civicsmith/substrate-time";
 import type {
-  Arising,
   Derivation,
   DueBasis,
   DueRead,
   InForceRead,
   Match,
-  Matter,
   MeasuredEvidence,
   ObligationFields,
   ObligationId,
   Occurrence,
   OccurrenceKey,
   OccurrenceState,
-  Occurrences,
   OccurrenceTrigger,
   SourceUnread,
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
-import { parseArising, parseOccurrences } from "./declare.ts";
-import { judgeMatter } from "./fields.ts";
-import { fieldsOf, type Held, inForceOn, matterKey, periodOf, seenHeld } from "./held.ts";
-import { accept, refuse } from "./outcome.ts";
+import { fieldsOf, type Held, inForceOn } from "./held.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
-import { addDays, dayBand, idText, isObject, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
+import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
-import { EVENTS_UNREAD, MATCH, OBLIGATION, TRANSITION } from "./tables.ts";
+import { MATCH, TRANSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -71,8 +64,9 @@ const EVENT_PAGES_MAX = 10;
 export const BACK_DAYS = 365;
 /** The days before a window's last that 24 months from its first always reach past. */
 const EXPANDED_DAYS = 729;
-/** The most matters one `arisingIn` takes. */
-const MATTERS_MAX = 200;
+/** How many days of a recurrence are expanded at once where one expansion can't hold them all: fewer than the engine
+ *  gives in one, whether it stops at 24 months or at 500 instances. */
+export const PIECE_DAYS = 480;
 
 /** The occurrence's key: derived from the obligation and the trigger instance alone, never from the version. */
 // canon:q8wtsn — Occurrence
@@ -173,7 +167,7 @@ export const eventRests = (event: Event): EventRests => ({
 });
 
 /** A recurrence expanded over the window's days. */
-const expansion = (
+export const expansion = (
   { rrule, start, zone }: Extract<ObligationFields["trigger"], { readonly kind: "recurrence" }>,
   from: string,
   to: string,
@@ -186,6 +180,30 @@ const expansion = (
     to: { value: to, precision: "day", zone },
   });
 
+/** The inclusive local days an obligation's trigger is looked for in; and, where they go on past the present, the day it
+ *  falls on, after which a recurrence is expanded apart, so that what is ahead takes none of the bounds of what was. */
+export type Days = { readonly from: string; readonly to: string; readonly today?: string };
+
+/** The windows a recurrence is expanded in to cover the days. */
+// canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
+function expandedIn({ from, to, today = to }: Days): readonly (readonly [string, string])[] {
+  if (to <= today) return [[from, to]];
+  const out: (readonly [string, string])[] = from <= today ? [[from, today]] : [];
+  for (let first = later(from, addDays(today, 1)); first <= to; first = addDays(first, PIECE_DAYS)) {
+    const last = addDays(first, PIECE_DAYS - 1);
+    out.push([first, last < to ? last : to]);
+  }
+  return out;
+}
+
+/** What an obligation's trigger gives over some days: its instances, the sources that could not answer, and what each
+ *  event's rests on beside its date. */
+export type Triggers = {
+  readonly items: readonly OccurrenceTrigger[];
+  readonly unread: readonly SourceUnread[];
+  readonly resting: ReadonlyMap<string, EventRests>;
+};
+
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
  *  occurrence. Those that give no date (none held, put off or canceled) lie in no window, so they are read apart, at
@@ -197,15 +215,11 @@ export async function triggersOf(
   ctx: CallContext,
   obligation: string,
   fields: ObligationFields,
-  from: string,
-  to: string,
+  days: Days,
   events: EventsRead = "paged",
   withUndated = true,
-): Promise<{
-  readonly items: readonly OccurrenceTrigger[];
-  readonly unread: readonly SourceUnread[];
-  readonly resting: ReadonlyMap<string, EventRests>;
-}> {
+): Promise<Triggers> {
+  const { from, to } = days;
   const t = fields.trigger;
   const items: OccurrenceTrigger[] = [];
   const unread: SourceUnread[] = [];
@@ -247,10 +261,12 @@ export async function triggersOf(
       after = read.value.next;
     }
   } else if (t.kind === "recurrence") {
-    const expanded = expansion(t, from, to);
-    if ("refused" in expanded || "undetermined" in expanded)
-      unread.push({ source: "recurrence", why: "refused", code: null });
-    else {
+    for (const [first, last] of expandedIn(days)) {
+      const expanded = expansion(t, first, last);
+      if ("refused" in expanded || "undetermined" in expanded) {
+        unread.push({ source: "recurrence", why: "refused", code: null });
+        break;
+      }
       for (const one of expanded.instances)
         items.push({
           kind: "recurrence",
@@ -300,8 +316,7 @@ export async function instancesOf(
   ctx: CallContext,
   obligation: string,
   fields: ObligationFields,
-  from: string,
-  to: string,
+  days: Days,
 ): Promise<{
   readonly refs: readonly string[];
   readonly read: (ref: string) => Instance | null;
@@ -309,7 +324,7 @@ export async function instancesOf(
 }> {
   const t = fields.trigger;
   if (t.kind !== "event") {
-    const { items } = await triggersOf(state, ctx, obligation, fields, from, to, "concerning");
+    const { items } = await triggersOf(state, ctx, obligation, fields, days, "concerning");
     const byRef = new Map(items.map((one) => [one.ref, one]));
     const read = (ref: string): Instance | null => {
       const trigger = byRef.get(ref);
@@ -324,7 +339,7 @@ export async function instancesOf(
   const read = (ref: string): Instance | null => {
     const event = eventOf(state.time, ctx, ref);
     if (!event.ok) return event.code === "event_unknown" ? null : { unread: refused(event.code) };
-    const isIn = placeOf(event.value) === null || isPlacedIn(event.value, from, to);
+    const isIn = placeOf(event.value) === null || isPlacedIn(event.value, days.from, days.to);
     if (event.value.kind !== t.eventKind || !isIn || !namesEntity(event.value, ids)) return null;
     return { trigger: eventTrigger(event.value), resting: eventRests(event.value) };
   };
@@ -719,33 +734,29 @@ export function afterWithdrawal(trigger: OccurrenceTrigger, withdrawnAt: string 
   return compare(trigger.when, withdrawnAt) === "after";
 }
 
-/** The occurrences of a held obligation in the window, as of the instant. */
+/** The occurrences that what a held obligation's trigger gave started, as of the instant. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
-export async function deriveAll(
+export function deriveAll(
   state: ObligationsState,
   ctx: CallContext,
   held: Held,
-  from: string,
-  to: string,
+  { items, unread, resting }: Triggers,
   asOf: Instant,
   period: ContractPeriod | null,
-  events: EventsRead = "paged",
-): Promise<{
+): {
   readonly occurrences: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
-  /** Whether every instance of the trigger in the window was read, whatever evidence was not. */
+  /** Whether every instance of the trigger was read, whatever evidence was not. */
   readonly whole: boolean;
-  readonly rests: ReadonlyMap<string, Rests>;
-}> {
+} {
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const { items, unread, resting } = await triggersOf(state, ctx, id, fields, from, to, events);
   const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
   const unreadAll: SourceUnread[] = [...unread];
-  const rests = new Map<string, Rests>();
+  const seen = new Set<string>();
   for (const trigger of items) {
     if (afterWithdrawal(trigger, withdrawnAt)) continue;
     const one = deriveOccurrence(
@@ -759,12 +770,12 @@ export async function deriveAll(
       inForce,
       resting.get(trigger.ref) ?? null,
     );
-    if (rests.has(one.occurrence.key)) continue;
-    rests.set(one.occurrence.key, one.rests);
+    if (seen.has(one.occurrence.key)) continue;
+    seen.add(one.occurrence.key);
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, unread: unreadAll, whole: unread.length === 0, rests };
+  return { occurrences, unread: unreadAll, whole: unread.length === 0 };
 }
 
 /** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
@@ -787,166 +798,4 @@ export function instantOf(value: unknown): Instant | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value)) return null;
   const ms = Date.parse(value);
   return Number.isFinite(ms) && secondOf(ms) === value ? (value as Instant) : null;
-}
-
-/** Takes an obligation, the instant it is read as of and the window's days, and answers its occurrences. */
-// canon:4ahvgz — Every read of occurrences names the date it is read as of
-export async function occurrencesRun(
-  state: ObligationsState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<Occurrences, "arguments_malformed" | "date_malformed" | "obligation_unknown"> {
-  const args = parseOccurrences(given);
-  if (!args.ok) return args;
-  const asOf = instantOf(args.value.asOf);
-  if (asOf === null) return refuse("date_malformed");
-  for (const day of [args.value.from, args.value.to])
-    if (day !== null && !isCalendarDate(day)) return refuse("date_malformed");
-  const held = seenHeld(state, ctx, args.value.obligation);
-  if (held === null) return refuse("obligation_unknown");
-  const to = args.value.to ?? dayOf(state, asOf);
-  const from = args.value.from ?? windowStart(state, held, to);
-  if (from > to) return refuse("date_malformed");
-  const period = periodOf(state, ctx, fieldsOf(held));
-  const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
-  const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
-  return accept({
-    obligation: text(held.row.id) as ObligationId,
-    version: Number(held.row.version),
-    asOf,
-    from,
-    to,
-    occurrences: derived.occurrences.filter((one) => !undated(one)),
-    undated: derived.occurrences.filter(undated),
-    unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
-  });
-}
-
-/** What the transitions' consumer has not read of the obligation's events, as `transitions`, stated where its pass has
- *  gone through a part of them so far or could not read one, and the call derives an occurrence of an event with no recorded change it
- *  may see: that occurrence's changes may be missing, so it gets no "Noticed" and no live deadline from the record. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-// canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
-function consumerUnread(
-  state: ObligationsState,
-  obligation: string,
-  occurrences: readonly Occurrence[],
-): readonly SourceUnread[] {
-  const [row] = state.rows(sql`SELECT why, code FROM ${EVENTS_UNREAD} WHERE obligation = ${obligation}`);
-  if (row === undefined) return [];
-  if (!occurrences.some((one) => one.trigger.kind === "event" && one.transitions.length === 0)) return [];
-  const why = text(row.why) as SourceUnread["why"];
-  return [{ source: "transitions", why, code: row.code === null ? null : (text(row.code) as ForeignCode) }];
-}
-
-/** A matter from outside, or `null`. */
-function matterFrom(value: unknown): Matter | null {
-  if (!isObject(value) || Object.keys(value).length !== 1) return null;
-  if (typeof value.proceeding === "string" && idText(value.proceeding) !== null)
-    return { proceeding: value.proceeding as never };
-  if (typeof value.document === "string" && idText(value.document) !== null)
-    return { document: value.document as never };
-  return null;
-}
-
-/** Takes up to 200 matters and an instant, and answers the standing obligations arising in them with their
- *  occurrences and what could not be read of them. Of one the call may not see it says nothing. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
-// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-export async function arisingRun(
-  state: ObligationsState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<
-  { readonly obligations: readonly Arising[] },
-  "arguments_malformed" | "date_malformed" | "matters_over" | "matter_unknown" | "proceedings_unreadable"
-> {
-  const args = parseArising(given);
-  if (!args.ok) return args;
-  const read = await readArising(state, ctx, args.value.matters, args.value.asOf, "paged");
-  return read.ok ? accept({ obligations: read.value.obligations }) : read;
-}
-
-/** Whether every duty arising in the matters is met or met late, as the system's own sight reads them. For an event
- *  canceled there is no duty to meet, so it neither counts nor stands in the way. */
-// canon:0sqc31 — Nothing is owed for a meeting that did not happen
-// canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
-export async function allMet(
-  state: ObligationsState,
-  ctx: CallContext,
-  { matters, asOf }: { readonly matters: readonly Matter[]; readonly asOf: Instant },
-): Answer<
-  { readonly allMet: boolean },
-  | "sight_not_whole"
-  | "arguments_malformed"
-  | "date_malformed"
-  | "matters_over"
-  | "matter_unknown"
-  | "proceedings_unreadable"
-> {
-  if (ctx.sight.projects !== "all") return refuse("sight_not_whole");
-  const read = await readArising(state, ctx, matters, asOf, "concerning");
-  if (!read.ok) return read;
-  const { obligations, whole } = read.value;
-  const met = (one: Arising) => {
-    const owed = one.occurrences.filter((o) => !("nothingOwed" in o.due));
-    return owed.length > 0 && owed.every((o) => o.state === "met" || o.state === "met_late");
-  };
-  return accept({ allMet: whole && obligations.length > 0 && obligations.every(met) });
-}
-
-/** The standing obligations of the matters that the call may see, with whether every instance of their triggers was
- *  read. */
-async function readArising(
-  state: ObligationsState,
-  ctx: CallContext,
-  given: readonly unknown[],
-  at: unknown,
-  events: EventsRead,
-): Answer<
-  { readonly obligations: readonly Arising[]; readonly whole: boolean },
-  "arguments_malformed" | "date_malformed" | "matters_over" | "matter_unknown" | "proceedings_unreadable"
-> {
-  if (given.length > MATTERS_MAX) return refuse("matters_over");
-  const matters: Matter[] = [];
-  for (const one of given) {
-    const read = matterFrom(one);
-    if (read === null) return refuse("arguments_malformed");
-    matters.push(read);
-  }
-  const asOf = instantOf(at);
-  if (asOf === null) return refuse("date_malformed");
-  for (const matter of matters) {
-    const judged = judgeMatter(state, ctx, matter);
-    if (judged !== null) return refuse(judged);
-  }
-  const out: Arising[] = [];
-  let whole = true;
-  const seen = new Set<string>();
-  for (const matter of matters) {
-    const key = matterKey(matter) as string;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    for (const row of state.rows(
-      sql`SELECT id FROM ${OBLIGATION} WHERE matter = ${key} AND withdrawn_at IS NULL ORDER BY id`,
-    )) {
-      const held = seenHeld(state, ctx, row.id);
-      if (held === null) continue;
-      const fields = fieldsOf(held);
-      const period = periodOf(state, ctx, fields);
-      const today = dayOf(state, asOf);
-      const derived = await deriveAll(state, ctx, held, windowStart(state, held, today), today, asOf, period, events);
-      whole &&= derived.whole;
-      out.push({
-        obligation: text(held.row.id) as ObligationId,
-        matter,
-        modality: fields.modality,
-        obligor: fields.obligor,
-        occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
-        unread: derived.unread,
-      });
-    }
-  }
-  return accept({ obligations: out, whole });
 }

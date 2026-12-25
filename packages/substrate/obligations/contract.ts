@@ -193,13 +193,14 @@ export type RegistrationRefused = "registration_refused";
  *  to a call only where the call may see what it rests on, and keeps at its one write site the rules the record's gate
  *  keeps for a bundle (one home for an obligation, no amount held on one, a transition never rewritten, "in force"
  *  never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with
- *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant and appends a
- *  transition only where the state differs from the last recorded, idempotently, going through at most 200 instances of
- *  their triggers a firing, within its budget, and on from there at the next, so that a pass over any number of events is
- *  whole and no firing is long; an event it has not come to yet, or could not read, gets no transition, no "Noticed" and
- *  no live deadline until it does, while members' reads still derive it, and `occurrencesOf` says so as `transitions`
- *  unread); registers its work kinds (a proposed obligation, a proposed power) with
- *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant, those of triggers
+ *  up to two years ahead too where the due date is counted back from its trigger, and appends a transition only where
+ *  the state differs from the last recorded, idempotently, going through at most 200 instances of their triggers a
+ *  firing, within its budget, and on from there at the next, so that a pass over any number of events is whole and no
+ *  firing is long; an event it has not come to yet, or could not read, gets no transition, no "Noticed" and no live
+ *  deadline until it does, while members' reads still derive it, and `occurrencesOf` says so as `transitions` unread);
+ *  registers its work kinds (a proposed obligation, a proposed power) with `kernel/work`; provides every op below; and
+ *  returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -359,10 +360,12 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
 /** Takes the handle, and answers the source `substrate/calendar`'s `registerLiveDeadlines` is filled with, under the name
  *  `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves it
  *  pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
- *  obligation's basis applied to the occurrence's trigger, as its derivation asks calendar's `dueDate`). An occurrence
- *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
- *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read. Read
- *  from the recorded transitions, never by deriving every occurrence afresh. */
+ *  obligation's basis applied to the occurrence's trigger as it stands now, as its derivation asks calendar's
+ *  `dueDate`). One counted back from its trigger is listed before the trigger's day, while it can still be met. An
+ *  occurrence whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline,
+ *  nor is one of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day
+ *  read, nor one whose trigger the obligation no longer gives, or whose event was merged into another. Which they are
+ *  is read from the recorded transitions, never by deriving every occurrence afresh. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
 
@@ -1016,10 +1019,12 @@ export type Occurrences = {
 };
 
 /** Takes an obligation, the instant it is read as of (required: nothing reads "now" for itself) and the window's
- *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day; for a
- *  recurrence no more than two years before the window's end, or one where two hold over 500 instances), and answers
- *  its occurrences, derived on the read. An event trigger's occurrence is started only by an event the call
- *  sees naming the trigger's entity, through a participant or a concern it may see. */
+ *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day or, where
+ *  the due date is counted back from its trigger, to the last trigger whose due date has come by then, `Occurrences.to`
+ *  saying which day that is; for a recurrence from no more than two years before the last day given, or the instant's,
+ *  or one where two hold over 500 instances), and answers its occurrences, derived on the read. An event trigger's
+ *  occurrence is started only by an event the call sees naming the trigger's entity, through a participant or a concern
+ *  it may see. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export const occurrencesOf: Op<
@@ -1314,8 +1319,9 @@ export type Arising = {
 export type MattersOver = "matters_over";
 
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
- *  them that the call may see, with their occurrences as of the instant. One the call may not see is neither answered,
- *  counted nor told of, so no answer here says that all are met (`everyDutyMet`). Read by `slice/plans`. */
+ *  them that the call may see, with their occurrences as of the instant: those whose trigger's day has come or, where
+ *  it is counted back from that, whose due date has. One the call may not see is neither answered, counted nor told of,
+ *  so no answer here says that all are met (`everyDutyMet`). Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
@@ -1328,11 +1334,11 @@ export const arisingIn: Op<
 export type SightNotWhole = "sight_not_whole";
 
 /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
- *  obligation arising in them has at least one occurrence and all are met or met late, as of the instant; or refuses.
- *  An event canceled owes nothing, so its occurrence is not among them, while one put off is, and is not met. It is not
- *  said where an occurrence of one may have been left out unread, nor where none arises. It is the system's own
- *  question, asked from the scheduler, whose sight is every project; what a member is then shown says no more than
- *  their own `arisingIn` tells them. Read by `slice/plans`. */
+ *  obligation arising in them has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
+ *  of the instant; or refuses. An event canceled owes nothing, so its occurrence is not among them, while one put off
+ *  is, and is not met. It is not said where an occurrence of one may have been left out unread, nor where none arises.
+ *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
+ *  says no more than their own `arisingIn` tells them. Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: (
   obligations: Obligations,
