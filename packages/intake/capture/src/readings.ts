@@ -6,6 +6,9 @@ import { putDue, State } from "./state.ts";
 import { DOCUMENT, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
 
+/** The classes whose rows no export reads. */
+const WITHHELD: ReadonlySet<string> = new Set(["never", "leaves_locked"]);
+
 /** Each document names the file it holds, `null` for a source cited. */
 const FILE_HELD: TableReading = {
   says: ["names"],
@@ -25,7 +28,7 @@ export const CAPTURE_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze(
     Object.fromEntries(
-      TABLES.filter(({ exportClass }) => exportClass !== "never").map(({ name }) => [
+      TABLES.filter(({ exportClass }) => !WITHHELD.has(exportClass)).map(({ name }) => [
         name,
         name === DOCUMENT.name ? FILE_HELD : SAYS_NOTHING,
       ]),

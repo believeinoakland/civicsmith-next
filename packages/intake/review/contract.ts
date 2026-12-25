@@ -24,6 +24,7 @@ import type {
   GradeNote,
   InformationId,
   InformationState,
+  NoteNotHere,
   NothingCaptured,
   NotTheCapturer,
   PageUnreadable,
@@ -231,15 +232,16 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
 
 /** A held document, as the call may see it: its id, its capture and size (`null` for a source cited and not captured,
  *  with why); the name and media type it came with, each a statement; the first note a stranger sent with it, shown as
- *  their words and never as evidence that they are so, `null` for none; the address it is of, and whether that was cut
- *  back as a paid result's is (`cutPaidAddress` of `intake/withholding`), when it says where the document came from and
- *  names no one document; when it entered; its state, and whether it is set aside; its weighing; its grade note; for a
- *  page how whole it is; how its source stands; why it is out of use, `null` where it is not; the projects it is
- *  limited to that the call sees, `null` where it is open; the archive it was cut from, the page it was served with or
- *  the original it is a redacted copy of, where the call may see that; for a redacted copy, what was withheld, what
- *  else it leaves out and who made it, told to whoever may see the copy, `null` for any other; the earlier document it
- *  repeats, as `digestsOf` says, `null` for none; and how many documents that the call may see repeat it
- *  (`repeatsOf`). A redacted copy goes by its original's name, for a call that may see the original, and else by none. */
+ *  their words and never as evidence that they are so, or that its words aren't here (`NoteNotHere` of
+ *  `intake/capture`), `null` for none; the address it is of, and whether that was cut back as a paid result's is
+ *  (`cutPaidAddress` of `intake/withholding`), when it says where the document came from and names no one document;
+ *  when it entered; its state, and whether it is set aside; its weighing; its grade note; for a page how whole it is;
+ *  how its source stands; why it is out of use, `null` where it is not; the projects it is limited to that the call
+ *  sees, `null` where it is open; the archive it was cut from, the page it was served with or the original it is a
+ *  redacted copy of, where the call may see that; for a redacted copy, what was withheld, what else it leaves out and
+ *  who made it, told to whoever may see the copy, `null` for any other; the earlier document it repeats, as `digestsOf`
+ *  says, `null` for none; and how many documents that the call may see repeat it (`repeatsOf`). A redacted copy goes by
+ *  its original's name, for a call that may see the original, and else by none. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:8399w9 — Capture grade
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
@@ -256,7 +258,7 @@ export type HeldDocument = {
   readonly uncaptured: string | null;
   readonly name: string | null;
   readonly mediaType: string | null;
-  readonly note: string | null;
+  readonly note: string | NoteNotHere | null;
   readonly address: string | null;
   readonly addressCut: boolean;
   readonly entered: Instant;
