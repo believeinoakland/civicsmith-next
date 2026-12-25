@@ -42,7 +42,7 @@ A browser's program begins with `src/outside.ts` and is brought `src/whole.ts` o
 ## When a package changes
 
 - **A new code in a type listed in `Met`, or of an op**: the type-check fails until it has words.
-- **A refusal that begins to tell a fact**: use a name that has a word where one fits, or add the word; and see that the package's vocabulary, or one it names, has words for each code told as a fact.
+- **A refusal that begins to tell a fact**: use a name that has a word where one fits, or add the word; and see that the package's vocabulary, or one it names, has words for each code told as a fact. A contract has no type of such a code, so `Met` lists it by its text (`Told` of `codes/substrate-money.ts`).
 - **A new code for why a document is held or can't be cited** (`heldFor`): it needs words in a vocabulary that `WHY` of `src/keys.ts` names. A place's field that counts from zero is named in `FROM_ZERO` there.
 - **A new type, or an op's answer, that writes codes**, exported or not: `test/bound.test.ts` fails until the type is named in its package's `Met` (`AnswerOf` names an op's answer), listed in `test/read.ts` with whose words it has, or in `test/unmet-types.ts` with why nobody meets it. That the code's text has words somewhere is not enough.
 - **A package that declares a refusal another package declares too**: the same test fails until its comment has been read, and the package is added in `test/read.ts` or given words of its own in `OWNERS_REFUSALS`.
