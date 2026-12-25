@@ -8,14 +8,20 @@ import {
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
+import {
+  CAPTURED_FILES_PACKAGE,
+  CAPTURED_FILES_READINGS,
+  capturedFilesRebuild,
+  type FileKeeping,
+} from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
-import { GATHERING_PACKAGE } from "@civicsmith/intake-gathering";
+import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE } from "@civicsmith/intake-inbox";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
-import { REVIEW_PACKAGE } from "@civicsmith/intake-review";
+import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
-import { WITHHOLDING_PACKAGE } from "@civicsmith/intake-withholding";
+import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { type Id } from "@civicsmith/kernel-grammar";
@@ -119,6 +125,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FETCH_PACKAGE,
   MEMBER_SIGN_INS_PACKAGE,
   ATTESTATIONS_PACKAGE,
+  CAPTURED_FILES_PACKAGE,
   CAPTURE_PACKAGE,
   GATHERING_PACKAGE,
   REVIEW_PACKAGE,
@@ -186,7 +193,11 @@ export const READINGS: readonly OwnerReadings[] = [
   CALENDAR_READINGS,
   FETCH_READINGS,
   ATTESTATIONS_READINGS,
+  CAPTURED_FILES_READINGS,
   CAPTURE_READINGS,
+  GATHERING_READINGS,
+  REVIEW_READINGS,
+  WITHHOLDING_READINGS,
   FILE_SAFETY_READINGS,
   ACQUISITION_READINGS,
   CONTENT_READINGS,
@@ -276,7 +287,10 @@ export const rebuildsOf = (made: {
   readonly time: Time;
   readonly calendar: Calendar;
   readonly looks: Looks;
+  readonly keeping: FileKeeping;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly bias: Bias;
@@ -292,7 +306,10 @@ export const rebuildsOf = (made: {
   timeRebuild(made.time),
   calendarRebuild(made.calendar),
   looksRebuild(made.looks),
+  capturedFilesRebuild(made.keeping),
   captureRebuild(made.capturing),
+  gatheringRebuild(made.gathering),
+  reviewRebuild(made.reviewing),
   acquisitionRebuild(made.acquiring),
   contentRebuild(made.contents),
   biasRebuild(made.bias),

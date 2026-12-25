@@ -424,7 +424,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const bucket = timeless(env.FILES);
   const filesOf = filesName(state, options.newFiles);
   const captured = value(openFiles(bucket, filesOf, "captured"));
-  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const { keeping, capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: (of, types) => recordHold(of, types),
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
@@ -462,6 +462,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     store: stores.safety,
     capturing,
     withholding,
+    keeping,
     raw: rawFiles,
     derived,
     keyOf: (files, digest) =>

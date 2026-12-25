@@ -41,6 +41,7 @@ import type {
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
 import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
+import type { FileKeeping } from "@civicsmith/intake-captured-files";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
 import type { MayOpen, NotTheReceiver, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -177,9 +178,9 @@ export type OtherFiguresReader = (
  *  `fileKey` with the team's store given and, for a derived file, this package as its keeper. */
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
-/** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
- *  no other package is given; the handle of withholding, by which it learns who may open a limited document, and
- *  forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
+/** What file safety is given at startup: its store handle; the captured files' own handle, and the files as they are,
+ *  which no other package is given; capture's handle; the handle of withholding, by which it learns who may open a
+ *  limited document, and forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
  *  copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none;
  *  its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound
  *  with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of
@@ -188,6 +189,7 @@ export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
   readonly store: PackageStore;
+  readonly keeping: FileKeeping;
   readonly capturing: Capturing;
   readonly withholding: WithholdingActs;
   readonly raw: RawFiles;
@@ -210,8 +212,8 @@ export type FileSafetyStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
- *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
+/** Takes what file safety is given; registers with `intake/captured-files` `useReader`, for what the record does not ask
+ *  about (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
  *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/analysis` and
  *  `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.

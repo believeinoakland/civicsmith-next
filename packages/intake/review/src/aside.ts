@@ -8,6 +8,8 @@ import { actRefused, add, among, factsOf, isSeen, positionAt, positionRead, Stat
 import { ASIDE_ACT } from "./tables.ts";
 import { accept, isWords, limitOf, refuse } from "./values.ts";
 
+const PAGE_MAX = 200;
+
 const actOf = (row: Row) => ({
   document: String(row.document) as InformationId,
   act: String(row.act) as C.AsideAct["act"],
@@ -27,6 +29,21 @@ export function asideOf(state: State, document: string): C.SetAside | null {
   const { by, at, reason } = actOf(row);
   return { by, at, reason };
 }
+
+/** Whether each document is set aside now, whoever may see it. */
+export const areSetAside: typeof C.areSetAside = (handle, documents) => {
+  const state = State.of(handle);
+  if (documents.length > PAGE_MAX)
+    throw new Error("intake/review: more documents were asked about than one call takes");
+  const aside = new Set(
+    state
+      .rows(
+        sql`SELECT document FROM ${ASIDE_ACT} AS a WHERE document IN (SELECT value FROM json_each(${among(documents)})) AND act = 'set_aside' AND n = (SELECT MAX(n) FROM ${ASIDE_ACT} WHERE document = a.document)`,
+      )
+      .map(({ document }) => String(document)),
+  );
+  return documents.map((document) => aside.has(document));
+};
 
 type Asked = { readonly documents: readonly string[]; readonly reason: string };
 /** Sets every document aside or restores every one, or does nothing at all; the documents in the way are named. */
@@ -70,7 +87,6 @@ export const restoreRun = move("restored", (state, document) =>
   asideOf(state, document) === null ? "not_aside" : null,
 );
 
-const PAGE_MAX = 200;
 /** A question's documents are read of `intake/capture` at each reading, so that one captured for it later brings its
  *  acts along. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent

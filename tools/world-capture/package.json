@@ -11,6 +11,7 @@
   "dependencies": {
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",

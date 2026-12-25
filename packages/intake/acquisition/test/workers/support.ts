@@ -541,7 +541,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const { keeping, capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: corpus,
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
@@ -600,6 +600,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>

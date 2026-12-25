@@ -82,6 +82,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
+      '@civicsmith/intake-captured-files':
+        specifier: workspace:*
+        version: link:../../intake/captured-files
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -1938,6 +1941,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../capture
+      '@civicsmith/intake-captured-files':
+        specifier: workspace:*
+        version: link:../captured-files
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch
@@ -9371,6 +9377,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../packages/intake/capture
+      '@civicsmith/intake-captured-files':
+        specifier: workspace:*
+        version: link:../../packages/intake/captured-files
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../packages/intake/fetch

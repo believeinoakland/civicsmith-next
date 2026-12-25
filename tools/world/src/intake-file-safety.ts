@@ -42,6 +42,7 @@ const started = starter("intake-file-safety", (w) => {
   const safety = value(
     startFileSafety({
       store: own.store,
+      keeping: captureFamilyOf(w).keeping,
       capturing: capturingOf(w),
       withholding: withholdingOf(w),
       raw: captureFamilyOf(w).rawFiles,

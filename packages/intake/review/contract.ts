@@ -74,7 +74,7 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
-import { asideActsOf as asideActsOfImpl } from "./src/aside.ts";
+import { areSetAside as areSetAsideImpl, asideActsOf as asideActsOfImpl } from "./src/aside.ts";
 import { companionOf as companionOfImpl, digestsOf as digestsOfImpl } from "./src/copies.ts";
 import {
   addCaptureAccount as addCaptureAccountImpl,
@@ -731,6 +731,13 @@ export type AsideAct = {
   readonly at: Instant;
   readonly reason: string;
 };
+
+/** Takes the handle and at most 200 documents, more being a defect that throws, and returns, in the order given, whether
+ *  each is set aside now, `false` for one that is not held. It is internal: it applies no sight, and is for
+ *  `slice/find`, whose index keeps it of every document and answers by it only to a call that may see the document. */
+// canon:y9eaj0 — Set aside
+export const areSetAside: (reviewing: Reviewing, documents: readonly Id<string>[]) => readonly boolean[] =
+  areSetAsideImpl;
 
 /** Takes the handle, the call's context, a question, a position (or `null`) and a limit, and returns every set-aside
  *  and restore of a document captured for it, oldest first, for the question's own history; or refuses. A document
