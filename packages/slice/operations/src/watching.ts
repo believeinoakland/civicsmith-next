@@ -133,11 +133,30 @@ export function watchable(
 ): Outcome<Watchable, DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited> {
   const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
   if (held === null) return refuse("document_unknown");
-  const { address } = held;
-  if (address === null || held.addressCut || !isPublic(address)) return refuse("no_public_address");
+  const fit = fitAddress(state, held, document, project);
+  return fit.ok ? accept({ address: fit.value, key: addressKey(fit.value), held }) : fit;
+}
+
+/** The address a document would be watched at for a project, or why it can have no watch, whoever asks. */
+function fitAddress(
+  state: OperationsState,
+  { address, addressCut }: Pick<HeldDocument, "address" | "addressCut">,
+  document: string,
+  project: string | null,
+): Outcome<string, NoPublicAddress | AddressClosed | DocumentLimited> {
+  if (address === null || addressCut || !isPublic(address)) return refuse("no_public_address");
   if (isClosed(state, address)) return refuse("address_closed");
   if (isLimitedFrom(state, document, project)) return refuse("document_limited");
-  return accept({ address, key: addressKey(address), held });
+  return accept(address);
+}
+
+/** The key of the address a document's watch for a project stands at, whoever may see the document, or `null` where it
+ *  can have none. It is told to nobody. */
+export function keyWithoutSight(state: OperationsState, document: string, project: string): string | null {
+  const [facts = null] = documentFacts(state.given.capturing, [document as Id<string>]);
+  if (facts === null) return null;
+  const fit = fitAddress(state, facts, document, project);
+  return fit.ok ? addressKey(fit.value) : null;
 }
 
 type AskedCode =

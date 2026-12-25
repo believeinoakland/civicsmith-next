@@ -178,6 +178,45 @@ export const Cases = casesObject({
     const joined = w.transact((tx) => watchInvestigation(w.operating, tx, ctx, TIPS, [more]));
     assert.deepEqual(joined, { ok: true, value: [added] });
   },
+  // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+  // canon:m3nb22 — A count is a disclosure
+  "a source the member may not see keeps the watch it has and gets none, and the answer doesn't tell which": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const open = await source(w, "open");
+    const [kept, never] = [
+      await w.read("A page from the tip.\n", from(`${SITE}/kept.txt`)),
+      await w.read("Another page from the tip.\n", from(`${SITE}/never.txt`)),
+    ];
+    for (const document of [kept, never]) await w.limit("ann", document, [TIPS, DUES]);
+    const fit = async (who: CallerName, documents: readonly string[]) => {
+      const done = watchInvestigation(w.operating, null, await w.as(who), TIPS, documents.map(id));
+      return done.ok ? done.value : assert.fail(done.code);
+    };
+    const running = async (who: CallerName) =>
+      (await list(w, who, { project: TIPS })).items
+        .filter(({ running: { runs } }) => runs)
+        .map(({ against }) => against);
+    const [watch] = await fit("ann", [open, kept]);
+    // Kit is kept away from what the other project holds, so that a document limited to both is out of Kit's sight.
+    const absent = "INFO-2026-aaaaaaaaaaaaaaaa";
+    assert.deepEqual(await fit("kit", [open, kept, never, absent]), [
+      watch,
+      ...[kept, never, absent].map((document) => ({ document, why: "document_unknown" })),
+    ]);
+    assert.deepEqual((await running("ann")).sort(), [open, kept].sort());
+    assert.deepEqual(await running("kit"), [open]);
+    await fit("kit", [open]);
+    assert.deepEqual(await running("ann"), [open], "named no longer, it is stopped by a member who can't see it");
+
+    // One limited away from this project has no watch here, and none is left standing on its account.
+    const aside = await w.read("The same page, given in confidence.\n", from(`${SITE}/open.txt`));
+    await w.limit("ann", aside, [DUES]);
+    assert.deepEqual(await fit("bo", [aside]), [{ document: aside, why: "document_unknown" }]);
+    assert.deepEqual(await running("ann"), []);
+  },
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
   "past a batch, what is overdue goes first, then what serves a gap, then an aspiration, then what waited longest":
