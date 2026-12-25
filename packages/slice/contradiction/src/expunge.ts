@@ -3,7 +3,7 @@
 import { type CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
-import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -32,8 +32,6 @@ import {
   ASKED_WORDS,
   EVIDENCE,
   GONE,
-  HELD_CONCERN,
-  HELD_LEG,
   OF_ONE,
   REASONS,
   RECOMMENDATION,
@@ -44,7 +42,7 @@ import {
   WORDS,
 } from "./tables.ts";
 import { json, limitOf, lineOf, textOrNull } from "./values.ts";
-import { keepAct, openToAll, tell } from "./write.ts";
+import { openToAll, tell, writeAct } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
 /** Why a ground is none the record knows. */
@@ -202,7 +200,7 @@ export async function expungeRun(
       // One act for each question or recommendation words went from, seen by whom those were. Why is said where the
       // member named the words, since it may speak of what those who see only the others may not see.
       for (const [key, through] of all)
-        keepAct(state, tx, ctx, one.id, {
+        writeAct(state, tx, ctx, one.id, {
           did: "expunged",
           question: through?.question ?? null,
           recommendation: through?.recommendation ?? null,
@@ -317,8 +315,6 @@ function forget(
   const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
   if (!cleared.ok) return cleared;
   for (const { candidate } of showed) tell(state, tx, String(candidate));
-  runIn(tx, sql`DELETE FROM ${HELD_CONCERN} WHERE document = ${document}`);
-  runIn(tx, sql`DELETE FROM ${HELD_LEG} WHERE kind = 'content' AND target = ${document}`);
   runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
   return accept(true);
 }
@@ -335,6 +331,7 @@ export function contradictionsExpungedUnderHold(
   const expunged = rows.map((row) => ({
     position: Number(row.position) as C.ContradictionPosition,
     candidate: String(row.candidate) as C.CandidateId,
+    over: textOrNull<Id<string>>(row.over),
     ground: String(row.ground) as ExpungeGround["ground"],
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,

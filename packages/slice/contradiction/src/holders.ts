@@ -1,34 +1,39 @@
 // Which projects hold a side: those that draw on what states or rests on it, whose own conclusion it is, or to which
 // what it is of is limited; and where it lies in the work of each. Nothing here applies a call's sight but `liesAt`.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import type { LegKey, QuestionId } from "@civicsmith/slice-inquiry";
 import type { LiesAt, Side } from "../contract.ts";
 import { PLACES_MOST } from "./limits.ts";
 import { passageSide, questionIn } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
-import { HELD_LEG } from "./tables.ts";
 
 type Resting = { readonly question: QuestionId; readonly leg: LegKey | null };
 
-/** The questions that state a side, or have a leg on it in their live basis or an accepted version, each leg once. */
+/** The questions that state a side, or have a leg on it in their live basis or an accepted version, each leg once. A
+ *  hunch rests on nothing. Which questions depend on a document or a norm the record says, and what of it each names
+ *  its own bases: no table here copies either. */
 export function restingOn(whole: Eyes, side: Side): readonly Resting[] {
   const own = questionIn(side);
   if (own !== null) return [{ question: own, leg: null }];
-  const { state } = whole;
-  const legs = (kind: string, target: string, place: string | null): readonly Resting[] =>
-    state
-      .rows(
-        sql`SELECT DISTINCT question, leg, place FROM ${HELD_LEG} WHERE kind = ${kind} AND target = ${target} AND (${place} IS NULL OR place = ${place} OR place = '') ORDER BY question, leg`,
-      )
-      .filter((row) => {
-        if (kind !== "content") return true;
-        return whole.isWithin(passageSide(target, String(row.place)), side);
-      })
-      .map((row) => ({ question: String(row.question) as QuestionId, leg: String(row.leg) as LegKey }));
-  if ("rule" in side) return legs("standard", side.rule.norm, side.rule.portion);
-  const document = whole.documentOf(side);
-  return document === null ? [] : legs("content", document, null);
+  const target = "rule" in side ? (side.rule.norm as string as Id<string>) : whole.documentOf(side);
+  if (target === null) return [];
+  const isOn = (named: LegTarget): boolean => {
+    if ("rule" in side)
+      return (
+        named.kind === "standard" &&
+        named.norm === side.rule.norm &&
+        (named.portion === null || named.portion === side.rule.portion)
+      );
+    if (named.kind !== "content" || named.document !== target) return false;
+    return whole.isWithin(passageSide(named.document, named.address), side);
+  };
+  return whole.dependents(target).flatMap((question) => {
+    const legs = whole
+      .bases(question)
+      .flatMap((basis) => basis.legs.filter(({ hunch, target: named }) => !hunch && isOn(named)));
+    return [...new Set(legs.map(({ leg }) => leg))].sort().map((leg) => ({ question, leg }));
+  });
 }
 
 export type Holder = {

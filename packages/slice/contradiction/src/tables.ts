@@ -9,7 +9,6 @@ type More = {
   readonly key?: readonly string[];
   readonly bundle?: string;
   readonly exportClass?: ExportClass;
-  readonly derivedFrom?: readonly string[];
 };
 
 const table = (name: string, create: (table: Creating) => readonly Statement[], more: More = {}): TableDeclaration =>
@@ -20,7 +19,7 @@ const table = (name: string, create: (table: Creating) => readonly Statement[], 
       key: more.key ?? [],
       purge: "clear",
       exportClass: more.exportClass ?? "exported",
-      derivedFrom: more.derivedFrom ?? [],
+      derivedFrom: [],
       bundleColumn: more.bundle ?? null,
       migrations: [{ step: 1, statements: create }],
     }),
@@ -125,17 +124,6 @@ export const TAKEN = table(
   ],
   { ...OF_CANDIDATE, bundle: "question" },
 );
-/** The questions that explored one respect for a question a candidate was taken up as. Each goes with its own purge,
- *  and with the question it was explored for. */
-export const EXPLORED = table(
-  "explored",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, respect TEXT NOT NULL, child TEXT NOT NULL UNIQUE)`,
-    sql`CREATE INDEX ${t}_by_question ON ${t} (question, respect)`,
-  ],
-  { bundle: "child" },
-);
-
 /** The respects recommended for each candidate. How a member decided on one is in `ACT`. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export const RECOMMENDATION = table(
@@ -204,12 +192,14 @@ export const CHANGED = table(
   ],
   { ...OF_CANDIDATE, exportClass: "never" },
 );
-/** What was expunged while a litigation hold stood or could not be asked. */
+/** What was expunged while a litigation hold stood or could not be asked. `over` is the project the hold was asked of,
+ *  `null` where any in the team covers the words. */
 export const UNDER_HOLD = table("under_hold", (t) => [
-  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, candidate TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, candidate TEXT NOT NULL, over TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
 
-/** The documents expunged of which something may be left here, on what ground and by whom, until it is removed. */
+/** The documents and observations expunged of which something may be left here, on what ground and by whom, until it is
+ *  removed. */
 export const GONE = table(
   "gone",
   (t) => [
@@ -217,45 +207,15 @@ export const GONE = table(
   ],
   { exportClass: "never" },
 );
+/** The questions of candidates nobody is answered again, since a side is gone: each to be handed back to its members,
+ *  and whether that was done. A row stays once it was, so that none is listed twice. */
+export const HAND_BACK = table(
+  "hand_back",
+  (t) => [sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, listed TEXT NOT NULL, noted INTEGER NOT NULL)`],
+  { bundle: "question" },
+);
 
-// ---- what pairs are formed from ----
-
-const INQUIRY = "@civicsmith/slice-inquiry";
-const held = (name: string, bundle: string | null, from: string, create: (table: Creating) => readonly Statement[]) =>
-  table(name, create, { derivedFrom: [from], ...(bundle === null ? {} : { bundle }) });
-
-/** The claims held: of every accepted version that states one, `words` being a digest two alike share. */
-export const HELD_CLAIM = held("held_claim", "question", INQUIRY, (t) => [
-  sql`CREATE TABLE ${t} (question TEXT NOT NULL, version TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (question, version))`,
-]);
-/** What each question is about, of the registry. */
-export const HELD_ABOUT = held("held_about", "question", INQUIRY, (t) => [
-  sql`CREATE TABLE ${t} (question TEXT NOT NULL, entity TEXT NOT NULL, PRIMARY KEY (question, entity))`,
-  sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
-]);
-/** The legs of live bases, their `version` empty, and of accepted versions, that name a passage or a norm. A hunch is
- *  none. */
-export const HELD_LEG = held("held_leg", "question", INQUIRY, (t) => [
-  sql`CREATE TABLE ${t} (question TEXT NOT NULL, version TEXT NOT NULL, leg TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, place TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (question, version, leg))`,
-  sql`CREATE INDEX ${t}_by_target ON ${t} (target, place)`,
-]);
-/** The conclusions projects stand on. */
-export const HELD_CONCLUSION = held("held_conclusion", "question", INQUIRY, (t) => [
-  sql`CREATE TABLE ${t} (question TEXT NOT NULL, project TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (question, project))`,
-]);
-/** The entities each cited document concerns by a resolution that is established. */
-export const HELD_CONCERN = held("held_concern", "document", "@civicsmith/substrate-entities", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, entity TEXT NOT NULL, PRIMARY KEY (document, entity))`,
-  sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
-]);
-/** The money facts that name both a payer and a payee. `swept` is the sweep that last found each. */
-export const HELD_AMOUNT = held("held_amount", null, "@civicsmith/substrate-money", (t) => [
-  sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, alike TEXT NOT NULL, swept INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_alike ON ${t} (alike)`,
-]);
-
-/** How far each feed was read, the last position each feed of this package's gave, and where the sweep of what has no
- *  feed stands. It never leaves, so a copy put back reads every feed from its start. */
+/** How far each feed was read, the last position each feed of this package's gave. It never leaves, so a copy put back reads every feed from its start. */
 export const REACHED = table("reached", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });
@@ -269,16 +229,11 @@ export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
   ...[STANDS_ON, SIDE, RUN, ACT, WORDS, EVIDENCE, TAKEN, RECOMMENDATION, REASONS],
   ...[ASKING, ASKED_WORDS, NAMED, RESPONSE, RESPONSE_WORDS, CHANGED, CANDIDATE],
 ]);
-/** The tables made from what other packages hold. */
-export const MADE: readonly TableDeclaration[] = Object.freeze([
-  ...[HELD_CLAIM, HELD_ABOUT, HELD_LEG, HELD_CONCLUSION, HELD_CONCERN, HELD_AMOUNT],
-]);
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,
-  EXPLORED,
   UNDER_HOLD,
   GONE,
-  ...MADE,
+  HAND_BACK,
   REACHED,
   SECRET,
 ]);

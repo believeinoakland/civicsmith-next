@@ -1,10 +1,10 @@
 // How a candidate is written, what is done on one kept, and both told in the feed the packages above read.
 
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CandidateId, Evidence, JudgmentLabel, Respect, Side, SideName } from "../contract.ts";
-import { type Candidate, candidateHeld, type Did, type Joining, type Said, standingOf, stoodOn } from "./candidate.ts";
+import { type Candidate, candidateHeld, type Joining, type Said, standingOf, stoodOn } from "./candidate.ts";
 import { CANDIDATE_ID, drawn } from "./ids.ts";
 import { must } from "./outcome.ts";
 import { kindOf, pairKey, questionIn, sideKey } from "./sides.ts";
@@ -12,6 +12,7 @@ import { Eyes } from "./sight.ts";
 import { type ContradictionState, nextPosition, runIn } from "./state.ts";
 import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
 import { plain } from "./values.ts";
+import type { Did } from "./ways.ts";
 
 /** Tells the packages above that something changed on a candidate, and keeps where it stands as it is told. */
 export function tell(state: ContradictionState, tx: Transaction, candidate: string): void {
@@ -40,27 +41,30 @@ type Kept = {
   readonly undoes?: string | null;
 };
 
-/** Keeps an act on a candidate, with all that is kept beside it. */
+/** Writes an act on a candidate, with all that is kept beside it, and tells of it. What the member acts on is judged by
+ *  whoever calls. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
-export function keepAct(
+export function writeAct(
   state: ContradictionState,
   tx: Transaction,
   ctx: CallContext,
   candidate: CandidateId,
   { did, question = null, recommendation = null, said, wrote = null, shownBy = new Map(), undoes = null }: Kept,
-): void {
+): { readonly act: Sha256Hex; readonly at: Instant } {
   const act = drawn(state.given.randomness);
+  const at = state.instant();
   const beside = said === undefined ? null : canonicalJson(plain(said));
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (act, candidate, did, by_actor, at, question, recommendation, said) VALUES (${act}, ${candidate}, ${did}, ${ctx.caller}, ${state.instant()}, ${question}, ${recommendation}, ${beside})`,
+    sql`INSERT INTO ${ACT} (act, candidate, did, by_actor, at, question, recommendation, said) VALUES (${act}, ${candidate}, ${did}, ${ctx.caller}, ${at}, ${question}, ${recommendation}, ${beside})`,
   );
   if (wrote !== null) keepWords(tx, act, candidate, wrote, question);
   for (const [respect, given] of shownBy)
     for (const evidence of given) keepEvidence(tx, { act, candidate, respect }, evidence);
   if (undoes !== null) runIn(tx, sql`UPDATE ${ACT} SET undone = ${act} WHERE act = ${undoes}`);
   tell(state, tx, candidate);
+  return { act, at };
 }
 function keepWords(
   tx: Transaction,
@@ -153,13 +157,6 @@ export function openToAll(tx: Transaction, one: Candidate): void {
     tx,
     sql`UPDATE ${CANDIDATE} SET gave_way = 1 WHERE pair = ${pairKey(one.a, one.b)} AND hides = 1 AND candidate <> ${one.id}`,
   );
-}
-
-/** The candidate as it stands after a write to it. */
-export function candidateNow(state: ContradictionState, id: string): Candidate {
-  const one = candidateHeld(state, id);
-  if (one === null) throw new TypeError("contradiction: a candidate just written is not held");
-  return one;
 }
 
 /** Removes a candidate whole, once something it stood on was purged. */

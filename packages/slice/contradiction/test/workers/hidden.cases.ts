@@ -4,40 +4,24 @@ import assert from "node:assert/strict";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, MINE, UNLAWFUL, type World, world } from "./support.ts";
+import { asked, type CallerName, MINE, UNLAWFUL, value, type World, world } from "./support.ts";
 
-const PERFECT = { work: "judgment", falseConflicts: { count: 0, of: 40 }, found: { count: 12, of: 20 } } as const;
-/** Has the assistant judge the one pair a rule forms, in a run over a project everybody may find. */
-async function judged(w: World, key: C.PairingKey, label: "record" | "world", who: CallerName = "run") {
-  C.registerMeasured(w.contradictions, () => PERFECT);
-  const { pairs } = await w.done("ann", C.pairsToCompare, { keys: [key], about: null });
-  const [pair] = pairs as readonly C.Pair[];
-  if (pair === undefined) assert.fail("no pair");
-  const proposal = {
-    pair: { key, a: asked(pair.a), b: asked(pair.b) },
-    label,
-    quoted: { a: String(pair.a.words), b: String(pair.b.words) },
-    reason: "The two cannot both be so.",
-  } as const;
-  return (await w.done(who, C.proposeJudgment, { request: null, proposal })).candidate;
-}
 /** Everything a member is answered of one conflict. */
 async function answered(w: World, candidate: string, who: CallerName) {
   const { a, b } = await w.shown(candidate, who);
+  // How often it was taken up counts what the call may not see, for the package that has the hold and tells nobody.
+  const { timesTakenUp: _, ...actedOn } =
+    C.candidateToActOn(w.acting, await w.as(who), { candidate }) ?? assert.fail("no candidate");
   return {
     shown: await w.shown(candidate, who),
     history: await w.history(candidate, who),
     listed: await w.listed({}, who),
     marks: [await w.marks(asked(a), who), await w.marks(asked(b), who)],
     items: JSON.parse(JSON.stringify(await w.items(who))),
-    open: await w.done(who, C.openRecommendations, { request: null, after: null, limit: 50 }),
-    fared: await w.done(who, C.howJudgmentsFared, { since: null }),
+    open: C.recommendationsOpen(w.acting, await w.as(who), { request: null, after: null, limit: 50 }),
+    judged: actedOn,
   };
 }
-const recommend = (candidate: string, respect: C.Respect, reason: string) => ({
-  request: null,
-  proposal: { candidate, respects: [{ respect, reason }] },
-});
 const expunge = (candidate: string, words: readonly C.ExpungedWords[], reason: string) =>
   ({ candidate, words, ground: UNLAWFUL, reason }) as never;
 
@@ -49,24 +33,20 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    await w.apart();
-    const candidate = await judged(w, "same_subject", "record");
-    const { proposal } = await w.done(
-      "bo",
-      C.recommendRespects,
-      recommend(candidate, "scope", "One counts the pier alone."),
-    );
+    const { one, other } = await w.apart();
+    const candidate = await w.judged(one.side, other.side, "record");
+    const proposal = await w.recommend(candidate, "scope", "One counts the pier alone.", "bo");
     const before = await answered(w, candidate, "bo");
-    assert.equal((before.items as { detail: { code: string } }[])[0]?.detail.code, "no_member_acted");
+    assert.equal(before.judged.touched, false);
     assert.equal(before.open.length, 1);
 
-    const question = await w.takeUp(candidate, { project: MINE });
+    const question = await w.takeUp(candidate, MINE);
     await w.settle();
     assert.deepEqual(await answered(w, candidate, "bo"), before);
     const respects = [{ respect: "scope", accepted: proposal, shownBy: [] }] as const;
     const said = { a: "of my rent", b: null };
-    const turnedOut = { kind: "differ", respects, said, wrongSubject: [] } as const;
-    await w.done("ann", C.concludeCandidate, await w.conclude(question, turnedOut));
+    const turnedOut = { kind: "differ", respects, said } as const;
+    await w.conclude(question, turnedOut);
     await w.settle();
     assert.deepEqual(await answered(w, candidate, "bo"), before);
     const [act] = await w.history(candidate);
@@ -89,26 +69,16 @@ export const Cases = casesObject({
         ["raised", "The two cannot both be so."],
       ],
     );
-    assert.deepEqual([own.shown.state, own.open, own.fared.recommendations[0]?.taken], ["explained", [], 1]);
+    assert.deepEqual([own.shown.state, own.open], ["explained", []]);
+    assert.deepEqual(own.judged.differences[0]?.recommended, ["scope"]);
 
     // Taken up by somebody else, it is told as if nobody had said anything of it, and the recommendation is theirs.
-    const second = await w.done("bo", C.takeUpCandidate, {
-      candidate,
-      around: "a",
-      words: "Which figure holds?",
-      drafted: null,
-      project: null,
-      about: [],
-      acknowledged: [],
-      limited: false,
-    });
-    const read = await w.done("bo", C.contradictionQuestion, { question: second.question });
-    assert.ok(read.respects.every((respect) => respect.said === null));
-    const theirs = await w.conclude(second.question, { ...turnedOut, said: { a: null, b: null } }, "bo", "theirs");
-    assert.equal(await w.refused("bo", C.concludeCandidate, theirs), "accepted");
-    const again = await w.done("bo", C.contradictionQuestion, { question: second.question });
+    const second = await w.takeUp(candidate, null, "bo");
+    assert.deepEqual(C.candidateToActOn(w.acting, await w.as("bo"), { question: second })?.differences, []);
+    await w.conclude(second, { ...turnedOut, said: { a: null, b: null } }, "bo", "theirs");
+    const again = C.candidateToActOn(w.acting, await w.as("bo"), { question: second });
     assert.deepEqual(
-      again.respects.filter((respect) => respect.said !== null).map((respect) => [respect.respect, respect.said?.by]),
+      again?.differences.map((each) => [each.respects[0]?.respect, each.by]),
       [["scope", "bo"]],
     );
   },
@@ -121,19 +91,28 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const [paid, owed] = [await w.read("It paid 40,000 dollars.\n"), await w.read("It paid 90,000 dollars.\n")];
+    const [a, b] = [await w.passage(paid), await w.passage(owed)];
     const mine = await w.open("What did they take from me?", { project: MINE });
     await w.cite(mine, { document: paid, place: null });
     await w.cite(mine, { document: owed, place: null }, { role: "cuts_against" });
     await w.settle();
-    const candidate = await judged(w, "opposite_roles", "world");
+    const roles = { a: "supports", b: "cuts_against" } as const;
+    const joining = { key: "opposite_roles", through: { question: mine }, roles } as const;
+    const candidate = await w.judged(a, b, "world", { joined: joining as never });
     const joined = async (who: CallerName) => {
-      const { shown, items, fared } = await answered(w, candidate, who);
-      const [item] = items as { summary: { values: { joined: string | null } } }[];
-      const counted = fared.dismissals.filter((each) => each.judged > 0).map((each) => [each.key, each.judged]);
-      return [shown.joined?.key ?? null, item?.summary.values.joined, counted];
+      const { shown, judged } = await answered(w, candidate, who);
+      return [shown.joined, judged.joined];
     };
-    assert.deepEqual(await joined("bo"), [null, null, []]);
-    assert.deepEqual(await joined("ann"), ["opposite_roles", "opposite_roles", [["opposite_roles", 1]]]);
+    assert.deepEqual(await joined("bo"), [null, null]);
+    const [seen, told] = await joined("ann");
+    assert.deepEqual(seen, told);
+    // The roles go with the sides, in whichever order the candidate keeps them.
+    const { a: first } = await w.shown(candidate);
+    const isTurned = JSON.stringify(first.side).includes(b.passage.address);
+    assert.deepEqual(seen, {
+      ...joining,
+      roles: isTurned ? { a: "cuts_against", b: "supports" } : roles,
+    });
     assert.equal(
       await w.refused("bo", C.candidates, {
         about: { question: mine },
@@ -155,26 +134,13 @@ export const Cases = casesObject({
       const { one, other } = await w.apart();
       const candidate = await w.flag(one.side, other.side);
       const made: string[] = [];
-      for (const respect of ["scope", "meaning"] as const) {
-        const { proposal } = await w.done("ann", C.recommendRespects, recommend(candidate, respect, "As her rent is."));
-        made.push(String(proposal));
-      }
-      // No AI passes the test for recommending yet, so what a run over the hidden project would hold is written here.
-      const table = (name: string) => `meaning__slice_contradiction__${name}`;
-      const { sql } = state.storage;
-      sql.exec(`UPDATE ${table("recommendation")} SET hides = 1`);
-      for (const proposal of made)
-        sql.exec(
-          `INSERT INTO ${table("run")} (thing, candidate, run, project) VALUES (?, ?, 'RUN-2', ?)`,
-          proposal,
-          candidate,
-          MINE,
-        );
+      for (const respect of ["scope", "meaning"] as const)
+        made.push(await w.recommend(candidate, respect, "As her rent is.", "hidden"));
       const before = await answered(w, candidate, "bo");
       assert.deepEqual([before.shown.recommended, before.open], [[], []]);
       const [aside, gone] = made;
       const reason = "My landlord says otherwise.";
-      await w.done("ann", C.setAsideRecommendation, { proposal: aside as never, reason });
+      value(await w.act(candidate, { did: "recommendation_set_aside", recommendation: aside as never, words: reason }));
       const words = [{ recommendation: String(gone) }];
       assert.equal(
         await w.refused("bo", C.expungeFromCandidate, expunge(candidate, words, "It is hers.")),
@@ -205,11 +171,11 @@ export const Cases = casesObject({
       const { one, other } = await w.apart();
       const candidate = await w.flag(one.side, other.side);
       const leak = "Dana Marsh was ill.";
-      await w.done("bo", C.sayOneIsWrong, { candidate, wrong: "a", reason: leak });
-      await w.done("bo", C.reopenCandidate, { candidate, reason: "It was not that." });
-      const question = await w.takeUp(candidate, { project: MINE });
+      value(await w.act(candidate, { did: "one_said_wrong", wrong: "a", words: leak }, "bo"));
+      value(await w.act(candidate, { did: "reopened", words: "It was not that." }, "bo"));
+      const question = await w.takeUp(candidate, MINE);
       const wrong = { kind: "corrected", wrong: "a", reason: leak, error: "misread" } as const;
-      await w.done("ann", C.concludeCandidate, await w.conclude(question, wrong));
+      await w.conclude(question, wrong);
       const [act] = await w.history(candidate);
       await w.done(
         "ann",

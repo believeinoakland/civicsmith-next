@@ -9,21 +9,24 @@ import type {
   CandidateState,
   DismissedAs,
   Evidence,
+  JoinedBy,
+  JudgedNoConflict,
   JudgmentLabel,
   PairingKey,
+  Resolution,
   Respect,
   Side,
   SideName,
   SideRole,
-  TurnedOut,
   Weight,
 } from "../contract.ts";
 import { candidateId } from "./ids.ts";
-import { isPlural, isTeams } from "./sides.ts";
+import { isPlural, isTeams, pairKey } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
 import { ACT, CANDIDATE, EVIDENCE, RECOMMENDATION, RUN, STANDS_ON, TAKEN, WORDS } from "./tables.ts";
-import { bit, idOf, json, textOrNull } from "./values.ts";
+import { asData, bit, idOf, json, textOrNull } from "./values.ts";
+import { type Did, WAYS } from "./ways.ts";
 
 export type Joining = {
   readonly key: PairingKey;
@@ -117,18 +120,44 @@ export function candidateSeen(eyes: Eyes, given: unknown): Candidate | null {
   return one !== null && !isNoConflict(one) && seesWhole(eyes, one) ? one : null;
 }
 
+/** The candidates over two sides that the call may see: the conflict, and the judgment that there is none, one given on
+ *  all of their text before one given on a part of it. */
+export function candidatesOver(
+  eyes: Eyes,
+  a: Side,
+  b: Side,
+): { readonly conflict: Candidate | null; readonly none: Candidate | null } {
+  const all = eyes.state
+    .rows(sql`SELECT * FROM ${CANDIDATE} WHERE pair = ${pairKey(a, b)} AND gave_way = 0 ORDER BY hides, n`)
+    .map(candidateRead)
+    .filter((one) => seesWhole(eyes, one));
+  const none = all.filter(isNoConflict);
+  return {
+    conflict: all.find((one) => !isNoConflict(one)) ?? null,
+    none: none.find(({ inPart }) => !inPart) ?? none[0] ?? null,
+  };
+}
+export const noConflictOf = (state: ContradictionState, one: Candidate): JudgedNoConflict => ({
+  judged: one.id,
+  label: one.label === "precision" ? "precision" : "unrelated",
+  by: one.machine ? "machine" : { member: one.by },
+  reason: textsOf(state, one.id).words,
+  at: one.at,
+  readInPart: one.inPart,
+});
+
+/** Whether the call sees what something was joined through. */
+// canon:m3nb22 — A count is a disclosure
+export function seesThrough(eyes: Eyes, through: Joining["through"]): boolean {
+  if ("question" in through) return eyes.thing(through.question);
+  return "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
+}
 /** What joined two sides, `null` where a member did, or where the call may not see through what. */
 // canon:m3nb22 — A count is a disclosure
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
-export function joiningSeen(eyes: Eyes, { joined }: Candidate): Joining | null {
-  if (joined === null) return null;
-  const { through } = joined;
-  const isSeen =
-    "question" in through
-      ? eyes.thing(through.question)
-      : "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
-  return isSeen ? joined : null;
-}
+export const joiningSeen = (eyes: Eyes, { joined }: Candidate): Joining | null =>
+  joined !== null && seesThrough(eyes, joined.through) ? joined : null;
+export const joinedShown = ({ key, through, roles }: Joining): JoinedBy => ({ key, through: asData(through), roles });
 
 // ---- what was done ----
 
@@ -140,23 +169,11 @@ export type Said = {
   readonly wrong?: SideName;
   readonly as?: DismissedAs;
   /** What a question concluded that the conflict was, its texts left out. */
-  readonly turnedOut?: TurnedOut["kind"];
-  readonly error?: Extract<TurnedOut, { readonly kind: "corrected" }>["error"];
+  readonly turnedOut?: Resolution["kind"];
+  readonly error?: Extract<Resolution, { readonly kind: "corrected" }>["error"];
   readonly obligation?: SideName;
-  readonly reconciledBy?: Extract<TurnedOut, { readonly kind: "conflict_of_norms" }>["reconciledBy"];
+  readonly reconciledBy?: Extract<Resolution, { readonly kind: "conflict_of_norms" }>["reconciledBy"];
 };
-export type Did =
-  | "raised"
-  | "said_to_conflict"
-  | "said_to_differ"
-  | "one_said_wrong"
-  | "no_difference_found"
-  | "dismissed"
-  | "taken_up"
-  | "resolved_by_question"
-  | "reopened"
-  | "recommendation_set_aside"
-  | "expunged";
 export type Act = {
   readonly n: number;
   readonly act: Sha256Hex;
@@ -220,12 +237,9 @@ export function textsOf(state: ContradictionState, act: string): Texts {
   return { words: text("own"), a: text("a"), b: text("b") };
 }
 
-/** The acts that decide a candidate where its sides stand, the latest that stands being what it is. */
-const DECIDES: readonly Did[] = ["said_to_differ", "one_said_wrong", "dismissed"];
-/** Those that make a duty of what was none. */
-const MAKES_DUTY: readonly Did[] = ["said_to_conflict", "no_difference_found"];
+/** Whether an act where the sides stand is one that `reopened` takes back while it stands. */
 export const isUndoable = ({ did, question }: Act): boolean =>
-  question === null && (DECIDES.includes(did) || MAKES_DUTY.includes(did));
+  question === null && (WAYS[did].decides || WAYS[did].makesDuty);
 
 /** The question a candidate was taken up as that decides it: one that is open or concluded, the call's to see. */
 export type TakenUp = {
@@ -292,6 +306,9 @@ export type Standing = {
   readonly acts: readonly Act[];
 };
 
+/** A candidate as one call sees it, with where it stands. */
+export type ActedOn = { readonly eyes: Eyes; readonly one: Candidate; readonly standing: Standing };
+
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
@@ -306,7 +323,7 @@ function weightOf({ a, b, label }: Candidate, madeDuty: Act | null): Weight {
 export function standingOf(eyes: Eyes, one: Candidate): Standing {
   const acts = actsSeen(eyes, one.id);
   const taken = takenUpAs(eyes, one.id);
-  const madeDuty = acts.find(({ did, undone }) => !undone && MAKES_DUTY.includes(did)) ?? null;
+  const madeDuty = acts.find(({ did, undone }) => !undone && WAYS[did].makesDuty) ?? null;
   const weight = weightOf(one, madeDuty);
   const answer = (as: CandidateState, decided: Act | null, shown = false): Standing => {
     return { weight, state: as, taken, decided, madeDuty, shown, acts };
@@ -315,7 +332,7 @@ export function standingOf(eyes: Eyes, one: Candidate): Standing {
   const decided =
     taken !== null
       ? (acts.find(({ question, said }) => question === taken.question && said.turnedOut !== undefined) ?? null)
-      : (acts.find(({ did, undone, question }) => !undone && question === null && DECIDES.includes(did)) ?? null);
+      : (acts.find(({ did, undone, question }) => !undone && question === null && WAYS[did].decides) ?? null);
   if (decided === null) return answer(taken === null ? "open" : "taken_up", null);
   if (decided.did === "dismissed") return answer("dismissed", decided);
   if (decided.said.respects === undefined) return answer("resolved", decided);

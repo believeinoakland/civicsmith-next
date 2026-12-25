@@ -4,11 +4,12 @@ import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passa
 import { passageParts, passageText } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
 import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
-import { projectsDrawing, type Question, questionOf } from "@civicsmith/slice-inquiry";
+import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";
@@ -120,6 +121,27 @@ export class Eyes {
   /** What every project makes of a question. It applies no sight: what it names is told to nobody by itself. */
   drawings(question: string): Drawn {
     return this.#once("drawings", question, () => projectsDrawing(this.state.given.inquiries, question as Id<string>));
+  }
+  /** The questions whose own documents name a thing, by id. */
+  dependents(thing: string): readonly QuestionId[] {
+    return this.#once("dependents", thing, () => {
+      const read = dependentsOf(this.state.given.record, this.ctx, thing as Id<string>);
+      const from = new Set<string>(read.ok ? read.value.map((one) => one.from) : []);
+      return [...from].sort().flatMap((id) => this.question(id)?.id ?? []);
+    });
+  }
+  /** Every basis a question holds: its live one and every accepted version. */
+  bases(question: string): readonly BasisHeld[] {
+    return this.#once("bases", question, () => {
+      const all: BasisHeld[] = [];
+      for (let after: string | null = null; ; ) {
+        const page = basesHeld(this.state.given.reading, this.ctx, question as Id<string>, after, 200);
+        if (!page.ok) return all;
+        all.push(...page.value.items);
+        after = page.value.next;
+        if (after === null) return all;
+      }
+    });
   }
   piece(document: string, address: string): Content | null {
     return this.#once("piece", `${document} ${address}`, () => {

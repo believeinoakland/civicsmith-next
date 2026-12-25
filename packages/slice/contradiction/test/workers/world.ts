@@ -128,13 +128,12 @@ import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-publis
 import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
-  CONTRADICTION_ITEMS,
   CONTRADICTION_PACKAGE,
-  CONTRADICTION_WORK,
   type ContradictionStart,
   contestedReader,
   restingReader as contradictionsResting,
   startContradiction,
+  UNSEEN_ITEMS,
 } from "../../contract.ts";
 
 export * from "@civicsmith/clock";
@@ -153,7 +152,8 @@ export const at = (ms: number) => new Date(ms).toISOString() as Instant;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
 
-/** A package above, through which the cases call ops. */
+/** A package above, through which the cases call ops, and which raises candidates and keeps acts by the hold, as
+ *  `slice/contradiction-acts` does. */
 export const ABOVE: PackageDeclaration<"meaning"> = {
   name: pkg("slice-above"),
   scope: "meaning",
@@ -956,15 +956,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ops: holdOf(CONTRADICTION_PACKAGE),
     record: meaning(CONTRADICTION_PACKAGE),
     scheduler: schedulerOf(CONTRADICTION_PACKAGE),
-    work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
-    items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...CONTRADICTION_ITEMS])),
+    items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...UNSEEN_ITEMS])),
     dimension: dimensionOf(CONTRADICTION_PACKAGE),
-    opener: family.openerOf(CONTRADICTION_PACKAGE.name),
     inquiries,
     reading,
     citing,
     contents,
     withholding,
+    safety,
     text,
     interpreting,
     entities,
@@ -982,7 +981,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ...options.start,
   };
   options.first?.(start);
-  const contradictions = value(startContradiction(start));
+  const { contradictions, acting } = value(startContradiction(start));
   value(registerRestingReader(withholding, CONTRADICTION_PACKAGE.name, contradictionsResting(contradictions)));
   value(registerContested(reviewing, contestedReader(contradictions)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
@@ -1022,6 +1021,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     here,
     start,
     contradictions,
+    acting,
+    opener: family.openerOf(ABOVE.name),
     inquiries,
     laws,
     norms,

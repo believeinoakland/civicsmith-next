@@ -49,9 +49,6 @@
       "path": "../../kernel/ops"
     },
     {
-      "path": "../../kernel/provenance"
-    },
-    {
       "path": "../../kernel/record"
     },
     {
@@ -92,6 +89,9 @@
     },
     {
       "path": "../question-reading"
+    },
+    {
+      "path": "../../found/calc"
     }
   ]
 }

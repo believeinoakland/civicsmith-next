@@ -16,7 +16,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { ContradictionStart, Contradictions, MeasuredReader } from "../contract.ts";
+import type { CandidatesHold, ContradictionStart, Contradictions } from "../contract.ts";
 import { drawn } from "./ids.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -30,8 +30,6 @@ type Feed = "changed" | "under_hold";
 
 export class ContradictionState {
   readonly given: ContradictionStart;
-  /** How AIs were measured, as the package that runs the assistant tells it; `null` until it does. */
-  measured: MeasuredReader | null = null;
   /** The name this package's one kind of relationship was registered under. */
   tension: RelationshipKindName | null = null;
 
@@ -43,6 +41,12 @@ export class ContradictionState {
     if (!(value instanceof ContradictionState))
       throw new TypeError("contradiction: the handle was not made by startContradiction");
     return value;
+  }
+
+  /** The state behind the hold that `slice/contradiction-acts` alone is given, which the handle is not. */
+  static holding(value: CandidatesHold): ContradictionState {
+    if (!(value instanceof Acting)) throw new TypeError("contradiction: the hold was not made by startContradiction");
+    return value.state;
   }
 
   /** The present, in milliseconds since the epoch. */
@@ -98,6 +102,26 @@ export class ContradictionState {
     const row = this.row(sql`SELECT value FROM ${REACHED} WHERE name = ${name}`);
     return row === null ? null : Number(row.value);
   }
+}
+
+/** What the hold by which candidates are raised and acts kept is made of. */
+export class Acting {
+  readonly state: ContradictionState;
+
+  constructor(state: ContradictionState) {
+    this.state = state;
+  }
+}
+
+/** The run a call is in, with the project it is over and whether that is hidden; `null` for a member's own. An id that
+ *  names no project hides one. */
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+export function runOf(state: ContradictionState, ctx: CallContext) {
+  if (ctx.run === null) return null;
+  const { id, context } = ctx.run;
+  const project = context.kind === "project" ? context.item : null;
+  const hides = project !== null && (state.given.hidden(project)?.hidden ?? true);
+  return { id, project, hides };
 }
 
 export function setReached(tx: Transaction, name: string, value: number | string): void {

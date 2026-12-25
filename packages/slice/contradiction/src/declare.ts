@@ -1,5 +1,4 @@
-// What this package declares: itself, its ops with the parsers their arguments enter by from outside, and its kinds of
-// work. A parser checks only what each argument is; what it holds is judged by the act itself.
+// What this package declares: itself, and its ops with the parsers their arguments enter by from outside. A parser checks only what each argument is; what it holds is judged by the act itself.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -8,19 +7,16 @@ import {
   declareOp,
   type LookNature,
   type Op,
-  type ProposeNature,
   type Rung,
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
-import { declareWorkKind, parseOpenProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { CANDIDATE_ID } from "./ids.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { must } from "./outcome.ts";
 import * as S from "./shapes.ts";
-import { parser } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const DEPENDENCIES = [
@@ -89,44 +85,11 @@ function look<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-function propose<A>(name: string, parse: Parser<A>) {
-  return must(
-    declareOp<A, "one", never, never, ProposeNature>({
-      ...base(name),
-      classes: LOOKERS,
-      nature: "propose",
-      parse: parse as never,
-      model: modelUse(name),
-    }),
-    `the op ${name}`,
-  );
-}
-
-const { text, flag, orNull, list, number, record } = S;
+const { text, flag, orNull, list, number, record, parser } = S;
 const candidate = text;
 const page = { after: orNull(text), limit: number };
-const opening = {
-  words: text,
-  drafted: S.drafted,
-  project: orNull(text),
-  about: list(S.subject),
-  acknowledged: list(text),
-};
-const proposed =
-  <P extends JsonValue>(check: S.Check) =>
-  (input: unknown): Outcome<{ readonly request: never; readonly proposal: P }, ArgumentsMalformed> => {
-    const read = parseProposed<P>(input);
-    if (!read.ok) return read;
-    return check(read.value.proposal) ? accept(read.value as never) : refuse("arguments_malformed");
-  };
-
 /** The parser of each op's arguments, by the op. */
 export const PARSE = {
-  pairsToCompare: parser<ArgsOf<typeof C.pairsToCompare>>({ keys: orNull(list(S.key)), about: orNull(S.about) }),
-  pairsToJudge: parser<ArgsOf<typeof C.pairsToJudge>>({ pairs: list(S.pair) }),
-  askForJudgments: parser<ArgsOf<typeof C.askForJudgments>>({ pairs: list(S.pair) }),
-  proposeJudgment: proposed(S.judgment) as Parser<ArgsOf<typeof C.proposeJudgment>>,
-  flagCandidate: parser<ArgsOf<typeof C.flagCandidate>>({ a: S.side, b: S.side, reason: text }),
   readCandidate: parser<ArgsOf<typeof C.readCandidate>>({ candidate }),
   candidates: parser<ArgsOf<typeof C.candidates>>({
     about: orNull(S.about),
@@ -137,38 +100,6 @@ export const PARSE = {
   }),
   candidateHistory: parser<ArgsOf<typeof C.candidateHistory>>({ candidate, ...page }),
   marksOn: parser<ArgsOf<typeof C.marksOn>>({ sides: list(S.side) }),
-  askForRespects: parser<ArgsOf<typeof C.askForRespects>>({ candidate }),
-  recommendRespects: proposed(S.recommendation) as Parser<ArgsOf<typeof C.recommendRespects>>,
-  openRecommendations: parseOpenProposalsAsked,
-  setAsideRecommendation: parseSettingAside,
-  howJudgmentsFared: parser<ArgsOf<typeof C.howJudgmentsFared>>({ since: orNull(text) }),
-  sayHowTheyDiffer: parser<ArgsOf<typeof C.sayHowTheyDiffer>>({
-    candidate,
-    respects: list(record({ respect: S.respect, accepted: orNull(text), shownBy: S.evidences }), 0, 20),
-    words: orNull(text),
-    said: S.said,
-  }),
-  sayOneIsWrong: parser<ArgsOf<typeof C.sayOneIsWrong>>({ candidate, wrong: S.name, reason: text }),
-  sayNoDifference: parser<ArgsOf<typeof C.sayNoDifference>>({ candidate, reason: text }),
-  dismissLead: parser<ArgsOf<typeof C.dismissLead>>({
-    candidate,
-    as: S.word("same_fact", "not_same_matter", "real_not_pursued"),
-    words: orNull(text),
-  }),
-  reopenCandidate: parser<ArgsOf<typeof C.reopenCandidate>>({ candidate, reason: text }),
-  takeUpCandidate: parser<ArgsOf<typeof C.takeUpCandidate>>({ candidate, around: S.name, ...opening, limited: flag }),
-  exploreRespect: parser<ArgsOf<typeof C.exploreRespect>>({ question: text, respect: S.respect, ...opening }),
-  concludeCandidate: parser<ArgsOf<typeof C.concludeCandidate>>({
-    question: text,
-    seen: text,
-    version: text,
-    falsifier: S.falsifier,
-    drafted: S.drafted,
-    acknowledged: S.leftOut(list(text)),
-    limited: S.leftOut(flag),
-    turnedOut: S.turnedOut,
-  }),
-  contradictionQuestion: parser<ArgsOf<typeof C.contradictionQuestion>>({ question: text }),
   unseenConflicts: parser<ArgsOf<typeof C.unseenConflicts>>({ project: text, ...page }),
   askToResolve: parser<ArgsOf<typeof C.askToResolve>>({ project: text, candidate, words: orNull(text) }),
   respondToConflict: parser<ArgsOf<typeof C.respondToConflict>>({
@@ -186,76 +117,10 @@ export const PARSE = {
   }),
 };
 
-export const pairsToCompare: typeof C.pairsToCompare = look("pairs_to_compare", PARSE.pairsToCompare);
-export const pairsToJudge: typeof C.pairsToJudge = look("pairs_to_judge", PARSE.pairsToJudge);
-export const askForJudgments: typeof C.askForJudgments = authored(
-  "ask_for_judgments",
-  PARSE.askForJudgments,
-  rung("reversible"),
-);
-export const proposeJudgment: typeof C.proposeJudgment = propose("propose_judgment", PARSE.proposeJudgment);
-export const flagCandidate: typeof C.flagCandidate = authored("flag_candidate", PARSE.flagCandidate, rung("reasoned"));
 export const readCandidate: typeof C.readCandidate = look("read_candidate", PARSE.readCandidate);
 export const candidates: typeof C.candidates = look("candidates", PARSE.candidates);
 export const candidateHistory: typeof C.candidateHistory = look("candidate_history", PARSE.candidateHistory);
 export const marksOn: typeof C.marksOn = look("marks_on", PARSE.marksOn);
-export const askForRespects: typeof C.askForRespects = authored(
-  "ask_for_respects",
-  PARSE.askForRespects,
-  rung("reversible"),
-);
-export const recommendRespects: typeof C.recommendRespects = propose("recommend_respects", PARSE.recommendRespects);
-export const openRecommendations: typeof C.openRecommendations = look(
-  "open_recommendations",
-  PARSE.openRecommendations,
-);
-export const setAsideRecommendation: typeof C.setAsideRecommendation = authored(
-  "set_aside_recommendation",
-  PARSE.setAsideRecommendation,
-  rung("terminal", true),
-  false,
-);
-export const howJudgmentsFared: typeof C.howJudgmentsFared = look("how_judgments_fared", PARSE.howJudgmentsFared);
-export const sayHowTheyDiffer: typeof C.sayHowTheyDiffer = authored(
-  "say_how_they_differ",
-  PARSE.sayHowTheyDiffer,
-  rung("reasoned"),
-);
-export const sayOneIsWrong: typeof C.sayOneIsWrong = authored(
-  "say_one_is_wrong",
-  PARSE.sayOneIsWrong,
-  rung("reasoned"),
-);
-export const sayNoDifference: typeof C.sayNoDifference = authored(
-  "say_no_difference",
-  PARSE.sayNoDifference,
-  rung("reasoned"),
-);
-export const dismissLead: typeof C.dismissLead = authored("dismiss_lead", PARSE.dismissLead, rung("reasoned"));
-export const reopenCandidate: typeof C.reopenCandidate = authored(
-  "reopen_candidate",
-  PARSE.reopenCandidate,
-  rung("reasoned"),
-);
-export const takeUpCandidate: typeof C.takeUpCandidate = authored(
-  "take_up_candidate",
-  PARSE.takeUpCandidate,
-  rung("reversible"),
-);
-export const exploreRespect: typeof C.exploreRespect = authored(
-  "explore_respect",
-  PARSE.exploreRespect,
-  rung("reversible"),
-);
-export const concludeCandidate: typeof C.concludeCandidate = authored(
-  "conclude_candidate",
-  PARSE.concludeCandidate,
-  rung("reasoned"),
-);
-export const contradictionQuestion: typeof C.contradictionQuestion = look(
-  "contradiction_question",
-  PARSE.contradictionQuestion,
-);
 export const unseenConflicts: typeof C.unseenConflicts = look("unseen_conflicts", PARSE.unseenConflicts, SESSION);
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const askToResolve: typeof C.askToResolve = authored(
@@ -281,22 +146,3 @@ export const expungeFromCandidate: typeof C.expungeFromCandidate = authored(
   rung("terminal", true),
   true,
 );
-
-// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-export const JUDGMENT_WORK: typeof C.JUDGMENT_WORK = must(
-  declareWorkKind<{ readonly pairs: readonly C.PairAsked[] }, C.JudgmentProposal>(
-    "judge_pairs",
-    proposeJudgment,
-    false,
-  ),
-  "the kind of work by which pairs are judged",
-);
-export const RECOMMENDATION_WORK: typeof C.RECOMMENDATION_WORK = must(
-  declareWorkKind<{ readonly candidate: string }, C.RecommendationProposal>(
-    "recommend_respects",
-    recommendRespects,
-    false,
-  ),
-  "the kind of work by which respects are recommended",
-);
-export const CONTRADICTION_WORK = Object.freeze([JUDGMENT_WORK, RECOMMENDATION_WORK] as const);

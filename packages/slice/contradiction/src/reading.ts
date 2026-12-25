@@ -9,11 +9,11 @@ import {
   type Act,
   actsSeen,
   type Candidate,
-  candidateHeld,
   candidateRead,
   candidateSeen,
   evidenceOf,
   isNoConflict,
+  joinedShown,
   joiningSeen,
   type Standing,
   seesWhole,
@@ -25,9 +25,8 @@ import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { batches } from "./pages.ts";
-import { joinedShown } from "./pairing.ts";
 import { orderAfter, positionAt } from "./positions.ts";
-import { recommendedOn } from "./recommendations.ts";
+import { recommendedOn, shownRecommendation } from "./recommendations.ts";
 import { isUnstated, Stated } from "./shown.ts";
 import { pairKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
@@ -135,19 +134,14 @@ export async function shownOf(stated: Stated, one: Candidate, standing = standin
           },
     recommended:
       standing.state === "open" || (standing.state === "explained" && taken === null)
-        ? recommendedOn(eyes, one).map(({ proposal, respects, at }) => ({ proposal, respects, at }))
+        ? recommendedOn(eyes, one).map(shownRecommendation)
         : [],
     facts: await factsOn(stated, one.a, one.b),
     waitsFor: waitsFor(eyes, one, standing),
     asking: askingsOf(eyes, one),
+    firstActOpens: one.hides,
   };
   return shown;
-}
-/** A candidate just written, as the member who wrote it reads it. */
-export async function shownNow(state: ContradictionState, ctx: CallContext, id: string): Promise<C.CandidateShown> {
-  const one = candidateHeld(state, id);
-  if (one === null) throw new TypeError("contradiction: a candidate just written is not held");
-  return shownOf(new Stated(new Eyes(state, ctx)), one);
 }
 
 export async function readRun(
