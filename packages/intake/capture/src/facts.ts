@@ -1,7 +1,7 @@
 // What the record holds of a document: what is told of it without a sight and under one, its use, its content's hash,
 // how its source stands, and its weighing.
 import { whyOutOfUse } from "@civicsmith/intake-captured-files";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { cascade, heldAndVisible } from "@civicsmith/kernel-record";
@@ -128,21 +128,44 @@ export const stateContentHash: typeof C.stateContentHash = (capturing, open, ctx
   return accept(true);
 };
 
+/** Whether a source that stands so no longer serves what it was last told to have changed to, so that the same version
+ *  found again is a new change. A shell shows no such thing. */
+const endsChange = (status: string | null): boolean => status === "unchanged" || status === "removed";
+
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, open, ctx, document, status, only) => {
+export const recordSourceStatus: typeof C.recordSourceStatus = (
+  capturing,
+  open,
+  ctx,
+  document,
+  status,
+  only,
+  served,
+) => {
   const state = State.of(capturing);
   notAway(ctx);
-  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
+  const row = documentRow(state, document);
+  if (row === null || !seesDocument(state, ctx, document)) return refuse("document_unknown");
   const tx = state.join(open);
+  const before = textOrNull(row.source_status);
+  const version = status === "modified" && served !== undefined ? sha256(served) : null;
+  // A call that only flags tells of a change older than how the source stands, which therefore ends nothing.
+  const isOver = only !== "flag" && (endsChange(before) || endsChange(status));
+  const told = isOver ? null : textOrNull(row.source_told);
+  const isFlagged =
+    only !== "status" && (status === "removed" || (status === "modified" && (version === null || version !== told)));
+  runIn(tx, sql`UPDATE ${DOCUMENT} SET source_told = ${isFlagged ? version : told} WHERE document = ${document}`);
   if (only !== "flag") {
+    const now = state.instant();
+    const isSame = status === before && (status !== "modified" || (version !== null && version === row.source_served));
     runIn(
       tx,
-      sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
+      sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${now}, source_since = ${isSame ? textOrNull(row.source_since) : now}, source_served = ${version} WHERE document = ${document}`,
     );
     putChanged(tx, document);
   }
-  if (only === "status" || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
+  if (!isFlagged) return accept({ flagged: [] });
   const reached = cascade(state.given.record, tx, ctx, { cause: "source_status", source: document });
   if (!reached.ok) throw new TypeError(`capture: a document was no source of an event (${reached.code})`);
   return accept({ flagged: reached.value.flagged });
@@ -221,7 +244,10 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
     state: stateOf(state, document),
     weighing: weighingOf(state, document),
     grade: noteOf(state, ctx, document),
-    source: status === null ? null : { status, at: String(row.source_at) as Instant },
+    source:
+      status === null
+        ? null
+        : { status, at: String(row.source_at) as Instant, since: String(row.source_since) as Instant },
     heldFrom: why,
     limitedTo: limited === null || projects === "all" ? limited : limited.filter((one) => projects.includes(one)),
     cutFrom: cameOf(state, ctx, arrivals, "unpacked"),

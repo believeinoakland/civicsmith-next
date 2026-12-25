@@ -205,7 +205,7 @@ function quietness(look: Row, found: Found, standing: number): "quiet" | "reset"
   return look.because === "due" ? "quiet" : "as_it_was";
 }
 
-/** Writes how a document's source stands, where the document is still held. */
+/** Writes how a document's source stands, where the document is still held, and the version `served` instead. */
 const stand = (
   state: OperationsState,
   tx: Transaction,
@@ -213,7 +213,17 @@ const stand = (
   document: string,
   status: SourceStatus["status"],
   only?: "status" | "flag",
-): void => void recordSourceStatus(state.given.capturing, tx, ctx, document as Id<string>, status, only);
+  served?: string | null,
+): void =>
+  void recordSourceStatus(
+    state.given.capturing,
+    tx,
+    ctx,
+    document as Id<string>,
+    status,
+    only,
+    (served ?? undefined) as Id<string> | undefined,
+  );
 
 /** The version a source itself served just before a look, where it is neither the one met now nor the one judged
  *  against. */
@@ -343,9 +353,9 @@ function writeSource(
       const isOtherwise = (heldAs(one)?.source?.status ?? status) !== status;
       const isLate = isOvertaken(state, look, one, status);
       if ((flagged || isOtherwise) && !isDocumentTold(state, look, found, one)) {
-        stand(state, tx, ctx, one, status, isLate ? "flag" : undefined);
+        stand(state, tx, ctx, one, status, isLate ? "flag" : undefined, document);
         told.push(one);
-      } else if (isOtherwise && !isLate) stand(state, tx, ctx, one, status, "status");
+      } else if (isOtherwise && !isLate) stand(state, tx, ctx, one, status, "status", document);
     }
   }
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change

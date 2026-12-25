@@ -413,7 +413,10 @@ export const Cases = casesObject({
     assert.deepEqual([say("modified"), say("modified"), say("removed")], [[reading], [reading], [reading]]);
     assert.equal(value(flagOn(w.start.record, ann, reading))?.later.length, 2);
     const [seen] = documentsSeen(w.hold, ann, [document]);
-    assert.deepEqual([seen?.source, seen?.state], [{ status: "removed", at: at(w.now()) }, "collected"]);
+    assert.deepEqual(
+      [seen?.source, seen?.state],
+      [{ status: "removed", at: at(w.now()), since: at(w.now()) }, "collected"],
+    );
     assert.deepEqual(changedIn(w).all, [document]);
     const stands = () => documentsSeen(w.hold, ann, [document])[0]?.source?.status;
     assert.deepEqual([say("modified", "flag"), stands()], [[reading], "removed"]);
@@ -423,6 +426,60 @@ export const Cases = casesObject({
     const refused = w.act(cy, (tx) => recordSourceStatus(w.capturing, tx, cy, secret.document, "removed"));
     assert.equal(codeOf(refused), "document_unknown");
   },
+
+  // canon:e395cv — An information item's source status
+  // canon:m3nb22 — A count is a disclosure
+  "a source says when it was last told of and since when it has stood so, a change anew with another version": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
+    const [second, third] = [id("INFO-2026-second"), id("INFO-2026-third")];
+    type Status = Parameters<typeof recordSourceStatus>[4];
+    const calls: readonly (readonly [Status, Id<string> | undefined, number])[] = [
+      ["removed", undefined, 0],
+      ["removed", undefined, 0],
+      ["modified", second, 2],
+      ["modified", second, 2],
+      ["modified", third, 4],
+      ["modified", undefined, 5],
+      ["modified", undefined, 6],
+      ["unchanged", undefined, 7],
+      ["unchanged", undefined, 7],
+      ["modified", third, 9],
+    ];
+    const told: Instant[] = [];
+    for (const [day, [status, served, since]] of calls.entries()) {
+      value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, document, status, undefined, served)));
+      told.push(at(w.now()));
+      const [seen] = documentsSeen(w.hold, ann, [document]);
+      assert.deepEqual(seen?.source, { status, at: told[day], since: told[since] }, `day ${day}`);
+      w.pass(DAY);
+    }
+  },
+
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a follow and a watch that find one change flag what cites the document once, and once more for another version":
+    async (state, env) => {
+      const w = await started(state, env);
+      const [ann, scheduler] = [await w.as("ann"), await w.as(SCHEDULER)];
+      const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
+      const reading = await w.reading(document);
+      const tell = (by: typeof ann, version: string) =>
+        value(
+          w.act(by, (tx) =>
+            recordSourceStatus(w.capturing, tx, by, document, "modified", undefined, id(`INFO-2026-${version}`)),
+          ),
+        ).flagged;
+      const events = () => {
+        const flag = value(flagOn(w.start.record, ann, reading));
+        return flag === null ? 0 : 1 + flag.later.length;
+      };
+      assert.deepEqual([tell(scheduler, "second"), tell(ann, "second"), events()], [[reading], [], 1]);
+      assert.deepEqual([tell(ann, "third"), tell(scheduler, "third"), events()], [[reading], [], 2]);
+    },
 
   // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
   // canon:d5fzkw — Source and disclosure

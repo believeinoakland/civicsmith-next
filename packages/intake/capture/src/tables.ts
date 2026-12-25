@@ -8,6 +8,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -17,7 +18,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "document",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -27,12 +28,28 @@ const table = (
  *  as the register of its homes has it; since when it has been out of use, as last told here, `null` while it is in use;
  *  how its source stands; its content's hash; whether a part of its page came over an unprotected connection; and whether
  *  it was ever limited here, by which the limited ones are found without asking the record of every document: whether
- *  one is limited now is the record's to say. */
-export const DOCUMENT = table("document", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0, ever_limited INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_limited ON ${t} (n) WHERE ever_limited = 1`,
-  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
-]);
+ *  one is limited now is the record's to say.
+ *
+ *  Of its source, `source_at` is the last call that told how it stands and `source_since` the first. Two more columns
+ *  each hold a version it was found to serve instead: `source_served` the one that the last call named by which it
+ *  stands as modified, and `source_told` the one of the last change told, `null` once it was told to stand unchanged or
+ *  to be gone, after which the same version is a change anew. Each is a digest of the version's id and never the id,
+ *  since that version may be limited where this document is not, or be expunged. */
+export const DOCUMENT = table(
+  "document",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0, ever_limited INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_limited ON ${t} (n) WHERE ever_limited = 1`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
+  ],
+  {},
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN source_since TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN source_served TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN source_told TEXT`,
+    sql`UPDATE ${t} SET source_since = source_at`,
+  ],
+);
 
 /** Every arrival of a document that is held, in the order they came. An arrival that is cut back is written anew under
  *  its own `n`, so that no longer address stays in the row.

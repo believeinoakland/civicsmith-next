@@ -594,8 +594,14 @@ export const resolutionsFor: Op<
   "look"
 > = resolutionsForImpl;
 
-/** A document as a reverse read answers it: the document, and its strongest resolution to the entity. */
-export type ConcernedDocument = { readonly document: DocumentId; readonly strongest: Resolution };
+/** A document as a reverse read answers it: the document, its strongest resolution to the entity, and since when it has
+ *  named the entity: the earliest instant at which one of its references was resolved to it, by whatever method. A
+ *  reference that a later reading no longer gives counts; one reported as wrong (`Disputed`) doesn't, unless all are. */
+export type ConcernedDocument = {
+  readonly document: DocumentId;
+  readonly strongest: Resolution;
+  readonly since: Instant;
+};
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
  *  holding a reference resolved to it, each with its strongest resolution, strongest first. */
