@@ -306,10 +306,10 @@ export type VoidCause =
  *  no limit of time; `void`, with every cause found, and the findings that moved; `published`, as the edition signed
  *  from it; or `undetermined`, where something it rests on could not be read, or something moved whose bearing on it
  *  isn't worked out yet, which is never `held`: only a session of whoever prepared it can work that out, as they open
- *  the case (`readPrepared`) or sign it (`recheck`). So nothing is told as held that signing would refuse, but for what
- *  no feed tells and no look has met. Void is for good: putting back what changed gives no check back. A change made
- *  and undone between two looks voids it too where the package that owns the thing tells of every change; of one that
- *  doesn't, a change is seen only if it stands at a look. It is a state, and no fault. */
+ *  the case (`readPrepared`) or sign it (`recheck`). So nothing is told as held that signing would refuse. Void is for
+ *  good: putting back what changed gives no check back. A change made and undone between two looks voids it too where
+ *  the package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands at a
+ *  look. It is a state, and no fault. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:8ghvb1 — Undetermined is a first-class answer

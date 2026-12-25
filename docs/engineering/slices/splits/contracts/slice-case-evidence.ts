@@ -150,8 +150,8 @@ export declare const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope>;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_EVIDENCE_READINGS: OwnerReadings;
 
-/** The handle of this package, given by the composition root to `slice/case-checks` and `slice/case-preparation` alone.
- */
+/** The handle of this package, given by the composition root to `slice/case-checks` and `slice/case-preparation`, and
+ *  to whoever reads a feed here. */
 export type Evidencing = Branded<object, "Evidencing">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler

@@ -48,6 +48,7 @@ import type {
   NotASession,
   OwnMatterReader,
   PositionReader,
+  ProjectReader,
   StakeReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -141,6 +142,7 @@ import type {
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -165,8 +167,8 @@ export declare const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope>;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_CHECKS_READINGS: OwnerReadings;
 
-/** The handle of this package, given by the composition root to `slice/case-preparation`, and to the two packages that
- *  fill its slots. */
+/** The handle of this package, given by the composition root to `slice/case-preparation`, to the two packages that fill
+ *  its slots, and to whoever reads a feed here. */
 export type Checking = Branded<object, "Checking">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its hold on ops; the handle of
@@ -205,12 +207,14 @@ export type CaseChecksStart = {
   readonly money: Money;
   readonly analysis: Analysis;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly standards: Standards;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly counselMatter: CounselMatterReader;
   readonly ownMatter: OwnMatterReader;
+  readonly owners: ProjectReader;
   readonly stake: StakeReader;
   readonly team: TeamReader;
   readonly jurisdiction: () => Jurisdiction;
@@ -533,14 +537,18 @@ export type MovedCause =
  *    (`questionsChangedAfter` of `slice/inquiry`), `conflicts` (`contradictionsChangedAfter` of `slice/contradiction`),
  *    `imports` (`importChangesAfter` of `slice/import`), `sources` (`attributionsChanged` of `intake/sources`),
  *    `file_use` (`useChangesAfter` of `intake/file-safety`), `removals` (`documentsGone` of `intake/withholding` and
- *    `observationsChangedAfter` of `slice/content`), `rows` (`rowsMovedAfter` of `slice/registers`), `lens`
+ *    `observationsChangedAfter` of `slice/content`), `rows` (`rowsMovedAfter` of `slice/registers`), `norms`
+ *    (`normsChangedAfter` of `substrate/norms` and `bindingsChangedAfter` of `substrate/norm-binding`), `lens`
  *    (`lensMovedAfter` of `slice/bias`), `published` (`movesAfter` of `slice/publication`), `evidence`
  *    (`evidenceMovedAfter` of `slice/case-evidence`), `outward_acts` and `determinations` (the slots below), and
  *    `acknowledged` (what owners acknowledged here).
- *  - `pinned`: by the act or the copy the case was composed from, compared with the one that stands, so that one undone
- *    is seen too.
- *  - `now`: by how the thing stands at a look, since its owner tells of no change. One made and undone between two
- *    looks goes unseen, and one that only `judgeCase` can find is found when it next runs. */
+ *  - `pinned`: by the act, the copy or the mark its owner gives of how a thing stands, compared with the one the case
+ *    was composed from, so that one undone is seen too: a photo's marks and a document's copy, a calculation with its
+ *    checks, whether what it was given still reads the same, a tie disclosed to the project, and which legs share an
+ *    origin.
+ *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
+ *    change: a stake, the counsel mark, whether whoever prepared the case is an owner still, a withdrawal that waits.
+ *    One made and undone between two looks goes unseen. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type MoveTold =
   | "stances"
@@ -551,6 +559,7 @@ export type MoveTold =
   | "file_use"
   | "removals"
   | "rows"
+  | "norms"
   | "lens"
   | "published"
   | "evidence"
@@ -629,13 +638,13 @@ export declare const CHECKED: EachOnce<{
   readonly home_details_unchecked: CheckedLine<"home_details_check" | "cover", "copy_lapsed", "evidence", "now", true>;
   readonly home_detail_told: CheckedLine<never, "check_fails", "pinned", "now", false>;
   readonly unpublished_reference: CheckedLine<never, "check_fails", "published", "now", true>;
-  readonly independence_misstated: CheckedLine<never, "check_fails", "questions" | "sources" | "now", "now", false>;
+  readonly independence_misstated: CheckedLine<never, "check_fails", "questions" | "sources" | "pinned", "now", false>;
   readonly edition_misstated: CheckedLine<never, "edition_overtaken" | "order_moved", "published", "now", true>;
-  readonly tie_undisclosed: CheckedLine<never, "check_fails", "now", "now", true>;
-  readonly standard_misstated: CheckedLine<never, "standard_changed", "now", "now", true>;
+  readonly tie_undisclosed: CheckedLine<never, "check_fails", "pinned", "now", true>;
+  readonly standard_misstated: CheckedLine<never, "standard_changed", "norms", "now", true>;
   readonly stake_misstated: CheckedLine<never, "stake_changed", "now", "now", true>;
   readonly extract_misstated: CheckedLine<never, "register_changed", "rows", "now", true>;
-  readonly calculation_misstated: CheckedLine<never, "calculation_changed", "pinned" | "now", "now", true>;
+  readonly calculation_misstated: CheckedLine<never, "calculation_changed", "pinned", "now", true>;
   readonly actions_misstated: CheckedLine<never, "actions_changed", "outward_acts", "now", true>;
   readonly determination_misstated: CheckedLine<never, "determination_changed", "determinations", "now", true>;
   readonly outcome_misstated: CheckedLine<never, "determination_changed", "determinations", "now", true>;
