@@ -35,7 +35,7 @@ export const toolsFor = (
 /** Who may open the file's document to the team, as the call is to be told; `null` where it is open. */
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 export function mayOpen(state: SafetyState, ctx: CallContext, { document }: FileRow): MayOpen | null {
-  const may = whoMayOpen(state.given.capturing, ctx, document);
+  const may = whoMayOpen(state.given.withholding, ctx, document);
   if (!may.ok) return { caller: false, ask: "nobody" };
   return may.value === null ? null : { ...may.value, caller: may.value.caller && ownSession(state, ctx) };
 }

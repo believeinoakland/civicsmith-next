@@ -27,6 +27,9 @@
     },
     {
       "path": "../../../review"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
     }
   ]
 }

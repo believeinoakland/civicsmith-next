@@ -1362,7 +1362,7 @@ async function keepNext(on: OnFile): Promise<Next> {
   } as const;
   const waiting = await waitingAs(on, rows, size, text);
   let blank = waiting?.blank ?? blankAfter(state, rows.length, size);
-  const admit = () => admitRegisterPart(state.given.capturing, ctx, observed, text(blank), name, reading.member);
+  const admit = () => admitRegisterPart(state.given.gathering, ctx, observed, text(blank), name, reading.member);
   let kept = await admit();
   // Bytes the record holds already as something else are no file of these rows' own, and a file is told by its document.
   while (kept.ok && waiting === null && !isOurs(state, kept.value.document) && blank < BLANK_ROOM) {
