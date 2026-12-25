@@ -45,7 +45,8 @@ export function placeGiven(
   });
 }
 
-const typeOf = (text: TextHeld): string | null => text.reading.profile.kind.type;
+/** The kind a document is judged to be. */
+export const typeOf = (text: TextHeld): string | null => text.reading.profile.kind.type;
 /** Has a part of a document in use interpreted; whoever calls it has the alarm set once that has committed. */
 export function interpretFor(
   state: State,

@@ -3,7 +3,7 @@
 // place of `intake/acquisition`: it has a text landed by `intake/text`'s own promises, and has its kind read and landed
 // here in the same transaction.
 import assert from "node:assert/strict";
-import { keepTime, START, timeless } from "@civicsmith/clock";
+import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { DocumentFormat } from "@civicsmith/found-formats";
 import { combine, get } from "@civicsmith/found-jurisdictions";
@@ -14,6 +14,8 @@ import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetc
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
+  judgeBytes,
+  soundSince,
   startFileSafety,
   TOOL_KEY,
   useReader,
@@ -66,6 +68,7 @@ import {
   type RunId,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -106,7 +109,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
@@ -118,9 +121,11 @@ import {
   followPicture,
   INTERPRETATION_PACKAGE,
   type Interpreting,
+  interpretationRebuild,
   judgeKind,
   type KindLanding,
   landKind,
+  READING_WORK,
   readAsKind,
   startInterpretation,
 } from "../../contract.ts";
@@ -192,6 +197,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     })),
   );
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerSourceKey(ops, "a key of the tests' own, long enough"));
   const contribute = (ctx: CallContext): boolean => ctx.class === "interface" && contributes(ctx.caller);
   const activeMember = () => true;
@@ -207,6 +213,18 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   value(registerEveryProjectReader(record, everyProject));
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  /** What members were asked to do. */
+  const requests: WorkRequest[] = [];
+  value(
+    registerRoute(work, {
+      route: "member",
+      registered: () => undefined,
+      take: async (_, request) => {
+        requests.push(request);
+        return { ok: true, value: true };
+      },
+    }),
+  );
   let alarm: number | null = null;
   const scheduler = value(
     createScheduler(
@@ -414,6 +432,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     }),
     tools: async () => ({ ok: true, readOn: "2026-12-01", offered: [], refused: [], held: [] }),
   };
+  /** The files whose stored bytes are others than those captured. */
+  const altered = new Set<string>();
   const absent = async () => ({ ok: false, code: "worker-unreachable", status: null });
   const safety = value(
     startFileSafety({
@@ -422,7 +442,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       keeping: family.keeping,
       capturing,
       withholding,
-      raw: family.rawFiles,
+      raw: {
+        size: family.rawFiles.size,
+        read: async (digest, offset, length) => {
+          const got = await family.rawFiles.read(digest, offset, length);
+          return got.ok && altered.has(digest) ? { ok: true, value: got.value.map((byte) => byte ^ 1) } : got;
+        },
+      },
       derived: derivedOf(FILE_SAFETY_PACKAGE),
       keyOf: (files, digest) =>
         files === "derived" ? fileKey(name, files, digest, FILE_SAFETY_PACKAGE.name) : fileKey(name, files, digest),
@@ -447,6 +473,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     value(registerTextIndex(text, { take: () => undefined, drop: () => undefined, current: () => undefined }));
     value(registerReadingListener(text, () => undefined));
   }
+  /** What happens as the package asks which profiles are active, which it does in the midst of its work. */
+  const meanwhile: { done: () => void } = { done: () => undefined };
   const { interpreting, kinds }: { readonly interpreting: Interpreting; readonly kinds: KindLanding } = value(
     startInterpretation({
       ...beneath,
@@ -455,8 +483,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       reviewing,
       text,
       looks,
-      work: value(bindWorkPackage(work, INTERPRETATION_PACKAGE.name, [])),
-      view: () => place.view,
+      work: value(bindWorkPackage(work, INTERPRETATION_PACKAGE.name, [READING_WORK])),
+      view: () => {
+        meanwhile.done();
+        return place.view;
+      },
     }),
   );
 
@@ -477,6 +508,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       credential: who,
       dryRun: undefined,
       target: undefined,
+      password: "a member's own",
       source: "192.0.2.1",
     });
     if (!answer.ok) return answer;
@@ -502,6 +534,54 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       assert.deepEqual(report.threw, [], "a consumer threw");
     }
   }
+
+  /** Lets time pass, running what falls due on the way. */
+  async function pass(milliseconds: number): Promise<void> {
+    const until = clock.now() + milliseconds;
+    for (let i = 0; i < 400 && alarm !== null && alarm <= until; i += 1) {
+      if (alarm > clock.now()) clock.advance(alarm - clock.now());
+      assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
+    }
+    if (clock.now() < until) clock.advance(until - clock.now());
+  }
+  /** Has the storage hold others in the place of a document's bytes, and file safety find it. */
+  async function alter(document: Id<string>): Promise<void> {
+    altered.add(digests.get(document) ?? "");
+    clock.advance(MINUTE);
+    assert.equal(value(await judgeBytes(safety, whole, document, null, when())), "altered");
+  }
+  /** Has the storage hold the bytes captured again, which file safety finds as it looks each day. */
+  async function mend(document: Id<string>): Promise<void> {
+    altered.delete(digests.get(document) ?? "");
+    await pass(2 * DAY);
+    assert.notEqual(soundSince(safety, document, null), null);
+    clock.advance(MINUTE);
+  }
+  /** The package's tables as the storage names them. */
+  function tablesHeld() {
+    const all = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+      .map(({ name: table }) => String(table))
+      .filter((table) => table.includes("interpretation"));
+    return INTERPRETATION_PACKAGE.tables.map((table) => {
+      const [held, ...more] = all.filter((one) => one.endsWith(`_${table.name}`));
+      if (held === undefined || more.length > 0) assert.fail(`no one table is ${table.name}: ${all.join(", ")}`);
+      return { held, table };
+    });
+  }
+  /** Has the storage hold what a team's copy put back would: no row of a table that never leaves, or that is made again,
+   *  before the package makes it again. */
+  function putBack(): void {
+    for (const { held, table } of tablesHeld())
+      if (table.exportClass === "never" || table.derivedFrom.length > 0)
+        state.storage.sql.exec(`DELETE FROM "${held}"`);
+    const { rebuild } = interpretationRebuild(interpreting);
+    for (let after = rebuild(null); after !== null; after = rebuild(after));
+  }
+  /** Whether any row of the package holds some words. */
+  const holdsWords = (words: string): boolean =>
+    tablesHeld().some(({ held }) =>
+      [...state.storage.sql.exec(`SELECT * FROM "${held}"`)].some((row) => JSON.stringify(row).includes(words)),
+    );
 
   /** One firing of the scheduler, and no more. */
   const once = async (): Promise<void> => assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
@@ -673,6 +753,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     kinds,
     whole,
     threats,
+    requests,
+    meanwhile,
+    alter,
+    mend,
+    pass,
+    putBack,
+    holdsWords,
     digests,
     as,
     ask,

@@ -17,6 +17,8 @@ export type Format = "text" | "html" | "delimited" | "pdf" | "docx" | "xlsx";
  *  the build of the program that read it; and why it was refused whole. */
 export type How = {
   readonly machine?: readonly number[];
+  /** Whether that engine was measured, so that its step carries a letter. */
+  readonly measured?: boolean;
   readonly missing?: readonly number[];
   /** Why those gave none, where it isn't that their reader failed, for which no reading is taken in place of another. */
   readonly lost?: PageRecord["unread"];
@@ -89,14 +91,14 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
   const given = texts.map((text, n) => ({ n, text, isRead: text.trim() !== "" && !missing.includes(n) }));
   const read = given.filter(({ isRead }) => isRead);
   const layer = { by: "layer", tier: isPaged ? 1 : null, container: CONTAINER[format], producer: null } as const;
-  const engine = { by: "ocr", engine: ENGINE.name, version: ENGINE.version, cap: null } as const;
+  const engine = { by: "ocr", engine: ENGINE.name, version: ENGINE.version, cap: how.measured ? "B" : null } as const;
   const parts: readonly ReadPart[] = isPaged
     ? [
         { ...layer, pages: read.filter(({ n }) => !machine.includes(n)).map(({ n }) => n) },
         {
           ...engine,
-          measuredBy: "none",
-          calibration: null,
+          measuredBy: how.measured ? "CAL-1" : "none",
+          calibration: how.measured ? "CAL-1" : null,
           pages: read.filter(({ n }) => machine.includes(n)).map(({ n }) => n),
         },
       ]

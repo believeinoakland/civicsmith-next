@@ -128,19 +128,28 @@ import {
   landKind as landKindImpl,
   voidKind as voidKindImpl,
 } from "./src/landing.ts";
-import { later } from "./src/later.ts";
 import {
+  acceptReading as acceptReadingImpl,
+  askForReading as askForReadingImpl,
   cellsIn as cellsInImpl,
   compareCaptures as compareCapturesImpl,
   contentOf as contentOfImpl,
+  declineReading as declineReadingImpl,
   documentsNaming as documentsNamingImpl,
   interpretedParts as interpretedPartsImpl,
   interpretPart as interpretPartImpl,
   openPart as openPartImpl,
+  openReadingProposals as openReadingProposalsImpl,
   proposedParts as proposedPartsImpl,
+  proposeReading as proposeReadingImpl,
+  READING_WORK as READING_WORKImpl,
+  statedReadings as statedReadingsImpl,
+  stateReading as stateReadingImpl,
+  withdrawStated as withdrawStatedImpl,
 } from "./src/ops.ts";
 import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
+import { interpretationRebuild as interpretationRebuildImpl } from "./src/rebuilding.ts";
 import { contentRead as contentReadImpl } from "./src/saying.ts";
 import { registerAbove as registerAboveImpl, startInterpretation as startInterpretationImpl } from "./src/start.ts";
 import { kindsTold as kindsToldImpl } from "./src/told.ts";
@@ -173,7 +182,7 @@ export type Interpreting = Branded<object, "Interpreting">;
  *  where they were resolved before. A part is interpreted anew once somebody opens it, which draws no dates, or cites it
  *  or asks for it; whoever keeps citations hands them over again (`interpretCited`), or dates still owed as the copy was
  *  made are never drawn. */
-export const interpretationRebuild: (interpreting: Interpreting) => OwnerRebuild = later("interpretationRebuild");
+export const interpretationRebuild: (interpreting: Interpreting) => OwnerRebuild = interpretationRebuildImpl;
 
 /** Answers the view of the team's active jurisdiction profiles at the moment asked, which with none chosen is that of
  *  every profile held, the test ones excepted. Never kept between calls. */
@@ -858,7 +867,7 @@ export type ReadingWork = {
 };
 
 /** The kind of work whose results `proposeReading` receives; accepting one vouches for no statement. */
-export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = later("READING_WORK");
+export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORKImpl;
 
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
  *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
@@ -880,7 +889,7 @@ export const askForReading: Op<
   | RouteAbsent
   | ForeignCode,
   "authored"
-> = later("askForReading");
+> = askForReadingImpl;
 
 /** The most things one proposal, or one reading a member states, names. */
 export const NAMES_MAX: 200 = NAMES_MAXImpl;
@@ -966,7 +975,7 @@ export const proposeReading: Op<
   | ProgramMisstated
   | PurposeUnknown,
   "propose"
-> = later("proposeReading");
+> = proposeReadingImpl;
 
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
  *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
@@ -989,7 +998,7 @@ export const openReadingProposals: Op<
   AcquisitionPage<ReadingProposed>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
-> = later("openReadingProposals");
+> = openReadingProposalsImpl;
 
 /** How a member took a proposal up. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1075,7 +1084,7 @@ export const acceptReading: Op<
   | ContentRefused
   | PurposeUnknown,
   "authored"
-> = later("acceptReading");
+> = acceptReadingImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
  *  proposes is done, it is no longer among those open and is never taken up, and it is kept with who set it aside, when
@@ -1087,7 +1096,7 @@ export const declineReading: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
   "authored"
-> = later("declineReading");
+> = declineReadingImpl;
 
 /** Takes a document, what the member says it names and what justifies it, such as an interview with an authority, and
  *  holds it as their assertion, answering it: its standing is theirs, never this copy's. Its quotes are held to the
@@ -1107,7 +1116,7 @@ export const stateReading: Op<
   | NamesRefused
   | WordsMalformed,
   "authored"
-> = later("stateReading");
+> = stateReadingImpl;
 
 /** The caller has no stated reading of that id. */
 export type StatedUnknown = "stated_unknown";
@@ -1125,7 +1134,7 @@ export const withdrawStated: Op<
   StatedWithdrawn,
   ArgumentsMalformed | NotASession | StatedUnknown | WordsMalformed,
   "authored"
-> = later("withdrawStated");
+> = withdrawStatedImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the readings members stated of it, newest first,
  *  those withdrawn included. Admitted to a member's session and to the assistant. */
@@ -1135,7 +1144,7 @@ export const statedReadings: Op<
   AcquisitionPage<StatedReading>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("statedReadings");
+> = statedReadingsImpl;
 
 // ---- two captures of one address ----
 

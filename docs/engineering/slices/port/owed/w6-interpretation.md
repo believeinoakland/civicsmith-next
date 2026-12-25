@@ -1,6 +1,6 @@
 # `w6-interpretation`: the code of `intake/interpretation`
 
-Written part after part on `claude/w6-interpretation`; it lands with `claude/w6-family`. What a later part adds stands here too.
+Written on `claude/w6-interpretation`; it lands with `claude/w6-family`.
 
 ## Met
 
@@ -11,10 +11,7 @@ Written part after part on `claude/w6-interpretation`; it lands with `claude/w6-
 
 - `intake/interpretation`: "Tie the files of an agenda that is no PDF to its items" (`OWED.md`, the row of `intake/acquisition`): a web page's and an office file's are tied, by where their links stand.
 - `intake/interpretation`, the flaw notice `nnht6tt7j` for `CellsUnreadable`: the reader's code goes as the fact `reason`, its owner `found/formats`. `PlaceMalformed` tells `field` and `reason` (owner `found/passages`), `PlaceOutside` its bound as `outside`.
-
-## Owed by others
-
-- `intake/text`: `besideOf`, asked for the links of a word-processing file, gives `lookedFor` as `true` where its reader listed them all, for a plain text too, which has none; else such an agenda's part says `links-unread`. Its contract promises it; it isn't written yet.
+- `intake/interpretation`, the same notice for `table_malformed`: the cell goes as the facts `row` and `column`; a count over its bound as `size` and `bound`; and what else is wrong with the table as `field`.
 
 ## Owes
 
@@ -24,6 +21,10 @@ Written part after part on `claude/w6-interpretation`; it lands with `claude/w6-
 - `edge/words` (`claude/w6-family`): `method` of a dated fact drawn here is `reader:<kind of document>@<version>`, as `reader:meeting_agenda@3`: "Read by this program from the document's own text". A look says `name_looked_up`: "A name was looked up".
 - `app/plane`, `tools/world-acquisition` (`claude/w6-family`): `registerPurposeWords` with the reader of the package that keeps questions; `reviewing` of the start is `intake/review`'s handle, whose op `linksOf` is reached by the package's own hold on ops; entities, ties and time are reached by ops alone and may start after.
 - `edge/words` (`claude/w6-family`): names of the kinds of document that `kindsTold` and `contentOf` give and that `found/recognisers` doesn't have: `staff_roster` "Staff roster", `org_chart` "Organization chart", `legislative_records` "Records of a legislative system", `financial_report` "Financial report", `budget_book` "Budget book", `budget_table` "Budget table", `courtlistener_docket`, `cpuc_proceeding` and `ecourt_roa` "Register of a proceeding". Only where a screen names the kind of a document today.
+- `app/plane`, `tools/world-acquisition` (`claude/w6-family`): `startInterpretation` is given `work: bindWorkPackage(work, INTERPRETATION_PACKAGE.name, [READING_WORK])`, and refuses to ask for a reading by a throw where that kind isn't bound; `interpretationRebuild(interpreting)` stands after `textRebuild`; it makes `name_words` again whole and `stated_owed` in part.
+- `edge/words` (`claude/w6-family`): the ops `ask_for_reading`, `propose_reading`, `open_reading_proposals`, `accept_reading`, `decline_reading`, `state_reading`, `withdraw_stated_reading` and `stated_readings`; the kind of work `reading` "Read a document more closely", which seeks `names` "What it names", `table` "A table", `cleaned` "A cleaned text", `parts` "Parts worth a closer look". What stands behind a stated thing: `text` "The document's own words", `member` "The word of the member who stated it".
+- `edge/words` (`claude/w6-family`), refusals: `names_malformed` "One of the names is missing, blank or too long"; `grade_offered` "A grade is worked out here and can't be given"; `quote_not_there` "The document doesn't have these words at that place"; `key_not_in_quote` "The identifier isn't in the words quoted"; `phone_in_text` "This holds a telephone number, which isn't kept"; `street_address_in_text` "This holds a street address, which isn't kept here"; `table_malformed` "The table's place or one of its cells doesn't fit"; `table_engine_unmeasured` "Nobody has measured how well this program reads tables"; `cleaned_malformed` "The cleaned text is blank or too long"; `parts_malformed` "No part is named, too many are, or it isn't said what they are for"; `program_misstated` "The program that read the document must be named, and only by the assistant"; `proposal_unknown` "This proposal was decided already, or isn't there"; `stated_unknown` "You have no such stated reading". Facts: `position` and `field` have words; `row` "Row" and `column` "Column" have none yet; values of `field` met here are `kind`, `key`, `label`, `quote`, `facts`, `place`, `rows`, `columns` and `for`.
+- `ui/document` (`claude/w6-family`): it names `accept_reading`, `decline_reading` and `open_reading_proposals` as they are here. A page's `next` of `open_reading_proposals` is the last proposal's id.
 
 ## Must act
 

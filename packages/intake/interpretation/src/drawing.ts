@@ -12,7 +12,7 @@ import type * as C from "../contract.ts";
 import { factsHeld, type Thing, thingsHeld } from "./found.ts";
 import { TextGiven } from "./given.ts";
 import { referenceOf } from "./looking.ts";
-import { type Ended, markGone, type PartRead, partRead, type Run, writeDrawn } from "./running.ts";
+import { type Drawn, type Ended, markGone, type PartRead, partRead, type Run, writeDrawn } from "./running.ts";
 import { runIn, type State, unitsAt, WHOLE } from "./state.ts";
 import { DRAWN, PART_REASON } from "./tables.ts";
 import { isObject, must } from "./values.ts";
@@ -40,6 +40,14 @@ const referenceAt = (document: string, { key, label, place }: NameAt): Reference
 /** What tells one name at one place in any reading. */
 export const nameMark = ({ key, label, place }: NameAt): string =>
   sha256(JSON.stringify([canonicalExtent(place), label ?? key, key, label]));
+/** A name as `DRAWN` has it, held by the entity it was resolved to, or by none. */
+export const drawnName = (document: string, name: NameAt, thing: number, entity: Entity | undefined): Drawn => ({
+  mark: nameMark(name),
+  given: referenceAt(document, name) as unknown as JsonValue,
+  place: name.place,
+  held: entity ?? "",
+  thing,
+});
 const markOf = ({ passage, text, key, name }: Resolution["reference"]): string =>
   sha256(JSON.stringify([canonicalExtent(passage.extent as Extent), text, key, name]));
 
@@ -155,11 +163,9 @@ export async function drawNames(run: Run): Promise<boolean> {
     const entities = await resolveNames(document, only, (args) => run.give(resolve, args));
     run.write((tx) => {
       const drawn = some.map(({ n, name }) => {
-        const mark = nameMark(name);
-        const entity = entities.get(mark);
+        const entity = entities.get(nameMark(name));
         if (entity !== undefined) resolved += 1;
-        const given = referenceAt(document, name) as unknown as JsonValue;
-        return { mark, given, place: name.place, held: entity ?? "", thing: n };
+        return drawnName(document, name, n, entity);
       });
       writeDrawn(run, tx, drawn);
       recordLookups(state, tx, ctx, document, only, entities, met);

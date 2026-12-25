@@ -67,18 +67,20 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `found.ts`, `names.ts`: what was found, as it is kept, and the words that names are found by. Both are cut into rows, or one row a document and word, so that a long list lands in one transaction.
 - `landing.ts`: `landKind`, `followPicture`, `voidKind`. `looking.ts`: the looks, and the frontier of the meaning level. `told.ts`: `kindsTold`.
 - `ops.ts`: every op declared, with its parser and what the assistant is told of it. `positions.ts`: the opaque positions of every paged read.
-- `saying.ts`: `contentOf`, `contentRead`, `documentsNaming`. `stated.ts`: a stated reading as a search shows it, and whether its document still has its words.
+- `saying.ts`: `contentOf`, `contentRead`, `documentsNaming`.
 - `comparing.ts`, `meaning.ts`, `differing.ts`: `compareCaptures`. `assessChange` of `found/recognisers` judges every layer: `comparing.ts` gives it the bytes (of a file that is no web page, its digest in their place) and tells its answer, `meaning.ts` gives it the one kind whose judgment is of the two readings made anew here, and `differing.ts` says whether two texts read alike.
 - `parts.ts`, `asking.ts`: what is kept of a part, how it is shown and in what order; and the acts by which one comes to be interpreted. `interpretFor` is what every one of them goes through. An opening is written as the system's own act, so that nothing says whose it was.
 - `turns.ts`, `running.ts`: the two consumers, what each takes next, and one run under its claim. Whatever a run gives or writes goes through `Run.give` and `Run.write`, which ask anew whether what it rests on is held; a run that must begin once more answers `false`.
 - `drawing.ts`: names and the document's own dates. `renumber` says, as a reading lands, which names drawn before it still gives; `markGone` tells the package that holds the others.
 - `filing.ts`, `links.ts`, `agenda.ts`: an agenda's files. `agenda.ts` says which item a stretch of the text is of, and is pure; `links.ts` where each link stands: an office file's come from `intake/text`, a web page's and a PDF's from the file, a PDF's placed by the words it shows.
 - `cells.ts`, `grid.ts`: the cells of a range or a table, read from the file each time. `bearing.ts`: the parts that hold a purpose's words.
+- `proposed.ts`: what is proposed or stated, judged before it is held and again as it is taken up: its form, its words against the document's, what a name earns and the cap of the rest. Every refusal tells which one of a list it is about (`position`, from 1; `row` and `column` of a cell).
+- `proposals.ts`: asking for work, receiving a proposal, the list of open ones, taking one up or setting it aside, and stating names without one. Nothing is judged or read in the transaction that writes.
+- `stated.ts`: stated readings as they are held, shown and withdrawn; and whether words still stand at a place, walked a unit at a time, since a whole document may be longer than is held at once.
+- `resolving.ts`: one run at the names of a stated reading, a turn of `part-asked`. `rebuilding.ts`: what is made again in a copy put back.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start, the lists of consumers and ops, and what goes with a document.
 
 A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.
-
-An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last.
 
 ## Dependencies
 

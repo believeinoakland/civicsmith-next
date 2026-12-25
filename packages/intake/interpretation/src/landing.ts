@@ -11,6 +11,7 @@ import { recordRun } from "./looking.ts";
 import { dropWords, writeWords } from "./names.ts";
 import { AGENDA, keepAgenda } from "./parts.ts";
 import { enteredAt, Landing, runIn, type State, textStands } from "./state.ts";
+import { releaseOwed } from "./stated.ts";
 import { PART, PART_KIND, PART_REASON } from "./tables.ts";
 
 /** Has a kind of interpretation that ended wait once more by itself, its tries counted anew. One that waits already
@@ -39,6 +40,7 @@ const pageOf = (place: Extent): number | null =>
  *  for each reason, from the text that is read now. */
 function wake(tx: Transaction, document: string, isOn: (place: Extent) => boolean): void {
   runIn(tx, sql`UPDATE ${PART_KIND} SET parked = 0 WHERE document = ${document}`);
+  releaseOwed(tx, document);
   for (const row of runIn(tx, sql`SELECT part, place FROM ${PART} WHERE document = ${document}`))
     if (isOn(JSON.parse(String(row.place))))
       runIn(tx, sql`UPDATE ${PART_REASON} SET dates_given = 0 WHERE part = ${Number(row.part)}`);

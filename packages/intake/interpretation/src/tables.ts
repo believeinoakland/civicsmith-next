@@ -43,11 +43,12 @@ export const FOUND_TEXT = table("found_text", (t) => [
 
 // ---- what members stated ----
 
-/** A stated reading, all but what it holds. `stands` is what stands behind each thing in it, as JSON. */
+/** A stated reading, all but what it holds. `stands` is what stands behind each thing in it, as JSON; `words` the digest
+ *  of the document's words that a cleaned text was made of, by which it is told whether they still stand. */
 export const STATED = table(
   "stated",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, stated TEXT NOT NULL UNIQUE, document TEXT NOT NULL, entered INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, of TEXT NOT NULL, stands TEXT NOT NULL, proposal TEXT, uptake TEXT, machine_function TEXT, machine_version TEXT, justification TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, stated TEXT NOT NULL UNIQUE, document TEXT NOT NULL, entered INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, of TEXT NOT NULL, stands TEXT NOT NULL, words TEXT, proposal TEXT, uptake TEXT, machine_function TEXT, machine_version TEXT, justification TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
   ],
   { key: ["stated"] },
@@ -137,12 +138,21 @@ export const AGENDA_LINK = table(
 
 // ---- proposals ----
 
+/** Whose request for a reading it was, by which it is told to them alone which proposals answer it. */
+export const READING_ASK = table(
+  "reading_ask",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, document TEXT NOT NULL, by_actor TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  { ...NEVER, key: ["request"] },
+);
 /** A proposal, all but what it holds: open, `taken` or `set_aside`. `for_question` and `for_project` are what parts are
- *  proposed for. */
+ *  proposed for; `words` as a stated reading has it. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, document TEXT NOT NULL, request TEXT, of TEXT NOT NULL, for_question TEXT, for_project TEXT, by_actor TEXT NOT NULL, is_machine INTEGER NOT NULL, machine_function TEXT, machine_version TEXT, at TEXT NOT NULL, grades TEXT NOT NULL, cap TEXT, stands TEXT NOT NULL, decided_by TEXT, decided_at TEXT, reason TEXT, uptake TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, document TEXT NOT NULL, request TEXT, of TEXT NOT NULL, for_question TEXT, for_project TEXT, by_actor TEXT NOT NULL, is_machine INTEGER NOT NULL, at TEXT NOT NULL, words TEXT, stands TEXT NOT NULL, decided_by TEXT, decided_at TEXT, reason TEXT, uptake TEXT)`,
     sql`CREATE INDEX ${t}_open ON ${t} (stands, document, n)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
@@ -155,12 +165,12 @@ export const PROPOSAL_TEXT = table(
   ],
   { ...NEVER, key: ["proposal"] },
 );
-/** The names of a stated reading that are still to be resolved, as the kinds of a part wait: tried as often, and taken
- *  under a claim likewise. */
+/** The names of a stated reading that are still to be resolved, as the kinds of a part wait: taken under a claim, and
+ *  `parked` while the document is out of use or not read. */
 export const STATED_OWED = table(
   "stated_owed",
   (t) => [
-    sql`CREATE TABLE ${t} (stated TEXT PRIMARY KEY, document TEXT NOT NULL, since TEXT NOT NULL, tries INTEGER NOT NULL, taken_until TEXT)`,
+    sql`CREATE TABLE ${t} (stated TEXT PRIMARY KEY, document TEXT NOT NULL, parked INTEGER NOT NULL, since TEXT NOT NULL, tries INTEGER NOT NULL, taken_until TEXT)`,
   ],
   { ...NEVER, key: ["stated"] },
 );
@@ -183,6 +193,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PART_REASON,
   DRAWN,
   AGENDA_LINK,
+  READING_ASK,
   PROPOSAL,
   PROPOSAL_TEXT,
   STATED_OWED,

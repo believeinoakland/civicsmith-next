@@ -5,7 +5,7 @@ import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-fil
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { cellsAt } from "./cells.ts";
 import { drawDates, drawNames } from "./drawing.ts";
@@ -14,9 +14,11 @@ import { foundHeld, orNull } from "./found.ts";
 import { FileNotHad } from "./kinds.ts";
 import { waitAgain } from "./landing.ts";
 import { isGrid } from "./parts.ts";
+import { resolveStated } from "./resolving.ts";
 import { NotHeld, Run, Unanswered } from "./running.ts";
 import { keep, runIn, type State, textStands } from "./state.ts";
-import { PART, PART_KIND, PART_REASON } from "./tables.ts";
+import { releaseOwed } from "./stated.ts";
+import { PART, PART_KIND, PART_REASON, STATED, STATED_OWED } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 type Turn = "asked" | "again";
@@ -36,32 +38,49 @@ const LASTS = 30 * SECOND;
 /** What waits for a consumer: what waits its turn, unless its document was out of use or not read when that came; and,
  *  of what is done, the dates that a request or a finding made since is owed. */
 const waiting = (turn: Turn) =>
-  sql`SELECT k.part, k.kind, k.document, k.since, k.tries, k.taken_until, p.place, (SELECT r.by_actor FROM ${PART_REASON} r WHERE r.part = k.part AND r.how = 'asked' ORDER BY r.at, r.reason LIMIT 1) AS asker FROM ${PART_KIND} k JOIN ${PART} p ON p.part = k.part WHERE k.parked = 0 AND ((k.stands = 'waiting' AND k.turn = ${turn}) OR (${turn} = 'asked' AND k.stands = 'done' AND k.kind = 'dates' AND EXISTS (SELECT 1 FROM ${PART_REASON} o WHERE o.part = k.part AND o.dates_given = 0)))`;
-/** One kind of a part that waits, free or held by a run. */
+  sql`SELECT k.part AS n, k.kind, k.document, k.since, k.tries, k.taken_until, p.place, (SELECT r.by_actor FROM ${PART_REASON} r WHERE r.part = k.part AND r.how = 'asked' ORDER BY r.at, r.reason LIMIT 1) AS asker FROM ${PART_KIND} k JOIN ${PART} p ON p.part = k.part WHERE k.parked = 0 AND ((k.stands = 'waiting' AND k.turn = ${turn}) OR (${turn} = 'asked' AND k.stands = 'done' AND k.kind = 'dates' AND EXISTS (SELECT 1 FROM ${PART_REASON} o WHERE o.part = k.part AND o.dates_given = 0)))`;
+/** Something that waits, free or held by a run: one kind of a part; or the names of a stated reading, which are its
+ *  member's as a part is that of whoever asked for it. `n` tells it from any other of its sort. */
 type Waiting = {
-  readonly part: number;
-  readonly kind: C.InterpretKind;
+  readonly n: number;
   readonly document: Id<string>;
-  readonly place: Extent;
   readonly since: string;
   readonly tries: number;
   readonly takenUntil: string | null;
   readonly asker: string | null;
-};
-const waitingFor = (state: State, turn: Turn): readonly Waiting[] =>
+} & (
+  | { readonly of: "part"; readonly kind: C.InterpretKind; readonly place: Extent }
+  | { readonly of: "stated"; readonly stated: string }
+);
+type PartWaiting = Extract<Waiting, { readonly of: "part" }>;
+const waitingBase = (row: Row) => ({
+  n: Number(row.n),
+  document: String(row.document) as Id<string>,
+  since: String(row.since),
+  tries: Number(row.tries),
+  takenUntil: orNull(row.taken_until),
+  asker: orNull(row.asker),
+});
+const partsWaiting = (state: State, turn: Turn): readonly Waiting[] =>
   state.rows(waiting(turn)).map((row) => ({
-    part: Number(row.part),
+    ...waitingBase(row),
+    of: "part",
     kind: String(row.kind) as C.InterpretKind,
-    document: String(row.document) as Id<string>,
     place: JSON.parse(String(row.place)),
-    since: String(row.since),
-    tries: Number(row.tries),
-    takenUntil: orNull(row.taken_until),
-    asker: orNull(row.asker),
   }));
+const statedWaiting = (state: State): readonly Waiting[] =>
+  state
+    .rows(
+      sql`SELECT s.n, s.stated, s.by_actor AS asker, o.document, o.since, o.tries, o.taken_until FROM ${STATED_OWED} o JOIN ${STATED} s ON s.stated = o.stated WHERE o.parked = 0`,
+    )
+    .map((row) => ({ ...waitingBase(row), of: "stated", stated: String(row.stated) }));
+const waitingFor = (state: State, turn: Turn): readonly Waiting[] => [
+  ...partsWaiting(state, turn),
+  ...(turn === "asked" ? statedWaiting(state) : []),
+];
 const isFree = ({ takenUntil }: Waiting, now: Instant): boolean => takenUntil === null || takenUntil <= now;
 
-/** The next part to take, all that is due of it: what has waited longer than a day first, then what serves an objective's
+/** The next part to take, or the names of a stated reading, all that is due of it: what has waited longer than a day first, then what serves an objective's
  *  open gap, then an aspiration, then what has waited longest; and of what one member asked for a part at a time, each
  *  of the others who wait having one first. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -80,13 +99,13 @@ function nextPart(state: State, turn: Turn, served: Set<string>): readonly Waiti
     }
     return [1, rank];
   };
-  const whose = ({ asker, part }: Waiting): string => (asker === null ? `part ${part}` : `member ${asker}`);
+  const whose = ({ asker, of, n }: Waiting): string => (asker === null ? `${of} ${n}` : `member ${asker}`);
   const ranked = due.map((one) => ({ one, rank: rankOf(one) }));
   ranked.sort(
     (a, b) =>
       a.rank[0] - b.rank[0] ||
       a.rank[1] - b.rank[1] ||
-      (a.one.since < b.one.since ? -1 : a.one.since > b.one.since ? 1 : a.one.part - b.one.part),
+      (a.one.since < b.one.since ? -1 : a.one.since > b.one.since ? 1 : a.one.n - b.one.n),
   );
   let next = ranked.find(({ one }) => !served.has(whose(one)))?.one;
   if (next === undefined) {
@@ -95,14 +114,14 @@ function nextPart(state: State, turn: Turn, served: Set<string>): readonly Waiti
   }
   if (next === undefined) return [];
   served.add(whose(next));
-  return due.filter(({ part }) => part === next.part);
+  return due.filter(({ of, n }) => of === next.of && n === next.n);
 }
 
 // ---- a run ----
 
 /** Whether a kind of a part can be interpreted now: its document is in use and its text is read, and, but for its cells,
  *  to its end. */
-function readingOf(state: State, ctx: CallContext, { document, kind }: Waiting): string | null {
+function readingOf(state: State, ctx: CallContext, { document, kind }: PartWaiting): string | null {
   const text = textStands(state, ctx, document);
   if (!text.ok) return null;
   const isRead = kind === "cells" || (text.value.stands === "read" && foundHeld(state, document) !== null);
@@ -116,9 +135,9 @@ const change = (state: State, work: (tx: Transaction) => void): void =>
 
 /** Takes a kind of a part under a claim, its try counted, since a run that dies can't count its own; `null` where nothing
  *  can be done now, or it was tried as often as anything is. */
-function taken(state: State, ctx: CallContext, one: Waiting): Run | null {
+function taken(state: State, ctx: CallContext, one: PartWaiting): Run | null {
   const reading = readingOf(state, ctx, one);
-  const { part, kind, document, place, tries } = one;
+  const { n: part, kind, document, place, tries } = one;
   if (reading === null) {
     // Whoever puts the document in use, or lands its text, has it looked at again.
     change(
@@ -142,7 +161,12 @@ function taken(state: State, ctx: CallContext, one: Waiting): Run | null {
   );
   return new Run({ state, ctx, part, kind, document, place, reading, until });
 }
-const endsUndone = (tx: Transaction, at: Instant, { part, kind }: Pick<Waiting, "part" | "kind">, why: string): void =>
+const endsUndone = (
+  tx: Transaction,
+  at: Instant,
+  { n: part, kind }: Pick<PartWaiting, "n" | "kind">,
+  why: string,
+): void =>
   void runIn(
     tx,
     sql`UPDATE ${PART_KIND} SET stands = 'not_done', since = ${at}, tries = 0, taken_until = NULL, found = NULL, resolved = NULL, why = ${why} WHERE part = ${part} AND kind = ${kind}`,
@@ -192,7 +216,7 @@ async function interpret(run: Run, tries: number): Promise<boolean> {
     const code =
       failure instanceof Unanswered ? failure.code : failure instanceof FileNotHad ? "files_unavailable" : null;
     if (tries < TRIES) return false;
-    mine((tx) => endsUndone(tx, state.instant(), { part, kind }, code ?? "reader-ended"));
+    mine((tx) => endsUndone(tx, state.instant(), { n: part, kind }, code ?? "reader-ended"));
     return true;
   }
 }
@@ -205,6 +229,10 @@ async function runParts(state: State, ctx: CallContext, turn: Turn): Promise<boo
     const due = nextPart(state, turn, served);
     if (due.length === 0) break;
     for (const one of due) {
+      if (one.of === "stated") {
+        if (await resolveStated(state, ctx, one, { claim: CLAIM, tries: TRIES })) hasEnded = true;
+        continue;
+      }
       const run = taken(state, ctx, one);
       if (run === null) hasEnded = true;
       else if (await interpret(run, one.tries + 1)) hasEnded = true;
@@ -233,6 +261,7 @@ function followUse(state: State): boolean {
     );
     for (const document of released) {
       runIn(tx, sql`UPDATE ${PART_KIND} SET parked = 0 WHERE document = ${document}`);
+      releaseOwed(tx, document);
       for (const part of partsLinking(state, tx, document)) waitAgain(state, tx, part, "agenda_files");
     }
     keep(tx, FEED, String(next));
@@ -249,7 +278,12 @@ function wakeOf(state: State, turn: Turn, now: Instant): Instant | null {
   const [row] = state.rows(
     sql`SELECT min(coalesce(k.taken_until, k.since)) AS first FROM ${PART_KIND} k WHERE k.parked = 0 AND ((k.stands = 'waiting' AND k.turn = ${turn}) OR (${turn} = 'asked' AND k.stands = 'done' AND k.kind = 'dates' AND EXISTS (SELECT 1 FROM ${PART_REASON} o WHERE o.part = k.part AND o.dates_given = 0)))`,
   );
-  return orNull(row?.first) as Instant | null;
+  const [owed] =
+    turn === "again"
+      ? []
+      : state.rows(sql`SELECT min(coalesce(taken_until, since)) AS first FROM ${STATED_OWED} WHERE parked = 0`);
+  const firsts = [orNull(row?.first), orNull(owed?.first)].filter((first) => first !== null);
+  return (firsts.sort()[0] ?? null) as Instant | null;
 }
 const consumer = (state: State, name: string, turn: Turn, phase: number): ConsumerSpec => ({
   name,

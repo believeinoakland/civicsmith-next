@@ -19,19 +19,29 @@ import { proposedRun } from "./bearing.ts";
 import { cellsRun } from "./cells.ts";
 import { comparingRun } from "./comparing.ts";
 import {
+  acceptReading,
+  askForReading,
   cellsIn,
   compareCaptures,
   contentOf,
+  declineReading,
   documentsNaming,
   interpretedParts,
   interpretPart,
   openPart,
+  openReadingProposals,
   PARSE,
   proposedParts,
+  proposeReading,
+  statedReadings,
+  stateReading,
+  withdrawStated,
 } from "./ops.ts";
 import { partsRun } from "./parts.ts";
+import { acceptRun, askRun, declineRun, openRun as openProposalsRun, proposeRun, stateRun } from "./proposals.ts";
 import { contentRead, namingRun } from "./saying.ts";
 import type { State } from "./state.ts";
+import { statedRun, withdrawRun } from "./stated.ts";
 import { partConsumers } from "./turns.ts";
 
 export type Provided = Outcome<unknown, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch>;
@@ -66,4 +76,14 @@ export const providedOf = (state: State): readonly Provided[] => [
   provide(state, interpretPart, PARSE.interpretPart, interpretRun),
   provide(state, proposedParts, PARSE.proposedParts, async (_, ctx, args) => proposedRun(state, ctx, args)),
   provide(state, cellsIn, PARSE.cellsIn, cellsRun),
+  provide(state, askForReading, PARSE.askForReading, askRun),
+  provide(state, proposeReading, PARSE.proposeReading, async (_, ctx, args) => proposeRun(state, ctx, args)),
+  provide(state, openReadingProposals, PARSE.openReadingProposals, async (_, ctx, args) =>
+    openProposalsRun(state, ctx, args),
+  ),
+  provide(state, acceptReading, PARSE.acceptReading, acceptRun),
+  provide(state, declineReading, PARSE.declineReading, async (_, ctx, args) => declineRun(state, ctx, args)),
+  provide(state, stateReading, PARSE.stateReading, stateRun),
+  provide(state, withdrawStated, PARSE.withdrawStated, withdrawRun),
+  provide(state, statedReadings, PARSE.statedReadings, async (_, ctx, args) => statedRun(state, ctx, args)),
 ];

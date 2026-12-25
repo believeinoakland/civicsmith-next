@@ -8,12 +8,23 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   type RungOrGround,
   shapes,
 } from "@civicsmith/kernel-ops";
+import {
+  declareWorkKind,
+  openProposalsShape,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  proposedShape,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { PACKAGE_NAME } from "./declare.ts";
+import { CLEANED_MAX, NAMES_MAX, PACKAGE_NAME, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
 import { wordsOf } from "./names.ts";
+import { isPurposed, purpose } from "./proposed.ts";
 import { type Check, isObject, json, must, number, orNull, parser, text } from "./values.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -50,6 +61,17 @@ const act = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, AuthoredNature>(spec), `the op ${name}`);
 };
 
+/** What a member proposes, or the assistant, for whom `model` says what it may. */
+const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> => {
+  const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
+  const spec = { ...base, name, classes: ["interface", "assistant"], nature: "propose", parse: parses, model } as const;
+  return must(declareOp<A, "one", T, K, ProposeNature>(spec), `the op ${name}`);
+};
+
 /** What a name is asked by: a key, or a label with a word in it. */
 const names: Check = (value) => {
   if (!isObject(value) || Object.keys(value).length !== 1) return false;
@@ -58,12 +80,20 @@ const names: Check = (value) => {
   return text(label) && wordsOf(label as string).length > 0;
 };
 
-/** What something is for: a question and a project, each `null` where there is none. Whether the call sees them, the act
- *  judges. */
-const purpose: Check = (value) =>
-  isObject(value) &&
-  Object.keys(value).length === 2 &&
-  [value.question, value.project].every((id) => id === null || (text(id) && id !== ""));
+const SEEKS: readonly unknown[] = ["names", "table", "cleaned", "parts"] satisfies C.ReadingWork["seeks"][];
+/** What an ask for work holds, what parts to interpret are for among it. */
+const parseWork = (input: unknown): Outcome<C.ReadingWork, "arguments_malformed"> => {
+  const seeks: Check = (value) => SEEKS.includes(value);
+  const work = parser<C.ReadingWork>({ document: text, part: json, seeks, for: orNull(purpose) })(input);
+  return work.ok && !isPurposed(work.value) ? { ok: false, code: "arguments_malformed" } : work;
+};
+/** What a read of open proposals is asked: what the work kernel's shape holds, with a document beside it. */
+const parseOpen = (input: unknown): Outcome<ArgsOf<typeof C.openReadingProposals>, "arguments_malformed"> => {
+  const { document, ...rest } = isObject(input) ? input : {};
+  if (!orNull(text)(document)) return { ok: false, code: "arguments_malformed" };
+  const asked = parseOpenProposalsAsked(rest);
+  return asked.ok ? { ok: true, value: { ...asked.value, document: document as string | null } } : asked;
+};
 
 export const PARSE = {
   contentOf: parser<ArgsOf<typeof C.contentOf>>({ document: text, after: orNull(text), limit: number }),
@@ -79,6 +109,14 @@ export const PARSE = {
     limit: number,
   }),
   cellsIn: parser<ArgsOf<typeof C.cellsIn>>({ document: text, part: json, fromRow: orNull(number) }),
+  askForReading: parseWork,
+  proposeReading: parseProposed<C.ReadingProposal>,
+  openReadingProposals: parseOpen,
+  acceptReading: parseAcceptance<C.ReadingProposal>,
+  declineReading: parseSettingAside,
+  stateReading: parser<ArgsOf<typeof C.stateReading>>({ document: text, names: json, justification: text }),
+  withdrawStated: parser<ArgsOf<typeof C.withdrawStated>>({ stated: text, reason: text }),
+  statedReadings: parser<ArgsOf<typeof C.statedReadings>>({ document: text, after: orNull(text), limit: number }),
 };
 
 const said = shapes.text;
@@ -144,3 +182,111 @@ export const cellsIn: typeof C.cellsIn = look("cells_in", PARSE.cellsIn, {
     fromRow: shapes.orNull(shapes.whole("The row to begin at, which the answer before gave as `nextRow`, or null.")),
   }),
 });
+
+// ---- proposals and stated readings ----
+
+const REVERSIBLE = { rung: "reversible" } as const;
+const REASONED = { rung: "reasoned" } as const;
+const place = (what: string) => shapes.json(`The place of ${what}, exactly as a read of the document answered it.`);
+const PROPOSES = shapes.either("What the document says beyond what its readers found, or which parts to interpret.", [
+  shapes.record("Things it names.", {
+    of: shapes.word("Always names.", ["names"]),
+    names: shapes.list(
+      "The things named, each held to the document's words.",
+      shapes.record("One thing named.", {
+        kind: said("What it is, such as person, organization, place or contract."),
+        key: shapes.orNull(said("The identifier the quote gives for it, letter for letter, or null for none.")),
+        label: shapes.orNull(said("Its name, or null. A key or a label is needed.")),
+        place: place("the words that name it"),
+        quote: said("The words there, letter for letter as the document has them."),
+        facts: shapes.json(
+          "Named facts of it, an object, empty for none. No telephone number, and no person's street.",
+        ),
+      }),
+      { least: 1, most: NAMES_MAX },
+    ),
+  }),
+  shapes.record("How the text in a rectangle of a page stands as a table.", {
+    of: shapes.word("Always table.", ["table"]),
+    place: place("the rectangle, on a page of a PDF"),
+    rows: shapes.whole("How many rows the table has.", { least: 1 }),
+    columns: shapes.whole("How many columns.", { least: 1 }),
+    cells: shapes.list(
+      "Its cells, none over another.",
+      shapes.record("One cell.", {
+        row: shapes.whole("Its first row, from 1.", { least: 1 }),
+        column: shapes.whole("Its first column, from 1.", { least: 1 }),
+        rows: shapes.whole("How many rows it spans.", { least: 1 }),
+        columns: shapes.whole("How many columns it spans.", { least: 1 }),
+        text: said("Its words, letter for letter as the page has them."),
+      }),
+      { least: 1, most: TABLE_CELLS_MAX },
+    ),
+  }),
+  shapes.record("The text of a place, cleaned. It is never shown as the document's words.", {
+    of: shapes.word("Always cleaned.", ["cleaned"]),
+    place: place("the text that was cleaned"),
+    text: said(`The cleaned text, of at most ${CLEANED_MAX} characters.`),
+  }),
+  shapes.record("Parts of the document worth interpreting for a question or project.", {
+    of: shapes.word("Always parts.", ["parts"]),
+    for: shapes.record("What they are for. One of the two is needed.", {
+      question: shapes.orNull(said("The question's id, or null.")),
+      project: shapes.orNull(said("The project's id, or null.")),
+    }),
+    parts: shapes.list(
+      "The parts.",
+      shapes.record("One part.", {
+        part: place("the part"),
+        quote: said("The words there that bear on it, letter for letter as the document has them."),
+      }),
+      { least: 1, most: PARTS_MAX },
+    ),
+  }),
+]);
+
+export const askForReading: typeof C.askForReading = act("ask_for_reading", PARSE.askForReading, REVERSIBLE);
+export const proposeReading: typeof C.proposeReading = propose("propose_reading", PARSE.proposeReading, {
+  purpose:
+    "Proposes what a document says beyond what its readers found, or parts of it to interpret. It is held apart, labeled as machine work, until a member takes it up. No grade is offered: what each name earns is worked out.",
+  args: proposedShape(
+    shapes.record("What is proposed.", {
+      document: said("The document's id."),
+      machine: shapes.record("The program that read the document.", {
+        function: said("Its name, such as the model's."),
+        version: said("Its version."),
+      }),
+      proposes: PROPOSES,
+    }),
+  ),
+});
+export const openReadingProposals: typeof C.openReadingProposals = look(
+  "open_reading_proposals",
+  PARSE.openReadingProposals,
+  {
+    purpose: "Lists the proposed readings of documents that no member has decided, newest first.",
+    args: shapes.record("Which proposals.", {
+      ...openProposalsShape.properties,
+      document: shapes.orNull(said("The document's id, or null for every document.")),
+    }),
+  },
+);
+export const acceptReading: typeof C.acceptReading = act("accept_reading", PARSE.acceptReading, REVERSIBLE);
+export const declineReading: typeof C.declineReading = act("decline_reading", PARSE.declineReading, REASONED);
+export const stateReading: typeof C.stateReading = act("state_reading", PARSE.stateReading, REASONED);
+export const withdrawStated: typeof C.withdrawStated = act("withdraw_stated_reading", PARSE.withdrawStated, REASONED);
+export const statedReadings: typeof C.statedReadings = look("stated_readings", PARSE.statedReadings, {
+  purpose:
+    "Lists the readings of a document that members stated or took up from a proposal, newest first, each with what stands behind it and whether the document still has its words. They are the members' assertions.",
+  args: shapes.record("Which document, and which page of its stated readings.", {
+    document: said("The document's id."),
+    after,
+    limit: shapes.whole("How many readings to answer at most.", { least: 1, most: 50 }),
+  }),
+});
+
+/** Its proposals are decided by the ops above, and accepting one vouches for no statement. */
+export const READING_WORK: typeof C.READING_WORK = must(
+  declareWorkKind<C.ReadingWork, C.ReadingProposal>("reading", proposeReading, false),
+  "the kind of work that brings a reading",
+);

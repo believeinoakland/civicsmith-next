@@ -14,8 +14,13 @@
 //   what was drawn from a part or a stated name, where it is held, and so whether a name resolved  DRAWN
 //   which files an agenda's links lead to, for the parts that wait for one                         AGENDA_LINK
 //   how the cells of a range stand                                                                 the file, each time
-//   whether a proposal is open, and what each name in it earns                                     PROPOSAL
+//   whether a proposal is open, who decided it, and how                                            PROPOSAL
+//   what a name earns, and the cap of what is proposed                                             `gradeOf`, `capAt` of `proposed.ts`, each time
+//   whether what is proposed or stated may be held                                                 `judgeProposed`, `judgeNames` of `proposed.ts`
+//   whose request for work a proposal answers                                                      READING_ASK
 //   what a member stated, how they took it up, and whether it was withdrawn                        STATED
+//   what stood behind it as they did                                                               STATED, `stands`
+//   whether its words still stand                                                                  `stillStands` of `stated.ts`, each time
 //   whether a stated name is still to be resolved                                                  STATED_OWED
 //   whether a program is measured, and what reading a document serves                              the slot `above`
 //
@@ -51,9 +56,28 @@
 // The dates of a part that is `done` are owed to a request or a finding made since (PART_REASON, `dates_given`): a run
 // gives them, and the part is `done` throughout.
 //
-// A proposal (PROPOSAL): open, until `acceptReading` makes it `taken` or `declineReading` makes it `set_aside`, each for
-// good. A stated reading (STATED): stands, until `withdrawStated` withdraws it, for good. The names of one (STATED_OWED):
-// owed from the act that states them, and again as a copy is put back, until they were given to `substrate/entities`.
+// A proposal (PROPOSAL), and a stated reading (STATED). Nothing that becomes of the document's text moves either on:
+//
+//   from      what happens                                                     to
+//   nothing   `proposeReading` holds it                                        open
+//   open      `acceptReading`, with what it makes, in one commit               taken, for good
+//   open      `declineReading`                                                 set_aside, for good
+//   open      either is refused; the document is read again, or out of use     open; not listed while it is out of use
+//   nothing   `stateReading`, or `acceptReading` of anything but parts         stated, its names found and owed
+//   stated    `withdrawStated`                                                 withdrawn, for good: found and owed no more
+//   any       the document is expunged                                         nothing, a tombstone left
+//   any       a team's copy is put back                                        no proposal; a stated reading as it was, and
+//                                                                              its names, where it wasn't withdrawn, owed
+//
+// The names of a stated reading (STATED_OWED), which `resolveStated` alone moves on once they are owed:
+//
+//   owed      the document is out of use or not read as their turn comes       owed, `parked` until one of the two changes
+//   owed      a run takes them, its try counted                                owed, `taken_until` its claim's end
+//   owed      the run dies, or `substrate/entities` refuses                    owed; tried again as the claim ends, and
+//                                                                              after three tries once a day
+//   owed      the document goes out of use meanwhile                           owed, the try taken back
+//   owed      they were given to `substrate/entities`, in the commit that
+//             keeps what each was resolved to                                  no row
 import type { Extent } from "@civicsmith/found-passages";
 import { type DocumentNotInUse, type DocumentUnknown, documentFacts, type Purpose } from "@civicsmith/intake-capture";
 import { soundSince, useOf } from "@civicsmith/intake-file-safety";

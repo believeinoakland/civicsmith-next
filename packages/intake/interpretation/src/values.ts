@@ -1,11 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
-import {
-  type Accepted,
-  frontMatterCarries,
-  type JsonValue,
-  type Outcome,
-  type Refused,
-} from "@civicsmith/kernel-grammar";
+import { WORDS_MAX } from "@civicsmith/intake-capture";
+import { type Accepted, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -44,11 +40,33 @@ export const parser =
       ? accept(input as A)
       : refuse("arguments_malformed");
 
-/** A text as it was written, the space around it dropped; `null` for one that is blank, too long or can't be kept. */
-export function lineOf(value: string, most: number): string | null {
-  const line = value.trim();
-  const shows = /[^\s\p{Cc}\p{Cf}]/u.test(line);
-  return shows && [...line].length <= most && frontMatterCarries(line) ? line : null;
+/** Every text in a JSON value, the names of its parts included. */
+export function* textsIn(value: unknown): Iterable<string> {
+  if (typeof value === "string") yield value;
+  else if (Array.isArray(value)) for (const one of value) yield* textsIn(one);
+  else if (isObject(value))
+    for (const [name, one] of Object.entries(value)) {
+      yield name;
+      yield* textsIn(one);
+    }
+}
+/** Named facts whose every text can be held. */
+export const facts: Check = (value) => isObject(value) && [...textsIn(value)].every(text);
+
+/** Whether a text shows anything. */
+export const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
+/** How long a text is, in characters. */
+export const lengthOf = (value: string): number => [...value].length;
+/** What a member wrote, the space around it dropped; or why it is not taken. */
+export function writtenOf(value: string): Outcome<string, "words_malformed", OffendingItems> {
+  const written = value.trim();
+  const size = lengthOf(written);
+  if (shows(written) && size <= WORDS_MAX) return accept(written);
+  const facts = [
+    { name: "size", value: size },
+    { name: "bound", value: WORDS_MAX },
+  ];
+  return refuse("words_malformed", { facts });
 }
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
