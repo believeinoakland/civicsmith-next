@@ -80,8 +80,8 @@ export function dataFields(view: CalculationView): View {
     memory.resolution !== WHOLE
       ? null
       : together(
-          line(view, "whole-from", "screen.calculation.whole-from", "screen.subject.date-help"),
-          line(view, "whole-to", "screen.calculation.whole-to", "screen.subject.date-help"),
+          line(view, "whole-from", "screen.calculation.whole-from", "screen.calculation.whole-help"),
+          line(view, "whole-to", "screen.calculation.whole-to", "screen.calculation.whole-help"),
         ),
     menuAtOnce(
       at(view, "source-dated"),
@@ -174,13 +174,8 @@ function standingSaid({ standing: is }: Table, document: Reading<HeldDocument> |
     );
   const names = namesFrom(document === undefined ? {} : { [is.passage.document]: document });
   return inLine(
-    together(
-      said("screen.calculation.standing-is"),
-      gapless,
-      strong(said(codeWord("calc.standing", is.standing))),
-      gapless,
-      written(is.words),
-    ),
+    together(said("screen.calculation.standing-is"), gapless, strong(said(codeWord("calc.standing", is.standing)))),
+    written(is.words),
     passageNamed(names, { ...is.passage, ...(is.unchecked !== undefined && { unchecked: is.unchecked }) }),
     saidBy(is.said),
   );

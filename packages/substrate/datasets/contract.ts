@@ -19,8 +19,9 @@
 //
 // Rule: which of two tables is the later. Two tables with one vintage key and period are states of the same data, and
 // one supersedes the other only where the dates that their documents state of themselves put it after
-// (`substrate/time`'s `statedOrder`), whichever was declared first. Where these don't settle it, neither supersedes the
-// other. Only of two readings of one capture at one extent, as when a column's type is corrected, does the one declared
+// (`substrate/time`'s `statedOrder`), whichever was declared first; for a document that states none, as the call sees
+// it, the date that a member gave it with that declaration (`SourceDate`) stands in its place. Where these don't settle
+// it, neither supersedes the other. Only of two readings of one capture at one extent, as when a column's type is corrected, does the one declared
 // later supersede. A table read from several files under one vintage key and period supersedes by any one of them, and is
 // superseded only by what is later than every one, so no two ever supersede each other there. It is worked out at each
 // read, from the dates as they stand then, and from the declarations and dates that the call may see.
@@ -444,7 +445,8 @@ export type TableResolution =
   | { readonly undetermined: ResolutionWhy; readonly said: Said | null };
 
 /** The date a member states for a table's source, with their reason: their word, and never a date the document states of
- *  itself, which `substrate/time` holds. (Rule: what is said of a table's data.) */
+ *  itself, which `substrate/time` holds. It counts in the order of two tables only while the document states none (rule:
+ *  which of two tables is the later). (Rule: what is said of a table's data.) */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type SourceDate = { readonly date: AsJson<DateTime>; readonly reason: string; readonly said: Said };
 
@@ -565,8 +567,10 @@ export const declareTable: Op<
 /** Takes a table, the capture it was read from, the project it names (or `null`), and what the caller says of its data
  *  (`TableSaid`, one part at least), and holds each part said, as the caller's act, of every declaration of the table
  *  from that capture that names that project and that the call sees; a part that says what is held already is not held
- *  again. It answers the table as one of those declarations tells it. What was said before is kept, and nothing computed
- *  over the table changes. A machine may not say any of it. It carries no rung, on the ground of an observation. */
+ *  again. It answers the table as one of those declarations tells it. What was said before is kept. No figure computed
+ *  over the table changes; but a date said, corrected or taken back may change which table supersedes which, by which
+ *  `substrate/analysis` marks a calculation stale. A machine may not say any of it. It carries no rung, on the ground of
+ *  an observation. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 export const stateTableData: Op<

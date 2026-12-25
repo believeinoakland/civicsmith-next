@@ -18,7 +18,7 @@ import {
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
-import { statedOrder } from "@civicsmith/substrate-time";
+import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -52,7 +52,17 @@ import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { about, aboutColumn, CODES_OF, over, passedOn } from "./refusals.ts";
-import { carriedFrom, citedIn, dataOf, saidAfter, saidAsDeclared, saidCited, saidGiven, toldByCells } from "./said.ts";
+import {
+  carriedFrom,
+  citedIn,
+  dataOf,
+  givenDate,
+  saidAfter,
+  saidAsDeclared,
+  saidCited,
+  saidGiven,
+  toldByCells,
+} from "./said.ts";
 import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { type Rests, restSeen, restsSeen } from "./stated.ts";
@@ -403,9 +413,10 @@ const vintagesOf = (state: DatasetsState, key: string): readonly Row[] =>
   );
 
 /** The declarations of a vintage that are asked about, and their order: by the dates their documents state of
- *  themselves, as far as the call may see these, all read at once. Two readings of one place in one capture have the
- *  same dates, so there alone the later reading is the later. A table supersedes another where one of its declarations
- *  is later than every one of the other's, so that no two supersede each other. */
+ *  themselves, as far as the call may see these, all read at once, or, for one that states none, by the date a member
+ *  gave it with that declaration. Two readings of one place in one capture have the same dates, so there alone the
+ *  later reading is the later. A table supersedes another where one of its declarations is later than every one of the
+ *  other's, so that no two supersede each other. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: (row: Row) => boolean): Dataset {
@@ -421,12 +432,20 @@ function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: 
     else of.push(row);
   }
   const documentOf = (row: Row) => text(row.document) as DocumentId;
+  const dated = new Map<Row, DocumentDated>();
+  const datedAs = (row: Row): DocumentDated => {
+    const known = dated.get(row);
+    if (known !== undefined) return known;
+    const made = { document: documentOf(row), byMember: givenDate(state, Number(row.seq)) };
+    dated.set(row, made);
+    return made;
+  };
   // Most tables stand alone in their vintage, and then no date is read.
   let order: ReturnType<typeof statedOrder> | undefined;
   const isLater = (one: Row, other: Row) =>
     one.capture === other.capture && one.extent === other.extent
       ? Number(one.seq) > Number(other.seq)
-      : (order ??= statedOrder(state.time, ctx, rows.map(documentOf)))(documentOf(one), documentOf(other)) === "later";
+      : (order ??= statedOrder(state.time, ctx, rows.map(documentOf)))(datedAs(one), datedAs(other)) === "later";
   const judged = new Map<string, boolean>();
   const isSuperseded = (key: string, by: string) => {
     const pair = `${key} ${by}`;

@@ -495,6 +495,33 @@ export const Cases = casesObject({
         refusedWith(await table(w, CSV, COLUMNS, { said: wrong }), code);
     },
 
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a date a member gives a source orders two tables, and gives way to a date the document states of itself": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const v = vintage("count", "2025-11-04", "2025-11-04");
+    const amended = CSV.replace("Acme", "Arch");
+    const [undated, dated] = [capture(w, CSV), await issued(w, amended, "2025-12-02")];
+    const one = value(await table(w, CSV, COLUMNS, { vintage: v, capture: undated })).written;
+    const other = value(await table(w, amended, COLUMNS, { vintage: v, capture: dated })).written;
+    assert.equal(other.unordered, one.key);
+    const reason = "The clerk's covering letter";
+    const given = (on: string) => ({
+      table: one.key,
+      capture: undated,
+      focus: null,
+      said: { standing: null, resolution: null, sourceDate: { date: day(on), reason } },
+    });
+    const earlier = await wrote(w, stateTableData, given("2025-11-05"));
+    assert.deepEqual([earlier.supersededBy, earlier.unordered], [other.key, null]);
+    const corrected = await wrote(w, stateTableData, given("2026-01-15"));
+    assert.deepEqual([corrected.supersededBy, corrected.unordered], [null, null]);
+    await issuedOn(w, w.fakes.captures.get(undated)?.document ?? "", "2025-11-20");
+    const { table: read } = await looked(w, readTable, { table: one.key, after: null, limit: 1 });
+    assert.deepEqual([read.supersededBy, read.sourceDate?.reason], [other.key, reason]);
+  },
+
   // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
   // canon:p80hn5 — A fact from a public document follows that document's visibility

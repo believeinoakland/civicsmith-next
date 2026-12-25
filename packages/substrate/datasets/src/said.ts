@@ -294,6 +294,12 @@ export function standsBy(state: DatasetsState, declaration: number): string | nu
   return last === undefined || last.said === null ? null : (last.said as unknown as StandingHeld).passage.document;
 }
 
+/** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
+export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
+  const last = lastOf(heldOn(state, declaration), () => false).get("source_date");
+  return last === undefined || last.said === null ? null : (last.said as unknown as DateHeld).date;
+}
+
 const saidBy = (held: Held | undefined): Said | null =>
   held === undefined ? null : { by: held.by as Said["by"], at: held.at as Instant };
 

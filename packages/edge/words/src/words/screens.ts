@@ -5255,7 +5255,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.data-needed": { en: "Choose something to say of the table first." },
   "screen.calculation.data-open": { en: "Say more of its figures" },
   "screen.calculation.data-says": {
-    en: "What you leave out stays as it was said before. Nothing worked out from the table changes.",
+    en: "What you leave out stays as it was said before. No figure already worked out from the table changes.",
   },
   "screen.calculation.data-untold": { en: "It can't be told" },
   "screen.calculation.days-between": { en: "The days between two columns" },
@@ -5575,6 +5575,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.who-drew": { en: "Who drew it" },
   "screen.calculation.whole-file": { en: "the whole file" },
   "screen.calculation.whole-from": { en: "Its first day" },
+  "screen.calculation.whole-help": { en: "A full date, such as 2022-03-15." },
   "screen.calculation.whole-is": { en: "The whole table is of:" },
   "screen.calculation.whole-needed": { en: "Give the first and the last day, each as a full date." },
   "screen.calculation.whole-sheet": { en: "the whole sheet {sheet}" },

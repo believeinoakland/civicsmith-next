@@ -29,9 +29,9 @@ const table = (
  *  key and vintage (as JSON); its focus; who declared it and when. What a frozen table of uses is seen by is in
  *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
  *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
- *  and the dates their documents state, under the call's sight, never stored: one the call may not see supersedes
- *  nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two readings of
- *  one place in one capture. */
+ *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
+ *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
+ *  readings of one place in one capture. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table("data_table", "mutable", [], (t) => [
