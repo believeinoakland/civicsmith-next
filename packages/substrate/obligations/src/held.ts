@@ -8,8 +8,8 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
-
 import type {
   InForceRead,
   Matter,
@@ -21,7 +21,7 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
-import { judgeMatter, normsBeside, obligorBinding, passagesCited } from "./fields.ts";
+import { judgeMatter, obligorBinding } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
@@ -66,8 +66,9 @@ function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: Obligati
   const s = fields.source;
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok) return false;
-  for (const norm of normsBeside(fields)) if (!normOf(state.norms, ctx, norm).ok) return false;
-  for (const cited of passagesCited(fields)) if (!state.sees(ctx, cited.document)) return false;
+  const { normsBeside, passages } = namedIn(fields);
+  for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
+  for (const cited of passages) if (!state.sees(ctx, cited.document)) return false;
   for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return false;
   if (fields.matter !== null && judgeMatter(state, ctx, fields.matter) !== null) return false;
   return true;

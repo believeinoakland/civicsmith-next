@@ -23,10 +23,9 @@ import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
+import { MODALITIES, namedIn, SOURCE_KINDS } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields } from "../contract.ts";
 import { passageKey } from "./citations.ts";
-import { MODALITIES, SOURCE_KINDS } from "./declare.ts";
-import { entitiesNamed, passagesCited } from "./fields.ts";
 import { fieldsOf, type Held, heldIds, seenHeld } from "./held.ts";
 import { groundsOf, standingOf } from "./neighbours.ts";
 import { dayOf } from "./occurrences.ts";
@@ -62,7 +61,7 @@ const FIELDS: readonly FindField[] = Object.freeze([
 /** The passages an obligation rests on: its own; its source's, a norm's portion or text and a contract's clause, as the
  *  call may see them; and the document its matter names, whole. */
 function restsOn(state: ObligationsState, ctx: CallContext, fields: ObligationFields): readonly FoundPassage[] {
-  const out: CitedPassage[] = [...passagesCited(fields)];
+  const out: CitedPassage[] = [...namedIn(fields).passages];
   const s = fields.source;
   if (s.kind === "norm" || s.kind === "court") {
     const portion = s.path === null ? null : portionOf(state.norms, ctx, s.norm, s.path);
@@ -126,7 +125,7 @@ function foundOf(state: ObligationsState, ctx: CallContext, id: string): FindRec
     part === "act" || value === null ? [] : [{ part, value }],
   );
   const matter = fields.matter !== null && "proceeding" in fields.matter ? [fields.matter.proceeding] : [];
-  const concerns = [...new Set([...entitiesNamed(fields), ...matter])] as Id<string>[];
+  const concerns = [...new Set([...namedIn(fields).entities, ...matter])] as Id<string>[];
   const cites = restsOn(state, ctx, fields);
   return {
     place: { at: "", id },
@@ -187,10 +186,12 @@ function recordedAt(
         return;
       }
       looked++;
-      for (const passage of passagesCited(fieldsOf(held))) {
+      for (const passage of namedIn(fieldsOf(held)).passages) {
         if ((passage.document as string) !== ask.document) continue;
         const key = passageKey(passage);
-        const first = held.versions.find((one) => passagesCited(one.fields).some((other) => passageKey(other) === key));
+        const first = held.versions.find((one) =>
+          namedIn(one.fields).passages.some((other) => passageKey(other) === key),
+        );
         yield {
           record: text(held.row.id) as Id<string>,
           type: OBLIGATION_TYPE,

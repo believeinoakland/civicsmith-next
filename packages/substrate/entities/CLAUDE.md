@@ -26,6 +26,8 @@ Export classes: every table is exported. `ENTITIES_READINGS` (`src/readings.ts`)
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a declared relation's justification and a testimony's basis included, since nothing here can cut it later.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/civil-time`, `found/jurisdictions`, `found/id-spaces`, `found/passages`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address), `found/civil-time`, `found/jurisdictions`, `found/id-spaces`, `found/passages`. No third-party dependency.

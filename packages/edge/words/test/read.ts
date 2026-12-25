@@ -313,18 +313,6 @@ export const READ_AS: Readonly<
   "substrate/entities": {
     refusal: ["PassageJudge"],
   },
-  "substrate/money": {
-    // Declared by money still, and worded under the package that passes them on.
-    "money-sums": [
-      "AmountCheckName",
-      "AmountCheckUndetermined",
-      "Population",
-      "ReconcileDimension",
-      "Reconciled",
-      "SumAxis",
-      "Summable",
-    ],
-  },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
     // The acts that refuse by the last five are of the layers above and of `substrate/norm-binding`.
@@ -337,8 +325,21 @@ export const READ_AS: Readonly<
       "RelationUncited",
     ],
   },
-  "substrate/obligations": {
-    obligations: ["SourceKind"],
+  "substrate/obligation-forms": {
+    // `substrate/obligations` passes them on, and answers and refuses with them.
+    obligations: [
+      "DueBasis",
+      "InForceRead",
+      "Modality",
+      "ObligationSource",
+      "OccurrenceState",
+      "SourceKind",
+      "TransitionCause",
+      "Trigger",
+      "TriggerKind",
+      "UndeterminedReason",
+    ],
+    refusal: ["ArgumentsMalformed", "DateMalformed", "TextMalformed", "VocabularyUnknown"],
   },
   "substrate/organisations": {
     "civil-time": ["ValidityAsked"],
@@ -379,7 +380,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/entities",
     "substrate/money",
     "substrate/norms",
-    "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
@@ -391,13 +391,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
   counsel_matter: ["slice/docket", "slice/review-copies"],
   cover_absent: ["slice/review-copies", "substrate/organisations"],
-  date_malformed: [
-    "substrate/datasets",
-    "substrate/norms",
-    "substrate/obligations",
-    "substrate/organisations",
-    "substrate/time",
-  ],
+  date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
   day_malformed: ["slice/inquiry", "slice/review-copies", "slice/steps"],
   demand_kind_unlisted: [
     "intake/withholding",
@@ -452,7 +446,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   fact_withdrawn: ["substrate/money", "substrate/norms"],
   filed_already: ["slice/import"],
   focus_refused: ["substrate/datasets", "substrate/obligations"],
-  gate_malformed: ["substrate/interest-checks", "substrate/money", "substrate/patterns"],
+  gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
   hypotheses_unreadable: [
     "substrate/datasets",
     "substrate/money",
@@ -486,7 +480,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   matter_unknown: ["slice/following"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
-  not_a_contributor: ["substrate/interest-checks", "substrate/money", "substrate/patterns"],
+  not_a_contributor: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
   not_a_member: [
     "slice/bias",
     "substrate/datasets",
@@ -504,7 +498,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/export",
     "slice/network",
     "slice/public-read",
-    "substrate/money",
+    "substrate/money-sums",
     "substrate/organisations",
     "substrate/patterns",
   ],
@@ -559,7 +553,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/entities",
     "ui/feed",
   ],
-  positions_unreadable: ["substrate/interest-checks", "substrate/money"],
+  positions_unreadable: ["substrate/interest-checks", "substrate/money-sums"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
   project_unknown: ["slice/case-drafts", "slice/find", "slice/following", "substrate/organisations"],
   proposal_set_aside: ["substrate/norm-binding"],
@@ -604,22 +598,12 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/import",
     "slice/looks",
     "slice/steps",
-    "substrate/contracts",
     "substrate/datasets",
-    "substrate/entities",
-    "substrate/money",
-    "substrate/obligations",
     "substrate/ties",
     "ui/feed",
   ],
   version_unknown: ["slice/operations", "substrate/contracts"],
-  vocabulary_unknown: [
-    "substrate/datasets",
-    "substrate/money",
-    "substrate/obligations",
-    "substrate/organisations",
-    "substrate/time",
-  ],
+  vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };

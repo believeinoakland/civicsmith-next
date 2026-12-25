@@ -441,6 +441,7 @@ import {
 import {
   contractMoneyReader,
   MONEY_SUMS_PACKAGE,
+  parametersResting,
   startMoneySums,
   registerPositionReader as sumsPositions,
 } from "@civicsmith/substrate-money-sums";
@@ -1687,6 +1688,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [TIME_PACKAGE.name]: eventsResting(time),
     [CALENDAR_PACKAGE.name]: stagesResting(calendar),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
+    [MONEY_SUMS_PACKAGE.name]: parametersResting(moneySums, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [PEOPLE_PACKAGE.name]: peopleResting(people),
     [NORMS_PACKAGE.name]: normsResting(norms),

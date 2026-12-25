@@ -15,6 +15,7 @@ import {
 import { eventOf } from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
+  AdoptedBinding,
   FactSource,
   FigureAttestation,
   MoneyFact,
@@ -25,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
+import { standingOf } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
 
@@ -40,25 +42,28 @@ export function factRow(state: MoneyState, id: unknown, tx: Transaction | null =
   return row ?? null;
 }
 
+/** The binding a member adopted for the table a fact rests on, as `substrate/datasets` answers it to the call; `null` where
+ *  the fact rests on no table, the call may not see it, or no resolver is registered. */
+export function boundOf(state: MoneyState, ctx: CallContext, row: Row): AdoptedBinding | null {
+  if (row.sight_table === null || row.sight_binding === null) return null;
+  const bound = state.slots.bindings?.(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
+  return bound?.ok === true ? bound.value : null;
+}
+
 /** Whether the call may see a fact: the document its source rests on, or the binding of the table its source is a row
- *  of, as `substrate/datasets` answers it, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
+ *  of, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no
+ *  one. */
 // canon:m6svhy — A money fact follows its source's visibility
 export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean {
   if (row.sight_document !== null) return state.sees(ctx, text(row.sight_document));
-  const resolver = state.slots.bindings;
-  if (resolver === null || row.sight_table === null || row.sight_binding === null) return false;
-  const bound = resolver(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
-  if (!bound.ok || bound.value === null) return false;
-  return bound.value.passage === undefined || state.sees(ctx, bound.value.passage.document);
+  const bound = boundOf(state, ctx, row);
+  return bound !== null && (bound.passage === undefined || state.sees(ctx, bound.passage.document));
 }
 
 /** The passage of the captured document the table a fact rests on was read from, as `substrate/datasets` names it to the
  *  call, or `null` where the fact rests on no table or none is named. */
-export function tablePassage(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
-  if (row.sight_table === null || row.sight_binding === null) return null;
-  const bound = state.slots.bindings?.(ctx, text(row.sight_table) as never, text(row.sight_binding) as never);
-  return bound?.ok === true ? (bound.value?.passage ?? null) : null;
-}
+export const tablePassage = (state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null =>
+  boundOf(state, ctx, row)?.passage ?? null;
 
 /** The passage a fact rests on in the end: its own, or the one at the root of the facts it cites, or its table's;
  *  `null` where none is named. */
@@ -192,6 +197,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     adjusts: textOrNull(row.adjusts) as MoneyFactId | null,
     basis: text(row.basis) as MoneyFact["basis"],
     period: json<AccountingPeriod>(row.period),
+    standing: standingOf(state, ctx, row),
     debtPart: textOrNull(row.debt_part) as MoneyFact["debtPart"],
     payer: json<Party>(row.payer),
     payee: json<Party>(row.payee),

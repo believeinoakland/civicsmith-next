@@ -167,6 +167,9 @@
       "path": "packages/substrate/policies/test"
     },
     {
+      "path": "packages/substrate/obligation-forms/test"
+    },
+    {
       "path": "packages/substrate/obligations/test"
     },
     {

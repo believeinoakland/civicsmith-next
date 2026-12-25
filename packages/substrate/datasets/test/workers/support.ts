@@ -858,6 +858,7 @@ export async function payment(
       phase: "actual",
       stage: "paid",
       adjusts: null,
+      standing: null,
       basis: "cash",
       period: { period: day("2025-03-01"), fiscal: null },
       debtPart: null,

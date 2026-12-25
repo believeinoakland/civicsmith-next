@@ -307,6 +307,7 @@ export const Cases = casesObject({
         phase: "actual",
         stage: "paid",
         adjusts: null,
+        standing: null,
         basis: "cash",
         period: { period: day("2026-11-01") },
         debtPart: null,
