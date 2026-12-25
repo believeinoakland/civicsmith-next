@@ -117,7 +117,9 @@ export function unreadyIn(state: RestoreState): readonly Fault[] {
       if (!madeByStore && state.rebuilds.get(owner)?.tables.includes(table) !== true)
         add(owner, table, "rebuild_unstated");
     } else if (exportClass === "never") kept.add(`${owner} ${table}`);
-    else if (state.reading(owner, table) === null) add(owner, table, "reading_unstated");
+    // What leaves locked is read by its owner alone, and has no reading (`OwnerReadings`).
+    else if (exportClass !== "leaves_locked" && state.reading(owner, table) === null)
+      add(owner, table, "reading_unstated");
   }
   for (const { owner, tables, inPart = [] } of state.rebuilds.values()) {
     for (const table of tables) if (!rebuilt.has(`${owner} ${table}`)) add(owner, table, "rebuild_undeclared");

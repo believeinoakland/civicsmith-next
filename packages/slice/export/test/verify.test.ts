@@ -204,6 +204,21 @@ test("a table left out, stated otherwise than expected, or carrying rows it says
   ]);
 });
 
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+test("a copy may say that a table leaves only locked, and a row of it is then found", async () => {
+  const table = { scope: "corpus", owner: OWNER, table: "links", carried: "none", class: "leaves_locked" };
+  const given = { expects: [...draft().tables, table] as never };
+  const without = changed((from) => {
+    from.tables.push(table);
+  });
+  assert.equal((await check(without, given)).verdict, "verified");
+  const leaked = changed((from) => {
+    from.tables.push(table);
+    from.rows.links = [[{ id: 1 }]];
+  });
+  assert.deepEqual(found(await check(leaked, given)), [{ code: "withheld_carried", at: at("links", { index: 0 }) }]);
+});
+
 test("a table the checker cannot read, a row its owner cannot, and one that says more than its owner states are found", async () => {
   const unread = await check(written(draft()), { readings: [] });
   assert.deepEqual(codes(unread), ["table_unread"]);
