@@ -10,7 +10,7 @@
 
 ## Must act
 
-- `substrate/entities` `TextMalformed` -> none: `slice/contradiction`, the one user that must act, does so here. Its `concludeCandidate` reported a wrong subject with the claim concluded as the reason and dropped the answer, so one whose claim begins with a web address would have gone unreported. The report now names the question instead of such a claim, and the contract says so. Every other user passes the refusal on, or shows it by its code, and its words are in step.
+- `substrate/entities` `TextMalformed` -> none: `slice/contradiction`, the one user that must act, does so here. Its `concludeCandidate` reported a wrong subject with the claim concluded as the reason and dropped the answer, so one whose claim begins with a web address would have gone unreported. The report now names the question instead of such a claim, and the contract says so, as does the paper of `slice/contradiction-acts`, where the act goes in wave 9. Every other user passes the refusal on, or shows it by its code, and its words are in step.
 - `slice/contradiction` `concludeCandidate` -> none: what it takes, answers and refuses is as before.
 - `substrate/contracts` `TextMalformed` -> none: as above.
 - `substrate/norm-binding` `setAsideNormsProposal`, `proposeToNorms` -> none: their users show the refusal by its code, whose words name the cause already.
