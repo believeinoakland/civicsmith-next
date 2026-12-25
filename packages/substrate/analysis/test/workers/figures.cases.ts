@@ -1,7 +1,7 @@
 // Which figures a result is told to be made from, and what is never told as a sum: those that a period asked for leaves
 // out, those of a group, those of periods a member spoke for, and tables a later one passed.
 import assert from "node:assert/strict";
-import { sayWhetherSame } from "@civicsmith/substrate-money";
+import { sayWhetherSame, withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
@@ -154,6 +154,24 @@ export const Cases = casesObject({
     const [more, less] = [await paid("$70.00", early), await paid("$80.00", late)];
     await wrote(w, sayWhetherSame, { facts: [more, less], same: true, reason: "One fee." });
     assert.equal(await sumOf([late, more, less]), "1280.00");
+  },
+
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "an adjustment of a withdrawn amount counts while another source gives that amount, and else doesn't": async (s) => {
+    const w = await world(s);
+    const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+    const paid = (amount: string, adjusts: string | null = null) =>
+      payment(w, town, vendor, amount, false, { adjusts });
+    const [read, again] = [await paid("$1,000.00"), await paid("$1,000.00")];
+    await wrote(w, sayWhetherSame, { facts: [read, again], same: true, reason: "One invoice." });
+    const change = await paid("$50.00", read);
+    const sumOf = async (moneyFacts: readonly string[]) =>
+      digits(await wrote(w, createCalculation, args({ moneyFacts }, {})));
+    await wrote(w, withdrawFact, { fact: read, reason: "Its page was read badly." });
+    assert.deepEqual([await sumOf([again, change]), await sumOf([change])], ["1050.00", "50.00"]);
+    await wrote(w, withdrawFact, { fact: again, reason: "Its page was read badly." });
+    const other = await paid("$7.00");
+    assert.equal(await sumOf([other, change]), "7.00");
   },
 
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result

@@ -23,6 +23,7 @@ import {
   type MoneyFactId,
   statesOf,
 } from "@civicsmith/substrate-money";
+import { type AdjustedReader, adjustedCounts } from "@civicsmith/substrate-money-sums";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type { FigureLeftOutWhy, FigurePeriod, FigureSaid, FiguresChosen, InputFigures, InputRef } from "../contract.ts";
 import { CODES_OF, inputNamed, part, reasonOf, stepNamed } from "./refusals.ts";
@@ -153,37 +154,23 @@ export function moneyCounted(
   /** The facts by which an adjustment counts, which the input may not name. */
   const restedOn = new Set<MoneyFactId>();
 
-  const isOneAmount = (one: MoneyFactId, other: MoneyFactId): boolean => {
-    const given = (id: MoneyFactId): StateGiven<MoneyFactId> => ({
-      id,
-      figure: seen(id).figure as unknown as Figure,
-      standing: "undetermined",
-      place: null,
-    });
-    return one === other || statesCounted([given(one), given(other)], null).ok;
+  /** How the facts and figures read here stand, for `adjustedCounts`. */
+  const adjusted: AdjustedReader = {
+    fact: read,
+    figure: (id) => {
+      const known = figureOf.get(id);
+      const states = known === undefined ? (statesOf(state.money, ctx, [id]).held[0]?.states ?? []) : [];
+      // One withdrawn is no state of its figure, which the states that are left tell.
+      const own = known ?? states.map(({ fact }) => figureOf.get(fact)).find((one) => one !== undefined);
+      if (own !== undefined) return { isAsked: true, counts: counting(own) };
+      return { isAsked: false, states: states.map(({ fact }) => fact) };
+    },
   };
-  /** Whether the amount that a fact adjusts counts. One of a figure that isn't asked for does, as far as what it adjusts
-   *  itself does; one withdrawn or out of sight doesn't; and one of a figure that waits is taken to, since nothing is
-   *  computed then. Several states may give one amount, each adjusting its own source's state of another, so an amount
-   *  counts where any state that gives it does. */
-  const standsOn = ({ adjusts }: MoneyFact): boolean => {
-    if (adjusts === null) return true;
-    const adjusted = read(adjusts);
-    if (adjusted === null || adjusted.withdrawn !== null) return false;
-    const states = figureOf.get(adjusts);
-    let by: MoneyFactId | null | "waits";
-    if (states !== undefined) {
-      by = counting(states);
-      if (by !== null && by !== "waits" && !isOneAmount(by, adjusts)) by = null;
-    } else {
-      const others = statesOf(state.money, ctx, [adjusts]).held[0]?.states ?? [];
-      const alike = [adjusts, ...others.map(({ fact }) => fact)].filter((fact) => read(fact) !== null);
-      by = alike.find((fact) => isOneAmount(fact, adjusts) && standsOn(seen(fact))) ?? null;
-    }
-    if (by === null) return false;
-    restedOn.add(adjusts);
-    if (by !== "waits") restedOn.add(by);
-    return true;
+  /** Whether the amount that a fact adjusts counts; and keeps by which facts it does. */
+  const standsOn = (fact: MoneyFact): boolean => {
+    const by = adjustedCounts(fact, adjusted);
+    for (const one of by ?? []) restedOn.add(one);
+    return by !== null;
   };
   /** Which state of a figure counts, of those that adjust nothing or an amount that counts. What a fact adjusts is
    *  never of its own figure, nor above it, so this ends. */

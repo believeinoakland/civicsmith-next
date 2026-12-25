@@ -67,6 +67,9 @@
       "path": "../money"
     },
     {
+      "path": "../money-sums"
+    },
+    {
       "path": "../norm-binding"
     },
     {
