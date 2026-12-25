@@ -18,6 +18,7 @@ import {
   caseFactsCaseCalculationRecomputed,
   caseFactsSearchOutcome,
 } from "../codes/slice-case-facts.ts";
+import { caseJudging } from "../codes/slice-case-judging.ts";
 import { docket, docketHomeDetails, docketPressureKind } from "../codes/slice-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication, publicationEntryBodyKind } from "../codes/slice-publication.ts";
@@ -41,6 +42,7 @@ export const OUTSIDE_VOCABULARIES = {
   "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
   "case-facts.search-outcome": caseFactsSearchOutcome,
   "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
+  "case-judging": caseJudging,
   docket,
   "docket.home-details": docketHomeDetails,
   "docket.pressure-kind": docketPressureKind,

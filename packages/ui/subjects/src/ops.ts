@@ -184,9 +184,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createSet: opRef("create_money_set"),
   datedFactsFor: opRef("dated_facts_for"),
   decideQuestion: opRef("decide_question"),
+<<<<<<< HEAD
   declareBenchmark: opRef("declare_norm_benchmark"),
   declareNorm: opRef("declare_norm"),
   declareObligation: opRef("declare_obligation"),
+=======
+>>>>>>> origin/main
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),

@@ -6,9 +6,9 @@
 //
 // Every check before a signature has its one home here, so what an owner is told beforehand is what signing asks again
 // (`recheck`, `lastLook`). Nothing here signs, publishes or makes anything public. The words of a case are
-// `slice/case-drafts`', which this package fills the one slot of; the form of a case and the checks anybody can run on
-// it are `slice/case-document`'s; the ceremony is `slice/case-signing`'s. It lives in a project's scope, so every act
-// and read names the project, and the handle holds none.
+// `slice/case-drafts`', which this package fills the one slot of; the form of a case is `slice/case-document`'s, and the
+// checks anybody can run on it are `slice/case-judging`'s; the ceremony is `slice/case-signing`'s. It lives in a
+// project's scope, so every act and read names the project, and the handle holds none.
 //
 // A prepared case is working material. It is told to members who have joined its project; to everyone else, an
 // administrator who has not joined included, a draft, a prepared case, a check and a project answer as ones that do not
@@ -700,7 +700,7 @@ export declare const acknowledgeForCase: Op<
 
 // ---- the checks ----
 
-/** Where a fault is, as `slice/case-document` says it. */
+/** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review

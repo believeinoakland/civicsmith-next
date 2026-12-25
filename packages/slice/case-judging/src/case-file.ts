@@ -7,27 +7,34 @@ import {
   type JsonValue,
   type Outcome,
   parseSha256,
+  parseTeamSlug,
   type Sha256Hex,
   sha256,
+  type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import {
+  CASE_LIMITS,
+  type CaseDocument,
+  type CaseFormat,
+  type CaseFormatUnknown,
+  type CaseTooLarge,
+  caseFormatOf,
+  pastCaseLimits,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
 import { isFindingKey } from "@civicsmith/slice-case-facts";
 import type {
-  CaseDocument,
   CaseFileEntry,
-  CaseFormatUnknown,
-  CaseTooLarge,
   Manifest,
   ManifestFault,
   ManifestFaultCode,
   ManifestFile,
   ManifestMalformed,
 } from "../contract.ts";
-import { caseFormat, caseId, teamSlug } from "./document-shape.ts";
-import { withheldDigests } from "./facts.ts";
-import { writeFinding } from "./finding.ts";
-import { CASE_LIMITS, formatOf, parseJson, pastBound } from "./format.ts";
+import { parseJson } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
-import { count, digest, isRow, list, matching, object, ordinal, orNull, type Shape, text } from "./shape.ts";
+import { count, digest, id, isRow, list, matching, object, ordinal, orNull, type Shape, text } from "./shape.ts";
+import { withheldDigests } from "./withheld.ts";
 
 export const MANIFEST_PATH = "manifest.json";
 
@@ -125,10 +132,10 @@ const some =
     shape(value, at) ?? ((value as readonly T[]).length === 0 ? at : null);
 
 const manifestShape: Shape<Manifest> = object<Manifest>({
-  format: caseFormat,
-  team: teamSlug,
+  format: matching<CaseFormat>((name) => caseFormatOf(name) !== null),
+  team: matching<TeamSlug>((value) => parseTeamSlug(value).ok),
   displayName: orNull(text),
-  case: caseId,
+  case: id("CASE"),
   edition: ordinal,
   document: digest,
   keys: some(list(matching<SshPublicKey>((key) => normalizeKey(key) === key))),
@@ -139,11 +146,11 @@ const manifestShape: Shape<Manifest> = object<Manifest>({
 export function readManifest(
   written: string,
 ): Outcome<Manifest, CaseFormatUnknown | CaseTooLarge | ManifestMalformed, { readonly at: string | null }> {
-  const bound = pastBound(written, written);
+  const bound = pastCaseLimits(written, written);
   if (bound !== null) return refuse("case_too_large", { at: bound });
   const facts = parseJson(written);
   const named = isRow(facts) && typeof facts["format"] === "string" ? facts["format"] : null;
-  if (!isRow(facts) || formatOf(named) === null) return refuse("case_format_unknown", { at: named });
+  if (!isRow(facts) || caseFormatOf(named) === null) return refuse("case_format_unknown", { at: named });
   if (Array.isArray(facts["files"]) && facts["files"].length > CASE_LIMITS.manifestFiles)
     return refuse("case_too_large", { at: "manifestFiles" });
   const at = manifestShape(facts, "");

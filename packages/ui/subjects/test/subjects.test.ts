@@ -931,7 +931,7 @@ test("a due date says its rule, what was counted and why the day moved, and wher
 });
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets
-test("a day that an order states, one a body states and the team's own are none of them said to be set by the law", () => {
+test("a day that a body states and the team's own are neither of them said to be set by the law", () => {
   const due = (basisKind: string) => ({
     due: day("2026-10-30"),
     basisKind,
@@ -945,42 +945,35 @@ test("a day that an order states, one a body states and the team's own are none 
     state: "overdue",
     reason: null,
     met: null,
-    derivation: { sourceInForce: { source: "recommendation", heldAs: "recommendation" }, level: "meaning" },
+    derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
   };
-  const heldBy = (source: object) => {
-    const duty = {
-      fields: {
-        obligor: "ENT-2",
-        performance: { act: "Produce the schedules" },
-        source,
-        trigger: { kind: "date", date: day("2026-10-30") },
-        due: { basis: "commitment", date: null, cites: FROM },
-      },
-      adoption: { clause: "paragraph 4" },
-      withdrawn: null,
-    };
-    const none = { occurrences: [], undated: [], unread: [] };
-    const norm = yes({ norm: { norm: { citation: "Order of October 2" } } });
-    return drawn(dueDate, {
-      subject: "DUT-1",
-      within: "OCC-1",
-      readings: {
-        ...FACTS,
-        duty: named(duty),
-        beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
-        occurrences: yes(none),
-      },
-    });
+  const duty = {
+    fields: {
+      obligor: "ENT-2",
+      performance: { act: "Produce the schedules" },
+      source: { kind: "norm", norm: "STD-1", path: null },
+      trigger: { kind: "date", date: day("2026-10-30") },
+      due: { basis: "commitment", date: null, cites: FROM },
+    },
+    adoption: { clause: "section 4" },
+    withdrawn: null,
   };
-  const court = heldBy({ kind: "court", norm: "STD-1", path: null });
-  const held = court.keys;
-  assert.ok(held.includes("screen.due-date.set-by-order") && held.includes("obligations.overdue"));
+  const none = { occurrences: [], undated: [], unread: [] };
+  const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
+  const { keys: held, text } = drawn(dueDate, {
+    subject: "DUT-1",
+    within: "OCC-1",
+    readings: {
+      ...FACTS,
+      duty: named(duty),
+      beside: yes({ given: duty, more: { ahead: yes({ ahead: { ...none, occurrences: [occurrence] } }), norm } }),
+      occurrences: yes(none),
+    },
+  });
+  assert.ok(held.includes("screen.due-date.set-by-commitment") && held.includes("obligations.overdue"));
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
-  for (const part of ["Order of October 2", "paragraph 4", "City roster", "page 7"])
-    assert.ok(court.text.includes(part), part);
+  for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
-  const report = heldBy({ kind: "recommendation", cites: FROM, by: null }).keys;
-  assert.ok(report.includes("screen.due-date.set-by-report"));
   const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window")) } }).keys;
   assert.ok(own.includes("screen.due-date.set-by-window"));
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
@@ -1048,33 +1041,6 @@ test("the roles a party may take are those a line of it may carry", () => {
   assert.deepEqual([...PARTY_ROLES], organisations.LINE_ROLES.party_to);
 });
 
-// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
-test("what an order requires is held as a duty of whoever it names, in the proceeding, by the day the order states", () => {
-  const office = { words: "", chosen: { id: "ENT-2", label: "City Clerk", kind: "office" } };
-  const { act } = matter(
-    registered,
-    {
-      form: "order",
-      from: "recommendation",
-      source: CHOSEN,
-      whom: { ...proceeding.memory.whom, obligor: office },
-    },
-    { zone: yes("America/Halifax") },
-  );
-  const args = act(OPS.declareObligation)?.args;
-  const typed = { "act-0": "Produce the 2024 rent schedules", "clause-0": "paragraph 4" };
-  assert.deepEqual(args?.(typing(typed)), { missing: "screen.proceeding.order-by-needed" });
-  const { clause, fields } = args?.(typing({ ...typed, "by-0": "2026-10-30" })) as { clause: string; fields: never };
-  assert.equal(clause, "paragraph 4");
-  const { obligor, source, matter: arisesIn, trigger, due } = fields as Record<string, { date?: object }>;
-  assert.equal(obligor, "ENT-2");
-  assert.deepEqual(source, { kind: "recommendation", cites: FROM, by: "ENT-9" });
-  assert.deepEqual(arisesIn, { proceeding: "ENT-5" });
-  // The day is the place's, whoever records it and wherever they are.
-  assert.deepEqual(trigger?.date, { value: "2026-10-30", precision: "day", zone: "America/Halifax" });
-  assert.deepEqual(due, { basis: "commitment", date: null, cites: FROM });
-});
-
 test("each form of a proceeding can be drawn with the others' ways to open", () => {
   const follow = { follow: "FLW-1", subject: { of: "register", address: "https://court.example/1" } };
   const follows = page({
@@ -1085,7 +1051,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
     last: null,
   });
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
-  for (const form of ["party", "register", "copy", "order", "link", "correct"])
+  for (const form of ["party", "register", "copy", "link", "correct"])
     assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
 });
 

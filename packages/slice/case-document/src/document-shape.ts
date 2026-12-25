@@ -335,13 +335,21 @@ const legFacts: Shape<CaseLegFacts> = object({
 const legFields = { target, role, ground: orNull(text), facts: legFacts };
 const versionCited = (value: unknown, at: string): string | null =>
   value === "undetermined" ? null : object({ capture: digest })(value, at);
+/** The leg's target, which the finding's own signature is over, and what is said of the work name one edition. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+const importedFinding: Shape<unknown> = (value, at) => {
+  const bad = object({ ...legFields, accepted })(value, at);
+  if (bad !== null) return bad;
+  const of = value as Extract<CaseLeg, { readonly accepted: unknown }>;
+  return of.accepted.edition === of.target.edition ? null : `${at}.accepted.edition`;
+};
 /** What a leg states beside its target is that of the target's kind and no other's. */
 const REST: Readonly<Record<LegTarget["kind"], Shape<unknown>>> = {
   content: object({ ...legFields, version: versionCited, passages: list(passage) }),
   inquiry: object(legFields),
   calculation: object(legFields),
   published_case: object({ ...legFields, published: object(editionFields) }),
-  imported_finding: object({ ...legFields, accepted }),
+  imported_finding: importedFinding,
   standard: object({ ...legFields, standard }),
   occurrence: object({ ...legFields, occurrence }),
   derived_connection: object({ ...legFields, connection }),
@@ -909,9 +917,9 @@ const statements: Shape<CaseDocument["statements"]> = object<CaseDocument["state
   what_changed: list(sentence),
 } satisfies Readonly<Record<StatementKind, unknown>>);
 
-export const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
-export const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
-export const caseId = id("CASE");
+const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
+const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
+const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused

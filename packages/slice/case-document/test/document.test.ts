@@ -7,8 +7,6 @@ import {
   CASE_LIMITS,
   type CaseDocument,
   caseEvidence,
-  checkCaseDocument,
-  checkSentences,
   fixedWords,
   readCaseDocument,
   writeCaseDocument,
@@ -17,13 +15,16 @@ import {
 } from "../contract.ts";
 import {
   ANA,
+  calculation,
   caseOf,
   DELETED,
+  DREDGING,
   day,
   digest,
   everyForm,
   facts,
   finding,
+  input,
   instant,
   processorTime,
   said,
@@ -253,6 +254,11 @@ test("a value of the right type and the wrong form is refused at its path", () =
     ["bar.capture", (facts) => Object.assign(facts["bar"], { capture: "D" })],
     ["bar.connection", (facts) => Object.assign(facts["bar"], { connection: null })],
     ["chain[0].key", (facts) => Object.assign(facts["chain"][0], { key: "../lease" })],
+    // The finding's own signature is over the edition its leg names, and the page prints the one said of the work.
+    [
+      "chain[0].legs[8].accepted.edition",
+      (facts) => Object.assign(facts["chain"][0]["legs"][8]["accepted"], { edition: 7 }),
+    ],
     ["chain[1].key", (facts) => Object.assign(facts["chain"][1], { key: "lease" })],
     [
       "materials[1].sha256",
@@ -461,18 +467,6 @@ test("an edition whose predecessor was deleted says that it was published and de
     );
 });
 
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-test("a sentence on an edition deleted may give when and on which ground, and a name only where something says it", () => {
-  const doc = caseOf({ edition: 2, previous: { edition: 1, document: digest("edition one"), deletedBy: DELETED } });
-  const on = (text: string) =>
-    checkSentences([said(text, { cites: [{ to: "previous_edition" }] })], caseEvidence(doc)).map(({ code }) => code);
-  assert.deepEqual(on("Edition 1 was deleted on September 4, 2026, because a court ordered it."), []);
-  assert.deepEqual(on("Edition 1 was deleted on September 5, 2026."), ["sentence_fact_not_cited"]);
-  assert.deepEqual(on("Edition 1 was deleted because the Superior Court of Alameda County ordered it."), [
-    "sentence_fact_not_cited",
-  ]);
-});
-
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 test("somebody withheld stands only in material whose source is withheld, which tells when by the day", () => {
@@ -626,7 +620,51 @@ test("findings that rest on each other in a long circle are written and read", (
   assert.equal(readCaseDocument(writeCaseDocument(caseOf({ chain, findings: [] }))).ok, true);
 });
 
-test("a long line of findings is written, read and checked in time that grows with the line", () => {
+test("a question that two findings answer is said to be answered by the one that its grade is taken from", () => {
+  const leg = { target: target({ kind: "inquiry", inquiry: DREDGING }), role: "supports", ground: null } as const;
+  const chain = [
+    finding({ legs: [{ ...leg, facts: facts() }] }),
+    finding({ key: "first", inquiry: DREDGING }),
+    finding({ key: "second", inquiry: DREDGING }),
+  ];
+  const on = (key: string): string =>
+    fixedWords(CASE_FORMAT)["label.on_question"].replace("{inquiry}", DREDGING).replace("{finding}", key);
+  const text = writeCaseDocument(caseOf({ chain }));
+  assert.ok(text.includes(on("first")));
+  assert.ok(!text.includes(on("second")));
+});
+
+// canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+test("facts whose page would repeat a long text past all bounds are refused, and many legs on one calculation are read at once", () => {
+  const doc = caseOf();
+  const [first] = doc.findings;
+  assert.ok(first !== undefined && doc.bar !== null);
+  const alone = (facts: CaseDocument): string => `${CASE_FORMAT}\n\n${JSON.stringify(facts)}\n`;
+  const repeated = {
+    ...doc,
+    bar: { ...doc.bar, reason: "r".repeat(450_000) },
+    findings: Array.from({ length: 1_500 }, (_, place) => ({ ...first, key: `k${place}` })),
+  };
+  assert.deepEqual(refusal(alone(repeated)), ["case_page_differs", null]);
+
+  const made = calculation({
+    inputs: [input({ readFrom: Array.from({ length: 20_000 }, (_, at) => digest(`${at}`)) })],
+  });
+  const leg = {
+    target: target({ kind: "calculation", calculation: made.calculation }),
+    role: "supports",
+    ground: null,
+    facts: facts(),
+  } as const;
+  const wide = caseOf({ calculations: [made], chain: [finding({ legs: Array.from({ length: 4_000 }, () => leg) })] });
+  const spent = processorTime();
+  const read = readCaseDocument(writeCaseDocument(wide));
+  assert.ok(read.ok);
+  // With all that the calculation was read from gathered again for each leg, it takes over half a minute.
+  assert.ok(spent() < 15_000);
+});
+
+test("a long line of findings is written and read in time that grows with the line", () => {
   const question = (place: number) => `INQ-2026-${String(place + 1).padStart(4, "0")}-link` as never;
   const chain = Array.from({ length: 4_500 }, (_, place) =>
     finding({
@@ -646,7 +684,6 @@ test("a long line of findings is written, read and checked in time that grows wi
   const text = writeCaseDocument(caseOf({ chain, findings: [] }));
   const read = readCaseDocument(text);
   assert.ok(read.ok);
-  assert.ok(checkCaseDocument(read.value).length > 0);
   // Graded finding by finding, each down the whole line, it takes about a minute.
   assert.ok(spent() < 15_000);
 });

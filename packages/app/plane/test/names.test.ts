@@ -17,6 +17,7 @@ const LIBRARIES = [
   "slice/basis",
   "slice/case-document",
   "slice/case-facts",
+  "slice/case-judging",
   "slice/seal-format",
 ];
 

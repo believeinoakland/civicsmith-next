@@ -13,6 +13,7 @@ import {
   rereadCost,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -32,6 +33,7 @@ import {
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
 import { READING_WORK } from "@civicsmith/intake-interpretation";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
@@ -455,6 +457,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
     },
   };
+  const ownBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
   const fetching = value(
     startFetch({
       store: bound(FETCH_PACKAGE),
@@ -467,7 +470,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
+      browser: ownBrowser,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
@@ -479,6 +482,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: bound(MEMBER_SIGN_INS_PACKAGE),
+      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: ownBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: bound(ATTESTATIONS_PACKAGE),
+      ops: holdOf(ATTESTATIONS_PACKAGE),
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
   const raw = watched(timeless(env.FILES));
   const { bucket } = raw;
@@ -496,6 +527,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       contribute,

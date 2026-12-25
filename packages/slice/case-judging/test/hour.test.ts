@@ -1,7 +1,7 @@
-// Nothing in a case tells the hour an unnamed source's material came in: what is found, what is let stand, and what a
-// reader is told of a timestamp left out. The letter of `unnamed` came in on March 9, 2024.
+// Nothing in a case tells the hour an unnamed source's material came in: what is found, and what is let stand. The letter of `unnamed` came in on March 9, 2024.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { type CaseDocument, type Sentence } from "@civicsmith/slice-case-document";
 import {
   type AcceptedWork,
   type Attestation,
@@ -10,18 +10,10 @@ import {
   type Material,
   type UnnamedSource,
 } from "@civicsmith/slice-case-facts";
-import {
-  CASE_FORMAT,
-  type CaseDocument,
-  caseEvidence,
-  fixedWords,
-  type HourToldBy,
-  type Sentence,
-  writeCaseDocument,
-  writeFinding,
-} from "../contract.ts";
+import type { HourToldBy } from "../contract.ts";
 import {
   ANA,
+  calculation,
   caseOf,
   contentLeg,
   day,
@@ -36,6 +28,7 @@ import {
   graded,
   inOrder,
   instant,
+  judged,
   level,
   MINUTES,
   MINUTES_ID,
@@ -44,6 +37,8 @@ import {
   RELIED_ON,
   register,
   said,
+  standard,
+  statement,
   success,
   target,
   unnamed,
@@ -53,10 +48,6 @@ import {
 const LETTER = digest("the letter");
 const NOON = instant("2024-03-09T12:00:00Z");
 const NINTH = day("2024-03-09");
-const words = fixedWords(CASE_FORMAT);
-/** What a fixed word begins with, before anything of the case's own. */
-const opening = (key: keyof typeof words): string => words[key].slice(0, words[key].indexOf("{"));
-
 const [minutes, lease] = caseOf().materials as [Material, Material];
 const listed = (doc: CaseDocument): CaseDocument => ({ ...doc, materials: inOrder(doc.materials) });
 /** A case with a letter from an unnamed source, and what else of the case is changed. */
@@ -322,6 +313,20 @@ test("a time in the material's title, in what was done with it or in an account 
     "March 9, 2024, half past two",
     "1405 on 2024-03-09",
     "1405 hours, March 9, 2024",
+    // Four digits after a day with no year.
+    "It came that Saturday, March 9th, 1430 hours",
+    "Taken in March 9, 1430",
+    "Taken in 9 March 2030 hours",
+    // An hour, or a part of the day, in words.
+    "March 9, 2024 at 2 in the afternoon",
+    "Taken in at two on March 9, 2024",
+    "March 9, 2024, around 2",
+    "March 9, 2024 at two thirty p.m.",
+    "Ten minutes to three, March 9, 2024",
+    "The morning of March 9, 2024",
+    "March 9, 2024, evening",
+    "Saturday night, March 9, 2024",
+    "Late on March 9, 2024",
   ])
     assert.deepEqual(told(withLetter({ title })), at, title);
   for (const title of [
@@ -333,6 +338,9 @@ test("a time in the material's title, in what was done with it or in an account 
     "Notes of 2024-03-09 to 2024-03-12",
     "9 March (2024)",
     "Resolution 1405 of March 9, 2024",
+    "Letter of March 9, 1987",
+    "The evening edition of March 9, 2024",
+    "March 9, 2024, about 4 leases",
   ])
     assert.deepEqual(told(withLetter({ title })), [], title);
   const custody = (did: string) => told(withLetter({ custody: [{ who: "unrecorded", did, day: NINTH }] }));
@@ -449,6 +457,70 @@ test("the hour in the team's own words of what it did is found wherever a case h
       { ...ofLease, leg: 0 },
     ],
     [(did) => kept(did, null), { material: MINUTES }],
+    [
+      (basis) => ({
+        materials: [
+          document(MINUTES, MINUTES_ID, { author: { undetermined: true, asOf: day(april), basis } }),
+          unnamed(LETTER),
+        ],
+      }),
+      { material: MINUTES },
+    ],
+    ...(["text", "justification"] as const).map((of): (typeof places)[number] => [
+      (words) => ({ lens: { ...caseOf().lens, statements: [statement({ [of]: words })] } }),
+      {},
+    ]),
+    [(stated) => ({ chain: [finding({ falsifier: { stated } })] }), ofLease],
+    ...(["missing", "openIssues"] as const).map((of): (typeof places)[number] => {
+      const leg = acceptedLeg({ by: ANA, at: day(april), reason: "It recreated" });
+      return [
+        (words) => ({ chain: [finding({ legs: [{ ...leg, accepted: { ...leg.accepted, [of]: [words] } }] })] }),
+        { ...ofLease, leg: 0 },
+      ];
+    }),
+    [
+      (because) => ({
+        chain: [
+          finding({
+            legs: [
+              {
+                role: "supports",
+                ground: null,
+                facts: facts(),
+                target: target({ kind: "standard", norm: "STD-2026-0001-port-rules", portion: "s. 4" }),
+                standard: standard({ binding: { answer: "binds", body: "The Port Board", because } }),
+              },
+            ],
+          }),
+        ],
+      }),
+      { ...ofLease, leg: 0 },
+    ],
+    [(methodNote) => ({ calculations: [calculation({ methodNote })] }), { calculation: calculation().calculation }],
+    [
+      (steps) => ({
+        calculations: [workbook({ methodNote: { purpose: "a", sources: "b", steps, limitations: "c" } })],
+      }),
+      { calculation: workbook().calculation },
+    ],
+    [
+      (counts) => ({ calculations: [workbook({ terms: { ...workbook().terms, counts } })] }),
+      { calculation: workbook().calculation },
+    ],
+    [
+      (because) => ({
+        determinations: [determination({ norms: [judged({ inForce: { answer: "in_force", because } })] })],
+      }),
+      { determination: 0 },
+    ],
+    [
+      (because) => ({
+        determinations: [
+          determination({ norms: [judged({ binding: { answer: "binds", body: "The Port Board", because } })] }),
+        ],
+      }),
+      { determination: 0 },
+    ],
   ];
   for (const [make, place] of places) {
     const name = JSON.stringify(make(""));
@@ -515,6 +587,20 @@ test("a sentence that gives that day with a time is found, unless what it cites 
   assert.deepEqual(meeting("The Board met on April 2, 2024 at 2:00 pm."), [{ part: "account", sentence: 0 }]);
   assert.deepEqual(meeting("The Board met on March 9 at 2:00 pm, and not on April 2, 2024."), []);
   assert.deepEqual(meeting("The Board met at 2:00 pm, in 2024."), []);
+  // The part of the day is given by the hour, and not the hour by it.
+  const metIn = (cited: string, words: string) =>
+    told(
+      beside({
+        chain: [finding({ legs: [contentLeg(MINUTES, MINUTES_ID, cited)] })],
+        account: [said(`The Board met ${words}.`, { cites: [ofLeg] })],
+      }),
+    );
+  const atFirst = [{ part: "account", sentence: 0 }];
+  assert.deepEqual(metIn("The Board met at 7:00 pm.", "on the evening of March 9, 2024"), []);
+  assert.deepEqual(metIn("The Board met at 12:05 pm.", "at 12:05 pm on March 9, 2024"), []);
+  assert.deepEqual(metIn("The Board met at 7:00 pm.", "on the morning of March 9, 2024"), atFirst);
+  assert.deepEqual(metIn("The Board met in the evening.", "at seven in the evening on March 9, 2024"), atFirst);
+  assert.deepEqual(metIn("The Board met at half past two.", "on March 9, 2024 at half past three"), atFirst);
   const { statements } = caseOf();
   const says = said("It came on March 9, 2024 at 2:05 pm.", { cites: [], as: "own_reason" });
   assert.deepEqual(told(beside({ statements: { ...statements, scope: [says] } })), [{ part: "scope", sentence: 0 }]);
@@ -570,7 +656,8 @@ test("a time of day is found in the words on how the material came and was kept,
   };
   for (const [name, on] of Object.entries(ways)) {
     assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
-    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [{ material: LETTER }], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that day"))), [], name);
     assert.deepEqual(told(withLetter(on("They sat in the meeting of April 2, 2024 at 7:00 pm"))), [], name);
   }
 });
@@ -623,20 +710,12 @@ const relayed: Extract<Material, { is: "observation"; earlierTimestamp: unknown 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-test("an account that relays an unnamed source says so, is a D as any account is, marked, and tells when by the day", () => {
+test("an account that relays an unnamed source is borne out where whoever wrote it down vouches for the source by name, and may have been written as they met", () => {
   const leg = contentLeg(LETTER, relayed.document, "The gate was locked.", {
     facts: facts({ own: { capture: [], connection: [{ kind: "edge", letter: "B" }] } }),
   });
   const on = (source: object) =>
     caseOf({ chain: [finding({ legs: [leg] })], materials: [{ ...relayed, ...source } as Material] });
-  const page = writeCaseDocument(on({}));
-  assert.ok(page.includes(words["source.relayed"].replace("{reason}", "They fear for their job")));
-  assert.ok(!writeCaseDocument(on({ source: null })).includes(opening("source.relayed")));
-  for (const said of ["source.knows", "source.vouched", "source.marked", "source.supported_by_nothing"] as const)
-    assert.ok(page.includes(words[said].split("}").at(-1) as string), said);
-  assert.ok(page.includes("They hold the key"));
-  const { strength } = on({}).findings[0] ?? assert.fail();
-  assert.deepEqual([strength.testimony.letter, strength.connection.letter], ["D", "D"], "a person's word alone");
   assert.deepEqual(faultsOf(on({}), "anonymous_uncorroborated"), []);
   // Whoever wrote it down and does not know who spoke, or is not named, leaves nobody a reader could ask.
   const [written] = relayed.attestations;
@@ -649,57 +728,6 @@ test("an account that relays an unnamed source says so, is a D as any account is
     assert.deepEqual(faultsOf(alone, "anonymous_uncorroborated"), [{ finding: "lease", leg: 0 }]);
   }
   assert.deepEqual(told({ ...on({}), preparedAt: NOON }), [{}], "it may have been written as they met");
-});
-
-// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-test("a reader is told of an earlier timestamp left out, and of none that can be shown, each only where it is so", () => {
-  const { attestations } = unnamed(LETTER);
-  const stamp = attestations.filter(({ by }) => by === "timestamp");
-  for (const [earlierTimestamp, held, expected] of [
-    ["left_out", stamp, ["timestamp.left_out"]],
-    ["left_out", [], ["timestamp.left_out", "timestamp.none_shown"]],
-    ["none", stamp, []],
-    ["none", [], ["timestamp.none_shown"]],
-  ] as const) {
-    const page = writeCaseDocument(withLetter({ earlierTimestamp, attestations: held }));
-    const said = (["timestamp.left_out", "timestamp.none_shown"] as const).filter((key) => page.includes(words[key]));
-    assert.deepEqual(said, expected);
-  }
-  const named = writeCaseDocument(caseOf());
-  assert.ok(!named.includes(words["timestamp.none_shown"]), "of a named source's document nothing is said");
-});
-
-test("a day alone is said to be some time on that day, and is what a sentence may state", () => {
-  const doc = caseOf({
-    preparedAt: NINTH,
-    materials: [document(MINUTES, MINUTES_ID, { attestations: [{ by: "project", at: NINTH }] })],
-  });
-  const some = words["label.some_time_on"].replace("{day}", words["label.day"].replace("{day}", NINTH));
-  const page = writeCaseDocument(doc);
-  assert.ok(
-    page.includes(
-      words["label.prepared"]
-        .replace("{credit}", words["credit.name"].replace("{name}", "ana-ruiz"))
-        .replace("{at}", some),
-    ),
-  );
-  assert.ok(page.includes(words["label.attested_project"].replace("{at}", some)));
-  assert.ok(caseEvidence(doc).of({ to: "material", material: MINUTES })?.texts.includes(NINTH));
-});
-
-// canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
-test("a finding's own text is the same whether a case gives an instant or its day", () => {
-  const at = (when: CaseMoment) =>
-    writeFinding(
-      finding({
-        falsifier: { none: true, acceptedBy: ANA, acceptedAt: when },
-        grounds: [{ label: "a", assertedBy: ANA, at: when, statement: null }],
-      }),
-      CASE_FORMAT,
-    );
-  assert.equal(at(NOON), at(NINTH));
-  assert.notEqual(at(NOON), at(day("2024-03-10")));
-  assert.ok(!at(NOON).includes("12:00"));
 });
 
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing

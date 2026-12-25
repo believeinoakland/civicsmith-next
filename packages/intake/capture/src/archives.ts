@@ -83,7 +83,7 @@ export async function openArchive(
     if (listed === "ended") return true;
   }
   const done = await cut(state, ctx, { document, capture, held, format, source, mark, until });
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   return done === "later" ? later(state.now() + MINUTE) : done === "time" ? later(state.now()) : true;
 }
 

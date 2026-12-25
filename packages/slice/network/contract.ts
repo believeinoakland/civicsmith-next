@@ -7,8 +7,8 @@
 // what was opened, which is public; to a member of a project, which of its weeks a case would open; to administrators,
 // that a week has long gone without its proof; and, for operating the copy, whether a week waits.
 
-import type { AttestFailure } from "@civicsmith/intake-attestations";
-import type { Fetching, HostHeld } from "@civicsmith/intake-fetch";
+import type { AttestFailure, Attesting } from "@civicsmith/intake-attestations";
+import type { HostHeld } from "@civicsmith/intake-fetch";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, PackageOps } from "@civicsmith/kernel-ops";
 import type { Projector, RecordHold, TeamReader } from "@civicsmith/kernel-record";
@@ -69,7 +69,7 @@ export type RowsWorked = (after: number | null, limit: number) => readonly RowWo
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
  *  scope but the published; the readers of what was done on steps (`stepsChangedAfter` of `slice/steps`) and on the
  *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`); the published record; the reader of the projects; the reader of the producing team
- *  recorded, the one `kernel/record` is given; the handle of `intake/fetch`, by which it calls `timestampMade` and
+ *  recorded, the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and
  *  nothing else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn
  *  from. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
@@ -84,7 +84,7 @@ export type NetworkStart = {
   readonly publication: Publication;
   readonly projects: ProjectsReader;
   readonly team: TeamReader;
-  readonly fetching: Fetching;
+  readonly attesting: Attesting;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };

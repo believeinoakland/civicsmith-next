@@ -97,7 +97,7 @@ export function strongest(state: CaptureState, document: string): Earned {
 /** A capture's attestations as the call may see them, or none. */
 export function attested(state: CaptureState, ctx: CallContext, capture: unknown): Attestations | null {
   if (capture === null) return null;
-  const held = attestationsOf(state.given.fetching, ctx, String(capture) as Parameters<typeof attestationsOf>[2]);
+  const held = attestationsOf(state.given.attesting, ctx, String(capture) as Parameters<typeof attestationsOf>[2]);
   return held.ok ? held.value : null;
 }
 

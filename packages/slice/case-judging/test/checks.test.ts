@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Recipe, TableInput } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import {
+  type CaseDocument,
+  CHECKS_VERSION,
+  type DisclosedContradiction,
+  lensFingerprint,
+  type NormJudged,
+  type Sentence,
+} from "@civicsmith/slice-case-document";
 import type {
   AcceptedWork,
   AttestationByDay,
@@ -15,18 +23,7 @@ import type {
   MemberAttestation,
   RecipeCalculation,
 } from "@civicsmith/slice-case-facts";
-import {
-  type CaseDocument,
-  CHECKS,
-  CHECKS_VERSION,
-  chainFacts,
-  checkCaseDocument,
-  type DisclosedContradiction,
-  type DocumentCheck,
-  lensFingerprint,
-  type NormJudged,
-  type Sentence,
-} from "../contract.ts";
+import { CHECKS, checkCaseDocument, type DocumentCheck } from "../contract.ts";
 import {
   ANA,
   CALCULATION,
@@ -68,6 +65,7 @@ import {
   statement,
   success,
   target,
+  unnamed,
   workbook,
 } from "./support.ts";
 
@@ -1622,125 +1620,6 @@ test("every sentence of the account and of each statement is checked, and a reas
   clean("sentence_unsupported", { statements: { ...statements, says: [reason] } });
 });
 
-// ---- the facts the method reads ----
-
-const factsOf = (over: Partial<CaseDocument>, place = 1) => {
-  const read = chainFacts(caseOf({ findings: [], ...over })).get("lease")?.[place];
-  assert.ok(read);
-  return read;
-};
-
-// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-test("what the method reads of a leg on a document is what the document's own entry states", () => {
-  const on = (over: Parameters<typeof document>[2]) =>
-    factsOf({ ...legs(minutesLeg, memoLeg()), materials: withMemo(over) });
-  const plain = on({});
-  assert.deepEqual(
-    [plain.kind, plain.testimony, plain.credit, plain.sourceWithheld, plain.inherits],
-    ["content", false, null, null, null],
-  );
-  assert.deepEqual(plain.own, facts().own);
-  assert.deepEqual([on(fromWithheld).sourceWithheld, on(fromWithheld).credit], ["document", "team"]);
-  // Of those who vouch for a withheld source's document, only one who knows the source vouches for them.
-  const opened = { ...attestedByDay(ANA), knowsSource: false };
-  assert.equal(on({ ...fromWithheld, attestations: [opened] }).credit, "team");
-  assert.equal(on({ ...fromWithheld, attestations: [opened, attestedByDay({ level: "project" })] }).credit, "project");
-  const genuine = { by: "issuer", who: "The Port", how: "It confirmed it" } as const;
-  assert.equal(on({ ...fromWithheld, source: { ...unnamedSource, genuine } }).sourceWithheld, "shown_genuine");
-  assert.equal(on({ attestations: [attested({ level: "team" })] }).credit, "team");
-  assert.equal(
-    on({
-      attestations: [
-        attested({ level: "project" }),
-        attested({ level: "cover", name: "Heron" }),
-        attested({ level: "team" }),
-      ],
-    }).credit,
-    "cover",
-  );
-
-  const every = chainFacts(everyForm()).get("lease") ?? [];
-  assert.equal(every[4]?.testimony, true);
-  assert.equal(every[4]?.credit, "name");
-  assert.equal(every[4]?.role, "cuts_against");
-  assert.equal(every[2]?.ground, "the memo");
-  assert.equal(every[5]?.hunch, true);
-  assert.equal(every[3]?.applied.length, 3);
-
-  // A document the case does not list earns nothing.
-  const unlisted = factsOf(legs(minutesLeg, memoLeg()));
-  assert.deepEqual([unlisted.own, unlisted.testimony], [{ capture: [], connection: [] }, false]);
-  const [, , , , , , , , , standard, occurrence, connection] = everyForm().chain[0]?.legs ?? [];
-  assert.ok(standard && "standard" in standard && occurrence && "occurrence" in occurrence);
-  assert.ok(connection && "connection" in connection);
-  for (const heldIn of [[MEMO], [MINUTES, MEMO], []]) {
-    const held: CaseLeg[] = [
-      { ...standard, standard: { ...standard.standard, heldIn } },
-      { ...occurrence, occurrence: { ...occurrence.occurrence, heldIn } },
-      { ...connection, connection: { ...connection.connection, heldIn } },
-    ];
-    for (const leg of held) {
-      assert.deepEqual(factsOf(legs(minutesLeg, leg)).own, { capture: [], connection: [] }, leg.target.kind);
-      if (heldIn.length > 0)
-        assert.deepEqual(factsOf({ ...legs(minutesLeg, leg), materials: withMemo() }).own, leg.facts.own);
-    }
-  }
-  // Where the version is undetermined the passages say which document it is.
-  assert.equal(
-    factsOf({ ...legs(minutesLeg, memoLeg({ version: "undetermined" })), materials: withMemo(fromWithheld) })
-      .sourceWithheld,
-    "document",
-  );
-});
-
-// canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-test("a leg on a finding inherits the chain's own, or the strength its edition states, or is unread", () => {
-  assert.deepEqual(factsOf({ chain: [finding({ legs: [minutesLeg, onDredging] }), dredging()] }).inherits, {
-    from: "finding",
-    finding: "dredging",
-  });
-  assert.deepEqual(factsOf(legs(minutesLeg, onDredging)).inherits, { from: "unread" });
-  const every = chainFacts(everyForm()).get("lease") ?? [];
-  for (const place of [7, 8]) assert.deepEqual(every[place]?.inherits, { from: "edition", strength: graded("B", "C") });
-});
-
-// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-test("a standard, a connection or a calculation taken from a withheld source's document is no better placed than that document", () => {
-  const every = everyForm().chain[0]?.legs ?? [];
-  const connection = every[11] as Extract<CaseLeg, { connection: unknown }>;
-  const heldIn = (sha: typeof MEMO) => ({
-    ...connection,
-    connection: { ...connection.connection, heldIn: [LEASE, sha] },
-  });
-  const materials = withMemo({
-    ...fromWithheld,
-    text: digest("memo text"),
-    attestations: [attestedByDay({ level: "team" })],
-  });
-  const read = factsOf({ ...legs(minutesLeg, heldIn(MEMO)), materials });
-  assert.deepEqual([read.sourceWithheld, read.credit], ["document", "team"]);
-  assert.equal(factsOf({ ...legs(minutesLeg, heldIn(MINUTES)), materials }).sourceWithheld, null);
-  const computed = (readFrom: (typeof MEMO)[], carried: Parameters<typeof input>[0] = {}) =>
-    factsOf({
-      ...legs(minutesLeg, onCalculation),
-      materials,
-      calculations: [calculation({ inputs: [input({ readFrom, ...carried })] })],
-    });
-  assert.equal(computed([MEMO]).sourceWithheld, "document");
-  assert.equal(computed([LEASE, MEMO], { carried: { notCarried: MEMO } }).sourceWithheld, "document");
-  assert.equal(computed([LEASE]).sourceWithheld, null);
-  // One read from no document keeps its letters, and one read from a document not listed has none.
-  assert.equal(computed([]).own.capture.length, 1);
-  assert.equal(computed([digest("gone")]).own.capture.length, 0);
-  // The leg on the finding above it is weaker for it.
-  assert.equal(member(caseOf({ ...legs(heldIn(MINUTES)), materials }), "lease").strength.connection.letter, "B");
-  const corroborated = { ...heldIn(MEMO), facts: facts({ independentOf: [0] }) };
-  assert.equal(
-    member(caseOf({ ...legs(minutesLeg, corroborated), materials }), "lease").strength.connection.letter,
-    "C",
-  );
-});
-
 test("a case given without what its parts name is judged and never throws", () => {
   const bare = caseOf({
     materials: [],
@@ -1750,4 +1629,55 @@ test("a case given without what its parts name is judged and never throws", () =
   });
   assert.ok(checkCaseDocument(bare).length > 0);
   assert.ok(checkCaseDocument(everyForm()).length > 0);
+});
+
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+test("a stated strength that leaves out that its source is withheld is not what its facts give", () => {
+  const { source } = unnamed(MINUTES);
+  const genuine = { by: "issuer", who: "The Port", how: "It gave the same letter" } as const;
+  const letter = unnamed(MINUTES, { source: { ...source, genuine } });
+  const doc = caseOf({
+    materials: [letter],
+    chain: [finding({ legs: [contentLeg(MINUTES, letter.document, "The vote was skipped.")] })],
+  });
+  const [stated] = doc.findings;
+  assert.ok(stated?.strength.capture.state === "graded" && stated.strength.capture.sourceWithheld);
+  const silent = { ...stated.strength, capture: { ...stated.strength.capture, sourceWithheld: false } };
+  assert.deepEqual(faultsOf({ ...doc, findings: [{ ...stated, strength: silent }] }, "strength_differs"), [
+    { finding: "lease", axis: "capture" },
+  ]);
+});
+
+// canon:vdjs5z — Bias debt marks the work and never blocks it
+test("a finding concluded under another declared bias, or where that cannot be told, blocks nothing", () => {
+  for (const concludedUnder of ["in_force", "another", "undetermined"] as const)
+    assert.deepEqual(checkCaseDocument(caseOf({ chain: [finding({ concludedUnder })] })), []);
+});
+
+test("many legs on one calculation, and a long line of findings, are checked in time that grows with them", () => {
+  const made = calculation({
+    inputs: [input({ readFrom: Array.from({ length: 20_000 }, (_, at) => digest(`${at}`)) })],
+  });
+  const leg = {
+    target: target({ kind: "calculation", calculation: made.calculation }),
+    role: "supports",
+    ground: null,
+    facts: facts(),
+  } as const;
+  const wide = caseOf({ calculations: [made], chain: [finding({ legs: Array.from({ length: 4_000 }, () => leg) })] });
+  const question = (place: number) => `INQ-2026-${String(place + 1).padStart(4, "0")}-link` as never;
+  const chain = Array.from({ length: 4_500 }, (_, place) =>
+    finding({
+      key: `f${place}`,
+      inquiry: question(place),
+      legs: [{ ...leg, target: target({ kind: "inquiry", inquiry: question(place + 1) }) }],
+    }),
+  );
+  // With all that the calculation was read from gathered again for each leg, or each finding graded down the whole line,
+  // either takes over half a minute.
+  for (const doc of [wide, caseOf({ chain, findings: [] })]) {
+    const spent = processorTime();
+    assert.ok(checkCaseDocument(doc).length > 0);
+    assert.ok(spent() < 15_000);
+  }
 });

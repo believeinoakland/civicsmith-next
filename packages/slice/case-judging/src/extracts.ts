@@ -1,13 +1,10 @@
 // A public register's rows, which travel as extracts in the place of the file they stand in: whether what is quoted of one
 // is its cells, and whether an extract is as it must be.
 
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { Material, RegisterExtract } from "@civicsmith/slice-case-facts";
-import type { CaseDocument } from "../contract.ts";
 import { plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
-
-export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
-  travels.as === "register_extract" ? travels.rows : [];
 
 /** What a reader of tables puts between two cells, or a heading and its cell. `plain` makes every dash a hyphen. */
 const MARK = /[\s|,;:="'-]/u;

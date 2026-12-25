@@ -56,7 +56,6 @@ import {
   noticed,
   pager,
   passageNamed,
-  placeZone,
   proceedingAt,
   standardAt,
   thisMinute,
@@ -65,17 +64,7 @@ import {
   UNTOLD,
   wordFor,
 } from "./parts.ts";
-import {
-  aCopy,
-  aLink,
-  anOrder,
-  aParty,
-  aRegister,
-  kindSaid,
-  kindsOf,
-  newProceeding,
-  registering,
-} from "./proceeding-forms.ts";
+import { aCopy, aLink, aParty, aRegister, kindSaid, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
 import {
   BEGUN,
   type Judged,
@@ -94,7 +83,7 @@ const LISTED = 50;
 /** The most courts and numbers the op gives at once. */
 const FACETS = 200;
 const DATES = 50;
-const WHOM: readonly WhomKey[] = ["forum", "party", "obligor"];
+const WHOM: readonly WhomKey[] = ["forum", "party"];
 type Read = NonNullable<Reads["read"]> extends Named<infer T> ? Named<T> : never;
 
 const roleSaid = (role: string | null): ViewPart =>
@@ -322,7 +311,7 @@ const untoldOf = (reading: Reading<unknown> | undefined): View =>
   said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
 /** What its orders and reports require, of whom and by when, each date leading to how it was worked out. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
+function ordersOn(view: ProceedingView): View {
   const { readings, memory } = view;
   const judged = atTimes(readings.judged);
   const decisions: readonly Judged[] = judged?.is === "read" ? judged.value.given.items : [];
@@ -390,14 +379,7 @@ function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
               }),
             );
       }),
-      layout(
-        "acts",
-        opens(view, "order", "screen.proceeding.hold-order"),
-        opens(view, "link", "screen.proceeding.link"),
-      ),
-      memory.form === "order"
-        ? section("screen.proceeding.hold-order", anOrder(view, id, given.facet.forum, decisions))
-        : null,
+      layout("acts", opens(view, "link", "screen.proceeding.link")),
       memory.form === "link" ? section("screen.proceeding.link", aLink(view, decisions)) : null,
       note("screen.proceeding.facts"),
     ),
@@ -461,7 +443,7 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law, turned, form }, _me, _beside, now) =>
+  asks: ({ subject }, { source, whom, law, turned }, _me, _beside, now) =>
     ({
       ...(subject === null
         ? {
@@ -487,7 +469,6 @@ export const proceeding: Screen<Reads, Memory> = {
               };
             }),
             [`about-${subject}`]: askEventsOf(subject),
-            ...(form === "order" && { zone: placeZone(now) }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
             follows: look(OPS.follows, {
               which: "all",
@@ -615,7 +596,7 @@ export const proceeding: Screen<Reads, Memory> = {
                   registerOn(view, id),
                   datesOn(view, id),
                   decisionsOn(view),
-                  ordersOn(view, id, whole),
+                  ordersOn(view),
                   memory.form === "correct"
                     ? section("screen.proceeding.correct", registering(view, id, whole.given.facet))
                     : null,

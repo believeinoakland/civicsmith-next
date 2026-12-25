@@ -41,7 +41,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
 import { type FactsRead, toConfirm } from "./due-facts.ts";
-import { basisSaid, type DueTold, dayTold, dueInLine, type StatedBy, workedOut } from "./due-working.ts";
+import { basisSaid, type DueTold, dayTold, dueInLine, workedOut } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -148,17 +148,6 @@ const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>> 
     };
   });
 
-/** Whose day a stated date is: a decision's or a report's, where the duty comes of one and falls due on the day that
- *  starts it, for which it names no date of the body's own. */
-// canon:9080e6 — The member sees the due date's basis
-const statedBy = ({ fields: { source, trigger, due } }: Obligation): StatedBy =>
-  (source.kind === "court" || source.kind === "recommendation") &&
-  trigger.kind === "date" &&
-  due.basis === "commitment" &&
-  due.date === null
-    ? source.kind
-    : "body";
-
 /** What a duty rests on, by name: the rule or decision with its part, the passage of a report, and so on. */
 function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): View {
   const { source } = duty.fields;
@@ -239,7 +228,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
             : []),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
-        workedOut(due, statedBy(given)),
+        workedOut(due),
         trigger.kind === "event" && isEvent(trigger.ref)
           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
           : null,
@@ -447,7 +436,6 @@ function working(view: DueView, event: string | null): View {
               ),
               workedOut(
                 told,
-                "body",
                 memory.cited === null
                   ? null
                   : inLine(

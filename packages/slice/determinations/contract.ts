@@ -476,7 +476,7 @@ export type CauseAsked = { readonly says: Wording; readonly shownBy: readonly Ev
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseUnshown = "cause_unshown";
 /** A cause is stated, and no norm is found noncompliant: nothing fell short for it to explain. A case that stated one
- *  could not be prepared (`determination_overstated` of `slice/case-document`). */
+ *  could not be prepared (`determination_overstated` of `slice/case-judging`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseOfNoBreach = "cause_of_no_breach";
 

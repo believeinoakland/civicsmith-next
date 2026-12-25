@@ -48,7 +48,7 @@ What packages declare as the record starts, the words a declaration and the reco
 
 **What is asked of a passage** is `kernel/passages`', which stands above and asks the record by the items of its contract alone: `openVersionReader`, `seenOutside` and `citedOutside`.
 
-Export classes: every table is exported, `feed_keys` for administrators only, since the places consumers keep in a feed travel and are read by it; save `purged`, never, since what a purge cleared is named to no one. `edges` is derivable from the documents and `removed` from the deletion record, and each travels as that rule: `recordRebuild` makes both again once a copy is put back, and gives a feed whose key the copy did not carry a new one.
+Export classes: every table is exported, `feed_keys` for administrators only, since the places consumers keep in a feed travel and are read by it; save `purged`, never, since what a purge cleared is named to no one. `edges` is derivable from the documents and `removed` from the deletion record, and each travels as that rule: `recordRebuild` makes both again once a copy is put back, and gives a feed whose key the copy did not carry a new one, drawn from the randomness it is given.
 
 ## Dependencies
 

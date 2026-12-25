@@ -2,7 +2,8 @@
 // record holds. It never says that a sentence is true, or that what it cites shows it.
 
 import { canonicalJson } from "@civicsmith/kernel-grammar";
-import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence, SentenceFault } from "../contract.ts";
+import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
+import type { SentenceFault } from "../contract.ts";
 import { type Held, heldIn, namesHeld, notHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
@@ -12,14 +13,40 @@ const words = (list: string): ReadonlySet<string> => new Set(list.split(/\s+/));
 const NEGATIONS = words("not no never neither nor without cannot");
 // Words a claim and its denial may differ in without differing in what they say, `do` among them, which a denial brings.
 const PASSED_OVER = words("a an the any ever do does did");
+/** Words whose tense and number the endings below don't tell, each with the word it is a form of. */
 const IRREGULAR: ReadonlyMap<string, string> = new Map(
-  `paid pay|met meet|held hold|took take|taken take|gave give|given give|knew know|known know|sent send|spent spend|
+  `am be|is be|are be|was be|were be|been be|being be|has have|had have|having have|could can|
+  paid pay|met meet|held hold|took take|taken take|gave give|given give|knew know|known know|sent send|spent spend|
   made make|told tell|found find|kept keep|left leave|sold sell|bought buy|wrote write|written write|spoke speak|
-  spoken speak|broke break|broken break|chose choose|chosen choose|went go|gone go|saw see|seen see|said say|
-  got get|began begin|begun begin|led lead|lost lose|withheld withhold|withdrew withdraw|withdrawn withdraw`
+  spoken speak|broke break|broken break|chose choose|chosen choose|went go|gone go|saw see|seen see|seeing see|said say|
+  got get|gotten get|began begin|begun begin|led lead|lost lose|withheld withhold|withdrew withdraw|
+  withdrawn withdraw|rose rise|risen rise|fell fall|fallen fall|grew grow|grown grow|drew draw|drawn draw|
+  threw throw|thrown throw|shown show|ran run|won win|stood stand|understood understand|sat sit|sought seek|
+  brought bring|taught teach|thought think|caught catch|fought fight|built build|lent lend|dealt deal|meant mean|
+  felt feel|heard hear|drove drive|driven drive|became become|came come|overcame overcome|forgot forget|
+  forgotten forget|forbade forbid|forbidden forbid|hid hide|hidden hide|swore swear|sworn swear|wore wear|worn wear|
+  stole steal|stolen steal|struck strike|bore bear|borne bear|laid lay|undertook undertake|undertaken undertake|
+  oversaw oversee|overseen oversee|foresaw foresee|foreseen foresee|shrank shrink|shrunk shrink|sank sink|sunk sink|
+  flew fly|flown fly|ate eat|eaten eat|bound bind|slept sleep|shot shoot|agreed agree|disagreed disagree|
+  guaranteed guarantee|freed free|used use|uses use|using use|sued sue|sues sue|suing sue|owed owe|owes owe|owing owe|
+  died die|dies die|dying die|lied lie|lies lie|lying lie|tied tie|ties tie|tying tie`
     .split("|")
     .map((pair) => pair.trim().split(" ") as [string, string]),
 );
+/** Words of one form in every tense. */
+const UNCHANGED = words("cost cut put set let hit shut spread read quit bid split cast rid run come become overcome");
+const FORMS_OF_BE = words("be am is are was were been being");
+const FORMS_OF_HAVE = words("have has had having");
+/** What may stand between such a word and the verb it helps, beside a word in `-ly`. */
+const BETWEEN = words("not never ever yet already since still also just only then");
+
+/** Whether a word only gives the tense of the verb after it: the `has` of `has not voted`, the `was` of `was voting`. */
+function givesTense(word: string, after: readonly string[]): boolean {
+  if (!FORMS_OF_HAVE.has(word) && !FORMS_OF_BE.has(word)) return false;
+  const verb = after.find((one) => !BETWEEN.has(one) && !/..ly$/.test(one)) ?? "";
+  if (FORMS_OF_BE.has(word)) return /ing$(?<=[aeiouy][a-z]*ing)/.test(verb);
+  return /..ed$/.test(verb) || UNCHANGED.has(verb) || (IRREGULAR.has(verb) && !/ing$|s$/.test(verb));
+}
 
 /** A word with what its tense and number add taken off, so that `voted` and `vote` are one. */
 function stem(word: string): string {
@@ -27,8 +54,11 @@ function stem(word: string): string {
   if (base.length < 4) return base;
   const cut = base
     .replace(/ies$|ied$/, "y")
-    .replace(/(?<=[^aeious])(?:es|s)$|(?<=[^s])s$|(?<=[a-z]{2})(?:ed|ing)$/, "");
-  return cut.replace(/([^aeiouls])\1$/, "$1").replace(/e$/, "");
+    .replace(/(?<=[^aeious])(?:es|s)$|(?<=[^s])s$|(?<=[a-z]{2})(?<!e)ed$|(?<=[a-z]{2})ing$(?<=[aeiouy][a-z]*ing)/, "");
+  return cut
+    .replace(/([^aeiouls])\1$/, "$1")
+    .replace(/(?<=.{4}l)l$/, "")
+    .replace(/e$/, "");
 }
 
 /** A text as the stems it says, where each begins and ends in `text`, and how many times it is denied just before. */
@@ -39,7 +69,8 @@ type Said = {
   readonly denied: readonly number[];
 };
 
-function saidIn(text: string): Said {
+/** Reads a text, with the words that only give a verb's tense or without them. */
+function saidIn(text: string, tenses: "kept" | "left_out"): Said {
   const stems: string[] = [];
   const places: { from: number; to: number }[] = [];
   const denied: number[] = [];
@@ -49,7 +80,8 @@ function saidIn(text: string): Said {
     .replace(/\bcan't\b/g, "can not")
     .replace(/\bwon't\b/g, "will not")
     .replace(/n't\b/g, " not");
-  for (const { 0: token, index } of read.matchAll(/[\p{L}\p{Nd}]+(?:'[\p{L}]+)*|[.,;:!?]/gu)) {
+  const tokens = [...read.matchAll(/[\p{L}\p{Nd}]+(?:'[\p{L}]+)*|[.,;:!?]/gu)];
+  for (const [i, { 0: token, index }] of tokens.entries()) {
     if (NEGATIONS.has(token)) {
       open++;
       // `without a vote` denies `with a vote`, and `cannot` denies `can`.
@@ -59,6 +91,14 @@ function saidIn(text: string): Said {
       open = 0;
       continue;
     } else if (token === "," || PASSED_OVER.has(token)) continue;
+    else if (
+      tenses === "left_out" &&
+      givesTense(
+        token,
+        tokens.slice(i + 1, i + 7).map(([word]) => word),
+      )
+    )
+      continue;
     else stems.push(stem(token));
     places.push({ from: index, to: index + token.length });
     denied.push(open);
@@ -81,11 +121,19 @@ function further(stems: readonly string[], back: readonly number[], matched: num
   return stems[at] === next ? at + 1 : at;
 }
 
-function claimIn(text: string): Claim {
-  const { stems, denied } = saidIn(text);
+function claimIn({ stems, denied }: Said): Claim {
   const back = [0];
   for (let i = 1; i < stems.length; i++) back.push(further(stems, back, back[i - 1] as number, stems[i]));
   return { stems, back, odd: oddBetween(denied, 0, stems.length) };
+}
+
+/** One text read both ways. By the first, `had no quorum` denies `had a quorum`; by the second, `has not voted` denies
+ *  `voted`. */
+type InBoth<T> = readonly [T, T];
+const inBoth = (text: string): InBoth<Said> => [saidIn(text, "kept"), saidIn(text, "left_out")];
+function claimBoth(text: string): InBoth<Claim> {
+  const [kept, leftOut] = inBoth(text);
+  return [claimIn(kept), claimIn(leftOut)];
 }
 
 /** Where a claim's stems first stand together and in order among a sentence's, or -1. Neither text is read twice. */
@@ -184,9 +232,9 @@ const CONTRARY = anyOf(
 );
 
 /** What a sentence says of anything it cites, read once however much that is. */
-type Own = { readonly said: Said; readonly establishes: boolean; readonly supports: boolean };
+type Own = { readonly said: InBoth<Said>; readonly establishes: boolean; readonly supports: boolean };
 const ownIn = (own: string): Own => ({
-  said: saidIn(own),
+  said: inBoth(own),
   establishes: ESTABLISHED.test(own),
   supports: SUPPORTING.test(own) && !CONTRARY.test(own),
 });
@@ -196,13 +244,14 @@ type Reading = {
   readonly evidence: Evidence;
   readonly held: Held;
   readonly role: Evidence["role"];
-  readonly claim: Claim | "not_adopted" | null;
+  readonly claim: InBoth<Claim> | "not_adopted" | null;
 };
 
 /** Whether a sentence says other than what it cites holds. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 function contradicts({ said, establishes, supports }: Own, { claim, role }: Reading): boolean {
-  if (claim === "not_adopted" ? establishes : claim !== null && denies(said, claim)) return true;
+  if (claim === "not_adopted" ? establishes : claim !== null && said.some((one, i) => denies(one, claim[i] as Claim)))
+    return true;
   return role === "cuts_against" && supports;
 }
 
@@ -211,7 +260,7 @@ function contradicts({ said, establishes, supports }: Own, { claim, role }: Read
 function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
   const readings = new Map<string, Reading | null>();
   const helds = new Map<readonly string[], Held>();
-  const claims = new Map<string, Claim>();
+  const claims = new Map<string, InBoth<Claim>>();
   const once = <K, V>(made: Map<K, V>, key: K, make: () => V): V => {
     const known = made.get(key);
     if (known !== undefined) return known;
@@ -229,7 +278,7 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
         held: once(helds, texts, () => heldIn(texts)),
         role,
         claim:
-          claim === null ? null : claim.adopted ? once(claims, claim.text, () => claimIn(claim.text)) : "not_adopted",
+          claim === null ? null : claim.adopted ? once(claims, claim.text, () => claimBoth(claim.text)) : "not_adopted",
       };
     });
 }
