@@ -603,15 +603,16 @@ export async function moved<Who extends CallerName>(
 
 const HOUR_BUDGET = 60 * 60_000;
 
-/** Every row the inbox holds, as the text of it, by which what must not be kept is looked for. */
+/** Every row the inbox holds, as the text of it, that of bytes too, by which what must not be kept is looked for. */
 export function kept(w: World): string {
+  const asText = (_: string, held: unknown) => (held instanceof ArrayBuffer ? new TextDecoder().decode(held) : held);
   const { sql } = w.state.storage;
   return sql
     .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
     .toArray()
     .map(({ name }) => String(name))
     .filter((name) => name.includes("intake_inbox"))
-    .map((name) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
+    .map((name) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray(), asText))
     .join("\n");
 }
 

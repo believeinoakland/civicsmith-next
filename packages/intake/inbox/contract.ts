@@ -48,12 +48,16 @@
 // Whoever asks for a copy, signs it or learns of it is to be told so beforehand, by `slice/export`, so that members
 // first pull what is to go along.
 //
-// The key that senders' secrets are digested under (`InboxStart.secretKey`) is in no copy. So a sender who came back is
-// known by their secret where the copy was put back in the same installation, which has the key still, and nowhere else
-// (`Sender.answers`). And until a part that holds them is opened they are known nowhere: a withdrawal by the right
-// secret is not recognized then, and is refused like any other failure, which the sender is told, and can then reach a
-// member another way. A secret presented here meanwhile makes a new sender, as any does. When a part brings the earlier
-// one back, each keeps their id and what is told of them, and what the secret says is said by both (`Sender.same`).
+// The key that senders' secrets are digested under (`InboxStart.secretKey`) leaves in a complete copy alone, locked: a
+// member's part holds it where it holds a sender with a secret, and so it does each earlier key such a sender was known
+// by. Where a part is opened in another installation, the key is kept there beside its own, encrypted under it, and both
+// serve. Until a part that holds them is opened, and after a reduced copy, senders from before are known nowhere: a
+// withdrawal by the right secret is not recognized then, and is refused like any other failure, which the sender is
+// told, and can then reach a member another way. A secret presented here meanwhile makes a new sender, as any does. When
+// a part brings the earlier one back, each keeps their id, their pseudonym and what is told of them. That they are one
+// is known from the same digest, or, where the two came by different keys, once the secret next comes with a knock or
+// with an answer that is taken (`takeAnswer`), and stays known whichever part is opened after it; from then on what the
+// secret says is said by both (`Sender.same`).
 //
 // What members did here stands, whichever part is opened after it. What was last done with an item governs, by when it
 // was done, but that one pulled or recorded stays so: one that was returned here isn't discarded again by a part, and
@@ -177,8 +181,8 @@ import { startInbox as startInboxImpl } from "./src/start.ts";
 
 /** What this package declares to the store, to ops and to the scheduler: its name, the corpus, its tables, its two id
  *  kinds and its dependencies. Every table is exempt from purge, since a source's withdrawal may be waiting there. What
- *  a sender gave, who sent it and what became of it leave locked (rule: a copy put back); whether the gatekeeper is on travels in every
- *  copy; and the totals of knocks turned away, which tell when people knocked, the counts by which bounds are held, the
+ *  a sender gave, who sent it and what became of it, and the keys of earlier Civicsmiths by which senders' secrets are
+ *  known, leave locked (rule: a copy put back); whether the gatekeeper is on travels in every copy; and the totals of knocks turned away, which tell when people knocked, the counts by which bounds are held, the
  *  files being put, the addresses cut back, the feed and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -208,8 +212,8 @@ export type WaitingForgetter = (tx: Transaction, item: Id<string>) => void;
  *  removes the safe view made of one, called wherever an item is pulled, cleared or expunged; its holds on ops, the
  *  record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the handles of
  *  `intake/capture`, `intake/gathering` and `intake/withholding`; the key senders' secrets are digested under, a
- *  binding of this team's alone, drawn as Civicsmith is installed, kept the same ever after, shown to nobody and shared
- *  with nothing else; the readers of the contribute capability, of active members and of a project's owners, whom
+ *  binding of this team's alone, drawn as Civicsmith is installed, kept the same ever after, shown to nobody, and in
+ *  no copy but the locked parts of a complete one; the readers of the contribute capability, of active members and of a project's owners, whom
  *  `SOURCES_ITEMS` may be addressed to; whether an active jurisdiction profile lists a kind of lawful demand; the clock
  *  and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -272,8 +276,8 @@ export const startInbox: (
  *  the composition root to register with `intake/source-parts` before that of `intake/sources`. A member's part holds
  *  each item they may see, with what `inboxItem` would answer them of it in a session of their own, what became of it,
  *  what `ItemKnown` and `ItemFiled` say of it, and its sender; each other sender whom they may see, as they would an answer of theirs of everything
- *  (`bindAnswers`), one whom a member stated among them; and of each sender the digest of their secret, which tells
- *  nothing without the key (`InboxStart.secretKey`). It is asked with the context of a member who is away, and the
+ *  (`bindAnswers`), one whom a member stated among them; of each sender every digest of their secret, and the key each
+ *  was made under, by which the member it is for could test a guess at that secret, and nobody else. It is asked with the context of a member who is away, and the
  *  owner of each kind answers for them alike (`InboxKindSpec.seen`); while the kind `answer` isn't bound, it throws.
  *  `expungings` counts the items emptied for good and the reasons in which an address was cut back, and only grows. Put
  *  back, an item or a sender that is held already stays, and takes what the part says more of it, but for what was done,
@@ -382,7 +386,7 @@ export type Handed =
 export type KnockerSecret = { readonly own: string } | "make_one" | null;
 
 /** A sender's pseudonym: words drawn from the digest of their secret, the same for the same secret at this team and
- *  different at every other. It says only that the same secret was presented. */
+ *  different at every other, but that a sender from before a move keeps the one they had. It says only that the same secret was presented. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export type Pseudonym = Branded<string, "Pseudonym">;
 
@@ -422,8 +426,8 @@ export type SecretWeak = "secret_weak";
  *  and counted in the commit that writes the item, by the sender's opaque source and never their address; senders whose
  *  address is unknown count as one. A file put for a knock then refused is dropped, at once or at the consumer's next
  *  run. The secret is held only as a digest under the team's key. Nothing the answer says tells whether the bytes, the
- *  secret or the pseudonym were known before. Where the files cannot be reached it says so, and is neither a bound
- *  reached nor a receipt. */
+ *  secret or the pseudonym were known before, but to a sender from before a move, who is told the pseudonym they had
+ *  (`Pseudonym`). Where the files cannot be reached it says so, and is neither a bound reached nor a receipt. */
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 // canon:y34vs4 — Only an authenticated member's act writes record state
@@ -955,8 +959,8 @@ export type SourceAnswer = {
 export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
 
 /** A sender, whoever may see them: their id; their pseudonym, `null` where they presented no secret; whether they would
- *  be known here by their secret, which `false` says of one who presented none, and of one from a team's copy put back
- *  where another key is given (rule: a copy put back); the others here who presented the same secret, which there are
+ *  be known here by their secret, which `false` says of one who presented none, and of one whose key isn't held here, as
+ *  where this installation's own was replaced (rule: a copy put back); the others here who presented the same secret, which there are
  *  only where one of them came back after the secret had made another; and whether something of theirs that every
  *  member could see was cleared, so that they are seen by every member still. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
@@ -980,8 +984,9 @@ export const senderOf: (inbox: Inbox, source: Id<string>) => Sender | null = sen
 export const makeSender: (inbox: Inbox, tx: Transaction) => SourceId = makeSenderImpl;
 
 /** Takes the handle and a secret as it was presented, and returns whose it is, the one held here longest first: none
- *  for one nobody presented here, and more than one only where they are the `same` (`Sender`) (rule: for
- *  `intake/sources`). It does the same work, and so takes as long, whether or not the secret is known. */
+ *  for one nobody presented here, and more than one only where they are one (rule: for `intake/sources`). Of two whose
+ *  digests were made under different keys `Sender.same` says so only once the secret came with a knock, or with an
+ *  answer that was taken (rule: a copy put back). It does the same work, and so takes as long, whether or not the secret is known. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const senderBySecret: (inbox: Inbox, secret: string) => readonly SourceId[] = senderBySecretImpl;
@@ -1047,7 +1052,8 @@ export const itemLetGo: (inbox: Inbox, item: Id<string>) => "cleared" | "expunge
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns each item of which
  *  something changed that may change what is known or told of a source, in order, with the position to read on from:
  *  its file was made a document; what it held is gone; it was cleared; a source's answer came, was sent again, was
- *  recorded, discarded or returned; or it was put back from a team's copy. With it stand its sender and its document,
+ *  recorded, discarded or returned; it was put back from a team's copy; or its sender turned out to be one with another
+ *  (`Sender.same`), which is said of every item of each. With it stand its sender and its document,
  *  as they are or last were, `null` for none. It is written in the commit of the change, and a reader keeps its own
  *  place (rule: for `intake/sources`). */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
@@ -1094,10 +1100,12 @@ export const bindAnswers: (
   seen: (ctx: CallContext, of: Pick<AnswerGiven, "source" | "to">) => boolean,
 ) => Outcome<AnswerHold, InboxKindTaken> = bindAnswersImpl;
 
-/** Takes the hold, the context of the call that brought the answer and what the source answered, once for each sender
- *  whose secret it is (`senderBySecret`) and none for an answer its owner doesn't recognize, and keeps each, in one
- *  commit, or counts it as the table says (rule: a source's answer), answering when it came. However many it is, it
- *  counts as one. A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The
+/** Takes the hold, the context of the call that brought the answer, what the source answered, once for each sender it is
+ *  kept for and none for an answer its owner doesn't recognize, and every sender whose secret came with it
+ *  (`senderBySecret`), those it is kept for where they aren't given. It keeps each answer, in one commit, or counts it
+ *  as the table says (rule: a source's answer), answering when it came. However many it is, it counts as one. Whoever
+ *  presented the secret of an answer that is kept is the `same` (`Sender`) from this commit on, also where different
+ *  keys had kept that from being seen (rule: a copy put back). A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The
  *  caller tells whoever sent what isn't recognized so; how long this takes doesn't. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
@@ -1106,6 +1114,7 @@ export const takeAnswer: (
   hold: AnswerHold,
   ctx: CallContext,
   given: readonly AnswerGiven[],
+  presented?: readonly SourceId[],
 ) => Outcome<{ readonly received: Instant }, BoundReached> = takeAnswerImpl;
 
 /** An answer as it is held: what was answered; its item; when it was first sent, and when last, which is later only for
