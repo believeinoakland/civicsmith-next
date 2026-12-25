@@ -11,16 +11,28 @@
 
 ## Owed by others
 
-- `slice/following`, with the coordinator: `InterestSource.rowsOf` is given here, and no item gives it on, so whoever tells of an interest's reading (`FOLLOW_CHANGED`) can't offer it. Recommended: `slice/following` takes that act at its own start, or this contract gets a reader `interestRowsOf(readings)`, which answers it, `null` until the slot is filled. It is lacking until one of the two is chosen; nothing else rests on it.
-- `slice/register-imports`, as it is written: a closed address (`AddressClosed`) is asked for no interest either, though `InterestNotRead` has no word for it; its reading then meets fetch's `address_not_covered`. A reading that answers `going_on` is asked of again after a minute, and one that throws after ten.
+- `slice/register-imports`, as it is written, and `slice/registers` until then: their `interestSource` gives `addresses` of each `StatedInterest`, by which an interest whose every address is closed is told as not read (`address_closed`); and its `read` keeps the third argument, the instant from which the reading is counted, so that one reading is begun under it at most, and one that has ended is answered alike whenever it is asked of again under it. Until they do, a closed address shows only as the reading meets fetch's `address_not_covered`, and a call stopped before its answer was kept loses what that reading found. A reading that answers `going_on` is asked of again after a minute, and one that throws after ten.
+- `slice/following`, as it is written: `FOLLOW_CHANGED` of an interest's reading offers the look that `interestRowsOf` answers.
 - `app/plane`, in the landing: `startFollowReadings` after `slice/operations`, `substrate/time` and `substrate/entities`, before `startFollowing`, with the holds of `FOLLOW_READINGS_PACKAGE` (the record's with no bundle type). It registers its forgetter and the publisher's other routes itself, so `FOLLOW_READINGS_PACKAGE.name` stands in `WithholdingStart.forgetters`, or the start is refused, and the root calls no `registerOtherRoutes`. The root gives `registerRestingReader` `followsResting(readings)`, and registers one `registerWatchedReader` of both `watchedReader`s joined. `followReadingsRebuild` runs after `followingRebuild`, `capturedFilesRebuild` and `captureRebuild`. `registerFollowReader` of time must be filled by `slice/following`, or a body's readings wait unsettled.
 
-- `substrate/entities`: a read of an entity's identifiers that takes no call's context. `covers`, `runningOf` and `followMoved` ask for a body's number where no call asks, and `entityOf` wants a context, which the package now makes for itself, of nobody who sees anything. `main` has none. Nothing is blocked.
+- `substrate/entities`, `entityOf` (a flaw notice is raised): a read of an entity's identifiers that takes no call's context. `covers`, `runningOf` and `followMoved` ask for a body's number where no call asks, and `entityOf` wants a context, which the package makes for itself by a cast (`NOBODY`), of nobody who sees anything, until that read is there.
 - `intake/file-safety`: a feed that tells that the check of a file ended with the file still held. `useChangesAfter` tells only of files that came into use or went out of it, so of one found to hold a threat, or that nothing could clear, nothing tells; until then such a look is asked of again after as long as it has waited, from a minute to a day. Nothing is blocked.
 - `substrate/organisations`, `SourceLineRow` (`nd4abbn9w`): its comment calls `system`, `key` and `identifier` the source's own. `importSourceLines` takes a row only where `system` is the identifier's space (`office`) and `identifier` its normal form there, and refuses any other `basis_refused`. The comment is to say so. Two legislative systems may number seats alike, so this package puts the system's origin before the key.
-- `substrate/time`: a read of the events that a source's rows made, by system and key. Without it a call that is stopped after `importSourceRows` has committed, and before the look says so, counts those events in no reading (`HandedOn.written`), though each is written once. Nothing is blocked.
+- `substrate/time`, `importSourceRows`, and `substrate/organisations`, `importSourceLines` (a flaw notice on each): what tells, of rows given again, which events and lines a call that was stopped had written of them. Without it a call stopped after such an import has committed, and before the look says so, counts too few in `HandedOn` (`written`, `moved`, `lines`), though each is written once. Nothing here can mend it.
 - `edge/words`, in the landing: what `RowsUnread`, `NotOfThatKind`, `VersionsUnknown`, `LeftOut` and `BodyProgress` hold, and the two lists of codes in `RowChanged` (`became` and `why`), which `test/unmet-types.ts` then lists no longer.
+
+## Changed in the contract
+
+- `StatedInterest` has `addresses`, which may be left out, and `InterestNotRead` the code `address_closed`: an interest that no fetch may ask for was told as read.
+- `InterestSource.read` is given the instant from which its reading is counted: a call stopped before its answer was kept lost what the reading found.
+- `interestRowsOf` is new: `InterestSource.rowsOf` was taken and given on by nothing.
+- `FollowLook`, the table of its comment: a look judged already is judged again where a version from before it is judged later, as "by when each was made" asks.
+- `TurnsPassed`, its comment: the reasons are those that held as a turn came, or still as they are told; of one that began and ended between two turns nothing tells, and it kept none.
 
 ## Must act
 
-- `slice/follow-readings` * -> none: no item's signature or comment has changed.
+- `slice/registers` StatedInterest, InterestSource -> `addresses`, and `read` answered alike under one instant; it compiles without either.
+- `slice/register-imports` StatedInterest, InterestSource -> the same, as it is written.
+- `slice/following` interestRowsOf -> offered by `FOLLOW_CHANGED`, as it is written; TurnsPassed, FollowLook, InterestNotRead -> none.
+- `slice/watches`, `app/plane`, `ui/intake`, `ui/subjects` * -> none.
+- `edge/words` InterestNotRead -> `address_closed` has its words as a reason of `NotRead`; its tests fail on this branch over the acts of the old `slice/following` that are gone, and are run in the landing.

@@ -228,6 +228,18 @@ export function coversAddress(
 export const formOf = (one: C.Followed, address: string): string =>
   addressKey(one.reads.of === "body" ? listOf(address) : address);
 
+/** Tells whether an address, in the form it is compared in, is one of the policies that a portal lists: one that lies
+ *  under a prefix it names, and is none of its own pages. */
+// canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+export function isPolicyOf({
+  listings,
+  under,
+}: Extract<C.FollowSubject, { of: "policy_portal" }>): (form: string) => boolean {
+  const pages = new Set(listings.map(addressKey));
+  const prefixes = under.map(addressKey);
+  return (form) => !pages.has(form) && prefixes.some((prefix) => form.startsWith(prefix));
+}
+
 /** The things followed that name an address now. */
 export function followingAddress(state: State, address: string): readonly Id<string>[] {
   return state

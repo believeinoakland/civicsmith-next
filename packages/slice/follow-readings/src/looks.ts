@@ -2,10 +2,17 @@
 // made there before: which version was served last, whether it is gone, and for how long it has failed. Each goes by
 // when a look was made or a copy taken, never by the order of the rows.
 import { documentFacts, transportOf } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AddressCame, archiveDueFrom, type Found, foundCounts } from "@civicsmith/slice-operations";
+import {
+  type AddressCame,
+  archiveDueFrom,
+  type Found,
+  foundCounts,
+  REMOVAL_WINDOW_HOURS,
+} from "@civicsmith/slice-operations";
 import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { lookAgain, runIn, type State } from "./state.ts";
@@ -20,6 +27,8 @@ export type LookKept = LookHeld & {
   readonly followed: C.FollowedId;
   readonly address: number;
   readonly request: string | null;
+  /** Whether a version from before it was judged after it was, so that it is judged again. */
+  readonly stale: boolean;
 };
 export const keptOf = (row: Row): LookKept => ({
   ...lookOf(row),
@@ -27,6 +36,7 @@ export const keptOf = (row: Row): LookKept => ({
   followed: String(row.followed) as C.FollowedId,
   address: Number(row.address),
   request: row.request === null || row.request === undefined ? null : String(row.request),
+  stale: Number(row.stale) === 1,
 });
 export function lookKept(state: State, n: number): LookKept | null {
   const [row] = state.rows(
@@ -48,7 +58,7 @@ export type LookNow = {
   readonly before?: string | null;
   readonly wrote?: C.FollowWrote | null;
   readonly rows?: C.FollowReading["rows"];
-  /** Whether what its document states is to be handed on. */
+  /** Whether what its document states is to be handed on; left out where it stays as it was. */
   readonly isDue?: boolean;
 };
 /** The word a look's row is found by: what it found, and of one that could not tell, why. */
@@ -69,11 +79,12 @@ export function moveLook(tx: Transaction, look: LookKept, to: LookState, now: Lo
     before = had.before,
     wrote = had.wrote,
     rows = look.rows,
-    isDue = false,
+    isDue,
   } = now;
   const written = runIn(
     tx,
-    sql`UPDATE ${LOOK} SET state = ${to}, found = ${json(found)}, came = ${cameOf(found)}, request = ${request}, route = ${route}, moved_to = ${movedTo}, document = ${document}, is_new = ${isNew ? 1 : 0}, before = ${before}, wrote = ${wrote}, rows = ${json(rows)}, handed = ${isDue ? DUE : null}
+    sql`UPDATE ${LOOK} SET state = ${to}, found = ${json(found)}, came = ${cameOf(found)}, request = ${request}, route = ${route}, moved_to = ${movedTo}, document = ${document}, is_new = ${isNew ? 1 : 0}, before = ${before}, wrote = ${wrote}, rows = ${json(rows)}, stale = 0,
+        handed = CASE WHEN ${isDue === undefined ? 1 : 0} THEN handed ELSE ${isDue ? DUE : null} END
         WHERE n = ${look.n} AND state = ${look.state} AND came = ${cameOf(had.found)} RETURNING n`,
   );
   if (written.length > 0 && to !== "judged") lookAgain(tx, null);
@@ -160,14 +171,17 @@ export type Place = Pick<LookKept, "followed" | "address" | "n"> & { readonly at
 export const placeOf = (look: LookKept): Place => ({ ...look, at: look.look.at });
 
 const SOME = 20;
-/** The looks made at an address before a place, the latest first, whatever they came to. An address counts as one in
- *  either scheme. */
-export function* looksBefore(state: State, place: Place): Generator<LookKept> {
+/** The rows of an address, as JSON. It counts as one in either scheme. */
+function rowsOf(state: State, n: number): string {
   const rows = state.rows(
-    sql`SELECT b.n, b.address, a.address AS asked FROM ${ADDRESS} a JOIN ${ADDRESS} b ON b.followed = a.followed AND b.form = a.form WHERE a.n = ${place.address}`,
+    sql`SELECT b.n, b.address, a.address AS asked FROM ${ADDRESS} a JOIN ${ADDRESS} b ON b.followed = a.followed AND b.form = a.form WHERE a.n = ${n}`,
   );
   const key = addressKey(String(rows[0]?.asked ?? ""));
-  const same = JSON.stringify(rows.filter((row) => addressKey(String(row.address)) === key).map((row) => row.n));
+  return JSON.stringify(rows.filter((row) => addressKey(String(row.address)) === key).map((row) => row.n));
+}
+/** The looks made at an address before a place, the latest first, whatever they came to. */
+export function* looksBefore(state: State, place: Place): Generator<LookKept> {
+  const same = rowsOf(state, place.address);
   for (let last: { readonly at: string; readonly n: number } = place; ; ) {
     const some = state
       .rows(
@@ -180,6 +194,46 @@ export function* looksBefore(state: State, place: Place): Generator<LookKept> {
     if (end === undefined || some.length < SOME) return;
     last = placeOf(end);
   }
+}
+
+/** The looks made at an address after a place that are judged already, the first first. There are some only where a look
+ *  is judged late: its file was held out of use, its answer came late, or it is a copy taken before them. */
+export const looksAfter = (state: State, place: Place): readonly LookKept[] =>
+  state
+    .rows(
+      sql`SELECT l.*, a.address AS asked FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address
+          WHERE l.address IN (SELECT value FROM json_each(${rowsOf(state, place.address)})) AND (l.at, l.n) > (${place.at}, ${place.n}) AND l.state = 'judged' ORDER BY l.at, l.n`,
+    )
+    .map(keptOf);
+
+/** Whether a look met a version that its address served, one that may be used. */
+export const isVersion = ({ look: { found, document } }: LookHeld): boolean =>
+  document !== null && (found.found === "first" || found.found === "unchanged" || found.found === "changed");
+/** Whether a look found the source at its address. One that a redirect led elsewhere did not. */
+const isThere = ({ look: { found, route } }: LookHeld): boolean =>
+  found.found !== "removed" && found.found !== "not_followed" && foundCounts(found, route) === "reached";
+
+/** What some looks, one after another, say of their address: which version it served last, `null` where none met one, and
+ *  whether it is gone, as `goneSince` tells it. */
+export function saidBy(looks: readonly LookKept[]): { readonly document: string | null; readonly isGone: boolean } {
+  let document: string | null = null;
+  let first: Instant | null = null;
+  let isGone = false;
+  for (const look of looks) {
+    if (look.look.found.found === "removed") {
+      first ??= look.look.at;
+      isGone ||= msOf(look.look.at) - msOf(first) >= REMOVAL_WINDOW_HOURS * 3_600_000;
+    } else if (isThere(look)) [first, isGone] = [null, false];
+    if (isVersion(look)) document = look.look.document;
+  }
+  return { document, isGone };
+}
+
+/** Whether two documents hold the same bytes. */
+export function isSame(state: State, ctx: CallContext, a: string, b: string): boolean {
+  if (a === b) return true;
+  const [one, other] = heldDocuments(state.given.reviewing, ctx, [a, b] as Id<string>[]);
+  return one != null && other != null && one.capture !== null && one.capture === other.capture;
 }
 
 export const isHeld = (state: State, document: string): boolean =>
@@ -208,9 +262,8 @@ export type Base = { readonly document: string; readonly met: LookKept | null; r
 export function servedBefore(state: State, ctx: CallContext, one: C.Followed, place: Place): Base | null {
   let met: LookKept | null = null;
   for (const look of looksBefore(state, place)) {
-    const { document, found } = look.look;
-    const isVersion = found.found === "first" || found.found === "unchanged" || found.found === "changed";
-    if (look.state !== "judged" || !isVersion || document === null || !isHeld(state, document)) continue;
+    const { document } = look.look;
+    if (look.state !== "judged" || !isVersion(look) || document === null || !isHeld(state, document)) continue;
     met = look;
     break;
   }
@@ -225,15 +278,17 @@ export function servedBefore(state: State, ctx: CallContext, one: C.Followed, pl
 }
 
 /** The run of answers that an address is gone, up to a place: when the first came, and whether one has confirmed it
- *  already. A look or a given copy that found the source there ends it; an archive's copy says nothing of it. */
+ *  already. A look or a given copy that found the source there ends it; an archive's copy says nothing of it, and one that
+ *  a redirect led elsewhere did not find it there. */
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export function goneSince(state: State, place: Place): { readonly first: Instant; readonly isConfirmed: boolean } {
   let [first, isConfirmed] = [place.at, false];
-  for (const { state: stands, look } of looksBefore(state, place)) {
+  for (const earlier of looksBefore(state, place)) {
+    const { state: stands, look } = earlier;
     if (look.found.found === "removed") {
       first = look.at;
       if (stands === "judged") isConfirmed ||= look.found.confirmed;
-    } else if (stands === "judged" && foundCounts(look.found, look.route) === "reached") break;
+    } else if (stands === "judged" && isThere(earlier)) break;
   }
   return { first, isConfirmed };
 }
@@ -250,6 +305,12 @@ export function failedBefore(state: State, place: Place): readonly LookKept[] {
     if (counts === "failed") failed.push(look);
   }
   return failed;
+}
+/** The last look before a place at which the source failed, whatever came between; `null` where none did. */
+export function lastFailed(state: State, place: Place): LookKept | null {
+  for (const look of looksBefore(state, place))
+    if (look.state === "judged" && foundCounts(look.look.found, look.look.route) === "failed") return look;
+  return null;
 }
 /** Whether an archive may be asked for an address now, by this one thing's own looks there. */
 // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch

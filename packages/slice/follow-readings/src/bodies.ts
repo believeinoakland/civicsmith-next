@@ -66,7 +66,8 @@ const GIVES: Partial<
 };
 
 /** Reads what a new version of a list gives, and answers what writes it in the transaction that judges the look; `null`
- *  where it gives nothing. A list emptied takes nothing away, since an outage looks the same. */
+ *  where it gives nothing. A list emptied takes nothing away, since an outage looks the same; and a record read since the
+ *  list was asked is no older than what that says. */
 export async function takeRecords(
   state: State,
   ctx: CallContext,
@@ -107,7 +108,7 @@ export async function takeRecords(
         tx,
         sql`INSERT INTO ${RECORD} (followed, kind, key, list, said, day, document, address) VALUES (${followed}, ${row.kind}, ${key}, ${list}, ${raw[row.source] ?? ""}, ${day}, ${document}, ${at})
             ON CONFLICT (followed, kind, key) DO UPDATE SET list = excluded.list, day = excluded.day, document = excluded.document, address = excluded.address,
-            read_at = CASE WHEN said = excluded.said THEN read_at END, said = excluded.said`,
+            read_at = CASE WHEN said = excluded.said OR read_at >= ${look.look.at} THEN read_at END, said = excluded.said`,
       );
       if (row.kind === "event")
         runIn(

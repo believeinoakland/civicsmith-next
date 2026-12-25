@@ -28,7 +28,19 @@ import { LOST } from "./states.ts";
 import { addressesOf } from "./subjects.ts";
 import { ADDRESS, LOOK, READING } from "./tables.ts";
 import { readingHeld, readingTold } from "./told.ts";
-import { addressRow, claim, holds, letGo, runningAs, tellPassed, turnTaken, turnUnsent } from "./turns.ts";
+import {
+  addressRow,
+  claim,
+  holds,
+  letGo,
+  mayAskFrom,
+  noTurnOf,
+  runningAs,
+  tellPassed,
+  turnRead,
+  turnTaken,
+  turnUnsent,
+} from "./turns.ts";
 import { accept, atOf, msOf, refuse } from "./values.ts";
 
 /** The code by which fetch refuses now to ask an address for something followed, or `null` where it would ask. */
@@ -220,7 +232,7 @@ export async function readDue(state: State, ctx: CallContext, one: C.Followed): 
   if (refused !== null && UNSENT.has(refused)) {
     if (refused === "browser_unread")
       state.transact(ctx.caller, (tx) => {
-        turnUnsent(tx, one);
+        turnUnsent(state, tx, one);
         return accept(true);
       });
     return refused === "browser_unread";
@@ -246,15 +258,24 @@ export function leftUnderWay(state: State): readonly { readonly followed: C.Foll
 }
 
 /** Ends the asking of a reading that a call left under way and that nobody would go on with, since what is followed is
- *  read no longer: each address not asked was not, for the reason by which fetch refuses it now. Nothing is fetched. */
+ *  read no longer: each address not asked was not, for the reason by which fetch refuses it now. Where a browser never
+ *  read alone kept it, and was read since, the reading is left to go on. Nothing is fetched. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export function endUnsent(state: State, ctx: CallContext, one: C.Followed, reading: string): void {
   state.transact(ctx.caller, (tx) => {
     const mark = claim(state, tx, one.followed);
     if (mark === null) return refuse("in_hand");
-    for (const address of toAsk(state, one, reading)) {
-      const code = refusedNow(state, ctx, one.followed, address);
-      if (code === null) return refuse("may_ask");
+    const asks = toAsk(state, one, reading).map(
+      (address) => [address, refusedNow(state, ctx, one.followed, address)] as const,
+    );
+    if (mayAskFrom(state, one) !== null && asks.some(([, code]) => code === null)) {
+      turnRead(tx, one.followed);
+      letGo(tx, one.followed, mark);
+      return accept(true);
+    }
+    for (const [address, refused] of asks) {
+      // What isn't read here is asked for by nothing, though fetch would.
+      const code = refused ?? "act_not_in_force";
       const at = state.now();
       const { followed, behind } = one;
       const row = addressRow(tx, one, address, "named");
@@ -282,13 +303,10 @@ function actOn(
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const one = followedSeen(state, ctx, followed);
   if (one === null) return refuse("follow_unknown");
-  const hasPassed = one.until !== null && isOver(state, one);
-  if (one.stands === "ended" || hasPassed) return refuse("act_ended");
-  return one.stands === "over" ? refuse("policy_over") : accept(one);
+  const over = noTurnOf(state, one);
+  if (over === "ended") return refuse("act_ended");
+  return over === "policy_over" ? refuse("policy_over") : accept(one);
 }
-/** Whether a last day has passed, though that isn't recorded yet. */
-const isOver = (state: State, one: C.Followed): boolean =>
-  one.stands === "standing" && runningAs(state, [one.followed], [one])[0]?.next === null;
 
 function toldTo(state: State, ctx: CallContext, reading: string): C.FollowReading {
   const [row] = state.rows(sql`SELECT * FROM ${READING} WHERE reading = ${reading}`);

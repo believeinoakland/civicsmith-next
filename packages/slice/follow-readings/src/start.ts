@@ -22,7 +22,7 @@ import { publisherRoutes } from "./routes.ts";
 import { compareRun } from "./rows.ts";
 import { followedSeen, kindOf, State } from "./state.ts";
 import { coversAddress } from "./subjects.ts";
-import { isFollowedForAll, runningAs } from "./turns.ts";
+import { isFollowedForAll, noTurnOf, runningAs } from "./turns.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -64,7 +64,8 @@ const mandateOf =
     const one = followedSeen(state, ctx, act);
     if (one === null) return null;
     if (isTheirs) {
-      if (one.stands === "ended" || one.stands === "over" || one.settings.access !== "open") return null;
+      const over = noTurnOf(state, one);
+      if (over === "ended" || over === "policy_over" || one.settings.access !== "open") return null;
     } else {
       const running = runningAs(state, [act], [one])[0];
       if (!running || !mayAsk(running.runs ? [] : running.why)) return null;

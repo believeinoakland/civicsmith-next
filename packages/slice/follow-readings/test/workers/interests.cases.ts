@@ -1,12 +1,16 @@
 // The interests that projects have stated, and the order in which more than a firing's work is done.
 import assert from "node:assert/strict";
+import { documentsAt } from "@civicsmith/intake-capture";
 import { judgeOrder, keepBrowser, readPublicAddress } from "@civicsmith/intake-fetch";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  followReadings,
   type InterestRead,
   type InterestSource,
+  interestRowsOf,
   interestTurns,
   readingsSettledAfter,
   registerFollowOrder,
@@ -14,7 +18,21 @@ import {
   runningOf,
   type StatedInterest,
 } from "../../contract.ts";
-import { actor, at, DAY, follow, HOUR, MINE, registerOf, SCHEDULER, START, TIPS, type World, world } from "./world.ts";
+import {
+  actor,
+  at,
+  captured,
+  DAY,
+  follow,
+  HOUR,
+  MINE,
+  registerOf,
+  SCHEDULER,
+  START,
+  TIPS,
+  type World,
+  world,
+} from "./world.ts";
 
 const interest = (n: number) => `RINT-2026-${String(n).padStart(16, "0")}` as Id<string>;
 const stated = (n: number, over: Partial<StatedInterest> = {}): StatedInterest => ({
@@ -35,26 +53,30 @@ async function begun(state: DurableObjectState, env: Parameters<typeof world>[1]
   const held = new Map<string, StatedInterest>();
   const comes: (InterestRead | Error)[] = [];
   const read: string[] = [];
+  const counted: string[] = [];
   const source: InterestSource = {
     standing: (after, limit) =>
       [...held.values()]
         .sort((a, b) => (a.interest < b.interest ? -1 : 1))
         .filter((one) => after === null || one.interest > after)
         .slice(0, limit),
-    read: async (_ctx, id) => {
+    read: async (_ctx, id, since) => {
       read.push(id);
+      counted.push(since);
       const came = comes.shift() ?? { came: "unchanged" };
       if (came instanceof Error) throw came;
       return came;
     },
     covers: (_id, address, reached) => address === FILE && reached === "asked",
-    rowsOf: null as never,
+    rowsOf: followReadings,
   };
+  assert.equal(interestRowsOf(w.readings), null);
   assert.equal(registerInterestSource(w.readings, source).ok, true);
   assert.deepEqual(registerInterestSource(w.readings, source), { ok: false, code: "slot_filled" });
+  assert.equal(interestRowsOf(w.readings), followReadings);
   /** States an interest, and has the alarm set, as the package that keeps them does. */
   const state_ = (one: StatedInterest) => held.set(one.interest, one);
-  return { w, held, comes, read, state: state_, turns: interestTurns(w.readings) };
+  return { w, held, comes, read, counted, state: state_, turns: interestTurns(w.readings) };
 }
 const ordered = async (w: World, who: string, act: Id<string>, address: string): Promise<string> => {
   const read = readPublicAddress(address);
@@ -137,6 +159,15 @@ export const Cases = casesObject({
     assert.equal(await ordered(w, SCHEDULER, one, FILE), "act_not_in_force");
     await w.done("ann", resumeFetching, {});
     project.active = true;
+    // One read at closed addresses alone is read no more.
+    await captured(w, FILE, "id,name");
+    const [document] = documentsAt(w.capturing, FILE);
+    const ground = { ground: "unlawful_to_hold" };
+    await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." } as never);
+    states(stated(5, { addresses: [FILE, "https://filings.example.org/open.csv"] }));
+    assert.deepEqual(why(), []);
+    states(stated(5, { addresses: [FILE] }));
+    assert.deepEqual(why(), ["address_closed"]);
     // No turn comes after its last day, and one that is stated no longer has ended.
     states(stated(5, { until: "2026-12-25" }));
     assert.deepEqual(turns(one), { next: null, runs: true });
@@ -147,7 +178,7 @@ export const Cases = casesObject({
 
   // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
   "a reading of an interest that throws is tried again, and keeps nothing else from being read": async (state, env) => {
-    const { w, comes, read, state: states } = await begun(state, env);
+    const { w, comes, read, counted, state: states } = await begun(state, env);
     states(stated(1));
     comes.push(new Error("the register can't be opened"));
     w.here.pages.set(`https://records.example.org/${follow(1)}`, { body: "The register." });
@@ -157,6 +188,8 @@ export const Cases = casesObject({
     w.clock.advance(HOUR);
     await w.settle();
     assert.equal(read.length, 2);
+    // It is the same reading that is asked for, so that one that ended unheard is answered again.
+    assert.equal(counted[1], counted[0]);
     w.clock.advance(DAY / 2);
     await w.settle();
     assert.equal(read.length, 2);
@@ -168,7 +201,7 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const { w, read, state: states } = await begun(state, env);
+    const { w, comes, read, state: states } = await begun(state, env);
     const serves = new Map<string, "objective_gap" | "aspiration">([
       ["the third", "aspiration"],
       [interest(1), "objective_gap"],
@@ -202,5 +235,23 @@ export const Cases = casesObject({
     );
     assert.deepEqual(read, [interest(1)]);
     assert.deepEqual(weighed[0], { followed: follow(2), project: MINE, over: null });
+    // What goes on and was kept waiting longer than its own cadence goes before what came due a moment ago.
+    comes.push({ came: "going_on" });
+    w.clock.advance(7 * DAY);
+    await w.settle();
+    await w.done("ann", pauseFetching, { reason: null });
+    w.clock.advance(8 * DAY);
+    for (const n of [...ids.keys()]) w.moves("stopped", registerOf(follow(n + 1), { stands: "stopped" }));
+    for (const n of [...ids.keys()])
+      w.moves(
+        "set_going",
+        registerOf(follow(n + 1), { reads: { of: "register", address: address(n + 1), about: null } }),
+      );
+    asked.length = 0;
+    w.here.asking = (at_) => void asked.push(`${at_} ${read.length}`);
+    const before = read.length;
+    await w.done("ann", resumeFetching, {});
+    await w.settle();
+    assert.equal(asked.find((each) => each.startsWith("https://records."))?.split(" ")[1], String(before + 1));
   },
 });

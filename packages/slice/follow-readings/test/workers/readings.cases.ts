@@ -30,6 +30,7 @@ import {
   type Page,
   policy,
   registerOf,
+  released,
   settings,
   sourceOf,
   TIPS,
@@ -344,6 +345,7 @@ export const Cases = casesObject({
       ["archive", "unreachable", document, null],
     );
     assert.equal(await sourceOf(w, document ?? ""), null);
+    assert.equal((await readings(w))[0]?.brought, 0);
     const { failing } = await told(w);
     assert.equal(failing?.why, "unreachable");
     copy = { taken: w.clock.now(), body: "The register, closed." };
@@ -564,6 +566,27 @@ export const Cases = casesObject({
     assert.deepEqual(why(), ["browser_unread"]);
     await w.done("ann", readFollowNow, { followed: one });
     assert.deepEqual(why(), []);
+    // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+    // Read at any other act of theirs, it is read by itself within the hour, and so is what another's call had left.
+    const two = follow(2);
+    const bos = { behind: { member: actor("bo"), since: at(w.clock.now()), active: true } };
+    w.moves("made", registerOf(two, bos), registerOf(follow(3), bos));
+    await w.settle();
+    assert.equal(runningOf(w.readings, [two])[0]?.runs, false);
+    for (const id of [two, follow(3)]) w.here.pages.set(addressOf(id), { body: "The register." });
+    w.here.asking = () => new Promise(() => undefined);
+    void w.ask("dee", readFollowNow, { followed: two });
+    while ((await looks(w, two)).length === 0) await new Promise((resolve) => setTimeout(resolve, 1));
+    w.here.asking = null;
+    keepBrowser(w.fetching, await w.as("bo"));
+    for (let hour = 0; hour < 3; hour += 1) {
+      w.clock.advance(HOUR);
+      await w.settle();
+    }
+    for (const id of [two, follow(3)]) {
+      assert.equal(runningOf(w.readings, [id])[0]?.runs, true);
+      assert.deepEqual([(await readings(w, id)).length, (await readings(w, id))[0]?.whole], [1, true]);
+    }
   },
 
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
@@ -633,5 +656,132 @@ export const Cases = casesObject({
     assert.equal(await code("ann", { reading: "another" }), "reading_unknown");
     assert.equal(await code("ann", { after: "another" }), "position_malformed");
     assert.equal(((await w.ask("dee", readFollowNow, { followed: one })) as { code?: string }).code, "follow_unknown");
+  },
+
+  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+  // canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
+  "a follow is read until its last day has passed, and then no more, though nobody has recorded that": async (
+    state,
+    env,
+  ) => {
+    const w = await begun(state, env);
+    w.here.pages.set(addressOf(one), { body: "The register." });
+    const until = at(w.clock.now() + 9 * DAY).slice(0, 10);
+    // A word that is no cadence is read as monthly.
+    w.moves("made", registerOf(one, { until, settings: settings({ every: "fortnightly" as never }) }));
+    await w.settle();
+    w.clock.advance(DAY);
+    const now = async () => {
+      const came = await w.ask("dee", readFollowNow, { followed: one });
+      return came.ok ? "read" : came.code;
+    };
+    assert.equal(await now(), "read");
+    const running = runningOf(w.readings, [one])[0];
+    assert.deepEqual([running?.runs, running?.next], [true, null]);
+    w.clock.advance(10 * DAY);
+    assert.equal(await now(), "act_ended");
+    const over = runningOf(w.readings, [one])[0];
+    assert.deepEqual(over?.runs === false && [...over.why], ["ended"]);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "turns that passed before a move are told with those after it, as the next reading begins": async (state, env) => {
+    const w = await begun(state, env);
+    w.here.pages.set(addressOf(one), { body: "The register." });
+    w.moves("made", registerOf(one));
+    await w.settle();
+    await w.done("ann", pauseFetching, { reason: null });
+    for (let day = 0; day < 5; day += 1) {
+      w.clock.advance(DAY);
+      await w.settle();
+    }
+    w.moves("changed", registerOf(one, { settings: settings({ every: "monthly" }) }));
+    w.moves("stopped", registerOf(one, { stands: "stopped" }));
+    await w.done("ann", resumeFetching, {});
+    w.clock.advance(DAY);
+    assert.deepEqual(w.passed, []);
+    w.moves("set_going", registerOf(one));
+    await w.settle();
+    assert.deepEqual(
+      w.passed.map(({ turns: { turns, why } }) => [turns, why]),
+      [[4, ["fetching_paused"]]],
+    );
+  },
+
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a copy taken before a removal undoes none, a redirect elsewhere ends no count, and what is back is told so": async (
+    state,
+    env,
+  ) => {
+    const w = await begun(state, env);
+    const rows = (n: number): Page => ({
+      type: "text/csv",
+      body: `id,name\n${Array.from({ length: n }, (_, i) => `${i},x${i}`).join("\n")}\n`,
+    });
+    w.here.pages.set(addressOf(one), rows(3));
+    const reads = { of: "dataset", address: addressOf(one), key: "id" } as const;
+    w.moves("made", registerOf(one, { reads }));
+    await w.settle();
+    const document = (await last(w)).document ?? assert.fail();
+    const taken = at(w.clock.now() + HOUR);
+    await after(w, { status: 404 });
+    await after(w, { status: 302, to: "https://elsewhere.example.org/" });
+    assert.equal(said((await after(w, { status: 404 })).found), "removed true");
+    const given = await handed(w, "bo", addressOf(one), rows(3).body ?? "");
+    await w.done("bo", giveReading, { followed: one, document: given, taken });
+    await w.settle();
+    assert.equal(await sourceOf(w, document), "removed");
+    const back = await after(w, rows(4));
+    assert.deepEqual([said(back.found), back.before, back.wrote], ["routine", given, "unchanged"]);
+    assert.equal(await sourceOf(w, given), "unchanged");
+  },
+
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "a policy's text that was changed before its address was gone is changed still once that answers again": async (
+    state,
+    env,
+  ) => {
+    const w = await begun(state, env);
+    const address = "https://codes.example.org/ethics";
+    const text = await captured(w, address, "A member files a statement within thirty days.");
+    const reads = { of: "policy", policy: "NORM-2026-0001" as never, address, text: text as never } as const;
+    w.moves("made", registerOf(policy(1), { reads, settings: settings({ every: "weekly" }) }));
+    await w.settle();
+    const later = { body: "A member files a statement within ten days." };
+    const stood: (string | null)[] = [];
+    for (const page of [later, { status: 404 }, { status: 404 }, later]) {
+      w.here.pages.set(address, page);
+      w.clock.advance(7 * DAY);
+      await w.settle();
+      stood.push(await sourceOf(w, text));
+    }
+    assert.deepEqual(stood, ["modified", "modified", "removed", "modified"]);
+    assert.equal(await sourceOf(w, (await last(w, policy(1))).document ?? ""), "unchanged");
+  },
+
+  // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
+  "once a file is released the look after it is judged against that version, and what is served now stands": async (
+    state,
+    env,
+  ) => {
+    const w = await begun(state, env);
+    const bad = "The register, with something in it.";
+    w.here.threats.set(sha256(bad), ["Win.Test.EICAR_HDB-1"]);
+    w.here.pages.set(addressOf(one), { body: "The register." });
+    w.moves("made", registerOf(one));
+    await w.settle();
+    const document = (await last(w)).document ?? assert.fail();
+    await after(w, { body: bad });
+    await after(w, { status: 302, to: "https://elsewhere.example.org/" });
+    await after(w, { body: "The register." });
+    await released(w);
+    const [back, failed, held] = await looks(w);
+    assert.deepEqual(
+      [said(back?.found ?? assert.fail()), back?.before, back?.document],
+      ["changed", held?.document, document],
+    );
+    assert.deepEqual([held?.before, failed?.before], [document, held?.document]);
+    assert.deepEqual([await sourceOf(w, document), await sourceOf(w, held?.document ?? "")], ["unchanged", "modified"]);
   },
 });

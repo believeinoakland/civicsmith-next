@@ -13,8 +13,8 @@ import { bodyNext } from "./bodies.ts";
 import { type InterestDue, interestsRead, noteInterests, readInterest } from "./interests.ts";
 import { judgeWaiting, outstanding, settlesAt } from "./judging.ts";
 import { againDone, againDue, keep, kindOf, lookAgain, State, standingOf } from "./state.ts";
-import { KEPT } from "./tables.ts";
-import { claimedUntil, dueNow, findMissed, missedWake, runningAs, turnWake } from "./turns.ts";
+import { KEPT, LOOK, READING } from "./tables.ts";
+import { cadenceOf, claimedUntil, dueNow, findMissed, mayAskFrom, missedWake, runningAs, turnWake } from "./turns.ts";
 import { accept, must, refuse } from "./values.ts";
 
 const phase = (value: number) => must(parsePhase(value), "a phase");
@@ -43,8 +43,9 @@ const left = (state: State, of: C.DueAsked["of"]) =>
   leftUnderWay(state).flatMap(({ followed, reading: at }) => {
     if (kindOf(followed) !== of) return [];
     const one = standingOf(state, [followed])[0] ?? null;
-    if (one === null || runningAs(state, [followed], [one])[0]?.runs !== true) return [];
-    const until = claimedUntil(state, followed, state.now());
+    const from = one === null ? null : mayAskFrom(state, one);
+    if (one === null || from === null) return [];
+    const until = claimedUntil(state, followed, state.now()) ?? (from > state.now() ? from : null);
     if (until !== null || one.reads.of !== "body") return [{ one, until }];
     const next = bodyNext(state, one, at);
     return next.does !== "waits" ? [{ one, until }] : next.until === null ? [] : [{ one, until: next.until }];
@@ -90,10 +91,19 @@ export const registerFollowOrder: typeof C.registerFollowOrder = (handle, order)
   return accept(true);
 };
 
+/** Since when a body's reading that goes on has waited, by the last look made in it. */
+const goneOnSince = (state: State, { followed }: C.Followed): Instant => {
+  const [row] = state.rows(
+    sql`SELECT max(r.began, coalesce((SELECT max(at) FROM ${LOOK} l WHERE l.reading = r.reading), r.began)) AS since
+        FROM ${READING} r WHERE r.followed = ${followed} AND r.settled IS NULL AND r.state = 'under_way' ORDER BY r.taken, r.n LIMIT 1`,
+  );
+  return (row === undefined ? state.now() : String(row.since)) as Instant;
+};
+
 /** What is to be read of a kind, in the order it is taken: what a call left; what has waited longer than one whole cadence
  *  of its own; then what serves a project's open gap, then an aspiration, then the rest, each by how long it has waited.
- *  What may go on for days, a body's reading or an interest's, keeps nothing else waiting. Interests stand among the
- *  follows. */
+ *  What may go on for days, a body's reading or an interest's, keeps nothing else waiting, unless it was itself kept
+ *  waiting that long since something was last asked in it. Interests stand among the follows. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 function toRead(state: State, of: C.DueAsked["of"]): readonly ToRead[] {
@@ -103,21 +113,32 @@ function toRead(state: State, of: C.DueAsked["of"]): readonly ToRead[] {
   );
   const going = left(state, of).filter(({ until }) => until === null);
   const isBody = ({ one }: { readonly one: C.Followed }): boolean => one.reads.of === "body";
+  const bodies = going.filter(isBody).map(({ one }) => {
+    const next = goneOnSince(state, one);
+    return { is: { one }, next, overdue: Date.parse(next) + cadenceOf(one) < Date.parse(now) };
+  });
+  const interestsDue = interests.map((interest) => ({
+    is: { interest },
+    next: interest.next,
+    overdue: interest.overdue,
+    goesOn: interest.goesOn,
+  }));
+  const byNext = (a: { readonly next: Instant }, b: { readonly next: Instant }): number =>
+    a.next < b.next ? -1 : a.next > b.next ? 1 : 0;
   const due = [
     ...dueNow(state, of).map(({ one, running: { next, overdue } }) => ({ is: { one }, next: next ?? now, overdue })),
-    ...interests
-      .filter(({ goesOn }) => !goesOn)
-      .map((interest) => ({ is: { interest }, next: interest.next, overdue: interest.overdue })),
-  ].sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : 0));
-  const waits = due.filter(({ overdue }) => !overdue).map(({ is }) => is);
+    ...interestsDue.filter(({ goesOn }) => !goesOn),
+  ].sort(byNext);
+  const goesOn = [...bodies, ...interestsDue.filter((each) => each.goesOn)];
+  const overdue = [...due, ...goesOn].filter((each) => each.overdue).sort(byNext);
+  const waits = due.filter((each) => !each.overdue).map(({ is }) => is);
   // Only what a firing can't do whole is weighed by what it serves.
   const served = due.length <= BATCH ? [] : waits.map((is) => servedBy(state, is));
   const ordered: readonly ToRead[] = [
     ...going.filter((each) => !isBody(each)),
-    ...due.filter(({ overdue }) => overdue).map(({ is }) => is),
+    ...overdue.map(({ is }) => is),
     ...(served.length === 0 ? waits : SERVED_FIRST.flatMap((what) => waits.filter((_, i) => served[i] === what))),
-    ...going.filter(isBody),
-    ...interests.filter(({ goesOn }) => goesOn).map((interest) => ({ interest })),
+    ...goesOn.map(({ is }) => is),
   ];
   return [...new Map(ordered.map((each) => [idOf(each), each])).values()];
 }

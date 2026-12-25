@@ -16,7 +16,7 @@ import { importSourceRows, type SourceRowGiven } from "@civicsmith/substrate-tim
 import type * as C from "../contract.ts";
 import { pageOf, recordsOf } from "./bodies.ts";
 import { whileReadable } from "./files.ts";
-import { isHeld } from "./looks.ts";
+import { isHeld, isSame } from "./looks.ts";
 import { registerOf } from "./registers.ts";
 import {
   followedSeen,
@@ -150,22 +150,26 @@ class BodyRows {
     this.event(row, { key: row.key, kind: "meeting", date: when, status: isOff ? "canceled" : "scheduled" });
   }
 
-  /** The meeting that an item stands under, as the list of meetings gave it. */
-  meetingOf(item: number, event: number | null): { readonly key: string; readonly day: string } | null {
+  /** The meeting that an item stands under, as the list of meetings gave it, its day `null` where that can't be read;
+   *  or `null` for none that the lists give now, which isn't followed. */
+  meetingOf(item: number, event: number | null): { readonly key: string; readonly day: string | null } | null {
     const [row] = this.state.rows(
       event !== null
         ? sql`SELECT key, day FROM ${RECORD} WHERE followed = ${this.one.followed} AND kind = 'event' AND key = ${event}`
         : sql`SELECT e.key, e.day FROM ${RECORD} i JOIN ${ADDRESS} a ON a.followed = i.followed AND a.form = i.list JOIN ${RECORD} e ON e.address = a.n
               WHERE i.followed = ${this.one.followed} AND i.kind = 'event_item' AND i.key = ${item} AND e.kind = 'event'`,
     );
-    return row === undefined || row.day === null ? null : { key: `legistar:event:${row.key}`, day: String(row.day) };
+    if (row === undefined) return null;
+    return { key: `legistar:event:${row.key}`, day: row.day === null ? null : String(row.day) };
   }
   /** An item that was moved or put to a vote is an event within its meeting. */
   async item(row: LegistarRow): Promise<void> {
     const { passed, mover, seconder } = row.facts;
     if ([passed, mover, seconder].every((stated) => stated === null || stated === undefined)) return;
     const within = this.meetingOf(Number(row.ids.EventItemId), Number(row.ids.EventId));
-    if (within === null || !this.isFollowed(within.day)) return;
+    if (within === null) return;
+    if (within.day === null) return this.leave(row, null, "word_unread");
+    if (!this.isFollowed(within.day)) return;
     const participants: { entity: never; role: "mover" | "seconder" }[] = [];
     for (const [role, given] of [
       ["mover", mover],
@@ -183,7 +187,12 @@ class BodyRows {
       const cast = rows.filter(({ ids }) => Number(ids.EventItemId) === item);
       const [first] = cast;
       const within = this.meetingOf(item, null);
-      if (first === undefined || within === null || !this.isFollowed(within.day)) continue;
+      if (first === undefined || within === null) continue;
+      if (within.day === null) {
+        for (const row of cast) this.leave(row, null, "word_unread");
+        continue;
+      }
+      if (!this.isFollowed(within.day)) continue;
       const participants: { entity: never; role: "voted"; vote: string | null }[] = [];
       for (const row of cast) {
         const { PersonId, value } = row.facts;
@@ -455,6 +464,30 @@ const sum = (a: C.HandedOn, b: C.HandedOn): C.HandedOn => ({
   lines: a.lines + b.lines,
   leftOut: a.leftOut + b.leftOut,
 });
+/** The last whole reading of something followed that is settled, whose rows left out are told. */
+const lastWhole = (rows: readonly Row[]): string | null => (rows[0] === undefined ? null : String(rows[0].reading));
+const lastWholeOf = (followed: string) =>
+  sql`SELECT reading FROM ${READING} WHERE followed = ${followed} AND whole = 1 AND settled IS NOT NULL ORDER BY taken DESC, n DESC LIMIT 1`;
+/** Lets go of rows left out that another reading takes the place of. Those of the last whole one are told until the next
+ *  is settled. */
+function letGoLeft(tx: Transaction, followed: string, reading: string, documents: readonly string[]): void {
+  const last = lastWhole(runIn(tx, lastWholeOf(followed)));
+  const of = JSON.stringify(documents);
+  runIn(
+    tx,
+    sql`UPDATE ${LEFT_OUT} SET replaced = 1 WHERE followed = ${followed} AND document IN (SELECT value FROM json_each(${of})) AND reading = ${last} AND reading <> ${reading}`,
+  );
+  runIn(
+    tx,
+    sql`DELETE FROM ${LEFT_OUT} WHERE followed = ${followed} AND document IN (SELECT value FROM json_each(${of})) AND replaced = 0`,
+  );
+}
+/** Has the rows left out be those of a whole reading, as it is settled: what others took the place of goes, and what was
+ *  handed on by none since is left out still. */
+export function leftOutNow(tx: Transaction, followed: string, reading: string): void {
+  runIn(tx, sql`DELETE FROM ${LEFT_OUT} WHERE followed = ${followed} AND replaced = 1`);
+  runIn(tx, sql`UPDATE ${LEFT_OUT} SET reading = ${reading} WHERE followed = ${followed}`);
+}
 /** Writes which rows of a document were left out, in the place of what was of any version served at its address. */
 function writeLeft(
   tx: Transaction,
@@ -464,10 +497,11 @@ function writeLeft(
   document: string,
   left: readonly Left[],
 ): void {
-  runIn(
+  const served = runIn(
     tx,
-    sql`DELETE FROM ${LEFT_OUT} WHERE followed = ${followed} AND (document = ${document} OR document IN (SELECT document FROM ${LOOK} WHERE address = ${address} AND document IS NOT NULL))`,
-  );
+    sql`SELECT DISTINCT document FROM ${LOOK} WHERE address = ${address} AND document IS NOT NULL`,
+  ).map((row) => String(row.document));
+  letGoLeft(tx, followed, reading, [document, ...served]);
   for (const { place, part, why } of left)
     runIn(
       tx,
@@ -484,6 +518,17 @@ function currentAt(state: State, n: number): string | null {
   const document = row === undefined ? null : String(row.document);
   return document !== null && isHeld(state, document) ? document : null;
 }
+
+/** Whether an address serves a document's bytes still, by the last version met there. */
+function isServedNow(state: State, ctx: CallContext, n: number, document: string): boolean {
+  const current = currentAt(state, n);
+  return current !== null && isSame(state, ctx, current, document);
+}
+/** Whether a body's lists give the record read at an address, as of its lists themselves. */
+const isGiven = (state: State, n: number): boolean =>
+  state.rows(
+    sql`SELECT n FROM ${ADDRESS} a WHERE n = ${n} AND (role <> 'record' OR EXISTS (SELECT 1 FROM ${RECORD} r WHERE r.address = a.n))`,
+  ).length > 0;
 
 /** The pages of the items and votes of those meetings that a list now gives another day, since each of these is an event
  *  of its meeting's day and its own page says nothing new. */
@@ -561,13 +606,15 @@ export async function handDue(state: State, ctx: CallContext, followed: C.Follow
       if (one === null || one.stands !== "standing") return "done";
       const [document, address, n] = [String(row.document), String(row.asked), Number(row.n)];
       const isGone = !handsOn(one) || !isHeld(state, document);
+      // One judged after a later version was met states nothing any longer.
+      const isCurrent = !isGone && isServedNow(state, ctx, Number(row.address), document);
       const all: { readonly at: At; readonly document: string; readonly came: Handed }[] = [];
       if (!isGone) {
         const own = { n: Number(row.address), address };
         const with_ = await whileReadable(() => movedWith(reads, one, address, document, row.before as string | null));
         if (with_ === "later") return "later";
         for (const at of [own, ...with_]) {
-          const of = at === own ? document : currentAt(state, at.n);
+          const of = at !== own ? currentAt(state, at.n) : isCurrent ? document : null;
           if (of === null) continue;
           const came = await handDocument(reads, one, at.address, of);
           if (came === "later") return "later";
@@ -580,6 +627,7 @@ export async function handDue(state: State, ctx: CallContext, followed: C.Follow
         const isNone = all.every(({ came }) => came.isNone);
         const handed = isNone ? null : JSON.stringify(all.reduce((so, { came }) => sum(so, came.handed), NOTHING));
         runIn(tx, sql`UPDATE ${LOOK} SET handed = ${handed} WHERE n = ${n} AND handed = ${DUE}`);
+        if (isCurrent) runIn(tx, sql`UPDATE ${ADDRESS} SET again = 0 WHERE n = ${Number(row.address)}`);
         return accept(true);
       });
       if (!written.ok) return "later";
@@ -597,7 +645,7 @@ export async function handAgain(state: State, ctx: CallContext, one: C.Followed,
   const next = (): Row | undefined =>
     state.rows(
       sql`SELECT o.document, l.address, a.address AS asked FROM ${LEFT_OUT} o JOIN ${LOOK} l ON l.document = o.document AND l.followed = o.followed JOIN ${ADDRESS} a ON a.n = l.address
-          WHERE o.followed = ${followed} AND o.reading <> ${reading} ORDER BY o.document, l.at DESC, l.n DESC LIMIT 1`,
+          WHERE o.followed = ${followed} AND o.reading <> ${reading} AND o.replaced = 0 ORDER BY o.document, l.at DESC, l.n DESC LIMIT 1`,
     )[0] ??
     state.rows(
       sql`SELECT l.document, l.address, a.address AS asked FROM ${ADDRESS} a JOIN ${LOOK} l ON l.address = a.n
@@ -611,7 +659,7 @@ export async function handAgain(state: State, ctx: CallContext, one: C.Followed,
       if (state.given.clock.now() - began > HANDS_FOR) return "more";
       const [document, n] = [String(row.document), Number(row.address)];
       // A version that another took the place of states nothing any longer.
-      const isCurrent = currentAt(state, n) === document;
+      const isCurrent = isServedNow(state, ctx, n, document) && isGiven(state, n);
       const came = isCurrent
         ? await handDocument(reads, one, String(row.asked), document)
         : { handed: NOTHING, left: [], isNone: true };
@@ -619,7 +667,7 @@ export async function handAgain(state: State, ctx: CallContext, one: C.Followed,
       const written = state.transact(ctx.caller, (tx) => {
         if (!holds(tx, followed, mark)) return refuse("not_in_hand");
         if (isCurrent) writeLeft(tx, followed, reading, n, document, came.left);
-        else runIn(tx, sql`DELETE FROM ${LEFT_OUT} WHERE followed = ${followed} AND document = ${document}`);
+        else letGoLeft(tx, followed, reading, [document]);
         const [look] = runIn(
           tx,
           sql`SELECT n, handed FROM ${LOOK} WHERE reading = ${reading} AND state = 'judged' ORDER BY address <> ${n}, n LIMIT 1`,
@@ -683,9 +731,7 @@ export async function leftOutRun(state: State, ctx: CallContext, { follow, after
   const list = `left_out\n${follow}`;
   const from = placeAfter(state, list, after);
   if (!from.ok) return from;
-  const [last] = state.rows(
-    sql`SELECT reading FROM ${READING} WHERE followed = ${follow} AND whole = 1 AND settled IS NOT NULL ORDER BY taken DESC, n DESC LIMIT 1`,
-  );
+  const last = lastWhole(state.rows(lastWholeOf(follow)));
   const [document, place, part] =
     from.value === null ? ["", -1, ""] : (JSON.parse(from.value) as [string, number, string]);
   const most = limitOf(limit, OPERATIONS_PAGE_MAX);
@@ -693,7 +739,7 @@ export async function leftOutRun(state: State, ctx: CallContext, { follow, after
   const sees = new Map<string, boolean>();
   for (const row of state.rows(
     sql`SELECT document, coalesce(place, -1) AS place, coalesce(part, '') AS part, why FROM ${LEFT_OUT}
-        WHERE followed = ${follow} AND reading = ${last === undefined ? null : String(last.reading)}
+        WHERE followed = ${follow} AND reading = ${last}
         AND (${from.value} IS NULL OR (document, coalesce(place, -1), coalesce(part, '')) > (${document}, ${place}, ${part}))
         ORDER BY document, coalesce(place, -1), coalesce(part, ''), n`,
   )) {

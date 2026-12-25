@@ -391,4 +391,45 @@ export const Cases = casesObject({
     // Seats whose terms ended before the days followed are nobody's to write.
     assert.equal(whole.handed?.lines, 0);
   },
+
+  // canon:e7asd4 — How a follow's reads are taken and handed on
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  "what the pages read already state of days added to the period is handed on, though they say nothing new": async (
+    state,
+    env,
+  ) => {
+    const { w, body, matters } = await followed(state, env);
+    matters.set(31, { ...matters.get(31), EnactmentDate: "2025-06-01T00:00:00" });
+    await read(w);
+    const enacted = async () => (await happened(w, body)).filter(({ kind }) => kind === "enactment").length;
+    assert.equal(await enacted(), 0);
+    const reads = { of: "body", body, period: { from: "2025-01-01", until: null } } as const;
+    w.moves("changed", registerOf(one, { reads }));
+    assert.equal((await read(w, DAY)).handed?.written, 1);
+    assert.equal(await enacted(), 1);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "the rows of the last whole reading are told as left out until another is, votes of a meeting with no day among them":
+    async (state, env) => {
+      const { w, votes, events } = await followed(state, env);
+      await read(w);
+      const whole = await left(w);
+      const serve = w.here.asking;
+      w.here.asking = (address) => {
+        serve?.(address);
+        if (address.startsWith(`${API}matters?`)) w.here.pages.set(address, { status: 500 });
+      };
+      votes.set(9, [{ Id: 41, PersonId: 1, ValueName: "Content" }]);
+      const part = await read(w, DAY);
+      assert.equal(part.whole, false);
+      assert.deepEqual(await left(w), whole);
+      w.here.asking = serve;
+      events.set(5, { ...events.get(5), Date: null });
+      // The list says otherwise of a recent meeting, whose records were read in the same reading: that is whole.
+      assert.equal((await read(w, 2 * DAY)).whole, true);
+      const keys = (await left(w)).map(([key, , why]) => `${key} ${why}`).sort();
+      for (const key of ["event:5", "event_item:9", "vote:41"])
+        assert.ok(keys.includes(`legistar:${key} word_unread`), `${key} of ${keys}`);
+    },
 });

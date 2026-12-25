@@ -93,6 +93,7 @@ import {
 } from "./src/declare.ts";
 import { followsResting as followsRestingImpl } from "./src/forgetting.ts";
 import {
+  interestRowsOf as interestRowsOfImpl,
   interestTurns as interestTurnsImpl,
   registerInterestSource as registerInterestSourceImpl,
 } from "./src/interests.ts";
@@ -487,7 +488,8 @@ export type Followed = {
   readonly seenBy: readonly Id<string>[] | null;
 };
 
-/** Turns that passed with no reading: from when until when, how many, and every reason that held in that time. */
+/** Turns that passed with no reading: from when until when, how many, and every reason that held as one of them came, or
+ *  still as they are told. One that began and ended between two turns kept none. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export type TurnsPassed = {
   readonly from: Instant;
@@ -813,6 +815,7 @@ export type FollowWrote = "modified" | "removed" | "unchanged";
  *  | waits | a threat found, or no scanner able to clear it | judged, `held_from_use` |
  *  | judged `held_from_use` | its file released later | judged then, against the version served just before it, and told |
  *  | waits | its document expunged | judged, `version_removed` |
+ *  | judged | a version met or taken before it is judged only later | judged again, against that one, and told where it comes to something else |
  *  | waits | a text that will never come (`textStatesOf` of `intake/acquisition`) | judged, `undetermined`, `not_readable` |
  *  | asked or waits | its reading cut | gone; a document that still comes is the team's, and no look here |
  *
@@ -1155,7 +1158,8 @@ export const readingsSettledAfter: (
 // ---- stated interests, and the order of work ----
 
 /** One import of a public register that a project's stated interest has watched, as the package that brings registers in
- *  keeps it: its id; the project; the member behind it; how often it is read; and its last day, `null` for none. */
+ *  keeps it: its id; the project; the member behind it; how often it is read; its last day, `null` for none; and the addresses it is
+ *  read at, left out where its package doesn't tell them: where every one is closed it isn't read, and that is told. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export type StatedInterest = {
   readonly interest: Id<string>;
@@ -1163,6 +1167,7 @@ export type StatedInterest = {
   readonly behind: Behind;
   readonly every: "weekly";
   readonly until: string | null;
+  readonly addresses?: readonly string[];
 };
 
 /** What reading an interest came to: it goes on, and is asked of again; it was read whole, with how many rows were
@@ -1184,9 +1189,12 @@ export type InterestRead =
 
 /** The interests that projects have stated, and how each is read. `standing` answers a page of those watched whose last
  *  day has not passed, in the order of their ids. `read` begins a reading in the scheduler's call, or says how the one
- *  under way stands: one call asks of the source no more than one stretch. `covers` says whether an address, asked for
+ *  under way stands: one call asks of the source no more than one stretch. It is given the instant from which this
+ *  package counts the reading, which stays the same until what that came to is kept here: a reading was begun under it at
+ *  most once, and one that has ended is answered alike however often it is asked of, so that a call stopped before its
+ *  answer was kept loses nothing. `covers` says whether an address, asked for
  *  itself or reached by a redirect, is one an interest is read at, in the words of `intake/fetch`'s mandates. `rowsOf`
- *  is the look by which a member reads the rows a reading found, which the item telling of them offers.
+ *  is the look by which a member reads the rows a reading found, which the item telling of them offers (`interestRowsOf`).
  *
  *  This package keeps the turns, one a week, asks the pause and orders what is due among its own; `slice/following`
  *  tells the project once for each reading that found a change (`FOLLOW_CHANGED`). Its answers to fetch, to provenance
@@ -1198,7 +1206,7 @@ export type InterestRead =
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 export type InterestSource = {
   readonly standing: (after: Id<string> | null, limit: number) => readonly StatedInterest[];
-  readonly read: (ctx: CallContext, interest: Id<string>) => Promise<InterestRead>;
+  readonly read: (ctx: CallContext, interest: Id<string>, counted: Instant) => Promise<InterestRead>;
   readonly covers: (interest: Id<string>, ...asked: Parameters<Mandate["covers"]>) => boolean;
   readonly rowsOf: AnyOp;
 };
@@ -1209,11 +1217,22 @@ export type InterestSource = {
 export const registerInterestSource: (readings: FollowReadings, source: InterestSource) => Outcome<true, SlotFilled> =
   registerInterestSourceImpl;
 
+/** Takes the handle, and answers the look by which a member reads the rows that a reading of a stated interest found
+ *  (`InterestSource.rowsOf`), for the item that tells of them; `null` until that source is registered. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const interestRowsOf: (readings: FollowReadings) => AnyOp | null = interestRowsOfImpl;
+
 /** Why a stated interest is not read now, in the words `NotRead` has. `interestTurns` never answers `browser_unread`,
  *  which only a reading meets: the package that keeps the interest reads it, and says so where it lists them. */
 export type InterestNotRead = Extract<
   NotRead,
-  "fetching_paused" | "pause_unread" | "member_gone" | "browser_unread" | "ended" | "project_deactivated"
+  | "fetching_paused"
+  | "pause_unread"
+  | "member_gone"
+  | "browser_unread"
+  | "ended"
+  | "project_deactivated"
+  | "address_closed"
 >;
 
 /** How the turns of an interest stand: when it is next read, `null` where no turn is to come; and whether it is read,

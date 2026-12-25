@@ -84,7 +84,7 @@ export const Cases = casesObject({
     const gone: FollowLook[] = [];
     for (const status of [404, 410, 404]) gone.push(await after(w, { status }));
     const held = await after(w, { body: bad });
-    await after(w, unread);
+    const late = await after(w, unread);
     // Of a version that can't be read, each look asks anew; it is told once.
     await after(w, unread);
 
@@ -104,7 +104,8 @@ export const Cases = casesObject({
       { found: "removed", address: addressOf(one), document: changed.document, looks: [gone[0]?.at, gone[1]?.at] },
     ]);
 
-    // A file released after its reading was settled is told then, by an entry of its own.
+    // A file released after its reading was settled is told then, by an entry of its own, and so is the version after it,
+    // which was judged against another meanwhile.
     const [hold] = (await w.done("ann", standingHolds, { after: null, limit: 1 })).items;
     for (const who of ["ann", "bo"])
       await w.done(who, releaseHold, { hold: hold?.hold ?? "", reason: "It is the clerk's own macro." });
@@ -114,18 +115,22 @@ export const Cases = casesObject({
       readingsSettledAfter(w.readings, ctx, null, position, limit);
     const { settled: more, next } = after_(third?.position ?? null);
     assert.deepEqual(
-      more.map(({ found: [each] }) => each?.found === "changed" && each.now),
-      [held.document],
+      more.map(({ found: [each] }) => each?.found === "changed" && [each.before, each.now, each.judged]),
+      [
+        [changed.document, held.document, "changed"],
+        [held.document, late.document, "undetermined"],
+      ],
     );
     assert.deepEqual([after_(null, 1).next, after_(next).next, after_(next).settled], [first?.position, next, []]);
 
     // By what it is of, and by each document that a reading met, before or after.
     const of = async (what: Of) => (await told(w, "bo", what)).map(({ position }) => position);
-    const [p1, p2, p3, p4] = [...all, ...more].map(({ position }) => position);
-    assert.deepEqual(await of({ id: one }), [p1, p2, p3, p4]);
+    const [p1, p2] = all.map(({ position }) => position);
+    const own = more.map(({ position }) => position);
+    assert.deepEqual(await of({ id: one }), [p1, p2, ...own]);
     assert.deepEqual(await of({ id: follow(2) }), []);
     assert.deepEqual(await of({ document: changed.before ?? one }), [p1]);
-    assert.deepEqual((await of({ document: held.document ?? one })).at(-1), p4);
+    assert.deepEqual(await of({ document: held.document ?? one }), own);
     // Whoever doesn't see the project is told nothing, and no position tells that something was passed over.
     assert.deepEqual(readingsSettledAfter(w.readings, await w.as("dee"), null, null, 100), { settled: [], next: null });
   },

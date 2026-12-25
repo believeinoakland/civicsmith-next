@@ -10,6 +10,8 @@ import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/in
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
+  releaseHold,
+  standingHolds,
   startFileSafety,
   TOOL_KEY,
   useReader,
@@ -737,6 +739,15 @@ export async function handed(
   } as never);
   await w.done(who, putUploadPart, { upload, index: 0, bytes });
   return (await w.done(who, finishUpload, { upload })).document;
+}
+/** Has the one file held out of use released by two members, and does what follows. */
+export async function released(w: World): Promise<void> {
+  const [hold] = (await w.done("ann", standingHolds, { after: null, limit: 1 })).items;
+  for (const who of ["ann", "bo"])
+    await w.done(who, releaseHold, { hold: hold?.hold ?? "", reason: "It is the clerk's own macro." });
+  await w.settle();
+  w.clock.advance(2 * 60_000);
+  await w.settle();
 }
 /** How the source of a document stands, as the record tells it. */
 export const sourceOf = async (w: World, document: string): Promise<string | null> =>

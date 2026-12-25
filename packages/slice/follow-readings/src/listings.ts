@@ -12,6 +12,7 @@ import type * as C from "../contract.ts";
 import { markupOf, over, type Unread, unread, whileReadable } from "./files.ts";
 import type { LookKept } from "./looks.ts";
 import { followedSeen, pauseNow, placeAfter, positionAt, runIn, type State } from "./state.ts";
+import { isPolicyOf } from "./subjects.ts";
 import { ADDRESS, LOOK, PORTAL, READING } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
@@ -41,12 +42,11 @@ export async function listingOf(
   if (!listing.ok) return "bound" in listing ? over(listing.size, listing.bound) : unread("no_rows");
   // An index lists more sitemaps and no document.
   if (listing.form === "sitemap_index") return unread("no_rows");
-  const under = portal.under.map(addressKey);
-  const pages = new Set(portal.listings.map(addressKey));
+  const isPolicy = isPolicyOf(portal);
   const entries = new Map<string, Listed>();
   for (const [place, { url, text }] of listing.entries.entries()) {
     const form = addressKey(url);
-    if (pages.has(form) || !under.some((prefix) => form.startsWith(prefix)) || !readPublicAddress(url).ok) continue;
+    if (!isPolicy(form) || !readPublicAddress(url).ok) continue;
     const held = entries.get(form);
     // Of several links to one policy the first that has words speaks for it.
     if (held === undefined || (held.words === null && text !== null))
@@ -64,8 +64,8 @@ function servedFrom(state: State, followed: string, document: string): string {
   return String(row?.served ?? "");
 }
 
-/** Reads what a listing page's new version lists, and answers what writes it, in the transaction that judges the look;
- *  `null` where nothing is to be written. A page that lists nothing at all denies nothing, since an outage looks the
+/** Reads what a listing page's version lists, for the prefixes that the portal names now, and answers what writes it, in
+ *  the transaction that judges the look. A page that lists nothing at all denies nothing, since an outage looks the
  *  same. */
 export async function takeListing(
   state: State,
@@ -73,13 +73,14 @@ export async function takeListing(
   portal: Portal,
   look: LookKept,
   document: string,
-): Promise<((tx: Transaction) => void) | null> {
+): Promise<(tx: Transaction) => void> {
   const { followed } = look;
   const read = await listingOf(state, ctx, portal, followed, document);
-  if (!read.ok || read.entries.length === 0) return null;
-  const { entries, endless } = read;
+  const { entries, endless } = read.ok ? read : { entries: [], endless: true };
   const { at } = look.look;
   return (tx) => {
+    runIn(tx, sql`UPDATE ${ADDRESS} SET again = 0 WHERE n = ${look.address}`);
+    if (entries.length === 0) return;
     const [reading] = runIn(tx, sql`SELECT began FROM ${READING} WHERE reading = ${look.reading}`);
     for (const { address, form, place } of entries) {
       // Another page of the portal lists it already, or did until this very reading, in which it only changed its page.
@@ -105,14 +106,6 @@ export async function takeListing(
     );
   };
 }
-/** Notes that a page was served again as it was: what it lists is listed, though the page was out of the portal for a
- *  while. */
-export const relist = (tx: Transaction, look: LookKept, documents: readonly string[]): void =>
-  void runIn(
-    tx,
-    sql`UPDATE ${PORTAL} SET listed = 1, since = ${look.look.at}, gone = NULL WHERE followed = ${look.followed} AND listing = ${look.address}
-        AND listed = 0 AND document IN (SELECT value FROM json_each(${JSON.stringify(documents)}))`,
-  );
 
 // ---- what a call is told ----
 

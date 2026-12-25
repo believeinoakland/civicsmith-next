@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { keepBrowser } from "@civicsmith/intake-fetch";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { eventsFor } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,9 +12,10 @@ import {
   followReadings,
   type PortalEntry,
   portalEntries,
+  readFollowNow,
   rowsLeftOut,
 } from "../../contract.ts";
-import { at, captured, DAY, follow, registerOf, START, type World, world } from "./world.ts";
+import { at, captured, DAY, follow, HOUR, registerOf, released, START, type World, world } from "./world.ts";
 
 const one = follow(1);
 const address = `https://records.example.org/${one}`;
@@ -299,4 +301,80 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+  "what a portal lists is of its latest page and of the prefixes it names now, though the page is as it was": async (
+    state,
+    env,
+  ) => {
+    const portal = (...under: string[]) =>
+      ({
+        of: "policy_portal",
+        listings: [address],
+        under: under.map((each) => `https://records.example.org/${each}/`),
+      }) as const;
+    const page = (...links: string[]) => links.map((to) => `<a href="/${to}">${to}</a>`).join("");
+    const w = await begun(state, env, portal("policies"), page("policies/a.pdf", "rules/b.pdf"));
+    const listed = async (which: "listed" | "gone") =>
+      (await w.done("bo", portalEntries, { follow: one, which, after: null, limit: 50 })).items
+        .map(({ address: of, since }) => `${of.split("/").at(-1)} ${since.slice(0, 10)}`)
+        .sort();
+    const day = (n: number) => at(START + n * DAY).slice(0, 10);
+    const older = page("policies/a.pdf", "policies/old.pdf", "rules/b.pdf");
+    const latest = page("policies/a.pdf", "policies/new.pdf", "rules/b.pdf");
+    w.here.threats.set(sha256(older), ["Win.Test.EICAR_HDB-1"]);
+    await next(w, older);
+    await next(w, latest);
+    await released(w);
+    assert.deepEqual(await listed("listed"), [`a.pdf ${day(0)}`, `new.pdf ${day(2)}`]);
+    assert.deepEqual(await listed("gone"), [`old.pdf ${day(1)}`]);
+    w.moves("changed", registerOf(one, { reads: portal("rules") }));
+    assert.deepEqual(await listed("listed"), []);
+    await next(w, latest);
+    assert.deepEqual(await listed("listed"), [`b.pdf ${day(3)}`]);
+  },
+
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+  "a version released late moves no event back, and a stopped register's reading settles, its rows kept for later":
+    async (state, env) => {
+      const w = await begun(state, env, { of: "register", address, about: null }, docket([]));
+      const { entity } = await w.done("ann", createEntity, {
+        kind: "proceeding",
+        label: "A v. B",
+        aliases: [],
+      } as never);
+      const about = { of: "register", address, about: { of: "proceeding", id: entity } } as const;
+      w.moves("changed", registerOf(one, { reads: about }));
+      const dated = (n: number) =>
+        docket([
+          ["1", `January ${n}, 2026`, "ORDER setting a hearing"],
+          ["2", "January 9, 2026", "COMPLAINT, amended"],
+        ]);
+      w.here.threats.set(sha256(dated(6)), ["Win.Test.EICAR_HDB-1"]);
+      for (const n of [5, 6, 7]) await next(w, dated(n));
+      const days = async () =>
+        (
+          await w.done("ann", eventsFor, { entity, kinds: null, from: null, to: null, after: null, limit: 9 })
+        ).items.map(({ when }) => when?.value);
+      await released(w);
+      assert.deepEqual(await days(), ["2026-01-07"]);
+      const out = async () =>
+        (await w.done("bo", rowsLeftOut, { follow: one, after: null, limit: 9 })).items.map(({ key }) => key);
+      assert.deepEqual(await out(), ["2"]);
+
+      w.moves("stopped", registerOf(one, { reads: about, stands: "stopped" }));
+      for (const n of [7, 8]) {
+        serve(w, dated(n));
+        w.clock.advance(HOUR);
+        await w.done("bo", readFollowNow, { followed: one });
+        await w.settle();
+        const [reading] = (await w.done("bo", followReadings, { followed: one, after: null, limit: 1 })).items;
+        assert.deepEqual([reading?.settled !== null, reading?.whole, reading?.handed], [true, true, null]);
+        assert.deepEqual([await days(), await out()], [["2026-01-07"], ["2"]]);
+      }
+      w.moves("set_going", registerOf(one, { reads: about }));
+      await next(w, dated(8));
+      assert.deepEqual(await days(), ["2026-01-08"]);
+    },
 });

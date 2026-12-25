@@ -27,12 +27,13 @@ const table = (
 
 /** When each thing followed is next read. `next` is its next turn, `until` the first instant after its last day, and
  *  `place` its place in the order of a list: `next` where that comes before `until`, else null. `unread_by` and
- *  `unread_since` are the member behind it, and since when they were, at the time their browser was found never read.
- *  What stands and whose it is isn't kept: the slot is asked. */
+ *  `unread_since` are the member behind it, and since when they were, at the time their browser was found never read,
+ *  and `unread_again` when that is asked again. `passed` is the turns not taken before a move that gave another turn, as
+ *  JSON, until the next reading tells them. What stands and whose it is isn't kept: the slot is asked. */
 export const TURN = table(
   "turn",
   (t) => [
-    sql`CREATE TABLE ${t} (followed TEXT PRIMARY KEY, kind TEXT NOT NULL, next TEXT, until TEXT, place TEXT, unread_by TEXT, unread_since TEXT)`,
+    sql`CREATE TABLE ${t} (followed TEXT PRIMARY KEY, kind TEXT NOT NULL, next TEXT, until TEXT, place TEXT, unread_by TEXT, unread_since TEXT, unread_again TEXT, passed TEXT)`,
     sql`CREATE INDEX ${t}_by_place ON ${t} (kind, place, followed)`,
     sql`CREATE INDEX ${t}_by_id ON ${t} (kind, followed)`,
   ],
@@ -52,7 +53,8 @@ export const MISSED = table(
 /** The addresses of each thing followed, as they are written, with the form they are compared in. A look points into it.
  *  `role`: `named` by what is followed, a body's lists among them; a `record` of a body, which its lists gave; or
  *  `left`, named no longer. `next` is the row of the page that goes on with a list, where the last one read was full;
- *  `again` says that what it states is handed on again at the next whole reading, though it says nothing new. */
+ *  `again` says that what it states is handed on again at the next whole reading, and what it lists read again at its next
+ *  look, though it says nothing new. */
 export const ADDRESS = table(
   "address",
   (t) => [
@@ -78,13 +80,13 @@ export const READING = table(
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
  *  waits on, or `LOST`; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
- *  and `handed` what was handed on of the document it brought, each as JSON, or `due` while that is still to be done.
- *  What waits to be judged is found by `state`, what may be judged again, once its file is released, by `came`, and what
+ *  and `handed` what was handed on of the document it brought, each as JSON, or `due` while that is still to be done;
+ *  `stale` whether a version from before it was judged after it was, so that it is judged again. What waits to be judged is found by `state`, what may be judged again, once its file is released, by `came`, and what
  *  is to be handed on by `handed`: none is kept in a table of its own. */
 export const LOOK = table(
   "look",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, followed TEXT NOT NULL, address INTEGER NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, request TEXT, route TEXT, moved_to TEXT, found TEXT NOT NULL, came TEXT NOT NULL, before TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, wrote TEXT, rows TEXT, handed TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, followed TEXT NOT NULL, address INTEGER NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, request TEXT, route TEXT, moved_to TEXT, found TEXT NOT NULL, came TEXT NOT NULL, before TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, wrote TEXT, rows TEXT, handed TEXT, stale INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_of ON ${t} (followed, at, n)`,
     sql`CREATE INDEX ${t}_in ON ${t} (reading, n)`,
     sql`CREATE INDEX ${t}_at ON ${t} (address, at, n)`,
@@ -92,7 +94,7 @@ export const LOOK = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_before ON ${t} (before)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request) WHERE request IS NOT NULL`,
-    sql`CREATE INDEX ${t}_open ON ${t} (followed, at, n) WHERE state <> 'judged' OR came = 'held_from_use' OR handed = 'due'`,
+    sql`CREATE INDEX ${t}_open ON ${t} (followed, at, n) WHERE state <> 'judged' OR came = 'held_from_use' OR handed = 'due' OR stale = 1`,
   ],
   { key: ["n"], bundleColumn: "followed" },
 );
@@ -135,11 +137,12 @@ export const RECORD = table(
 );
 
 /** The rows left out, by their place in their document, null for the document whole; `part` is which of those whom a row
- *  names it is about, null for the row itself. Its key, and whom it names, are read there. */
+ *  names it is about, null for the row itself. Its key, and whom it names, are read there. `replaced` says that a reading
+ *  not whole has handed the page on since: until the next whole one it is told still, and handed on no more. */
 export const LEFT_OUT = table(
   "left_out",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, reading TEXT NOT NULL, document TEXT NOT NULL, place INTEGER, part TEXT, why TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, reading TEXT NOT NULL, document TEXT NOT NULL, place INTEGER, part TEXT, why TEXT NOT NULL, replaced INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_of ON ${t} (followed, document)`,
   ],
   { key: ["n"], bundleColumn: "document" },

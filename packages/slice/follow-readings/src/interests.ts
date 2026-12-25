@@ -4,11 +4,11 @@ import type { Mandate } from "@civicsmith/intake-fetch";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { addressClosed, INTERVAL_HOURS } from "@civicsmith/slice-standing-acts";
+import { addressClosed } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { pauseNow, runIn, State } from "./state.ts";
 import { INTEREST, SETTLED } from "./tables.ts";
-import { claim, claimedUntil, endOf, holds, letGo, placeOf, restUntil } from "./turns.ts";
+import { claim, claimedUntil, endOf, holds, lastsFor, letGo, placeOf, restedUntil, restUntil } from "./turns.ts";
 import { accept, atOf, msOf, refuse } from "./values.ts";
 
 export const registerInterestSource: typeof C.registerInterestSource = (handle, source) => {
@@ -67,9 +67,14 @@ function reasonsOf(state: State, one: C.StatedInterest): readonly C.InterestNotR
     pause === null ? null : pause === "pause_unread" ? pause : "fetching_paused",
     one.behind.active === true ? null : "member_gone",
     state.given.activeProject(one.project) ? null : "project_deactivated",
+    isClosed(state, one) ? "address_closed" : null,
   ];
   return why.filter((each): each is C.InterestNotRead => each !== null);
 }
+/** Whether each address that an interest is told to be read at is closed. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const isClosed = (state: State, { addresses = [] }: C.StatedInterest): boolean =>
+  addresses.length > 0 && addresses.every((address) => addressClosed(state.given.acts, address));
 /** When an interest is next read: a week after its last reading began; at once where it has none; and never on or after
  *  the end of its last day. */
 function nextOf(state: State, one: C.StatedInterest, kept: Kept | null): Instant | null {
@@ -77,7 +82,7 @@ function nextOf(state: State, one: C.StatedInterest, kept: Kept | null): Instant
   const next = last === null ? (kept?.found ?? state.now()) : atOf(msOf(last) + cadenceOf(one));
   return placeOf(next, endOf(state, one.until));
 }
-const cadenceOf = ({ every }: C.StatedInterest): number => INTERVAL_HOURS[every] * 3_600_000;
+const cadenceOf = ({ every }: C.StatedInterest): number => lastsFor(every);
 
 /** Notes each interest found that has no row yet, so that its waiting counts from then. */
 export function noteInterests(state: State): void {
@@ -93,6 +98,8 @@ export function noteInterests(state: State): void {
   });
 }
 
+export const interestRowsOf: typeof C.interestRowsOf = (handle) => State.of(handle).interests?.rowsOf ?? null;
+
 export const interestTurns: typeof C.interestTurns = (handle) => {
   const state = State.of(handle);
   return (interest) => {
@@ -104,7 +111,8 @@ export const interestTurns: typeof C.interestTurns = (handle) => {
   };
 };
 
-/** An interest that is read, with its turn, whether its reading goes on already, and until when it is left alone. */
+/** An interest that is read, with its turn, or when one whose reading goes on was to be asked of again; whether it has
+ *  waited longer than its cadence since; whether its reading goes on already; and until when it is left alone. */
 export type InterestDue = {
   readonly stated: C.StatedInterest;
   readonly next: Instant;
@@ -117,11 +125,13 @@ export function interestsRead(state: State): readonly InterestDue[] {
   const now = state.now();
   return [...stated(state)].flatMap((one) => {
     const kept = keptOf(state, one.interest);
-    const next = nextOf(state, one, kept);
-    if (next === null || reasonsOf(state, one).length > 0) return [];
+    const turn = nextOf(state, one, kept);
+    if (turn === null || reasonsOf(state, one).length > 0) return [];
+    const began = kept?.began ?? null;
+    const next = began === null ? turn : (restedUntil(state, one.interest) ?? began);
     const overdue = msOf(next) + cadenceOf(one) < msOf(now);
     const until = claimedUntil(state, one.interest, now);
-    return [{ stated: one, next, overdue, goesOn: kept?.began != null, until }];
+    return [{ stated: one, next, overdue, goesOn: began !== null, until }];
   });
 }
 
@@ -173,22 +183,25 @@ const TRIED_AFTER = 10 * 60_000;
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export async function readInterest(state: State, ctx: CallContext, one: C.StatedInterest): Promise<boolean> {
   const { interest, project } = one;
+  // Kept from before the reading is asked for until what it came to stands here, so that a call that was stopped between
+  // the two has the same reading answered again.
+  let began = state.now();
   const taken = state.transact(ctx.caller, (tx) => {
     const mark = claim(state, tx, interest);
     if (mark === null) return refuse("in_hand");
-    const now = state.now();
-    runIn(
+    const [row] = runIn(
       tx,
-      sql`INSERT INTO ${INTEREST} (interest, project, found, began) VALUES (${interest}, ${project}, ${now}, ${now})
-          ON CONFLICT (interest) DO UPDATE SET project = excluded.project, began = coalesce(began, excluded.began)`,
+      sql`INSERT INTO ${INTEREST} (interest, project, found, began) VALUES (${interest}, ${project}, ${began}, ${began})
+          ON CONFLICT (interest) DO UPDATE SET project = excluded.project, began = coalesce(began, excluded.began) RETURNING began`,
     );
+    began = String(row?.began) as Instant;
     return accept(mark);
   });
   if (!taken.ok || state.interests === null) return false;
   const mark = taken.value;
   let came: C.InterestRead | null;
   try {
-    came = await state.interests.read(ctx, interest);
+    came = await state.interests.read(ctx, interest, began);
   } catch {
     // What it had begun is its own to go on with; everything else is read meanwhile.
     came = null;

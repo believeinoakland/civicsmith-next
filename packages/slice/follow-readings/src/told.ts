@@ -126,6 +126,13 @@ export function* readingsHeld(
 const sumOf = <K extends string>(all: readonly Readonly<Record<K, number>>[], keys: readonly K[]): Record<K, number> =>
   Object.fromEntries(keys.map((key) => [key, all.reduce((sum, one) => sum + one[key], 0)])) as Record<K, number>;
 
+/** Whether a look that names a document met something new: not where the bytes were those before, under whatever id, nor
+ *  where an archive's copy was no newer than what the source had served. */
+const isServedNew = ({ document, before, found, route }: C.FollowLook): boolean =>
+  document !== before &&
+  !(found.found === "unchanged" && found.by === "same_bytes") &&
+  !(route === "archive" && !["waiting", "first", "unchanged", "changed", "indeterminate"].includes(found.found));
+
 /** What a reading comes to for a call: the one place where its figures are made, over the looks it holds. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 export function readingTold(held: ReadingHeld): C.FollowReading {
@@ -143,9 +150,8 @@ export function readingTold(held: ReadingHeld): C.FollowReading {
     because: held.because,
     whole: held.whole,
     asked: new Set(looks.map(({ look }) => look.address)).size,
-    brought: new Set(
-      looks.flatMap(({ look }) => (look.document !== null && look.document !== look.before ? [look.address] : [])),
-    ).size,
+    brought: new Set(looks.flatMap(({ look }) => (look.document !== null && isServedNew(look) ? [look.address] : [])))
+      .size,
     rows: why ?? (counts.length === 0 ? null : sumOf(counts, ["added", "removed", "changed", "undetermined"])),
     handed: handed.length === 0 ? null : sumOf(handed, ["written", "moved", "lines", "leftOut"]),
   };

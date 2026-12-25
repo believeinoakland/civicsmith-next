@@ -7,17 +7,26 @@ import { INTERVAL_HOURS } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { ASKED_MOST, isTeamWide, kindOf, pauseNow, runIn, State, standingIn, standingOf } from "./state.ts";
 import { LOST, MOVES } from "./states.ts";
-import { addressesOf, followingAddress, formOf, unreadable } from "./subjects.ts";
+import { addressesOf, followingAddress, formOf, isPolicyOf, unreadable } from "./subjects.ts";
 import { ADDRESS, CLAIM, LOOK, MISSED, PORTAL, READING, SETTLED, TURN } from "./tables.ts";
 import { accept, atOf, msOf, refuse } from "./values.ts";
 
-export const cadenceOf = (one: C.Followed): number => INTERVAL_HOURS[one.settings.every] * 3_600_000;
+/** How long one cadence lasts. A word that is none of them, met in a damaged record, is read as monthly. */
+// canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
+export const lastsFor = (every: C.FollowCadence): number =>
+  (Object.hasOwn(INTERVAL_HOURS, every) ? INTERVAL_HOURS[every] : INTERVAL_HOURS.monthly) * 3_600_000;
+export const cadenceOf = (one: C.Followed): number => lastsFor(one.settings.every);
+
+/** Turns put by at a move, which the next reading tells: from when until when, and how many. */
+type PutBy = { readonly from: Instant; readonly until: Instant; readonly turns: number };
 
 type Turn = {
   readonly next: Instant | null;
   readonly until: Instant | null;
   readonly unreadBy: string | null;
   readonly unreadSince: string | null;
+  readonly unreadAgain: Instant | null;
+  readonly passed: PutBy | null;
 };
 const orNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 function turnsOf(state: State, ids: readonly string[]): ReadonlyMap<string, Turn> {
@@ -32,6 +41,8 @@ function turnsOf(state: State, ids: readonly string[]): ReadonlyMap<string, Turn
         until: orNull(row.until) as Instant | null,
         unreadBy: orNull(row.unread_by),
         unreadSince: orNull(row.unread_since),
+        unreadAgain: orNull(row.unread_again) as Instant | null,
+        passed: row.passed === null ? null : (JSON.parse(String(row.passed)) as PutBy),
       },
     ]),
   );
@@ -39,16 +50,29 @@ function turnsOf(state: State, ids: readonly string[]): ReadonlyMap<string, Turn
 
 // ---- whether it is read ----
 
-const NO_TURN = { stopped: "stopped", ended: "ended", over: "policy_over" } as const;
+const turnOf = (state: State, followed: string): Turn | undefined => turnsOf(state, [followed]).get(followed);
+/** Why something has no turn to come, or `null` where it stands: the one place that says so. A last day that has passed
+ *  ends it at once, whether or not that is recorded yet. */
+// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+export function noTurnOf(
+  state: State,
+  one: C.Followed,
+  turn: Turn | undefined = turnOf(state, one.followed),
+): "stopped" | "ended" | "policy_over" | null {
+  if (one.stands === "over") return "policy_over";
+  const end = one.until === null ? null : (turn?.until ?? endOf(state, one.until));
+  if (one.stands === "ended" || (end !== null && end <= state.now())) return "ended";
+  return one.stands === "stopped" ? "stopped" : null;
+}
 
 /** Every reason why something isn't read now, those by which it has no turn to come first. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function reasonsOf(state: State, one: C.Followed, turn: Turn | undefined, pause: () => C.NotRead | null): C.NotRead[] {
-  const { project, behind, settings, stands } = one;
+  const { project, behind, settings } = one;
   const isOpen = settings.access === "open";
   const cannot = unreadable(state, one);
   return [
-    stands === "standing" ? null : NO_TURN[stands],
+    noTurnOf(state, one, turn),
     // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
     isOpen ? pause() : "act_required",
     behind.active === true ? null : "member_gone",
@@ -79,7 +103,8 @@ export function runningAs(
     const turn = turns.get(one.followed);
     const [first, ...others] = reasonsOf(state, one, turn, pause);
     // Without a row, as after a write that was lost, a turn is told as due: the next move or rebuild makes the row.
-    const next = one.stands !== "standing" ? null : turn === undefined ? now : placeOf(turn.next, turn.until);
+    const isStanding = noTurnOf(state, one, turn) === null;
+    const next = !isStanding ? null : turn === undefined ? now : placeOf(turn.next, turn.until);
     const due = next !== null && next <= now;
     const overdue = next !== null && msOf(next) + cadenceOf(one) < msOf(now);
     const when = { next, due, overdue };
@@ -90,6 +115,19 @@ export const runningOf: typeof C.runningOf = (handle, followed) => {
   const state = State.of(handle);
   return runningAs(state, followed, standingOf(state, followed));
 };
+
+/** From when a consumer may ask for something: now where it is read; where a browser that was never read alone keeps it,
+ *  once that is asked of again, since nothing tells that it was read; `null` where anything else keeps it. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+function asksFrom(running: C.FollowRunning | null | undefined, turn: Turn | undefined, now: Instant): Instant | null {
+  if (!running) return null;
+  if (running.runs) return now;
+  if (running.why.some((why) => why !== "browser_unread")) return null;
+  const again = turn?.unreadAgain ?? now;
+  return again > now ? again : now;
+}
+export const mayAskFrom = (state: State, one: C.Followed): Instant | null =>
+  asksFrom(runningAs(state, [one.followed], [one])[0], turnOf(state, one.followed), state.now());
 
 /** Whether something followed looks at an address for the whole team already. One that only the pause keeps from it
  *  counts, since it goes on by itself, as a watch would; one that nobody would fetch then does not. */
@@ -202,6 +240,7 @@ export const followMoved: typeof C.followMoved = (hold, tx, followed, move) => {
   const own = state.join(tx);
   const one = standingIn(state, followed);
   const { turn, reading } = MOVES[move];
+  if (turn !== "kept") putBy(state, own, followed, turn === "counted");
   if (one === null || one.stands !== "standing" || turn === "none") setTurn(own, followed, null, null);
   else {
     const [held] = runIn(own, sql`SELECT next FROM ${TURN} WHERE followed = ${followed}`);
@@ -210,16 +249,37 @@ export const followMoved: typeof C.followMoved = (hold, tx, followed, move) => {
     setTurn(own, followed, next, endOf(state, one.until));
     nameAddresses(state, own, one);
   }
-  // The turns it had before it was set going, or was asked for otherwise, were another's to tell of.
-  if (turn === "now" || turn === "none") runIn(own, sql`DELETE FROM ${MISSED} WHERE followed = ${followed}`);
-  // Counted anew, its turns are other ones, at which nobody has looked yet.
-  if (turn === "counted") runIn(own, sql`UPDATE ${MISSED} SET turn = 0 WHERE followed = ${followed}`);
+  // A browser is read at a member's act, so whether it was is asked again at once.
+  turnRead(own, followed);
   if (reading === "cut" || (reading === "cut_body" && one?.reads.of === "body")) cutReadings(state, own, followed);
-  if (reading === "cut_body" && one !== null) dropUnnamed(state, own, one);
-  // What a register is about is told by none of its looks: what it states is handed on again for that.
-  if (reading === "cut_body" && one?.reads.of === "register")
+  if (reading !== "cut_body" || one === null) return;
+  const isOther = dropUnnamed(state, own, one);
+  const { of } = one.reads;
+  // What a register is about, a portal's prefixes and a body's days are told by none of their looks: what each page says
+  // is read again for them, though it says nothing new.
+  if (of === "register" || of === "policy_portal")
     runIn(own, sql`UPDATE ${ADDRESS} SET again = 1 WHERE followed = ${followed} AND role = 'named'`);
+  else if (of === "body" && isOther)
+    runIn(own, sql`UPDATE ${ADDRESS} SET again = 1 WHERE followed = ${followed} AND role IN ('named', 'record')`);
 };
+
+/** Puts by the turns that passed before a move gives something another turn, with why, for the next reading to tell.
+ *  Those that `findMissed` found are counted, since the move may have changed the cadence they came by. */
+function putBy(state: State, tx: Transaction, followed: string, isCounted: boolean): void {
+  const turn = turnOf(state, followed);
+  const from = turn === undefined ? null : countsFrom(turn);
+  const [found] = runIn(tx, sql`SELECT max(turn) AS turn FROM ${MISSED} WHERE followed = ${followed}`);
+  const turns = Math.max(Number(found?.turn ?? 0) - 1, 0);
+  const passed = turn?.passed ?? null;
+  if (from !== null && turns > 0) {
+    const all: PutBy = { from: passed?.from ?? from, until: state.now(), turns: turns + (passed?.turns ?? 0) };
+    runIn(tx, sql`UPDATE ${TURN} SET passed = ${JSON.stringify(all)} WHERE followed = ${followed}`);
+  }
+  // The turns after this are other ones, at which nobody has looked yet.
+  if (isCounted || turns > 0 || passed !== null)
+    runIn(tx, sql`UPDATE ${MISSED} SET turn = 0 WHERE followed = ${followed}`);
+  else runIn(tx, sql`DELETE FROM ${MISSED} WHERE followed = ${followed}`);
+}
 
 /** Settles each reading under way as cut, not whole. What was judged of it stays, and is told in the feed. What was not
  *  is gone, so that an answer that comes for it later finds no look. */
@@ -238,15 +298,18 @@ function cutReadings(state: State, tx: Transaction, followed: string): void {
   }
 }
 
-/** Lets go of what goes on at an address that a follow names no longer: its looks not yet judged, and, of a portal, what
- *  its page listed, which is then listed no longer. Of a body it is the lists of another period. */
-function dropUnnamed(state: State, tx: Transaction, one: C.Followed): void {
+/** Lets go of what goes on at an address that a follow names no longer, and answers whether there was one: its looks not
+ *  yet judged, and, of a portal, what its page listed, which is then listed no longer, as is what lies under no prefix
+ *  it names. Of a body it is the lists of another period. */
+function dropUnnamed(state: State, tx: Transaction, one: C.Followed): boolean {
+  let isAny = false;
   const named = addressesOf(state, one.reads);
   const forms = new Set((typeof named === "string" ? [] : named).map((address) => formOf(one, address)));
   for (const row of runIn(tx, sql`SELECT n, form, role FROM ${ADDRESS} WHERE followed = ${one.followed}`)) {
     // A body's record is asked for as long as a list that is named gives it.
     if (forms.has(String(row.form)) || row.role === "record") continue;
     const n = Number(row.n);
+    isAny ||= row.role === "named";
     runIn(tx, sql`UPDATE ${ADDRESS} SET role = 'left' WHERE n = ${n}`);
     runIn(tx, sql`DELETE FROM ${LOOK} WHERE address = ${n} AND state <> 'judged'`);
     runIn(
@@ -254,6 +317,15 @@ function dropUnnamed(state: State, tx: Transaction, one: C.Followed): void {
       sql`UPDATE ${PORTAL} SET listed = 0, gone = ${state.now()} WHERE followed = ${one.followed} AND listing = ${n} AND listed = 1`,
     );
   }
+  if (one.reads.of !== "policy_portal") return isAny;
+  const isPolicy = isPolicyOf(one.reads);
+  for (const { n, form } of runIn(
+    tx,
+    sql`SELECT n, form FROM ${PORTAL} WHERE followed = ${one.followed} AND listed = 1`,
+  ))
+    if (!isPolicy(String(form)))
+      runIn(tx, sql`UPDATE ${PORTAL} SET listed = 0, gone = ${state.now()} WHERE n = ${Number(n)}`);
+  return isAny;
 }
 
 // ---- the claim ----
@@ -292,33 +364,56 @@ export const letGo = (tx: Transaction, followed: string, mark: string): void =>
  *  member behind presented, their browser was read. `by` is whom it presents as, `null` for a copy that was given. */
 export function turnTaken(state: State, tx: Transaction, one: C.Followed, by: Actor | null): void {
   if (one.stands === "standing") setTurn(tx, one.followed, countedTurn(state, one), endOf(state, one.until));
-  if (by === one.behind.member)
-    runIn(tx, sql`UPDATE ${TURN} SET unread_by = NULL, unread_since = NULL WHERE followed = ${one.followed}`);
+  if (by === one.behind.member) turnRead(tx, one.followed);
 }
-/** Notes that nothing could be sent, since the browser of the member behind was never read. */
-export const turnUnsent = (tx: Transaction, one: C.Followed): void =>
+/** Ends the note that the browser of the member behind was never read. */
+export const turnRead = (tx: Transaction, followed: string): void =>
   void runIn(
     tx,
-    sql`UPDATE ${TURN} SET unread_by = ${one.behind.member}, unread_since = ${one.behind.since} WHERE followed = ${one.followed}`,
+    sql`UPDATE ${TURN} SET unread_by = NULL, unread_since = NULL, unread_again = NULL WHERE followed = ${followed}`,
   );
+/** How long after a browser was found never read that is asked again: fetch keeps one at many acts, and tells of none. */
+const UNREAD_FOR = 3_600_000;
+/** Notes that nothing could be sent, since the browser of the member behind was never read. */
+export const turnUnsent = (state: State, tx: Transaction, one: C.Followed): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${TURN} SET unread_by = ${one.behind.member}, unread_since = ${one.behind.since}, unread_again = ${atOf(state.given.clock.now() + UNREAD_FOR)} WHERE followed = ${one.followed}`,
+  );
+/** The instant from which the turns not taken are counted: the turn, or a move after it at which those before were put
+ *  by. */
+function countsFrom({ next, until, passed }: Turn): Instant | null {
+  const place = placeOf(next, until);
+  return place !== null && passed !== null && passed.until > place ? passed.until : place;
+}
 /** Tells the slot of the turns that passed before the reading that begins now, whoever makes it: each whole cadence that
- *  its turn waited is one, with every reason that was found while it did and those that hold still. Called before
- *  `turnTaken`. */
+ *  its turn waited is one, with every reason that was found while it did and those that hold still; those put by at a move
+ *  are told with them. Called before `turnTaken`. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export function tellPassed(state: State, tx: Transaction, one: C.Followed): void {
   const now = state.now();
-  const turn = turnsOf(state, [one.followed]).get(one.followed);
-  const next = turn === undefined ? null : placeOf(turn.next, turn.until);
-  const turns = next === null ? 0 : Math.floor((msOf(now) - msOf(next)) / cadenceOf(one));
-  if (next !== null && turns > 0) {
+  const turn = turnOf(state, one.followed);
+  const passed = turn?.passed ?? null;
+  const next = turn === undefined ? null : countsFrom(turn);
+  const since = next === null ? 0 : Math.max(Math.floor((msOf(now) - msOf(next)) / cadenceOf(one)), 0);
+  const from = passed?.from ?? next;
+  if (from !== null && since + (passed?.turns ?? 0) > 0) {
     const [running] = runningAs(state, [one.followed], [one]);
     const missed = runIn(tx, sql`SELECT why FROM ${MISSED} WHERE followed = ${one.followed} ORDER BY why`);
-    const all = [...missed.map(({ why }) => String(why) as C.NotRead), ...(running?.runs === false ? running.why : [])];
+    const still = since > 0 && running?.runs === false ? running.why : [];
+    const all = [...missed.map(({ why }) => String(why) as C.NotRead), ...still];
+    const until = since > 0 || passed === null ? now : passed.until;
     const [why, ...others] = new Set(all);
     // With no reason found, the work waited its turn among others: nothing kept it from being read.
     if (why !== undefined)
-      state.source?.passed(tx, one.followed, { from: next, until: now, turns, why: [why, ...others] });
+      state.source?.passed(tx, one.followed, {
+        from,
+        until,
+        turns: since + (passed?.turns ?? 0),
+        why: [why, ...others],
+      });
   }
+  if (passed !== null) runIn(tx, sql`UPDATE ${TURN} SET passed = NULL WHERE followed = ${one.followed}`);
   runIn(tx, sql`DELETE FROM ${MISSED} WHERE followed = ${one.followed}`);
 }
 
@@ -340,6 +435,11 @@ function* placed(state: State, of: C.DueAsked["of"]): Generator<readonly Placed[
     after = rows.at(-1) ?? null;
   }
 }
+/** Until when a thing was last left alone (`restUntil`), or in hand; `null` where nobody has a claim on it. */
+export const restedUntil = (state: State, followed: string): Instant | null =>
+  orNull(
+    state.rows(sql`SELECT until FROM ${CLAIM} WHERE followed = ${followed} AND what = 'read'`)[0]?.until,
+  ) as Instant | null;
 export const claimedUntil = (state: State, followed: string, now: Instant): Instant | null =>
   orNull(
     state.rows(sql`SELECT until FROM ${CLAIM} WHERE followed = ${followed} AND what = 'read' AND until > ${now}`)[0]
@@ -352,7 +452,7 @@ const isUnderWay = (state: State, followed: string): boolean =>
     sql`SELECT n FROM ${READING} WHERE followed = ${followed} AND settled IS NULL AND state = 'under_way' LIMIT 1`,
   ).length > 0;
 
-/** What is due of a kind and runs, in the order it has waited, longest first, each with what stands; what another call
+/** What is due of a kind and may be asked for, in the order it has waited, longest first, each with what stands; what another call
  *  has in hand is left out, and what is being read already, which goes on by itself. How it is ordered by what it serves is said where a batch is taken. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function dueNow(state: State, of: C.DueAsked["of"]): readonly { one: C.Followed; running: C.FollowRunning }[] {
@@ -360,10 +460,12 @@ export function dueNow(state: State, of: C.DueAsked["of"]): readonly { one: C.Fo
   const due: { one: C.Followed; running: C.FollowRunning }[] = [];
   for (const rows of placed(state, of)) {
     const ids = rows.filter(({ place }) => place <= now).map(({ followed }) => followed);
-    const standing = standingOf(state, ids);
+    const [standing, turns] = [standingOf(state, ids), turnsOf(state, ids)];
     runningAs(state, ids, standing).forEach((running, i) => {
       const one = standing[i];
-      if (!one || running?.runs !== true || isUnderWay(state, one.followed)) return;
+      if (!one || !running || isUnderWay(state, one.followed)) return;
+      const from = asksFrom(running, turns.get(one.followed), now);
+      if (from === null || from > now) return;
       if (claimedUntil(state, one.followed, now) === null) due.push({ one, running });
     });
     if (ids.length < rows.length) break;
@@ -371,7 +473,8 @@ export function dueNow(state: State, of: C.DueAsked["of"]): readonly { one: C.Fo
   return due;
 }
 
-/** When a consumer of a kind next wants a wake: as the first turn comes of one that runs, or a claim on it ends. */
+/** When a consumer of a kind next wants a wake: as the first turn comes of one that may be asked for, or a claim on it
+ *  ends. */
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 export function turnWake(state: State, of: C.DueAsked["of"]): Instant | null {
@@ -379,11 +482,13 @@ export function turnWake(state: State, of: C.DueAsked["of"]): Instant | null {
   let earliest: Instant | null = null;
   for (const rows of placed(state, of)) {
     const ids = rows.map(({ followed }) => followed);
+    const turns = turnsOf(state, ids);
     for (const [i, running] of runningAs(state, ids, standingOf(state, ids)).entries()) {
       const row = rows[i];
-      if (row === undefined || running?.runs !== true || isUnderWay(state, row.followed)) continue;
+      const from = row === undefined ? null : asksFrom(running, turns.get(row.followed), now);
+      if (row === undefined || from === null || isUnderWay(state, row.followed)) continue;
       if (earliest !== null && row.place >= earliest) return earliest;
-      const wake = claimedUntil(state, row.followed, now) ?? (row.place > now ? row.place : now);
+      const wake = claimedUntil(state, row.followed, now) ?? (row.place > from ? row.place : from);
       if (earliest === null || wake < earliest) earliest = wake;
       if (earliest <= now) return now;
     }
@@ -404,14 +509,16 @@ function* unfound(state: State): Generator<Untaken> {
   for (const kind of ["follows", "policies"] as const)
     for (const rows of placed(state, kind)) {
       const ids = rows.map(({ followed }) => followed);
-      const standing = standingOf(state, ids);
+      const [standing, turns] = [standingOf(state, ids), turnsOf(state, ids)];
       for (const [i, running] of runningAs(state, ids, standing).entries()) {
         const [row, one] = [rows[i], standing[i]];
         if (row === undefined || !one || running?.runs !== false) continue;
         if (running.why.every((why) => why === "act_required")) continue;
         const [held] = state.rows(sql`SELECT max(turn) AS turn FROM ${MISSED} WHERE followed = ${row.followed}`);
         const next = Number(held?.turn ?? 0) + 1;
-        const [first, cadence] = [msOf(row.place), cadenceOf(one)];
+        const turnHeld = turns.get(row.followed);
+        const from = (turnHeld === undefined ? null : countsFrom(turnHeld)) ?? row.place;
+        const [first, cadence] = [msOf(from), cadenceOf(one)];
         const come = first > now ? 0 : Math.floor((now - first) / cadence) + 1;
         const turn = Math.max(next, come);
         yield { followed: row.followed, turn, at: atOf(first + (turn - 1) * cadence), why: running.why };

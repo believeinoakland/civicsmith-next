@@ -33,7 +33,7 @@ export type ReadingState = keyof typeof READING_STATES;
 
 /** A look (`FollowLook`): `asked`, while its capture goes on; `waiting`, for the safety check of what came, or its text;
  *  `judged`. One not judged is gone with its reading, once that is cut. A judged one is judged again only where it was
- *  `held_from_use` and its file is released. */
+ *  `held_from_use` and its file is released, or where a version from before it was judged after it (`stale`). */
 export const LOOK_STATES = Object.freeze({
   asked: ["waiting", "judged"],
   waiting: ["judged"],
