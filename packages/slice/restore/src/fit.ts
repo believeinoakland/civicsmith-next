@@ -1,7 +1,14 @@
 // What a copy's tables are to this Civicsmith's: which cannot be put back, which come back empty, and which are.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RestorableTable, RestoredTable } from "@civicsmith/kernel-store";
-import { carriedAs, type ExportManifest, kindOf, type TableStated } from "@civicsmith/slice-export";
+import {
+  carriedAs,
+  type ExportManifest,
+  kindOf,
+  lacksOf,
+  type TableStated,
+  type TeamCopyKind,
+} from "@civicsmith/slice-export";
 import type { CopyRead, Misfit, NotCarried, TableAt } from "../contract.ts";
 
 const keyOf = ({ scope, owner, table }: TableAt): string => `${scope} ${owner} ${table}`;
@@ -19,7 +26,11 @@ const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportC
 // A copy that states such a table in any way but as withheld would bring its rows, or its markers' keys, in the open.
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+// Nobody here could read what a complete copy's parts hold of a table that isn't kept here, and every part with a row of
+// it would stay closed until an update, so such a copy waits as one with open rows of it does.
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function misfitOf(kind: TeamCopyKind, stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+  if (own === undefined && kind === "complete" && stated.class === "leaves_locked") return "table_unknown";
   if (isOnlyLocked(own) && stated.carried !== "none") return "table_only_locked";
   if (stated.carried === "rows") {
     if (own === undefined) return "table_unknown";
@@ -33,9 +44,17 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
 type InPart = (table: RestorableTable) => boolean;
 
 // Why a table that fits comes back empty or in part, or `null` for one that holds rows again, put back or rebuilt.
-function lackOf(stated: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
+// A complete copy holds in its parts the tables it states to leave only locked, and no other, whatever class one has here.
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+function lackOf(
+  kind: TeamCopyKind,
+  stated: TableStated,
+  own: RestorableTable | undefined,
+  inPart: InPart,
+): NotCarried | null {
   if (own !== undefined && own.derivedFrom.length > 0) return null;
-  if (isOnlyLocked(own)) return "only_locked";
+  if (kind === "complete" && stated.class === "leaves_locked") return "kept_closed";
+  if (isOnlyLocked(own)) return kind === "complete" ? "withheld" : "only_locked";
   if (stated.carried === "rows") return null;
   if (own === undefined) {
     if (stated.carried === "rule") return null;
@@ -63,17 +82,18 @@ export function fitOf(
 ): Pick<CopyRead, "misfits" | "empty"> {
   const here = new Map(own.map((table) => [keyOf(table), table]));
   const seen = new Set<string>();
+  const kind = kindOf(manifest);
   const misfits: { -readonly [K in keyof CopyRead["misfits"][number]]: CopyRead["misfits"][number][K] }[] = [];
   const empty: { -readonly [K in keyof CopyRead["empty"][number]]: CopyRead["empty"][number][K] }[] = [];
   for (const stated of manifest.tables) {
     const key = keyOf(stated);
-    const why = seen.has(key) ? "table_repeated" : misfitOf(stated, here.get(key));
+    const why = seen.has(key) ? "table_repeated" : misfitOf(kind, stated, here.get(key));
     seen.add(key);
     if (why !== null) {
       misfits.push({ ...placeOf(stated), why });
       continue;
     }
-    const lack = lackOf(stated, here.get(key), inPart);
+    const lack = lackOf(kind, stated, here.get(key), inPart);
     if (lack !== null) empty.push({ ...placeOf(stated), why: lack });
   }
   for (const table of own)
@@ -105,4 +125,6 @@ export const readOf = (
   counts: manifest.counts,
   ...fitOf(manifest, own, inPart),
   leftOut: manifest.leftOut ?? null,
+  lacks: lacksOf(manifest),
+  signed: manifest.signed ?? null,
 });

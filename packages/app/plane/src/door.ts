@@ -16,6 +16,7 @@ import { pictureOf, readCopy } from "@civicsmith/slice-renditions";
 import {
   beginRestoration,
   checkPage,
+  checkSourcePage,
   completeRestoration,
   filesWanted,
   firstInChoices,
@@ -29,6 +30,7 @@ import {
   restorationProgress,
   restorationUnderway,
   writePage,
+  writeSourcePage,
 } from "@civicsmith/slice-restore";
 import type { FileAskedOf, PlaneCode, Release, Told } from "../contract.ts";
 import type { Instance } from "./compose.ts";
@@ -61,10 +63,12 @@ const PUTTING_BACK: ReadonlySet<unknown> = new Set(
     beginRestoration,
     givePart,
     checkPage,
+    checkSourcePage,
     giveFile,
     filesWanted,
     judgeCopy,
     writePage,
+    writeSourcePage,
     completeRestoration,
     restorationProgress,
     firstInChoices,

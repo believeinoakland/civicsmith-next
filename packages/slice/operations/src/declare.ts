@@ -48,7 +48,6 @@ export const OPERATIONS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze
   idKinds: Object.freeze([WATCH_ID, NAMED_REQUEST_ID, SWEEP_ID]),
   dependsOn: Object.freeze(
     [
-      "intake-acquisition",
       "intake-capture",
       "intake-fetch",
       "intake-file-safety",

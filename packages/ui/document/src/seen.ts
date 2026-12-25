@@ -61,8 +61,10 @@ export type Reads = {
   /** What reading it again would take, and what having pages transcribed would. */
   readonly rereading: Answer<"rereadCost">;
   readonly transcribing: Answer<"transcriptionCost">;
-  /** The accounts that may pay for the assistant's work. */
+  /** The accounts that may pay for the assistant's work, and what the AIs and those who receive what is sent are
+   *  called. */
   readonly payers: Answer<"myAi">;
+  readonly ais: Answer<"aiCatalog">;
   /** Each leg on it with the newer copies it was told of; and those a member asked for, of one leg. */
   readonly noticed: With<Answer<"restingOn">, Answer<"newerCopiesNoticed">>;
   readonly newer: Answer<"newerCopiesOf">;

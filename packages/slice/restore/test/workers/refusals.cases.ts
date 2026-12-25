@@ -1,12 +1,14 @@
 // What a restoration refuses: a caller who does not hold the root of trust, a copy that is not new, a manifest, a page
 // or a file that is not the one listed, and whatever is given out of its turn.
 import assert from "node:assert/strict";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { toBase64 } from "@civicsmith/slice-export";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginRestoration,
   checkPage,
+  checkSourcePage,
   completeRestoration,
   filesWanted,
   firstInChoices,
@@ -22,6 +24,7 @@ import {
   restorationProgress,
   restoreUnready,
   writePage,
+  writeSourcePage,
 } from "../../contract.ts";
 import {
   AUDIT,
@@ -79,10 +82,12 @@ export const Cases = casesObject({
       beginRestoration,
       givePart,
       checkPage,
+      checkSourcePage,
       giveFile,
       filesWanted,
       judgeCopy,
       writePage,
+      writeSourcePage,
       completeRestoration,
       restorationProgress,
       firstInChoices,
@@ -99,11 +104,14 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s, env);
     const place = { scope: "corpus", owner: null, table: null, index: 0, body: "" };
+    const sealed = { part: 0, page: 0, body: "" };
     const file = { files: "captured", sha256: digestOf("x"), offset: 0, bytes: "" };
     for (const [op, args] of [
       [givePart, { part: 0, body: "" }],
       [checkPage, place],
       [writePage, place],
+      [checkSourcePage, sealed],
+      [writeSourcePage, sealed],
       [giveFile, file],
     ] as const) {
       const call = (given: unknown) => act(w, op as typeof givePart, given);
@@ -120,7 +128,7 @@ export const Cases = casesObject({
   },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
-  "a manifest that is none, of another form or of a complete copy, or not the one fingerprinted begins nothing": async (
+  "a manifest that is none, of another form or a later kind, or not the one fingerprinted begins nothing": async (
     s,
     env,
   ) => {
@@ -132,7 +140,8 @@ export const Cases = casesObject({
       ["{}", "manifest_malformed"],
       [` ${textOf(copy)}`, "manifest_malformed"],
       [other, "form_unknown"],
-      [JSON.stringify({ ...JSON.parse(textOf(copy)), kind: "complete" }), "kind_unread"],
+      [canonicalJson({ ...JSON.parse(textOf(copy)), kind: "sealed" }), "kind_unread"],
+      [canonicalJson({ ...JSON.parse(textOf(copy)), kind: "complete" }), "manifest_malformed"],
     ] as const) {
       refusedWith(await act(w, beginRestoration, begin(copy, { manifest: text })), code);
       refusedWith(await act(w, readCopy, { manifest: text }), code);

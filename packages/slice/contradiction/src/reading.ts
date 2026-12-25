@@ -29,6 +29,7 @@ import { joinedShown } from "./pairing.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { recommendedOn } from "./recommendations.ts";
 import { isUnstated, Stated } from "./shown.ts";
+import { pairKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
 import { CANDIDATE } from "./tables.ts";
@@ -232,6 +233,8 @@ export async function listRun(
   const stated = new Stated(eyes);
   const noConflict = { precision: 0, unrelated: 0 };
   const met: { readonly one: Candidate; readonly standing: Standing; readonly day: number }[] = [];
+  /** The pairs judged on all of their text to be no conflict: one given before on a part of it counts no more. */
+  const whole = new Set<string>();
   let judged = 0;
   for (const row of newestFirst(state, Number.MAX_SAFE_INTEGER)) {
     const one = candidateRead(row);
@@ -239,6 +242,9 @@ export async function listRun(
     if (!isOf(eyes, about.value, { ...one, through: one.joined?.through ?? null })) continue;
     judged += 1;
     if (isNoConflict(one)) {
+      const pair = pairKey(one.a, one.b);
+      if (whole.has(pair)) continue;
+      if (!one.inPart) whole.add(pair);
       noConflict[one.label === "precision" ? "precision" : "unrelated"] += 1;
       continue;
     }

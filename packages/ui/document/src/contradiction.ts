@@ -147,7 +147,7 @@ function whence({ side, document }: Side): View {
 /** One side as it is written, with where it is from, its date and its kind. */
 // canon:8x26f7 — Two documents in tension
 export function sideShown(title: Phrase, one: Side, held: boolean): View {
-  const { words, wordsAbsent, date, kind, by } = one;
+  const { words, wordsAbsent, readInPart, date, kind, by } = one;
   return layout(
     "box",
     strong(said(title)),
@@ -155,6 +155,8 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
     words !== null
       ? layout("passage", written(words))
       : undetermined(said(wordsAbsent === null ? "screen.contradiction.no-words" : codeWord("content", wordsAbsent))),
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    words !== null && readInPart ? layout("small", said("screen.document.more-stands-here")) : null,
     layout(
       "small",
       line(

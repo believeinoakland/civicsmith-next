@@ -79,6 +79,8 @@ export class Owner implements OwnerLocked<CallContext> {
   readonly #asked: string[];
   expunged = 0;
   isBroken = false;
+  /** Whether it reads the rows that a later release wrote. */
+  isUpdated = false;
   constructor(name: string, asked: string[]) {
     this.owner = packageName(name);
     this.#asked = asked;
@@ -91,8 +93,9 @@ export class Owner implements OwnerLocked<CallContext> {
   readonly putBack = (rows: readonly LockedRow[]): number => {
     if (this.isBroken) throw new Error("this owner was stopped");
     this.#asked.push(this.owner);
-    for (const { key, row } of rows) this.back.set(key, row);
-    return rows.filter(({ row }) => row.words === "of a later release").length;
+    const read = rows.filter(({ row }) => this.isUpdated || row.words !== "of a later release");
+    for (const { key, row } of read) this.back.set(key, row);
+    return rows.length - read.length;
   };
 }
 

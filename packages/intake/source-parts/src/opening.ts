@@ -44,7 +44,7 @@ export const openMyPartRun: RunOf<typeof C.openMyPart> = async (state, ctx, { co
   if (lock === null || !isPutBack(state, copy)) return refuse("part_not_opened");
   // The pages of a part that is open are gone, so no opener can be tried on them again.
   const before = openedBy(state, copy, ctx.caller);
-  if (before !== null) return accept({ copy: of, ...before });
+  if (before !== null) return accept({ copy: of, opened: before, unread: 0 });
   const under = state.rows(
     sql`SELECT part, making, pages FROM ${PART_PAGE} WHERE copy = ${copy} AND lock = ${lock} AND page = 0 AND state = 'closed' ORDER BY part`,
   );
@@ -55,17 +55,18 @@ export const openMyPartRun: RunOf<typeof C.openMyPart> = async (state, ctx, { co
     if (held === null || held.member !== ctx.caller) continue;
     // Another call of the member's may have opened it while this one read it.
     const meanwhile = openedBy(state, copy, ctx.caller);
-    if (meanwhile !== null) return accept({ copy: of, ...meanwhile });
+    if (meanwhile !== null) return accept({ copy: of, opened: meanwhile, unread: 0 });
     if (!state.isSession(ctx)) return refuse("not_a_session");
     const opened = state.instant();
     let { unread } = held;
     for (const { owner, putBack } of state.owners) unread += putBack(held.rows.get(owner) ?? [], opened);
     const known = new Set<string>(state.owners.map(({ owner }) => owner));
     for (const [owner, rows] of held.rows) if (!known.has(owner)) unread += rows.length;
-    state.write((tx) => partOpened(tx, copy, part, ctx.caller, unread, opened));
-    // It wakes what puts chance in the part's place, and with it whatever follows from the rows put back.
+    // What nobody here can read is only in the part, so it is let go once a later release has read it all.
+    if (unread === 0) state.write((tx) => partOpened(tx, copy, part, ctx.caller, opened));
+    // It wakes what puts chance in an opened part's place, and with it whatever follows from the rows put back.
     await arm(state.given.scheduler);
-    return accept({ copy: of, opened, unread });
+    return accept({ copy: of, opened: unread === 0 ? opened : null, unread });
   }
   return refuse("part_not_opened");
 };

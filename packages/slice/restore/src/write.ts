@@ -42,6 +42,7 @@ import { fitOf } from "./fit.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldIn, isEveryPage, type Part, partFor } from "./pages.ts";
 import { moveTo, openRun, type Run, runAt } from "./run.ts";
+import { sourcePagesOf } from "./source-pages.ts";
 import { attributed, type RestoreState } from "./state.ts";
 import { FILES, LOG, NOTES, PARTS, RUN } from "./tables.ts";
 
@@ -143,7 +144,7 @@ export function completeRestorationRun(
   const run = opened.value;
   if (run.step === "completed") return accept({ completed: run.completed });
   if (run.step === "written") {
-    if (!isEveryPage(state.query, "written")) return refuse("copy_incomplete");
+    if (!isEveryPage(state.query, run, "written")) return refuse("copy_incomplete");
     // The store closes in a commit of its own, so a call broken off after it finds no restoration open.
     if (restoredSoFar(state.start.restorer) !== null) {
       const closed = closeRestoration(state.start.restorer);
@@ -160,6 +161,7 @@ export function completeRestorationRun(
   if (rebuild === undefined) {
     // It writes a table that travels, in a commit of its own, so it is told only here, where the store watches the copy
     // no more; and before the copy is completed, so that no member acts in it unwarned. Told again, it changes nothing.
+    // Every page of a complete copy's parts is kept by then, since none may want before the store closed the copy.
     // The instant is when the export began, the earliest at which anything in the copy was read. It says nothing of which
     // withdrawals came along: a reduced copy holds none, whenever it was recorded.
     // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -223,6 +225,7 @@ type Progress = {
     readonly written: number;
   }[];
   readonly files: { readonly of: number; readonly held: number };
+  readonly sources: { readonly of: number; readonly checked: number; readonly written: number } | null;
   readonly verdict: ExportVerdict | null;
   readonly completed: Instant | null;
 };
@@ -230,7 +233,7 @@ type Progress = {
 export function restorationProgressRun(state: RestoreState): Outcome<Progress, RestorationUnbegun> {
   const opened = openRun(state.query);
   if (!opened.ok) return opened;
-  const { manifest, fingerprint, step, had, at, verdict, completed } = opened.value;
+  const { manifest, fingerprint, step, had, at, verdict, completed, sources } = opened.value;
   const [counted] = state.query(sql`SELECT count(*) AS n, sum(held) AS held FROM ${FILES} WHERE holding = 'whole'`);
   const of = Number(step === "completed" ? at : counted?.n);
   return accept({
@@ -247,6 +250,10 @@ export function restorationProgressRun(state: RestoreState): Outcome<Progress, R
       written: Number(row.written),
     })),
     files: { of, held: step === "completed" ? of : Number(counted?.held ?? 0) },
+    sources:
+      manifest.sources === undefined
+        ? null
+        : { of: sourcePagesOf(manifest), checked: sources.checked, written: sources.written },
     verdict,
     completed,
   });

@@ -172,7 +172,7 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
       }));
     case "content":
       return lane.hits.map(({ key, piece, excerpt, undetermined: fields }) => {
-        const { document: id, place, useLimit, wordsWider } = piece;
+        const { document: id, place, readInPart, useLimit, wordsWider } = piece;
         const held = documents.find(({ document }) => document === id);
         const seen = observations.find(({ observation }) => observation === id);
         return {
@@ -192,9 +192,11 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
               untold(fields),
             ),
             says:
-              !wordsWider && useLimit === null
+              !readInPart && !wordsWider && useLimit === null
                 ? null
                 : sentences(
+                    // canon:8ghvb1 — Undetermined is a first-class answer
+                    readInPart ? said("screen.document.more-stands-here") : null,
                     wordsWider ? said("screen.document.words-wider") : null,
                     useLimit === null ? null : said("screen.document.use-limit"),
                     useLimit === null ? null : called(useLimit.law),
