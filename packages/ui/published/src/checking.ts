@@ -13,6 +13,7 @@ import {
   layout,
   link,
   list,
+  moment,
   facts as namesWithValues,
   type Phrase,
   paragraph,
@@ -34,6 +35,7 @@ import {
   completeAddress,
   docketAddress,
   editionAddress,
+  entryAddress,
   fileAt,
   KEYS_FILE,
   specificationAt,
@@ -163,8 +165,10 @@ export const checkButton = (page: CasePage, answer: (came: SignatureCheck) => vo
     does: async () => answer(await checkSignature(page)),
   });
 
-/** The files of the edition, to take away: the complete edition, and the case file's parts. */
+/** The files of the edition, to take away: the complete edition, and the case file's parts; and the files that a check
+ *  of these will miss, since they were deleted from it, each with the entry that says why. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export const filesOf = ({ edition, caseFile }: CasePage): View =>
   isGiven(caseFile)
     ? together(
@@ -192,6 +196,19 @@ export const filesOf = ({ edition, caseFile }: CasePage): View =>
                 caseFile.archives.state === "being_written"
                   ? "screen.published.case-file-coming"
                   : "screen.published.case-file-stopped",
+              ),
+            ),
+        caseFile.filesDeleted.length === 0
+          ? null
+          : together(
+              layout("note", said("screen.published.files-deleted")),
+              list(
+                caseFile.filesDeleted.map(({ path, by }) =>
+                  line(
+                    typeof path === "string" ? identifier(path) : withheldBy(path.withheld),
+                    link(entryAddress(by), said("screen.published.deleted-why")),
+                  ),
+                ),
               ),
             ),
       )
@@ -249,7 +266,16 @@ function placeOf(one: Extract<Place, { readonly at: unknown }>): ViewPart {
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintPage): ViewPart => {
   if (page.found === "withheld") return withheldBy(page.by);
-  if (page.found === "not_published") return layout("note", said("screen.published.file-not-published"));
+  if (page.found === "not_published")
+    return layout(
+      "note",
+      sentences(
+        said("screen.published.file-not-published"),
+        page.putBackAt === null
+          ? null
+          : together(said("screen.published.file-put-back"), called(" "), moment(page.putBackAt), called(".")),
+      ),
+    );
   const here = page.places.filter(
     (one) => "at" in one && one.at.case === edition.case && one.at.edition === edition.edition,
   );
@@ -282,6 +308,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
                   : "screen.published.file-elsewhere",
             ),
           ),
+    page.laterMissing.length === 0 ? null : layout("note", said("screen.published.file-later")),
     held.length > 0
       ? null
       : list(

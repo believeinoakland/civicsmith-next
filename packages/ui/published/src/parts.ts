@@ -4,7 +4,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
 import type { EditionStanding, EntryRef, OrderRef } from "@civicsmith/slice-public-docket";
-import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
+import type { LaterMissing, MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import {
   called,
   changed,
@@ -16,6 +16,7 @@ import {
   list,
   moment,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   said,
@@ -83,6 +84,29 @@ export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
+
+/** That something later of a case may be missing here, in a line of a list, or nothing where none is. */
+// canon:krb8v7 — A published case is revised only as a new edition
+export const mayLack = (later: LaterMissing | null): ViewPart =>
+  later === null ? null : changed(codeWord("public-docket", later.numbers));
+/** The same at the head of a page about the case: what may be missing, and since when, or what was published last. */
+// canon:krb8v7 — A published case is revised only as a new edition
+export const laterNote = (later: LaterMissing | null): View | null =>
+  later === null
+    ? null
+    : paragraph(
+        changed(codeWord("public-docket", later.numbers)),
+        called(". "),
+        sentences(
+          said("screen.published.later-means"),
+          later.numbers === "to_compare"
+            ? together(said("screen.published.put-back-on"), called(" "), moment(later.since), called("."))
+            : said({ key: "screen.published.later-edition", values: { edition: later.edition } }),
+          later.numbers === "later_lost" && later.entry > 0
+            ? said({ key: "screen.published.later-entry", values: { entry: later.entry } })
+            : null,
+        ),
+      );
 
 /** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice

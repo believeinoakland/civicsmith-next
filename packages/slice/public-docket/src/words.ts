@@ -32,6 +32,7 @@ const ENTRY: Readonly<Record<PlainText<DocketEntry>, boolean>> = {
   "body.says": true,
   "body.summary": true,
   "body.whatChanged[]": true,
+  "body.withdrawn": false,
   date: false,
 };
 
@@ -53,9 +54,12 @@ function* stringsOf(value: unknown, path = "", pattern = ""): Generator<Said & {
 const isWords = (text: string): boolean => /\p{L}/u.test(text) && text.trim().length > 1;
 
 export const wordsOfEntry = (entry: DocketEntry): readonly Said[] =>
-  [...stringsOf(entry)]
-    .filter(({ pattern, says }) => (ENTRY as Readonly<Record<string, boolean>>)[pattern] === true && isWords(says))
-    .map(({ at, says }) => ({ at, says }));
+  // The format's own words for a withdrawn response, at `body.says`, are nobody's.
+  entry.body.kind === "response_withdrawn"
+    ? []
+    : [...stringsOf(entry)]
+        .filter(({ pattern, says }) => (ENTRY as Readonly<Record<string, boolean>>)[pattern] === true && isWords(says))
+        .map(({ at, says }) => ({ at, says }));
 
 /** The digest words are told by: the same words however they are spaced or composed. */
 export const wordsDigest = (text: string): Sha256Hex => sha256(text.normalize("NFC").replace(/\s+/gu, " ").trim());

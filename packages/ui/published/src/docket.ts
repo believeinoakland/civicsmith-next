@@ -44,7 +44,19 @@ import { toCases } from "./cases.ts";
 import { DOCKET_OPS } from "./docket-ops.ts";
 import { withheldBy } from "./facts.ts";
 import { OPS } from "./ops.ts";
-import { asked, given, identityOf, line, PAGE, pageAt, shortly, stakesOf, type Turned, turning } from "./parts.ts";
+import {
+  asked,
+  given,
+  identityOf,
+  laterNote,
+  line,
+  PAGE,
+  pageAt,
+  shortly,
+  stakesOf,
+  type Turned,
+  turning,
+} from "./parts.ts";
 
 type AnswerOf<O> =
   O extends Op<never, infer T, never, never> ? T : O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
@@ -116,6 +128,11 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
         said("screen.docket-public.received-only"),
         called(" "),
         written(body.reason),
+      );
+    // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+    case "response_withdrawn":
+      return paragraph(
+        line(called(body.says), together(said("screen.docket-public.withdrawn-on"), called(" "), day(body.withdrawn))),
       );
     case "new_edition":
       return together(
@@ -461,8 +478,9 @@ export const publicDocket: Screen<Reads, Memory> = {
               values: { n: one.value.entry.entry },
             })
           : plain,
-        state(asked(readings.entry), ({ entry, identity, matterStake }) =>
+        state(asked(readings.entry), ({ entry, identity, matterStake, laterMissing }) =>
           together(
+            laterNote(laterMissing),
             layout("sheet", entryOf(id, entry)),
             signedAs(entry),
             stakesOf(identity, matterStake),
@@ -482,8 +500,9 @@ export const publicDocket: Screen<Reads, Memory> = {
             { as: "published" },
           )
         : plain,
-      state(asked(readings.docket), ({ entries, next, identity, matterStake }) =>
+      state(asked(readings.docket), ({ entries, next, identity, matterStake, laterMissing }) =>
         together(
+          laterNote(laterMissing),
           // canon:3f6drk — A docket entry never makes anything evidence
           layout("note", said("screen.docket-public.not-evidence")),
           entries.length === 0 ? empty("screen.published.corrections-none") : shelves(id, entries),

@@ -827,6 +827,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.docket-public.who-needed": { en: "Say who you are to this case." },
   "screen.docket-public.who-you-are": { en: "Who you are to this case" },
   "screen.docket-public.whole": { en: "See the whole docket" },
+  "screen.docket-public.withdrawn-on": { en: "Withdrawn on" },
   "screen.docket-public.your-name": { en: "The name to list your response under" },
   "screen.docket-public.your-name-help": { en: "Everyone can read it if your response is listed.", protected: true },
   "screen.docket-public.your-words": { en: "Your response" },
@@ -959,6 +960,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.file-elsewhere": { en: "The team published this file, but not in this edition. It belongs to:" },
   "screen.published.file-go": { en: "Check it" },
   "screen.published.file-here": { en: "This edition holds it:" },
+  "screen.published.file-later": {
+    en: "This team's Civicsmith was put back from a saved copy, so this file may have been withheld or deleted since.",
+  },
   "screen.published.file-named-elsewhere": {
     en: "The team names this file by its fingerprint, and doesn't carry it. It is named in:",
   },
@@ -973,11 +977,17 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.file-paste-help": {
     en: "The same code of 64 letters and numbers. Use it when you were given the code and not the file.",
   },
+  "screen.published.file-put-back": {
+    en: "This team's Civicsmith was put back from a saved copy, so it may lack something published before then. It was put back on",
+  },
   "screen.published.file-unread": {
     en: "Your browser could not read that file, so nothing was checked. Choose it again, or paste its fingerprint.",
   },
   "screen.published.file-seal": { en: "A weekly seal opened for this edition" },
   "screen.published.file-was-here": { en: "This edition held this file." },
+  "screen.published.files-deleted": {
+    en: "These files were deleted from this edition, so a check of its case file finds them missing:",
+  },
   "screen.published.filtered": {
     en: "This is a view you made. You asked for findings held at {capture} and linked at {connection}, or better.",
   },
@@ -1018,6 +1028,11 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.knows-unstated": { en: "because nobody has said yet how they know" },
   "screen.published.lacks-archive": { en: "No public archive vouches for this copy." },
   "screen.published.lacks-timestamp": { en: "No independent timestamp vouches for this copy." },
+  "screen.published.later-edition": { en: "The last edition published is edition {edition}." },
+  "screen.published.later-entry": { en: "The last entry on its docket is entry {entry}." },
+  "screen.published.later-means": {
+    en: "A newer edition, a correction, a withdrawal or a court order may be missing here.",
+  },
   "screen.published.left-out": { en: "Left out of this case" },
   "screen.published.left-out-means": {
     en: "What the team says its case does not cover, so that nobody takes the gap for something the case settles.",
@@ -1075,6 +1090,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.published-on": { en: "published" },
   "screen.published.publisher-says": { en: "The team's explanation" },
   "screen.published.purpose": { en: "A case that this team has published, for anyone to read and check." },
+  "screen.published.put-back-on": { en: "It was put back on" },
   "screen.published.read-capture": {
     en: "Capture says how well a document is held: how faithfully the team obtained its copy.",
   },
@@ -1104,6 +1120,10 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.related": { en: "Related work" },
   "screen.published.related-none": { en: "None is stated." },
   "screen.published.released": { en: "Its file was held back by a scan, and then released" },
+  "screen.published.removed": { en: "Something was taken from this edition after it was published." },
+  "screen.published.removed-next": { en: "If you want to build on this work, rely instead on" },
+  "screen.published.removed-next-differs": { en: "It may have come to different conclusions." },
+  "screen.published.removed-none": { en: "No later edition stands from which nothing was taken." },
   "screen.published.rests-on": { en: "What it rests on" },
   "screen.published.revision": { en: "version {n}" },
   "screen.published.risk": { en: "How much harm it could do if it is wrong" },

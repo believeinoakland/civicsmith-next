@@ -19,7 +19,8 @@ export const openPublic: typeof Contract.openPublic = async (publicRead, target,
   }
   const file = fileOf(kernel, target);
   if (!file.ok) return file;
-  const tag = file.value.sha256;
+  const { sha256: digest, laterMissing } = file.value;
+  const tag = laterMissing.length === 0 ? digest : sha256(canonicalJson({ digest, laterMissing }));
   if (holds === tag) return accept({ as: "unchanged", tag });
   // The first byte is asked for before anything is answered, so that a file that cannot be read is refused as such and
   // not begun and broken off.

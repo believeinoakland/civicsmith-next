@@ -55,7 +55,7 @@ import {
 import { AT, docketAddress, editionAddress, entryAddress, fileAt, specificationAt } from "./addresses.ts";
 import { casesOf, toCases } from "./cases.ts";
 import { checkButton, fileSection, filesOf, type HeldFile, type SignatureCheck, signatureSection } from "./checking.ts";
-import { type Destroyed, evidenceOf } from "./evidence.ts";
+import { evidenceOf, type Gone } from "./evidence.ts";
 import { type Facts, factsOf, isWithheld, told, withheldBy } from "./facts.ts";
 import { beneathOf, dividedElsewhere, findingOf, type PublishedOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
@@ -66,10 +66,12 @@ import {
   identityOf,
   isGiven,
   joined,
+  laterNote,
   layer,
   line,
   PAGE,
   pageAt,
+  sentences,
   shortly,
   stakesOf,
   stoodAs,
@@ -166,12 +168,27 @@ function namedIn(facts: Facts | null, material: string): View {
   return title === null ? shortly(material) : together(called(title), called(" "), shortly(material));
 }
 
-/** What stands in the place of each document destroyed alone in the edition: that it was, on what ground, and the entry
- *  that says why. */
+/** The document whose files a path of the case file is one of, by the fingerprint the text states of it, or `null` for
+ *  the path of anything else. */
+const documentAt = (path: string): string | null =>
+  /^materials\/([0-9a-f]{64})\/(?:original|copy|extracted-text\.json)$/.exec(path)?.[1] ?? null;
+
+/** What stands in the place of each document destroyed alone in the edition, or withheld from it now by an order: what
+ *  was done, on what ground, and why, or the entry that says it. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const destroyedIn = ({ edition: { case: id, standing } }: CasePage): Destroyed =>
-  new Map(
-    standing.stamps.flatMap((stamp) =>
+const goneFrom = ({ edition: { case: id, standing } }: CasePage): Gone =>
+  new Map([
+    ...standing.withheld.flatMap(({ part, by }) => {
+      const material = part.part === "material" ? part.material : part.part === "file" ? documentAt(part.path) : null;
+      const why = standing.stamps.flatMap((one) =>
+        one.is === "ordered" && one.by.case === by.case && one.by.entry === by.entry ? [one.why] : [],
+      )[0];
+      return material === null
+        ? []
+        : [[material, layout("note", withheldBy(by), why === undefined ? null : reasoned(why))] as const];
+    }),
+    ...standing.stamps.flatMap((stamp) =>
       stamp.is === "document_deleted"
         ? [
             [
@@ -186,7 +203,25 @@ const destroyedIn = ({ edition: { case: id, standing } }: CasePage): Destroyed =
           ]
         : [],
     ),
+  ]);
+
+/** Why something was done, in its entry's words, or the order that withholds that entry. */
+const reasoned = (why: string | { readonly withheld: EntryRef }): View =>
+  together(called(" · "), typeof why === "string" ? called(why) : withheldBy(why.withheld));
+
+/** What an order did, and to which parts: a document by its title, everything else by what it is. */
+const orderedTo = ({ effect, parts }: Extract<Stamp, { readonly is: "ordered" }>, facts: Facts | null): View => {
+  const kinds = [...new Set(parts.flatMap(({ part }) => (part === "material" ? [] : [part])))];
+  const materials = [...new Set(parts.flatMap((one) => (one.part === "material" ? [one.material] : [])))];
+  return together(
+    said(codeWord("public-docket", effect)),
+    called(": "),
+    joined(
+      [...materials.map((one) => namedIn(facts, one)), ...kinds.map((one) => said(codeWord("public-docket", one)))],
+      ", ",
+    ),
   );
+};
 
 /** What has become of the edition: a newer one, said and never followed; and each stamp, with the entry that put it. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
@@ -195,7 +230,7 @@ const destroyedIn = ({ edition: { case: id, standing } }: CasePage): Destroyed =
 const stampOf = (caseId: string, stamp: Stamp, facts: Facts | null): View => {
   const [entry, reason] =
     stamp.is === "ordered"
-      ? [entryAddress(stamp.by), null]
+      ? [entryAddress(stamp.by), stamp.why]
       : [entryAddress({ case: caseId, entry: stamp.entry }), stamp.reason];
   return paragraph(
     changed(codeWord("public-docket", stamp.is)),
@@ -207,13 +242,13 @@ const stampOf = (caseId: string, stamp: Stamp, facts: Facts | null): View => {
           said(codeWord("public-docket", stamp.ground)),
           called(" · "),
         )
-      : null,
+      : stamp.is === "ordered"
+        ? together(called("· "), orderedTo(stamp, facts), called(" · "))
+        : null,
     moment(stamp.at),
     called(" · "),
     link(entry, said("screen.published.stamp-entry")),
-    reason === null
-      ? null
-      : together(called(" · "), typeof reason === "string" ? called(reason) : withheldBy(reason.withheld)),
+    reasoned(reason),
     stamp.is !== "ordered" || stamp.endedBy.length === 0
       ? null
       : together(
@@ -232,7 +267,40 @@ const stampOf = (caseId: string, stamp: Stamp, facts: Facts | null): View => {
         ),
   );
 };
-const standingOf = ({ edition: { case: id, edition, standing } }: CasePage, facts: Facts | null): readonly View[] => [
+/** For whoever would build on the edition: that something was taken from it, that its conclusions weren't changed, and
+ *  which later edition to rely on instead. What was done and why stands in the stamps above it. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+const toBuildOn = ({ edition: { case: id }, removed }: CasePage): readonly View[] =>
+  removed === null
+    ? []
+    : [
+        paragraph(
+          sentences(
+            changed("screen.published.removed"),
+            said(codeWord("publication", removed.conclusions)),
+            removed.next === null
+              ? said("screen.published.removed-none")
+              : sentences(
+                  together(
+                    said("screen.published.removed-next"),
+                    called(" "),
+                    link(
+                      editionAddress({ case: id, edition: removed.next }),
+                      said({ key: "screen.published.edition", values: { edition: removed.next } }),
+                    ),
+                    called("."),
+                  ),
+                  said("screen.published.removed-next-differs"),
+                ),
+          ),
+        ),
+      ];
+/** All of that, below what may be missing of it here. */
+const standingOf = (page: CasePage, facts: Facts | null): readonly View[] => {
+  const later = laterNote(page.laterMissing);
+  return [...(later === null ? [] : [later]), ...stampsOf(page, facts), ...toBuildOn(page)];
+};
+const stampsOf = ({ edition: { case: id, edition, standing } }: CasePage, facts: Facts | null): readonly View[] => [
   ...(standing.newest !== null && standing.newest !== edition
     ? [
         paragraph(
@@ -466,7 +534,7 @@ function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Fac
           leftOutOf(facts),
           contradictionsOf(facts),
           lensOf(facts, printing),
-          section("screen.published.evidence", evidenceOf(facts, printing, destroyedIn(page)), {
+          section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page)), {
             means: "screen.published.evidence-means",
           }),
           restOf(facts, printing),

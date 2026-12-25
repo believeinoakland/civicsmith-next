@@ -28,7 +28,7 @@ import {
   type Stamp,
   type Withholding,
 } from "@civicsmith/slice-public-docket";
-import { type CaseArchives } from "@civicsmith/slice-publication";
+import type { CaseArchives, RemovedFrom, RemovingStamp } from "@civicsmith/slice-publication";
 import type {
   BarShown,
   CasePage,
@@ -38,6 +38,7 @@ import type {
   EditionListed,
   EditionShown,
   FindingOpening,
+  LaterMissing,
   MatterStake,
   PageHead,
   PublicFormatUnknown,
@@ -127,6 +128,23 @@ const part = tagged<OrderedPart, "part">("part", {
   field: object({ part: word("field"), edition: ordinal, at: text }),
   entry: object({ part: word("entry"), entry: ordinal }),
 });
+const documentDeleted = object<Extract<Stamp, { readonly is: "document_deleted" }>>({
+  is: word("document_deleted"),
+  at: instant,
+  entry: ordinal,
+  ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
+  material: digest,
+  reason: textOr(text, withheld),
+});
+const ordered = object<Extract<Stamp, { readonly is: "ordered" }>>({
+  is: word("ordered"),
+  at: instant,
+  by: orderRef,
+  effect,
+  parts: some(part),
+  why: textOr(text, withheld),
+  endedBy: list(ordinal),
+});
 const stamp = tagged<Stamp, "is">("is", {
   withdrawn: object({ is: word("withdrawn"), at: instant, entry: ordinal, reason: textOr(text, withheld) }),
   deleted: object({
@@ -136,23 +154,20 @@ const stamp = tagged<Stamp, "is">("is", {
     ground: word("court_order"),
     reason: textOr(text, withheld),
   }),
-  document_deleted: object({
-    is: word("document_deleted"),
-    at: instant,
-    entry: ordinal,
-    ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
-    material: digest,
-    reason: textOr(text, withheld),
-  }),
-  ordered: object({
-    is: word("ordered"),
-    at: instant,
-    by: orderRef,
-    effect,
-    parts: some(part),
-    endedBy: list(ordinal),
-  }),
+  document_deleted: documentDeleted,
+  ordered,
 });
+const removed = object<RemovedFrom>({
+  by: some(tagged<RemovingStamp, "is">("is", { document_deleted: documentDeleted, ordered })),
+  conclusions: word("unchanged"),
+  next: orNull(ordinal),
+});
+const laterMissing = orNull(
+  tagged<LaterMissing, "numbers">("numbers", {
+    to_compare: object({ numbers: word("to_compare"), since: instant }),
+    later_lost: object({ numbers: word("later_lost"), edition: count, entry: count }),
+  }),
+);
 const standing = object<EditionStanding>({
   newest: orNull(ordinal),
   withdrawn: flag,
@@ -198,6 +213,7 @@ const cases = object<CasesPage>({
       standing,
       firstReliedOn: orNull(textOr(text, withheld)),
       matterStake,
+      laterMissing,
     }),
     PUBLIC_PAGE_MOST,
   ),
@@ -209,6 +225,7 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
   statement: true,
   reaction: true,
   receipt: true,
+  response_withdrawn: true,
   new_edition: true,
   disclosure: true,
   outcome: true,
@@ -274,6 +291,7 @@ const docketFields = object<DocketPage>({
   after: orNull(text),
   title: textOr(text, notGiven),
   matterStake,
+  laterMissing,
   namespace: word(NS_DOCKET),
   editions: editionsListed,
   entries: list(entry, PUBLIC_PAGE_MOST),
@@ -412,6 +430,7 @@ const caseFile: Shape<CasePage["caseFile"]> = (value, at) =>
           written: object({ state: word("written"), parts: list(object({ sha256: digest, bytes: ordinal })) }),
           stopped: object({ state: word("stopped"), lost: digest }),
         }),
+        filesDeleted: list(object({ path: textOr(text, withheld), by: orderRef })),
       })(value, at);
 
 const caseFields = object<CasePage>({
@@ -419,6 +438,8 @@ const caseFields = object<CasePage>({
   at: word("case"),
   asked: oneOf({ this_edition: true, newest: true }),
   edition: editionFields,
+  removed: orNull(removed),
+  laterMissing,
   findings: listShown(opening),
   signatures: listShown(signedStatement),
   matterStake,
@@ -449,6 +470,21 @@ function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): 
   return "deleted" in caseFile ? "caseFile" : null;
 }
 
+/** Whether a page says otherwise of what was taken from its edition than the stamps it gives, or names a later edition to
+ *  rely on that it doesn't list as standing. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+function removedOtherwise({ edition, editions, removed }: CasePage): boolean {
+  const { deletedBy, stamps } = edition.standing;
+  if (removed === null) return deletedBy === null && stamps.some(({ is }) => is === "document_deleted");
+  const { by, next } = removed;
+  if (deletedBy !== null || !by.every((one) => stamps.some((stamp) => same(stamp, one)))) return true;
+  const later = editions.find((one) => one.edition === next);
+  return (
+    next !== null &&
+    (next <= edition.edition || later === undefined || later.standing.withdrawn || later.standing.deletedBy !== null)
+  );
+}
+
 /** A case's page: its text is of the digest it gives, its parts agree on what is given of its edition, and its edition
  *  is among those it lists, each after the one before, and the last of them where it is answered as the newest. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
@@ -459,6 +495,7 @@ const casePage: Shape<CasePage> = (value, at) => {
   if (edition.document.shown === "whole" && sha256(edition.document.text) !== edition.sha256) return "edition.sha256";
   const otherwise = givenOtherwise(value as CasePage);
   if (otherwise !== null) return otherwise;
+  if (removedOtherwise(value as CasePage)) return "removed";
   const unordered = editions.findIndex((one, i) => one.edition <= (editions[i - 1]?.edition ?? 0));
   if (unordered >= 0) return `editions[${unordered}].edition`;
   const place = editions.findIndex((one) => one.edition === edition.edition);

@@ -26,6 +26,7 @@ import {
   type PublishedEntry,
   type PublishedPage,
   type PublishedPosition,
+  putBackAt,
   readDocketPosition,
 } from "@civicsmith/slice-public-docket";
 import {
@@ -37,6 +38,7 @@ import {
   publishedCases,
   publishedEdition,
   readPosition,
+  removedFrom,
   signaturesOf,
   whereIs,
 } from "@civicsmith/slice-publication";
@@ -65,6 +67,7 @@ import type {
 import { accountOf, identityOf, matterStakeOf } from "./face.ts";
 import type { Kernel } from "./kernel.ts";
 import { teamKeys } from "./keys.ts";
+import { casesLacking, laterMissing } from "./later.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { addressOf } from "./paths.ts";
 import { openingDeletedBy, openingOf, openingOrder, openingsOf, openingWithheldBy } from "./seals.ts";
@@ -151,6 +154,7 @@ export function casesPage(
       ...one,
       firstReliedOn: new Shown(publication, editionAt(kernel, one.case, one.newest)).firstReliedOn(),
       matterStake: matterStakeOf(kernel, one.project),
+      laterMissing: laterMissing(kernel, one.case),
     }));
     return { ...cases, items };
   });
@@ -217,12 +221,20 @@ function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatemen
 }
 
 function caseFileShown(kernel: Kernel, edition: PublishedEdition): CasePage["caseFile"] {
-  const its = must(caseFileOf(kernel.start.publication, edition), "a published edition's case file");
+  const { publication } = kernel.start;
+  const its = must(caseFileOf(publication, edition), "a published edition's case file");
+  const pathBy = pathJudge(publication);
+  const at = { case: edition.case, edition: edition.edition };
   return {
     manifest: its.sha256,
     completeEdition: its.completeEdition,
     files: its.manifest.files.length,
     archives: its.archives,
+    // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+    filesDeleted: its.deleted.map(({ path, by }) => {
+      const order = pathBy({ at, path });
+      return { path: order === null ? path : withheld(order), by };
+    }),
   };
 }
 
@@ -247,6 +259,9 @@ export function casePage(
     at: "case",
     asked: asked === null ? "newest" : "this_edition",
     edition: editionShown(edition),
+    // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+    removed: must(removedFrom(publication, { case: of, edition: edition.edition }), "a published edition"),
+    laterMissing: laterMissing(kernel, of),
     findings,
     signatures: "withheld" in findings || "deleted" in findings ? findings : signaturesShown(kernel, shown),
     matterStake: matterStakeOf(kernel, edition.project),
@@ -327,6 +342,7 @@ function publishedFinding(
     in: { case: of, edition },
     title,
     matterStake: matterStakeOf(kernel, shown.edition.project),
+    laterMissing: laterMissing(kernel, of),
     findingEdition: shown.editionAt(place),
     claim: shown.claimAt(place),
     opening: shown.opening(place),
@@ -356,10 +372,15 @@ function entryNumbers(kernel: Kernel, of: Id<"CASE">): readonly number[] {
   }
 }
 
-/** What every page of a case's docket says of the case: its newest edition's title and the stake in its matter. */
+/** What every page of a case's docket says of the case: its newest edition's title, the stake in its matter, and whether
+ *  something later of it may be missing. */
 function caseNamed(kernel: Kernel, of: Id<"CASE">, edition: number) {
   const shown = new Shown(kernel.start.publication, editionAt(kernel, of, edition));
-  return { title: shown.title, matterStake: matterStakeOf(kernel, shown.edition.project) };
+  return {
+    title: shown.title,
+    matterStake: matterStakeOf(kernel, shown.edition.project),
+    laterMissing: laterMissing(kernel, of),
+  };
 }
 
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
@@ -404,6 +425,7 @@ export function entryPage(
     at: "entry",
     case: of,
     matterStake: matterStakeOf(kernel, project),
+    laterMissing: laterMissing(kernel, of),
     namespace: NS_DOCKET,
     entry: found.value,
   });
@@ -490,6 +512,7 @@ export function sealsPage(
     after,
     title: shown.title,
     matterStake: matterStakeOf(kernel, found.value.project),
+    laterMissing: laterMissing(kernel, of),
   };
   const deleted = deletedOf(found.value);
   if (deleted !== null) return accept({ ...page, openings: deleted, next: null });
@@ -529,17 +552,24 @@ export function fingerprintPage(kernel: Kernel, digest: Sha256Hex): FingerprintP
       const by = pathBy(place);
       return by !== null && "path" in place ? { at: place.at, path: withheld(by) } : place;
     });
-    return { ...head, found: "published", places: shown };
+    return { ...head, found: "published", places: shown, laterMissing: casesLacking(kernel, places.value) };
   }
   if (places.code === "file_withheld" && places.order !== undefined)
     return { ...head, found: "withheld", by: places.order };
   const opened = openingOf(kernel, digest);
-  if (opened === null) return { ...head, found: "not_published" };
+  if (opened === null) return { ...head, found: "not_published", putBackAt: putBackAt(kernel.start.docket) };
+  const lacking = casesLacking(kernel, [opened]);
   const gone = openingDeletedBy(kernel, opened);
-  if (gone !== null) return { ...head, found: "published", places: [{ at: opened.at, deletedBy: gone }] };
+  if (gone !== null)
+    return { ...head, found: "published", places: [{ at: opened.at, deletedBy: gone }], laterMissing: lacking };
   const by = openingOrder(kernel, opened);
   return by === null
-    ? { ...head, found: "published", places: [{ at: opened.at, sealOf: opened.shown.week }] }
+    ? {
+        ...head,
+        found: "published",
+        places: [{ at: opened.at, sealOf: opened.shown.week }],
+        laterMissing: lacking,
+      }
     : { ...head, found: "withheld", by };
 }
 

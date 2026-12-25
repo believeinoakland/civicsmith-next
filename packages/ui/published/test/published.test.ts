@@ -259,7 +259,9 @@ function paged(document: object, over: object = {}, published: readonly object[]
     signatures: [],
     matterStake: "stake_none",
     editions: [{ edition: 2, document: edition.sha256, publishedAt: AT_ONCE, standing: STANDING }],
-    caseFile: { manifest: "m", completeEdition: "c", files: 1, archives: { state: "being_written" } },
+    caseFile: { manifest: "m", completeEdition: "c", files: 1, archives: { state: "being_written" }, filesDeleted: [] },
+    removed: null,
+    laterMissing: null,
     docketEntries: 0,
     ...over,
   };
@@ -471,7 +473,8 @@ test("the print of a case an order withholds part of carries every word of the r
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 test("an edition named elsewhere says what has become of it, an ended order says so, and a deleted edition holds no file", () => {
-  const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [{ part: "edition" }], endedBy: [9] };
+  const parts = [{ part: "edition" }];
+  const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts, why: "x", endedBy: [9] };
   const withdrawn = { ...STANDING, withdrawn: true };
   const { given, each } = paged(whole());
   const editions = [...given.editions, { ...given.editions[0], edition: 1, standing: withdrawn }];
@@ -496,20 +499,123 @@ test("an edition named elsewhere says what has become of it, an ended order says
     material: LETTER,
     reason: "x",
   };
-  const without = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [went] } } };
+  const caseFile = {
+    ...given.caseFile,
+    filesDeleted: [{ path: "materials/x/original", by: { case: CASE, entry: 8 } }],
+  };
+  const without = { ...given, caseFile, edition: { ...given.edition, standing: { ...STANDING, stamps: [went] } } };
   const [before, after] = [page({ given, each }), page({ given: without, each })];
   const count = (keys: readonly string[], key: string) => keys.filter((one) => one === key).length;
   assert.equal(count(after.keys, "public-docket.unlawful_to_hold"), 2, "on the edition, and in the document's place");
   assert.ok(after.keys.includes("screen.published.deleted"));
+  assert.ok(after.keys.includes("screen.published.files-deleted") && after.text.includes("materials/x/original"));
   assert.ok(before.text.includes(fileAt(shaOf("cleaned"))) && !after.text.includes(fileAt(shaOf("cleaned"))));
   const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];
   const { keys } = drawn(publishedCase, {
     address: { subject: CASE },
     memory: { held: { sha256: LETTER } },
-    readings: { page: yes({ given, each }), held: yes({ ...HEAD, sha256: LETTER, found: "published", places }) },
+    readings: {
+      page: yes({ given, each }),
+      held: yes({ ...HEAD, sha256: LETTER, found: "published", places, laterMissing: [] }),
+    },
   });
   assert.ok(keys.includes("screen.published.file-was-here"));
   assert.ok(!keys.includes("screen.published.file-here"));
+});
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+test("an order says what it did and why, on the edition and in the document's place, and which edition to rely on", () => {
+  const part = { part: "file", edition: 2, path: `materials/${LETTER}/original` };
+  const why = "A judge sealed the letter.";
+  const drawnWith = (says: unknown, next: number | null) => {
+    const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [part], why: says, endedBy: [] };
+    const withheld = [{ part, at: null, effect: "seal", by: ORDER }];
+    const { given, each } = paged(whole(), { removed: { by: [stamp], conclusions: "unchanged", next } });
+    const standing = { ...STANDING, stamps: [stamp], withheld };
+    return page({ given: { ...given, edition: { ...given.edition, standing } }, each });
+  };
+  const { text, keys } = drawnWith(why, 3);
+  assert.equal(text.split(why).length - 1, 2);
+  assert.ok(!text.includes(fileAt(shaOf("cleaned"))), "the way to the file isn't offered");
+  for (const key of ["public-docket.seal", "publication.unchanged", "screen.published.removed-next"])
+    assert.ok(keys.includes(key), key);
+  assert.ok(text.includes(publicRead.publicPath({ at: "case", case: CASE as never, edition: 3 })));
+  const other = { case: CASE, entry: 12 };
+  const none = drawnWith({ withheld: other }, null);
+  assert.ok(none.text.includes(entryAddress(other)) && none.keys.includes("screen.published.removed-none"));
+});
+
+// canon:krb8v7 — A published case is revised only as a new edition
+test("in a copy put back every page about a case, and a file held, says that something later may be missing", () => {
+  const compare = { numbers: "to_compare", since: AT_ONCE };
+  const lost = { numbers: "later_lost", edition: 3, entry: 4 };
+  const at = { address: { subject: CASE } };
+  const entry = {
+    entry: 1,
+    date: "2026-12-20",
+    kind: "response_withdrawn",
+    sha256: LETTER,
+    key: "AAAA",
+    publishedAt: AT_ONCE,
+    delivered: "by_signer",
+    takenBack: null,
+    copyDeleted: null,
+    says: {
+      text: "{}",
+      signature: "x",
+      entry: {
+        edition: 2,
+        body: {
+          kind: "response_withdrawn",
+          shelf: "listed",
+          withdrawn: "2026-12-19",
+          says: "A response was withdrawn.",
+        },
+      },
+    },
+  };
+  const lists = { matterStake: "stake_none", next: null };
+  const listed = {
+    case: CASE,
+    title: "The harbor lease",
+    newest: 2,
+    publishedAt: AT_ONCE,
+    standing: STANDING,
+    firstReliedOn: null,
+    matterStake: "stake_none",
+  };
+  const drawings = (laterMissing: object | null) => [
+    page(paged(whole(), { laterMissing })),
+    page(paged(whole(), { laterMissing }), { printing: true }),
+    page(paged(whole(), { laterMissing }), { floor: { capture: "A", connection: null } }),
+    drawn(publishedCase, { readings: { cases: yes({ ...HEAD, cases: [{ ...listed, laterMissing }], next: null }) } }),
+    drawn(publicDocket, {
+      ...at,
+      readings: { docket: yes({ ...HEAD, ...lists, title: "The harbor lease", entries: [entry], laterMissing }) },
+    }),
+    drawn(publicDocket, {
+      address: { subject: CASE, within: "1" },
+      readings: { entry: yes({ ...HEAD, ...lists, entry, laterMissing }) },
+    }),
+  ];
+  for (const [state, key] of [
+    [compare, "public-docket.to_compare"],
+    [lost, "public-docket.later_lost"],
+  ] as const)
+    for (const [i, { keys }] of drawings(state).entries()) assert.ok(keys.includes(key), `${key} ${i}`);
+  for (const { keys } of drawings(null)) assert.ok(!keys.some((key) => /to_compare|later/.test(key)));
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  assert.ok(drawings(null)[5]?.text.includes("2026-12-19"));
+  const asked = (answer: object) =>
+    drawn(publishedCase, {
+      ...at,
+      memory: { held: { sha256: LETTER } },
+      readings: { page: yes(paged(whole())), held: yes({ ...HEAD, sha256: LETTER, ...answer }) },
+    }).keys;
+  const places = [{ at: { case: CASE, edition: 2 }, path: "x" }];
+  assert.ok(asked({ found: "published", places, laterMissing: [CASE] }).includes("screen.published.file-later"));
+  assert.ok(asked({ found: "not_published", putBackAt: AT_ONCE }).includes("screen.published.file-put-back"));
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -640,7 +746,14 @@ test("a docket keeps reactions apart, and takes a response only where one can be
     summary: "s",
     captured,
   });
-  const value = { ...HEAD, title: "The harbor lease", matterStake: "stake_none", entries: [reaction], next: null };
+  const value = {
+    ...HEAD,
+    title: "The harbor lease",
+    matterStake: "stake_none",
+    entries: [reaction],
+    next: null,
+    laterMissing: null,
+  };
   const at = { address: { subject: CASE } };
   const readings = { docket: yes(value) };
   const { keys, acts } = drawn(publicDocket, { ...at, readings });

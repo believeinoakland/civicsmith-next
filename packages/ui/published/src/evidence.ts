@@ -251,17 +251,17 @@ const custodyOf = ({ custody }: Shown): View =>
     }),
   );
 
-/** The documents destroyed alone in an edition that stays, each by the fingerprint its text states: what the reader is
- *  told in its place. */
-export type Destroyed = ReadonlyMap<string, View>;
-const NONE_DESTROYED: Destroyed = new Map();
+/** The documents destroyed alone in an edition that stays, or withheld from it by an order, each by the fingerprint its
+ *  text states: what the reader is told in its place. */
+export type Gone = ReadonlyMap<string, View>;
+const NONE_GONE: Gone = new Map();
 
-/** How it travels with the case, and the way to the file where one does and wasn't destroyed. */
-const travelsAs = ({ travels, sha256 }: Shown, isDestroyed: boolean): ViewPart =>
+/** How it travels with the case, and the way to the file where one does and wasn't destroyed or withheld. */
+const travelsAs = ({ travels, sha256 }: Shown, isGone: boolean): ViewPart =>
   seen(travels, (held) => {
     const is = said(codeWord("case-facts", held.as));
     const file = (at: Partly<string>): ViewPart =>
-      isDestroyed
+      isGone
         ? null
         : seen(at, (digest) =>
             link(fileAt(digest as string), withIcon("document", said("screen.published.open-file"))),
@@ -306,8 +306,8 @@ const namesWithoutKeys = (cells: readonly { heading: string; written: string | n
 
 /** One document or account, with all that is told of it in a layer beneath. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const materialOne = (facts: Held, held: Shown, at: number, printing: boolean, destroyed: Destroyed): View => {
-  const note = destroyed.get((told(held.sha256) as string | null) ?? "") ?? null;
+const materialOne = (facts: Held, held: Shown, at: number, printing: boolean, gone: Gone): View => {
+  const note = gone.get((told(held.sha256) as string | null) ?? "") ?? null;
   return layout(
     "box",
     strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),
@@ -377,11 +377,11 @@ const countsLower = (held: Documented): ViewPart => {
 export const evidenceOf = (
   facts: Held & { readonly materials: NonNullable<Held["materials"]> },
   printing: boolean,
-  destroyed: Destroyed = NONE_DESTROYED,
+  gone: Gone = NONE_GONE,
 ): View =>
   any(facts.materials)
     ? together(
         layout("note", said("screen.published.evidence-claims")),
-        ...each(facts.materials, (held, at) => materialOne(facts, held as Shown, at, printing, destroyed)),
+        ...each(facts.materials, (held, at) => materialOne(facts, held as Shown, at, printing, gone)),
       )
     : empty("screen.published.evidence-none");

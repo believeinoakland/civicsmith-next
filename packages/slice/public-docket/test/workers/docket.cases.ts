@@ -24,6 +24,7 @@ import {
   startPublicDocket,
   type VerifiedEntry,
   verifyDocketEntry,
+  WITHDRAWN_RESPONSE,
   writeDocketEntry,
 } from "../../contract.ts";
 import {
@@ -257,6 +258,13 @@ export const Cases = casesObject({
     });
     refused(await dated("2026-12-20", outcome("2026-12-21")), "entry_misdated");
     refused(await dated("2026-12-20", response()), "entry_misdated");
+    const tookBack: EntryBody = {
+      kind: "response_withdrawn",
+      shelf: "listed",
+      withdrawn: "2026-12-21",
+      says: WITHDRAWN_RESPONSE,
+    };
+    refused(await dated("2026-12-20", tookBack), "entry_misdated");
     assert.ok((await dated("2026-12-21", outcome("2026-12-21"))).ok);
     // Later that day it is already the 22nd in the far east.
     w.clock.advance(60 * 60_000);
