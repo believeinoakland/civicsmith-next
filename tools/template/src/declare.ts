@@ -29,7 +29,7 @@ export const NOTES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   idKinds: Object.freeze([NOTE_ID]),
   // Every package of `dependencies` whose ops, tables or rows it reaches; a call to any other's op is refused.
   dependsOn: Object.freeze(
-    ["kernel-store", "kernel-ops", "kernel-record", "kernel-scheduler", "kernel-notice", "intake-capture"]
+    ["kernel-store", "kernel-ops", "kernel-record", "kernel-scheduler", "kernel-notice", "intake-withholding"]
       .concat("slice-inquiry")
       .map(nameOf),
   ),
