@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { openDocument } from "@civicsmith/found-formats";
 import { crc32, type RangeSource } from "@civicsmith/found-formats-container";
@@ -12,28 +13,49 @@ import {
   type PieceStep,
   type ReadingPiece,
 } from "../contract.ts";
-import { answered, begun, heldRecords, heldUnits, textOf, told } from "./machine-support.ts";
+import {
+  answered,
+  begun,
+  failed,
+  heldRecords,
+  heldUnits,
+  stored,
+  textOf,
+  told,
+  workerRead,
+} from "./machine-support.ts";
 
 const latin = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "latin1"));
 
-/** A PDF of these pages, each one line in a font whose codes are its characters. */
-function pdfOf(pages: readonly string[]): Uint8Array {
+/** A PDF of these pages, each one line in a font whose codes are its characters; `more` adds to its catalog, its first
+ *  page, that page's content, its trailer and its objects, which follow the pages'. */
+function pdfOf(
+  pages: readonly string[],
+  more: {
+    readonly catalog?: string;
+    readonly page?: string;
+    readonly content?: string;
+    readonly trailer?: string;
+    readonly objects?: readonly string[];
+  } = {},
+): Uint8Array {
   const map =
     "/CIDInit /ProcSet findresource begin 1 begincodespacerange <00> <FF> endcodespacerange " +
     "1 beginbfrange <20> <7E> <0020> endbfrange end";
   const stream = (data: string): string => `<< /Length ${data.length} >>\nstream\n${data}\nendstream`;
   const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
+    `<< /Type /Catalog /Pages 2 0 R ${more.catalog ?? ""} >>`,
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(" ")}] >>`,
     `<< /Type /Font /Subtype /TrueType /BaseFont /Plain /FirstChar 32 /Widths [${"500 ".repeat(95)}] /ToUnicode 4 0 R >>`,
     stream(map),
     ...pages.flatMap((text, i) => [
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`,
-      stream(`BT /F1 12 Tf 50 700 Td (${text}) Tj ET`),
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents ${6 + 2 * i} 0 R ${i === 0 ? (more.page ?? "") : ""} >>`,
+      stream(`BT /F1 12 Tf 50 700 Td (${text}) Tj ET ${i === 0 ? (more.content ?? "") : ""}`),
     ]),
+    ...(more.objects ?? []),
   ];
   const body = objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("");
-  return latin(`%PDF-1.7\n${body}trailer\n<< /Root 1 0 R >>\n%%EOF\n`);
+  return latin(`%PDF-1.7\n${body}trailer\n<< /Root 1 0 R ${more.trailer ?? ""} >>\n%%EOF\n`);
 }
 
 /** A ZIP of these parts, stored. */
@@ -253,6 +275,94 @@ test("a document that holds more beside its text than one piece is read to its e
   assert.equal(reads.filter(directory).length, opened);
   await kept.answer(rest);
   assert.ok(reads.filter(directory).length > opened);
+});
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:8k2bkb — The forms content takes
+test("a PDF's links, attached files, active parts and properties come once, with what was not looked for", async () => {
+  // Read through, the PDF worker ending on more than a page at once, so that both pages are asked for a second time.
+  const beside = async (bytes: Uint8Array) => {
+    const reader = localReader(served(bytes));
+    let state = begun(told({ size: bytes.length }));
+    const pieces: ReadingPiece[] = [];
+    const asks: string[] = [];
+    for (let step = nextStep(state); step.ask !== "nothing"; step = nextStep(state)) {
+      asks.push("from" in step ? `${step.ask} ${step.from}+${step.count}` : step.ask);
+      assert.ok(asks.length < 40, asks.join());
+      if (step.ask === "land") pieces.push(step.piece);
+      state = stored(
+        await answered(
+          state,
+          step.ask === "land"
+            ? { to: "land", n: step.piece.n }
+            : step.ask === "pdf-worker"
+              ? { to: "pdf-worker", answer: step.count > 1 ? failed({ ended: true }) : workerRead(step) }
+              : await reader.answer(step as LocalStep),
+        ),
+      );
+    }
+    const held = pieces.flatMap(({ structure }) => (structure === null ? [] : [structure]));
+    const read = held.map((of) => (of.ok ? of : assert.fail(of.code)));
+    assert.deepEqual(
+      read.map(({ end }) => end !== null),
+      read.map((_, i) => i === read.length - 1),
+    );
+    return {
+      asks,
+      links: read.flatMap(({ lists }) => lists.links),
+      active: read.flatMap(({ lists }) => lists.active),
+      properties: read.at(-1)?.end?.properties,
+      unestablished: read.at(-1)?.end?.unestablished,
+    };
+  };
+  const more = {
+    catalog:
+      "/OpenAction << /S /JavaScript /JS (app.alert\\(1\\)) >> /Names << /EmbeddedFiles << /Names [(a.txt) 10 0 R] >> >>",
+    page: "/Annots [9 0 R]",
+    // Text in a font that the page does not have.
+    content: "BT /F9 12 Tf 50 600 Td (x) Tj (y) Tj (z) Tj (x) Tj (y) Tj (z) Tj (x) Tj (y) Tj (z) Tj ET",
+    objects: [
+      "<< /Type /Annot /Subtype /Link /Rect [40 690 200 720] /A << /S /URI /URI (https://port-ellery.example/a) >> >>",
+      "<< /Type /Filespec /F (a.txt) /EF << /F 11 0 R >> >>",
+      "<< /Type /EmbeddedFile /Length 5 >>\nstream\nhello\nendstream",
+      "<< /Title (Agenda) /Author (Clerk) /CreationDate (D:20260131120000Z) >>",
+    ],
+    trailer: "/Info 12 0 R",
+  };
+  const open = await beside(pdfOf(["a", "b"], more));
+  assert.deepEqual(
+    open.asks.filter((ask) => ask.startsWith("pages")),
+    ["pages 0+100", "pages 0+1", "pages 1+1"],
+  );
+  assert.deepEqual(open.links, [
+    {
+      from: { kind: "pdf-page", ref: "page 1", page: 0, rect: [40, 690, 200, 720], space: "user" },
+      partition: "deferred",
+      url: "https://port-ellery.example/a",
+    },
+    {
+      from: null,
+      partition: "intra",
+      sha256: createHash("sha256").update("hello").digest("hex"),
+      part: "a.txt",
+      name: "a.txt",
+    },
+  ]);
+  assert.deepEqual(open.active, [
+    { kind: "open-action", part: "1/OpenAction" },
+    { kind: "javascript", part: "1/S" },
+    { kind: "embedded-file", part: "1/Names" },
+  ]);
+  const said = { creator: "Clerk", created: "D:20260131120000Z", title: "Agenda" };
+  assert.deepEqual(open.properties, { ...said, lastModifiedBy: null, modified: null, revision: null });
+  const never = ["tables", "named", "images", "envelope"];
+  assert.deepEqual(open.unestablished, never);
+
+  const encrypted = `${more.trailer} /Encrypt << /Filter /Standard /V 1 /R 2 /O (o) /U (u) /P -4 >>`;
+  const closed = await beside(pdfOf(["a", "b"], { ...more, trailer: encrypted }));
+  assert.deepEqual([closed.links, closed.properties], [[], null]);
+  assert.deepEqual(closed.active, [...open.active, { kind: "unread", part: "", code: "encrypted" }]);
+  assert.deepEqual(closed.unestablished, [...never, "links"]);
 });
 
 test("a refusal of the file's own is given as its reader gives it", async () => {

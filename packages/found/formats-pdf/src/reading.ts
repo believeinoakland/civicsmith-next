@@ -18,7 +18,7 @@ import type {
   Producer,
   TooLargeToRead,
 } from "../contract.ts";
-import { activeChecked } from "./active.ts";
+import { activeChecked, activeSliced } from "./active.ts";
 import { getBound, RANGE_LINKS_MAX } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
@@ -275,9 +275,9 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const listed = new ImageList(doc, sl);
   const linking = linkReading(sl);
   // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
-  // that page, so they count towards where the range ends.
-  const files: readonly AttachedFile[] =
-    !encrypted && from === 0 && (count > 0 || total === 0) ? await attachedFiles(doc, sl) : [];
+  // that page, so they count towards where the range ends. What the whole can act by comes with them.
+  const isFirst = from === 0 && (count > 0 || total === 0);
+  const files: readonly AttachedFile[] = !encrypted && isFirst ? await attachedFiles(doc, sl) : [];
   let chars = 0;
   if (encrypted && count > 0) {
     doc.note("encrypted", false);
@@ -353,6 +353,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     const producer = readProducer(doc);
     state.level = { metadata, pageBoxes: boxes, producer, notes: doc.notes.slice(from0) };
   } else for (const n of state.level.notes) doc.note(n, doc.losing.has(n));
+  const active = isFirst ? await activeSliced(doc, sl) : null;
   let glyphs = 0;
   let words = 0;
   for (const pg of pages) {
@@ -370,6 +371,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
     links,
+    active,
     ...statedImages(listed),
     ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
     producer: state.level.producer,

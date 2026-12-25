@@ -6,10 +6,10 @@ import {
   type Detection,
   type DocumentFormat,
   type DocumentHead,
+  type DocumentProperties,
   type DocumentRefusal,
   type DocumentTotals,
   type StructureCursor,
-  type StructureEnd,
   type Unit,
   type UnitsCursor,
   type Unread,
@@ -28,11 +28,14 @@ import type {
   OcrLine,
   PageProducer,
   PageRecord,
+  PageStood,
   PageUnread,
+  ReadActive,
   ReadingInput,
   ReadingProvenance,
   ReadingPurpose,
   ReadingState,
+  ReadLink,
   ReadPart,
   StateRefused,
   StructureRead,
@@ -76,12 +79,13 @@ export type Way =
   | { readonly by: "held-layer" | "held"; readonly chain: StoredChain };
 
 /** A picture still to be read: its page's own text, which is at most a page number, with the producers and parts of
- *  that text, the page's marks and its pictures. `standing` says the page has a held reading, which stands where this
- *  one fails. */
+ *  that text, the page's marks and its pictures; and who this reading asked for the page before, and answered, as places
+ *  in the state's list. `standing` says the page has a held reading, which stands where this one fails. */
 export interface OpenPicture extends LadderPage {
   readonly regions: readonly Rect[] | null;
   readonly by: readonly number[];
   readonly ways: readonly number[];
+  readonly tried: readonly number[];
   readonly standing: boolean;
 }
 
@@ -170,8 +174,21 @@ export interface StoredFirst {
 
 /** A piece of a document's structure, its facts as stored. */
 export type StoredStructure = Omit<StructureRead, "end"> & {
-  readonly end: (Omit<StructureEnd, "facts"> & { readonly facts: StoredFacts }) | null;
+  readonly end: (Omit<NonNullable<StructureRead["end"]>, "facts"> & { readonly facts: StoredFacts }) | null;
 };
+
+/** What a PDF holds beside its text: the items read that no piece has given yet; what the file says of itself; the page
+ *  from which on nothing was gathered; how many pages were looked through for links; and whether the document whole was,
+ *  for the files attached to it and its active parts. */
+export interface PdfBeside {
+  readonly links: readonly ReadLink[];
+  readonly active: readonly ReadActive[];
+  readonly unread: readonly Unread[];
+  readonly properties: DocumentProperties | null;
+  readonly through: number;
+  readonly looked: number;
+  readonly wholeSeen: boolean;
+}
 
 /** A piece to store. `classify` says that its text is what a recognizer reads, and what of the document that is. */
 export interface StoredPiece {
@@ -179,6 +196,7 @@ export interface StoredPiece {
   readonly units: readonly Unit[];
   readonly pages: readonly PageRecord[];
   readonly kept: readonly number[];
+  readonly stood: readonly PageStood[];
   readonly lines: readonly OcrLine[];
   readonly chain: StoredChain | null;
   readonly unread: readonly Unread[];
@@ -221,6 +239,8 @@ export interface Reading {
   /** The first page, given up before any page was read. */
   readonly lost: { readonly page: number; readonly unread: PageUnread; readonly refusal: string } | null;
   readonly layerMaker: Producer | null;
+  /** Of a PDF read whole, until its end is given. */
+  readonly beside: PdfBeside | null;
   /** The pages read so far or standing as held, ascending; and, of a document read whole, the held pages an engine or
    *  a model read, until their place is reached. */
   readonly pages: readonly PageLine[];
@@ -343,7 +363,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/7";
+const FORM = "reading-state/8";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */
@@ -387,6 +407,7 @@ const pictureTable = table<OpenPicture>({
   regions: true,
   by: true,
   ways: true,
+  tried: true,
   standing: true,
 });
 

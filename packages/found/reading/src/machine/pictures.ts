@@ -12,14 +12,15 @@ import type {
   OcrWorkerRefused,
   PageProducer,
   PageRecord,
+  PageStood,
   PageUnread,
   StepFailed,
   TranscriberAnswer,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
 import { ocrText } from "../rules/ocr.ts";
-import { refusedAs } from "../rules/picture.ts";
-import { pageRecord } from "../rules/provenance.ts";
+import { ocrProducer, refusedAs } from "../rules/picture.ts";
+import { answeredBy, pageRecord } from "../rules/provenance.ts";
 import { mergePictures, picturesUnlisted } from "../rules/tiers.ts";
 import { pageUnits } from "../rules/units.ts";
 import { conversionOf, isUndecoded, placed, producersAt, withLines } from "./account.ts";
@@ -115,6 +116,7 @@ export interface PageRead {
 export async function readPage(given: {
   readonly page: LadderPage;
   readonly producers: readonly PageProducer[];
+  readonly triedBy: readonly PageProducer[];
   readonly by: readonly number[];
   readonly ways: readonly number[];
   readonly unread: PageUnread | null;
@@ -125,8 +127,8 @@ export async function readPage(given: {
   readonly gap?: boolean;
   readonly noPdfWorker?: boolean;
 }): Promise<PageRead> {
-  const { page, producers, unread, refusal = null, regions, legibility = null, noPdfWorker = false } = given;
-  const made = await pageRecord({ page, producers, unread, refusal, pictures: regions, legibility });
+  const { page, producers, triedBy, unread, refusal = null, regions, legibility = null, noPdfWorker = false } = given;
+  const made = await pageRecord({ page, producers, triedBy, unread, refusal, pictures: regions, legibility });
   const record: PageRecord = noPdfWorker ? { ...made, noPdfWorker } : made;
   const units = pageUnits([page]);
   const holds = record.glyphs > 0;
@@ -176,6 +178,7 @@ async function filled(
   const read = await readPage({
     page: { page: page.page, text: page.text, undetermined: page.undetermined },
     producers: producersAt(producers.list, by),
+    triedBy: producersAt(producers.list, [...picture.tried, producers.at]),
     by,
     ways: [...new Set([...picture.ways, ways.at])],
     unread: null,
@@ -195,21 +198,30 @@ async function filled(
   };
 }
 
-/** The page of a picture that was not read, landed with why. A page whose held reading stands is landed as kept. */
+/** The page of a picture that was not read, landed with why and who answered for it, `null` where nobody did. A page whose
+ *  held reading stands is landed as kept. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 async function notRead(
   reading: Reading,
   picture: OpenPicture,
   unread: PageUnread,
   refusal: string | null,
+  answered: PageProducer | null,
   more: { readonly legibility?: ReadPicture["legibility"]; readonly discarded?: number; readonly gap?: boolean } = {},
 ): Promise<Reading> {
-  const left = without({ ...reading, at: { at: "pictures" } }, new Set([picture.page]));
-  if (picture.standing) return landed(left, { units: [], kept: [picture.page] });
+  const { list: known, at } =
+    answered === null ? { list: reading.producers, at: null } : placed(reading.producers, answered);
+  const triedBy = producersAt(known, at === null ? picture.tried : [...picture.tried, at]);
+  const left = without({ ...reading, producers: known, at: { at: "pictures" } }, new Set([picture.page]));
+  if (picture.standing) {
+    const stood: PageStood = { page: picture.page, unread, refusal, triedBy: answeredBy(triedBy) };
+    return landed(left, { units: [], kept: [picture.page], stood: [stood] });
+  }
   const { page, text, undetermined, regions, by, ways } = picture;
   const read = await readPage({
     page: { page, text, undetermined },
     producers: producersAt(reading.producers, by),
+    triedBy,
     by,
     ways,
     unread,
@@ -235,11 +247,13 @@ export async function takeOcr(
   const picture = current(reading);
   if (!answer.ok) {
     if ("refused" in answer)
-      return notRead(reading, picture, refusedAs[answer.refused], answer.code, { legibility: answer.legibility });
+      return notRead(reading, picture, refusedAs[answer.refused], answer.code, ocrProducer(answer), {
+        legibility: answer.legibility,
+      });
     if (answer.again) return reading;
-    return notRead(reading, picture, unreadBy(answer, "worker-failed"), answer.code);
+    return notRead(reading, picture, unreadBy(answer, "worker-failed"), answer.code, null);
   }
-  if (answer.page !== picture.page) return notRead(reading, picture, "worker-failed", "page-not-asked");
+  if (answer.page !== picture.page) return notRead(reading, picture, "worker-failed", "page-not-asked", null);
   // An answer from outside may lack what its type promises.
   // canon:z4kz1j — Product packages are written in strict TypeScript
   const { name, version }: OcrWorkerAnswer["engine"] = answer.engine ?? { name: "", version: "" };
@@ -255,17 +269,19 @@ export async function takeOcr(
   // An engine that does not say which it is is not believed, whatever it read.
   // canon:e9kdw0 — A chain, never a token
   const named = composeChain([{ ...way, cap: answer.cap, pages: [picture.page] }], null);
-  if (!named.ok) return notRead(reading, picture, "worker-failed", named.why.code);
+  if (!named.ok) return notRead(reading, picture, "worker-failed", named.why.code, null);
+  const producer = ocrProducer({ build: answer.build, engine: { name, version } });
   const engine = reading.engine ?? { name, version };
   const told = { ...reading, engine };
-  if (engine.name !== name || engine.version !== version) return notRead(told, picture, "engine-differs", null);
+  if (engine.name !== name || engine.version !== version)
+    return notRead(told, picture, "engine-differs", null, producer);
   // A line of another page is not this page's text; one that names no page at all is counted with the unanchored.
   const own = answer.lines.filter(({ source }) => source?.page === picture.page || !Number.isInteger(source?.page));
   const { lines, text, unreadWords, unanchored, empty } = ocrText(own, reading.told.confidenceFloor);
   const gap = unanchored > 0;
   const { legibility } = answer;
   if (empty)
-    return notRead(told, picture, unreadWords > 0 ? "below-floor" : "nothing-read", null, {
+    return notRead(told, picture, unreadWords > 0 ? "below-floor" : "nothing-read", null, producer, {
       legibility,
       discarded: unreadWords,
       gap,
@@ -277,7 +293,7 @@ export async function takeOcr(
     discarded: unreadWords,
     gap,
     legibility,
-    producer: { tier: 3, program: "ocr-worker", build: answer.build, engine: name, version },
+    producer,
     way,
   };
   return calibrated(told, read) ?? landPicture(told, picture, read);
@@ -309,7 +325,8 @@ function measured<W extends ReadPicture["way"] | ReadTranscript["way"]>(reading:
 /** The page as its engine read it, under the engine's calibration where it has one. */
 async function landPicture(reading: Reading, picture: OpenPicture, read: ReadPicture): Promise<Reading> {
   const got = await filled(reading, picture, { ...read, way: measured(reading, read.way) });
-  if (got === null) return notRead(reading, picture, "nothing-read", null, { legibility: read.legibility });
+  if (got === null)
+    return notRead(reading, picture, "nothing-read", null, read.producer, { legibility: read.legibility });
   const left = without({ ...got.reading, at: { at: "pictures" } }, new Set([picture.page]));
   return landed(left, {
     units: got.read.units,
@@ -341,23 +358,34 @@ export async function takeCalibration(
 
 export async function takeTranscript(reading: Reading, answer: TranscriberAnswer | StepFailed): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
-  if (!answer.ok) return landTranscript(reading, null);
+  if (!answer.ok)
+    return landTranscript(reading, { unread: unreadBy(answer, "worker-failed"), refusal: answer.code, triedBy: null });
   const { model, version } = answer;
   const way = { by: "model", model, version, cap: null, measuredBy: null, calibration: null } as const;
   // A model that does not say which it is is not believed, whatever it read.
   // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
-  if (!composeChain([{ ...way, pages: [0] }], null).ok) return landTranscript(reading, null);
+  const named = composeChain([{ ...way, pages: [0] }], null);
+  if (!named.ok) return landTranscript(reading, { unread: "worker-failed", refusal: named.why.code, triedBy: null });
   const asked = new Set(nextPictures(reading).map(({ page }) => page));
   const pages = answer.pages.flatMap(({ page, text }) => (asked.has(page) && glyphs(text) > 0 ? [{ page, text }] : []));
-  if (pages.length === 0) return landTranscript(reading, null);
   const read: ReadTranscript = { pages, way };
-  return calibrated(reading, read) ?? landTranscript(reading, read);
+  return (pages.length === 0 ? null : calibrated(reading, read)) ?? landTranscript(reading, read);
 }
 
 /** The pages asked of a model: those it gave text of, under the model's calibration where it has one, and the others
- *  standing as they were. `read` is `null` where it gave none. */
+ *  standing as they were, with why nothing was read of them now. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
-async function landTranscript(reading: Reading, read: ReadTranscript | null): Promise<Reading> {
+async function landTranscript(reading: Reading, given: ReadTranscript | Omit<PageStood, "page">): Promise<Reading> {
+  const read = "way" in given ? given : null;
+  const producer: PageProducer | null = read && {
+    tier: 4,
+    program: "transcriber",
+    build: null,
+    engine: read.way.model,
+    version: read.way.version,
+  };
+  const why: Omit<PageStood, "page"> =
+    "way" in given ? { unread: "nothing-read", refusal: null, triedBy: producer && [producer] } : given;
   const asked = nextPictures(reading);
   let next = without({ ...reading, at: { at: "transcriber" } }, new Set(asked.map((picture) => picture.page)));
   const reads: PageRead[] = [];
@@ -367,18 +395,12 @@ async function landTranscript(reading: Reading, read: ReadTranscript | null): Pr
   for (const picture of asked) {
     const text = texts.get(picture.page);
     const got =
-      text === undefined || way === null
+      text === undefined || way === null || producer === null
         ? null
         : await filled(next, picture, {
             text,
             way,
-            producer: {
-              tier: 4,
-              program: "transcriber",
-              build: null,
-              engine: way.model,
-              version: way.version,
-            },
+            producer,
             discarded: 0,
             gap: false,
             legibility: null,
@@ -393,5 +415,6 @@ async function landTranscript(reading: Reading, read: ReadTranscript | null): Pr
     units: reads.flatMap((read) => read.units),
     pages: reads.map((read) => read.record),
     kept,
+    stood: kept.map((page) => ({ page, ...why })),
   });
 }

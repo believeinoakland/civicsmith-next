@@ -10,6 +10,7 @@ import {
   type Unread,
 } from "@civicsmith/found-formats";
 import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
+import { isWaiting } from "./beside.ts";
 import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
 import { takeCalibration, takeOcr, takeTranscript } from "./pictures.ts";
 import { failedWhy, finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
@@ -181,7 +182,11 @@ const mismatch = { ok: false, code: "answer-mismatch" } as const;
 /** The reading after the answer, or `null` where the answer is to another step. */
 function taken(reading: Reading, answer: ReadingAnswer): Reading | Promise<Reading> | null {
   const { at, landing } = reading;
-  if (landing !== null) return answer.to === "land" && answer.n === landing.n ? { ...reading, landing: null } : null;
+  if (landing !== null) {
+    if (answer.to !== "land" || answer.n !== landing.n) return null;
+    // What a PDF's range holds beside its text may be more than its piece could carry.
+    return isWaiting(reading) ? landed(reading, { units: [] }) : { ...reading, landing: null };
+  }
   switch (answer.to) {
     case "format":
       return at.at === "format" ? takeFormat(reading, answer.answer) : null;

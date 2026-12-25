@@ -17,6 +17,7 @@ import type {
 } from "../../contract.ts";
 import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
+import { emptyBeside, gathered, propertiesOf } from "./beside.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole, unreadBy } from "./settle.ts";
 import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
@@ -41,6 +42,20 @@ const boxesOf = (boxes: PageBoxes | null): StoredFacts["pageBoxes"] =>
   boxes.boxes.map(
     ({ mediaBox }, at) => [mediaBox, boxes.ofPage.flatMap((box, page) => (box === at ? [page] : []))] as const,
   );
+
+/** The boxes known, with those of the pages a further range tells of: a page keeps the first told of it. */
+function withBoxes(known: StoredFacts["pageBoxes"], more: PageBoxes | null, pages: number): StoredFacts["pageBoxes"] {
+  const has = new Set(known?.flatMap(([, of]) => of));
+  if (more === null || has.size >= pages) return known;
+  const boxes = [...(known ?? [])];
+  for (const [box, of] of boxesOf(more) ?? []) {
+    const added = of.filter((page) => !has.has(page));
+    if (added.length === 0) continue;
+    const at = boxes.findIndex(([held]) => held.join() === box.join());
+    boxes[at < 0 ? boxes.length : at] = [box, [...(boxes[at]?.[1] ?? []), ...added]];
+  }
+  return boxes;
+}
 
 // ---- which pages next ----
 
@@ -98,6 +113,8 @@ function unreadOf(page: LadderPage, ocr: boolean, given: NotGiven = null): PageU
 /** Pages settled as far as the text layer goes: each with its text and the tier that gave it, or why it has none. */
 interface Settled {
   readonly pages: readonly LadderPage[];
+  /** The tiers that were asked for a page and answered. */
+  readonly triedBy: (page: number) => { readonly main: boolean; readonly worker: boolean };
   readonly tier2: { readonly pages: ReadonlySet<number>; readonly build: string | null } | null;
   readonly regions: Hand["regions"];
   readonly unread: (page: LadderPage) => PageUnread | null;
@@ -113,7 +130,7 @@ interface Settled {
  *  OCR worker is to be asked for waits for its turn, one of which the earlier reading has a part standing until then. */
 async function landPages(
   reading: Reading,
-  { pages, tier2, regions, unread, refusal, noPdfWorker = false, notes = [] }: Settled,
+  { pages, triedBy, tier2, regions, unread, refusal, noPdfWorker = false, notes = [] }: Settled,
   next: Reading,
 ): Promise<Reading> {
   const { ocr } = reading.told.workers;
@@ -127,7 +144,7 @@ async function landPages(
   let { list: ways } = own;
   let of2 = main.at;
   let way2 = own.at;
-  if (tier2 !== null && tier2.pages.size > 0) {
+  if (tier2 !== null) {
     const worker = placed(producers, {
       tier: 2,
       program: "pdf-worker",
@@ -135,11 +152,13 @@ async function landPages(
       engine: null,
       version: null,
     });
-    const way = placed(ways, { by: "layer", tier: 2 });
     producers = worker.list;
-    ways = way.list;
     of2 = worker.at;
-    way2 = way.at;
+    if (tier2.pages.size > 0) {
+      const way = placed(ways, { by: "layer", tier: 2 });
+      ways = way.list;
+      way2 = way.at;
+    }
   }
   const keptLines = new Map(reading.kept.map((line) => [line.page, line]));
   const lines = [];
@@ -150,6 +169,8 @@ async function landPages(
     const at2 = tier2?.pages.has(page.page) ?? false;
     const by = [at2 ? of2 : main.at];
     const at = [at2 ? way2 : own.at];
+    const asked = triedBy(page.page);
+    const tried = [...(asked.main ? [main.at] : []), ...(asked.worker ? [of2] : [])];
     const listed = regions?.[page.page - first];
     const painted = regions === null || listed === null ? null : (listed ?? []);
     const opens = (hasText: boolean, standing: boolean): void =>
@@ -157,6 +178,7 @@ async function landPages(
         ...openPicture(page, painted, room),
         by: hasText ? by : [],
         ways: hasText ? at : [],
+        tried,
         standing,
       });
     const held = keptLines.get(page.page);
@@ -170,6 +192,7 @@ async function landPages(
     const read = await readPage({
       page,
       producers: producersAt(producers, by),
+      triedBy: producersAt(producers, tried),
       by,
       ways: at,
       unread: why,
@@ -201,6 +224,8 @@ async function landPages(
   );
 }
 
+const nobody = () => ({ main: false, worker: false });
+
 /** Pages nobody read, landed with why and the code their reader or worker gave. */
 const landUnread = (
   reading: Reading,
@@ -212,6 +237,7 @@ const landUnread = (
     reading,
     {
       pages: Array.from({ length: range.count }, (_, i) => ({ page: range.from + i, text: "", undetermined: [] })),
+      triedBy: nobody,
       tier2: null,
       regions: null,
       unread: () => unread,
@@ -239,7 +265,13 @@ export function openPictureFile(
   const page: LadderPage = { page: 0, text: "", undetermined: [pictureMark(0)] };
   return landPages(
     opened,
-    { pages: [page], tier2: null, regions: null, unread: (of) => unreadOf(of, reading.told.workers.ocr) },
+    {
+      pages: [page],
+      triedBy: nobody,
+      tier2: null,
+      regions: null,
+      unread: (of) => unreadOf(of, reading.told.workers.ocr),
+    },
     opened,
   );
 }
@@ -250,10 +282,12 @@ export const openPdfFile = (reading: Reading, row: FormatRow, detection: StoredF
   ...reading,
   facts: noFacts(row.container),
   first: { detection, title: null, head: null, pageCount: null, notes: [] },
+  beside: emptyBeside,
   at: { at: "pages", ...wholly(0, RANGE) },
 });
 
-/** What a range says of the document: the first, all that is told of it; and each, by its notes, what text may be missing
+/** What a range says of the document: the first, all that is told of it; and each, the boxes of its pages, where the
+ *  ranges are of files that hold a page each, and, by its notes, what text may be missing
  *  that no page tells of. One of the document whole is noted again with each range, and counted once; and where pages
  *  are missing, that the file is damaged is no loss beside them. */
 function counted(before: Reading, range: PdfRangeReading): Reading {
@@ -272,11 +306,19 @@ function counted(before: Reading, range: PdfRangeReading): Reading {
     noted: [...before.noted, ...losses.keys()],
     tally: { ...before.tally, skipped: before.tally.skipped + missing },
   };
-  if (reading.pageCount !== null) return reading;
+  if (reading.pageCount !== null)
+    return {
+      ...reading,
+      facts: reading.facts && {
+        ...reading.facts,
+        pageBoxes: withBoxes(reading.facts.pageBoxes, pageBoxes, reading.pageCount),
+      },
+    };
   return {
     ...reading,
     pageCount: pages,
     layerMaker: producer,
+    beside: reading.beside && { ...reading.beside, properties: propertiesOf(metadata) },
     facts: reading.facts && { ...reading.facts, pages, pageBoxes: boxesOf(pageBoxes) },
     first: reading.first && { ...reading.first, title: titleOf(metadata?.title), pageCount: pages, notes },
   };
@@ -372,18 +414,19 @@ export async function takePages(
       why: "refused",
       refusal: { ok: false, code: "over-limit", key: PAGES_MAX.key, limit: PAGES_MAX.standard, size: range.pages },
     });
-  const known = counted(reading, range);
+  const withFacts = counted(reading, range);
   // The first range's notes are the document's, and go with its facts.
   const notes = reading.pageCount === null || at.noted ? [] : range.notes;
-  const total = known.pageCount ?? range.pages;
-  if (known.lost !== null) return landLost(known, known.lost, encrypted);
-  if (encrypted) return onwards(known, at.from, null, true);
+  const total = withFacts.pageCount ?? range.pages;
+  if (withFacts.lost !== null) return landLost(withFacts, withFacts.lost, encrypted);
+  if (encrypted) return onwards(besideOf(withFacts, range, at.from), at.from, null, true);
   // The pages from the first asked for, as far as they follow one another: any other is asked for in its turn.
   const pages: LadderPage[] = [];
   for (const { page, text, undetermined } of range.text.pages) {
     const due = at.from + pages.length;
     if (page === due && due < Math.min(total, at.from + at.count)) pages.push({ page, text, undetermined });
   }
+  const known = besideOf(withFacts, range, at.from + pages.length);
   if (pages.length === 0)
     return halved(known, at, { ok: false, code: "no-page-read", again: false, ended: false }, { notes });
   const hand: Hand = { pages, regions: regionsOf(range, pages), notes };
@@ -392,6 +435,11 @@ export async function takePages(
   if (workers.pdf && needed) return { ...known, at: { ...at, count: pages.length, at: "pdf-worker", hand } };
   return landHand(known, at, hand, null, needed);
 }
+
+const besideOf = (reading: Reading, range: PdfRangeReading, through: number): Reading => ({
+  ...reading,
+  beside: reading.beside && gathered(reading.beside, range, through),
+});
 
 /** The rectangles of the pictures on each of these pages of a range, `null` for a page whose own could not be listed. */
 function regionsOf(range: PdfRangeReading, pages: readonly LadderPage[]): Hand["regions"] {
@@ -450,6 +498,7 @@ function landHand(
     reading,
     {
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
+      triedBy: (page) => ({ main: true, worker: said.has(page) }),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
       unread: (page) => unreadOf(page, reading.told.workers.ocr, notGiven(page.page)),
@@ -532,6 +581,7 @@ function takeEncrypted(
         given,
         () => true,
       ).map(withoutList),
+      triedBy: (page) => ({ main: false, worker: whys.has(page) }),
       tier2: { pages: new Set(merged.tier2), build: answer.build },
       regions: null,
       unread: ({ page, text }) => {

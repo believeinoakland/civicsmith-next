@@ -1,6 +1,7 @@
-// The document's own title: `/Info /Title` decoded exactly as a PDF text string (UTF-16BE after its mark, otherwise
-// PDFDocEncoding), stated as none when it cannot be, and never invented from a file name or a heading. Read alone, it
-// goes through the cross-reference chain to the three objects it needs and no page.
+// What the document says of itself: `/Info`'s title, author and dates, each decoded exactly as a PDF text string
+// (UTF-16BE after its mark, otherwise PDFDocEncoding), stated as none when it cannot be, and never invented from a file
+// name or a heading. The title read alone goes through the cross-reference chain to the three objects it needs and no
+// page.
 
 import type { PdfMetadata } from "../contract.ts";
 import { getBound, INFO_STRING_MAX } from "./bounds.ts";
@@ -93,20 +94,31 @@ export function decodePdfTextStrict(raw: Uint8Array): string | null {
   return out;
 }
 
-/** An opened document's metadata: null when no `/Info` can be read or the file is encrypted; notes
- *  `title-undecodable` when the title cannot be decoded. */
+/** What `/Info` says besides the title, by the names the contract gives it. */
+const PROPERTIES = { author: "Author", created: "CreationDate", modified: "ModDate" } as const;
+
+/** An opened document's metadata: null when no `/Info` can be read or the file is encrypted; a title or a property that
+ *  is there and cannot be given is noted. */
 export function readMetadata(doc: PdfDoc): PdfMetadata {
   try {
     if (doc.isEncrypted()) return null;
     const info = doc.infoDict();
     if (!info) return null;
+    const said: { -readonly [K in "title" | keyof typeof PROPERTIES]?: string } = {};
     const t = doc.resolve(info.Title);
     if (isStr(t)) {
       const text = decodePdfTextStrict(t.raw);
       if (text === null) doc.note("title-undecodable", false);
-      else if (text.trim().length) return { title: text, source: "/Info" };
+      else if (text.trim().length) said.title = text;
     }
-    return { source: "/Info" };
+    for (const property of ["author", "created", "modified"] as const) {
+      const value = info[PROPERTIES[property]];
+      const v = doc.resolve(value);
+      const text = isStr(v) ? decodePdfTextStrict(v.raw) : doc.unread(value) ? null : "";
+      if (text === null) doc.note(`property-undecodable:${property}`, false);
+      else if (text.trim().length) said[property] = text;
+    }
+    return { ...said, source: "/Info" };
   } catch {
     return null;
   }
