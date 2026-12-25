@@ -1,8 +1,9 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, whether it
-// is active or a member's own matter, the caller's position, whether a member has joined a project, every project, for
-// the scheduler or for no call, and whether material may go to an AI. Each is read from the record at every call.
+// is active or a member's own matter, who last closed or reopened it, the caller's position, whether a member has joined
+// a project, every project, for the scheduler or for no call, and whether material may go to an AI. Each is read from the
+// record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ActiveProjectReader,
   AuthorityRoot,
@@ -10,6 +11,7 @@ import type {
   EveryProjectReader,
   HiddenReader,
   JoinedReader,
+  LifecycleReader,
   MaterialForAi,
   OwnMatterReader,
   PositionReader,
@@ -23,7 +25,7 @@ import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ownHidden } from "./participation.ts";
 import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
-import { PROJECTS } from "./tables.ts";
+import { HISTORY, PROJECTS } from "./tables.ts";
 
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:50n2r8 — Keep-away binds every account
@@ -153,6 +155,24 @@ export function hiddenReader(root: AuthorityRoot): HiddenReader {
 export function activeProjectReader(root: AuthorityRoot): ActiveProjectReader {
   const auth = Authority.of(root);
   return (project) => projectRow(auth, project)?.active === true;
+}
+
+// The project itself holds who closed it, while it is closed; who reopened it stands in its history alone.
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+export function lifecycleReader(root: AuthorityRoot): LifecycleReader {
+  const auth = Authority.of(root);
+  return (project) => {
+    const row = auth.one(sql`SELECT active, closed_by, closed_at FROM ${PROJECTS} WHERE project = ${project}`);
+    if (row === null) return null;
+    if (Number(row.active) !== 1) return { active: false, by: row.closed_by as Actor, at: row.closed_at as Instant };
+    const reopened = auth.one(
+      sql`SELECT by, at FROM ${HISTORY} WHERE project = ${project} AND kind = 'reopened'
+        ORDER BY coalesce(place, write_order) DESC LIMIT 1`,
+    );
+    return reopened === null
+      ? { active: true, by: null, at: null }
+      : { active: true, by: reopened.by as Actor, at: reopened.at as Instant };
+  };
 }
 
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued

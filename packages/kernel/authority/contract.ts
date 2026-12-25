@@ -70,9 +70,11 @@ import {
   joinProject as joinProjectImpl,
   joinRequests as joinRequestsImpl,
   leaveAsOwner as leaveAsOwnerImpl,
+  ownProjects as ownProjectsImpl,
   participants as participantsImpl,
   projectHistory as projectHistoryImpl,
   projectMarks as projectMarksImpl,
+  projectOrigin as projectOriginImpl,
   projectStanding as projectStandingImpl,
   reactivateProject as reactivateProjectImpl,
   removeParticipant as removeParticipantImpl,
@@ -97,6 +99,7 @@ import {
   everyProjectReader as everyProjectReaderImpl,
   hiddenReader as hiddenReaderImpl,
   joinedReader as joinedReaderImpl,
+  lifecycleReader as lifecycleReaderImpl,
   materialForAi as materialForAiImpl,
   ownMatterReader as ownMatterReaderImpl,
   positionReader as positionReaderImpl,
@@ -478,6 +481,26 @@ export const registerStakeWatcher: (
   root: AuthorityRoot,
   watcher: StakeWatcher,
 ) => Outcome<true, StakeWatcherRegistered> = registerStakeWatcherImpl;
+
+/** Whether a project is active, and who last closed or reopened it and when: `null` both for one that was never
+ *  closed, and is active. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+export type ProjectLifecycle =
+  | { readonly active: true; readonly by: null; readonly at: null }
+  | { readonly active: boolean; readonly by: Actor; readonly at: Instant };
+
+/** Answers a project's lifecycle, or `null` when the id names no project. It asks no caller and judges no sight:
+ *  whoever holds it checks by the answer, and tells it only to a caller who sees the project in full, since a
+ *  discoverable project shows no state to those outside it. Whether work goes on for a project is
+ *  `ActiveProjectReader`'s to answer. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+// canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
+export type LifecycleReader = (project: Id<string>) => ProjectLifecycle | null;
+
+/** Takes authority's hold, and returns the reader of who last closed or reopened a project, for the package that keeps
+ *  what a project was closed with. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+export const lifecycleReader: (root: AuthorityRoot) => LifecycleReader = lifecycleReaderImpl;
 
 // ---- the administrators' roster ----
 
@@ -1175,6 +1198,30 @@ export const directory: Op<
   ArgumentsMalformed | NotASession,
   "look"
 > = directoryImpl;
+
+/** Takes nothing, and answers the caller's standing in each project they take part in, owned, joined or only invited
+ *  to, closed ones included, in order of name; no project is there for being discoverable, or in an administrator's
+ *  sight, alone. Admitted to a member's session. */
+// canon:xchknf — A member's position in a project
+export const ownProjects: Op<Record<never, never>, readonly ProjectStanding[], NotASession, "look"> = ownProjectsImpl;
+
+/** The project a clone was made from. */
+// canon:qywyxp — A joined participant with create-projects may fork a project
+export type ProjectOrigin = { readonly project: ProjectId; readonly name: ProjectName };
+
+/** Takes a project, and answers which one it was cloned from, to a caller who sees both: the project asked of in full,
+ *  and the original in their sight, in full or as one invited to it. `from` is `null` alike for a project that is no
+ *  clone and for one whose original isn't in the caller's sight, though it be discoverable or gone, so that the answer
+ *  never tells that there is one. Admitted to a member's session. */
+// canon:qywyxp — A joined participant with create-projects may fork a project
+// canon:8q1yq0 — A fork does not disclose the original
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+export const projectOrigin: Op<
+  { readonly project: ProjectId },
+  { readonly from: ProjectOrigin | null },
+  ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant | NotJoined,
+  "look"
+> = projectOriginImpl;
 
 // ---- expunging ----
 

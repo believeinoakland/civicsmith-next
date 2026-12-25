@@ -1,5 +1,5 @@
 // Projects: creation and forks, the sight setting, the lifecycle, and the reads of a project's standing, participants,
-// history and the directory, and the administrators' roster.
+// history and origin, of the caller's own projects and the directory, and the administrators' roster.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { MemberStanding } from "@civicsmith/kernel-members";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -10,6 +10,7 @@ import type {
   ProjectHistoryEntry,
   ProjectId,
   ProjectName,
+  ProjectOrigin,
   ProjectSight,
   ProjectStanding,
   Remark,
@@ -21,9 +22,19 @@ import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { isCounselMatter, markCounsel } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { inFull, participantsOf, projectRow, type Seen, seenBy, standingOf } from "./seen.ts";
+import {
+  inFull,
+  participantOf,
+  participantsOf,
+  positionOf,
+  projectOf,
+  projectRow,
+  type Seen,
+  seenBy,
+  standingOf,
+} from "./seen.ts";
 import { HISTORY, PARTICIPANTS, PROJECT_ID, PROJECTS, REQUESTS } from "./tables.ts";
-import { nameKey } from "./values.ts";
+import { byName, nameKey } from "./values.ts";
 import { wordsIn } from "./words.ts";
 
 /** Whether a name, compared as a member sees it, is held by a project in any state. */
@@ -60,7 +71,7 @@ export function recordHistory(
 }
 
 /** Creates a project with the member its sole first owner, hidden when no setting is given, and a counsel matter when a
- *  reason for it is; a fork names its original, which no read discloses. */
+ *  reason for it is; a fork names its original, which `originOf` alone reads. */
 // canon:fp47h3 — The creator of a project is its sole first owner
 // canon:fywx56 — With no setting, a project is hidden
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -114,6 +125,32 @@ function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId
         : null;
   if (position === null) return null;
   return { project, name: row.name, position, administrator: administers, sight: row.sight, active: row.active };
+}
+
+/** A project's standing as a member who sees it is told it. */
+// canon:d75pvm — Administrators see a project's sight setting and cannot change it
+// canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
+function standingSeen(ctx: CallContext, member: MemberStanding, seen: Seen): ProjectStanding {
+  const { project, position } = seen;
+  const custody = member.administrator || member.founder;
+  return {
+    project: project.project,
+    name: project.name,
+    position,
+    administrator: ctx.sight.administers,
+    sight: position !== "uninvited" || custody ? project.sight : null,
+    active: position !== "uninvited" || inFull(member, seen) ? project.active : null,
+  };
+}
+
+/** The project a clone was made from, where it is in the member's sight, in full or as one invited to it; else `null`, as
+ *  for a project that is no clone. */
+// canon:8q1yq0 — A fork does not disclose the original
+function originOf(auth: Authority, member: MemberStanding, project: ProjectId): ProjectOrigin | null {
+  const from = auth.one(sql`SELECT forked_from FROM ${PROJECTS} WHERE project = ${project}`)?.forked_from ?? null;
+  const original = from === null ? null : seenBy(auth, member, String(from));
+  if (original === null || !(original.position === "invited" || inFull(member, original))) return null;
+  return { project: original.project.project, name: original.project.name };
 }
 
 /** What a member who sees a project reads of its history: all of it, the sight setting's entries alone, or none. */
@@ -293,7 +330,6 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
     ) ??
     // canon:9vkpjy — Every act on a project checks the actor's own position
     // canon:yw3b6b — A hidden project answers as an id that names nothing
-    // canon:d75pvm — Administrators see a project's sight setting and cannot change it
     provide(pkg, H.projectStanding, args.projectArg, (ctx, { project }) => {
       const session = auth.session(ctx);
       if (!session.ok) {
@@ -303,15 +339,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const member = session.value.member;
       const seen = seenBy(auth, member, project);
       if (seen === null) return refuse("project_absent");
-      const custody = member.administrator || member.founder;
-      return accept({
-        project,
-        name: seen.project.name,
-        position: seen.position,
-        administrator: ctx.sight.administers,
-        sight: seen.position !== "uninvited" || custody ? seen.project.sight : null,
-        active: seen.position !== "uninvited" || inFull(member, seen) ? seen.project.active : null,
-      });
+      return accept(standingSeen(ctx, member, seen));
     }) ??
     // canon:zp5kyt — Every participant sees the others' handles and which are owners
     // canon:7cvd5p — The skeleton excludes the project's own content and participants
@@ -396,6 +424,32 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         more: rows.length > applied,
         after: last === undefined ? null : (last.project as ProjectId),
       });
+    }) ??
+    // canon:xchknf — A member's position in a project
+    provide(pkg, H.ownProjects, args.noArgs, (ctx) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const { member } = session.value;
+      const taking = auth.rows(
+        sql`SELECT p.project AS project, p.name AS name, p.sight AS sight, p.active AS active, t.member AS member,
+          t.state AS state, t.owner AS owner FROM ${PARTICIPANTS} AS t JOIN ${PROJECTS} AS p ON p.project = t.project
+          WHERE t.member = ${member.member}`,
+      );
+      const own = taking.map((row) =>
+        standingSeen(ctx, member, { project: projectOf(row), position: positionOf(participantOf(row)) }),
+      );
+      return accept(own.sort((a, b) => byName(a.name, b.name)));
+    }) ??
+    // canon:qywyxp — A joined participant with create-projects may fork a project
+    // canon:7cvd5p — The skeleton excludes the project's own content and participants
+    provide(pkg, H.projectOrigin, args.projectArg, (ctx, { project }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const member = session.value.member;
+      const seen = seenBy(auth, member, project);
+      if (seen === null) return refuse("project_absent");
+      if (inFull(member, seen)) return accept({ from: originOf(auth, member, project) });
+      return refuse(seen.position === "invited" ? "not_joined" : "not_a_participant");
     }) ??
     // canon:0p9vnr — Names and the roster
     provide(pkg, H.roster, args.noArgs, (ctx) => {

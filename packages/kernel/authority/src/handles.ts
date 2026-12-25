@@ -212,6 +212,18 @@ export const directory: typeof C.directory = lookOp({
   parse: args.directoryArgs,
 });
 
+export const ownProjects: typeof C.ownProjects = lookOp({
+  name: "own_projects",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
+export const projectOrigin: typeof C.projectOrigin = lookOp({
+  name: "project_origin",
+  classes: SESSION,
+  parse: args.projectArg,
+});
+
 // ---- expunging ----
 
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
