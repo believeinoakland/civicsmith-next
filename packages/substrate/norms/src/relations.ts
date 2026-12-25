@@ -52,7 +52,7 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
+import { type Asker, isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -238,7 +238,7 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
 /** Whether the call may see both ends of a relation's row, the passage it cites and the event it takes effect at. */
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function relationSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
+export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
   const effective = row.effective === null ? null : json<{ event?: string }>(row.effective);
   return (
     state.normRow(ctx, row.from_norm) !== null &&

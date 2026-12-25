@@ -98,6 +98,7 @@ import {
   isMeasure as isMeasureImpl,
   knownThroughOf as knownThroughOfImpl,
   normDocuments as normDocumentsImpl,
+  normHeld as normHeldImpl,
   normOf as normOfImpl,
   normsOfKinds as normsOfKindsImpl,
   portionOf as portionOfImpl,
@@ -1388,6 +1389,30 @@ export const normDocuments: (
   ctx: CallContext,
   norm: NormId,
 ) => Outcome<readonly DocumentId[], NormUnknown> = normDocumentsImpl;
+
+/** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each once
+ *  and in id order (none where its text isn't held; one purged is left out), and the norm that supersedes it. `ended`
+ *  is whether the latest day on which its stated end, or an adopted relation that ends the whole of it, may leave it in
+ *  force is before the date: `versionInForce`'s answer by the end, given also where the start excludes the date. It is
+ *  `false` where no end is stated, where the event it ends by gives no date, within an end known only as a band, and
+ *  where its text isn't held. An end stated by a purged document counts as not stated; by one that a gated deletion
+ *  took, as it stood. */
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+// canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export type NormHeld = {
+  readonly kind: NormKind;
+  readonly declaredBy: Norm["declaredBy"];
+  readonly documents: readonly DocumentId[];
+  readonly supersededBy: NormId | null;
+  readonly ended: boolean;
+};
+
+/** Takes the handle, an id from outside and a calendar date (any other throws), and answers how the norm stands, or
+ *  `null` for an id that names none held. Internal: it takes no context and applies no sight, and tells of a restricted
+ *  norm, a hidden successor and a hidden end as of any other, so whoever is told asks the reads, under a call's sight,
+ *  before anything is shown or counted. */
+export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld | null = normHeldImpl;
 
 /** Takes the handle, the call's context and a norm, and answers it as `normOf` does, with `kernel/passages` asked of
  *  each passage of its text whether a newer capture is held and holds it (`PassageStanding`); it waits for that. */

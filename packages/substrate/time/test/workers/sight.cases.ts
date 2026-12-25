@@ -13,6 +13,7 @@ import {
   attest,
   chooseGoverning,
   correctParticipant,
+  eventDateHeld,
   eventForAct,
   holdEvent,
   mergeEvents,
@@ -440,4 +441,24 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "the when an event gives is told where no call asks, by a limited document too, and none once put off or canceled":
+    async (s) => {
+      const w = await world(s);
+      const fact = await datedFact(w, document(w, true), "2026-12-01");
+      const { id } = await wrote(w, holdEvent, {
+        kind: "meeting",
+        status: "scheduled",
+        attestation: { datedFact: fact.id, passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      assert.equal(eventDateHeld(w.time, id)?.value, "2026-12-01");
+      for (const status of ["postponed", "canceled"]) {
+        await wrote(w, setStatus, { event: id, status, attestation: testimony("The notice says so.") });
+        assert.equal(eventDateHeld(w.time, id), null, status);
+      }
+    },
 });

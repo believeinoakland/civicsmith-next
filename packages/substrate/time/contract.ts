@@ -99,6 +99,7 @@ import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
+  eventDateHeld as eventDateHeldImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
@@ -1201,6 +1202,16 @@ export const eventOf: (
  *  otherwise, and another event never stands in for it. Every package that dates something by an event asks this. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
+/** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
+ *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
+ *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
+ *  never refused as stale. An attestation that rests on a purged document counts for nothing. For a package that must
+ *  know it where no call asks. Internal: it takes no context and applies no sight, so what it tells is shown to nobody
+ *  and counted for nobody but by the reads, under a call's sight. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see

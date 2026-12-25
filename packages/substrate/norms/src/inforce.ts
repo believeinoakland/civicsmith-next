@@ -13,12 +13,22 @@ import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseInForceAt } from "./declare.ts";
 import { factSeen, knownFrom } from "./facts.ts";
-import { basisSeen, copySeen, knownSeen, normFrom, periodSeen, portionRow, portionSeen, successorOf } from "./norms.ts";
+import {
+  basisSeen,
+  boundSeen,
+  copySeen,
+  knownSeen,
+  normFrom,
+  periodSeen,
+  portionRow,
+  portionSeen,
+  successorOf,
+} from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { relationSeen } from "./relations.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
-import { NormsState } from "./state.ts";
+import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -30,12 +40,12 @@ type Days = { readonly earliest: string | null; readonly latest: string | null }
 type Read = { readonly days: Days } | { readonly unstated: true } | { readonly undated: EventId };
 
 /** The days an event's when covers, or `null` where it has none the call may read. */
-function eventDays(state: NormsState, ctx: CallContext, event: string): Days | null {
+function eventDays(state: NormsState, ctx: Asker, event: string): Days | null {
   const when = state.whenOf(ctx, event);
   return when === null ? null : dayBand(when);
 }
 
-function readBound(state: NormsState, ctx: CallContext, bound: C.PeriodBound): Read {
+function readBound(state: NormsState, ctx: Asker, bound: C.PeriodBound): Read {
   if (!bound.stated) return { unstated: true };
   if ("event" in bound) {
     const days = eventDays(state, ctx, bound.event);
@@ -64,7 +74,7 @@ type RelationEnd =
  *  `relationSeen`: each with the band of last days it leaves the version in force, read from its effective date or
  *  from its event's band of days, or the event with no date it rests on. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-function relationEnds(state: NormsState, ctx: CallContext, norm: string, path: string | null): readonly RelationEnd[] {
+function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string | null): readonly RelationEnd[] {
   const rows = state.rows(
     sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY write_order`,
   );
@@ -91,6 +101,45 @@ function relationEnds(state: NormsState, ctx: CallContext, norm: string, path: s
   }
   return out;
 }
+
+/** What ends a version, or a portion of it: its period's end as read, the relations that end it, and over both the band
+ *  of last days they may leave it in force (`first` the earliest, `last` the latest, `null` where none is known), with
+ *  the relation that gives the latest, `null` where the period's end does. */
+type Ending = {
+  readonly stated: Read;
+  readonly relations: readonly RelationEnd[];
+  readonly first: string | null;
+  readonly last: string | null;
+  readonly boundBy: string | null;
+};
+
+/** What ends the version, or the portion of it: the one place it is worked out, for a call or with no sight. */
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null): Ending {
+  const stated = readBound(state, ctx, boundSeen(state, ctx, json<C.Period>(row.period).end));
+  const relations = relationEnds(state, ctx, text(row.id), path);
+  let last: string | null = "days" in stated ? stated.days.latest : null;
+  let first: string | null = "days" in stated ? stated.days.earliest : null;
+  let boundBy: string | null = null;
+  for (const one of relations)
+    if ("first" in one) {
+      if (one.last !== null && (last === null || one.last < last)) {
+        last = one.last;
+        boundBy = one.id;
+      }
+      if (first === null || one.first < first) first = one.first;
+    }
+  return { stated, relations, first, last, boundBy };
+}
+
+/** Whether the latest day on which what ends a version may leave it in force is before the date. */
+const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
+
+/** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
+ *  held. */
+// canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+export const endedBy = (state: NormsState, row: Row, date: string): boolean =>
+  json<C.Held>(row.held).state === "text" && isOver(endingOf(state, NO_SIGHT, row, null), date);
 
 /** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
 const knownRows = (state: NormsState, ctx: CallContext, norm: Row): readonly Row[] =>
@@ -166,26 +215,15 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
   const period = periodSeen(state, ctx, json<C.Period>(row.period));
   const start = readBound(state, ctx, period.start);
-  const end = readBound(state, ctx, period.end);
-  const ends = relationEnds(state, ctx, id, path);
+  const ending = endingOf(state, ctx, row, path);
+  const { stated: end, first, boundBy } = ending;
   const captures = captureDays(state, ctx, row);
   // A stated bound that excludes the date decides first.
   if ("days" in start && start.days.earliest !== null && date < start.days.earliest)
     return decided("not_in_force", { excludedBy: "start", boundBy: null }, null);
   if (captures?.after != null && date <= captures.after)
     return decided("not_in_force", { excludedBy: "start", boundBy: null }, null);
-  let last: string | null = "days" in end ? end.days.latest : null;
-  let first: string | null = "days" in end ? end.days.earliest : null;
-  let boundBy: string | null = null;
-  for (const one of ends)
-    if ("first" in one) {
-      if (one.last !== null && (last === null || one.last < last)) {
-        last = one.last;
-        boundBy = one.id;
-      }
-      if (first === null || one.first < first) first = one.first;
-    }
-  if (last !== null && date > last)
+  if (isOver(ending, date))
     return decided("not_in_force", { excludedBy: "end", boundBy: boundBy as C.FactId | null }, null);
   // Then each bound needed to decide must be read: the start from the period, or, where it states none, from the two
   // captures the version rests on.
@@ -197,7 +235,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   else if (captures !== null && (captures.through === null || date < captures.through))
     answer = decided("undetermined", { boundNotStated: "start" }, null);
-  const undatedEnd = ends.find((one) => "undated" in one);
+  const undatedEnd = ending.relations.find((one) => "undated" in one);
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
     answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
   if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);

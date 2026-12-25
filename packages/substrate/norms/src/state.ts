@@ -5,10 +5,10 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
@@ -35,6 +35,13 @@ export type KindInfo = {
 /** The hub bound of each role the core registers. */
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const ROLE_HUB_BOUND = 1000;
+
+/** What a read that no call asks is given in place of a call's context: it applies no sight, and is told of whatever is
+ *  held. A case of its own, so that no context is made up for it. */
+export const NO_SIGHT = "no_sight";
+
+/** Whose sight a read applies: that of the call whose context it is, or none. */
+export type Asker = CallContext | typeof NO_SIGHT;
 
 export class NormsState {
   readonly given: C.NormsStart;
@@ -103,23 +110,29 @@ export class NormsState {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
   }
 
-  /** Whether the record holds the document as a bundle and the call's sight may see it, a restriction included. */
+  /** Whether the record holds the document as a bundle and the call's sight may see it, a restriction included; with no
+   *  sight, whatever has not been purged, since nothing the record tells without a context says more of one that was
+   *  held. */
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-  sees(ctx: CallContext, document: string): boolean {
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  sees(ctx: Asker, document: string): boolean {
+    if (ctx === NO_SIGHT) return !purgedBundle(this.given.record, document as Id<string>);
     const held = heldAndVisible(this.given.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle";
   }
 
-  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. */
+  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. With
+   *  no sight none is hidden, and one that nothing states any more has no when (`whenOf`). */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  seesEvent(ctx: CallContext, event: unknown): boolean {
-    return eventOf(this.given.time, ctx, event).ok;
+  seesEvent(ctx: Asker, event: unknown): boolean {
+    return ctx === NO_SIGHT || eventOf(this.given.time, ctx, event).ok;
   }
 
   /** The event's when as the call may read it: `null` where it is not answered to the call, where nothing states one,
    *  and where time says that the event gives none, being put off or canceled. */
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  whenOf(ctx: CallContext, event: unknown): AsJson<DateTime> | null {
+  whenOf(ctx: Asker, event: unknown): AsJson<DateTime> | null {
+    if (ctx === NO_SIGHT) return eventDateHeld(this.given.time, event);
     const read = eventOf(this.given.time, ctx, event);
     return read.ok ? dateGiven(read.value) : null;
   }
@@ -127,7 +140,7 @@ export class NormsState {
   /** The norm's row where the core holds it and the call may see its bundle; `null` otherwise, for an unseen restricted
    *  norm exactly as for an id no norm has. */
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  normRow(ctx: CallContext, id: unknown, tx: Transaction | null = null): Row | null {
+  normRow(ctx: Asker, id: unknown, tx: Transaction | null = null): Row | null {
     if (typeof id !== "string") return null;
     const [row] = this.rowsIn(tx, sql`SELECT * FROM ${NORM} WHERE id = ${id}`);
     if (row === undefined) return null;

@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import { heldAndVisible, purgedBundle, type RecordHold, readBundle } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -33,6 +33,13 @@ export type Slots = {
   hypothesis: HypothesisTest | null;
   follows: FollowReader | null;
 };
+
+/** What a read that no call asks is given in place of a call's context: it applies no sight, and is told of whatever is
+ *  held. A case of its own, so that no context is made up for it. */
+export const NO_SIGHT = "no_sight";
+
+/** Whose sight a read applies: that of the call whose context it is, or none. */
+export type Asker = CallContext | typeof NO_SIGHT;
 
 export class TimeState {
   readonly store: PackageStore;
@@ -105,8 +112,11 @@ export class TimeState {
     return typeof value === "string" ? value : null;
   }
 
-  /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
-  sees(ctx: CallContext, id: string): boolean {
+  /** Whether the record holds the id (a document's bundle, or a row) and the call may see it; with no sight, whatever
+   *  has not been purged, since nothing the record tells without a context says more of one that was held. */
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  sees(ctx: Asker, id: string): boolean {
+    if (ctx === NO_SIGHT) return !purgedBundle(this.record, id as Id<string>);
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
