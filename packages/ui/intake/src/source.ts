@@ -161,6 +161,14 @@ function evidence(rests: EvidenceRead | null): View {
   );
 }
 
+/** What a consent or a withdrawal rests on. That nothing is answered may be a closed part's doing once any copy was put
+ *  back, and is said to be nothing else than that it may. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+const consentEvidence = ({ parts }: Told["readings"], rests: EvidenceRead | null): View =>
+  rests !== null || (parts?.is === "read" && parts.value.copies.length === 0)
+    ? evidence(rests)
+    : paragraph(said("screen.source.evidence-closed"));
+
 /** What a reader asked to be told of one entry. Of one that is held and answers nothing, a part of the team's copy that is
  *  still closed has it. */
 function told({ detail }: SourceEntry, { value, link: other, evidence: rests, claim }: DetailTold): View {
@@ -631,6 +639,13 @@ function inDoubt(
   );
 }
 
+/** The doubts of a consent that are still told: all, but once a withdrawal was said to hold against it, which ended it
+ *  for good, only what members said. */
+function doubtsTold({ doubts }: ConsentEntry): readonly ConsentDoubt[] {
+  const ended = doubts.some(({ settled }) => settled?.holds === "withdrawal");
+  return ended ? doubts.filter(({ settled }) => settled !== null) : doubts;
+}
+
 // canon:f5684r — A consent covers one entry for one audience
 function publishing(view: Told, about: Source, writes: boolean): View {
   const { memory, readings, remember } = view;
@@ -665,8 +680,8 @@ function publishing(view: Told, about: Source, writes: boolean): View {
                       : said({ key: "screen.source.recorded-by", values: { member: one.recordedBy } }),
                   ],
                   says: [
-                    ...one.doubts.map((doubt) => inDoubt(about, one, doubt, writes)),
-                    rests === undefined ? null : evidence(rests),
+                    ...doubtsTold(one).map((doubt) => inDoubt(about, one, doubt, writes)),
+                    rests === undefined ? null : consentEvidence(readings, rests),
                     one.mayRead && !one.bySecret && !gone && rests === undefined
                       ? act(OPS.readConsentEvidence, {
                           key: id,

@@ -14,7 +14,7 @@ Where it doesn't, and why: a file downloaded from a website, which nobody gave; 
 
 ## Met
 
-- `ui/intake`, of [`w5-sources.md`](w5-sources.md): `ConsentEntry.doubts` with `settleConsent`; `InboxItem.fileStayed`; what shows a document genuine without its words; an entry that reads `held` and answers no detail.
+- `ui/intake`, of [`w5-sources.md`](w5-sources.md): `ConsentEntry.doubts` with `settleConsent`; `InboxItem.fileStayed`; what shows a document genuine without its words, on the source's page and on the document's, where it is told though nobody has said yet who gave it; evidence of a consent that a part still closed may hold; an entry that reads `held` and answers no detail.
 - The screens, of [`w5-source-parts.md`](w5-source-parts.md), in part: the warning where a giver is stated and a consent recorded.
 - The screens where a giver is stated and a consent is recorded, of [`tc-told.md`](tc-told.md): the warning.
 - `edge/words`, and the screens of Your team, a source and Add, of [`w5-sources-contracts.md`](w5-sources-contracts.md), in part: the warning, a consent in doubt, `fileStayed`, `GenuineKept`, and what the page where a source answers says to everyone (`ui/entry`).

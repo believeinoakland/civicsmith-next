@@ -16,6 +16,7 @@ import {
   list,
   moment,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   type RowParts,
@@ -199,6 +200,36 @@ function arrivalActs(
   );
 }
 
+/** What was last said to show it genuine; and, where a copy of the team's record left the words behind, that they are
+ *  missing and where they are said again. It stands here too, since then nobody may have said who gave it. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+const shownGenuine = ({ genuine }: DocumentView["readings"]): View =>
+  state(genuine, ({ items: [last] }) =>
+    last === undefined || last.shown === null
+      ? together()
+      : layout(
+          "sheet",
+          row({
+            key: "genuine",
+            mark: withIcon("accepted"),
+            words: together(
+              said("screen.source.shown-genuine"),
+              space,
+              said(codeWord("sources.shown-genuine.by", last.shown.by)),
+            ),
+            beneath: [said({ key: "screen.source.recorded-by", values: { member: last.by } }), moment(last.at)],
+            says:
+              last.shown.who === null
+                ? [
+                    paragraph(said("screen.source.genuine-words-stayed")),
+                    paragraph(said("screen.document.genuine-again")),
+                  ]
+                : paragraph(written(last.shown.who), called(": "), written(last.shown.how)),
+          }),
+        ),
+  );
+
 type Seen = Reads["seen"]["items"][number];
 const seenRow = ({ at, route, note, confirmed }: Seen, index: number): RowParts => ({
   key: `seen-${at}-${index}`,
@@ -366,6 +397,7 @@ export function recordOfCopy(view: DocumentView, held: HeldDocument): View {
             ? empty("screen.document.no-arrivals")
             : layout("sheet", ...arrivals.map((one) => row(arrivalRow(view, held, one)))),
       ),
+      shownGenuine(readings),
       state(readings.seen, ({ items, next }) =>
         together(
           items.length === 0 ? null : layout("sheet", ...items.map((one, at) => row(seenRow(one, at)))),

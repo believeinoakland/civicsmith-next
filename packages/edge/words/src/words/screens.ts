@@ -2051,6 +2051,9 @@ export const SCREEN_WORDS = {
   },
   "screen.source.evidence": { en: "What shows it" },
   "screen.source.evidence-at": { en: "An address that shows it, if there is one" },
+  "screen.source.evidence-closed": {
+    en: "There is nothing to show here. It may be in a part of your team's copy that is still closed here.",
+  },
   "screen.source.evidence-help": { en: "How you came to learn it. Only the members named can read this." },
   "screen.source.evidence-is": { en: "What shows it:" },
   "screen.source.evidence-needed": { en: "Say what shows it first." },
@@ -2735,6 +2738,9 @@ export const SCREEN_WORDS = {
     en: "A short code computed from the exact file. Anybody with the same file gets the same code.",
   },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
+  "screen.document.genuine-again": {
+    en: "It is said again on the page of whoever gave the document. Where nobody has said yet who gave it, that comes first.",
+  },
   "screen.document.given-by-no-one": { en: "No person gave it to your team." },
   "screen.document.given-by-person": { en: "A person gave it." },
   "screen.document.given-no-longer": { en: "The document no longer gives this" },

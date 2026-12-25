@@ -446,7 +446,7 @@ test("whoever records an agreement on a source's page is warned of the same", ()
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 test("an agreement in doubt says so, and lets a member say which holds; a source is named only where they see it", () => {
   const doubt = { withdrawal: "w1", given: "2026-10-03", source: null, since: AT, settled: null };
-  const shown = (over: object) => {
+  const shown = (...overs: object[]) => {
     const consent = {
       consent: "c1",
       source: "SRC-1",
@@ -457,7 +457,7 @@ test("an agreement in doubt says so, and lets a member say which holds; a source
       recordedBy: "ana",
       bySecret: false,
       mayRead: false,
-      doubts: [{ ...doubt, ...over }],
+      doubts: overs.map((over) => ({ ...doubt, ...over })),
     };
     return drawn(source, { subject: "SRC-1", readings: { source: yes(SOURCE), consents: page(consent) } });
   };
@@ -466,8 +466,11 @@ test("an agreement in doubt says so, and lets a member say which holds; a source
   assert.equal(open.acts.filter((name) => name === OPS.settleConsent.name).length, 2);
   assert.ok(shown({ source: "SRC-2" }).text.includes("SRC-2"));
   assert.equal(shown({ source: "SRC-1" }).text, open.text, "that the member may not see whose it is isn't told");
-  const settled = shown({ settled: { holds: "consent", by: "bo", at: AT, reason: "She told me so" } });
+  const said = (holds: string) => ({ settled: { holds, by: "bo", at: AT, reason: "She told me so" } });
+  const settled = shown(said("consent"));
   assert.ok(settled.text.includes("She told me so") && !settled.acts.includes(OPS.settleConsent.name));
+  const reached = (holds: string) => shown(said(holds), { withdrawal: "w2" }).acts.includes(OPS.settleConsent.name);
+  assert.ok(reached("consent") && !reached("withdrawal"), "one that a withdrawal ended is in no doubt any more");
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -516,6 +519,19 @@ test("a detail that a part still closed holds is said to be there, and never tha
     readings: { source: yes({ ...SOURCE, history: [entry] }) },
   });
   assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("what an agreement rests on, once a copy was put back, is said to be perhaps in a part still closed", () => {
+  const consent = { consent: "c1", source: "SRC-1", of: "everything", gives: "withdrawal", given: AT, recorded: AT };
+  const consents = page({ ...consent, recordedBy: "ana", bySecret: false, mayRead: true, doubts: [] });
+  const closed = (parts: Reading<never>) =>
+    drawn(source, {
+      subject: "SRC-1",
+      memory: { rests: { c1: null } },
+      readings: { source: yes(SOURCE), consents, parts },
+    }).keys.includes("screen.source.evidence-closed");
+  assert.ok(closed(MOVED) && !closed(NEVER_MOVED));
 });
 
 // canon:q8r5es — Leads

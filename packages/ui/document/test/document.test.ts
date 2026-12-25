@@ -446,6 +446,17 @@ test("whoever says who gave a document is warned that earlier withdrawals may be
   assert.ok(warned(copy) && !warned());
 });
 
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("a document shown genuine says that the words stayed behind, though nobody has said yet who gave it", () => {
+  const missing = (words: object) => {
+    const stated = { shown: { by: "issuer", ...words }, by: "bo", at: AT, reason: null };
+    return drawn(document, { readings: { document: holding(), genuine: yes(page(stated)) } }).keys.includes(
+      "screen.source.genuine-words-stayed",
+    );
+  };
+  assert.ok(missing({ who: null, how: null }) && !missing({ who: "The county clerk", how: "It is on file there" }));
+});
+
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("what could not be read of a document is never said to be none", () => {
   const failed = refused("failed");

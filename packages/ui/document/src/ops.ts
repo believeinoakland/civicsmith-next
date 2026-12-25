@@ -59,7 +59,7 @@ type Owned = Pick<
   Pick<typeof gathering, "fileOnItsOwn" | "partsOf"> &
   Pick<typeof capture, "observationsOf"> &
   Pick<typeof attestations, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
-  Pick<typeof sources, "markPaidResult" | "recordGiver" | "sourcesOf"> &
+  Pick<typeof sources, "markPaidResult" | "recordGiver" | "shownGenuineStated" | "sourcesOf"> &
   Pick<typeof sourceParts, "sourcePartStanding"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof provenance, "determineAuthority"> &
@@ -204,6 +204,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayOneIsWrong: opRef("say_one_is_wrong"),
   search: opRef("search"),
   setAsideRecommendation: opRef("set_aside_recommendation"),
+  shownGenuineStated: opRef("shown_genuine_stated"),
   sourcePartStanding: opRef("source_part_standing"),
   sourcesOf: opRef("sources_of"),
   subjectsNamed: opRef("subjects_named"),

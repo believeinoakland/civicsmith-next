@@ -39,6 +39,8 @@ export type Reads = {
   readonly arrivals: Answer<"sourcesOf">;
   /** Whether the team's record was ever put back from a copy, once the member says who gave it. */
   readonly sourceParts: Answer<"sourcePartStanding">;
+  /** What was last said to show it genuine, whoever gave it. */
+  readonly genuine: Answer<"shownGenuineStated">;
   readonly seen: Answer<"observationsOf">;
   readonly accounts: Answer<"captureAccounts">;
   /** The other copy set beside this one: its words at the same page, and what changed between the two. */
