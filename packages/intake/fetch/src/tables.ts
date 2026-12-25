@@ -75,7 +75,8 @@ export const BROWSER = table(
 // ---- pages ----
 
 /** Each visit: the page's address, the member, until when, the address it was served from, which tells whether over a
- *  protected connection, the hosts found on the way to it to offer no https, as JSON, and, where an archive served the page, the instant and the address of its copy. */
+ *  protected connection, the addresses on the way to it, itself among them, that came over http, as JSON, and, where an
+ *  archive served the page, the instant of its copy and the address it is a copy of. */
 // canon:y0zxhv — How a fetch is admitted
 export const VISIT = table(
   "visit",

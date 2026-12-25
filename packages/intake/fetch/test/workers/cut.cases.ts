@@ -96,6 +96,20 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is kept by no visit of a page that it led to": async (state) => {
+    const w = await world(state);
+    const [first, shorter, last] = ["http://a.example.com/", "http://paid.example.com/s", "http://b.example.com/"];
+    const paid = `${shorter}?q=jane+doe`;
+    w.net.on(first, { status: 302, headers: { location: paid } });
+    w.net.on(paid, { status: 302, headers: { location: last } });
+    w.net.on(last, { body: "x" });
+    value(await fetchAddress(w.fetching, await w.as("ann"), named(first), bounds()));
+    assert.ok(kept(w).includes("jane"));
+    cut(w, web(paid), web(shorter));
+    assert.ok(!kept(w).includes("jane"));
+  },
+
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "a copy put back gives no number of an attempt again, though all were purged, and a place kept goes on": async (
     state,

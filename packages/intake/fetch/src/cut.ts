@@ -102,6 +102,13 @@ export function cutFetchedAddress(
     names,
     (text) => [sql`DELETE FROM ${VISIT} WHERE served_from = ${text}`],
   );
+  // A page this address led to on the way keeps it among those that came over http.
+  each(
+    own,
+    sql`SELECT DISTINCT open_at AS text FROM ${VISIT} WHERE instr(lower(open_at), ${host}) > 0`,
+    (text) => (JSON.parse(text) as readonly string[]).some(names),
+    (text) => [sql`DELETE FROM ${VISIT} WHERE open_at = ${text}`],
+  );
   each(
     own,
     sql`SELECT DISTINCT original AS text FROM ${VISIT} WHERE instr(lower(original), ${host}) > 0`,

@@ -7,6 +7,7 @@ import {
   fetchAddress,
   judgeOrder,
   keepBrowser,
+  type Mandate,
   type Order,
   type PublicAddress,
   registerMandateReader,
@@ -123,6 +124,33 @@ export const Cases = casesObject({
       assert.deepEqual((await presented(w, "run", under("run", RUN, series))).directedBy, { ...act, varied });
       assert.deepEqual((await presented(w, "run", under("run", RUN, found))).directedBy, act);
     },
+
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  "an act is told whether an address is to be read or captured, and only a run's own call why it may not be": async (
+    state,
+  ) => {
+    const w = await begun(state);
+    keepBrowser(w.fetching, await w.as("ann"));
+    const moved = "https://records.example.gov/minutes/moved.pdf";
+    w.net.on(PAGE, { status: 302, headers: { location: moved } });
+    w.net.on(moved, { body: "minutes" });
+    const told: string[] = [];
+    const whyNot: Mandate["whyNot"] = (address, purpose) =>
+      address === PAGE && purpose === "capture" ? "address_undirected" : null;
+    const covers: Mandate["covers"] = (address, reached, purpose) => {
+      told.push(`${reached} ${purpose} ${address}`);
+      return purpose === "read";
+    };
+    stand(w, "run", RUN, "ann", "", { covers, whyNot });
+    const order = under("run", RUN);
+    await refused(w, "run", order, "address_undirected");
+    await refused(w, "run", under("run", RUN, PAGE.replace("https:", "http:")), "address_undirected");
+    await refused(w, "run", under("run", RUN, moved), "address_not_covered");
+    for (const who of ["ann", "scheduler"] as const) await refused(w, who, order, "address_not_covered");
+    told.length = 0;
+    assert.equal((await presented(w, "run", { ...order, purpose: "read" })).member, "ann");
+    assert.deepEqual(told, [`asked read ${PAGE}`, `by_redirect read ${moved}`]);
+  },
 
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
   "an act not in force directs nothing, nor does one whose reader fails": async (state) => {
