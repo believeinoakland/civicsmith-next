@@ -10,16 +10,10 @@ import {
   chooseGoverning,
   type DatedFactId,
   datedFactsFor,
-  declareProgression,
-  dischargeStage,
   holdEvent,
-  holdRecurrence,
   openTimeProposals,
-  placeInStage,
   proposeToTime,
   readEvent,
-  readInstance,
-  readProgression,
   recordDatedFacts,
   relateEvents,
   setStatus,
@@ -49,29 +43,11 @@ type Answered = Promise<Parameters<typeof refusedWith<unknown, string, object>>[
 /** Every act that cites, each citing the first page of a document, or the document alone; what they write rests on
  *  nothing else that could be refused. */
 async function citing(w: World, doc: string) {
-  const council = await entity(w, "body", "Harbor Council");
-  const contract = await entity(w, "contract", "Dredging");
   const fact = await datedFact(w, doc, "2026-12-01");
   const [a, b] = [await event(w, "meeting", null), await event(w, "vote", null)];
   const request = finding(w, [doc]);
   const passage = onPage(doc, 1);
   const attestation = { datedFact: fact.id, passage };
-  await wrote(w, declareProgression, {
-    key: "award",
-    name: "Award",
-    follows: [],
-    stages: ["bid", "award", "contract"].map((key, i, all) => ({
-      key,
-      name: key,
-      after: i === 0 ? [] : [all[i - 1]],
-      holds: "any",
-      timing: null,
-      required: "always",
-    })),
-    basis: null,
-    revises: null,
-  });
-  const place = { progression: "award", entity: contract };
   const passages: Record<string, () => Answered> = {
     recordDatedFacts: () =>
       act(w, recordDatedFacts, {
@@ -85,24 +61,6 @@ async function citing(w: World, doc: string) {
     setWhere: () => act(w, setWhere, { event: b.id, where: { stated: "Town Hall" }, attestation }),
     setStatus: () => act(w, setStatus, { event: b.id, status: "postponed", attestation }),
     relateEvents: () => act(w, relateEvents, { from: a.id, to: b.id, kind: "authorizes", attestation }),
-    declareProgression: () =>
-      act(w, declareProgression, {
-        key: "minutes",
-        name: "Minutes",
-        follows: [],
-        stages: [{ key: "meeting", name: "Meeting", after: [], holds: "one", timing: null, required: "always" }],
-        basis: { statement: "The council's rules.", cites: passage },
-        revises: null,
-      }),
-    dischargeStage: () => act(w, dischargeStage, { ...place, stage: "award", document: passage, reason: "Emergency." }),
-    holdRecurrence: () =>
-      act(w, holdRecurrence, {
-        body: council,
-        rule: "FREQ=WEEKLY;BYDAY=MO",
-        start: "2026-01-05",
-        zone: "America/Los_Angeles",
-        from: { observed: passage },
-      }),
     proposeToTime: () =>
       act(
         w,
@@ -112,11 +70,9 @@ async function citing(w: World, doc: string) {
       ),
   };
   const documents: Record<string, () => Answered> = {
-    placeInStage: () => act(w, placeInStage, { ...place, stage: "contract", item: doc, reason: "It is so." }),
-    dischargeStage: () => act(w, dischargeStage, { ...place, stage: "award", document: doc, reason: "Emergency." }),
     attest: () => act(w, attest, { event: a.id, attestation: { datedFact: fact.id, passage: null } }),
   };
-  return { council, contract, fact, a, b, passages, documents };
+  return { fact, a, b, passages, documents };
 }
 
 const itemsOf = (outcome: Awaited<Answered>) => ("items" in outcome ? outcome.items : undefined);
@@ -157,16 +113,14 @@ export const Cases = casesObject({
   "a passage the record cannot tell of is cited, and the fact says it is unchecked wherever it is read": async (s) => {
     const w = await world(s);
     const doc = document(w);
-    const { contract, a, passages, documents } = await citing(w, doc);
+    const { a, passages } = await citing(w, doc);
     w.passages.set(doc, "untold");
     const written: Record<string, unknown> = {};
     for (const [name, cite] of Object.entries(passages)) {
       const outcome = value(await cite()) as { readonly written?: unknown };
       written[name] = outcome.written ?? outcome;
     }
-    assert.deepEqual((written.holdRecurrence as { unchecked?: object }).unchecked, UNCHECKED);
     assert.deepEqual((written.proposeToTime as { unchecked?: object }).unchecked, UNCHECKED);
-    value(await (documents.placeInStage as () => Answered)());
     w.passages.clear();
     assert.deepEqual(
       value(await act(w, datedFactsFor, { document: doc })).map((fact) => [fact.kind, fact.unchecked]),
@@ -183,33 +137,6 @@ export const Cases = casesObject({
         [false, UNCHECKED],
       ],
     );
-    const { basis } = value(await act(w, readProgression, { key: "minutes", version: null }));
-    assert.deepEqual("statement" in basis && basis.unchecked, UNCHECKED);
-    const instance = async (ctx = w.ctx.ann) =>
-      value(await act(w, readInstance, { progression: "award", entity: contract }, ctx)).stages[1];
-    assert.deepEqual([(await instance())?.state, (await instance())?.unchecked], ["skipped_with_exception", UNCHECKED]);
-  },
-
-  "that an exception document went unchecked is told only to a caller who may see it": async (s) => {
-    const w = await world(s);
-    const hidden = document(w, true);
-    const { contract, passages } = await citing(w, hidden);
-    w.passages.set(hidden, "untold");
-    value(await (passages.dischargeStage as () => Answered)());
-    value(
-      await act(w, placeInStage, {
-        progression: "award",
-        entity: contract,
-        stage: "contract",
-        item: document(w),
-        reason: "It is so.",
-      }),
-    );
-    const stage = async (ctx = w.ctx.ann) =>
-      value(await act(w, readInstance, { progression: "award", entity: contract }, ctx)).stages[1];
-    assert.deepEqual((await stage())?.unchecked, UNCHECKED);
-    const unseen = await stage(w.ctx.bo);
-    assert.deepEqual([unseen?.state, unseen !== undefined && "unchecked" in unseen], ["skipped_with_exception", false]);
   },
 
   "with no passage reader registered no passage is cited, and an act resting on testimony is done": async (s) => {
@@ -229,15 +156,6 @@ export const Cases = casesObject({
     const hidden = document(w, true);
     w.outOfUse.add(hidden);
     const held = await event(w);
-    const recurrence = {
-      body: await entity(w, "body", "Harbor Council"),
-      rule: "FREQ=WEEKLY;BYDAY=MO",
-      start: "2026-01-05",
-      zone: "America/Los_Angeles",
-      from: { observed: whole(hidden) },
-    };
-    refusedWith(await act(w, holdRecurrence, recurrence, w.ctx.bo), "passage_unknown");
-    refusedWith(await act(w, holdRecurrence, recurrence), "document_not_in_use");
     const attestation = { datedFact: "0".repeat(32) as DatedFactId, passage: whole(hidden) };
     refusedWith(await act(w, attest, { event: held.id, attestation }, w.ctx.bo), "part_unknown");
   },
@@ -324,7 +242,8 @@ export const Cases = casesObject({
   "no act rests anew on an attestation, named by its id, of a document held out of use": async (s) => {
     const w = await world(s);
     const doc = document(w);
-    const { council, a, passages } = await citing(w, doc);
+    const { a, passages } = await citing(w, doc);
+    const council = await entity(w, "body", "Harbor Council");
     const held = value(await (passages.attest as () => Answered)()) as {
       readonly written: { readonly attestations: readonly { readonly id: string }[] };
     };

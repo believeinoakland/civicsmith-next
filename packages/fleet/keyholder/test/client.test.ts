@@ -5,6 +5,7 @@ import {
   type GatewayProvider,
   keyholder,
   keyholderLimits,
+  type OwnAiName,
   type ProviderId,
   providers,
   type Receipt,
@@ -17,6 +18,7 @@ import {
 const connection = "c" as ConnectionName;
 const provider = "p" as ProviderId;
 const place = `key-${"0".repeat(32)}` as StorePlace;
+const ownAi = `civicsmith-own-${"0".repeat(32)}` as OwnAiName;
 const named = "AITEST-1" as TestName;
 const asked = () => new Request("https://ai.example/v1", { method: "POST", body: "{}" });
 
@@ -35,6 +37,8 @@ test("a copy with no keyholder is told so by every method", async () => {
   assert.deepEqual(await main.beginKey({ place, provider: "openai" as GatewayProvider }), absent);
   assert.deepEqual(await main.keyHeld(place), absent);
   assert.deepEqual(await main.dropKey(place), absent);
+  assert.deepEqual(await main.tellGateway({ name: ownAi, address: "https://ai.example/v1" }), absent);
+  assert.deepEqual(await main.forgetAtGateway(ownAi), absent);
   assert.deepEqual(await main.beginTest({ test: named, address: "", credential: "bearer" }), absent);
   assert.deepEqual(await main.endTest(named), absent);
   const tester = testCalls(null);

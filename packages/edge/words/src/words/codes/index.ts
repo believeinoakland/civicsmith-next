@@ -1,6 +1,7 @@
 // Every vocabulary by its name, and what nobody meets of each package's codes.
 
 import type { UnmetWhy } from "../../bind.ts";
+import { OUTSIDE_VOCABULARIES } from "../outside/vocabularies.ts";
 import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
@@ -23,6 +24,7 @@ import { redaction } from "./found-redaction.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
+import { addresses } from "./intake-addresses.ts";
 import {
   capture,
   captureArrivalCame,
@@ -64,7 +66,6 @@ import {
   sourcesShownIs,
   sourcesSourceEntryDetail,
 } from "./intake-sources.ts";
-import { authority } from "./kernel-authority.ts";
 import { credentials } from "./kernel-credentials.ts";
 import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
@@ -72,6 +73,7 @@ import { instance } from "./kernel-instance.ts";
 import { ops } from "./kernel-ops.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
+import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
@@ -94,23 +96,10 @@ import {
   aiAccountsPlanSignInBy,
   aiAccountsUnmet,
 } from "./slice-ai-accounts.ts";
-import { basis, basisLoweredBy, basisOriginKind, basisUnmet, basisWithheldAs } from "./slice-basis.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
-import { caseDocument, caseDocumentUnmet } from "./slice-case-document.ts";
-import {
-  caseDrafts,
-  caseDraftsEvidencePart,
-  caseDraftsExpungedPlaceAt,
-  caseDraftsMissingShownJudged,
-  caseDraftsReadingSentIs,
-  caseDraftsUnmet,
-} from "./slice-case-drafts.ts";
-import {
-  caseFacts,
-  caseFactsCalculationOutputIs,
-  caseFactsCaseCalculationRecomputed,
-  caseFactsSearchOutcome,
-} from "./slice-case-facts.ts";
+import { caseDocumentUnmet } from "./slice-case-document.ts";
+import { caseDraftsUnmet } from "./slice-case-drafts.ts";
 import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -119,7 +108,6 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { determinations } from "./slice-determinations.ts";
-import { docket, docketHomeDetails, docketPressureKind } from "./slice-docket.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -165,8 +153,8 @@ import {
   operationsFoundUnreachableFound,
   operationsLookBecause,
 } from "./slice-operations.ts";
-import { publicRead, publicReadUnmet } from "./slice-public-read.ts";
-import { publication, publicationEntryBodyKind, publicationUnmet } from "./slice-publication.ts";
+import { publicReadUnmet } from "./slice-public-read.ts";
+import { publicationUnmet } from "./slice-publication.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -196,12 +184,10 @@ import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
-import { browserCapture } from "./tool-browser-capture.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
 
 export const VOCABULARIES = {
   agent,
-  "browser-capture": browserCapture,
   "ai-tester": aiTester,
   browser,
   "file-scanner": fileScanner,
@@ -241,6 +227,7 @@ export const VOCABULARIES = {
   "capture.page-part.kind": capturePagePartKind,
   "capture.verdict-basis": captureVerdictBasis,
   "capture.not-in-abatch": captureNotInAbatch,
+  addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
   "fetch.attestation-failed.outcome": fetchAttestationFailedOutcome,
@@ -261,7 +248,6 @@ export const VOCABULARIES = {
   "sources.shown.basis": sourcesShownBasis,
   "sources.shown.is": sourcesShownIs,
   "sources.shown-genuine.by": sourcesShownGenuineBy,
-  authority,
   credentials,
   dimension,
   grammar,
@@ -270,6 +256,7 @@ export const VOCABULARIES = {
   provenance,
   "provenance.own-browser.source": provenanceOwnBrowserSource,
   record,
+  "record-declared": recordDeclared,
   store,
   work,
   action,
@@ -289,23 +276,9 @@ export const VOCABULARIES = {
   "ai-accounts.ai-attention.about": aiAccountsAiAttentionAbout,
   "ai-accounts.not-offered.why": aiAccountsNotOfferedWhy,
   "ai-accounts.moved-from.why": aiAccountsMovedFromWhy,
-  basis,
-  "basis.origin-kind": basisOriginKind,
-  "basis.lowered-by": basisLoweredBy,
-  "basis.withheld-as": basisWithheldAs,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
-  "case-document": caseDocument,
-  "case-drafts": caseDrafts,
-  "case-drafts.reading-sent.is": caseDraftsReadingSentIs,
-  "case-drafts.expunged-place.at": caseDraftsExpungedPlaceAt,
-  "case-drafts.evidence-part": caseDraftsEvidencePart,
-  "case-drafts.missing-shown.judged": caseDraftsMissingShownJudged,
-  "case-facts": caseFacts,
-  "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
-  "case-facts.search-outcome": caseFactsSearchOutcome,
-  "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
   content,
   "content.carried.is": contentCarriedIs,
   "content.photo-copy-stands.is": contentPhotoCopyStandsIs,
@@ -314,9 +287,6 @@ export const VOCABULARIES = {
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,
-  docket,
-  "docket.home-details": docketHomeDetails,
-  "docket.pressure-kind": docketPressureKind,
   export: exported,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
@@ -361,9 +331,6 @@ export const VOCABULARIES = {
   "operations.look.because": operationsLookBecause,
   "operations.act-entry.did": operationsActEntryDid,
   "operations.found-unreachable.found": operationsFoundUnreachableFound,
-  "public-read": publicRead,
-  publication,
-  "publication.entry-body.kind": publicationEntryBodyKind,
   registers,
   "registers.alert-not-running": registersAlertNotRunning,
   "registers.name-part": registersNamePart,
@@ -401,6 +368,7 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  ...OUTSIDE_VOCABULARIES,
 } as const;
 
 export type VocabularyName = keyof typeof VOCABULARIES;

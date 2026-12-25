@@ -8,12 +8,10 @@ import {
   askHold,
   type ExpungeGround,
   expunge,
-  type OneBundle,
   type Row,
   sql,
   type TableDeclaration,
   type Transaction,
-  type WholeStore,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
@@ -25,16 +23,7 @@ import { accept, refuse } from "./outcome.ts";
 import { everAsked } from "./participation.ts";
 import { historyRead } from "./projects.ts";
 import { inFull, seenBy } from "./seen.ts";
-import {
-  HISTORY,
-  MARKS,
-  MEMBER_EVENTS,
-  OWNER_VOTES,
-  PARTICIPANTS,
-  REMOVAL_VOTES,
-  REQUESTS,
-  UNDER_HOLD,
-} from "./tables.ts";
+import { HISTORY, MARKS, OWNER_VOTES, PARTICIPANTS, REQUESTS, UNDER_HOLD } from "./tables.ts";
 import { placeOf } from "./words.ts";
 
 /** A row whose words are to go: its table, its key, and how it is written again without them. */
@@ -105,18 +94,6 @@ const ownerVoteHeld = (row: Row): Held => ({
     ),
 });
 
-/** A vote to remove an administrator, its reason kept empty, since the table takes no other sign that it is gone. */
-const removalVoteHeld = (row: Row): Held => ({
-  table: REMOVAL_VOTES,
-  key: { vote: row.vote ?? null },
-  again: (tx) =>
-    void exec(
-      tx,
-      sql`INSERT INTO ${REMOVAL_VOTES} (vote, target, voter, reason, at, open, seq) VALUES (${row.vote ?? null},
-        ${row.target ?? null}, ${row.voter ?? null}, '', ${row.at ?? null}, ${row.open ?? null}, ${row.seq ?? null})`,
-    ),
-});
-
 /** The words of one name, where they are held and the member may read them; else none. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 function named(auth: Authority, { member }: Session, project: C.ProjectId, words: string): Found | null {
@@ -160,50 +137,21 @@ function find(
   auth: Authority,
   session: Session,
   item: C.WordsItem,
-): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.NotAnAdministrator | C.MemberAbsent | C.NothingToExpunge> {
+): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.NothingToExpunge> {
   const { member } = session;
   let found: Found | null;
-  if ("member" in item) {
-    if (!member.administrator) return refuse("not_an_administrator");
-    if (auth.member(item.member) === null) return refuse("member_absent");
-    // What was set for a member is kept where the other events keep a reason, and is no member's words.
-    const events = auth.rows(
-      sql`SELECT * FROM ${MEMBER_EVENTS} WHERE member = ${item.member} AND reason IS NOT NULL
-        AND event <> 'capabilities_set'`,
+  const seen = seenBy(auth, member, item.project);
+  if (seen === null && !everAsked(auth, item.project, member.member)) return refuse("project_absent");
+  if ("words" in item) found = named(auth, session, item.project, item.words);
+  else if (seen?.position !== "owner") return refuse("not_an_owner");
+  else {
+    const votes = auth.rows(
+      sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}
+        AND reason IS NOT NULL`,
     );
-    const votes = auth.rows(sql`SELECT * FROM ${REMOVAL_VOTES} WHERE target = ${item.member} AND reason <> ''`);
-    found = {
-      held: [
-        ...events.map((row) => entry(MEMBER_EVENTS, ["entry"], row, { reason: null })),
-        ...votes.map(removalVoteHeld),
-      ],
-      stakeOf: null,
-    };
-  } else {
-    const seen = seenBy(auth, member, item.project);
-    if (seen === null && !everAsked(auth, item.project, member.member)) return refuse("project_absent");
-    if ("words" in item) found = named(auth, session, item.project, item.words);
-    else if (seen?.position !== "owner") return refuse("not_an_owner");
-    else {
-      const votes = auth.rows(
-        sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}
-          AND reason IS NOT NULL`,
-      );
-      found = { held: votes.map(ownerVoteHeld), stakeOf: null };
-    }
+    found = { held: votes.map(ownerVoteHeld), stakeOf: null };
   }
   return found === null || found.held.length === 0 ? refuse("nothing_to_expunge") : accept(found);
-}
-
-const says = (text: string): boolean => text.trim() !== "";
-
-/** Whether the ground names the order or the demand it rests on, of a kind an active profile lists. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function groundRefused(auth: Authority, ground: ExpungeGround): "ground_incomplete" | C.DemandKindUnlisted | null {
-  if (ground.ground === "court_order") return says(ground.order) ? null : "ground_incomplete";
-  if (ground.ground !== "lawful_demand") return null;
-  if (!says(ground.demandKind) || !says(ground.demand)) return "ground_incomplete";
-  return auth.demandKnown?.(ground.demandKind) === true ? null : "demand_kind_unlisted";
 }
 
 /** Keeps that an act went on under a hold, for the feed below. */
@@ -216,7 +164,7 @@ function noteHold(
     by,
     stands,
   }: {
-    readonly project: string | null;
+    readonly project: C.ProjectId;
     readonly ground: ExpungeGround;
     readonly by: Actor;
     readonly stands: true | null;
@@ -239,9 +187,8 @@ function noteHold(
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided | null =>
   provide(pkg, H.expungeWords, args.expungeArgs, async (ctx, { item, ground }) => {
-    const project = "project" in item ? item.project : null;
-    const over: WholeStore | OneBundle = project === null ? { form: "whole" } : { form: "bundle", bundle: project };
-    const done = await askHold(auth.store, over, (hold) => {
+    const { project } = item;
+    const done = await askHold(auth.store, { form: "bundle", bundle: project }, (hold) => {
       // Everything is judged in the turn that writes, since asking for the hold waits.
       const session = auth.session(ctx);
       if (!session.ok) return session;
@@ -249,8 +196,8 @@ export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided |
       if (!holds.ok) return holds;
       const found = find(auth, session.value, item);
       if (!found.ok) return found;
-      const refused = groundRefused(auth, ground);
-      if (refused !== null) return refuse(refused);
+      const grounded = auth.members.grounded(ground);
+      if (!grounded.ok) return grounded;
       const { stands } = hold;
       if (ground.ground === "confidential" && stands !== false)
         return refuse(stands === null ? "hold_unknown" : "hold_in_place");
@@ -281,7 +228,7 @@ export const authorityWordsExpungedUnderHold: typeof C.authorityWordsExpungedUnd
     )
     .map((row) => ({
       position: Number(row.position) as C.WordsExpungedPosition,
-      project: row.project as Id<string> | null,
+      project: row.project as Id<string>,
       ground: String(row.ground) as ExpungeGround["ground"],
       by: row.by as Actor,
       at: row.at as Instant,

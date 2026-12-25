@@ -1,6 +1,7 @@
 // What others can check a capture by: what is owed over each, asked for after the capture's own commit; what was
 // brought; and why no archive is asked. Which arrivals a capture had is `kernel/provenance`'s to say, read each time.
 
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import {
   type Accepted,
@@ -47,7 +48,7 @@ import type {
   TimestampHeld,
   TokenUnknown,
 } from "../contract.ts";
-import { hostName, readPublicAddress } from "./address.ts";
+import { hostName } from "./address.ts";
 import { indexKeyOf, rowsOfHeld } from "./archive.ts";
 import { type Asking, askArchiveSave, askTimestamp } from "./asking.ts";
 import { keepBrowserOf } from "./browsers.ts";

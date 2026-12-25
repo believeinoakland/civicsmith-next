@@ -2,7 +2,7 @@
 // flag; and a flag older than an age is surfaced.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Scope, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   BaseStale,
   BundleUnknown,
@@ -18,14 +18,13 @@ import type {
   TypeNotOwned,
   VersionKey,
 } from "../contract.ts";
-import { anyError } from "./checks.ts";
 import { edgesTo } from "./edges.ts";
 import { bundleSeen } from "./held.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { keepFeedKey, nextPosition } from "./positions.ts";
+import { feedKey, keepFeedKey, nextPosition } from "./positions.ts";
 import { PAGE_LIMIT } from "./reads.ts";
-import { rowKindOf, rowSeen } from "./row-kinds.ts";
+import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
   bundleRow,
@@ -39,15 +38,28 @@ import {
 } from "./rows.ts";
 import { BUNDLES, CASCADES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
-import { add, feed, land, liveOf, prepareOwnWrite, readReach, readReaches, write, writeReach } from "./write.ts";
+import { add, feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
 
-// Keeps the cascade in its scope's feed, in the commit that sets it off. Nothing outside a project cites into it, so a
-// project's cascades have nowhere to be replayed and are kept in none.
+/** One cascade set off: its event, when, in which scope and its number there, which no other of that scope has, though
+ *  it be of the same cause and source in the same instant. */
+export type SetOff = {
+  readonly event: CascadeEvent;
+  readonly at: Instant;
+  readonly scope: Scope;
+  readonly number: number;
+};
+
+// Keeps the cascade in its scope's feed, in the commit that sets it off, and numbers it by its position there. Nothing
+// outside a project cites into it, so a project's cascades have nowhere to be replayed and are kept in none: one takes
+// a position of the project's feed for its number, or 0 where that feed has no change yet and so nothing to flag.
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
-function keepCascade(kernel: Kernel, reach: Reach, event: CascadeEvent, at: Instant): void {
-  if (reach.project !== null) return;
+function keepCascade(kernel: Kernel, reach: Reach, event: CascadeEvent, at: Instant): SetOff {
+  const { scope } = reach;
+  if (reach.project !== null) return { event, at, scope, number: feedKey(reach) === null ? 0 : nextPosition(reach) };
   keepFeedKey(reach, kernel.randomness);
-  add(reach, CASCADES, { position: nextPosition(reach), cause: event.cause, source: event.source, at });
+  const number = nextPosition(reach);
+  add(reach, CASCADES, { position: number, cause: event.cause, source: event.source, at });
+  return { event, at, scope, number };
 }
 
 /** Keeps the cascade in its scope's feed, sets the re-evaluation flag on every live bundle with an edge of any status
@@ -65,7 +77,7 @@ export function flagDependents(
   event: CascadeEvent,
   at: Instant,
 ): { readonly flagged: readonly Id<string>[]; readonly unreached: readonly Id<string>[] } {
-  keepCascade(kernel, reach, event, at);
+  const setOff = keepCascade(kernel, reach, event, at);
   const sources = new Set<Id<string>>();
   const unreached = new Set<Id<string>>();
   for (const held of edgesTo(kernel, reach, event.source, null)) {
@@ -77,26 +89,21 @@ export function flagDependents(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const flagged: Id<string>[] = [];
   for (const id of [...sources].sort()) {
-    flagOne(reach, ctx, id, event, at, at);
+    flagOne(reach, ctx, id, setOff, at);
     if (visible(ctx.sight, reach.project, restrictionOf(reach, id))) flagged.push(id);
   }
   return { flagged, unreached: [...unreached].sort() };
 }
 
-/** What the feed row of a bundle's flagging names the cascade by: its cause, its source and when it was set off. */
-export const flagEntry = (event: CascadeEvent, setOffAt: Instant): string =>
-  `${event.cause}:${event.source}:${setOffAt}`;
+/** What the feed row of a bundle's flagging names the cascade by: its cause, its source, when it was set off, and the
+ *  scope and number that are its own. */
+export const flagEntry = ({ event, at, scope, number }: SetOff): string =>
+  `${event.cause}:${event.source}:${at}:${scope}:${number}`;
 
 /** Sets the flag on one live bundle where the reach is, unless it carries one, and adds its feed row, at the instant
  *  given, for a cascade set off then or, replayed from another scope, before. */
-export function flagOne(
-  reach: Reach,
-  ctx: CallContext,
-  id: string,
-  event: CascadeEvent,
-  at: Instant,
-  setOffAt: Instant,
-): void {
+export function flagOne(reach: Reach, ctx: CallContext, id: string, setOff: SetOff, at: Instant): void {
+  const { event } = setOff;
   const row = bundleRow(reach, id);
   if (row === null) throw new Error("record: a dependent found where the reach is is held there");
   write(
@@ -106,7 +113,7 @@ export function flagOne(
   feed(
     reach,
     ctx,
-    { bundle: id, type: row.type, change: "flagged", entry: flagEntry(event, setOffAt), writer: null },
+    { bundle: id, type: row.type, change: "flagged", entry: flagEntry(setOff), writer: null },
     row.version,
     at,
   );
@@ -121,7 +128,7 @@ export function flagOne(
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext, bundle: string, at: Instant): void {
   const event: CascadeEvent = { cause: "source_status", source: bundle as Id<string> };
-  keepCascade(kernel, reach, event, at);
+  const setOff = keepCascade(kernel, reach, event, at);
   const unseen = new Set<string>();
   for (const held of edgesTo(kernel, reach, bundle, null)) {
     const from = held.derived.from;
@@ -129,7 +136,7 @@ export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext,
     if (visible(ctx.sight, held.project, held.restrictedTo)) continue;
     if (held.project === reach.project && bundleRow(reach, from) !== null) unseen.add(from);
   }
-  for (const id of [...unseen].sort()) flagOne(reach, ctx, id, event, at, at);
+  for (const id of [...unseen].sort()) flagOne(reach, ctx, id, setOff, at);
 }
 
 // canon:aef3q8 — What sets off a cascade
@@ -154,11 +161,10 @@ export function cascade(
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   const source = typeof event.source === "string" ? event.source : "";
-  const kind = rowKindOf(hold.kernel, source);
   const held =
     visible(ctx.sight, reach.project) &&
     (bundleSeen(hold, ctx.sight, source) !== null ||
-      (kind !== null && kind.owner === hold.pkg.name) ||
+      hold.kernel.declared.rowKind(source)?.owner === hold.owner ||
       rowSeen(hold.kernel, source, ctx) !== null);
   if (!held) return refuse("bundle_unknown");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
@@ -184,12 +190,13 @@ export function recordReevaluation(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, bundle);
   if (live === null) return refuse("bundle_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   if (live.row.flagAt === null) return refuse("not_flagged");
   if (base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isOneSentence(note)) return refuse("reason_missing");
-  const { landing, findings } = prepareOwnWrite(hold, reach, ctx, live, (fields) => fields, "reevaluated", note);
-  if (anyError(findings)) return refuse("checks_failed", { findings });
+  const prepared = prepareOwnWrite(hold, reach, ctx, live, (fields) => fields, "reevaluated", note);
+  if (!prepared.ok) return prepared;
+  const { landing, findings } = prepared.value;
   const version = land(hold, reach, ctx, landing);
   return accept(
     Object.freeze({
@@ -236,7 +243,7 @@ function flagFrom(reach: Reach, row: BundleRow): ReevaluationFlag {
     cause: row.flagCause as CascadeEvent["cause"],
     source: row.flagSource as Id<string>,
   });
-  return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
+  return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id) });
 }
 
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -245,39 +252,27 @@ export function flagOn(
   ctx: CallContext,
   bundle: Id<string>,
 ): Outcome<ReevaluationFlag | null, BundleUnknown> {
-  const hold = Hold.of(given);
-  for (const reach of readReaches(hold)) {
-    const live = liveOf(hold, reach, ctx, bundle);
-    if (live !== null) return accept(live.row.flagAt === null ? null : flagFrom(reach, live.row));
-  }
-  return refuse("bundle_unknown");
+  const found = bundleSeen(Hold.of(given), ctx.sight, bundle);
+  if (found === null) return refuse("bundle_unknown");
+  return accept(found.row.flagAt === null ? null : flagFrom(found.reach, found.row));
 }
 
-// The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows.
+// The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows: those
+// after the last re-evaluation, told from what that answered by their order, since both may be of one instant. The
+// first of them set the flag.
 // canon:cqpe2q — A cascade flags every direct dependent
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:tnxf4b — The removal of cited material is never silent
-function laterEvents(
-  reach: Reach,
-  bundle: string,
-  setAt: Instant,
-  first: CascadeEvent,
-): readonly { readonly at: Instant; readonly event: CascadeEvent }[] {
+function laterEvents(reach: Reach, bundle: string): readonly { readonly at: Instant; readonly event: CascadeEvent }[] {
   const rows = query(
     reach,
-    sql`SELECT entry, at FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} AND change = ${"flagged"} AND at >= ${setAt} ORDER BY write_order`,
+    sql`SELECT entry, at FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} AND change = ${"flagged"} AND write_order > (SELECT coalesce(max(write_order), 0) FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"reevaluated"}) ORDER BY write_order`,
   );
-  // The row that set the flag is the first of its event at the flag's own instant; the event may have been set off
-  // earlier, in another scope, and one of the same cause and source may have followed it in the same instant.
-  const setting = rows.findIndex(
-    (row) => String(row.at) === setAt && String(row.entry).startsWith(`${first.cause}:${first.source}:`),
-  );
-  return rows
-    .filter((_row, i) => i !== setting)
-    .map((row) => {
-      const [cause, source] = String(row.entry).split(":");
-      return Object.freeze({
-        at: String(row.at) as Instant,
-        event: Object.freeze({ cause: cause as CascadeEvent["cause"], source: source as Id<string> }),
-      });
+  return rows.slice(1).map((row) => {
+    const [cause, source] = String(row.entry).split(":");
+    return Object.freeze({
+      at: String(row.at) as Instant,
+      event: Object.freeze({ cause: cause as CascadeEvent["cause"], source: source as Id<string> }),
     });
+  });
 }

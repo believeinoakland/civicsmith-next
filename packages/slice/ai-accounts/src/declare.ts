@@ -51,7 +51,7 @@ export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
   tables: TABLES,
   idKinds: Object.freeze([AI_ACCOUNT_ID, AI_TEST_ID]),
   dependsOn: Object.freeze(
-    ["grammar", "store", "ops", "authority", "credentials", "scheduler", "instance"].map((name) =>
+    ["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map((name) =>
       named(`@civicsmith/kernel-${name}`),
     ),
   ),

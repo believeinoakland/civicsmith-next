@@ -477,11 +477,12 @@ type SpecBase<A, C extends string, M extends Applies> = {
 };
 
 /** A declaration of an op of nature `N`: an authored op also states its weight, and `asksPassword`: `true` where the act
- *  changes who administers the team, gives someone access, destroys something for good, releases a policy or publishes,
- *  or, where only some of its arguments do so, which. An act that can never be undone, by its weight's `neverUndone` or
- *  its rung, always states it, `false` where it does none of these: left out, the declaration throws. Any other act that
- *  leaves it out asks for none. */
+ *  changes who administers the team, gives someone access, destroys something for good, releases a policy, publishes or
+ *  connects an AI account, or, where only some of its arguments do so, which. An act that can never be undone, by its
+ *  weight's `neverUndone` or its rung, always states it, `false` where it does none of these: left out, the declaration
+ *  throws. Any other act that leaves it out asks for none. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:7gsw18 — Connect an AI
 // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> &
   (N extends AuthoredNature

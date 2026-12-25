@@ -86,9 +86,10 @@ function parseScalar(raw: string): FrontMatterScalar {
   if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) {
     return v.slice(1, -1);
   }
-  if (INTEGER.test(v)) return Number.parseInt(v, 10);
-  if (DECIMAL.test(v)) return Number.parseFloat(v);
-  return v;
+  if (!INTEGER.test(v) && !DECIMAL.test(v)) return v;
+  // One of more digits than any number holds is the text it is, so that what is read can be written again.
+  const number = Number.parseFloat(v);
+  return Number.isFinite(number) ? number : v;
 }
 
 // A value written after a key, at the top level or in a map or a list element, may be an inline list of scalars; a
@@ -271,10 +272,23 @@ function readsBack(raw: string, value: FrontMatterScalar, place: Place): boolean
   return Object.is(parseScalar(raw), value);
 }
 
+// A number in digits alone, the only way one is read: `String` turns to an exponent for the very large and very small.
+function digits(value: number): string {
+  if (Object.is(value, -0)) return "-0";
+  const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(String(value));
+  if (m === null) return String(value);
+  const [, sign, whole, part = "", power] = m;
+  const shown = `${whole}${part}`;
+  const exponent = Number(power);
+  return exponent < 0
+    ? `${sign}0.${"0".repeat(-exponent - 1)}${shown}`
+    : `${sign}${shown}${"0".repeat(exponent - part.length)}`;
+}
+
 const scalarCandidates = (value: FrontMatterScalar): string[] =>
   typeof value === "string"
     ? [value, `"${value}"`, `'${value}'`]
-    : [value === null ? "null" : Object.is(value, -0) ? "-0" : String(value)];
+    : [typeof value === "number" ? digits(value) : String(value)];
 
 // The first spelling of a value that reads back as given where it is written, or `undefined` when none does.
 const spelled = (value: FrontMatterScalar, place: Place): string | undefined =>

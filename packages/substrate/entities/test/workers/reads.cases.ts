@@ -2,7 +2,16 @@
 // member's words name, and the labels of ids.
 import assert from "node:assert/strict";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { append, bindPackage, declareTable, openStore, parseStoreName, transact } from "@civicsmith/kernel-store";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addIdentifier,
@@ -234,7 +243,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(
       (await paged("name")).map((one) => one.id),
-      [abe, secondAbe, clerk, council, zoe, angel],
+      [abe, secondAbe, angel, clerk, council, zoe],
     );
     const every = value(await act(w, entityDirectory, { kinds: null, order: "name", after: null, limit: 200 }));
     assert.deepEqual([every.items.length, every.next], [7, null]);
@@ -266,41 +275,100 @@ export const Cases = casesObject({
       refusedWith(await ask({ after: next }), "position_malformed");
     },
 
+  // canon:3j471j — People
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "entities registered before the directory's indexes were made are in it": async (s) => {
-    const clock = { now: () => Date.UTC(2026, 11, 1) };
-    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-    const store = value(openStore(s.storage, value(parseStoreName("harbor-team")), clock, randomness));
-    // The table of entities alone as its first step made it: another table's step names its neighbors by declaration.
-    const current = ENTITIES_PACKAGE.tables.find((one) => one.name === "entity") ?? assert.fail("no table of entities");
-    const table = value(declareTable({ ...current, migrations: current.migrations.slice(0, 1) } as never));
-    const tables = ENTITIES_PACKAGE.tables.map((one) => (one === current ? table : one));
-    const own = value(bindPackage(store, { ...ENTITIES_PACKAGE, tables }));
-    const id = "ENT-2026-0007";
-    const row = {
-      id,
-      kind: "office",
-      label: "Clerk",
-      label_fold: "clerk",
-      author: "ann",
-      made_at: "2026-12-01T00:00:00.000Z",
-    };
-    value(
-      await transact(
-        own,
-        { producedBy: { component: ENTITIES_PACKAGE.name, version: "0.0.1" }, actor: actor("ann") },
-        (tx) => append(tx, table, row),
-      ),
-    );
-    const w = await world(s);
-    for (const order of ["newest", "name"])
-      assert.deepEqual(
-        value(await act(w, entityDirectory, { kinds: ["office"], order, after: null, limit: 5 })).items.map(
-          (one) => one.id,
-        ),
-        [id],
+  "by name, accented letters stand among the plain ones, for names held before their plain forms were and for new ones":
+    async (s) => {
+      // In the order they are to be listed in: of those that are plain-equal the one in plain letters first, then by id.
+      const names = [
+        "Angel Diaz",
+        "Ángel Díaz",
+        "ÁNGEL díaz",
+        "Angela Cruz",
+        "Đặng Thị Ánh",
+        "Dante Ruiz",
+        "ʻIolani Kealoha",
+        "Łukasz Nowak",
+        "Nguyen Van An",
+        "Nguyễn Văn Ân",
+        "Søren Ægidius",
+        "Zoe Reyes",
+        "Μαρια",
+        "Μαρία",
+        "Жанна",
+        "Җәмилә",
+        "Йосип Коваль",
+        "Кравець Ольга",
+        "Румянцев",
+        "Румʼянцев",
+        "Сара",
+        "Ҫәйҙә",
+        "Тимур",
+        "שרה",
+        "שָׂרָה",
+        "احمد",
+        "أحمد",
+        "फिरोज",
+        "फ़िरोज़",
+        "हरि कुमार",
+        "हिमानी",
+        "が行",
+      ];
+      const clock = { now: () => Date.UTC(2026, 11, 1) };
+      const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+      const store = value(openStore(s.storage, value(parseStoreName("harbor-team")), clock, randomness));
+      // The tables of entities and of aliases alone as their first steps made them: another table's step names its
+      // neighbors by declaration.
+      const first = (name: string) => {
+        const current = ENTITIES_PACKAGE.tables.find((one) => one.name === name) ?? assert.fail(`no table ${name}`);
+        return value(declareTable({ ...current, migrations: current.migrations.slice(0, 1) } as never));
+      };
+      const held = first("entity");
+      const aliases = first("alias");
+      const tables = ENTITIES_PACKAGE.tables.map((one) => [held, aliases].find(({ name }) => name === one.name) ?? one);
+      const own = value(bindPackage(store, { ...ENTITIES_PACKAGE, tables }));
+      const by = actor("ann");
+      const at = "2026-12-01T00:00:00.000Z";
+      const folded = (name: string) => name.normalize("NFC").toLowerCase();
+      value(
+        await transact(own, { producedBy: { component: ENTITIES_PACKAGE.name, version: "0.0.1" }, actor: by }, (tx) => {
+          names.forEach((label, n) => {
+            const id = `ENT-2026-${String(n + 1).padStart(4, "0")}`;
+            const row = { id, kind: "person", label, label_fold: folded(label), author: by, made_at: at };
+            value(append(tx, held, row));
+            for (const name of [label, `Zz ${n}`])
+              value(
+                run(
+                  tx,
+                  sql`INSERT INTO ${aliases} (entity, alias, fold, author, made_at) VALUES (${id}, ${name}, ${folded(name)}, ${by}, ${at})`,
+                ),
+              );
+          });
+          return { ok: true, value: true } as const;
+        }),
       );
-  },
+      const w = await world(s);
+      const listed = async (order: string): Promise<readonly string[]> => {
+        const labels: string[] = [];
+        let after: string | null = null;
+        do {
+          const page: { readonly items: readonly Entity[]; readonly next: string | null } = value(
+            await act(w, entityDirectory, { kinds: ["person"], order, after, limit: 1 }),
+          );
+          labels.push(...page.items.map((one) => one.label));
+          after = page.next;
+        } while (after !== null);
+        return labels;
+      };
+      assert.deepEqual(await listed("name"), names, "held before");
+      assert.deepEqual(await listed("newest"), names.toReversed());
+      await w.purgeWhole();
+      for (const label of names) {
+        const id = await entity(w, "person", label, ["Aa"]);
+        value(await act(w, withdrawAlias, { entity: id, alias: label, reason: "She goes by another name." }));
+      }
+      assert.deepEqual(await listed("name"), names, "registered since, the label withdrawn as an alias");
+    },
 
   "labels of up to 500 ids of any kind, null for an id that names no entity, in the order asked": async (s) => {
     const w = await world(s);

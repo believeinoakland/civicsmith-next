@@ -2,7 +2,7 @@
 
 > **Mended on reading all the drawings together, 24 December 2026.** Every op's name is held once in the program, so the op for a member's words is not called `expungeWords` (README, "Names").
 
-> **Mended by the contracts, 24 December 2026** (`contracts/kernel-members.ts`, `contracts/kernel-authority.ts`, and what each builder needs in `../port/owed/w2-authority-contracts.md`). Measured there: `kernel/members` **80 KB, so two checkers**; `kernel/authority` **75 KB** (74,650 bytes), one. The 22 items that `p14-feed-needs` adds and the reads others asked for make up the difference. The byte counts in the tables below are the drawing's own estimates, from before. `WordsExpungedPosition` stays authority's, and members' feed has a position type of its own.
+> **Mended by the contracts, 24 December 2026** (that of `kernel/members`, now `packages/kernel/members/contract.ts`, and `contracts/kernel-authority.ts`, and what each builder needs in `../port/owed/w2-authority-contracts.md`). Measured there: `kernel/members` **80 KB, so two checkers**; `kernel/authority` **75 KB** (74,650 bytes), one. The 22 items that `p14-feed-needs` adds and the reads others asked for make up the difference. The byte counts in the tables below are the drawing's own estimates, from before. `WordsExpungedPosition` stays authority's, and members' feed has a position type of its own.
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (117,969 bytes), item by item, by script. The whole contract was read, and the source for which act touches which table.*
 

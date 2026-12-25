@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  actInSet,
+  createSet,
   defineDetector,
   detectorResults,
   detectors,
@@ -243,6 +245,10 @@ export const Cases = casesObject({
         [detector, big, [a, b].sort(), "meaning", "the paid amounts of the population"],
       );
       assert.match(noticed?.derivation ?? "", /^each payee's paid amounts over all paid amounts;ratio=/);
+      const first = new Date(w.clock.now()).toISOString();
+      assert.deepEqual([noticed?.version, noticed?.found], [1, first]);
+      w.clock.advance(60_000);
+      await fact(w, document(w), { kind: "gift" });
       await fireOnce(w);
       assert.deepEqual(await results(w), shown);
       w.contributors.add("ann");
@@ -254,10 +260,64 @@ export const Cases = casesObject({
       await wrote(w, withdrawFact, { fact: a, reason: "a duplicate" });
       await fireOnce(w);
       assert.deepEqual(
-        (await results(w)).items.map((one) => [one.subject, one.facts]),
-        [[small, [b]]],
+        (await results(w)).items.map((one) => [one.subject, one.facts, one.found]),
+        [[small, [b], new Date(w.clock.now()).toISOString()]],
       );
     },
+
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  "a result held undetermined for want of a fiscal year is noticed once the year is stated, with nothing changed in money, from then":
+    async (s) => {
+      const w = await world(s, { profile: (town) => ({ ...town, fiscal_year: [] }) });
+      const payee = await entity(w, "institution", "Acme Paving");
+      const period = { period: null, fiscal: { label: "FY2026", body: null } };
+      await fact(w, document(w), { payee: party(payee), period });
+      const { detector } = await wrote(w, defineDetector, definition());
+      const gate = { detector, version: 1, goldSet: "Harbor 2025", falseAlarmRate: 0 };
+      await wrote(w, recordDetectorGate, gate, w.ctx.admin);
+      await fireOnce(w);
+      assert.deepEqual(await results(w), { items: [], next: null, undetermined: 1 });
+      w.reprofile((town) => town);
+      w.clock.advance(60_000);
+      await fireOnce(w);
+      const { items, undetermined } = await results(w);
+      assert.deepEqual(
+        [items.map((one) => [one.subject, one.found]), undetermined],
+        [[[payee, new Date(w.clock.now()).toISOString()]], 0],
+      );
+    },
+
+  // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+  "a result that answers otherwise over the same facts is held anew, with the derivation of the last run": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { a, b } = await payments(w);
+    const { set } = await wrote(w, createSet, {
+      purpose: "trail",
+      label: "Paving",
+      concerns: null,
+      focus: null,
+      reason: "To follow it.",
+    });
+    const include = (one: string) => wrote(w, actInSet, { set, fact: one, act: "include", reason: "It belongs." });
+    await include(a);
+    const population = { subject: "set", kinds: ["payment"], phases: ["actual"] };
+    const { detector } = await wrote(w, defineDetector, definition({ population }));
+    await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+    await fireOnce(w);
+    const [first] = (await results(w)).items;
+    assert.match(first?.derivation ?? "", /numerator=\{[^}]*"value":"300"/);
+    w.clock.advance(60_000);
+    await include(b);
+    await fireOnce(w);
+    const { items } = await results(w);
+    assert.deepEqual(
+      items.map((one) => [one.facts, one.found]),
+      [[first?.facts, new Date(w.clock.now()).toISOString()]],
+    );
+    assert.match(items[0]?.derivation ?? "", /numerator=\{[^}]*"value":"400"/);
+  },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   "a result reading a fact the call may not see is withheld and not counted, and the page is bounded": async (s) => {

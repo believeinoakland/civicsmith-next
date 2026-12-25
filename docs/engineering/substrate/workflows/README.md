@@ -25,7 +25,7 @@ Arguments used so far are in `../../slices/workflows/`; those from before 23 Dec
 
 To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the worktree of each chain's first unit from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. To try a change to the script, run it dry with stand-ins for `agent` and `parallel`.
 
-**After every worker a short step reads its transcript** with `tools/checks/src/compacted.ts` and finds it by a mark in the worker's prompt, which `mk.py` makes the run's own. Pushes that mend a pull request and auto-merge wait for it, so nothing lands unread; no worker turns auto-merge on. The check is one step; only after its OK does a second one push and turn auto-merge on, each a call by itself with the pull request's number written out, and its prompt gives Bob's standing permission of 24 December to merge everything related to Civicsmith development. A call that is refused is left alone and told of after "Letting it out:" in what the unit returns: then merge with `merged.sh`, unless it was the push of a mend, which the pull request then still lacks.
+**After every worker a short step reads its transcript** with `tools/checks/src/compacted.ts` and finds it by a mark in the worker's prompt, which `mk.py` makes the run's own. Pushes that mend a pull request and auto-merge wait for it, so nothing lands unread; no worker turns auto-merge on. The check is one step; only after its OK does a second one push and turn auto-merge on, each a call by itself with the pull request's number written out, and its prompt gives Bob's standing permission of 24 December to merge everything related to Civicsmith development. Where GitHub answers that the pull request "is in clean status", nothing is left to wait for, and the step merges it itself. Any other call that is refused is left alone and told of after "Letting it out:" in what the unit returns: then merge with `merged.sh`, unless it was the push of a mend, which the pull request then still lacks.
 
 **A change of the same imports in many packages** goes by `node move-imports.mjs <repo> [--write] [<tier/name>...]`, which takes each item from the new name that passes it on, with the manifests and references; without `--write` it only prints. What it marks `ODD`, and a contract taken whole (`import type * as`), is done by hand (456).
 
@@ -65,6 +65,13 @@ How Bob works with it, and what he has asked of it:
 - **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
 - **Waves can overlap:** writing needs contracts alone, and the machine is idle while workers write.
 - Technical questions are yours (208, 243, 309): each is an item of harvest map §6, numbered by the discussion session first. What a unit decided is in its pull request's description, worded for one.
+- **Usage isn't held back.** Bob, 24 December 2026, typed to Port #14: "don't worry about running out of tokens prematurely"; he has more than one account. At about 90% of an account's quota, "we'll stop all development here and move to the next account." So work is neither slowed nor shrunk to save usage, and by then everything is pushed or merged and the handoff is on `main`.
+- **A question doesn't stop the work.** Bob, 24 December 2026, typed to Port #13, which had waited two hours on one: "I was expecting you to be doing real work while I was away from my computer. BUt I come back to find that you're halted waiting on something you should have been able to figure out yourself (or at least put aside for the time being while you do other productiive work)."
+- **No known flaws** (525, 531, 557). Bob, 25 December 2026: "We're not going to commit with known flaws, etc." A flaw found is mended while its job is open (533).
+- **Merging needs no word from him** (542).
+- **When a question's text is revised with him in chat,** the viewer gets the current text after each round. Beside a question's key, say what it asks, with its link in the viewer.
+- **No test, check, gate, walk or report that he hasn't asked for** (439, 440, 447). Where something seems to need one, ask him in one line and don't build it. Merged work on `main` is taken as passing (311). Code and canon are kept in step by process, not by cross-checks (122).
+- **Where rulings, terms or requirements contradict each other, the latest governs:** date both sides, and raise only what dates can't settle.
 - **What a rule of process says stands here, in BUILDERS.md or in a skill,** and handoffs carry only state (488).
 
 ## Lessons
@@ -76,8 +83,10 @@ How Bob works with it, and what he has asked of it:
 - **A running workflow takes no messages.** Put everything in the prompt, the words that this is Bob's approved plan among them: without them a fixer once declined its task.
 - **Give each agent its own scratch folder,** and keep your scripts where no agent writes. A worker's script once stood in the place of the coordinator's and was run.
 - One worktree a branch, removed only after its workflow has ended. A stray `.claude/worktrees/*` with its own `biome.json` stops Biome at the root. On a merge, rebuild `tsconfig.json`'s references from both sides and regenerate `pnpm-lock.yaml` with `pnpm install`.
-- The container has four processors: about eight workers at once, fewer where they run suites.
-- **Push running branches before a session might end:** agents commit and don't push.
+- The container has four processors: eight workers at once are the most, fewer where they run suites. Ten brought the load to 18.
+- **Push running branches before a session might end:** agents commit and don't push. Before a move to another account, push every branch, and keep the scratch folder's arguments, accounts and `left.md` on a branch of their own.
+- **A workflow can't be told to stop after its current unit.** Near the end of a quota, watch its journal and stop it as the next unit starts.
+- **The auto mode classifier refuses a worker's auto-merge now and then.** The worker leaves it; the coordinator then merges with `merged.sh` (542).
 - A workflow's saved output can be cut: read each unit's pull request.
 - The blind check finds leaks of sight in almost every new package. Keep asking for them, and for the opposite fault. A layer's finding sometimes needs a change in the core below it: make it there once.
 - New code has been larger than the old. Size a package by that.
@@ -93,7 +102,7 @@ How Bob works with it, and what he has asked of it:
 - **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.
 - **What a unit met, owes or is owed goes in a file of its own,** `../../slices/port/owed/<unit>.md`. `OWED.md` is the records worker's alone: while every unit edited it, every merge made a conflict.
 - **Open notices are cleared in batches** (item 448): one worker and one pull request for several related packages of a tier, those that ask nothing closed first, and a package that holds its batch up taken out.
-- **No unit's code merges past an open notice** on its own packages or on the items they use of others (`canon notices --below`, item 440). Settle those first, or the unit can't land. During the port alone, it may land past a notice on a flaw that it doesn't touch and that can't be mended at once (item 533).
+- **No unit's code merges past an open notice** on its own packages or on the items they use of others (`canon notices --below`, item 440). Settle those first, or the unit can't land. During the port alone, it may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once (item 533; its reading for requirements is the session's, 25 December, for Bob to overturn).
 - **Units whose branches settle each other's notices wait in a circle,** since none can pass that gate first. Join them on one branch and land them as one pull request (343 joined five).
 - **A merge that changes a contract of the kernel raises a notice for each user of each item:** 296 from one merge on 24 December. So gather such changes in one unit, and have whoever settles the notices read each changed item once, not once for each package.
 - **Where a compacted builder's lines stand between others', take them off first** (item 495): with the merge's diff reversed (`git diff <merge> <merge>^1 | git apply -3`, which is reversed already, so without `-R`), by a worker who writes a list of what is now missing, by contract item. The writer gets that list and the ban on the old code.

@@ -7,10 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/passages"
+      "path": "../grammar"
     },
     {
-      "path": "../grammar"
+      "path": "../record-declared"
     },
     {
       "path": "../store"

@@ -2,8 +2,20 @@
 import assert from "node:assert/strict";
 import { type ObjectTypeName, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { auditPage, onProject, type Promoted, promote, registerAuditCheck } from "../../contract.ts";
-import { caseStore, changesIn, documentOf, inline, inTx, PROJECT_A, value, type World, world } from "./support.ts";
+import { auditPage, deleteBundle, onProject, type Promoted, promote, registerAuditCheck } from "../../contract.ts";
+import {
+  caseStore,
+  changesIn,
+  documentOf,
+  inline,
+  inTx,
+  large,
+  PROJECT_A,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
 
@@ -102,4 +114,28 @@ export const Cases = casesObject({
     note(w);
     assert.deepEqual((await auditPage(w.record, w.ctx.scheduler, probe, [], 0, 10)).findings, []);
   },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "what is written while the audit waits for bytes is judged as it now is, and what is deleted is told of no more":
+    async (s) => {
+      const w = await world(s);
+      const missing = { held: "large" as const, path: "a.pdf", sha256: ABSENT, bytes: 1000 };
+      const [first, mended, gone] = [note(w, [missing]), note(w, [missing]), note(w, [missing])];
+      let written = false;
+      const slow = async (address: Sha256Hex) => {
+        if (!written) {
+          written = true;
+          const target = { bundle: mended.bundle, base: mended.version };
+          value(writeNote(w, { target, files: [large("a.pdf", "found")] }));
+          const removal = { bundle: gone.bundle, base: gone.version, reason: "A duplicate." };
+          value(inTx(w.notesStore, (tx) => deleteBundle(w.notes, tx, w.ctx.ann, removal)));
+        }
+        return probe(address);
+      };
+      const { findings } = await auditPage(w.record, w.ctx.scheduler, slow, [], 0, 10);
+      assert.deepEqual(
+        findings.map(({ bundle, finding }) => [bundle, finding.code]),
+        [[first.bundle, "large_file_absent"]],
+      );
+    },
 });

@@ -8,6 +8,7 @@ import {
   act,
   called,
   dataAt,
+  day,
   defineScreen,
   each,
   field,
@@ -353,6 +354,7 @@ const kit = defineScreen<Nothing, Kept>({
         choose: (tab) => remember({ tab }),
         body: called(`View ${memory.tab}`),
       }),
+      paragraph(day("2022-03"), called(" / "), day("2018")),
       lanes({
         theirs: "screen.shell.place-people",
         ours: "screen.shell.team-unnamed",
