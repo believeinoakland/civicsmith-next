@@ -43,8 +43,8 @@ export type NormsFamilyGiven = {
  *  `openNorms`. */
 export type NormsFamily = { readonly norms: Norms; readonly bindings: NormBindings };
 
-const NORMS = { of: NORMS_PACKAGE, bundles: [NORM_BUNDLE], kinds: [NORMS_WORK_KIND] };
-const BINDING = { of: NORM_BINDING_PACKAGE, bundles: [], kinds: [] };
+const NORMS = { of: NORMS_PACKAGE, bundles: [NORM_BUNDLE], kinds: [] };
+const BINDING = { of: NORM_BINDING_PACKAGE, bundles: [], kinds: [NORMS_WORK_KIND] };
 
 /** What a start made; a refusal ends the test and shows itself whole. */
 function made<T>(started: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }): T {
@@ -62,7 +62,6 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       ops: opsOf(NORMS.of),
       record: recordOf(NORMS.of, NORMS.bundles),
       dimension: dimensionOf(NORMS.of),
-      work: workOf(NORMS.of, NORMS.kinds),
     }),
   );
   const bindings = made(
@@ -71,6 +70,7 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       store: storeOf(BINDING.of),
       ops: opsOf(BINDING.of),
       record: recordOf(BINDING.of, BINDING.bundles),
+      work: workOf(BINDING.of, BINDING.kinds),
       norms,
     }),
   );

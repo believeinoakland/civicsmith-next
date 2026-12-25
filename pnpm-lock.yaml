@@ -4691,9 +4691,6 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms

@@ -2,10 +2,22 @@
 // answered only to a viewer who may see them all.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { type Norm, roleKinds } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { proposals, proposeToNorms, readProposal } from "../../contract.ts";
-import { PROJECT_A, type World, act, captured, hiddenEvent, norm, on, refusedWith, requestId, value, whole, world } from "./support.ts";
+import {
+  act,
+  captured,
+  hiddenEvent,
+  norm,
+  PROJECT_A,
+  refusedWith,
+  requestId,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 /** A team-wide policy and an ordinance, each on a fresh document, and the policy's document. */
 async function ends(w: World): Promise<{ readonly policy: Norm; readonly law: Norm; readonly doc: string }> {

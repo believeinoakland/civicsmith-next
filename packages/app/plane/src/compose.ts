@@ -361,6 +361,7 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
+  bindingResting,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   registerCommitmentsReader,
@@ -910,13 +911,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
   const norms = kept(
-    startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
+    startNorms({
+      ...holds(NORMS_PACKAGE),
+      ...common,
+      dimension: dimensionOf(NORMS_PACKAGE),
+      record: recordOf(NORMS_PACKAGE, [NORM_BUNDLE]),
+      provenance,
+      entities,
+      time,
+    }),
   );
   const bindings = kept(
     startNormBinding({
       ...holds(NORM_BINDING_PACKAGE),
       ...common,
       record: recordOf(NORM_BINDING_PACKAGE),
+      work: workOf(NORM_BINDING_PACKAGE, [NORMS_WORK_KIND]),
       norms,
       entities,
       time,
@@ -1271,6 +1281,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       DUT: dutiesOutside(obligations, wholeNow),
       CALC: calculationsOutside(analysis, common.hidden, stands),
       NRF: apart,
+      NBF: apart,
       CASE: apart,
       THEME: apart,
     })(asked);
@@ -1282,6 +1293,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [NORMS_PACKAGE.name]: normsResting(norms),
+    [NORM_BINDING_PACKAGE.name]: bindingResting(bindings),
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),

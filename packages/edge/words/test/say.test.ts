@@ -163,7 +163,7 @@ test("a norm, a standard and a case that cites one are read in the same words", 
   for (const code of ["free", "reading_room", "paywalled"] as const)
     assert.equal(english(codeWord("case-facts", code)), english(codeWord("standards", code)));
   for (const code of ["binds", "benchmark"] as const)
-    assert.equal(english(codeWord("case-facts", code)), english(codeWord("norms", code)));
+    assert.equal(english(codeWord("case-facts", code)), english(codeWord("norm-binding", code)));
   // Whose discretion it is, and whom a benchmark doesn't bind, are always said.
   assert.deepEqual(placeholdersOf(english(codeWord("norms", "discretionary"))), ["holder"]);
   assert.deepEqual(placeholdersOf(english(codeWord("norms", "benchmark"))), ["body"]);

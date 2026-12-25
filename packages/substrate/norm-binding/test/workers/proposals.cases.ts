@@ -3,10 +3,34 @@
 // fully see the project and every passage and norm a proposal names.
 import assert from "node:assert/strict";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { normsIn, roleKinds } from "@civicsmith/substrate-norms";
-import { acceptNormsProposal, proposals, proposeToNorms, readNorm, readProposal, setAsideNormsProposal } from "../../contract.ts";
-import { PROJECT_A, UNHELD_PROPOSAL, type World, act, captured, entity, hiddenEvent, inUse, named, norm, page, portion, refusedWith, requestId, value, whole, world } from "./support.ts";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptNormsProposal,
+  proposals,
+  proposeToNorms,
+  readNorm,
+  readProposal,
+  setAsideNormsProposal,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  entity,
+  hiddenEvent,
+  inUse,
+  norm,
+  PROJECT_A,
+  page,
+  portion,
+  refusedWith,
+  requestId,
+  UNHELD_PROPOSAL,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 const proposedNorm = (doc: string, over: Record<string, unknown> = {}) => ({
   norm: {

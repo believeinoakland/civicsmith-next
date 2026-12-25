@@ -217,7 +217,16 @@ export const READ_AS: Readonly<
     refusal: ["PassageJudge"],
   },
   "substrate/norms": {
-    refusal: ["Measure"],
+    norms: ["DeclarationGiven"],
+    // The acts that refuse by the last five are of the layers above and of `substrate/norm-binding`.
+    refusal: [
+      "Measure",
+      "EffectiveMissing",
+      "RelationEndsRefused",
+      "RelationKindUnregistered",
+      "RelationSelf",
+      "RelationUncited",
+    ],
   },
   "substrate/obligations": {
     obligations: ["SourceKind"],
@@ -449,7 +458,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/operations",
     "substrate/organisations",
   ],
-  proposal_set_aside: ["substrate/norms"],
+  proposal_set_aside: ["substrate/norm-binding"],
   proposal_unknown: [
     "intake/acquisition",
     "slice/bias",
@@ -460,7 +469,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/steps",
     "substrate/analysis",
     "substrate/money",
-    "substrate/norms",
+    "substrate/norm-binding",
     "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",
@@ -473,7 +482,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   reason_malformed: ["kernel/instance", "slice/export", "slice/operations"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/analysis"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
-  relation_self: ["substrate/entities", "substrate/norms"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],

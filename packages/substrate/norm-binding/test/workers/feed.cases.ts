@@ -1,8 +1,15 @@
 // The feed of what was done to adoptions, impositions and benchmark declarations.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bindingsChangedAfter, declareBenchmark, proposeToNorms, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
-import { act, captured, entity, norm, page, refusedWith, value, whole, world, wrote } from "./support.ts";
+import {
+  bindingsChangedAfter,
+  declareBenchmark,
+  proposeToNorms,
+  recordAdoption,
+  recordImposition,
+  withdrawBinding,
+} from "../../contract.ts";
+import { act, captured, entity, norm, refusedWith, value, whole, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   "what was recorded of whom a norm binds is told in order, by ids, at positions that only increase; a proposal is not":

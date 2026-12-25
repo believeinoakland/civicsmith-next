@@ -184,6 +184,7 @@ import { entities } from "./substrate-entities.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
+import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
 import { organisations, organisationsPersonFactKind } from "./substrate-organisations.ts";
@@ -374,6 +375,7 @@ export const VOCABULARIES = {
   "judgments.treatment": judgmentsTreatment,
   law,
   money,
+  "norm-binding": normBinding,
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,

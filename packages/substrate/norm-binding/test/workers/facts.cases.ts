@@ -1,10 +1,26 @@
 // The facts a member records of whom a norm binds: adoptions, impositions and benchmark declarations, and their
 // withdrawal.
 import assert from "node:assert/strict";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareNorm } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
-import { PROJECT_A, act, attestedEvent, captured, declaration, entity, event, named, norm, page, portion, refusedWith, value, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  attestedEvent,
+  captured,
+  declaration,
+  entity,
+  event,
+  norm,
+  PROJECT_A,
+  page,
+  portion,
+  refusedWith,
+  value,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event

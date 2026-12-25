@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible, readFile } from "@civicsmith/kernel-record";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { type Norm } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptNormsProposal, proposeToNorms, readNorm } from "../../contract.ts";
-import { PROJECT_A, type World, act, captured, norm, refusedWith, requestId, value, whole, world, wrote } from "./support.ts";
+import { act, captured, PROJECT_A, refusedWith, requestId, value, type World, whole, world, wrote } from "./support.ts";
 
 const file = (w: World, n: Norm, who: "ann" | "bo" | "ada" | "assistant") =>
   readFile(w.intake.hold, w.ctx[who], n.id as Id<string>, "norm.json");

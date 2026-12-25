@@ -4,7 +4,19 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { binds, recordAdoption, withdrawBinding } from "../../contract.ts";
-import { type World, act, captured, entity, hiddenEvent, norm, refusedWith, value, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  captured,
+  entity,
+  hiddenEvent,
+  norm,
+  refusedWith,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 /** Whether a fact's id is held to the call, by `kernel/record`. */
 const factHeld = (w: World, id: string, ctx = w.ctx.ann) => heldAndVisible(w.start.record, ctx, id as Id<string>).ok;

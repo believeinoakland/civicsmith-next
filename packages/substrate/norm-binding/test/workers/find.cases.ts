@@ -3,10 +3,10 @@
 
 import assert from "node:assert/strict";
 import { findIn, recordedAtIn } from "@civicsmith/kernel-dimension";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { NORMS_PACKAGE } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
-import { PROJECT_A, captured, entity, norm, page, value, whole, world, wrote } from "./support.ts";
+import { captured, entity, norm, PROJECT_A, page, value, whole, world, wrote } from "./support.ts";
 
 const NOTHING = { types: null, terms: null, entities: null, documents: null, fields: [], on: null };
 

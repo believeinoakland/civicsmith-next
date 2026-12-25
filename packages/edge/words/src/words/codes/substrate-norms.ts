@@ -1,12 +1,10 @@
 // The words of `substrate/norms`'s codes.
 
-import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | NormBinding.BindingUndetermined
   | At<Norms.SourceMatch, "differs">
   | At<Norms.SourceMatch, "why">
   | At<Norms.Held, "state">
@@ -16,7 +14,6 @@ type Met = Codes<
   | At<Norms.InForceReason, "boundNotStated">
   | Norms.HeldState
   | Norms.Force
-  | At<NormBinding.Binding, "answer">
   | Norms.Unbound
   | At<Norms.KnownThrough, "as">
   | Norms.Comparator
@@ -24,10 +21,6 @@ type Met = Codes<
 >;
 
 export const norms = vocabulary<Met>()({
-  not_recorded: "because nothing records whether it binds this body",
-  date_undetermined: "because a date it needs can't be told",
-  adoption_undetermined: "because it can't be told whether this body adopted it",
-  in_force_undetermined: "because it can't be told whether it was in force",
   kind: "of another kind",
   issuer: "from somebody else",
   no_source_matches: "because the places your team works in name no such source",
@@ -54,7 +47,6 @@ export const norms = vocabulary<Met>()({
   allows: "Allows",
   mandatory: "Required",
   discretionary: "At the discretion of {holder}",
-  binds: "Binds this body",
   benchmark: "Benchmark · not binding on {body}",
   retrieved: "as last captured",
   stated: "as its source says",

@@ -1571,23 +1571,23 @@ test("each adoption, imposition and benchmark is listed and can be withdrawn, an
     adoptions: [
       {
         ...by,
-        id: "NRF-1",
+        id: "NBF-1",
         act: { norm: "STD-2" },
         from: { date: "2023-01-01" },
         detail: { edition: "2023", mode: "by_reference" },
       },
     ],
-    impositions: [{ ...by, id: "NRF-2", by: { norm: "STD-3", path: null }, author: "ana" }],
+    impositions: [{ ...by, id: "NBF-2", by: { norm: "STD-3", path: null }, author: "ana" }],
     benchmarks: [
-      { ...by, id: "NRF-3" },
-      { ...by, id: "NRF-4", withdrawn: { by: "ana", at: "", reason: "" } },
+      { ...by, id: "NBF-3" },
+      { ...by, id: "NBF-4", withdrawn: { by: "ana", at: "", reason: "" } },
     ],
   };
   const { view, keys } = rule({}, { whom });
   const taken = offered(view)
-    .filter(({ op }) => op === OPS.withdrawNormFact.name)
+    .filter(({ op }) => op === OPS.withdrawBinding.name)
     .map(({ options }) => (options.args({ reason: "wrong" }) as { fact: string }).fact);
-  assert.deepEqual(taken, ["NRF-1", "NRF-2", "NRF-3"]);
+  assert.deepEqual(taken, ["NBF-1", "NBF-2", "NBF-3"]);
   assert.ok(keys.includes("norms.benchmark"));
   assert.ok(rule({}, {}, {}, { referential: links() }).keys.includes("screen.standard.whom-none"));
 });

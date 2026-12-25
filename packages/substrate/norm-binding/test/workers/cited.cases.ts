@@ -2,10 +2,32 @@
 // not released for use or it lies outside it; admitted where its place cannot be told, which every read then says. And a
 // proposal taken up twice at once, or while its passages may not be cited.
 import assert from "node:assert/strict";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { normOf, normsIn } from "@civicsmith/substrate-norms";
-import { acceptNormsProposal, proposeToNorms, readProposal, recordAdoption, recordImposition, whomItBinds } from "../../contract.ts";
-import { OUTSIDE, UNCHECKED, type World, act, captured, entity, inUse, norm, page, refusedWith, requestId, value, world, wrote } from "./support.ts";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptNormsProposal,
+  proposeToNorms,
+  readProposal,
+  recordAdoption,
+  recordImposition,
+  whomItBinds,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  entity,
+  inUse,
+  norm,
+  OUTSIDE,
+  page,
+  refusedWith,
+  requestId,
+  UNCHECKED,
+  value,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
 
 const reason = "The text says so.";
 

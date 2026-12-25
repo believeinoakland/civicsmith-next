@@ -1,10 +1,24 @@
 // The passages a layer's detail names, where a proposed norm or force is taken up with one; and what an adoption's
 // validator is shown of the adopted norm's.
 import assert from "node:assert/strict";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { holdPortion } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptNormsProposal, proposeToNorms, readNorm, recordAdoption } from "../../contract.ts";
-import { PROJECT_A, type World, act, captured, entity, norm, on, portion, refusedWith, released, requestId, value, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  captured,
+  entity,
+  norm,
+  PROJECT_A,
+  refusedWith,
+  released,
+  requestId,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 /** A team-wide policy Ann declares on a fresh document, with a portion at `1` over its whole text. */
 async function policy(w: World) {

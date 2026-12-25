@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bindingResting, declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
-import { PROJECT_A, act, attestedEvent, captured, entity, norm, page, world, wrote } from "./support.ts";
+import { attestedEvent, captured, entity, norm, PROJECT_A, page, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

@@ -2,10 +2,39 @@
 // commitments under contracts read through the slot.
 import assert from "node:assert/strict";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type Norm, declareNorm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
-import { adoptionsOf, binds, bindsAt, declareBenchmark, recordAdoption, recordImposition, registerCommitmentsReader, whomItBinds, withdrawBinding } from "../../contract.ts";
-import { PROJECT_A, UNSTATED, type World, act, attestedEvent, captured, declaration, entity, event, norm, on, page, refusedWith, stated, value, whole, world, wrote } from "./support.ts";
+import {
+  adoptionsOf,
+  binds,
+  bindsAt,
+  declareBenchmark,
+  recordAdoption,
+  recordImposition,
+  registerCommitmentsReader,
+  whomItBinds,
+  withdrawBinding,
+} from "../../contract.ts";
+import {
+  act,
+  attestedEvent,
+  captured,
+  declaration,
+  entity,
+  event,
+  norm,
+  on,
+  PROJECT_A,
+  page,
+  refusedWith,
+  stated,
+  UNSTATED,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 const period = (doc: string, start: string | null, end: string | null) => ({
   start: start === null ? UNSTATED : on(start, page(doc, 0)),

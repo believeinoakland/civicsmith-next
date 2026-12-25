@@ -624,8 +624,13 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
   );
 }
 
-const withdrawing = (fact: string): View =>
-  act(OPS.withdrawNormFact, {
+/** Withdraws what was recorded beside a rule: by the act of norms, or, of whom it binds, by that of the package that
+ *  holds it. */
+const withdrawing = (
+  fact: string,
+  op: typeof OPS.withdrawNormFact | typeof OPS.withdrawBinding = OPS.withdrawNormFact,
+): View =>
+  act(op, {
     key: fact,
     label: "screen.standard.withdraw",
     tone: "quiet",
@@ -653,7 +658,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
       key: id,
       mark: withIcon("standard"),
       words,
-      end: withdrawing(id),
+      end: withdrawing(id, OPS.withdrawBinding),
       beneath: [says, recordedBy(by, at), written(reason)],
     });
   const known = [

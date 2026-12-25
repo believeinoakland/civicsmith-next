@@ -3005,6 +3005,9 @@ export const OWNERS_REFUSALS = {
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
   },
+  "norm-binding": {
+    fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+  },
   norms: {
     set_unknown: ["There is no such set.", "Choose one of the sets offered."],
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
@@ -3078,6 +3081,7 @@ export const OWNERS_REFUSALS = {
   inquiry: OwnRefusals<typeof Inquiry>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
