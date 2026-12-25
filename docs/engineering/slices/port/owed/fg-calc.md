@@ -28,3 +28,4 @@
 - `found/calc` `methodVersion`, `TableField` -> `slice/case-document`: name the versions held by `methodVersions`, and word the rows left out and why (`LeftOutCode`).
 - `found/calc` `MethodVersion`, `EvaluationRefusalCode` -> `tool/case-checker`: list the versions of `methodVersions` in `CHECKER_VERSIONS`, and tell of the later one in the specification. The words of the two new refusals are there already.
 - `found/calc` * -> none: a recipe of `bio-calc/1` is checked, evaluated, traced and keyed as it was, and `methodVersion` is still `bio-calc/1`; `sumRule` has its form.
+- `substrate/analysis` `createCalculation` -> none: it takes what it took; a recipe given may be kept in the later version, which its answer names.
