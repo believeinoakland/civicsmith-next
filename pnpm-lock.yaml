@@ -6934,12 +6934,6 @@ importers:
       '@civicsmith/fleet-ocr-worker':
         specifier: workspace:*
         version: link:../../fleet/ocr-worker
-      '@civicsmith/found-query':
-        specifier: workspace:*
-        version: link:../../found/query
-      '@civicsmith/found-text-chain':
-        specifier: workspace:*
-        version: link:../../found/text-chain
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
@@ -6973,9 +6967,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../basis
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
@@ -6985,9 +6976,6 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
-      '@civicsmith/substrate-policies':
-        specifier: workspace:*
-        version: link:../../substrate/policies
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

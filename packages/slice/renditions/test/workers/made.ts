@@ -171,28 +171,3 @@ export const docx = (
         }),
   });
 };
-
-/** A word-processing document whose one paragraph holds words put in and taken out, tracked. */
-export const tracked = (): Uint8Array<ArrayBuffer> =>
-  container({
-    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
-    "_rels/.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="word/document.xml"/></Relationships>`,
-    "word/document.xml": `${XML}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t xml:space="preserve">The fee is </w:t></w:r><w:del w:id="1" w:author="Ada Marsh" w:date="2026-01-02T03:04:05Z"><w:r><w:delText>40</w:delText></w:r></w:del><w:ins w:id="2" w:author="Ada Marsh" w:date="2026-01-02T03:04:05Z"><w:r><w:t>90</w:t></w:r></w:ins></w:p></w:body></w:document>`,
-  });
-
-/** A workbook of a sheet everyone sees and one that is hidden. */
-export const workbook = (): Uint8Array<ArrayBuffer> => {
-  const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-  const sheet = (rows: string) => `${XML}<worksheet xmlns="${MAIN}"><sheetData>${rows}</sheetData></worksheet>`;
-  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
-  return container({
-    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${type}.worksheet+xml"/></Types>`,
-    "_rels/.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `${XML}<workbook xmlns="${MAIN}" xmlns:r="${RELS}"><sheets><sheet name="Fees" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>`,
-    "xl/_rels/workbook.xml.rels": `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RELS}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`,
-    "xl/worksheets/sheet1.xml": sheet(
-      '<row r="1"><c r="A1" t="inlineStr"><is><t>Sign</t></is></c><c r="B1"><v>40</v></c></row><row r="2"><c r="B2"><f>B1*2</f><v>80</v></c></row>',
-    ),
-    "xl/worksheets/sheet2.xml": sheet('<row r="1"><c r="A1" t="inlineStr"><is><t>Raise it later</t></is></c></row>'),
-  });
-};

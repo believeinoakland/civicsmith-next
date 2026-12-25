@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { FileSource } from "./bytes.ts";
-import type { ContentState } from "./state.ts";
+import type { RenditionsState } from "./state.ts";
 import { COPY } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
@@ -37,12 +37,12 @@ const ARCHIVES: readonly (FormatKey | UnreadFormat)[] = [
 ];
 
 /** What a document's file is, as it was found when it came into use, or `null` where nobody looked yet. */
-export const fileIs = (state: ContentState, document: string): FileIs | null =>
+export const fileIs = (state: RenditionsState, document: string): FileIs | null =>
   textOrNull<FileIs>(state.row(sql`SELECT is_a FROM ${COPY} WHERE document = ${document}`)?.is_a);
 
 /** Tells what a document's file is from its bytes, or `null` where they are not to be had now. */
 export async function lookAt(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   file: { readonly bytes: number; readonly mediaType: string | null },
@@ -63,9 +63,9 @@ const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacte
  *  from. One of whose origin nothing is held any more counts as supplied, since cleaning it withholds nothing but its
  *  hidden details. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export function isSupplied(state: ContentState, document: Id<string>, seen: readonly string[] = []): boolean {
+export function isSupplied(state: RenditionsState, document: Id<string>, seen: readonly string[] = []): boolean {
   if (seen.includes(document)) return true;
-  const arrivals = arrivalsOf(state.copies().capturing, document);
+  const arrivals = arrivalsOf(state.given.capturing, document);
   return !arrivals.some(
     ({ came, from }) =>
       came === "fetched" ||
@@ -75,11 +75,11 @@ export function isSupplied(state: ContentState, document: Id<string>, seen: read
 
 /** The documents a document was cut or made from, and those they were, each once. */
 export function originsOf(
-  state: ContentState,
+  state: RenditionsState,
   document: Id<string>,
   seen: Set<Id<string>> = new Set(),
 ): readonly Id<string>[] {
-  for (const { came, from } of arrivalsOf(state.copies().capturing, document)) {
+  for (const { came, from } of arrivalsOf(state.given.capturing, document)) {
     if (!MADE_FROM.includes(came) || from === null || seen.has(from)) continue;
     seen.add(from);
     originsOf(state, from, seen);
@@ -88,9 +88,9 @@ export function originsOf(
 }
 
 /** The archives a document was cut from. */
-export const archivesOf = (state: ContentState, document: Id<string>): readonly Id<string>[] => [
+export const archivesOf = (state: RenditionsState, document: Id<string>): readonly Id<string>[] => [
   ...new Set(
-    arrivalsOf(state.copies().capturing, document).flatMap(({ came, from }) =>
+    arrivalsOf(state.given.capturing, document).flatMap(({ came, from }) =>
       came === "unpacked" && from !== null ? [from] : [],
     ),
   ),

@@ -1,7 +1,8 @@
-// Helpers shared by the cases run in workerd: every package content depends on, bound over the case's own object and
+// Helpers shared by the cases run in workerd: every package renditions depends on, bound over the case's own object and
 // started as the composition root starts them; callers known by name; a scanner and an OCR worker that answer as a case
-// has it; a stand-in for the text index, without which nothing is read; and content started over them.
+// has it; a stand-in for the text index, without which nothing is read; and content and renditions started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { OcrClient, PageReading } from "@civicsmith/fleet-ocr-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
@@ -104,6 +105,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
+import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
@@ -116,17 +118,9 @@ import {
   startAcquisitionFamily,
 } from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
-import {
-  CONTENT_PACKAGE,
-  type ContentStart,
-  type Contents,
-  OBSERVATION,
-  passageReader,
-  startContent,
-} from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
+import { RENDITIONS_PACKAGE, type RenditionsStart, startRenditions } from "../../contract.ts";
 
-export * from "./time.ts";
+export { DAY, HOUR, MINUTE } from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -167,6 +161,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   tables: [],
   idKinds: [FIND],
   dependsOn: [
+    RENDITIONS_PACKAGE.name,
     CONTENT_PACKAGE.name,
     ...ACQUISITION_FAMILY.map(({ name }) => name),
     ...CAPTURE_FAMILY.map(({ name }) => name),
@@ -270,8 +265,6 @@ export type Options = {
   readonly ocr?: ReturnType<typeof fakeOcr>;
   /** Whether no text index is there, so that nothing is read. */
   readonly unread?: true;
-  /** Whether content is started without what makes copies. */
-  readonly copies?: false;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -540,7 +533,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: () => true,
     redactor: null,
     largeArchives: null,
-    forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
+    forgetters: [
+      FILE_SAFETY_PACKAGE.name,
+      ...ACQUISITION_FAMILY_FORGETTERS,
+      CONTENT_PACKAGE.name,
+      RENDITIONS_PACKAGE.name,
+    ],
     resting: [],
     clock,
     randomness,
@@ -624,32 +622,32 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const nothing = (): void => undefined;
   if (options.unread !== true) value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
-  const forCopies = {
-    derived: value(openFiles(files.bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
-    capturing,
-    scheduler: schedulerOf(CONTENT_PACKAGE),
-  };
-  const start = {
+  const under = { reviewing, withholding, safety, text, position, jurisdiction, clock, randomness };
+  const contentStart = {
+    ...under,
     store: bound(CONTENT_PACKAGE),
-    reviewing,
-    withholding,
-    safety,
-    text,
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
     contribute,
-    position,
-    activeMember: (member) => activeMember(member) && !here.left.has(member),
-    owners: (project) => (owners(project) === null ? null : { owners: [actor("ann")], active: [actor("ann")] }),
+    activeMember: (member: string) => activeMember(member) && !here.left.has(member),
+    owners: (project: Id<string>) =>
+      owners(project) === null ? null : { owners: [actor("ann")], active: [actor("ann")] },
     ties,
-    jurisdiction,
-    demandKnown: (kind) => kind === "retention",
-    clock,
-    randomness,
-  } satisfies ContentStart;
-  const contents: Contents = value(startContent(options.copies === false ? start : { ...start, ...forCopies }));
+    demandKnown: (kind: string) => kind === "retention",
+  };
+  const contents = value(startContent(contentStart));
+  const start = {
+    ...under,
+    store: bound(RENDITIONS_PACKAGE),
+    derived: value(openFiles(files.bucket, filesOf, "derived", RENDITIONS_PACKAGE.name)),
+    contents,
+    capturing,
+    ops: holdOf(RENDITIONS_PACKAGE),
+    scheduler: schedulerOf(RENDITIONS_PACKAGE),
+  } satisfies RenditionsStart;
+  const renditions = value(startRenditions(start));
   value(registerPassageReader(record, passageReader(contents)));
   await startScheduler(scheduler);
 
@@ -756,8 +754,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveRecord,
     clock,
     here,
-    start: { ...start, ...forCopies },
+    start,
     contents,
+    renditions,
     provenance,
     ties,
     capturing,
@@ -799,11 +798,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         "document" in is && is.document !== null ? [String(is.document)] : [],
       );
     },
-    /** Empties tables of content's whose rows never leave, as a copy put back has them. */
+    /** Empties tables of renditions' whose rows never leave, as a copy put back has them. */
     forget: (...tables: readonly string[]): void => {
       for (const { name } of state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray())
-        if (tables.some((table) => String(name).includes("slice_content") && String(name).endsWith(`_${table}`)))
+        if (tables.some((table) => String(name).includes("slice_renditions") && String(name).endsWith(`_${table}`)))
           state.storage.sql.exec(`DELETE FROM "${name}"`);
+    },
+    /** Rewrites what each covered copy keeps of the words it covers. */
+    recover: (as: (letters: string) => string): void => {
+      const [table] = state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_renditions%covered'")
+        .toArray();
+      for (const { rowid, letters } of state.storage.sql.exec(`SELECT rowid, letters FROM "${table?.name}"`).toArray())
+        state.storage.sql.exec(`UPDATE "${table?.name}" SET letters = ? WHERE rowid = ?`, as(String(letters)), rowid);
     },
     /** Has the scanner find something in a file that was in use. */
     hold: async (capture: string): Promise<void> => {
@@ -878,16 +885,37 @@ const findingText = (document: string): string =>
     "## Body\nText.\n",
   );
 
-/** A bucket that can be made to refuse what is put in it, and says what it holds of content's own. */
+/** A bucket that can be made to refuse what is asked of it, or never to answer; that lets a case do something while a file
+ *  is on its way; and that says what it holds of renditions' own. */
 function watched(bucket: R2Bucket) {
   const names = new Set<string>();
-  const files = { down: false, stuck: false, derived: () => [...names] };
+  const files = {
+    down: false,
+    derived: () => [...names],
+    /** What is done, once, before the next file is put or read. */
+    meanwhile: null as (() => Promise<unknown>) | null,
+    /** Has nothing answered from now on; what it returns ends once something was asked. */
+    stick: (): Promise<void> =>
+      new Promise((met) => {
+        stuck = met;
+      }),
+    unstick: (): void => {
+      stuck = null;
+    },
+  };
+  let stuck: (() => void) | null = null;
   const seen = new Proxy(bucket, {
     get(target, name) {
       const usual = Reflect.get(target, name) as unknown;
       if (typeof usual !== "function") return usual;
       return async (key: string, ...more: readonly unknown[]) => {
-        if (files.stuck) return new Promise(() => undefined);
+        if (stuck !== null) {
+          stuck();
+          return new Promise(() => undefined);
+        }
+        const { meanwhile } = files;
+        files.meanwhile = null;
+        await meanwhile?.();
         if (files.down) throw new Error("the bucket cannot be reached");
         const answer = await Reflect.apply(usual, target, [key, ...more]);
         if (name === "put") names.add(key);
@@ -899,14 +927,14 @@ function watched(bucket: R2Bucket) {
   return Object.assign(files, { bucket: seen });
 }
 
-/** Every row of every table of content's, as text, for what must be nowhere in it. */
+/** Every row of every table of content's and of renditions', as text, for what must be nowhere in it. */
 export const everyRow = (w: World): string =>
   JSON.stringify(
     w.state.storage.sql
       .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
       .toArray()
       .map(({ name }) => String(name))
-      .filter((name) => name.includes("slice_content"))
+      .filter((name) => name.includes("slice_content") || name.includes("slice_renditions"))
       .map((name) => [name, w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()]),
   );
 

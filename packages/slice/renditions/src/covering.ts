@@ -15,23 +15,23 @@ import {
   type Stretch,
 } from "@civicsmith/found-redaction";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { FilesUnavailable } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
 import type { RemovalPlace } from "@civicsmith/intake-withholding";
-import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
-import { COVERED_MARK, type ExtractedUnit, type HomeDetail } from "@civicsmith/slice-case-facts";
+import { sql } from "@civicsmith/kernel-store";
+import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
-import { keepFile } from "./copies.ts";
+import { copyOf, keepFile } from "./copies.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
+import { bare, type Letters, mayHold } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ContentState, runIn } from "./state.ts";
+import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
-import { json, written } from "./values.ts";
-import { type Holder, Viewer } from "./viewer.ts";
-
-type DocumentHolder = Extract<Holder, { is: "document" }>;
+import { bit, written } from "./values.ts";
+import { inUse, isRegisterFile, type NotUsable, type Usable } from "./viewer.ts";
 
 const COPY_BYTES = boundOf("document", "clean_bytes");
 const WHOLE: Extent = { kind: "document", ref: "document" };
@@ -65,58 +65,23 @@ const lookingBy =
       return [{ from, to: /\p{L}{5}\.$/u.test(words) ? to - 1 : to, what: AS[is] }];
     });
 
-const finderOf = (state: ContentState): ContactFinder => contactFinder(state.given.jurisdiction().view);
+const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
 
-/** A text's letters and digits alone, by which an address is told however it is spaced and marked, with where in the text
- *  each stands. */
-function lettersOf(text: string): { readonly letters: string; readonly at: readonly number[] } {
-  let letters = "";
-  const at: number[] = [];
-  for (const { 0: one, index } of text.matchAll(/[\p{L}\p{N}]/gu)) {
-    const small = one.toLowerCase();
-    letters += small;
-    for (let i = 0; i < small.length; i++) at.push(index);
-  }
-  return { letters, at };
-}
-const bare = (text: string): string => lettersOf(text).letters;
+type Opened = { readonly usable: Usable; readonly isPhoto: boolean; readonly file: Uint8Array | null };
 
-/** Where the letters given stand in a text. Figures that run on into theirs make another number. */
-function placesOf(text: string, sought: readonly string[]): readonly Stretch[] {
-  const { letters, at } = lettersOf(text);
-  const isFigure = (one: string | undefined): boolean => one !== undefined && /\p{N}/u.test(one);
-  return sought.flatMap((one) => {
-    const found: Stretch[] = [];
-    for (let i = letters.indexOf(one); one !== "" && i >= 0; i = letters.indexOf(one, i + 1)) {
-      const end = i + one.length;
-      const [from, last] = [at[i], at[end - 1]];
-      if (from === undefined || last === undefined) continue;
-      const runsOn =
-        (isFigure(letters[i]) && isFigure(letters[i - 1]) && at[i - 1] === from - 1) ||
-        (isFigure(letters[end - 1]) && isFigure(letters[end]) && at[end] === last + 1);
-      if (!runsOn) found.push({ from, to: last + ((text.codePointAt(last) ?? 0) > 0xffff ? 2 : 1) });
-    }
-    return found;
-  });
-}
-
-type Refusals = "document_unknown" | "document_not_in_use" | "nothing_captured" | "files_unavailable";
-type Opened =
-  | { readonly ok: true; readonly holder: DocumentHolder; readonly isPhoto: boolean; readonly file: Uint8Array | null }
-  | { readonly ok: false; readonly code: Refusals };
-
-/** A document that is in use, with its file, `null` for one past what a copy is made of. */
-async function openedFor(state: ContentState, ctx: CallContext, document: Id<string>): Promise<Opened> {
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return { ok: false, code: "document_unknown" };
-  if (holder.capture === null) return { ok: false, code: "nothing_captured" };
-  if (holder.heldFrom !== null) return { ok: false, code: "document_not_in_use" };
-  const bytes = holder.held.bytes ?? 0;
-  const is = await lookAt(state, ctx, document, { bytes, mediaType: holder.held.mediaType });
-  if (is === null) return { ok: false, code: "files_unavailable" };
-  if (is === "photo") return { ok: true, holder, isPhoto: true, file: null };
-  const file = await wholeFile(state, ctx, document, bytes, COPY_BYTES);
-  return file.ok ? { ok: true, holder, isPhoto: false, file: file.value } : { ok: false, code: file.code };
+/** A document that is in use, with its file, `null` for a photo's and for one past what a copy is made of. */
+async function openedFor(
+  state: RenditionsState,
+  ctx: CallContext,
+  { document, held }: Usable,
+): Promise<Outcome<Opened, NotUsable | FilesUnavailable>> {
+  const bytes = held.bytes ?? 0;
+  const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
+  const file = is === null || is === "photo" ? accept(null) : await wholeFile(state, ctx, document, bytes, COPY_BYTES);
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok) return usable;
+  if (is === null || !file.ok) return refuse("files_unavailable");
+  return accept({ usable: usable.value, isPhoto: is === "photo", file: file.value });
 }
 
 const TOO_LARGE: RedactRefusal = {
@@ -131,12 +96,19 @@ const looked = (finder: ContactFinder, file: Uint8Array | null, declaredType: st
     ? Promise.resolve<PlacesFound<Found> | RedactRefusal>(TOO_LARGE)
     : findPlaces(file, lookingBy(finder), { declaredType });
 
-/** What a machine read of a picture: its text, or `null` where nobody read it. */
-function readIn(state: ContentState, ctx: CallContext, document: Id<string>, at: Extent): string | null {
+/** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
+function readIn(
+  state: RenditionsState,
+  ctx: CallContext,
+  document: Id<string>,
+  at: Extent,
+): { readonly text: string | null; readonly isAll: boolean } {
   const parts = passageParts(state.given.text, ctx, document, at);
-  if (!parts.ok) return null;
+  if (!parts.ok) return { text: null, isAll: false };
   const read = [...parts.value].filter(({ machineRead }) => machineRead).map(({ text }) => text);
-  return read.length === 0 ? null : read.join("\n");
+  return read.length === 0
+    ? { text: null, isAll: false }
+    : { text: read.join("\n"), isAll: parts.value.read === "whole" };
 }
 
 type Detail = {
@@ -149,7 +121,7 @@ const keyOfDetail = (what: HomeDetail, letters: string): string => sha256(`${wha
 
 /** What was found, each address and number once with every place it stands, and what no reader could look through. */
 function gathered(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   finder: ContactFinder,
@@ -164,7 +136,7 @@ function gathered(
   };
   for (const { of, words, at, places } of found) add(of.what, words, at, places);
   const pictures = unread.map((at) => {
-    const text = readIn(state, ctx, document, at);
+    const { text, isAll } = readIn(state, ctx, document, at);
     for (const { from, to, what } of text === null ? [] : lookingBy(finder)(text)) {
       const words = (text ?? "").slice(from, to);
       const known = details.get(keyOfDetail(what, bare(words)));
@@ -172,20 +144,26 @@ function gathered(
       // A picture in a document goes whole; where in a page's picture the words stand, no reading says.
       add(what, words, at, at.kind === "image" ? [{ at: "extent", extent: at }] : []);
     }
-    return { at, machineRead: text !== null };
+    return { at, machineRead: isAll };
   });
   return { details, unread: pictures };
 }
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export const printedDetails: typeof C.printedDetails = async (contents, ctx, document) => {
-  const state = ContentState.of(contents);
-  const opened = await openedFor(state, ctx, document);
-  if (!opened.ok) return refuse(opened.code, {});
+export const printedDetails: typeof C.printedDetails = async (renditions, ctx, document) => {
+  const state = RenditionsState.of(renditions);
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok) return usable;
+  if (isRegisterFile(state, document)) return refuse("not_looked_through", {});
+  const opened = await openedFor(state, ctx, usable.value);
+  if (!opened.ok) return opened;
   const finder = finderOf(state);
   const { readsStreets } = finder;
-  if (opened.isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }] });
-  const found = await looked(finder, opened.file, opened.holder.held.mediaType);
+  const { isPhoto, file } = opened.value;
+  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }] });
+  const found = await looked(finder, file, usable.value.held.mediaType);
+  const still = inUse(state, ctx, document);
+  if (!still.ok) return still;
   if (!found.ok) return refuse("not_looked_through", { why: found.detail });
   const { details, unread } = gathered(state, ctx, document, finder, found);
   return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread });
@@ -193,35 +171,13 @@ export const printedDetails: typeof C.printedDetails = async (contents, ctx, doc
 
 // ---- covering ----
 
-/** What a copy is made of: its places, each once, in an order of their own. */
+/** The places a copy is made of, each once, in an order of their own. */
 const askedOf = (cover: readonly C.ToCover[]): readonly C.ToCover[] =>
   [...new Map(cover.map((one) => [written(one), one])).entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([, one]) => one);
-const madeOf = (asked: readonly C.ToCover[]): string => sha256(written(asked));
-
-const rowOf = (state: ContentState, document: string, of: string): Row | null =>
-  state.row(sql`SELECT * FROM ${COVERED} WHERE document = ${document} AND of = ${of}`);
-
-const copyFrom = (row: Row): C.CoveredCopy => ({
-  digest: String(row.digest) as Sha256Hex,
-  bytes: Number(row.bytes),
-  format: String(row.format) as C.CoveredCopy["format"],
-  covered: json(row.covered),
-  leftOut: json(row.left_out),
-  unsought: json(row.unsought),
-  unread: json(row.unread),
-});
-
-/** The covered copy made of these places, or `null` where none is yet. */
-export const heldCover = (
-  state: ContentState,
-  document: Id<string>,
-  cover: readonly C.ToCover[],
-): C.CoveredCopy | null => {
-  const row = rowOf(state, document, madeOf(askedOf(cover)));
-  return row === null ? null : copyFrom(row);
-};
+/** What a covered copy is found by: the places it was made of. */
+export const placesKey = (cover: readonly C.ToCover[]): string => sha256(written(askedOf(cover)));
 
 type Unmade = { readonly why: C.CoverUnmade };
 type Made = Omit<C.CoveredCopy, "digest" | "bytes"> & { readonly file: Uint8Array };
@@ -230,7 +186,7 @@ type Made = Omit<C.CoveredCopy, "digest" | "bytes"> & { readonly file: Uint8Arra
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 async function makeCover(
   file: Uint8Array | null,
-  { held }: DocumentHolder,
+  { held }: Usable,
   asked: readonly C.ToCover[],
   toClean: { readonly finder: ContactFinder; readonly letters: readonly string[] } | null,
 ): Promise<Made | Unmade> {
@@ -264,50 +220,105 @@ async function makeCover(
   return isTold ? { why: { by: "cleaning", code: "still_shown" } } : { ...copy, file: cleaned.bytes };
 }
 
-export const coverDocument: typeof C.coverDocument = async (contents, ctx, document, cover) => {
-  if (cover.length === 0) throw new TypeError("content: a covered copy covers something");
-  const state = ContentState.of(contents);
-  state.copies();
-  const asked = askedOf(cover);
-  const of = madeOf(asked);
-  const holder = new Viewer(state, ctx).document(document);
-  const known = holder === null || holder.heldFrom !== null ? null : rowOf(state, document, of);
-  if (known !== null) return accept(copyFrom(known));
-  const opened = await openedFor(state, ctx, document);
-  if (!opened.ok) return refuse(opened.code, {});
-  if (opened.isPhoto) throw new TypeError("content: what a photo covers is its marks'");
-  const finder = finderOf(state);
-  const found = await looked(finder, opened.file, opened.holder.held.mediaType);
-  if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
-  // What stands at the places asked, by its letters; a place that is none of those found is a member's own.
-  const { details } = gathered(state, ctx, document, finder, found);
+/** What stands at the places asked, by its letters; and the places of which no reading says what stood there: those a
+ *  member found, and every picture. */
+function standingAt(
+  details: ReadonlyMap<string, Detail>,
+  asked: readonly C.ToCover[],
+): { readonly letters: readonly Letters[]; readonly byHand: readonly RemovalPlace[] } {
   const isAsked = new Set(asked.map(({ place }) => written(place)));
-  const letters: string[] = [];
-  const taken = new Set<string>();
+  const taken = new Map<string, { at: Extent; places: readonly string[] }[]>();
   for (const { words, stands } of details.values())
-    for (const { places } of stands) {
-      if (places.length === 0 || !places.some((place) => isAsked.has(written(place)))) continue;
-      letters.push(bare(words));
-      for (const place of places) taken.add(written(place));
+    for (const { at, places } of stands) {
+      const named = places.map(written);
+      if (named.some((place) => isAsked.has(place)))
+        taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
     }
-  const byHand = asked.map(({ place }) => place).filter((place) => !taken.has(written(place)));
+  const known = new Set([...taken.values()].flatMap((stands) => stands.flatMap(({ places }) => places)));
+  const byHand = asked.map(({ place }) => place).filter((place) => !known.has(written(place)) || isPicture(place));
   // What a machine read in a picture has no place of its own there, and goes with the area a member marked on it.
   for (const { words, stands } of details.values())
     if (stands.some(({ at, places }) => places.length === 0 && byHand.some((place) => mayHold(at, place))))
-      letters.push(bare(words));
-  const toClean = isSupplied(state, document) ? { finder, letters } : null;
-  const made = await makeCover(opened.file, opened.holder, asked, toClean);
+      taken.set(bare(words), taken.get(bare(words)) ?? []);
+  // An address told across the cells of a row holds the one told in its first cell, which stands there once.
+  const isWithin = (letters: string, places: readonly string[]): boolean =>
+    [...taken].some(
+      ([longer, stands]) =>
+        longer !== letters &&
+        longer.includes(letters) &&
+        stands.some((one) => one.places.length > 1 && places.every((place) => one.places.includes(place))),
+    );
+  return {
+    letters: [...taken].map(([letters, stands]) => ({
+      letters,
+      at: stands.filter(({ at, places }) => at.kind !== "image" && !isWithin(letters, places)).map(({ at }) => at),
+    })),
+    byHand,
+  };
+}
+
+const isPicture = (place: RemovalPlace): boolean =>
+  place.at === "extent" && (place.extent as unknown as Extent).kind === "image";
+
+type Uncovered = Exclude<Awaited<ReturnType<typeof C.coverDocument>>, { readonly ok: true }>;
+
+/** Makes the copy of the places asked and keeps it, unless one stands by then; or answers why there is none. One whose
+ *  document came to count as a member's meanwhile, or as fetched, is not kept, and is to be made again. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+async function coverOnce(
+  state: RenditionsState,
+  ctx: CallContext,
+  usable: Usable,
+  asked: readonly C.ToCover[],
+): Promise<Uncovered | null> {
+  const { document } = usable;
+  const opened = await openedFor(state, ctx, usable);
+  if (!opened.ok) return opened;
+  const { isPhoto, file } = opened.value;
+  if (isPhoto) throw new TypeError("renditions: what a photo covers is its marks'");
+  const finder = finderOf(state);
+  const found = await looked(finder, file, usable.held.mediaType);
+  if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
+  const { letters, byHand } = standingAt(gathered(state, ctx, document, finder, found).details, asked);
+  const isCleaned = isSupplied(state, document);
+  const isChanged = (): boolean => isSupplied(state, document) !== isCleaned;
+  const toClean = isCleaned ? { finder, letters: letters.map((one) => one.letters) } : null;
+  const made = await makeCover(file, usable, asked, toClean);
+  if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in made) return refuse("cover_refused", made);
-  const { file, ...said } = made;
-  const copy: C.CoveredCopy = { ...said, digest: sha256(file), bytes: file.length };
-  if (!(await keepFile(state, copy.digest, file))) return refuse("files_unavailable", {});
+  const { file: bytes, ...said } = made;
+  const digest = sha256(bytes);
+  if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
+  const of = placesKey(asked);
+  if (!inUse(state, ctx, document).ok || isChanged() || copyOf(state, document, { covering: of }) !== null) return null;
   state.write(null, (tx) =>
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, covered, left_out, unsought, unread, letters, by_hand) VALUES (${document}, ${of}, ${copy.digest}, ${copy.bytes}, ${copy.format}, ${written(copy.covered)}, ${written(copy.leftOut)}, ${written(copy.unsought)}, ${written(copy.unread)}, ${written([...new Set(letters)])}, ${written(byHand)})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters, by_hand) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters)}, ${written(byHand)})`,
     ),
   );
-  return accept(copy);
+  return null;
+}
+
+export const coverDocument: typeof C.coverDocument = async (renditions, ctx, document, cover) => {
+  if (cover.length === 0) throw new TypeError("renditions: a covered copy covers something");
+  const state = RenditionsState.of(renditions);
+  const covering = placesKey(cover);
+  for (;;) {
+    const usable = inUse(state, ctx, document);
+    if (!usable.ok) return usable;
+    if (isRegisterFile(state, document)) throw new TypeError("renditions: a register's kept file has no copy");
+    const stands = copyOf(state, document, { covering });
+    if (stands !== null) return accept(stands.copy);
+    const refused = await coverOnce(state, ctx, usable.value, askedOf(cover));
+    // A file that was put and then not named, or that the copy it stands in place of named, is the consumer's to clear.
+    await state.arm();
+    if (refused !== null) {
+      const still = inUse(state, ctx, document);
+      return still.ok ? refused : still;
+    }
+  }
 };
 
 const refusedAs = ({ code, detail, shownAt }: RedactRefusal): C.CoverUnmade => ({
@@ -317,80 +328,3 @@ const refusedAs = ({ code, detail, shownAt }: RedactRefusal): C.CoverUnmade => (
   place: null,
   shownAt,
 });
-
-// ---- the text of a copy ----
-
-const byDigest = (state: ContentState, document: string, copy: string): Row | null =>
-  state.row(sql`SELECT letters, by_hand FROM ${COVERED} WHERE document = ${document} AND digest = ${copy} LIMIT 1`);
-
-/** Whether a place covered by hand may stand in a unit: the unit is of that place, or that place of it. An area is of its
- *  page, wherever on it. */
-function mayHold(unit: Extent, place: RemovalPlace): boolean {
-  if (place.at === "metadata") return false;
-  if (place.at !== "extent") return unit.kind === "document" || (unit.kind === "pdf-page" && unit.page === place.page);
-  const extent = place.extent as unknown as Extent;
-  if (extent.kind === "pdf-page") return unit.kind === "pdf-page" && unit.page === extent.page;
-  return extentCovers(unit, extent) || extentCovers(extent, unit);
-}
-
-/** A text with a mark in the place of each stretch. */
-function marked(text: string, stretches: readonly Stretch[]): string {
-  let out = "";
-  let at = 0;
-  for (const { from, to } of [...stretches].sort((a, b) => a.from - b.from)) {
-    if (from < at) {
-      at = Math.max(at, to);
-      continue;
-    }
-    out += text.slice(at, from) + COVERED_MARK;
-    at = to;
-  }
-  return out + text.slice(at);
-}
-
-// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export const coveredText: typeof C.coveredText = (contents, ctx, document, copy) => {
-  const state = ContentState.of(contents);
-  state.copies();
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return refuse("document_unknown");
-  if (holder.heldFrom !== null) return refuse("document_not_in_use");
-  const row = byDigest(state, document, copy);
-  if (row === null) return refuse("copy_unknown");
-  const read = passageParts(state.given.text, ctx, document, WHOLE);
-  if (!read.ok) return read.code === "document_unknown" ? refuse("document_unknown") : refuse("text_waiting");
-  const [letters, byHand] = [json<readonly string[]>(row.letters), json<readonly RemovalPlace[]>(row.by_hand)];
-  const units: ExtractedUnit[] = [];
-  const leftOut: Extent[] = [];
-  // An address may run on from one unit into the next, where the reader cut a long one: neither is then given.
-  const parts = [...read.value];
-  const runsOn = new Set<number>();
-  for (let i = 0; i + 1 < parts.length; i++) {
-    const [one, other] = [parts[i]?.text ?? "", parts[i + 1]?.text ?? ""];
-    const joint = one.slice(-LONGEST) + other.slice(0, LONGEST);
-    const seam = Math.min(one.length, LONGEST);
-    if (placesOf(joint, letters).some(({ from, to }) => from < seam && to > seam)) {
-      runsOn.add(i);
-      runsOn.add(i + 1);
-    }
-  }
-  for (const [i, part] of parts.entries()) {
-    const place = part.place as Extent;
-    if (runsOn.has(i) || byHand.some((one) => mayHold(place, one))) leftOut.push(place);
-    else units.push({ extent: place, text: marked(part.text, placesOf(part.text, letters)) });
-  }
-  return accept({ units, leftOut });
-};
-/** More characters than an address or a number takes, however it is spaced. */
-const LONGEST = 200;
-
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export const tellsCovered: typeof C.tellsCovered = (contents, stated, texts) => {
-  const state = ContentState.of(contents);
-  state.copies();
-  const letters = stated.flatMap(({ document, copy }) => {
-    const row = byDigest(state, document, copy);
-    return row === null ? [] : json<readonly string[]>(row.letters);
-  });
-  return texts.map((text) => placesOf(text, letters).length > 0);
-};

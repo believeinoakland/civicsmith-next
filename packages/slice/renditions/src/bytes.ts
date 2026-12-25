@@ -6,7 +6,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 
 import { accept, refuse } from "./outcome.ts";
-import type { ContentState } from "./state.ts";
+import type { RenditionsState } from "./state.ts";
 
 export type Unread = DocumentUnknown | DocumentNotInUse | NothingCaptured | FilesUnavailable;
 
@@ -15,7 +15,7 @@ type Range = { readonly offset: number; readonly length: number };
 /** Those bytes of a document's own file, with the whole file's size, or why they are not to be had. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function readBytes(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   range: Range,
@@ -30,7 +30,7 @@ export async function readBytes(
     case "file_unknown":
       return refuse("nothing_captured");
     case "range_malformed":
-      throw new TypeError("content: a range of a file was refused");
+      throw new TypeError("renditions: a range of a file was refused");
     default:
       return refuse("files_unavailable");
   }
@@ -42,7 +42,7 @@ export class FileSource implements RangeSource {
   refused: Unread | null = null;
   readonly #read: (range: Range) => ReturnType<typeof readBytes>;
 
-  constructor(state: ContentState, ctx: CallContext, document: Id<string>, size: number) {
+  constructor(state: RenditionsState, ctx: CallContext, document: Id<string>, size: number) {
     this.size = size;
     this.#read = (range) => readBytes(state, ctx, document, range);
   }
@@ -52,14 +52,14 @@ export class FileSource implements RangeSource {
     const got = await this.#read({ offset, length });
     if (got.ok) return got.value.bytes;
     this.refused = got.code;
-    throw new Error(`content: a file could not be read (${got.code})`);
+    throw new Error(`renditions: a file could not be read (${got.code})`);
   }
 }
 
 /** The whole of a file no longer than a reader of it takes, `null` for a longer one, which is not read at all. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export async function wholeFile(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   size: number,

@@ -90,6 +90,26 @@ import type {
   ProjectNotJoined,
   UseLimit,
 } from "@civicsmith/slice-content";
+import { carriageLapsed as carriageLapsedImpl, carry as carryImpl } from "./src/carrying.ts";
+import { readCopy as readCopyImpl } from "./src/copies.ts";
+import { coveredText as coveredTextImpl, tellsCovered as tellsCoveredImpl } from "./src/covered-text.ts";
+import { coverDocument as coverDocumentImpl, printedDetails as printedDetailsImpl } from "./src/covering.ts";
+import {
+  howItTravels as howItTravelsImpl,
+  markPhoto as markPhotoImpl,
+  originalShown as originalShownImpl,
+  photoMarks as photoMarksImpl,
+  RENDITIONS_PACKAGE as RENDITIONS_PACKAGEImpl,
+  translateContent as translateContentImpl,
+  withdrawMark as withdrawMarkImpl,
+} from "./src/declare.ts";
+import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
+import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
+import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
+import { originalSeal as originalSealImpl } from "./src/sealing.ts";
+import { startRenditions as startRenditionsImpl } from "./src/start.ts";
+import { registerTranslator as registerTranslatorImpl } from "./src/translating.ts";
+import { MARK_AREAS_MAX as MARK_AREAS_MAXImpl, TRANSLATED_MAX as TRANSLATED_MAXImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -100,14 +120,14 @@ import type {
  *  team a document. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const RENDITIONS_PACKAGE: PackageDeclaration<CorpusScope>;
+export const RENDITIONS_PACKAGE: PackageDeclaration<CorpusScope> = RENDITIONS_PACKAGEImpl;
 
 /** What renditions' exported rows name, for whoever checks an export: nothing a check follows. Once a team's copy is
  *  put back it has nothing to do over its tables: the consumer makes the copies again as each document comes into use
  *  there. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-export declare const RENDITIONS_READINGS: OwnerReadings;
+export const RENDITIONS_READINGS: OwnerReadings = RENDITIONS_READINGSImpl;
 
 /** This package's handle, given by the composition root to the packages that show or carry what is made here. */
 export type Renditions = Branded<object, "Renditions">;
@@ -154,13 +174,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startRenditions: (
+export const startRenditions: (
   start: RenditionsStart,
 ) => Outcome<
   Renditions,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startRenditionsImpl;
 
 // ---- a part as a picture ----
 
@@ -200,7 +220,7 @@ export type PictureUnmade = "picture_unmade";
 // canon:xsda2k — A crop shown to a member is a derived rendition and says so
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const pictureOf: (
+export const pictureOf: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
@@ -218,7 +238,7 @@ export declare const pictureOf: (
     | FilesUnavailable,
     PlaceFinding & { readonly why?: NotPictured }
   >
->;
+> = pictureOfImpl;
 
 // ---- reading a passage in a member's language ----
 
@@ -253,10 +273,10 @@ export type TranslatorRegistered = "translator_registered";
 
 /** Takes the handle and the translator, and registers it; there is one. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const registerTranslator: (
+export const registerTranslator: (
   renditions: Renditions,
   translator: Translator,
-) => Outcome<true, TranslatorRegistered>;
+) => Outcome<true, TranslatorRegistered> = registerTranslatorImpl;
 
 /** No translator is registered: this copy has no assistant. */
 export type NoTranslator = "no_translator";
@@ -265,7 +285,7 @@ export type NoTranslator = "no_translator";
 export type LanguageMalformed = "language_malformed";
 
 /** The longest words one translation takes, in characters. */
-export declare const TRANSLATED_MAX: 20_000;
+export const TRANSLATED_MAX: 20_000 = TRANSLATED_MAXImpl;
 
 /** The piece is longer than `TRANSLATED_MAX`; a shorter part of it can be asked for. */
 export type TranslationOver = "translation_over";
@@ -302,7 +322,7 @@ export type Translated = {
  *  has it, though the words were sent and paid for by then. */
 // canon:6mxbdz — The team's own writing and captured documents can be read in a member's language as a labeled machine translation, never replacing the original
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export declare const translateContent: Op<
+export const translateContent: Op<
   PieceAsked & {
     readonly to: string;
     readonly project: string | null;
@@ -321,7 +341,7 @@ export declare const translateContent: Op<
   | NoTranslator
   | ForeignCode,
   "authored"
->;
+> = translateContentImpl;
 
 // ---- photos: what a published copy covers ----
 
@@ -355,7 +375,7 @@ export type PhotoMark = {
 };
 
 /** The most areas one mark holds. */
-export declare const MARK_AREAS_MAX: 100;
+export const MARK_AREAS_MAX: 100 = MARK_AREAS_MAXImpl;
 
 /** A photo as it would be published: whether anybody has checked it, `unchecked` where no mark stands, `marked` where
  *  one that stands has an area, else `nothing_to_obscure`; every mark, the withdrawn ones too, oldest first; and where
@@ -418,12 +438,12 @@ export type StaffReasonMissing = "staff_reason_missing";
 /** Takes a photo, and answers its marks and its copy as they stand. The photo itself is shown as it was taken, to
  *  whoever may see it. Admitted to a member's session. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export declare const photoMarks: Op<
+export const photoMarks: Op<
   { readonly document: string },
   PhotoShown,
   ArgumentsMalformed | NotASession | DocumentUnknown | NotAPhoto,
   "look"
->;
+> = photoMarksImpl;
 
 /** Takes a photo and the areas to cover, none meaning that the member looked and there is nothing to obscure, records
  *  the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
@@ -436,7 +456,7 @@ export declare const photoMarks: Op<
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const markPhoto: Op<
+export const markPhoto: Op<
   { readonly document: string; readonly areas: readonly MarkedArea[] },
   PhotoShown,
   | ArgumentsMalformed
@@ -449,7 +469,7 @@ export declare const markPhoto: Op<
   | WordsMalformed
   | FilesUnavailable,
   "authored"
->;
+> = markPhotoImpl;
 
 /** The photo has no mark of that id, or the call may not see the photo. */
 export type MarkUnknown = "mark_unknown";
@@ -463,12 +483,12 @@ export type MarkWithdrawn = "mark_withdrawn";
  *  sight of the photo meanwhile. With none left standing the photo is unchecked again. Admitted to a member's session,
  *  never to a machine, at the reasoned rung. */
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
-export declare const withdrawMark: Op<
+export const withdrawMark: Op<
   { readonly mark: string; readonly reason: string },
   PhotoShown,
   ArgumentsMalformed | NotASession | MarkUnknown | MarkWithdrawn | DocumentNotInUse | WordsMalformed,
   "authored"
->;
+> = withdrawMarkImpl;
 
 // ---- how a document travels in a published case ----
 
@@ -579,12 +599,12 @@ export type Carried =
  *  there were nothing. Admitted to a member's session. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const howItTravels: Op<
+export const howItTravels: Op<
   { readonly document: string },
   Carried,
   ArgumentsMalformed | NotASession | DocumentUnknown | NothingCaptured,
   "look"
->;
+> = howItTravelsImpl;
 
 /** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` (`slice/content`) documents, and what the case
  *  covers in each, and returns how each travels, in the order asked, `null` for one the call may not see or that has no
@@ -596,12 +616,12 @@ export declare const howItTravels: Op<
  *  member's session and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads
  *  `contents_unknown` until one of those was told it. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const carry: (
+export const carry: (
   renditions: Renditions,
   ctx: CallContext,
   documents: readonly Id<string>[],
   covers: (document: Id<string>) => readonly ToCover[] | null,
-) => Promise<readonly (Carried | null)[]>;
+) => Promise<readonly (Carried | null)[]> = carryImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
  *  travels with it, `null` for none. */
@@ -619,11 +639,11 @@ export type CarriageStated = {
  *  asked as a case is signed and again as it is published. Internal: it applies no sight. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const carriageLapsed: (
+export const carriageLapsed: (
   renditions: Renditions,
   stated: readonly CarriageStated[],
   since: Instant,
-) => readonly Id<string>[];
+) => readonly Id<string>[] = carriageLapsedImpl;
 
 /** The document has no copy of that digest that stands. */
 export type CopyUnknown = "copy_unknown";
@@ -632,7 +652,7 @@ export type CopyUnknown = "copy_unknown";
  *  copy with its whole size, a range past the end cut there; or refuses. It is how a copy reaches the case file, and a
  *  member who looks at what would be published; an original is never given here. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const readCopy: (
+export const readCopy: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
@@ -643,7 +663,7 @@ export declare const readCopy: (
     { readonly bytes: Uint8Array; readonly size: number },
     DocumentUnknown | DocumentNotInUse | CopyUnknown | RangeMalformed | FileAbsent | FilesUnavailable
   >
->;
+> = readCopyImpl;
 
 // ---- what of a person stands in a document ----
 
@@ -687,7 +707,7 @@ export type NotLookedThrough = "not_looked_through";
  *  address or telephone number, wherever a reader is shown it, answering all of it, or refuses. Nothing is kept. Of a
  *  photo it finds nothing and answers it unread: what is covered there is its marks'. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export declare const printedDetails: (
+export const printedDetails: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
@@ -697,7 +717,7 @@ export declare const printedDetails: (
     DocumentUnknown | DocumentNotInUse | NothingCaptured | FilesUnavailable | NotLookedThrough,
     { readonly why?: RedactRefusal["detail"] }
   >
->;
+> = printedDetailsImpl;
 
 /** One place to be covered, and what of a person stands there. */
 export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace };
@@ -746,7 +766,7 @@ export type CoverRefused = "cover_refused";
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-export declare const coverDocument: (
+export const coverDocument: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
@@ -757,7 +777,7 @@ export declare const coverDocument: (
     DocumentUnknown | DocumentNotInUse | NothingCaptured | FilesUnavailable | CoverRefused,
     { readonly why?: CoverUnmade }
   >
->;
+> = coverDocumentImpl;
 
 /** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
  *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
@@ -770,7 +790,7 @@ export declare const coverDocument: (
  *  document's own text. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export declare const coveredText: (
+export const coveredText: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
@@ -778,18 +798,18 @@ export declare const coveredText: (
 ) => Outcome<
   { readonly units: readonly ExtractedUnit[]; readonly leftOut: readonly Extent[] },
   DocumentUnknown | DocumentNotInUse | CopyUnknown | TextWaiting
->;
+> = coveredTextImpl;
 
 /** Takes the handle, the covered copies a case states, each by its document and digest, and texts of that case, and
  *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
  *  marked, by its words as they were found when the copy was made. What a member covered by hand as an area has no
  *  words here, so of that it tells nothing. Internal: it applies no sight. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export declare const tellsCovered: (
+export const tellsCovered: (
   renditions: Renditions,
   stated: readonly { readonly document: Id<string>; readonly copy: Sha256Hex }[],
   texts: readonly string[],
-) => readonly boolean[];
+) => readonly boolean[] = tellsCoveredImpl;
 
 /** What a case states in the place of an original's own fingerprint, where it carries a copy: the sealed one, and the
  *  secret it is made with. */
@@ -800,11 +820,11 @@ export type OriginalSeal = { readonly fingerprint: Sha256Hex; readonly secret: O
  *  document is held here, whatever a published edition lost of it; expunged with the document, after which nobody can
  *  show the original. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const originalSeal: (
+export const originalSeal: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<OriginalSeal, DocumentUnknown | NothingCaptured>;
+) => Outcome<OriginalSeal, DocumentUnknown | NothingCaptured> = originalSealImpl;
 
 /** Nothing of the document was ever sealed. */
 export type NeverSealed = "never_sealed";
@@ -814,12 +834,12 @@ export type NeverSealed = "never_sealed";
  *  give with the original to whomever they choose. Whoever has them can also find what the copy covers. Admitted to a
  *  member's session. */
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
-export declare const originalShown: Op<
+export const originalShown: Op<
   { readonly document: string },
   OriginalSeal & { readonly original: Sha256Hex },
   ArgumentsMalformed | NotASession | DocumentUnknown | NeverSealed,
   "look"
->;
+> = originalShownImpl;
 
 // ---- for removal ----
 
@@ -832,11 +852,11 @@ export declare const originalShown: Op<
  *  `intake/withholding`, where a refusal is thrown, so that nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const forgetRenditions: (
+export const forgetRenditions: (
   renditions: Renditions,
   tx: Transaction,
   document: Id<string>,
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<true, GroundIncomplete>;
+) => Outcome<true, GroundIncomplete> = forgetRenditionsImpl;
