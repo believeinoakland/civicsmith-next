@@ -47,3 +47,5 @@ export const NAMES_MAX: typeof C.NAMES_MAX = 200;
 export const TABLE_CELLS_MAX: typeof C.TABLE_CELLS_MAX = 2_000;
 export const CLEANED_MAX: typeof C.CLEANED_MAX = 20_000;
 export const PARTS_MAX: typeof C.PARTS_MAX = 50;
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;

@@ -120,8 +120,17 @@ import {
   TABLE_CELLS_MAX as TABLE_CELLS_MAXImpl,
   WHAT_IS_READ as WHAT_IS_READImpl,
 } from "./src/declare.ts";
+import { judgeKind as judgeKindImpl, kindReadersNewer as kindReadersNewerImpl } from "./src/judging.ts";
+import {
+  followPicture as followPictureImpl,
+  landKind as landKindImpl,
+  voidKind as voidKindImpl,
+} from "./src/landing.ts";
 import { later } from "./src/later.ts";
+import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
+import { registerAbove as registerAboveImpl, startInterpretation as startInterpretationImpl } from "./src/start.ts";
+import { kindsTold as kindsToldImpl } from "./src/told.ts";
 
 // ---- binding ----
 
@@ -227,7 +236,7 @@ export const startInterpretation: (
   { readonly interpreting: Interpreting; readonly kinds: KindLanding },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startInterpretation");
+> = startInterpretationImpl;
 
 /** The code of a look's detail here: a document's kind's reader ran, which carries a `TextLookStands` of `intake/text` as
  *  the value `stands`; or a name was looked up. */
@@ -248,7 +257,7 @@ export type AboveRegistered = "above_registered";
 /** Takes the hold and those answers, which `startAcquisition` of `intake/acquisition` gives, and registers them; there is
  *  one. Until it is, a proposed table is refused (`table_engine_unmeasured`), and what has waited longest goes first. */
 export const registerAbove: (kinds: KindLanding, above: AboveInterpretation) => Outcome<true, AboveRegistered> =
-  later("registerAbove");
+  registerAboveImpl;
 
 // ---- the choice: what is always read, and what only when asked ----
 
@@ -326,7 +335,7 @@ export const kindsTold: (
   interpreting: Interpreting,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (KindTold | KindUntold | null)[] = later("kindsTold");
+) => readonly (KindTold | KindUntold | null)[] = kindsToldImpl;
 
 // ---- what a document says ----
 
@@ -1216,7 +1225,7 @@ export const judgeKind: (
   document: Id<string>,
   known: { readonly detected: Detection | null; readonly classify: ReadingPiece["classify"] },
   before: DocumentProfile | null,
-) => Promise<DocumentProfile> = later("judgeKind");
+) => Promise<DocumentProfile> = judgeKindImpl;
 
 /** What a kind's reader found in one text of one document, to be landed with that text and with no other: opaque, and
  *  held in memory alone. */
@@ -1232,7 +1241,7 @@ export const readAsKind: (
   ctx: CallContext,
   document: Id<string>,
   text: BodyText,
-) => Promise<KindFound> = later("readAsKind");
+) => Promise<KindFound> = readAsKindImpl;
 
 /** Takes the hold, the open transaction in which `endBody` or `giveUpBody` of `intake/text` answered that a text is
  *  newly the one read (`took`), the call's context, the document, and what its kind's reader found, `null` where the
@@ -1247,18 +1256,18 @@ export const landKind: (
   document: Id<string>,
   found: KindFound | null,
   pages: readonly number[] | null,
-) => void = later("landKind");
+) => void = landKindImpl;
 
 /** Takes the hold, the open transaction in which a picture's words landed, the document and the picture's place, and
  *  has its interpreted agendas' files looked at again, since words now read may show where a link belongs, and each
  *  part at that place that had no text (`no_text`). */
 export const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<string>, picture: Extent) => void =
-  later("followPicture");
+  followPictureImpl;
 
 /** Takes the hold, the open transaction in which `voidText` of `intake/text` cleared a document's text, and the document,
  *  and removes what its kind's reader found and the words its names are found by. Its parts wait for a text; proposals,
  *  and what members stated, stay as they are. */
-export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = later("voidKind");
+export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = voidKindImpl;
 
 /** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
  *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers than this program
@@ -1268,4 +1277,4 @@ export const kindReadersNewer: (
   kinds: KindLanding,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly boolean[] = later("kindReadersNewer");
+) => readonly boolean[] = kindReadersNewerImpl;

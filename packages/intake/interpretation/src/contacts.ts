@@ -1,0 +1,98 @@
+// The one place where telephone numbers and streets are left out: of what a kind's reader found, before it is kept and
+// before the words that names are found by are made; and by which what is proposed or stated is refused.
+import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { isObject } from "./values.ts";
+
+/** What was left out, by its code, in the order it is told in. */
+export type LeftOut = ContactPlace["is"];
+const LEFT_OUT: readonly LeftOut[] = ["phone", "street_address"];
+
+/** The kinds of document whose lists keep the streets that the document prints, since it often doesn't say whether one
+ *  is a matter's place or somebody's home. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+const KEEPS_STREETS: ReadonlySet<string> = new Set(["meeting_agenda", "meeting_minutes", "staff_report"]);
+
+/** What is taken out of the words of one kind of document, and which of it was met so far. */
+export class Leaving {
+  readonly #finder: ContactFinder;
+  readonly #keepsStreets: boolean;
+  readonly #met = new Set<LeftOut>();
+  constructor(finder: ContactFinder, type: string | null) {
+    this.#finder = finder;
+    this.#keepsStreets = type !== null && KEEPS_STREETS.has(type);
+  }
+  #in(words: string): readonly ContactPlace[] {
+    const found = this.#finder.in(words);
+    return this.#keepsStreets ? found.filter(({ is }) => is !== "street_address") : found;
+  }
+
+  /** A text without those words, `null` where nothing that shows is left of it. */
+  text(words: string): string | null {
+    const found = this.#in(words);
+    if (found.length === 0) return words;
+    let left = "";
+    let from = 0;
+    for (const place of found) {
+      this.#met.add(place.is);
+      left += words.slice(from, place.from);
+      from = place.to;
+    }
+    // What parted those words from the rest parts nothing now.
+    const tidy = (left + words.slice(from))
+      .replace(/\(\s*\)|\[\s*\]/g, " ")
+      .replace(/([,;])(?:\s*[,;])+/g, "$1")
+      .replace(/[ \t\u00a0]+/g, " ")
+      .replace(/ +([,;.])/g, "$1")
+      .replace(/^[\s,;:]+|[\s,;:]+$/g, "");
+    return /[\p{L}\p{N}]/u.test(tidy) ? tidy : null;
+  }
+  /** A key, which is never cut: one that holds any of those words is none. */
+  key(key: string): string | null {
+    const found = this.#in(key);
+    for (const place of found) this.#met.add(place.is);
+    return found.length === 0 ? key : null;
+  }
+  /** A fact without those words, wherever in it a text stands, the names of its parts included. A number is no text: a
+   *  sum or a count says nothing of a telephone. */
+  fact(value: JsonValue): JsonValue {
+    if (typeof value === "string") return this.text(value);
+    if (Array.isArray(value)) return value.map((one: JsonValue) => this.fact(one));
+    if (!isObject(value)) return value;
+    const kept: Record<string, JsonValue> = {};
+    for (const [name, one] of Object.entries(value)) {
+      const left = this.text(name);
+      if (left !== null) kept[left] = this.fact(one as JsonValue);
+    }
+    return kept;
+  }
+  /** Named facts without those words, and with the fact `leftOut` where anything was left out by this since it was
+   *  made, or is said to have been by the reader itself. */
+  facts(facts: Readonly<Record<string, JsonValue>>): Readonly<Record<string, JsonValue>> {
+    const { leftOut: said, ...rest } = facts;
+    const kept = this.fact(rest) as Record<string, JsonValue>;
+    const out = LEFT_OUT.filter((is) => this.#met.has(is) || (Array.isArray(said) && said.includes(is)));
+    return out.length === 0 ? kept : { ...kept, leftOut: out };
+  }
+}
+
+/** What leaves those words out by the words of the active profiles, made once for a call, since a view is read anew in
+ *  each. */
+export class Contacts {
+  readonly #finder: ContactFinder;
+  constructor(view: View) {
+    this.#finder = contactFinder(view);
+  }
+  /** One for each thing named, so that `leftOut` says what was left out of that thing alone. */
+  leaving(type: string | null): Leaving {
+    return new Leaving(this.#finder, type);
+  }
+  /** Why a text proposed or stated of a document is refused, `null` where it isn't: by its kind, as what a reader found
+   *  is left out; and a street in a thing of the kind `person` whatever the document. */
+  refused(type: string | null, thing: string | null, words: string): "phone_in_text" | "street_address_in_text" | null {
+    const found = new Set(this.#finder.in(words).map(({ is }) => is));
+    if (found.has("phone")) return "phone_in_text";
+    const keeps = type !== null && KEEPS_STREETS.has(type) && thing !== "person";
+    return found.has("street_address") && !keeps ? "street_address_in_text" : null;
+  }
+}
