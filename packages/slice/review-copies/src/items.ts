@@ -11,16 +11,17 @@ import {
 } from "@civicsmith/kernel-notice";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { type DraftHeld, draftHeld } from "@civicsmith/slice-case-drafts";
 import type { CopyEvidenceCode, ReadingWaitsCode } from "../contract.ts";
 import { type About, aboutOf, READING_KIND } from "./about.ts";
 import { DRAFT_TARGET, drawCopy, recordReading } from "./declare.ts";
-import { type Draft, draftOf, entered, isSession, liveGrants, saidBy } from "./drafts.ts";
 import { standingEvidence } from "./drawing.ts";
+import { liveLinks, saidBy } from "./links.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { partsOf } from "./parts.ts";
-import type { DraftsState, Shelf } from "./state.ts";
-import { DRAFT, DRAWN_FINDING } from "./tables.ts";
+import { draftOf, entered, isSession } from "./reach.ts";
+import type { CopiesState, Shelf } from "./state.ts";
+import { DRAWN_FINDING, GRANT } from "./tables.ts";
 
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
@@ -53,14 +54,14 @@ export const EVIDENCE_ITEM: ItemKind<CopyEvidenceCode> = must(
 );
 export const CASE_DRAFTS_ITEMS = Object.freeze([READING_ITEM, EVIDENCE_ITEM] as const);
 
-const subjectOf = (shelf: Shelf, draft: string) => ({
+const subjectOf = (draft: string, held: DraftHeld | null) => ({
   kind: DRAFT_TARGET,
   id: draft,
-  title: partsOf(shelf, draft).title?.words ?? null,
+  title: held?.parts.title.words ?? null,
 });
 
 function waitingItem(
-  state: DraftsState,
+  state: CopiesState,
   ctx: CallContext,
   item: InboxItem,
   about: About,
@@ -72,7 +73,7 @@ function waitingItem(
   return {
     kind: READING_ITEM,
     key: `waits:${item.item}`,
-    subject: subjectOf(place.shelf, about.draft),
+    subject: subjectOf(about.draft, draftHeld(state.given.drafts, place.shelf.project, about.draft)),
     instances: [],
     case: { kind: "project", id: about.project },
     summary: { code, values },
@@ -89,27 +90,28 @@ function waitingItem(
   };
 }
 
-function evidenceItem(shelf: Shelf, draft: Draft): Item<CopyEvidenceCode> | null {
-  if (liveGrants(shelf, draft).length === 0) return null;
-  const standing = standingEvidence(shelf, draft);
-  const { drawn, sight } = standing;
+function evidenceItem(shelf: Shelf, held: DraftHeld): Item<CopyEvidenceCode> | null {
+  const { draft } = held;
+  if (liveLinks(shelf, held) === 0) return null;
+  const standing = standingEvidence(shelf, held);
+  const { drawn, sight, epoch } = standing;
   const isGone = !drawn.drawn && drawn.why === "no_longer_shown";
   if (!isGone && (!drawn.drawn || drawn.moved.length === 0)) return null;
   const code: CopyEvidenceCode = isGone ? "evidence_no_longer_shown" : "findings_changed";
-  const at = "clearedAt" in standing ? standing.clearedAt : movedAt(shelf, draft.id);
+  const at = "clearedAt" in standing ? standing.clearedAt : movedAt(shelf, draft);
   const values = { findings: drawn.drawn ? drawn.moved.length : null };
   const owners: Addressee = { to: "owners", project: shelf.project };
   return {
     kind: EVIDENCE_ITEM,
     // Evidence drawn again is another thing, whatever becomes of it.
-    key: `evidence:${draft.id}:${draft.epoch}:${code}`,
-    subject: subjectOf(shelf, draft.id),
+    key: `evidence:${draft}:${epoch}:${code}`,
+    subject: subjectOf(draft, held),
     instances: [],
     case: { kind: "project", id: shelf.project },
     summary: { code, values },
     detail: { code, values },
-    basis: { rests: [{ kind: DRAFT_TARGET, id: draft.id }], derivation: null },
-    door: [{ op: drawCopy, on: { kind: DRAFT_TARGET, id: draft.id } }],
+    basis: { rests: [{ kind: DRAFT_TARGET, id: draft }], derivation: null },
+    door: [{ op: drawCopy, on: { kind: DRAFT_TARGET, id: draft } }],
     options: [],
     raised: at === null ? { at: null, why: code } : { at },
     deadline: null,
@@ -124,21 +126,24 @@ const movedAt = (shelf: Shelf, draft: string): Instant | null => {
   return row === null || row.at === null ? null : (String(row.at) as Instant);
 };
 
-/** The drafts after the one named, of the projects the caller has joined, in the order of project and draft. */
-function* draftsAfter(state: DraftsState, ctx: CallContext, project: string, draft: string) {
+/** The drafts after the one named that have a link no act has ended, of the projects the caller has joined, in the order
+ *  of project and draft. */
+function* sharedAfter(state: CopiesState, ctx: CallContext, project: string, draft: string) {
   for (const id of [...state.given.projects()].sort()) {
     const place = id < project ? null : entered(state, ctx, id);
     if (place === null) continue;
     const from = id === project ? draft : "";
     const { shelf } = place;
-    for (const row of shelf.rows(sql`SELECT * FROM ${DRAFT} WHERE project = ${id} AND draft > ${from} ORDER BY draft`))
-      yield { shelf, draft: draftOf(shelf, row) };
+    for (const row of shelf.rows(
+      sql`SELECT DISTINCT draft FROM ${GRANT} WHERE project = ${id} AND ended IS NULL AND draft > ${from} ORDER BY draft`,
+    ))
+      yield { shelf, held: draftOf(shelf, row.draft) };
   }
 }
 
 /** What waits comes first, by the inbox's own order and positions, then the drafts by project. */
-export const producer = (state: DraftsState): ItemProducerSpec => ({
-  name: "case_drafts",
+export const producer = (state: CopiesState): ItemProducerSpec => ({
+  name: "review_copies",
   raises: CASE_DRAFTS_ITEMS as unknown as ItemProducerSpec["raises"],
   read: async (ctx, after, limit) => {
     if (!isSession(ctx)) return accept({ items: [], next: null });
@@ -163,11 +168,11 @@ export const producer = (state: DraftsState): ItemProducerSpec => ({
       if (items.length >= limit) return accept({ items, next: "copies" });
     } else if (list !== "copies") return refuse("position_malformed" as ForeignCode);
     const [project = "", from = ""] = list === "copies" ? rest : [];
-    for (const { shelf, draft } of draftsAfter(state, ctx, project, from)) {
-      const made = evidenceItem(shelf, draft);
+    for (const { shelf, held } of sharedAfter(state, ctx, project, from)) {
+      const made = evidenceItem(shelf, held);
       if (made === null) continue;
       items.push(made as Item);
-      if (items.length === limit) return accept({ items, next: `copies ${shelf.project} ${draft.id}` });
+      if (items.length === limit) return accept({ items, next: `copies ${shelf.project} ${held.draft}` });
     }
     return accept({ items, next: null });
   },

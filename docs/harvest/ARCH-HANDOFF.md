@@ -35,7 +35,7 @@ The four cuts are before Bob ("With Bob", Cuts): should he decide otherwise, tha
 
 **The complete copy** is on paper (700, item [712](rulings/712.md)): `slice/export`, `slice/restore` and `tool/team-copy`, folded (`cvtssyzww`) but for what says that one can be withdrawn. Its code comes in five landings, claude/tc-beneath first ([`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)); none can be taken before the last. `slice/restore` tells of each copy put back already (697, item [709](rulings/709.md)).
 
-**Registers.** Bob turned down refusing an older file, in chat on 25 December. What his words ask for is in `qyv5z6tm3`, which he answered in the viewer at 14:58 UTC that day: "As recommended." It is neither recorded as an item nor folded yet. No code of `slice/registers` or `slice/register-imports` starts before it is, and before the contracts of both are changed by it. By its text `q7gmvh76n` then falls away.
+**Registers, figures and lesser documents.** Bob's rulings of 25 December are recorded as items [713](rulings/713.md) to [715](rulings/715.md) and folded (`cgsbx9mgg`, `cmm9w3bn3`, `cw7nbx6kd`, `cafavkcw5`); no older file of a register is stopped. Nothing of them is built. The contracts of `slice/registers` and `slice/register-imports` are to be written anew by [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md) before their code. The same page says what the others owe, in what order, and that `substrate/money` is cut first, by a drawing that Bob sees.
 
 **Beside the waves,** the log of looks forgets what it took from a document that is expunged (678, item [697](rulings/697.md)), and `substrate/time` finds an entity's events by the days they cover (681, item [699](rulings/699.md)). Mends of flaws in finished packages: 688, 690, 695, 696, 698 and 699 (items [703](rulings/703.md), [706](rulings/706.md) to [708](rulings/708.md), [710](rulings/710.md), [711](rulings/711.md)). Two more splits are drawn on paper alone, `kernel/record` (693) and `substrate/obligations` (694); nothing is built from them until he answers.
 
@@ -63,12 +63,12 @@ A new family is folded by one worker, by the words in its page under `port/owed/
 
 ## To do first
 
-1. **Record and fold his answer to `qyv5z6tm3`** ("Registers" above), the only one given after 04:53 UTC on 25 December when this was written. Then look for newer ones: `canon questions answered`, by the time of the answer, against the items. Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 713. The decisions of every porting pull request merged up to 700 are numbered (581, 607, 610, 618, 642, 655, 691, 693 and 694 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+1. Look for new answers: `canon questions answered`, by the time of the answer, against the items; `qyv5z6tm3` (14:58 UTC on 25 December) was the last one taken in. Some 15 older ones there were judged on 24 December to need nothing.
+2. Next free item: 716. The decisions of every porting pull request merged up to 700 are numbered (581, 607, 610, 618, 642, 655, 691, 693 and 694 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
-**67 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**66 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
 **Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; the words for `j3d8gp`, and for `x6f6q1` and `jc4gqp` (these two in `port/owed/w5-publication-contracts.md`, "For the canon"); and the first signing of a case.
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
@@ -146,7 +146,6 @@ A new family is folded by one worker, by the words in its page under `port/owed/
   - `q7mcpz6dz`: may the reason for an act on a document begin with a web address, where it couldn't be taken out later ([706](rulings/706.md) (2))
   - `q04xw76cs`: is a ten-digit number in a budget or table dropped because it could be a telephone number
   - `qkz15nwk3`: may a small piece of a packed register's text, addresses and telephone numbers in it, be kept while it is read ([696](rulings/696.md) (2))
-  - `q7gmvh76n`: is it stopped though only a hidden project had read the register since ([646](rulings/646.md) (2)); it falls away with `qyv5z6tm3`
   - `q8vg3sxr5`: is somebody told when it is time to check again how well a text-reading program reads
   - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back ([694](rulings/694.md))
   - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole ([691](rulings/691.md))

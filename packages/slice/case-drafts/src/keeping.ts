@@ -23,6 +23,9 @@ function caseOf(shelf: Shelf, draft: string): Id<"CASE"> | null {
   return textOrNull<Id<"CASE">>(row?.of_case);
 }
 
+/** The cases a version is kept for. */
+const casesIn = (kept: Row): readonly (Id<"CASE"> | null)[] => json(kept.of_cases);
+
 /** Whether a version is to be kept: a hold covers the case or the project, or it can't be told that none does. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 const isHeld = (shelf: Shelf, of: Id<"CASE"> | null): boolean =>
@@ -30,7 +33,8 @@ const isHeld = (shelf: Shelf, of: Id<"CASE"> | null): boolean =>
 export const keepsVersions = (shelf: Shelf, draft: string): boolean => isHeld(shelf, caseOf(shelf, draft));
 
 /** Keeps the parts given as they stand, in the transaction of the act that is about to write over them or to take the
- *  draft off its case, where a hold covers that case. A part nobody wrote holds nothing to keep. */
+ *  draft off its case, where a hold covers that case. A part nobody wrote holds nothing to keep. One kept as its draft
+ *  left another case is the same version still, and is from now on kept for this case too. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export function keep(
   tx: Transaction,
@@ -47,10 +51,12 @@ export function keep(
     if (was === undefined || was.words === null) continue;
     const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${KEPT} WHERE project = ${project}`);
     const began = was.began === null ? null : keyOf(was.began);
-    // A part kept as its draft was moved may be written over later, and is then the same version still.
+    const before = keptVersion(shelf, draft, was.stamp);
+    const cases = before === null ? [] : casesIn(before);
+    const now = keyOf(cases.includes(of) ? cases : [...cases, of]);
     runIn(
       tx,
-      sql`INSERT INTO ${KEPT} (project, version, n, draft, part, of_case, written_by, written_at, began, kept_at, kept_by) VALUES (${project}, ${was.stamp}, ${Number(last?.n ?? 0) + 1}, ${draft}, ${part}, ${of}, ${was.by}, ${was.at}, ${began}, ${shelf.state.instant()}, ${by}) ON CONFLICT (project, version) DO NOTHING`,
+      sql`INSERT INTO ${KEPT} (project, version, n, draft, part, of_cases, written_by, written_at, began, kept_at, kept_by) VALUES (${project}, ${was.stamp}, ${Number(last?.n ?? 0) + 1}, ${draft}, ${part}, ${now}, ${was.by}, ${was.at}, ${began}, ${shelf.state.instant()}, ${by}) ON CONFLICT (project, version) DO UPDATE SET of_cases = excluded.of_cases`,
     );
     putText(tx, shelf, KEPT_WORDS, was.stamp, keyOf(was.words));
   }
@@ -84,26 +90,27 @@ export function dropKept(tx: Transaction, shelf: Shelf, version: string): void {
   putText(tx, shelf, KEPT_WORDS, version, null);
 }
 
-const casesKept = (shelf: Shelf): readonly { readonly of: Id<"CASE"> | null }[] =>
+/** Each list of cases that versions are kept for, by whether a hold covers any of them still. */
+const casesKept = (shelf: Shelf, held: boolean): readonly string[] =>
   shelf
-    .rows(sql`SELECT DISTINCT of_case FROM ${KEPT} WHERE project = ${shelf.project}`)
-    .map((row) => ({ of: textOrNull<Id<"CASE">>(row.of_case) }));
-const freeOf = (shelf: Shelf) => casesKept(shelf).filter(({ of }) => !isHeld(shelf, of));
+    .rows(sql`SELECT DISTINCT of_cases FROM ${KEPT} WHERE project = ${shelf.project}`)
+    .filter((row) => casesIn(row).some((of) => isHeld(shelf, of)) === held)
+    .map((row) => String(row.of_cases));
 /** Whether anything is kept that no hold covers any more, whoever was told of the release. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export const hasFree = (shelf: Shelf): boolean => freeOf(shelf).length > 0;
+export const hasFree = (shelf: Shelf): boolean => casesKept(shelf, false).length > 0;
 
 /** Removes the versions kept for a case, or for a project, that no hold covers any more, answering whether any went.
  *  One of which that can't be told stays. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export function freeKept(shelf: Shelf): boolean {
-  const free = freeOf(shelf);
+  const free = casesKept(shelf, false);
   if (free.length === 0) return false;
   shelf.write(null, (tx) => {
-    for (const { of } of free)
+    for (const cases of free)
       for (const { version } of runIn(
         tx,
-        sql`SELECT version FROM ${KEPT} WHERE project = ${shelf.project} AND of_case IS ${of}`,
+        sql`SELECT version FROM ${KEPT} WHERE project = ${shelf.project} AND of_cases = ${cases}`,
       ))
         dropKept(tx, shelf, String(version));
   });
@@ -149,9 +156,9 @@ export const keptRun: RunOf<typeof C.keptVersions> = async (state, ctx, args) =>
   if (!after.ok) return after;
   const most = limitOf(args.limit, DRAFTS_PAGE_MAX);
   // One whose hold was released is not shown, though nothing has removed it yet.
-  const covered = casesKept(shelf).filter(({ of }) => isHeld(shelf, of));
+  const covered = casesKept(shelf, true);
   const rows = shelf.rows(
-    sql`SELECT * FROM ${KEPT} WHERE project = ${shelf.project} AND draft = ${draft.id} AND coalesce(of_case, '') IN (SELECT value FROM json_each(${keyOf(covered.map(({ of }) => of ?? ""))})) AND (${after.value} IS NULL OR n < ${after.value}) ORDER BY n DESC LIMIT ${most + 1}`,
+    sql`SELECT * FROM ${KEPT} WHERE project = ${shelf.project} AND draft = ${draft.id} AND of_cases IN (SELECT value FROM json_each(${keyOf(covered)})) AND (${after.value} IS NULL OR n < ${after.value}) ORDER BY n DESC LIMIT ${most + 1}`,
   );
   const [eyes, now] = [new Eyes(shelf, ctx), partsOf(shelf, draft.id)];
   const page = rows.slice(0, most);

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { inboxLocked } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
 import { DAY, DUES, HOUR, id, LEAVES, leftOut, MINUTE, SECOND, TIPS, type World, world } from "./support.ts";
 
@@ -112,7 +112,7 @@ export const Cases = casesObject({
     // No row holds the secret itself.
     const { sql } = state.storage;
     for (const { name } of sql.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case_drafts%'",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'project\\_\\_slice\\_%' ESCAPE '\\'",
     ))
       assert.equal(
         JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(link.secret),
@@ -144,7 +144,13 @@ export const Cases = casesObject({
     };
     const never = await work({ ...second, secret: "0".repeat(64) });
     assert.equal(never[0], JSON.stringify(NOTHING));
-    assert.ok(never.length > 1);
+    // The grant with its digest, what the draft was named for, and whether one edition is published.
+    assert.deepEqual(
+      never
+        .slice(1)
+        .map((one) => /project__slice_(?:review_copies__secret|case_drafts__naming)|slice_publication/.exec(one)?.[0]),
+      ["project__slice_review_copies__secret", "project__slice_case_drafts__naming", "slice_publication"],
+    );
     assert.ok((await work(lapsing)).length > never.length);
     w.clock.advance(DAY);
     assert.deepEqual(await work(lapsing), never);
@@ -315,7 +321,13 @@ export const Cases = casesObject({
     assert.equal(await refused(empty, reading("x")), "statement_missing");
     const { draft, statement, link } = await shared(w);
     assert.equal(await refused(link, reading("x")), "draft_moved");
-    assert.equal(await refused(link, reading(statement, " ")), "text_malformed");
+    // What is wrong with their words is told by the code of the package that keeps a draft's.
+    const owner = C.CASE_DRAFTS_PACKAGE.name;
+    assert.deepEqual(await w.ask("stranger", C.sendReading, { ...link, sent: reading(statement, " ") }), {
+      ok: false,
+      code: "text_malformed",
+      facts: [{ owner, name: "reason", code: "blank" }],
+    });
     assert.equal(await refused(link, comment("x".repeat(C.DRAFT_LIMITS.comment + 1))), "text_malformed");
     for (const who of ["ann", "bo"] as const)
       assert.equal(await refused(link, comment("So."), who), "reader_has_joined");

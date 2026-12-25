@@ -3012,6 +3012,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  "case-drafts": {
+    entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
+  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
@@ -3173,6 +3176,7 @@ export const OWNERS_REFUSALS = {
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
+  "case-drafts": OwnRefusals<typeof CaseDrafts>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   datasets: OwnRefusals<typeof Datasets>;
