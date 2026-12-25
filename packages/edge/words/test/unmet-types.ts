@@ -485,12 +485,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "PdfWorkerAnswer",
       "PictureNotMerged",
       "PieceStep",
+      "ReadActive",
+      "ReadLink",
       "ReadPart",
       "ReadingAnswer",
       "ReadingPiece",
       "ReadingProvenance",
       "ReadingPurpose",
       "StateRefused",
+      "StructureRead",
       "StructureStep",
     ],
     starting: ["AnswerMismatch"],
@@ -690,7 +693,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/authority": {
     between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
-    starting: ["KeepAwayRegistered", "StakeWatcherRegistered"],
+    starting: ["KeepAwayRegistered", "StakeCopiedRegistered", "StakeWatcherRegistered"],
   },
   "kernel/credentials": {
     between_packages: [

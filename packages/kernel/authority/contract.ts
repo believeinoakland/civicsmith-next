@@ -35,6 +35,7 @@ import type {
 import type {
   CallContext,
   DryRunMismatch,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -86,7 +87,11 @@ import {
   voteOwnerRemoval as voteOwnerRemovalImpl,
   withdrawRequest as withdrawRequestImpl,
 } from "./src/handles.ts";
-import { registerStakeWatcher as registerStakeWatcherImpl, stakeReader as stakeReaderImpl } from "./src/marks.ts";
+import {
+  registerStakeCopied as registerStakeCopiedImpl,
+  registerStakeWatcher as registerStakeWatcherImpl,
+  stakeReader as stakeReaderImpl,
+} from "./src/marks.ts";
 import {
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
@@ -1268,7 +1273,8 @@ export type WordsItem =
 /** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the
  *  act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts.
  *  Where the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason
- *  for closing a project is a word of its history's entry.
+ *  for closing a project is a word of its history's entry. A stake's copies in other packages go first
+ *  (`registerStakeCopied`), and the act is refused as the first of those packages refuses.
  *
  *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
  *  open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it
@@ -1296,6 +1302,38 @@ export const expungeWords: Op<
   | HoldUnknown,
   "authored"
 > = expungeWordsImpl;
+
+/** Empties, for good, one package's copies of the stake a project declared at the instant `since`, as the act of the
+ *  member whose context it is given and on the ground given, that package asking of each copy's own litigation hold;
+ *  what is gone already it passes over. `reason` is empty, since `expungeWords` takes none. A refusal names only what
+ *  the caller may know of. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type StakeCopied = (
+  ctx: CallContext,
+  project: Id<string>,
+  since: Instant,
+  ground: ExpungeGround,
+  reason: string,
+) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
+
+/** What empties the copies of a package of that name is already registered. */
+export type StakeCopiedRegistered = "stake_copied_registered";
+
+/** Takes authority's hold, a package's name and what empties its copies of a stake a project declared, and registers
+ *  it. `expungeWords` asks each before it removes a stake, as the same member's act, and once more after, for a copy
+ *  made between the two. It asks for a stake alone, and not for the other words it takes, once it has judged that the
+ *  stake may go. One that refuses before stops the whole with its code, and nothing is removed here; one that refuses
+ *  after has its code answered, the stake being gone. The same act given again goes on from wherever it stopped: for a
+ *  stake already gone it asks each again, and then answers that nothing is left to expunge. A package registered judges
+ *  by `StakeReader`, in the transaction that makes a copy, that the stake it copies is still the one declared: a copy
+ *  of one already expunged, made after the last asking, would never be emptied. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const registerStakeCopied: (
+  root: AuthorityRoot,
+  name: string,
+  empty: StakeCopied,
+) => Outcome<true, StakeCopiedRegistered> = registerStakeCopiedImpl;
 
 /** A position in the feed of expungings that went on under a litigation hold. Positions only increase, and follow the
  *  clock, so that none tells how many there were. */

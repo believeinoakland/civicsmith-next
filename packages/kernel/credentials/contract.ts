@@ -856,7 +856,7 @@ export type AiCredential = {
   readonly revoked: boolean;
 };
 
-/** The term given is not a whole number of days within the bounds kept. */
+/** The term given is not a whole number of days from 1 to 365. */
 export type TermMalformed = "term_malformed";
 
 /** Takes the principal (the caller, or the team), the task scope it is declared for, and its term in days; mints an AI

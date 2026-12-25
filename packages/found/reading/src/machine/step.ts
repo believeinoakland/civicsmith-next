@@ -3,6 +3,7 @@
 import { formatRows, type UnitsCursor } from "@civicsmith/found-formats";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { BytesNeeded, FinishedReading, ReadingPiece, ReadingState, ReadingStep } from "../../contract.ts";
+import { restDue } from "./beside.ts";
 import {
   type At,
   chainFrom,
@@ -73,6 +74,14 @@ export const namedBy = (way: ReadPicture["way"] | ReadTranscript["way"]) => ({
   version: way.version,
 });
 
+const pagesStep = ({ from, count }: { readonly from: number; readonly count: number }): ReadingStep => ({
+  ask: "pages",
+  needs: { bytes: "whole" },
+  from,
+  count,
+  maxBytes: pdf_range_bytes.standard,
+});
+
 function askAt(reading: Reading, at: At): ReadingStep {
   switch (at.at) {
     case "format":
@@ -91,13 +100,7 @@ function askAt(reading: Reading, at: At): ReadingStep {
       };
     }
     case "pages":
-      return {
-        ask: "pages",
-        needs: { bytes: "whole" },
-        from: at.from,
-        count: at.count,
-        maxBytes: pdf_range_bytes.standard,
-      };
+      return pagesStep(at);
     case "pdf-worker":
       return { ask: "pdf-worker", from: at.from, count: at.count };
     case "pictures": {
@@ -118,5 +121,7 @@ function askAt(reading: Reading, at: At): ReadingStep {
 
 export function nextStep(state: ReadingState): ReadingStep {
   const reading = readingOf(state);
-  return reading.landing === null ? askAt(reading, reading.at) : { ask: "land", piece: pieceFrom(reading.landing) };
+  if (reading.landing !== null) return { ask: "land", piece: pieceFrom(reading.landing) };
+  const rest = restDue(reading);
+  return rest === null ? askAt(reading, reading.at) : pagesStep(rest);
 }

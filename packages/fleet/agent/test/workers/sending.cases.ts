@@ -9,6 +9,7 @@ import {
   type Adapter,
   type AiAsked,
   type Asking,
+  CALL_MINUTES,
   type OneAsk,
   type Presents,
   type Unread,
@@ -56,7 +57,16 @@ const toSend = (presents: Presents, ai: Partial<AiAsked> = {}): ToSend => {
     mostSearches: 0,
   };
   const outgoing = adapter.write(asking);
-  return { call: "call-1", ai: asked, adapter, presents, outgoing, turns: asking.turns, conversation: "steady" };
+  return {
+    call: "call-1",
+    ai: asked,
+    adapter,
+    presents,
+    outgoing,
+    turns: asking.turns,
+    conversation: "steady",
+    until: Number.POSITIVE_INFINITY,
+  };
 };
 const sent = async (given: Partial<SendDeps>, call: ToSend): Promise<Sent> => {
   const came = await sender(deps(given)).send(call);
@@ -526,6 +536,52 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a call and the statement before it may each last as long as the contract says, and a call over it is told of as failed":
+    async (state) => {
+      const { ai } = gateway((_, n) =>
+        n === 0 ? says('{"objects":false,"words":""}') : new Promise<object>(() => undefined),
+      );
+      const { as } = desk([]);
+      const given: number[] = [];
+      const limit = (ms: number) => (given.push(ms) === 1 ? new AbortController().signal : AbortSignal.timeout(5));
+      const leave = { ...LEAVE, opening: { for: "one_member", statement: "S" } } as const;
+      const { one } = once(world(state, { desk: as, ai }), { ai, gateway: "team", limit });
+      const { answer, calls } = await one.ask({ ...ASK, leave });
+      assert.deepEqual(given, [CALL_MINUTES * 60_000, CALL_MINUTES * 60_000]);
+      assert.deepEqual([answer, calls.map(({ ended }) => ended)], [{ what: "down" }, ["answered", "failed"]]);
+    },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "what leave was given for is over twice as long after it as one call may last, a busy sign-in waited for or not":
+    async (state) => {
+      const { as } = desk([]);
+      const w = world(state, { desk: as, ai: null });
+      const minute = 60_000;
+      const began = w.clock.ms;
+      const ends: number[] = [];
+      const { one } = once(w, {
+        claim: async (_, call) => w.clock.ms >= began + (call.endsWith(":opening") ? 4 : 18) * minute,
+        limit: (ms) => {
+          ends.push(w.clock.ms + ms - began);
+          return new AbortController().signal;
+        },
+        keyholder: {
+          call: async () => {
+            if (ends.length === 1) w.clock.ms += CALL_MINUTES * minute;
+            const answer = { type: "response.completed", response: says('{"objects":false,"words":""}') };
+            const body = new Response(`data: ${JSON.stringify(answer)}\n\n`).body;
+            return { ok: true, status: 200, headers: { "content-type": "text/event-stream" }, body };
+          },
+        },
+      });
+      const opening = { for: "one_member", statement: "S" } as const;
+      const ai = { ...AI, ...chat("openai-chatgpt", null) };
+      const { calls } = await one.ask({ ...ASK, ai, leave: { ...LEAVE, presents: KEYHOLDER, opening } });
+      assert.deepEqual(ends, [(4 + CALL_MINUTES) * minute, 2 * CALL_MINUTES * minute]);
+      assert.equal(calls.length, 2);
+    },
 
   "a question under way when the platform stopped the program is not asked again, and its call is told as lost": async (
     state,

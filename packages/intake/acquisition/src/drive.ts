@@ -3,7 +3,7 @@
 
 import type { Unanswered as OcrUnanswered, PageReading, PageRefusal, PageRequest } from "@civicsmith/fleet-ocr-worker";
 import { countWords } from "@civicsmith/found-formats";
-import { openPdf, type PdfDocument, type PdfLink, pageFacts, pageSource } from "@civicsmith/found-formats-pdf";
+import { openPdf, type PdfDocument, pageFacts, pageSource } from "@civicsmith/found-formats-pdf";
 import { pagePixels, picturePixels } from "@civicsmith/found-images";
 import {
   answerStep,
@@ -245,11 +245,16 @@ export function ocrAnswer(
 
 /** The OCR worker's refusal or failure, `ended` where the platform ended it on what it was asked. */
 export function ocrRefused(answer: PageRefusal | OcrUnanswered, ended: boolean): OcrWorkerRefused | StepFailed {
+  const by = {
+    ok: false,
+    build: "build" in answer ? answer.build : null,
+    engine: "engine" in answer ? answer.engine : null,
+  } as const;
   switch (answer.code) {
     case "not-legible":
-      return { ok: false, refused: "not-legible", code: answer.code, legibility: answer.legibility };
+      return { ...by, refused: "not-legible", code: answer.code, legibility: answer.legibility };
     case "nothing-read":
-      return { ok: false, refused: "nothing-read", code: answer.code, legibility: null };
+      return { ...by, refused: "nothing-read", code: answer.code, legibility: null };
     case "worker-unreachable":
       return failed(answer.code, true, ended);
     case "reading-failed":
@@ -258,7 +263,7 @@ export function ocrRefused(answer: PageRefusal | OcrUnanswered, ended: boolean):
     default:
       return PASSING.has(answer.code) || NOT_GIVEN.has(answer.code)
         ? workerFailed(answer.code)
-        : { ok: false, refused: "page-refused", code: answer.code, legibility: null };
+        : { ...by, refused: "page-refused", code: answer.code, legibility: null };
   }
 }
 
@@ -269,7 +274,7 @@ interface Obtained extends WithPiece {
   readonly withdrawn?: true;
 }
 
-const NOTHING: WithPiece = { links: [], digestChecked: null };
+const NOTHING: WithPiece = { digestChecked: null };
 
 /** What one run holds of a document between its steps: the reader over its file. */
 class Session {
@@ -314,9 +319,7 @@ class Session {
       case "pages": {
         const answer = await this.#reader.answer(step);
         if (answer.to === "format" && answer.answer.ok) this.detected = answer.answer;
-        const links: readonly PdfLink[] =
-          answer.to === "pages" && answer.answer.ok && "range" in answer.answer ? answer.answer.range.links : [];
-        return { ...NOTHING, links, answer };
+        return { ...NOTHING, answer };
       }
       case "pdf-worker": {
         const { pdf } = this.state.given;
@@ -349,7 +352,6 @@ class Session {
         });
         if (read.ok) keepPace(this.state, "pace:page", this.state.now() - began);
         return {
-          links: [],
           digestChecked: "digestChecked" in read ? read.digestChecked : null,
           answer: { to: "ocr-worker", answer: ocrAnswer(read, await wasEnded(ocr, read)) },
         };
@@ -454,15 +456,24 @@ export const keepPace = (state: AcquisitionState, pace: Pace, took: number): voi
 
 const LOOKED: readonly BesideItem["of"][] = ["table", "image", "name", "link", "envelope", "active"];
 
-/** What the reading keeps of a piece of what stands beside the text, once the last has landed. */
+const KIND_OF = {
+  tables: "table",
+  named: "name",
+  images: "image",
+  links: "link",
+  envelope: "envelope",
+  active: "active",
+} as const satisfies Readonly<Record<string, BesideItem["of"]>>;
+
+/** What the reading keeps of a piece of what stands beside the text, once the last has landed. A PDF's pictures are told
+ *  by its pages, not by the list of them. */
 function besideKept(piece: ReadingPiece, hasPages: boolean): BesideKept | null {
   const { structure } = piece;
-  if (hasPages) return { properties: null, looked: ["image", "link"] };
-  if (structure === null || !structure.ok || structure.end === null) return null;
-  const { unestablished, properties } = structure.end;
-  const missing = new Set(
-    unestablished.map((one) => ({ tables: "table", images: "image", links: "link", active: "active" })[one]),
-  );
+  if (structure === null || !structure.ok || structure.end === null)
+    return hasPages ? { properties: null, looked: ["image", "link"] } : null;
+  const { unestablished, properties, facts } = structure.end;
+  const missing = new Set<BesideItem["of"]>(unestablished.map((one) => KIND_OF[one]));
+  if (facts.container === "pdf") missing.delete("image");
   return { properties, looked: LOOKED.filter((one) => !missing.has(one)) };
 }
 
@@ -720,11 +731,7 @@ async function drive(session: Session, until: number): Promise<void> {
         );
       }
     }
-    if (obtained.links.length > 0 || obtained.digestChecked !== null)
-      beside = {
-        links: [...beside.links, ...obtained.links],
-        digestChecked: obtained.digestChecked ?? beside.digestChecked,
-      };
+    if (obtained.digestChecked !== null) beside = { digestChecked: obtained.digestChecked };
     const after = await answerStep(ladder, answer);
     if (!after.ok) throw new Error(`the answer to a step of a reading is to another (${step.ask})`);
     ladder = after.state;

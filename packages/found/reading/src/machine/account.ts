@@ -104,9 +104,9 @@ export function layerPartsOf(
 export const isUndecoded = (mark: LadderPage["undetermined"][number]): boolean =>
   mark.reason !== "word-gap-undetermined" && needsPdfWorker([{ page: 0, text: "", undetermined: [mark] }]);
 
-/** The producers at these places of the list. */
+/** The producers at these places of the list, in the places' order. */
 export const producersAt = (list: readonly PageProducer[], places: readonly number[]): readonly PageProducer[] =>
-  list.filter((_, at) => places.includes(at));
+  places.flatMap((at) => list[at] ?? []);
 
 /** This program, as the producer of text it read on this tier. */
 export const mainProducer = ({ told }: Reading, tier: Tier | null): PageProducer => ({
@@ -117,13 +117,14 @@ export const mainProducer = ({ told }: Reading, tier: Tier | null): PageProducer
   version: null,
 });
 
-/** A page's record without its marks and pictures, as the provenance needs it. */
+/** A page's record without its marks, its pictures and who was asked for it, as the provenance needs it. */
 export const recordOf = (reading: Reading, line: PageLine): PageRecord => ({
   page: line.page,
   producers: producersAt(reading.producers, line.by),
   chars: line.chars,
   glyphs: line.glyphs,
   textSha256: line.sha,
+  triedBy: null,
   marks: [],
   unread: line.unread,
   refusal: null,

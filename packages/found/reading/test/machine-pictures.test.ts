@@ -10,6 +10,7 @@ import {
   drive,
   failed,
   folio,
+  heldOf,
   heldRecords,
   heldUnits,
   type MadePage,
@@ -22,8 +23,9 @@ import {
   scan,
   textOf,
   told,
+  workerRead,
 } from "./machine-support.ts";
-import { line, mark, missing } from "./rules-support.ts";
+import { by, line, mark, missing } from "./rules-support.ts";
 
 const scans = (count: number): MadePage[] => Array.from({ length: count }, (_, i) => scan(i));
 
@@ -400,4 +402,54 @@ test("the state of the longest scan holds a few numbers a page, and long rectang
   assert.ok(one / count < 260, `${one / count} characters a page`);
   const many = await sizeOf(13);
   assert.ok(many - one < readBounds.pdf.image_placements.standard * 16, `${many} characters`);
+});
+
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:7kjcr1 — Reading provenance
+test("a page that gave no text names who was asked for it and answered, and no producer", async () => {
+  const [main, worker] = [by(1, "main"), { ...by(2, "pdf-worker"), build: "p1" }];
+  const engine = { ...by(3, "ocr-worker", "tess", "5.3"), build: "o1" };
+  const first = await drive(told({ confidenceFloor: 0.5 }), {
+    ...pdf([
+      scan(0),
+      scan(1),
+      scan(2),
+      scan(3),
+      scan(4),
+      { text: "", marks: missing(5, 9) },
+      { text: "", marks: [mark(6, "page-unreadable")] },
+    ]),
+    "pdf-worker": (step) =>
+      workerRead(step, { 5: { text: "", unread: "no-text-recovered" }, 6: { text: "", unread: "page-unreadable" } }),
+    ...except({
+      0: ocrRefused("nothing-read", "nothing-read"),
+      1: ocrRefused("not-legible", "not-legible", { words: 20, read: 2 }),
+      2: { ...ocrAnswer(2, "x"), lines: [line(2, "too faint here", 0.1)] },
+      3: failed(),
+    }),
+  });
+  assert.deepEqual(
+    heldRecords(first.pieces).map(({ unread, producers, triedBy }) => [unread, producers, triedBy]),
+    [
+      ["nothing-read", [], [main, worker, engine]],
+      ["not-legible", [], [main, worker, engine]],
+      ["below-floor", [], [main, worker, engine]],
+      ["worker-failed", [], [main, worker]],
+      [null, [engine], [main, worker, engine]],
+      ["undecoded", [], [main, worker]],
+      ["page-unreadable", [], [worker]],
+    ],
+  );
+  assert.deepEqual(
+    first.finished.provenance.producers.map(({ producer }) => producer),
+    [engine],
+  );
+  // One asked for again in vain stands as it was read, and the reading says who was asked now.
+  const purpose = { read: "ocr-pages", pages: [4], held: heldOf(first) } as const;
+  const again = await drive(told({ purpose }), {
+    "ocr-worker": () => ({ ...ocrRefused("nothing-read", "nothing-read"), engine: { name: "tess", version: "6" } }),
+  });
+  assert.deepEqual(again.pieces[0]?.stood, [
+    { page: 4, unread: "nothing-read", refusal: "nothing-read", triedBy: [{ ...engine, version: "6" }] },
+  ]);
 });

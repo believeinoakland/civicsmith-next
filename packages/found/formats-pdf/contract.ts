@@ -191,8 +191,16 @@ export type Note = {
   | { readonly code: "text-extraction-error" }
   /** A Flate stream carried `bytes` after its own end; its data was kept. */
   | { readonly code: "flate-trailing-bytes"; readonly bytes: number }
-  /** The document's title could not be decoded exactly, or is longer than the reader reads, so none is given. */
+  /** The document's title could not be decoded exactly, is longer than the reader reads, is no text, or was not found
+   *  where the file says it is, so none is given. */
   | { readonly code: "title-undecodable" }
+  /** The author, or a date, that the document states of itself could not be decoded exactly, is longer than the reader
+   *  reads, is no text, or was not found where the file says it is, so it is not given. */
+  | { readonly code: "property-undecodable"; readonly property: "author" | "created" | "modified" }
+  /** Links may be missing that no link tells of: a page's annotations or one of them, or the files attached to the whole
+   *  or some of them, were not found where the file says they are, or are no such thing. Other notes that text may be
+   *  missing say it of links too, and an encrypted file has none looked for. */
+  | { readonly code: "links-unread" }
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */
@@ -634,9 +642,17 @@ export type UnreadPart =
  *  object examined whether in the page tree or not; `[]` only when nothing was found and nothing went unread. */
 export const readActive: (doc: PdfDocument) => readonly ActiveItem[] = readActiveImpl;
 
-/** The document's `/Title` from the `/Info` the producer is read from, decoded exactly and present only when not
- *  blank or longer than the reader reads; null when no `/Info` can be read or the file is encrypted. */
-export type PdfMetadata = { readonly title?: string; readonly source: "/Info" } | null;
+/** What the document says of itself in the `/Info` the producer is read from: its `/Title`, its `/Author`, and when it
+ *  was made and last changed (`/CreationDate`, `/ModDate`, as the file writes them, `D:20260131120000Z`). Each is decoded
+ *  exactly and present only when not blank or longer than the reader reads, a note saying so of one that is there and
+ *  not given; null when no `/Info` can be read or the file is encrypted. */
+export type PdfMetadata = {
+  readonly title?: string;
+  readonly author?: string;
+  readonly created?: string;
+  readonly modified?: string;
+  readonly source: "/Info";
+} | null;
 
 /** The document's title read without reading a page: `/Info /Title`, else the catalog's XMP `dc:title`, uncleaned;
  *  null for none, one longer than the reader reads, an encrypted file, or bytes that are not a PDF. XMP is held to its ceiling. Never throws. */
@@ -646,7 +662,7 @@ export const pdfTitle: (bytes: unknown) => string | null = pdfTitleImpl;
 
 /** A whole reading: the header's version, the page count, the links and their counts, the tier-1 text, every page's
  *  images (null with the first page's reason when any page cannot be walked), the page boxes (null with no page),
- *  the active content, the title, and the recoveries made. */
+ *  the active content, what the document says of itself, and the recoveries made. */
 export interface PdfReading {
   readonly ok: true;
   readonly version: string;
@@ -680,9 +696,10 @@ export interface PageRange {
 }
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
- *  the open's notes then the range's own, the document's title and page boxes, the links its pages make, with the files
- *  attached to the whole document in the range that reads its first page (so the links of all ranges are the whole
- *  reading's), the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
+ *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
+ *  with the files attached to the whole document in the range that reads its first page (so the links of all ranges are
+ *  the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
+ *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
  *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
  *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty
  *  because none was looked for. */
@@ -701,6 +718,7 @@ export interface PdfRangeReading {
   readonly metadata: PdfMetadata;
   readonly pageBoxes: PageBoxes | null;
   readonly links: readonly PdfLink[];
+  readonly active: readonly ActiveItem[] | null;
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
   readonly imagesListed?: readonly PdfImage[];
