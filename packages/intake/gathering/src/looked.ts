@@ -70,7 +70,7 @@ export const servedBefore = (state: State, address: string) =>
  *  it known what came of an archive's address, since such a copy is filed under the address of the page it is of. */
 function broughtBefore(state: State, r: Request): string | null {
   const [last] = state.rows(
-    sql`SELECT document FROM ${REQUEST} WHERE address = ${r.address} AND request <> ${r.request} AND document IS NOT NULL ORDER BY n DESC LIMIT 1`,
+    sql`SELECT document FROM ${REQUEST} WHERE address = ${r.address} AND request <> ${r.request} AND address_cut = 0 AND document IS NOT NULL ORDER BY n DESC LIMIT 1`,
   );
   return last === undefined ? null : String(last.document);
 }
@@ -82,7 +82,7 @@ export function seenBefore(state: State, r: Request, source: Pick<Source, "throu
   const { through } = source;
   // The same archive's copy of the same instant is one copy, whoever asked for it.
   const isIt = ({ by, at }: (typeof servings)[number]) =>
-    by === "archive" && through.route === "archive" && at === through.archivedAt;
+    by === "archive" && through.route === "archive" && Date.parse(at) === Date.parse(through.archivedAt);
   return broughtBefore(state, r) ?? servings.find(isIt)?.document ?? null;
 }
 
@@ -128,8 +128,7 @@ export function lookEnded(
   if (r.attempted === null || r.document !== null) return;
   const { refusal } = r;
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
-  const isHeldBack =
-    !r.mayHaveAsked && r.browser === null && typeof refusal === "object" && refusal?.why === "host_held";
+  const isHeldBack = !r.mayHaveAsked && typeof refusal === "object" && refusal?.why === "host_held";
   const ended = came ?? (isHeldBack ? { said: refusal, at: r.attempted } : null);
   const found = ended === null ? unfinished(r.attempted) : lookOf(state, r, ended.said, ended.at);
   const isTheirs =

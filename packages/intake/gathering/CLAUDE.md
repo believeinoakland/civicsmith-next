@@ -56,7 +56,8 @@ A change keeps these:
 - A part made of another page's copy, or served signed in, keeps the place and the arrival it came with (`ServedWith`): provenance and the forgetting of sign-ins rest on them.
 - An address that was cut back stands in no row: a part is then found by `cutNorm`, which states nothing, and a plan that would name it is kept no more, but made anew from the page's bytes by each call that needs it (`AGAIN`).
 - A part may be settled while a call asks for it: after each wait `Round` looks at its row again before it writes.
-- What a request held before a run asked for it signed in stays named until the source was asked (`isOver`), so that a login refused before that takes nothing from it.
+- What a request held before a run asked for it signed in stays named until the source was asked (`isOver`), so that a login refused before that takes nothing from it. What a call goes on from is `heldFor`'s to say, never `held` itself.
+- A host's hold is the finding of one attempt: the next, whatever it comes to, clears it (`noteAsked`).
 - A look has the finding and the instant of one attempt: when the source was asked, never when the end was written.
 - A count of work begun is written in a transaction of its own before the work, and taken back as it ends.
 - After every wait an act judges again, inside its transaction, by the rows as they are.

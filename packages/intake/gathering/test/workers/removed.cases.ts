@@ -221,6 +221,9 @@ export const Cases = casesObject({
     const [own] = await all(w, "assistant");
     const [act] = value(requestsUnder(w.gathering, WATCH, null, 10)).items;
     for (const one of [own, act]) assert.deepEqual([one?.state, one?.address], ["withdrawn", FOUND]);
+    // The shorter address names another page, which the run asks for anew.
+    const anew = await w.done("assistant", requestCapture, { address: FOUND, page: "as_served", signIn: null });
+    assert.deepEqual([anew.request === own?.request, anew.state], [false, "waiting"]);
     assert.deepEqual(holds(state, "the+mayor"), []);
   },
 
@@ -305,6 +308,38 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual([w.whole(page.document)[0]?.outstanding, (await all(w, "bo"))[0]?.state], [0, "captured"]);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a page led to from elsewhere, or an archive's, keeps the parts of the address it is of": async (state, env) => {
+    const w = await world(state, env);
+    const long = "https://records.example.org/found/the+mayor/";
+    const led = "https://city.example.org/moved";
+    const copy = `https://web.archive.org/web/20200101000000/${PAGE}`;
+    const both = pageOf(`<img src="near.png"><img src="${LATE}">`);
+    w.pages.set(long, both);
+    w.pages.set(led, { ...both, status: 302, headers: { location: long } });
+    const headers = {
+      "memento-datetime": "Wed, 01 Jan 2020 00:00:00 GMT",
+      link: `<${PAGE}>; rel="original"`,
+    };
+    for (const at of [copy, copy.replace("000000/", "000000id_/")]) w.pages.set(at, { ...both, headers });
+    w.pages.set(LATE, waits);
+    const page = await captured(w, long);
+    await w.settle();
+    for (const address of [led, copy])
+      assert.equal((await w.done("ann", captureAddress, asking(address))).outcome, "already_held");
+    await cut(w, "ann", page, FOUND);
+    await w.pass(HOUR);
+    const { items } = await w.done("ann", partsOf, { document: page.document, after: null, limit: 10 });
+    assert.deepEqual(
+      items.map(({ address }) => address),
+      ["https://records.example.org/found/the+mayor/near.png", LATE, "https://city.example.org/near.png"],
+    );
+    assert.deepEqual(
+      holds(state, long).filter((row) => !row.includes("near.png")),
+      [],
+    );
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

@@ -201,6 +201,13 @@ export const Cases = casesObject({
     const refused = (address: string) => w.refused("ann", captureAddress, asking(address));
     const login = "https://city.example.org/share?by=me&u=https%3A%2F%2Fann%3Apa%26ss%40other.example.org";
     assert.equal(await refused(login), "address_not_public");
+    // Its name or password may hold what is no text, or a space; and an act is refused it as a member is.
+    const ctx = await w.as("scheduler");
+    for (const pass of ["p%E9ss", "p%20ss"])
+      assert.equal(
+        codeOf(await captureUnder(w.gathering, ctx, standing(login.replace("pa%26ss", pass)))),
+        "address_not_public",
+      );
   },
 
   // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence

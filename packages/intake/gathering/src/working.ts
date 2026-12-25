@@ -194,7 +194,7 @@ export function settle(state: State, tx: Transaction, ctx: CallContext, r: Reque
     case "nothing":
       return refused(state, tx, ctx, r, came.said, at);
     case "order":
-      if (isSigned(r, r.held) && SIGNED_OUT.includes(came.code)) return goOn(state, tx, ctx, r, null, null);
+      if (isSigned(r, heldFor(r)) && SIGNED_OUT.includes(came.code)) return goOn(state, tx, ctx, r, null, null);
       return orderRefused(state, tx, ctx, r, came.code);
     case "unchanged":
       throw new TypeError("gathering: what is unchanged is filed");
@@ -272,12 +272,14 @@ export function leftBehind(state: State, rows: Rows): Request[] {
     .filter((member) => state.given.activeMember(member) === false)
     .flatMap((member) => undone(rows, member));
 }
-/** The first instant at which a run's request runs out, and those that have. One whose file came whole was answered, and
- *  is filed first. */
+/** The first instant at which a run's request runs out, and those that have. One whose file came whole is filed first, by
+ *  the call that is at it or by the turn that it has by then; what waits for longer runs out. */
 const expiring = (rows: Rows, by: Instant): Request[] =>
   requestsOf(
     rows(
-      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured') AND NOT (state = 'waiting' AND (coalesce(json_extract(file, '$.held'), '') = 'ready' OR coalesce(json_extract(file, '$.all'), 0) = 1))
+      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured')
+        AND NOT ((state = 'working' OR (state = 'waiting' AND until <= expires)) AND json_extract(file, '$.isOver') IS NULL
+          AND (coalesce(json_extract(file, '$.held'), '') = 'ready' OR coalesce(json_extract(file, '$.all'), 0) = 1))
         AND NOT (state = 'captured' AND document NOT IN (SELECT value FROM json_each(${JSON.stringify(pagesToCome(rows))}))) ORDER BY expires LIMIT 200`,
     ),
   );

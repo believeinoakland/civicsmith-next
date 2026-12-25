@@ -16,7 +16,8 @@
 //   | `until` while `working` | when the claim of the call at it ends, which the row | as that call ends; past it, the call   |
 //   |                         | is                                                   | was cut off, and the request waits     |
 //   | `expires`               | a run's, a day after it asked; one whose file came   | a day anew, as its run takes it up     |
-//   |                         | whole is filed first                                 | from `refused`                         |
+//   |                         | whole is filed first, by the call at it or the turn  | from `refused`                         |
+//   |                         | it has by then                                       |                                        |
 //   | `browser`               | what the browser said, where the request waits for   | as it goes on, and at every end but    |
 //   |                         | that; of its page's parts, `begun` says it (`wait`)  | `expired`                              |
 //   | `ended`                 | a run's or an act's request comes to the first of    | a run takes it up from `refused`       |

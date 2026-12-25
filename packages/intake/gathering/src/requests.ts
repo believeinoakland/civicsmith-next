@@ -256,6 +256,8 @@ const shownFiles = (held: Extract<Held, { readonly file: FileKept }>) =>
  *  it may have. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export function noteAsked(state: State, r: Request, source: SourceAsked): void {
+  // A host's hold was the finding of the attempt before, and says nothing of this one.
+  if (typeof r.refusal === "object" && r.refusal?.why === "host_held") r.refusal = null;
   if (source.asked !== "no") r.mayHaveAsked = true;
   else if (r.mayHaveAsked) return;
   r.attempted = attemptedAt(state, source);

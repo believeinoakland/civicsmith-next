@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { forgetArchive } from "./archives.ts";
 import { pageCame } from "./filed.ts";
 import { cutNorm, keepPlanNoMore, type ServedWith, settleToCome } from "./pages.ts";
-import { come, hostOf, isOpen, type Request, requestOf, requestsOf } from "./requests.ts";
+import { come, hostOf, isOpen, type Request, requestOf, requestsOf, write } from "./requests.ts";
 import { ended, isBrought, rowsIn, runIn, State } from "./state.ts";
 import { PAGE, PART, PLAN, REQUEST } from "./tables.ts";
 import { runsSeen } from "./told.ts";
@@ -63,11 +63,20 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
     return their === null || their === ctx.caller;
   };
   const found = requestsOf(
-    runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE instr(lower(address), ${host}) > 0 ORDER BY n`),
+    runIn(
+      tx,
+      sql`SELECT * FROM ${REQUEST} WHERE instr(lower(address), ${host}) > 0 OR instr(lower(coalesce(served, '')), ${host}) > 0
+        OR instr(lower(coalesce(refusal, '')), ${host}) > 0 ORDER BY n`,
+    ),
   );
   const pages = new Set<string>();
-  for (const { address: at, request, ...one } of found) {
-    if (!isIt(at) || !isTheirs({ ...one, address: at, request }) || whole.has(one.document ?? "")) continue;
+  for (const one of found) {
+    const { address: at, request } = one;
+    if (!isTheirs(one) || whole.has(one.document ?? "")) continue;
+    if (!isIt(at)) {
+      cutLed(tx, one, isIt, kept);
+      continue;
+    }
     // From here on it is written under the shorter one, the look of what it last tried too.
     runIn(tx, sql`UPDATE ${REQUEST} SET address = ${kept}, address_cut = 1 WHERE request = ${request}`);
     const r = requestOf(rowsIn(tx), request);
@@ -88,24 +97,46 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
     if (!whole.has(document)) {
       const [page] = runIn(tx, sql`SELECT base FROM ${PAGE} WHERE document = ${document}`);
       if (!isIt(page?.base)) continue;
-      const base = baseElsewhere(tx, document) ?? kept;
+      const base = baseElsewhere(state, tx, document, (base) => base === kept || isIt(base)) ?? kept;
       runIn(tx, sql`UPDATE ${PAGE} SET base = ${base} WHERE document = ${document}`);
       keepPlanNoMore(tx, document);
     }
   cutParts(state, tx, isIt, host, kept);
 };
 
+/** Cuts back in a request of another address where a redirect led it, when that is the very address cut. */
+function cutLed(tx: Transaction, r: Request, isIt: (text: unknown) => boolean, kept: string): void {
+  const { served, refusal } = r;
+  const isServed = isIt(served?.from);
+  const isRefused = refusal !== null && typeof refusal !== "string" && isIt(refusal.target);
+  if (served !== null && isServed) r.served = { ...served, from: kept };
+  if (isRefused) r.refusal = { ...refusal, target: null };
+  if (isServed || isRefused) write(tx, r);
+}
+
 /** The address that a page's own are relative to where another request still brings in what is to come of it: the one it
- *  has by that. */
-function baseElsewhere(tx: Transaction, document: string): string | null {
-  const [r] = requestsOf(
+ *  has by the first of them that wasn't led to the address cut, an archive's copy by the address it is of. */
+function baseElsewhere(
+  state: State,
+  tx: Transaction,
+  document: string,
+  isCut: (base: string) => boolean,
+): string | null {
+  const copies = addressServings(state.given.captureHold, { document: document as Id<string> }).filter(
+    ({ by, cut }) => by === "archive" && !cut,
+  );
+  const bases = requestsOf(
     runIn(
       tx,
-      sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND address_cut = 0 AND state NOT IN ('refused', 'expired', 'withdrawn') ORDER BY n LIMIT 1`,
+      sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND address_cut = 0 AND state NOT IN ('refused', 'expired', 'withdrawn') ORDER BY n`,
     ),
-  );
-  if (r === undefined) return null;
-  return r.served === null || r.served.route === "archive" ? r.address : r.served.from;
+  ).map(({ address, served }) => {
+    if (served === null) return address;
+    return served.route === "archive"
+      ? copies.find(({ at }) => Date.parse(at) === Date.parse(served.at))?.address
+      : served.from;
+  });
+  return bases.find((base) => base !== undefined && !isCut(base)) ?? null;
 }
 
 /** Cuts back the address of each part, of whatever page, that is the one cut, with what was observed of its fetch. */
