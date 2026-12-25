@@ -445,14 +445,6 @@ export function attributeEntries(
   return { ...fields, state_history: entries as FrontMatterFields[string] };
 }
 
-/** Whether the canonical layout can carry the value read: it writes a number in digits alone, and one read from very
- *  many of them is no longer written so. */
-// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-export function writable(value: unknown): boolean {
-  if (typeof value === "number") return /^-?\d+(\.\d+)?$/.test(String(value));
-  return typeof value !== "object" || value === null || Object.values(value).every(writable);
-}
-
 /** Writes the document in the canonical layout with the record's computed fields over whatever it stated. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 // canon:xvg0vd — The store's recorded producing team governs
@@ -865,7 +857,6 @@ function prepare(
   );
   if (read.fields === null || blocking.length > 0) return refuse("document_unreadable", { frontMatter: read.findings });
   const fields = read.fields;
-  if (kind !== "replay" && !writable(fields)) return refuse("document_unreadable", { frontMatter: read.findings });
 
   // The version the write starts from: the live one, or for a revision or a migration the base it names.
   let base: VersionRow | null = null;
@@ -1305,7 +1296,7 @@ export function classifyDivergence(
 }
 
 /** A write made by the record itself on a live bundle, a state change or a re-evaluation, ready to land with what the
- *  gate found; or refused with an error the gate found, or because the document cannot be written again. The fields it
+ *  gate found; or refused with an error the gate found, or because the document would be too large. The fields it
  *  writes are made from the held ones and the write's one instant. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
@@ -1326,9 +1317,6 @@ export function prepareOwnWrite(
   if (type === null) throw new Error("record: the bundle's type is its owner's");
   const at = instantAt(kernel.clock.now(), "millisecond");
   const writer: Writer = { writer: "authored" };
-  const stopped = (code: (typeof OWN_WRITE.codes)[number]) =>
-    refuse("checks_failed", { findings: [findingOf(OWN_WRITE, { code, severity: "error", path: DOCUMENT })] });
-  if (!writable(live.view.fields)) return stopped("front_matter_unwritable");
   const fields = fieldsOf(live.view.fields, at);
   const text = writeComputed(fields, live.view.body, {
     id: live.row.id,
@@ -1344,7 +1332,10 @@ export function prepareOwnWrite(
     sha256: sha256(text),
     bytes: utf8Length(text),
   });
-  if (documentFile.bytes > INLINE_MAX) return stopped("document_oversize");
+  if (documentFile.bytes > INLINE_MAX) {
+    const oversize = findingOf(OWN_WRITE, { code: "document_oversize", severity: "error", path: DOCUMENT });
+    return refuse("checks_failed", { findings: [oversize] });
+  }
   const files = mergeFiles(live.version.files, [documentFile]);
   const texts = new Map([[DOCUMENT, text]]);
   const stamp: SchemaStamp = { type: type.name, version: live.row.stamp };

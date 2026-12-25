@@ -315,30 +315,21 @@ export const Cases = casesObject({
   },
 
   // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-  "front matter the record could not write again is refused, and one replayed takes no change of state": async (
-    state,
-  ) => {
+  "a document with very small and very large numbers is written, and takes a change of state": async (state) => {
     const w = await world(state);
-    const tiny = documentOf("note", { id: "NOTE-2020-0007", extra: 1 }).replace("extra: 1", "extra: 0.0000001");
-    const given = (target: Promotion["target"]): Promotion => ({
-      target,
+    const numbers = "extra: [0.0000001, 1000000000000000000000000]";
+    const text = documentOf("note", { group: null, extra: 1 }).replace("extra: 1", numbers);
+    const write = {
+      target: { create: NOTE_NAME, year: 2026, slug: null },
       writer,
-      files: [inline("bundle.md", tiny)],
+      files: [inline("bundle.md", text)],
       resolves: [],
-    });
-    const created = given({ create: NOTE_NAME, year: 2026, slug: null });
-    refusedWith(
-      inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, created)),
-      "document_unreadable",
-    );
-    refusedWith(judge(w.notes, w.ctx.ann, created), "document_unreadable");
-    const past = given({ replay: NOTE_NAME, id: id("NOTE-2020-0007") });
-    const { bundle, version } = value(
-      inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.scheduler, past)),
-    ) as Promoted;
+    };
+    const { bundle, version } = value(inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, write))) as Promoted;
     const change = { bundle, base: version, to: "verified" as StateName, reason: "It was checked." };
-    const moved = inTx(w.notesStore, (tx) => changeState(w.notes, tx, w.ctx.ann, change));
-    refusedWith(moved, "checks_failed");
+    value(inTx(w.notesStore, (tx) => changeState(w.notes, tx, w.ctx.ann, change)));
+    const held = value(readBundle(w.notes, w.ctx.ann, bundle));
+    assert.deepEqual(held.fields.extra, [1e-7, 1e24]);
   },
 
   // canon:aj9ta0 — Every edge's target resolves

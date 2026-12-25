@@ -20,3 +20,4 @@
 - `kernel/record` `recordRebuild` -> none: it now also gives a feed whose key the copy did not carry a new one, and is registered and called as before.
 - `kernel/record` `wholeRestriction`, `purgedBundle`, `deleteBundle` -> none: their comments say more exactly what they answer today, and nothing they answer has changed; the fault of `slice/inquiry` with a purged thing has its notice (`n67v3w6ae`).
 - `kernel/record` * -> none: the other items promise what they did, and the new ones are for `kernel/passages` alone, whose unit is next.
+- `kernel/grammar` `readDocument`, `writeDocument` -> none: a number is written in digits however small or large, where some threw before, and one of more digits than any number holds is read as its text. Nobody is to change anything; the test of numbers that `kernel/record` made itself is gone.

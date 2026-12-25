@@ -420,12 +420,11 @@ const largeFilesHeld = (): OwnCheck =>
   });
 
 /** What stops a write the record makes itself on a held bundle, a state change or a re-evaluation: its document, as the
- *  record would write it, passes the most one file holds inline, or its front matter, which a replayed creation brought
- *  byte for byte, holds what the record cannot write again. No gate or audit runs it: `prepareOwnWrite` asks. */
+ *  record would write it, passes the most one file holds inline. No gate or audit runs it: `prepareOwnWrite` asks. */
 export const OWN_WRITE = Object.freeze({
   id: ownId("own_write_kept"),
   invariant: 2,
-  codes: Object.freeze(["document_oversize", "front_matter_unwritable"] as const),
+  codes: Object.freeze(["document_oversize"] as const),
 });
 
 /** The record's own checks, in the order they run. */
