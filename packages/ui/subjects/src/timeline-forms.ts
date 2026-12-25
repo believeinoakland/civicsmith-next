@@ -127,7 +127,6 @@ export const sourceOn = ({ memory, remember, readings }: TimelineView, label: Ph
   });
 
 /** What an event, a part or a link rests on: a passage, with one of the dates its document states; or their own word. */
-// canon:5w9vtw — A captured document attests only through a dated fact
 function evidence(view: TimelineView): {
   readonly fields: ViewPart;
   readonly taken: (given: Given) => object | Missing;
@@ -413,7 +412,7 @@ function aLink(view: TimelineView): View {
   );
 }
 
-// canon:7wncy1 — Many records attest one happening, and none is made to stand for an aggregate
+// canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 function anotherSource(view: TimelineView): View {
   const { memory, remember } = view;
   const rests = evidence(view);

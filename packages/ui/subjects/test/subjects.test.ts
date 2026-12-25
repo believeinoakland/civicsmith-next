@@ -762,7 +762,7 @@ const TRACE = {
   calendar: {
     list: "judicial",
     office: null,
-    entries: [{ year: 2026, list: "judicial", offices: null, basis: null, status: "unconfirmed" }],
+    entries: [{ year: 2026, list: "judicial", offices: null, basis: null, status: "confirmed" }],
     status: "read",
     notes: [],
   },
@@ -778,7 +778,7 @@ test("a due date says its rule, what was counted and why the day moved, and wher
   const { keys, text } = worked(day("2026-10-13"));
   for (const part of [TRACE.citation, "Indigenous Peoples' Day", "2026-10-02", "2026-10-13"])
     assert.ok(text.includes(part), part);
-  assert.ok(keys.includes("screen.due-date.set-by-law") && keys.includes("civil-time.unconfirmed"));
+  assert.ok(keys.includes("screen.due-date.set-by-law") && keys.includes("civil-time.confirmed"));
   const open = worked({ candidates: [day("2026-10-13"), day("2026-10-26")] });
   assert.ok(open.keys.includes("screen.due-date.uncertain"));
   assert.ok(open.text.includes("2026-10-13") && open.text.includes("2026-10-26"));

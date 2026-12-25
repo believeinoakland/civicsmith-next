@@ -381,10 +381,11 @@ export const dueDate: Screen<Reads, Memory> = {
         under,
       ),
       name?.withdrawn === true ? note("screen.due-date.withdrawn") : null,
-      subject === null || isEvent(subject)
-        ? working(view, event?.is === "read" ? event.value.id : null)
-        : ofDuty(view, subject, within),
-      event !== undefined && event.is !== "read" ? state(event, () => null) : null,
+      event !== undefined
+        ? state(event, ({ id }) => working(view, id))
+        : subject === null
+          ? working(view, null)
+          : ofDuty(view, subject, within),
       toConfirm(view),
     );
   },

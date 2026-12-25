@@ -74,6 +74,7 @@ import {
   type Reads,
   type WhomKey,
 } from "./proceeding-page.ts";
+import { cameFrom, whatItIs } from "./timeline-lanes.ts";
 
 const LISTED = 50;
 const DATES = 50;
@@ -171,7 +172,8 @@ function datesOn({ readings }: ProceedingView, id: string): View {
               events: dated.map(({ id: item, source, kind, when, lane }) => ({
                 key: `${source} ${item} ${kind}`,
                 when: when === null ? null : dayTold(when),
-                what: strong(said(wordFor(source, kind) ?? "screen.timeline.from-elsewhere")),
+                what: strong(whatItIs({ kind, source })),
+                says: cameFrom({ source }),
                 ours: lane === "what_we_did",
               })),
             });
@@ -184,7 +186,7 @@ function datesOn({ readings }: ProceedingView, id: string): View {
 
 const standsKey = (norm: string): string => `stands ${norm}`;
 const citesKey = (norm: string): string => `cites ${norm}`;
-// canon:b8a7g7 — Whether a decision still stands on a date is answered as standing, not standing or undetermined
+// canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 const standsSaid = ({ answer: { state: is, why } }: StandingAnswer): View =>
   is === "undetermined"
     ? undetermined(said(codeWord("judgments", why)))
@@ -436,7 +438,7 @@ export const proceeding: Screen<Reads, Memory> = {
           : inLine(
               entityNamed(names, facet.forum),
               kindSaid(facet.kind),
-              together(said("screen.proceeding.label"), called(": "), written(facet.description)),
+              together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
             ),
       ),
       // An entity of another kind, or one that isn't there, has no proceeding to enter.

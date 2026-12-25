@@ -82,13 +82,17 @@ const PUBLISHED: Readonly<Record<string, WordKey>> = {
   response_received: "screen.timeline.response-received",
 };
 /** What an item is, by its owner's word for it; or, where there is none, by where it comes from. */
-function whatItIs({ kind, source }: TimelineItem): View {
+export function whatItIs({ kind, source }: Pick<TimelineItem, "kind" | "source">): View {
   const own =
     source === "published"
       ? (PUBLISHED[kind] ?? wordFor("publication.entry-body.kind", kind.replace(/^entry_/, "")))
       : wordFor(source, kind);
   return said(own ?? SOURCES[source] ?? "screen.timeline.from-elsewhere");
 }
+
+/** Where an item comes from, for one that is no event. */
+export const cameFrom = ({ source }: Pick<TimelineItem, "source">): ViewPart =>
+  source === "time" ? null : said(SOURCES[source] ?? "screen.timeline.from-elsewhere");
 
 const documentIn = ({ more }: Line, id: string): ViewPart => {
   const reading = more[heldKey(id)];
@@ -145,6 +149,7 @@ function saysOf(line: Line, known: ReadonlyMap<string, Known>, item: TimelineIte
   const whole = known.get(item.id);
   return together(
     inLine(
+      cameFrom(item),
       ...(whole === undefined ? [] : partsIn(whole)),
       ...documentsOf(item).map((document) => documentIn(line, document)),
     ),
@@ -332,7 +337,7 @@ export function lanesOn(view: TimelineView): View {
 
 export const factsKey = (document: string): string => `facts ${document}`;
 /** The dates that documents about it state and no event here rests on yet. */
-// canon:f49wsh — A dated fact is what a document states: which document and passage, its kind, its value, how it was read, and its grade
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export function datedOn(view: TimelineView): ViewPart {
   const dated = atTimes(view.readings.dated);
   if (dated === undefined) return null;

@@ -104,6 +104,8 @@ const STARTS: Readonly<Record<string, WordKey>> = {
   service: "screen.due-date.starts-service",
 };
 
+/** What a note of the count says already. */
+const NOTED: readonly string[] = ["unconfirmed", "corrected"];
 function ruleSteps(trace: Trace): readonly ViewPart[] {
   const { rule, citation, anchor, starts, amount, units, count, direction, receipt, cutoff, extension, calendar } =
     trace;
@@ -138,13 +140,15 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
     ...passedOver(trace),
     ...trace.notes.map(withFills),
     // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
-    ...(calendar?.entries ?? []).map(({ year, status }) =>
-      together(
-        said({ key: "screen.due-date.calendar", values: { year: String(year) } }),
-        gapless,
-        said(codeWord("civil-time", status)),
+    ...(calendar?.entries ?? [])
+      .filter(({ status }) => !NOTED.includes(status))
+      .map(({ year, status }) =>
+        together(
+          said({ key: "screen.due-date.calendar", values: { year: String(year) } }),
+          gapless,
+          said(codeWord("civil-time", status)),
+        ),
       ),
-    ),
     ...(calendar?.notes ?? []).map(withFills),
     extension === undefined
       ? null
