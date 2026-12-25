@@ -16,7 +16,7 @@ import { destroyedBy } from "./deletion.ts";
 import { editionRef, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { deletedBy, filesWithheldBy, type Standing, wholeWithheldBy, withheldFrom } from "./standing.ts";
-import { ARCHIVED, ARCHIVES, EDITIONS, FILES, NAMINGS } from "./tables.ts";
+import { ARCHIVED, ARCHIVES, EDITIONS, FILES, NAMINGS, TAKEN } from "./tables.ts";
 import { takenBy, takenPaths, timesTaken } from "./taken.ts";
 import { textOf, textRange } from "./texts.ts";
 import { utf8 } from "./utf8.ts";
@@ -59,7 +59,7 @@ const manifestWithheldBy = (standing: readonly Standing[]): OrderRef | null =>
   null;
 
 /** The order that withholds an archive: it holds the manifest, the case's text or complete edition, or a file withheld
- *  by digest. */
+ *  by digest and not deleted since. */
 function archiveWithheldBy(
   kernel: Kernel,
   ref: EditionRef,
@@ -69,7 +69,7 @@ function archiveWithheldBy(
   const manifest = manifestWithheldBy(standing);
   if (manifest !== null) return manifest;
   const files = kernel.rows(
-    sql`SELECT path, sha256 FROM ${FILES} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND part = ${part} ORDER BY path`,
+    sql`SELECT f.path, f.sha256 FROM ${FILES} f WHERE f.case_id = ${ref.case} AND f.edition = ${ref.edition} AND f.part = ${part} AND (f.held = 'text' OR NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = f.case_id AND t.edition = f.edition AND t.sha256 = f.sha256)) ORDER BY f.path`,
   );
   const named = filesWithheldBy(
     kernel,
@@ -97,7 +97,8 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
   /** A place in an edition as it is now: of one deleted, and of a file or an archive that went with a document, that it
    *  was. */
   const inEdition = (at: EditionRef, held: "text" | "file", placed: () => Placed): Placed => {
-    const gone = deletedBy(kernel, at) ?? (held === "file" ? takenBy(kernel, at, digest) : null);
+    // Nothing is taken from an edition once it is deleted, so what took the file came first.
+    const gone = (held === "file" ? takenBy(kernel, at, digest) : null) ?? deletedBy(kernel, at);
     return gone === null ? placed() : { place: { at, deletedBy: gone }, bytes: null, held: null, by: null };
   };
   const files = kernel

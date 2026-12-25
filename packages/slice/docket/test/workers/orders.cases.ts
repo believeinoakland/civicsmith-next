@@ -257,7 +257,7 @@ export const Cases = casesObject({
         ground: UNLAWFUL,
         reason: "It shows a child.",
       });
-      assert.deepEqual(await still("ann"), []);
+      assert.equal((await still("ann")).length, 1, "the budget is held still");
     },
 
   // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items

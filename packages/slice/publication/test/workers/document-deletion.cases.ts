@@ -10,6 +10,7 @@ import {
   armCaseFiles,
   caseFileOf,
   destroyedAt,
+  dropCarried,
   editionAsSigned,
   findingAt,
   movesAfter,
@@ -24,6 +25,7 @@ import {
   archives,
   at,
   CLAIM,
+  carry,
   caseOf,
   clearing,
   clearingEntry,
@@ -166,6 +168,10 @@ export const Cases = casesObject({
 
     refused(await clearing(w, caseOf(newCase(w))), "material_unlawful", { file: MINUTES, order: by });
     value(letInAgain(w.docket, by, ANA_M));
+    // Carried for an act that comes to nothing, it doesn't stay: the edition it was destroyed in needs it no more.
+    await carry(w, value(await clearing(w, caseOf(newCase(w)))));
+    assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
+    assert.ok(!(await held(w)).has(MINUTES));
     const again = newCase(w);
     await publish(w, caseOf(again));
     await runCaseFiles(w);
