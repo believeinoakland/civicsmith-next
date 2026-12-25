@@ -331,4 +331,4 @@ export const openFollowProposals: typeof C.openFollowProposals = look(
   { purpose: "Lists the follows proposed and not yet taken up or set aside, newest first.", args: openProposalsShape },
 );
 export const acceptFollow: typeof C.acceptFollow = act("accept_follow", PARSE.acceptFollow, "reversible");
-export const declineFollow: typeof C.declineFollow = act("decline_follow", PARSE.declineFollow, "terminal");
+export const declineFollow: typeof C.declineFollow = act("decline_follow", PARSE.declineFollow, "reasoned");

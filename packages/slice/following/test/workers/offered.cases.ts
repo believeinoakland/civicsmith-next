@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { type PackageDeclaration, transact } from "@civicsmith/kernel-store";
 import type { FollowSubject } from "@civicsmith/slice-follow-readings";
+import { addIdentifier } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armFollowing,
@@ -97,36 +98,56 @@ export const Cases = casesObject({
     assert.deepEqual(await covers("2020-01-01", "2026-12-25"), no);
   },
 
-  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-  "what would pause if a member left is what stands with them behind it, a limited policy's watch once a project": async (
-    state,
-    env,
-  ) => {
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  "a body is followed for the days its follows are for, those of several projects together": async (state, env) => {
     const w = world(state, env);
-    await w.presents("ann");
-    const ours = await follow(w, register, { project: TIPS });
-    const open = await follow(w, register);
-    const stopped = await follow(w, register, { project: DUES });
-    await w.done("ann", stopFollow, { follow: stopped, reason: null });
-    await follow(w, { ...register, address: `${PERMITS}/2` }, { who: "bo" });
-    const document = await captured(w, "https://city.example.gov/policies/12", "Vehicles stay at the yard.");
-    await policy(w, document, { in: [TIPS, MINE] });
-    await w.pass(2 * DAY);
-    const watches = await w.done("ann", policyWatches, { which: "all", policy: null, after: null, limit: 9 });
-    const watch = watches.items[0]?.watch;
-    const all = await standingBehind(w.following)(actor("ann"));
-    const inOrder = (them: readonly { readonly ref: unknown; readonly project: unknown }[]) =>
-      them.map(({ ref, project }) => `${ref} ${project}`).sort();
-    assert.deepEqual(
-      inOrder(all ?? []),
-      inOrder([
-        { ref: ours, project: TIPS },
-        { ref: open, project: null },
-        { ref: watch, project: TIPS },
-        { ref: watch, project: MINE },
-      ]),
-    );
+    const body = await entity(w, "body", "The city council");
+    await w.done("ann", addIdentifier, { entity: body, space: "body", value: "B-12", valid: null, basis: null });
+    const meetings = (from: string, until: string | null): FollowSubject => ({
+      of: "body",
+      body,
+      period: { from, until },
+    });
+    await follow(w, meetings("2026-01-01", "2026-03-31"), { project: TIPS });
+    await follow(w, meetings("2026-04-01", null), { project: DUES });
+    const covers = async (from: string, to: string, who: Who = SCHEDULER) => {
+      const answer = followReader(w.following)(await w.as(who), body as never, from, to);
+      return answer.ok && answer.value;
+    };
+    assert.equal(await covers("2026-01-01", "2027-01-01"), true);
+    assert.equal(await covers("2025-12-31", "2026-02-01"), false);
+    assert.equal(await covers("2026-01-01", "2026-03-31", "bo"), true);
+    assert.equal(await covers("2026-01-01", "2026-04-01", "bo"), false);
   },
+
+  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  "what would pause if a member left is what stands with them behind it, a limited policy's watch once a project":
+    async (state, env) => {
+      const w = world(state, env);
+      await w.presents("ann");
+      const ours = await follow(w, register, { project: TIPS });
+      const open = await follow(w, register);
+      const stopped = await follow(w, register, { project: DUES });
+      await w.done("ann", stopFollow, { follow: stopped, reason: null });
+      await follow(w, { ...register, address: `${PERMITS}/2` }, { who: "bo" });
+      const document = await captured(w, "https://city.example.gov/policies/12", "Vehicles stay at the yard.");
+      await policy(w, document, { in: [TIPS, MINE] });
+      await w.pass(2 * DAY);
+      const watches = await w.done("ann", policyWatches, { which: "all", policy: null, after: null, limit: 9 });
+      const watch = watches.items[0]?.watch;
+      const all = await standingBehind(w.following)(actor("ann"));
+      const inOrder = (them: readonly { readonly ref: unknown; readonly project: unknown }[]) =>
+        them.map(({ ref, project }) => `${ref} ${project}`).sort();
+      assert.deepEqual(
+        inOrder(all ?? []),
+        inOrder([
+          { ref: ours, project: TIPS },
+          { ref: open, project: null },
+          { ref: watch, project: TIPS },
+          { ref: watch, project: MINE },
+        ]),
+      );
+    },
 
   // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
   "a question about a follow is answered in the transaction of whoever asked it, or changes nothing": async (

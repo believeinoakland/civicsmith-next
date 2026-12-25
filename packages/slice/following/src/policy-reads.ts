@@ -111,7 +111,10 @@ async function othersOf(state: State, ctx: CallContext, policy: Norm): Promise<r
     const { key } = policy.instrument;
     for (let after: string | null = null, going = true; going; going = after !== null) {
       const filters = { kind: "policy", instrument: key, path: null, citation: null, at: null, after, limit: 200 };
-      const page: { readonly items: readonly Norm[]; readonly next: string | null } = must(await call(state.given.ops, ctx, normsIn, filters), "the versions of a policy");
+      const page: { readonly items: readonly Norm[]; readonly next: string | null } = must(
+        await call(state.given.ops, ctx, normsIn, filters),
+        "the versions of a policy",
+      );
       for (const { id } of page.items) others.add(id);
       after = page.next;
     }

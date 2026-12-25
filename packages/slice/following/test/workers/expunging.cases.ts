@@ -47,49 +47,45 @@ const codeOf = async (...asked: Parameters<typeof expunge>) => {
 };
 const readOne = async (w: World, follow: string, who: Who = "ann") => {
   const all = { which: "all", of: null, project: null, about: null, after: null, limit: 50 } as const;
-  return (
-    (await w.done(who, follows, all)).items.find((one) => one.follow === follow) ?? assert.fail("it isn't listed")
-  );
+  return (await w.done(who, follows, all)).items.find((one) => one.follow === follow) ?? assert.fail("it isn't listed");
 };
 const anywhere = (w: World, words: string) => [...w.keeps(FOLLOWING_PACKAGE, words), ...w.keeps(RECORD, words)];
 
 export const Cases = casesObject({
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "a follow's earlier versions, its reasons and the proposal it was taken up from go, and it is read on as it was": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { follow } = await taken(w, proposal(TIPS, "A clerk whispered of it.", "home_address"));
-    await w.done("ann", stopFollow, { follow, reason: "The clerk asked us to." });
-    await w.done("ann", followSubject, {
-      subject: subject("home_address"),
-      settings: OPEN_DAILY,
-      project: TIPS,
-      until: null,
-    });
-    const { version } = await readOne(w, follow);
-    await w.done("ann", changeFollow, { follow, version, subject: subject("vendor_id"), settings: OPEN_DAILY });
-    const before = await readOne(w, follow);
-    const said = ["clerk", "home_address"];
-    assert.notDeepEqual(w.keeps(RECORD, "home_address"), []);
-    assert.equal(w.keeps(FOLLOWING_PACKAGE, "clerk").length, 2);
-    // Bo may read it, and has joined its project; whoever contributes and may read it may do this.
-    const done = await expunge(w, "bo", { follow });
-    assert.deepEqual(done, { ok: true, value: { expunged: true, remains: null } });
-    for (const words of said) assert.deepEqual(anywhere(w, words), []);
-    assert.deepEqual(await readOne(w, follow), before);
-    const { items } = await w.done("ann", followHistory, { followed: follow, after: null, limit: 9 });
-    assert.deepEqual(
-      items.map((one) => one.did),
-      ["words_expunged", "changed", "set_going", "stopped", "made"],
-    );
-    const [last, , , stop] = items;
-    assert.deepEqual([last?.by, last?.did === "words_expunged" ? last.ground : null], ["bo", "unlawful_to_hold"]);
-    assert.equal(stop?.did === "stopped" ? stop.reason : "", null);
-    assert.equal(await codeOf(w, "bo", { follow }), "nothing_to_expunge");
-  },
+  "a follow's earlier versions, its reasons and the proposal it was taken up from go, and it is read on as it was":
+    async (state, env) => {
+      const w = world(state, env);
+      const { follow } = await taken(w, proposal(TIPS, "A clerk whispered of it.", "home_address"));
+      await w.done("ann", stopFollow, { follow, reason: "The clerk asked us to." });
+      await w.done("ann", followSubject, {
+        subject: subject("home_address"),
+        settings: OPEN_DAILY,
+        project: TIPS,
+        until: null,
+      });
+      const { version } = await readOne(w, follow);
+      await w.done("ann", changeFollow, { follow, version, subject: subject("vendor_id"), settings: OPEN_DAILY });
+      const before = await readOne(w, follow);
+      const said = ["clerk", "home_address"];
+      assert.notDeepEqual(w.keeps(RECORD, "home_address"), []);
+      assert.equal(w.keeps(FOLLOWING_PACKAGE, "clerk").length, 2);
+      // Bo may read it, and has joined its project; whoever contributes and may read it may do this.
+      const done = await expunge(w, "bo", { follow });
+      assert.deepEqual(done, { ok: true, value: { expunged: true, remains: null } });
+      for (const words of said) assert.deepEqual(anywhere(w, words), []);
+      assert.deepEqual(await readOne(w, follow), before);
+      const { items } = await w.done("ann", followHistory, { followed: follow, after: null, limit: 9 });
+      assert.deepEqual(
+        items.map((one) => one.did),
+        ["words_expunged", "changed", "set_going", "stopped", "made"],
+      );
+      const [last, , , stop] = items;
+      assert.deepEqual([last?.by, last?.did === "words_expunged" ? last.ground : null], ["bo", "unlawful_to_hold"]);
+      assert.equal(stop?.did === "stopped" ? stop.reason : "", null);
+      assert.equal(await codeOf(w, "bo", { follow }), "nothing_to_expunge");
+    },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "a proposal goes whole, open, set aside or taken up, and the follow it led to is named, not touched": async (
@@ -169,7 +165,13 @@ export const Cases = casesObject({
     const first = followWordsExpungedUnderHold(w.following, null, 3);
     const rest = followWordsExpungedUnderHold(w.following, first.next, 3);
     assert.deepEqual(
-      [...first.expunged, ...rest.expunged].map(({ project, over, ground, by, hold }) => [project, over, ground, by, hold]),
+      [...first.expunged, ...rest.expunged].map(({ project, over, ground, by, hold }) => [
+        project,
+        over,
+        ground,
+        by,
+        hold,
+      ]),
       cases.map(({ project, over }) => [project, over, "unlawful_to_hold", "ann", "in_place"]),
     );
     assert.equal(followWordsExpungedUnderHold(w.following, rest.next, 3).next, rest.next);

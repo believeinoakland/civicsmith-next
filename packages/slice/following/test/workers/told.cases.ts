@@ -42,8 +42,8 @@ const follow = async (
   who: Who = "ann",
   settings: Partial<FollowSettings> = {},
 ): Promise<string> =>
-  (await w.done(who, followSubject, { subject, settings: { ...OPEN_DAILY, ...settings }, project, until: null }))
-    .follow.follow;
+  (await w.done(who, followSubject, { subject, settings: { ...OPEN_DAILY, ...settings }, project, until: null })).follow
+    .follow;
 /** What a member is told now, by its kind, what it says, and what it offers. */
 const told = async (w: World, who: Who = "ann") =>
   (await w.items(who, FOLLOWING_PACKAGE)).map(({ kind, summary, detail, subject, options, door, addressed }) => ({
@@ -153,7 +153,10 @@ export const Cases = casesObject({
         ["removed", null],
       ],
     );
-    assert.deepEqual(items[0]?.options.map(({ op }) => op.name), ["portal_entries"]);
+    assert.deepEqual(
+      items[0]?.options.map(({ op }) => op.name),
+      ["portal_entries"],
+    );
     assert.deepEqual(await w.items("ann", FOLLOWING_PACKAGE, 1), items);
   },
 
@@ -182,7 +185,10 @@ export const Cases = casesObject({
       [["rows_changed", interest, { kind: "project", id: MINE }]],
     );
     assert.deepEqual(items[0]?.summary.values, { added: 2, changed: 0, removed: 1, undetermined: 0, address: null });
-    assert.deepEqual(items[0]?.options.map(({ op }) => op.name), [rowsLeftOut.description.name]);
+    assert.deepEqual(
+      items[0]?.options.map(({ op }) => op.name),
+      [rowsLeftOut.description.name],
+    );
     assert.deepEqual(await told(w, "bo"), []);
   },
 
@@ -195,7 +201,12 @@ export const Cases = casesObject({
     serve(w, PERMITS, page("<p>One permit.</p>"));
     await w.settle();
     w.here.members.get("bo")!.active = false;
-    const one = { kind: "follow_paused", code: "follow", detail: "member_gone", offers: ["take_over_follow", "stop_follow"] };
+    const one = {
+      kind: "follow_paused",
+      code: "follow",
+      detail: "member_gone",
+      offers: ["take_over_follow", "stop_follow"],
+    };
     const [toOwners, toAnyone] = [
       { ...one, of: ours, addressed: [{ to: "owners", project: TIPS }] },
       { ...one, of: open, addressed: "nobody_yet" },
@@ -207,7 +218,10 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "cy"), []);
     await w.done("ann", takeOverFollow, { followed: ours });
     await w.done("ann", stopFollow, { follow: open, reason: null });
-    assert.deepEqual((await told(w)).filter(({ kind }) => kind === "follow_paused"), []);
+    assert.deepEqual(
+      (await told(w)).filter(({ kind }) => kind === "follow_paused"),
+      [],
+    );
   },
 
   // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
@@ -234,37 +248,35 @@ export const Cases = casesObject({
 
   // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
   // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-  "what isn't read says why and what can be done, but not while fetching is paused or whoever is asked about it": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const one = await follow(w, register);
-    await w.settle();
-    // No browser of hers was ever read, so nothing can be asked for her.
-    assert.deepEqual(await told(w, "bo"), [
-      {
-        kind: "follow_unread",
-        code: "browser_unread",
-        detail: "browser_unread",
-        of: one,
-        offers: ["take_over_follow", "read_follow_now", "follow_looks"],
-        addressed: "all_who_see",
-      },
-    ]);
-    await w.presents("ann");
-    await w.pass(3 * DAY);
-    const [unread] = await w.items("bo", FOLLOWING_PACKAGE);
-    assert.deepEqual([unread?.kind.name, unread?.summary.code], ["follow_unread", "unreachable"]);
-    assert.equal(unread?.raised.at, unread?.summary.values.since);
-    assert.deepEqual(await told(w, "dee"), []);
-    const asked = registerReliers(w.following, {
-      relied: (_ctx, ids) => ids.map(() => false),
-      asked: (ctx, ids) => ids.map(() => ctx.caller === "ann"),
-    });
-    assert.equal(asked.ok, true);
-    assert.deepEqual([(await told(w)).length, (await told(w, "bo")).length], [0, 1]);
-    await w.done("ann", pauseFetching, { reason: null });
-    assert.deepEqual(await told(w, "bo"), []);
-  },
+  "what isn't read says why and what can be done, but not while fetching is paused or whoever is asked about it":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await follow(w, register);
+      await w.settle();
+      // No browser of hers was ever read, so nothing can be asked for her.
+      assert.deepEqual(await told(w, "bo"), [
+        {
+          kind: "follow_unread",
+          code: "browser_unread",
+          detail: "browser_unread",
+          of: one,
+          offers: ["take_over_follow", "read_follow_now", "follow_looks"],
+          addressed: "all_who_see",
+        },
+      ]);
+      await w.presents("ann");
+      await w.pass(3 * DAY);
+      const [unread] = await w.items("bo", FOLLOWING_PACKAGE);
+      assert.deepEqual([unread?.kind.name, unread?.summary.code], ["follow_unread", "unreachable"]);
+      assert.equal(unread?.raised.at, unread?.summary.values.since);
+      assert.deepEqual(await told(w, "dee"), []);
+      const asked = registerReliers(w.following, {
+        relied: (_ctx, ids) => ids.map(() => false),
+        asked: (ctx, ids) => ids.map(() => ctx.caller === "ann"),
+      });
+      assert.equal(asked.ok, true);
+      assert.deepEqual([(await told(w)).length, (await told(w, "bo")).length], [0, 1]);
+      await w.done("ann", pauseFetching, { reason: null });
+      assert.deepEqual(await told(w, "bo"), []);
+    },
 });

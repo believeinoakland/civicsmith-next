@@ -26,9 +26,9 @@ import {
   OPEN_DAILY,
   policy,
   serves,
+  WEEK,
   type Who,
   type World,
-  WEEK,
   world,
 } from "./world.ts";
 
@@ -46,28 +46,26 @@ const versionsOf = async (w: World, of: string) =>
 export const Cases = casesObject({
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-  "a policy from a public address is watched within a day, weekly, as whoever declared it; one without says why": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    await w.presents("bo");
-    const document = await captured(w, COPY, FIRST);
-    const public12 = await policy(w, document, { who: "bo" });
-    const byHand = await policy(w, await given(w, "Handed over at a meeting."), { citation: "Policy 13" });
-    const none = async (of: string) => (await watched(w, of)).none;
-    assert.deepEqual([await none(public12), await none(byHand)], ["not_yet_made", "no_public_address"]);
-    await w.pass(2 * DAY);
-    const watch = await watchOf(w, public12);
-    assert.deepEqual(
-      [watch.policy, watch.address, watch.text, watch.behind.member, watch.versions, watch.running.runs],
-      [public12, COPY, document, "bo", 1, true],
-    );
-    assert.equal(Date.parse(watch.running.next ?? "") - Date.parse(watch.last?.began ?? ""), WEEK);
-    assert.deepEqual([await none(public12), await none(byHand)], [null, "no_public_address"]);
-    assert.deepEqual(await did(w, watch.watch), ["made"]);
-    assert.equal(await w.refused("ann", policyWatches, { ...ALL, policy: "STD-2026-0001" }), "policy_unknown");
-  },
+  "a policy from a public address is watched within a day, weekly, as whoever declared it; one without says why":
+    async (state, env) => {
+      const w = world(state, env);
+      await w.presents("bo");
+      const document = await captured(w, COPY, FIRST);
+      const public12 = await policy(w, document, { who: "bo" });
+      const byHand = await policy(w, await given(w, "Handed over at a meeting."), { citation: "Policy 13" });
+      const none = async (of: string) => (await watched(w, of)).none;
+      assert.deepEqual([await none(public12), await none(byHand)], ["not_yet_made", "no_public_address"]);
+      await w.pass(2 * DAY);
+      const watch = await watchOf(w, public12);
+      assert.deepEqual(
+        [watch.policy, watch.address, watch.text, watch.behind.member, watch.versions, watch.running.runs],
+        [public12, COPY, document, "bo", 1, true],
+      );
+      assert.equal(Date.parse(watch.running.next ?? "") - Date.parse(watch.last?.began ?? ""), WEEK);
+      assert.deepEqual([await none(public12), await none(byHand)], [null, "no_public_address"]);
+      assert.deepEqual(await did(w, watch.watch), ["made"]);
+      assert.equal(await w.refused("ann", policyWatches, { ...ALL, policy: "STD-2026-0001" }), "policy_unknown");
+    },
 
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   "no member stops or changes a policy's watch, and one whose member left is taken over": async (state, env) => {
@@ -125,7 +123,9 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const old = await policy(w, await captured(w, COPY, FIRST));
-    const other = await policy(w, await captured(w, `${COPY}b`, "Fuel is bought on the card."), { citation: "Policy 14" });
+    const other = await policy(w, await captured(w, `${COPY}b`, "Fuel is bought on the card."), {
+      citation: "Policy 14",
+    });
     const [{ watch }, { watch: fuel }] = [await watchFor(w, old), await watchFor(w, other)];
     const next = await captured(w, `${COPY}c`, "Vehicles go home with the chief.");
     await policy(w, next, { citation: "Policy 12A", supersedes: old });
@@ -163,7 +163,10 @@ export const Cases = casesObject({
       [item?.kind.name, item?.subject.id, item?.subject.title, item?.addressed],
       ["policy_changed", mine, "Vehicle Policy 12", "all_who_see"],
     );
-    assert.deepEqual(item?.options.map(({ op }) => op.name), ["compare_captures", "declare_norm", "policy_versions"]);
+    assert.deepEqual(
+      item?.options.map(({ op }) => op.name),
+      ["compare_captures", "declare_norm", "policy_versions"],
+    );
   },
 
   // canon:aqwmm5 — A policy's history is rebuilt from captures and productions, and a changed text between two captures of one address is a version
