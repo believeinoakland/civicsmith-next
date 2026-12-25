@@ -501,7 +501,7 @@ export type Bearing = {
 export type LegUnknown = "leg_unknown";
 /** Takes a hypothesis that is held, what bears on it, how, or `null` to take the member's own judgment back, and
  *  why, or `null`; and records it as theirs, in place of what they said of the same pair before, which stays in the
- *  record (`wordsKept`). Each member's stands beside the others'. It is no leg, gives nothing a role and moves no
+ *  record (`hypothesisWords`). Each member's stands beside the others'. It is no leg, gives nothing a role and moves no
  *  strength. Rung: reversible. */
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
 // canon:7016j9 — Six forms present a contradiction, one per purpose
@@ -638,7 +638,9 @@ export declare const askForHypotheses: Op<
 >;
 /** A proposed hypothesis as it is shown, under a heading of its own: as it was proposed; for the assistant's, the share
  *  of false alarms measured when it was held, `null` for a member's; and the project it is kept to because that is
- *  hidden now, or `null`. */
+ *  hidden now, or `null`, as once it was opened to the team. A call that may not learn of the project a member proposed
+ *  it from is given `null` for that one too (`proposal.project`), as for a proposal made from none. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -671,10 +673,10 @@ export type ProposalDecided =
       readonly at: Instant;
     }
   | { readonly did: "set_aside"; readonly aside: ProposalSetAside };
-/** Takes a proposal, open or decided on, and answers it as it was proposed, with how it was worked out, from what and
- *  what each part contributed, `null` once its words were expunged; and what was decided of it, of what the call may
- *  see, the oldest first: none while it is open, and more than one only where it was taken up for a hidden project
- *  too. */
+/** Takes a proposal, open or decided on, and answers it as it was proposed, but for a project the call may not learn of
+ *  (`HypothesisProposed`), with how it was worked out, from what and what each part contributed, `null` once its words
+ *  were expunged; and what was decided of it, of what the call may see, the oldest first: none while it is open, and
+ *  more than one only where it was taken up for a hidden project too. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -719,9 +721,10 @@ export declare const takeUpHypothesis: Op<
   "authored"
 >;
 /** Takes a proposal kept to a hidden project, how it is taken up, why, and the persons in no public role the member
- *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names, and
- *  saying nothing of the project. Who may see the proposal may. Rung: reasoned; it can never be undone, and asks for no
- *  password, since it destroys nothing. */
+ *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names. They may
+ *  read from then on what was proposed and how it was worked out too (`readHypothesisProposal`), and neither names the
+ *  project to a call that may not learn of it. Who may see the proposal may. Rung: reasoned; it can never be undone,
+ *  and asks for no password, since it destroys nothing. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
@@ -1031,8 +1034,9 @@ export declare const decideNoticed: Op<
  *  project, or outside any where none is named, that the member may see, that one is answered with `already`, and
  *  nothing given is written but the project's decision `asked`, naming that question, where its last decision isn't
  *  that already; the member who wants their own words asks by `openQuestion`. One that the assistant surfaced and no
- *  member has asked stays so, until `takeUpQuestion` of `slice/inquiry` asks it. What any other project asked of the
- *  same finding or check is neither answered nor told of, and a second question stands beside it. Rung: reversible. */
+ *  member has asked stays so, until `takeUpQuestion` of `slice/inquiry` asks it, or, for one held to a hidden project,
+ *  `takeUpForTeam`, which opens it to the team. What any other project asked of the same finding or check is neither
+ *  answered nor told of, and a second question stands beside it. Rung: reversible. */
 // canon:19phqh — Discovery loop
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -1163,10 +1167,12 @@ export type HypothesisWordsKept = {
 };
 
 /** Takes a hypothesis, a position (or `null`) and a limit, and answers every text members wrote on it and on what bears
- *  on it, the replaced and the taken back among them, newest first. By it whoever finds words that may not be held
- *  names the act to expunge. The texts of decisions on something noticed are in `noticedDecisions`, those of a proposal
- *  in `readHypothesisProposal`. */
+ *  on it, the replaced and the taken back among them, newest first. A text is given only where the call would see the
+ *  act it belongs to, and is left out unsaid otherwise, as why something was judged to bear that the call may not see.
+ *  By it whoever finds words that may not be held names the act to expunge. The texts of decisions on something noticed
+ *  are in `noticedDecisions`, those of a proposal in `readHypothesisProposal`. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:m3nb22 — A count is a disclosure
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export declare const hypothesisWords: Op<
   { readonly hypothesis: string; readonly after: string | null; readonly limit: number },
@@ -1183,29 +1189,40 @@ export type NothingThere = "nothing_there";
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes the acts whose words are to go, on a hypothesis, on what bears on one or on something noticed, and proposals,
- *  open or decided on, the ground and why; and removes those words for good wherever they show, leaving that the act
- *  was done, by whom and when, and a tombstone. A proposal loses with its words the reason it was set aside with, and
- *  one still open closes: nobody takes it up or sets it aside. A hypothesis whose present words went has none until it
- *  is revised. Words written in `slice/reevaluation` or `slice/aspirations` go by an act there. A private note is no
- *  part of this: its author deletes it.
+ *  open or decided on, or else the id of something purged; the ground; and why; and removes those words for good
+ *  wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal loses with its
+ *  words the reason it was set aside with, and one still open closes: nobody takes it up or sets it aside. A hypothesis
+ *  whose present words went has none until it is revised. Words written in `slice/reevaluation` or `slice/aspirations`
+ *  go by an act there. A private note is no part of this: its author deletes it.
  *
  *  While a litigation hold stands the confidential ground waits, and the other three go on: a hold on the project,
  *  where all that is named was made for one project, and otherwise any in the team. It asks for the password. Rung:
- *  terminal; it can never be undone. */
+ *  terminal; it can never be undone.
+ *
+ *  By something purged go the words of whatever names it and so is withheld from every member (rule: what a thing
+ *  names): each hypothesis, bearing and proposal that names it, in any form of it, weighs a leg on it or was worked out
+ *  from it, and what a finding decided on said that rests on it. Nobody can be shown those, so the thing is named
+ *  instead, and any contributing member may, whoever could see them before. It reaches nothing that names only what is
+ *  still held. The answer is `not_said` whatever it did, the one answer for an id that was purged, is held, is hidden
+ *  from the call or names nothing: that there was nothing there, or that a hold keeps the words, is not told, and where
+ *  nothing was removed no tombstone is left. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const expungeFromHypotheses: Op<
   {
-    readonly acts: readonly string[];
-    readonly proposals: readonly string[];
+    readonly what:
+      | { readonly acts: readonly string[]; readonly proposals: readonly string[] }
+      | { readonly purged: string };
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },
-  { readonly expunged: true },
+  { readonly expunged: true | "not_said" },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
 >;

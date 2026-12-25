@@ -147,8 +147,9 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **`aspirations-orphans`,** its consumer, removes what members said of a contact with an aspiration of a project
  *  since purged, of which nobody is answered anything from the purge on, and takes that aspiration off the goals under
- *  it. It looks once a day, takes a bounded batch a firing, the oldest first, does its work before it marks it done,
- *  and asks no outside host and no AI. */
+ *  it. While a project's aspiration has a contact judged or a goal under it, it looks once a day; otherwise it wants no
+ *  wake, having nothing to do. It takes a bounded batch a firing, the oldest first, and does its work before it marks
+ *  it done. It asks no outside host and no AI, so it costs a team no more than the reading of its own rows. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run

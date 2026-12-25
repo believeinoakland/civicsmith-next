@@ -302,8 +302,15 @@ export type Cause = {
   /** The question it rests on reads weaker on an axis than when the leg was cited, and no cause by which it may read so
    *  stands on that question which is newer than the last act of a member there on its basis, its conclusion or a
    *  cause. Until then what moved beneath that question is its own to look at first. A cause whose date isn't known
-   *  counts as newer until it is closed. Causes that lower no strength, a conflict, a side found wrong, a flag or a
-   *  filing, don't count, and the others do whether or not the call may see them, so that this is told to all alike. */
+   *  counts as newer until it is closed.
+   *
+   *  The causes by which it may read so are those that leave a leg counting for nothing, undetermined or as something
+   *  reads now: `set_aside`, `reopened`, `concluded_anew`, `out_of_use`, `gone`, `account_withdrawn`,
+   *  `edition_withheld`, `edition_deleted`, `acceptance_ended`, `obligation_revised`, `obligation_withdrawn`,
+   *  `occurrence_moved`, `underived`, and `rests_on_weaker` itself; and those that may move a grade read through the
+   *  thing: `source_moved`, `annotated`, `date_moved` and `participant_corrected`. They count whether or not the call
+   *  may see them, so that this is told to all alike. No other counts, since each leaves the leg as it was cited,
+   *  frozen or computed, or tells of something else than a strength. */
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   // canon:byg757 — A cascade goes one hop
   | {
@@ -429,9 +436,12 @@ export declare const reevaluations: Op<
   "look"
 >;
 /** Takes the id of anything a leg may rest on, a position (or `null`) and a limit, and answers the questions that
- *  rest on it, each with the causes that come from it alone: which findings its moves reach, and how. */
+ *  rest on it, each with the causes that come from it alone: which findings its moves reach, and how. What rests on it
+ *  is asked at each reading of `slice/question-reading` (`restingOn`), and never taken from what the consumer keeps, so
+ *  that an empty answer says that no question the call may see rests on it now, in a copy just put back too. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export declare const reachedFrom: Op<
   { readonly target: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Reevaluation>,
@@ -514,19 +524,32 @@ export declare const reevaluationWords: Op<
   "look"
 >;
 
-/** Takes the acts whose notes are to go, the ground and why; and removes those words for good wherever they show,
- *  leaving that the act was done, by whom and when, and a tombstone. The causes it closed stay closed. While any
- *  litigation hold stands in the team the confidential ground waits, since a question belongs to no project, and the
- *  other three go on. It asks for the password. Rung: terminal; it can never be undone. */
+/** Takes the acts whose notes are to go, or else the id of something purged; the ground; and why; and removes those
+ *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. The causes it
+ *  closed stay closed. While any litigation hold stands in the team the confidential ground waits, since a question
+ *  belongs to no project, and the other three go on. It asks for the password. Rung: terminal; it can never be undone.
+ *
+ *  By something purged goes the note of every re-evaluation that closed a cause reached through it, which is withheld
+ *  from every member since. Nobody can be shown one, so the thing is named instead, and any contributing member may,
+ *  whoever could see the notes before. It reaches no note on causes of what is still held alone. The answer is
+ *  `not_said` whatever it did, the one answer for an id that was purged, is held, is hidden from the call or names
+ *  nothing: that there was nothing there, or that a hold keeps the words, is not told, and where nothing was removed no
+ *  tombstone is left. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const expungeFromReevaluations: Op<
-  { readonly acts: readonly string[]; readonly ground: AsData<ExpungeGround>; readonly reason: string },
-  { readonly expunged: true },
+  {
+    readonly what: { readonly acts: readonly string[] } | { readonly purged: string };
+    readonly ground: AsData<ExpungeGround>;
+    readonly reason: string;
+  },
+  { readonly expunged: true | "not_said" },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
 >;

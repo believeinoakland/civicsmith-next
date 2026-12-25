@@ -4,11 +4,11 @@ The papers are [`slice-understanding.ts`](../../splits/contracts/slice-understan
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-understanding.ts` | 80,245 | 82,465 |
-| `slice-reevaluation.ts` | 39,018 | 39,753 |
-| `slice-aspirations.ts` | 39,094 | 40,409 |
+| `slice-understanding.ts` | 82,108 | 84,328 |
+| `slice-reevaluation.ts` | 40,851 | 41,586 |
+| `slice-aspirations.ts` | 39,285 | 40,600 |
 
-Three pieces, as drawn; no further cut. `slice/understanding` has two checkers, since it passes 75,000: the halves part at the section "what the system noticed and nobody asked for" (49 KB and 31 KB). The drawing guessed 74,000: the rules of the head, two tables of states and the four new items take what is more. The others have one checker each.
+Three pieces, as drawn; no further cut. `slice/understanding` has two checkers, since it passes 75,000: the halves part at the section "what the system noticed and nobody asked for" (49 KB and 33 KB). The drawing guessed 74,000: the rules of the head, two tables of states and the four new items take what is more. The others have one checker each.
 
 `main` has the 180 items of the drawing's list, none more and none fewer. By script each stands in exactly one paper, but for `RegistrationRefused` and the private `ActRefused`, which each has, and the thirteen that the drawing divides, each part under a name of its own: the declaration, the readings, the handle, what is given at the start and the start; `UNDERSTANDING_ITEMS`; `WordsKept`, `wordsKept` and `expungeWords`; and the two feeds with their position. `ThingUnknown` goes to `slice/aspirations`, against the drawing: the other two reads take one kind of thing each, and refuse by its own code. The items not named under "Met" read as they did, word for word. The papers were type-checked together with those of waves 4 to 9, those of wave 10 on their branch and the contracts on `main`, with the slots that `intake/withholding` and `substrate/time` have for two of the items.
 
@@ -31,13 +31,15 @@ On paper, for the units that write the code to make true. The notices are closed
 - `slice/inquiry`, "a way to hand back a question": nothing is asked of it here. A question opened of something noticed is one that any member concludes, so none is to be handed back.
 - What no design named:
   - An act on something noticed whose source can't be read is refused as `noticed_unread`. The contract had only `noticed_unknown`, which says that nothing noticed has the key (`rmtb4v`).
+  - What a hidden project proposed, once it is opened to the team, is read by whoever sees the question; a call that may not learn of the project is given `null` for the one the member proposed it from (`HypothesisProposed`, `yw3b6b`). The contract gave its id.
+  - `hypothesisWords` leaves out why something was judged to bear that the call may not see, as the contract's `wordsKept` did.
   - `deleteNote` asks for the password, by `0ww3af` ("removing something for ever"). `ui/shell` asks by what an act declares, so no screen changes.
 
 **`slice/reevaluation`**
 
-- `ndbpzm81t` (C10): `reevaluations` answers `asOf`. Which feed tells of each cause stands in the table before `CauseId`. Only looking in turn, once a day for each finding, meets these: an obligation revised or withdrawn, or an occurrence that stands otherwise (`substrate/obligations` could tell); a connection that no longer derives, and what a purge cleared (nobody could: the first is worked out from several owners, and of the second nobody may be told).
+- `ndbpzm81t` (C10): `reevaluations` answers `asOf`. `reachedFrom` asks `restingOn` of `slice/question-reading` at each reading, and never the consumer's index, so its empty answer needs no such word. Which feed tells of each cause stands in the table before `CauseId`. Only looking in turn, once a day for each finding, meets these: an obligation revised or withdrawn, or an occurrence that stands otherwise (`substrate/obligations` could tell); a connection that no longer derives, and what a purge cleared (nobody could: the first is worked out from several owners, and of the second nobody may be told).
 - `nczwdz661` (`mtb4xp`, item 606): `edition_deleted` is of an edition deleted whole. One document destroyed is a cause of its own, `document_destroyed`: `slice/import` says of `importChangesAfter` that those whose work rests on the edition are told of it. Whether they are is asked of Bob already (`qd8st048v`, `qb8436jb9`), and this follows the recommendation, for the team's own editions too. If he takes the other option, that one arm goes, and nothing else.
-- C2, C3 and C8: `rests_on_weaker`, `CauseId`, and `weakened` with the conflicts. Causes that lower no strength hold no news back, else its silence would tell of a conflict the reader may not see.
+- C2, C3 and C8: `rests_on_weaker`, `CauseId`, and `weakened` with the conflicts. `rests_on_weaker` names the causes that hold it back: those by which a strength may fall. One under which the leg counts as it did, as `calculation_stale`, which never has a date, would else hide the fall for as long as nobody closed it; and a conflict's silence would tell of one the reader may not see.
 - C9, item 521 (1) (b): `undisclosedOf` of `slice/docket-signing` is asked, and nothing worked out. `Unread` can name an edition, for where its `whole` is `false`.
 - C12: a finding is one that a project whose thinking the call may read has concluded on.
 - `slice/understanding`, `docketMovedAfter`, `importChangesAfter`, `normsChangedAfter`; `questionsChangedAfter` with `flagged`; `contradictionsChangedAfter`, `observationsChangedAfter`, `movesAfter`, and `staleSince` of `substrate/analysis`: read by `reevaluation-moves`.
@@ -54,6 +56,7 @@ On paper, for the units that write the code to make true. The notices are closed
 
 - What was removed under a hold: three feeds with `over`: the project, where all that went was made in one, else `null`, any hold in the team (`5qbxm3`). In `slice/reevaluation` it is always `null`, since a question belongs to no project.
 - Each expunging has its own act and names (`hypothesisWords`, `expungeFromHypotheses`; `reevaluationWords`, `expungeFromReevaluations`; `aspirationWords`, `expungeFromAspirations`), asks for the password, and is `terminal`.
+- What names a purged thing is withheld from every member, so its words can be named by nobody. By `arfayn` they can still be expunged: `expungeFromHypotheses` and `expungeFromReevaluations` take the id of something purged in place of the acts, and answer `not_said` whatever they did, as `expungeWords` of `slice/looks` does. `slice/aspirations` withholds nothing for a purge but what its consumer removes, and needs none.
 - Every refusal that names something tells it as a fact (rule "what a refusal tells", in each head).
 - Each has its rebuild after a copy is put back.
 - "To be settled before code": the first by `wholeRestriction` (above). The second by what is owed of `LegMove` below. The third: `kernel/store` clears the rows keyed to a purged bundle; a table has one such column, so what is held on a question is keyed by it, and what was made for a project by the project; the consumer finds the rest, and until it has, `HiddenReader` answers `null`, which hides it. The fourth: `questionOf` and `projectsDrawing` of `slice/inquiry` and `OpenGapReader` answer at once, for which `slice/aspirations` is given the scheduler's context (`whole`); of a document in a progression nobody does yet (below). The fifth: two of the four owners page what one check found, `transitionsOf` of `substrate/obligations` gives an obligation's, and money's is owed (below).
@@ -90,10 +93,10 @@ On paper, for the units that write the code to make true. The notices are closed
   - *Understanding:* `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS` and `bindQuestionOpener(citing, ...)` for it; `hiddenReader`. To packages beneath: `isHypothesis`, in place of its own, to the six that ask (time, ties, money, organisations, obligations, analysis); `restingReader` to `intake/withholding`, and the package in `RESTING`.
   - *Aspirations:* to packages beneath, `workServes` in each one's shape: to `slice/inquiry`, `slice/steps`, `slice/bias`, `intake/acquisition`, `slice/operations` and `slice/following` (then `follow-readings`). The scheduler's context as `whole`.
   - *Reevaluation:* gives nothing beneath.
-- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `noticed_unread` as a refusal, `document_destroyed`, `not_a_participant` and `not_joined` of two reads; and the facts `act`, `proposal`, `leg`, `cause`, `place` and `progression`.
+- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `noticed_unread` as a refusal, `document_destroyed`, `not_a_participant` and `not_joined` of two reads; `not_said` as an answer of the two expungings that take something purged; and the facts `act`, `proposal`, `leg`, `cause`, `place` and `progression`.
 - **The plan of the splits, for the coordinator:**
-  - `splits/ORDER.md`, the row of wave 11: the one job beside contracts and pieces is the names job below, before the code; and the job beneath, above, is one more: 1 + 3 + 2. The table of the likeliest to be compacted: `understanding`, contract 82, measured; its writing parts at "what the system noticed" (18). "How a split goes", point 4: "In that of `understanding`, each piece lands by itself, `understanding` first."
-  - `splits/README.md`, the row of understanding: `understanding` 80 (82 bound, two checkers), `reevaluation` 39 (40 bound), `aspirations` 39 (40 bound), measured on the contracts.
+  - `splits/ORDER.md`, the row of wave 11: the one job beside contracts and pieces is the names job below, before the code; and the job beneath, above, is one more: 1 + 3 + 2. The table of the likeliest to be compacted: `understanding`, contract 84, measured; its writing parts at "what the system noticed" (18). "How a split goes", point 4: "In that of `understanding`, each piece lands by itself, `understanding` first."
+  - `splits/README.md`, the row of understanding: `understanding` 82 (84 bound, two checkers), `reevaluation` 41 (42 bound), `aspirations` 39 (41 bound), measured on the contracts.
   - `splits/understanding.md`, at its head: "The contracts are in `contracts/`. `ThingUnknown` is `slice/aspirations`', and `slice/reevaluation` takes no `serves` at its start: see [`w11-understanding-contracts.md`](../port/owed/w11-understanding-contracts.md)."
 
 ## Owes
@@ -105,6 +108,7 @@ For whoever writes the code, by piece. There is no code of today's to open.
   - The two tables, "what becomes of a proposal" and "how a noticed finding stands", are the code's shape: one table in code for each, and one test that walks it. `hypothesisFor` and `proposalFor` are the only doors to a hypothesis and a proposal, `noticedNow` the only one to a finding.
   - Labels that others choose, a check's or a source's, are keys of a `Map`. A false-alarm rate is read by one reader: two owners give a number, a third gives text.
   - `limited` beside each thing named holds `null`, the projects, or `purged`, as in `slice/question-keeping`.
+  - An expunging by something purged asks the hold of the whole team, whatever project the words were written in, so its line in `understandingExpungedUnderHold` has `over` `null`. Neither a hold nor that there was nothing is a refusal of it; a ground or a reason that is malformed is, whatever the id.
   - `takeUpHypothesisForTeam` and `setHypothesisAside` say `asksPassword: false`, `deleteNote` and the expunging `true`.
   - `openFor` is asked with `concludesItself: false`. A finding surfaced in a run over a hidden project, and one that a member asks in it, have one `of`: the pair of finding and project.
 - `slice/reevaluation`:
