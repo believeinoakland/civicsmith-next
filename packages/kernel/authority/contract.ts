@@ -100,6 +100,7 @@ import {
   everyProjectReader as everyProjectReaderImpl,
   hiddenReader as hiddenReaderImpl,
   joinedReader as joinedReaderImpl,
+  joinedSinceReader as joinedSinceReaderImpl,
   lifecycleReader as lifecycleReaderImpl,
   materialForAi as materialForAiImpl,
   ownMatterReader as ownMatterReaderImpl,
@@ -408,6 +409,18 @@ export type JoinedReader = (project: Id<string>, member: Actor) => boolean;
 /** Takes authority's hold, and returns the reader of whether a member has joined a project. */
 // canon:xchknf — A member's position in a project
 export const joinedReader: (root: AuthorityRoot) => JoinedReader = joinedReaderImpl;
+
+/** Answers since when an active member has been joined to a project, or has owned it, without a break: one who was
+ *  removed, or left, and joined again is joined since the later time. `null` wherever `JoinedReader` answers `false`; a
+ *  deactivation in between is no break, for it takes nobody out of a project. So what must end when a member leaves ends
+ *  though nobody looked before they were back. It asks no caller and judges no sight: whoever holds it tells the answer
+ *  to nobody. */
+// canon:xchknf — A member's position in a project
+export type JoinedSinceReader = (project: Id<string>, member: Actor) => Instant | null;
+
+/** Takes authority's hold, and returns the reader of since when a member has been joined to a project. */
+// canon:xchknf — A member's position in a project
+export const joinedSinceReader: (root: AuthorityRoot) => JoinedSinceReader = joinedSinceReaderImpl;
 
 /** Whether a project is hidden now, and the instant it was last made hidden, by an owner's setting or by its creation,
  *  or `null` where it never was. Setting a hidden project hidden again does not move the instant, and it stays once the

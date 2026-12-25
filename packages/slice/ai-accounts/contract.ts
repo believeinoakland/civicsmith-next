@@ -206,6 +206,12 @@ export type ReferenceCheck = (reference: SecretReference) => Promise<boolean | n
  *  goes on with no session of the member's. `null` when it cannot be read, which is taken as not joined. */
 export type JoinedReader = (project: ProjectId, member: Actor) => boolean | null;
 
+/** Since when a member has been joined to a project without a break, whoever is calling: `kernel/authority`'s answer, by
+ *  which a loan ends of a lender who left and is back. `null` when they haven't joined or it cannot be read, by which
+ *  their loan serves nobody. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export type JoinedSinceReader = (project: ProjectId, member: Actor) => Instant | null;
+
 /** Whether a project is hidden now, and when it was last set hidden, `null` where it never was: `kernel/authority`'s
  *  answer, for this package's own judging and told to no caller. `null` in place of both when it cannot be read, which
  *  is taken as hidden. The instant is what makes hiding hold though the project was made discoverable again before
@@ -271,6 +277,7 @@ export type AiAccountsStart = {
   readonly randomness: Randomness;
   readonly reach: AiAccountsReach;
   readonly joined: JoinedReader;
+  readonly joinedSince: JoinedSinceReader;
   readonly hidden: HiddenReader;
   readonly projects: ProjectReader;
   readonly custody: CustodyReader;
@@ -293,12 +300,12 @@ export type AiAccountsStart = {
  *  providers' programs and disconnects the keyholder's connections of accounts removed, of those whose member was
  *  deactivated or whose project was purged, of a connecting that was cut short, and of what an account presented before
  *  it was connected again; it drops sign-ins that lapsed; it gives back the room of holds that lapsed, and keeps the
- *  holds, so a late call still finds its account; and it ends the loans of a member who left the project. Each is found
- *  from the rows as they stand, and repeated or cut short leaves the same state. A place whose form may still bring a
- *  key is emptied again once it lapsed. Once a day it asks the keyholder how the connections it holds stand, and an
- *  account whose sign-in ended is `refused` from then, though no call was made. A deactivated member's sign-in in a
- *  provider's program is destroyed there without what opened it, which went as they were deactivated; the provider may
- *  hold it as good until they end it with the provider. Called once, at startup. */
+ *  holds, so a late call still finds its account; and it ends the loans of a member who left the project, back in it
+ *  since or not. Each is found from the rows as they stand, and repeated or cut short leaves the same state. A place
+ *  whose form may still bring a key is emptied again once it lapsed. Once a day it asks the keyholder how the
+ *  connections it holds stand, and an account whose sign-in ended is `refused` from then, though no call was made. A
+ *  deactivated member's sign-in in a provider's program is destroyed there without what opened it, which went as they
+ *  were deactivated; the provider may hold it as good until they end it with the provider. Called once, at startup. */
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting

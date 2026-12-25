@@ -276,6 +276,15 @@ export const Cases = casesObject({
     value(await lend());
     value(await ask(cyd, "cyd"));
 
+    // Out and back with no step judged between.
+    w.pass(1);
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    await w.join(project, ann, "bob", bob);
+    assert.deepEqual(await listed(), []);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    value(await lend());
+    value(await ask(cyd, "cyd"));
+
     w.pass(1);
     await w.leave("bob");
     await w.done(w.fay, reactivateMember, { member: actor("bob") });

@@ -1,7 +1,7 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, whether it
 // is active or a member's own matter, who last closed or reopened it, the caller's position, whether a member has joined
-// a project, every project, for the scheduler or for no call, and whether material may go to an AI. Each is read from the
-// record at every call.
+// a project and since when, every project, for the scheduler or for no call, and whether material may go to an AI. Each
+// is read from the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -11,6 +11,7 @@ import type {
   EveryProjectReader,
   HiddenReader,
   JoinedReader,
+  JoinedSinceReader,
   LifecycleReader,
   MaterialForAi,
   OwnMatterReader,
@@ -25,7 +26,7 @@ import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ownHidden } from "./participation.ts";
 import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
-import { HISTORY, PROJECTS } from "./tables.ts";
+import { HISTORY, PARTICIPANTS, PROJECTS } from "./tables.ts";
 
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:50n2r8 — Keep-away binds every account
@@ -138,6 +139,18 @@ export function joinedReader(root: AuthorityRoot): JoinedReader {
   const auth = Authority.of(root);
   return (project, member) =>
     participantRow(auth, project, member)?.joined === true && auth.member(member)?.active === true;
+}
+
+// A participant's row goes as they leave, so the one who joins again has a new time.
+// canon:xchknf — A member's position in a project
+export function joinedSinceReader(root: AuthorityRoot): JoinedSinceReader {
+  const auth = Authority.of(root);
+  const hasJoined = joinedReader(root);
+  return (project, member) => {
+    if (!hasJoined(project, member)) return null;
+    const row = auth.one(sql`SELECT joined_at FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member}`);
+    return (row?.joined_at ?? null) as Instant | null;
+  };
 }
 
 // canon:6c8cbn — A project is discoverable or hidden, and nothing else

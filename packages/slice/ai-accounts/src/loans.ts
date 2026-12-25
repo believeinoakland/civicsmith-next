@@ -36,10 +36,19 @@ const lentOf = (row: Row): Lent => ({
 const isApi = (kind: Catalog.ListedPlan["kind"] | undefined, way: Catalog.ConnectWay): boolean =>
   kind === "pay_per_use" && way !== "program";
 
-/** Whether a lender was there all the while since they lent, as far as can be told: they are active, were not
- *  deactivated since, and have joined the project. */
-const isThere = (state: AiState, member: Actor, { project, since }: Lent): boolean =>
-  !wasDeactivated(state, member, since) && state.given.joined(project, member) === true;
+/** Whether a lender was there all the while since they lent: they are active, were not
+ *  deactivated since, and have been joined to the project from before they lent. */
+const isThere = (state: AiState, member: Actor, loan: Lent): boolean =>
+  !wasDeactivated(state, member, loan.since) &&
+  state.given.joined(loan.project, member) === true &&
+  state.given.joinedSince(loan.project, member) !== null &&
+  !hasJoinedAnew(state, member, loan);
+
+/** Whether a lender left the project after they lent, and has joined it again. */
+function hasJoinedAnew(state: AiState, member: Actor, { project, since }: Lent): boolean {
+  const joined = state.given.joinedSince(project, member);
+  return joined !== null && Date.parse(joined) > Date.parse(since);
+}
 
 function wasDeactivated(state: AiState, member: Actor, since: Instant): boolean {
   const { active, left } = memberOf(state, member);
@@ -213,11 +222,13 @@ export function endLeftLoans(state: AiState): boolean {
   let hasEnded = false;
   for (const row of state.rows(sql`SELECT * FROM ${LOAN} ORDER BY account, project`)) {
     const owner = liveAccount(state, String(row.account))?.owner;
-    const { project, since } = lentOf(row);
+    const loan = lentOf(row);
+    const { project, since } = loan;
     if (
       owner?.kind === "member" &&
       !wasDeactivated(state, owner.member, since) &&
-      state.given.joined(project, owner.member) !== false
+      state.given.joined(project, owner.member) !== false &&
+      !hasJoinedAnew(state, owner.member, loan)
     )
       continue;
     state.write(MACHINE, (put) => dropLoan(put, String(row.account), project));
