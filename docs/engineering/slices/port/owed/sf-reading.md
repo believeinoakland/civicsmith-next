@@ -11,6 +11,6 @@
 
 ## Must act
 
-- `found/reading` `PageUnread`, `unreadStands`, `answerStep`, `StepFailed`, `Classifiable` -> none: `pdf-worker-failed` is new, and `worker-failed` speaks of the OCR worker alone. `intake/acquisition` and `edge/words` are brought into step here, and wave 6's papers say it.
+- `found/reading` `PageUnread`, `answerStep`, `StepFailed`, `Classifiable` -> none: `pdf-worker-failed` is new, and `worker-failed` speaks of the OCR worker alone. `intake/acquisition` and `edge/words` are brought into step here, and wave 6's papers say it.
 - `found/reading` `ReadPart`, `composeChain`, `CalibrationStep`, `CalibrationAnswer`, `TranscriberAnswer` -> none: a model's part names its letter, who measured it and its calibration. No other package uses `ReadPart`; `intake/acquisition` answers the step for a model as it does for an engine, by name and version.
 - `found/reading` * -> none: nothing else is changed.
