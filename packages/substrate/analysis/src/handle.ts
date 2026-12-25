@@ -7,6 +7,7 @@ import type { OccurrenceEvidence } from "@civicsmith/substrate-obligations";
 import type {
   Analysis,
   CalculationForCase,
+  CalculationId,
   GradeFacts,
   InputDocuments,
   RecomputeStatus,
@@ -16,6 +17,7 @@ import type {
 } from "../contract.ts";
 import { occurrenceEvidence as evidenceOf, gradeFactsOfRun, staleSinceRun } from "./calculations.ts";
 import { calculationForCaseRun } from "./for-case.ts";
+import { standingMarkOf } from "./mark.ts";
 import { accept, refuse } from "./outcome.ts";
 import { AnalysisState } from "./state.ts";
 
@@ -79,3 +81,6 @@ export function staleSince(
 > {
   return staleSinceRun(AnalysisState.of(analysis).serve(), ctx, after, limit);
 }
+
+export const standingMark = (analysis: Analysis, calculation: CalculationId): string | null =>
+  standingMarkOf(AnalysisState.of(analysis).serve(), calculation);

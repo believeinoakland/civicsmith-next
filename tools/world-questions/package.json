@@ -38,7 +38,8 @@
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
-    "@civicsmith/substrate-obligations": "workspace:*"
+    "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.1.2"

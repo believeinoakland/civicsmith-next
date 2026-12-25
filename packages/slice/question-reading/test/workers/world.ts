@@ -942,6 +942,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       sources,
       publication,
       entities,
+      organisations,
       norms,
       obligations,
       analysis,
