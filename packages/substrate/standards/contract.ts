@@ -12,7 +12,7 @@ import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
-import type { Adoption } from "@civicsmith/substrate-norm-binding";
+import type { Adoption, BindingFactId, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type {
   ArgumentsMalformed,
   CitationRefused,
@@ -20,7 +20,6 @@ import type {
   DateMalformed,
   DetailRefused,
   EntityUnknown,
-  FactId,
   KindsClosed,
   Norm,
   NormId,
@@ -62,17 +61,18 @@ export type Standards = Branded<object, "Standards">;
 /** The registration with the core was refused; the detail carries the core's code (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes standards' ops hold and the core's handle; registers with the core the kind `standard` (a benchmark for a
- *  body nothing puts it in force for; never imposing; never restrictable; its text kept inside the team when its
- *  access is reading room or paywalled), the role `incorporates` from a statute, regulation or ordinance to a
- *  standard, and its detail validators (below); provides every op below; and returns the handle, or refuses. Called
- *  once, at startup, after `startNorms` and before `openNorms`. */
+/** Takes standards' ops hold, the core's handle and that of `substrate/norm-binding`; registers with the core the
+ *  kind `standard` (a benchmark for a body nothing puts it in force for; never imposing; never restrictable; its text
+ *  kept inside the team when its access is reading room or paywalled), the role `incorporates` from a statute,
+ *  regulation or ordinance to a standard, and its detail validators (below); provides every op below; and returns the
+ *  handle, or refuses. Called once, at startup, after `startNormBinding` and before `openNorms`. */
 // canon:pcme27 — A standard that binds no body here is still held, as a benchmark
 // canon:thhz5q — Standards keep team-wide sight
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const startStandards: (
   ops: PackageOps,
   norms: Norms,
+  bindings: NormBindings,
 ) => Outcome<
   Standards,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
@@ -255,13 +255,13 @@ export type EditionInForce =
       readonly answer: "edition";
       readonly standard: NormId;
       readonly edition: string;
-      readonly adoption: FactId;
+      readonly adoption: BindingFactId;
       readonly lagDays: number | null;
     }
   | {
       readonly answer: "undetermined";
       readonly why: "none_decides" | "two_decide" | "start_undetermined";
-      readonly adoptions: readonly FactId[];
+      readonly adoptions: readonly BindingFactId[];
     };
 
 /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and

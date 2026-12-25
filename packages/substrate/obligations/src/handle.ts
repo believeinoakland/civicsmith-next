@@ -122,9 +122,9 @@ export function bindingReader(obligations: Obligations): BindingReader {
   };
 }
 
-/** The reader the norms core's `registerCommitmentsReader` is filled with: each standing obligation under a contract's
- *  clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it, read by the
- *  norm it commits to, its clause's instrument a key or the instrument unpublished at source. */
+/** The reader `substrate/norm-binding`'s `registerCommitmentsReader` is filled with: each standing obligation under
+ *  a contract's clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it,
+ *  read by the norm it commits to, its clause's instrument a key or the instrument unpublished at source. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   const state = ObligationsState.of(obligations);

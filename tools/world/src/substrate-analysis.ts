@@ -9,7 +9,7 @@ import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
 import { obligationsOf } from "./substrate-obligations.ts";
 import { organisationsOf } from "./substrate-organisations.ts";
-import { normsOf, policiesOf } from "./substrate-policies.ts";
+import { bindingsOf, normsOf, policiesOf } from "./substrate-policies.ts";
 import { timeOf } from "./substrate-time.ts";
 import { starter, value } from "./world.ts";
 
@@ -30,6 +30,7 @@ export const analysisOf = starter("substrate-analysis", (w) => {
       organisations: organisationsOf(w),
       obligations: obligationsOf(w),
       norms: normsOf(w),
+      bindings: bindingsOf(w),
       policies: policiesOf(w),
       jurisdiction: w.jurisdiction,
       contribute: w.authority.contribute,
