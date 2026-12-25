@@ -55,6 +55,7 @@ import type {
   OpNameTaken,
   OpNotOwned,
   PackageOps,
+  WouldRefuse,
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -161,6 +162,7 @@ export type {
   NothingChanged,
   NothingThere,
   OverrideGround,
+  OwnActionKind,
   OverrideShown,
   PositionMalformed,
   PressTerms,
@@ -187,6 +189,7 @@ export {
   ACTION_PAGE_MAX,
   ENTRY_ID,
   actionOf,
+  actionOfAct,
   actionsChangedAfter,
   actionsExpungedUnderHold,
   actionsHeld,
@@ -196,10 +199,13 @@ export {
   deedsOf,
   entriesOf,
   entryOf,
+  kindNow,
   linkedTo,
   mayGoOut,
   placeOf,
   projectActions,
+  repliesMarked,
+  responseOf,
   responsesAfter,
   responsesOf,
   sightOf,
@@ -375,7 +381,7 @@ export declare const judgeAddressee: (
   actions: Actions,
   ctx: CallContext,
   to: AddresseeAsked,
-) => Outcome<true, AddresseeRefused | EntityUnknown | TextMalformed>;
+) => Outcome<true, AddresseeRefused | EntityUnknown | TextMalformed, OffendingItems>;
 
 /** An office the record says keeps or answers for something, and the line that says so. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
@@ -507,11 +513,12 @@ export type StatedRefused =
   | StepNotStarted
   | TooMany;
 
-/** Takes the handle, the call's context and what an action states, and returns what starting it would come to,
- *  before anything is written: every code it would be refused with, not the first alone; its kind, or `null`; how
- *  each thing it rests on stands; what everything prepared from it would disclose; and the actions under way with
- *  the same office that the call may see. It answers at once, and is the one judge of what an action states:
- *  `createAction` and `createFor` go by it, and `beforeStarting` of `slice/action-dates` shows it. */
+/** Takes the handle, the call's context and what an action states, and returns what starting it would come to, before
+ *  anything is written: every code it would be refused with, not the first alone, each with what it concerns (rule:
+ *  what a refusal tells); its kind, or `null`; how each thing it rests on stands; what everything prepared from it
+ *  would disclose; and the actions under way with the same office that the call may see. It answers at once, and is the
+ *  one judge of what an action states: `createAction` and `createFor` go by it, and `beforeStarting` of
+ *  `slice/action-dates` shows it. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 export declare const judgeStated: (
@@ -520,13 +527,14 @@ export declare const judgeStated: (
   states: ActionAsked,
 ) => Outcome<
   {
-    readonly refusedFor: readonly StatedRefused[];
+    readonly refusedFor: readonly WouldRefuse<StatedRefused>[];
     readonly kind: KindShown | null;
     readonly rests: readonly BasisShown[];
     readonly discloses: readonly DisclosureHeld[];
     readonly openWithOffice: readonly ActionId[];
   },
-  ActionUnknown | PositionCode | TextMalformed
+  ActionUnknown | PositionCode | TextMalformed,
+  OffendingItems
 >;
 
 /** Takes what an action states and starts it, as `planned`. Seeking evidence is held back by nothing, before any case
@@ -738,9 +746,10 @@ export type PressureAsked = { readonly kind: PressureKind; readonly note: Wordin
 
 /** What came back, unchecked: the action it answers; when it came; whose words it is; whether it came to the team or
  *  was found elsewhere, as in the press, a report or a decision; how it is held, which for one found elsewhere is a
- *  document; the entry it answers, or `null` for the last sent; its stage; what it decided, or `null`; a fee quoted,
- *  or `null`; and whether it is pressure. The date of the next stage is stated beside it, to `recordReceived` of
- *  `slice/action-dates`, by which a member records a reply. */
+ *  document; the entry it answers, or `null` where none is named, when it answers the last sending no later than it
+ *  came that counts; its stage; what it decided, or `null`; a fee quoted, or `null`; and whether it is pressure. The
+ *  date of the next stage is stated beside it, to `recordReceived` of `slice/action-dates`, by which a member records a
+ *  reply. */
 // canon:jz96b0 — Response
 // canon:j7jxx2 — A response is recorded wherever it is found
 export type ReceivedAsked = {
@@ -819,13 +828,13 @@ export declare const recordReceipt: Op<
   "authored"
 >;
 
-/** Takes an entry recorded by mistake and why, and marks it so. It stays readable, and counts for nothing from then
- *  on: nothing published says it; a date it carries, or one it states for the other side, reads `taken_back`
+/** Takes an entry recorded by mistake and why, and marks it so. It stays readable, and counts for nothing from then on:
+ *  nothing published says it; a date it carries, or one it states for the other side, reads `taken_back`
  *  (`slice/action-dates`); a text recorded as sent by it is unsent again (`slice/filings`); a mark of pressure on it
  *  asks for no litigation hold any more; and a reply is the product of the step it was tied to no longer, once
  *  `action-step-products` has run. What a member opened from it, a question, a project or a docket filing, stays. An
- *  action that has not ended stands as the entries left put it: `planned` again where nothing sent is left, when it
- *  may be addressed anew. Rung: reasoned. */
+ *  action that has not ended is `planned` again where this was the one thing sent that was left, though a member had
+ *  moved it, and may be addressed anew; else it stands as the entries left and its moves put it. Rung: reasoned. */
 // canon:59z3wa — An action's states
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
@@ -1010,7 +1019,7 @@ export declare const createFor: (
   ctx: CallContext,
   states: ActionAsked,
   from: { readonly plan: Id<string>; readonly option: string },
-) => Outcome<ActionId, ActRefused | StatedRefused>;
+) => Outcome<ActionId, ActRefused | StatedRefused, OffendingItems>;
 
 /** What `changeIn` makes of an action: any one change a member makes with or without a reason, or how a reply bears
  *  on each claim. */
@@ -1071,7 +1080,7 @@ export declare const linkMatter: (
   ctx: CallContext,
   entry: Id<string>,
   matter: Id<string>,
-) => Outcome<true, ActRefused | EntryUnknown>;
+) => Outcome<true, ActRefused | EntryUnknown, OffendingItems>;
 
 // ---- a slot a higher package fills ----
 

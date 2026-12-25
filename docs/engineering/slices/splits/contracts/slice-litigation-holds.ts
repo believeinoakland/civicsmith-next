@@ -9,8 +9,9 @@
 // lives in the meaning scope.
 //
 // A hold is seen by whoever may see what it is on, and to any other call it answers exactly as one that does not exist,
-// in every list, count and refusal; the one exception is `unseen` of `litigationHolds`, for administrators. What can't
-// be told is said to be so, and never read as "none".
+// in every list, count and refusal; the one exception is `unseen` of `litigationHolds`, for administrators. Whoever
+// sees one and may not see something it names, what prompted a hold among it, is told that something is withheld
+// (`withheld`), and not what or how many. What can't be told is said to be so, and never read as "none".
 //
 // Rule: what a hold reaches. One judge answers whether a hold reaches a thing, whose it is and how, by the holds that
 // stood at an instant and with no caller. The act it is asked for is refused, or a removal's teller finds the placers,
@@ -30,6 +31,8 @@
 // | pressure recorded outside any action | the project it was recorded for | named |
 // | | a case of that project; or anything, where it prompted that hold | kept |
 // | a hold's own words, its notices among them | itself, while it stands | named |
+// | | any other hold that reaches what this one was placed on, a case by its project too, whether this one stands or was released | as it reaches that |
+// | that no hold was needed, with why | what reaches the pressure of which it was said: that reply's action, that filing, or that pressure recorded outside any action | as it reaches that |
 // | a case, by its id alone | itself | named |
 // | | any other hold, since the id doesn't tell its project | untold |
 // | any other bundle, a draft, a prepared text, a determination or a policy among them, and an action, a document or a filing besides | each project `kernel/record` says it belongs to (`focusOf`) | named |
@@ -48,9 +51,16 @@
 // |---|---|
 // | `kernel/store`, for a purge or an expunging (`holdCheck`); an expunging here | anything at all covers it. No hold standing anywhere is asked first, and covers nothing |
 // | a draft or a prepared text, for keeping what is written over or cleared (`publicationHeld`) | `named`, by a hold on the project or on that very case |
-// | publishing at a set time (`publishingHeld`) | `named`, or a hold on that very case. A hold on another case of the project stops nothing; and what is `untold` is told as not known |
+// | publishing at a set time (`publishingHeld`) | `named`, or a hold on that very case. What is `kept` in any other way, as by a hold on another case of the project or as a thing of no project, stops nothing; and what is `untold` is told as not known |
 // | telling of a removal | each hold that reaches it, at the instant of the act |
 // | what a release would free (`beforeReleasing`) | what no other hold that the call may see reaches |
+//
+// Rule: where pressure is found. A mark stays where it was made, and how it stands is asked there at every look: of a
+// reply, of `slice/action` (`repliesMarked`, `entryOf`); of a filing, of `slice/docket` (`pressureOf`). Which filings
+// bear one is told by the docket's feed alone (`docketMovedAfter`), so that is kept here; what `action-holds` has not
+// read of the feed yet a look reads itself, so that a mark is listed from the moment it is made. When a team's copy is
+// put back the feed is read again from its start. So no legal threat that nobody answered is lost from the list or the
+// To-do.
 //
 // Rule: how a legal threat stands. For the To-do, the list and `sayNoHoldNeeded` alike:
 //
@@ -61,6 +71,9 @@
 // | `stands`, one such hold being enough | the release of the last of them | `released`: nobody is asked again |
 // | `not_needed`, `released` | a hold that names it | `stands`, in whichever order the two were recorded |
 // | any | its mark made of another kind or taken off, or its entry or filing taken back | no threat, and the To-do ends; marked as legal again it reads what it did before |
+//
+// A hold that the call may not see counts for nothing in what that call is told or refused of a threat: to it the
+// threat reads as if that hold had not been placed. So `stands` never tells of a hold on something hidden.
 //
 // Rule: how a removal under a hold is told. Each is read from its package's feed, once; is owed to whoever placed a
 // hold that reached it at that instant, though the hold was released since, and to whoever administers when it is told;
@@ -210,16 +223,18 @@ export type LitigationHoldsStart = {
   readonly randomness: Randomness;
 };
 
-/** What this package registers with the scheduler: `action-holds`. It reads what was expunged under a hold, from
- *  each source registered, and keeps what is owed of telling it; and finishes what a stop left of a release. It
- *  takes a bounded batch a firing, writes what it found before it moves its position, doubles nothing on a second
- *  run, and wants no wake with nothing to do. It makes no request to an outside host and asks no AI. */
+/** What this package registers with the scheduler: `action-holds`. It reads what was expunged under a hold, from each
+ *  source registered, and keeps what is owed of telling it; reads which filings the docket marked as pressure; and
+ *  finishes what a stop left of a release. It takes a bounded batch a firing, writes what it found before it moves its
+ *  position, doubles nothing on a second run, and wants no wake with nothing to do. It makes no request to an outside
+ *  host and asks no AI. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:rmtktn — The consequences of a change are written before the record of the change
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
+// canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 export type LitigationHoldsConsumer = "action-holds";
 
 /** Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` and
@@ -243,9 +258,11 @@ export declare const startLitigationHolds: (
   { readonly package?: string; readonly packageCode?: string }
 >;
 
-/** Takes the handle, and returns what this package does over its own rows once a team's copy is put back: each
- *  source's feed is read from where it ends then, so that nothing old is told again. Every hold stands as it stood.
- *  What was owed of telling at the moment of the copy is lost, and the act itself still says that a hold stood. */
+/** Takes the handle, and returns what this package does over its own rows once a team's copy is put back: the feed of
+ *  each source of removals is read from where it ends then, so that nothing old is told again; and the docket's feed
+ *  from its start, by which every filing marked as pressure is found again (rule: where pressure is found). It is put
+ *  back after the docket and the actions. Every hold stands as it stood. What was owed of telling at the moment of the
+ *  copy is lost, and the act itself still says that a hold stood. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const litigationHoldsRebuild: (holds: LitigationHolds) => OwnerRebuild;
 
@@ -314,9 +331,10 @@ export type PressureAt =
   | { readonly pressure: PressureId; readonly held: HeldAs };
 
 /** Pressure as it is listed: where it came; its kind, note, who said so and when; the marks it had before, newest
- *  first, `null` in the place of one that said it was none; the questions opened from it; its project, or `null`;
- *  and, for a legal threat, how it stands (rule: how a legal threat stands): a hold it prompted stands, it was
- *  released, a member said that none is needed, or nobody has said; `null` for pressure of another kind. */
+ *  first, `null` in the place of one that said it was none; the questions opened from it; its project, or `null`; and,
+ *  for a legal threat, how it stands (rule: how a legal threat stands): a hold it prompted stands, it was released, a
+ *  member said that none is needed, or nobody has said; `null` for pressure of another kind; and whether anything it
+ *  names is withheld from the call. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:7vkb7r — Litigation hold
 export type PressureListed = PressureShown & {
@@ -325,6 +343,7 @@ export type PressureListed = PressureShown & {
   readonly opened: readonly QuestionId[];
   readonly project: Id<string> | null;
   readonly hold: "stands" | "released" | "not_needed" | "nobody_said" | null;
+  readonly withheld: boolean;
 };
 
 /** Takes a project or an action or neither, whether only legal threats on which nobody has said anything of a hold,
@@ -378,9 +397,10 @@ export type HoldOn =
 // canon:7vkb7r — Litigation hold
 export type HoldFromAsked = { readonly entry: string } | { readonly filing: string } | { readonly pressure: string };
 
-/** A litigation hold as it is read: what it is on; why, by whom and since when; what prompted it, or `null`; each
- *  time a member said they sent the notice of what to keep outside Civicsmith; and, once released, by whom, when and
- *  why. Nothing says whether anybody received, read or followed a notice. */
+/** A litigation hold as it is read: what it is on; why, by whom and since when; what prompted it, or `null`; each time
+ *  a member said they sent the notice of what to keep outside Civicsmith; once released, by whom, when and why; and
+ *  whether anything of it is withheld from the call. Where that is what prompted it, `from` is `null` and `withheld` is
+ *  `true`. Nothing says whether anybody received, read or followed a notice. */
 // canon:pjm20w — Hold, in Action
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 export type LitigationHold = {
@@ -392,6 +412,7 @@ export type LitigationHold = {
   readonly from: PressureAt | null;
   readonly noticesSent: readonly { readonly by: Actor; readonly on: string; readonly held: HeldAs }[];
   readonly released: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
+  readonly withheld: boolean;
 };
 
 /** Takes what to hold, why, and what prompted it or `null`, and places the hold, at once and alone. What it covers
@@ -486,7 +507,7 @@ export declare const releaseLitigationHold: Op<
   "authored"
 >;
 
-/** The pressure is no legal threat, or a hold prompted by it stands. */
+/** The pressure is no legal threat, or a hold prompted by it, which the call may see, stands. */
 export type NoHoldToDecline = "no_hold_to_decline";
 
 /** Takes a legal threat and why, and records that no hold is needed for it, so that nobody is asked again. A hold
@@ -603,11 +624,11 @@ export declare const publicationHeld: (
   of: Id<"CASE"> | null,
 ) => boolean | null;
 
-/** Takes the handle, and returns what the package that publishes an edition at a set time asks, at once: whether a
- *  hold covers a project, a case of it, or anything that case carries, each document and observation it publishes
- *  and each action it states, and never which. `true` where a hold is on the project, on that very case or on an
- *  action it states, or reaches something it carries otherwise than as a hold on another case of the project; `null`
- *  where that can't be told of one of them and no other is held. Internal: it applies no sight. */
+/** Takes the handle, and returns what the package that publishes an edition at a set time asks, at once: whether a hold
+ *  covers a project, a case of it, or anything that case carries, each document and observation it publishes and each
+ *  action it states, and never which. `true` where a hold reaches one of these as `named`, or is on that very case, and
+ *  what is `kept` in any other way stops nothing (rule: what a hold reaches); `null` where that can't be told of one of
+ *  them and no other is held. Internal: it applies no sight. */
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
@@ -702,8 +723,9 @@ export declare const expungeFromHolds: Op<
   "authored"
 >;
 
-/** Takes the handle, and returns the source of this package's own expungings that went on under a hold, which it
- *  reads as it reads another package's. `over` is the pressure or the hold whose words went. */
+/** Takes the handle, and returns the source of this package's own expungings that went on under a hold, which it reads
+ *  as it reads another package's. `over` is what the hold was asked of: the pressure or the hold whose words went; or,
+ *  of a reason that none was needed, the reply, the filing or the pressure of which it was said. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const holdsExpungedUnderHold: (holds: LitigationHolds) => RemovedUnderHoldSource;
 

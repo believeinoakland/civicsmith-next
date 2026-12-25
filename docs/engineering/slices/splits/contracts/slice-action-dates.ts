@@ -12,8 +12,10 @@
 // `slice/litigation-holds`'. It lives in the meaning scope.
 //
 // A date is seen as its action is, and answers any other call exactly as one that does not exist; it is left out of
-// every list, count and refusal. A reminder, and that one is set, is seen by the member who asked for it alone. What
-// can't be told, a hold among it, is said to be so, and never read as "none".
+// every list, count and refusal. A reminder, and that one is set, is seen by the member who asked for it alone. Whoever
+// sees a date and may not see something it names, a passage, an event or a step among it, is told that something is
+// withheld (`withheld`), and not what or how many. What can't be told, a hold among it, is said to be so, and never
+// read as "none".
 //
 // Rule: how a date stands. It is kept as open, met on a day, or waived. It reads as the first of these that fits, in
 // the office's or the venue's own local day:
@@ -24,7 +26,7 @@
 // | `waived` | a member waived it |
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on |
 // | `nothing_owed` | what it depended on was canceled |
-// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day |
+// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
 // | `pending` | otherwise |
@@ -74,6 +76,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -343,7 +346,11 @@ export declare const judgeClockBasis: (
   dates: ActionDates,
   ctx: CallContext,
   basis: unknown,
-) => Outcome<ClockBasis, BasisMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | EntryUnknown>;
+) => Outcome<
+  ClockBasis,
+  BasisMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | EntryUnknown,
+  OffendingItems
+>;
 
 /** Takes an action, an entry of its correspondence or `null`, and a dated entry, and puts it on the action's clock
  *  as the member's statement. A day is taken as law's only where a rule of the profiles gives it, or where the
@@ -403,11 +410,14 @@ export type ClockStands =
   | "undetermined";
 
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
- *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose
- *  it is; the law it cites; how it stands, and on what day it was met; the step whose day it stands for, or `null`;
- *  the occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null`
- *  (rule: who tells of a date); who stated it and whether the machine or a rule proposed it; and the day the caller
- *  asked to be reminded, theirs alone, or `null`. */
+ *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
+ *  is; the law it cites; how it stands, and on what day it was met; the step whose day it stands for, or `null`; the
+ *  occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null` (rule:
+ *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
+ *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
+ *  its basis cites, `basis` is `null`, and `due` gives the day, which a member stated, with a citation of `null`; where
+ *  it is the event the date goes by, `due` is `null` as well, and the date, unless it is settled, reads
+ *  `undetermined`. */
 // canon:7gta01 — Clock
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -418,7 +428,7 @@ export type ClockShown = {
   readonly action: ActionId;
   readonly entry: EntryId | null;
   readonly says: Written;
-  readonly basis: AsJson<ClockBasis>;
+  readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
   readonly lawSets: boolean;
   readonly owedBy: OwedBy;
@@ -432,6 +442,7 @@ export type ClockShown = {
   readonly statedBy: Actor;
   readonly at: Instant;
   readonly reminder: string | null;
+  readonly withheld: boolean;
 };
 
 /** Takes what to list by, each `null` for any: a project, an action, whose the date is, how it stands; a position (or
@@ -930,7 +941,7 @@ export declare const recordSentFor: (
   tx: Transaction,
   ctx: CallContext,
   states: SentWithNext,
-) => Outcome<EntryId, ActRefused | SentRefused>;
+) => Outcome<EntryId, ActRefused | SentRefused, OffendingItems>;
 
 /** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
  *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
@@ -975,9 +986,9 @@ export declare const datesChangedAfter: (
 // ---- slots a higher package fills ----
 
 /** What is done within a member's act of recording a reply, once the reply stands: it is given that act's own context
- *  and the reply. The reply is recorded whatever comes of it: a follower that fails or throws undoes and refuses
- *  nothing, and is not called again for that reply. What it came to is told the member by its own package, by the
- *  entry (`slice/plans`' `startedByReply`). */
+ *  and the reply (`responseOf` of `slice/action`). The reply is recorded whatever comes of it: a follower that fails or
+ *  throws undoes and refuses nothing, and is not called again for that reply. What it came to is told the member by its
+ *  own package, by the entry (`slice/plans`' `startedByReply`). */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promise<void>;
 

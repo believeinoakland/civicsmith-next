@@ -21,7 +21,7 @@
 // | The call | It answers | What that opens |
 // |---|---|---|
 // | takes part in the project or sees it in full, or the action is of no project | `sees` | every look; and an act, if the member may make it |
-// | is let in by a published case alone | `opened` | looks alone, never of a counsel matter's nor a member's own reminders, and what would tell of a source (`tellsOfSource`) is withheld, and said to be; no act of this or any package above, a litigation hold's placing and release among them |
+// | is let in by a published case alone | `opened` | looks alone, never of a counsel matter's nor a member's own reminders, and what would tell of a source is withheld, and said to be: `tellsOfSource` is asked of each act whose words would be shown, by its id, and of each thing named; no act of this or any package above, a litigation hold's placing and release among them |
 // | anything else, or that can't be told | `null` | nothing: `action_unknown` |
 //
 // Rule: how an action stands. Its state is worked out from what was recorded, in the order it was recorded, and written
@@ -36,14 +36,15 @@
 // | the addressee's own reply to the last sending | `awaiting` | `active` |
 // | a member's move | `planned`, `active`, `awaiting` | `active`, `awaiting`, `resolved` or `abandoned`, never where it stands |
 // | a member's move | `resolved`, `abandoned` | `active` alone; what is recorded from then on counts from there |
-// | an entry taken back, the action not having ended | any | what the entries left and the moves since come to; `planned` where nothing sent is left and no member moved it |
+// | a sending taken back, nothing sent being left | `active`, `awaiting` | `planned`, though a member had moved it; what is recorded from then on counts from there |
+// | any other entry, taken back | `planned`, `active`, `awaiting` | what the entries left and the moves come to |
 // | anything else, a silence among it; or anything but a move once it has ended | any | no change |
 //
 // Rule: which entries count. One taken back counts for nothing, wherever an item here speaks of what was sent or came;
 // one whose words were expunged still counts. A reply is the addressee's own where `saidBy` says so and by nothing
-// else. A reply or a silence answers the sending it names, else the last that was sent before it and counts; and of one
-// sending it is so at any moment that it waits, that it was answered, or that it was recorded as unanswered, a later
-// reply counting before a silence.
+// else. A reply or a silence answers the sending it names, else the last that counts of those sent no later than it
+// came, whenever each was recorded, and none where there is none; and of one sending it is so at any moment that it
+// waits, that it was answered, or that it was recorded as unanswered, a later reply counting before a silence.
 //
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: an
 // action, an entry, a promise and a document by their ids; and as facts (`RefusalFact` of `kernel/ops`) how the action
@@ -331,7 +332,8 @@ export declare const kindNow: (
     })
   | null;
 
-/** The kinds whose rules this package keeps. */
+/** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: whether it
+ *  is one of these (`own`), and whether it seeks evidence. */
 // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
 export type OwnActionKind = "records_request" | "request_for_comment" | "other";
 
@@ -773,6 +775,18 @@ export declare const placeOf: (
   id: Id<string>,
 ) => { readonly action: ActionId; readonly project: Id<string> | null } | null;
 
+/** Takes the hold, the call's context and an act's id from outside, a promise's among them, and returns the act and the
+ *  action it was done on; or `null`, alike, for an id that names no act kept here, as an act on a date or a hold, and
+ *  for an act on an action that the call may not see. It answers at once. By it an act that names only what somebody
+ *  wrote finds its action: `endPromise` of `slice/action`, and `expungeFromAction` of `slice/action-dates`. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export declare const actionOfAct: (
+  held: HeldActions,
+  ctx: CallContext,
+  act: unknown,
+) => { readonly act: ActionActId; readonly action: ActionId } | null;
+
 /** Takes the hold and a project, and returns the projects linked to it by a reply either arose from, itself not
  *  among them. Internal: it applies no sight, and names hidden projects. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
@@ -847,8 +861,8 @@ export declare const openAction: (
   opening: ActionOpening,
 ) => ActionHeld;
 
-/** An entry to be recorded, judged already by whoever writes it: every part `null` that is not of its kind.
- *  `answers` as `null` is the last sending that counts. */
+/** An entry to be recorded, judged already by whoever writes it: every part `null` that is not of its kind. `answers`
+ *  is `null` where none was named: which sending it answers then follows from the rule (which entries count). */
 // canon:1j8n2m — A records request and its reply are one round trip
 // canon:jz96b0 — Response
 export type EntryKept = AsWritten<
@@ -879,7 +893,7 @@ export type EntryKept = AsWritten<
  *  | `move`: where a member moves it, with why; for an end, the resolution and what came of it | nothing: the items of its passed dates and of its basis are judged by the state as they are read | `action_moved`; `move_illegal` |
  *  | `entry`: a letter, a reply or a silence | the state; the first thing sent fixes whom it is addressed to | `entry_held`; `entry_unknown`, where the entry it answers was taken back; of a silence `no_reply_owed`, `answered_already` |
  *  | `receipt`: when a sending was received or served, in place of any before | nothing | `entry_unknown` |
- *  | `take_back`: that an entry was recorded by mistake | the state; its layout, its mark of pressure and what it said of quoting count no more; where nothing sent is left the action may be addressed anew. What arose from it stays | `entry_unknown` |
+ *  | `take_back`: that an entry was recorded by mistake | the state; its layout, its mark of pressure and what it said of quoting count no more; once nothing sent is left the action may be addressed anew. What arose from it stays | `entry_unknown` |
  *  | `layout`: how a reply bears on each claim, in place of any before | nothing | `action_moved`; `entry_unknown` |
  *  | `not_quotable`, `pressure`, `arisen`: what a reply says of quoting; what pressure it is, or that it is none; what arose from it | nothing | `entry_unknown` |
  *  | `promise`, `promise_ended` | nothing | `promise_unknown` |
@@ -995,7 +1009,9 @@ export declare const writeAction: (
   OffendingItems
 >;
 
-/** Something named holds no words any more, or never did, or the caller may not see it; the items name each. */
+/** Something named never held words here, or the caller may not see it; the two answer alike, and the items name each.
+ *  It is no answer for words that were removed already: they are passed over, so that an act stopped midway can be
+ *  repeated. */
 export type NothingThere = "nothing_there";
 
 /** Which words of one action are to go for good: those that some acts wrote, and those of some entries, whose quoted
@@ -1120,6 +1136,33 @@ export declare const responsesAfter: (
   after: ActionPosition | null,
   limit: number,
 ) => { readonly responses: readonly ResponseRecorded[]; readonly next: ActionPosition | null };
+
+/** Takes the hold, an entry to go on after, or `null` for the start, and a limit, and returns the replies that stand
+ *  and are marked as pressure now, as they were recorded or since, each with its action, that one's project or `null`,
+ *  and the kind; and the entry to go on after, or `null` when none follows. It goes by what is held, not by what
+ *  happened, so that every one is found, in a team's copy put back too. It is for `slice/litigation-holds`. Internal:
+ *  it applies no sight. */
+// canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export declare const repliesMarked: (
+  held: HeldActions,
+  after: EntryId | null,
+  limit: number,
+) => {
+  readonly marked: readonly {
+    readonly entry: EntryId;
+    readonly action: ActionId;
+    readonly project: Id<string> | null;
+    readonly kind: PressureKind;
+  }[];
+  readonly next: EntryId | null;
+};
+
+/** Takes the hold and an entry, and returns it as `responsesAfter` gives it, with its place in that feed; or `null` for
+ *  one that is no reply, or was taken back. It answers at once, so that whoever recorded a reply can hand it on.
+ *  Internal: it applies no sight, and names hidden projects. */
+// canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
+export declare const responseOf: (held: HeldActions, entry: EntryId) => ResponseRecorded | null;
 
 /** Words of an action expunged while a litigation hold covered them, or could not be asked: what the hold was asked
  *  of (`over`), which is the action; the project, or `null`; the ground; by whom and when; and never which words. */
