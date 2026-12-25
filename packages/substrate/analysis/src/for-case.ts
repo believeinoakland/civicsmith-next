@@ -5,6 +5,7 @@ import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, ComputedOver, ComputedRow, EvaluationSettings } from "../contract.ts";
 import { calculationOf, movedFor } from "./calculations.ts";
+import { chosenHeld } from "./chosen.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { bindInput, calculationRow, inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
@@ -40,11 +41,13 @@ export function calculationForCaseRun(
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
   const read = heldOrNone<EvaluationRead>(state, heldAs.read(held.id));
   if (read === null) return refuse("calculation_stale");
-  const { settings, threshold, fields } = read;
-  const inputs = inputsHeld(state, held.id).map(({ name, ref }): ComputedOver => {
+  const { settings, threshold, fields, judged } = read;
+  const computed = inputsHeld(state, held.id).filter(({ name }) => !judged?.out.includes(name));
+  const inputs = computed.map((input): ComputedOver => {
+    const { name } = input;
     const kept = fields[name];
     if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
-    const one = bindInput(state, ctx, ref);
+    const one = bindInput(state, ctx, input, chosenHeld(row));
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);
   });

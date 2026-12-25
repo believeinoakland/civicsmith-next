@@ -61,7 +61,8 @@ export const CALC_EVIDENCE = table("calc_evidence", "append-only", ["calculation
 
 /** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose
  *  fingerprint changed, and when; and, where a table superseded what it was computed over, that supersession, as
- *  `substrate/datasets` names it, `null` for any other change. A calculation is marked once for each such cause, and is
+ *  `substrate/datasets` names it, or a mark that its figures would now be judged otherwise, which holds as a
+ *  supersession does only for a call that reads them so; `null` for any other change. A calculation is marked once for each such cause, and is
  *  stale to a call only by a cause that holds for it. A staling by a supersession that stands no more is `lapsed`,
  *  which is the number of the last staling marked by then, and one that comes to stand again is marked anew: so the
  *  rows say of any place in the feed what a calculation was stale by there. */

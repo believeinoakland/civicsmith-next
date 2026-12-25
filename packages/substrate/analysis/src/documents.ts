@@ -24,7 +24,7 @@ import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { GradeFacts, InputDocuments, InputRef, Threshold } from "../contract.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
-import { countedSeen, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { countedSeen, factsUnder, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -238,6 +238,8 @@ class Behind {
     const file = book === undefined ? UNTOLD : only(text(book.document));
     const told = heldOf<GradeFacts>(this.#state, heldAs.grade(id)).inputs.map(({ name }) => {
       const ref = refs.get(name);
+      if (ref !== undefined && "moneyFacts" in ref)
+        return { name, ...together(factsUnder(this.#state, id, { name, ref }).map((fact) => this.#fact(fact))) };
       return { name, ...(ref === undefined ? file : this.#ref(ref)) };
     });
     if (book !== undefined) told.push({ name: WORKBOOK_NAME, ...file });

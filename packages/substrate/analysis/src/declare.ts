@@ -1,6 +1,6 @@
 // What analysis declares: its package and id kind, its closed lists, its work kinds, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
-import { type FieldType as FoundFieldType, fieldTypes, figureStandings } from "@civicsmith/found-calc";
+import { combinings, type FieldType as FoundFieldType, fieldTypes, figureStandings } from "@civicsmith/found-calc";
 import { civilPeriodUnits } from "@civicsmith/found-civil-time";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -236,7 +236,8 @@ const MODEL_USES = modelUses({
   columnRoles: COLUMN_ROLES,
   figureLocales: FIGURE_LOCALES,
   lintKinds: LINT_KINDS,
-  standings: figureStandings.filter((one) => one !== "undetermined"),
+  standings: figureStandings,
+  combinings,
   periodUnits: civilPeriodUnits.filter((one) => one !== "fiscal_year"),
 });
 
@@ -288,6 +289,9 @@ export const parseCreate = parser<Args<typeof C.createCalculation>>({
 });
 export const createCalculation: typeof C.createCalculation = authoredOp("create_calculation", parseCreate);
 export const trialEvaluation: typeof C.trialEvaluation = lookOp("trial_evaluation", parseTrial);
+
+export const parseSuggest = parser<Args<typeof C.suggestResolution>>({ inputs: "list" });
+export const suggestResolution: typeof C.suggestResolution = lookOp("suggest_resolution", parseSuggest);
 
 export const parseCalculation = parser<{ readonly calculation: string }>({ calculation: "text" });
 export const parseAcceptCalculation = parser<Args<typeof C.acceptCalculation>>({ calculation: "text", reason: "text" });
