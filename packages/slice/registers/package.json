@@ -68,6 +68,7 @@
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-acquisition": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
+    "@civicsmith/world-following": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-standing-acts": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
