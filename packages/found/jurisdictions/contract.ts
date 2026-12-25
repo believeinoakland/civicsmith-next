@@ -10,6 +10,7 @@ import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
 import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -264,7 +265,9 @@ export type ConflictCode =
   /** How addresses are written. */
   | "address_form"
   /** A town's areas or address points. */
-  | "localities";
+  | "localities"
+  /** A limit on the use of public registers' rows, or what a word their files are named with says. */
+  | "public_registers";
 
 /** One profile's value in a conflict, with its basis (and, for some facts, its status or count). */
 export interface ConflictValue {
@@ -718,3 +721,48 @@ export type ContactFinder = {
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
+
+// ---- public registers ----
+
+/** A limit that a law sets on what the rows of a public register are used for: its key in the profiles; the law, cited;
+ *  the words that tell it to a reader; and what a register under it is known by, whatever it is called: the hosts it is
+ *  published at, in small letters, each standing for itself and for every host under it, as `fec.gov` does for
+ *  `www.fec.gov`; or the headings that its columns have together. One of the two lists may be empty, which tells of no
+ *  register. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export type RegisterUseLimit = {
+  readonly limit: string;
+  readonly law: string;
+  readonly words: string;
+  readonly hosts: readonly string[];
+  readonly headings: readonly string[];
+};
+
+/** One word, in small letters, that the names and addresses of public registers' files are written with, and what it
+ *  says there: how settled the source says the file's figures are (`partial`, `preliminary`, `final`, `amended`);
+ *  `quarter`, beside a number from 1 to 4 ("q"); `year`, beside a calendar year or asking for one ("year=2024"); or
+ *  `plain`, nothing of a period, a date or a standing. A word that turns another round, as "not", "since", "over" and
+ *  "fiscal" do, is never given as `plain`: a reader tells what a text says only where it knows every word of it. */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type RegisterFileWord = {
+  readonly word: string;
+  readonly is: "partial" | "preliminary" | "final" | "amended" | "quarter" | "year" | "plain";
+};
+
+/**
+ * What a view says of public registers: the limits on their use, and the words their files are named with, each in the
+ * view's order and empty where its profiles say none, so a team whose profiles don't state a limit is told none.
+ *
+ * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
+ * `words`, each `{word, is, basis}`; each entry of the view carries its bases. A limit names a host or a heading, or is
+ * refused; so is a limit or a word that one profile gives twice. Profiles that differ on a limit, or on what a word
+ * says, leave it out of the view, and `combine` reports it. Never throws.
+ */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const publicRegisters: (view: View) => {
+  readonly limits: readonly RegisterUseLimit[];
+  readonly words: readonly RegisterFileWord[];
+} = publicRegistersImpl;
