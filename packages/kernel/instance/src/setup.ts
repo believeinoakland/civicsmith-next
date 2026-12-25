@@ -13,7 +13,7 @@ import { type Actor, append, type Clock, type PackageStore, sql } from "@civicsm
 import type { CourtTold } from "../contract.ts";
 import { checkLanguages, checkPlaceName } from "./checks.ts";
 import { COURT_NOTICES_TABLE, COURT_TOLD_TABLE, LANGUAGES_TABLE, settled, WANTED_PLACES_TABLE } from "./declaration.ts";
-import { kindsOf, rulesOf } from "./place-lists.ts";
+import { kindsOf, rulesOf, statusesOf } from "./place-lists.ts";
 import { chosenPlaces, placesHeld, turnToOf, wantedIn } from "./places.ts";
 import {
   courtNotice,
@@ -22,6 +22,7 @@ import {
   nameWantedPlace,
   placesToTurnTo,
   proceedingKinds,
+  responseStatuses,
   setCourtNotice,
   setTeamLanguages,
   teamLanguages,
@@ -116,6 +117,17 @@ export function provideSetup(
         async () => {
           const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
           return { ok: true, value: { places, kinds: given === null ? [] : kindsOf(given) } };
+        },
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        responseStatuses,
+        async () => {
+          const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
+          return { ok: true, value: { places, statuses: given === null ? [] : statusesOf(given) } };
         },
         null,
         null,

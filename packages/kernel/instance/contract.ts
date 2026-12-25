@@ -81,6 +81,7 @@ import {
   nameWantedPlace as nameWantedPlaceImpl,
   placesToTurnTo as placesToTurnToImpl,
   proceedingKinds as proceedingKindsImpl,
+  responseStatuses as responseStatusesImpl,
   setCourtNotice as setCourtNoticeImpl,
   setTeamLanguages as setTeamLanguagesImpl,
   teamLanguages as teamLanguagesImpl,
@@ -370,7 +371,7 @@ export const placesToTurnTo: Op<
   "look"
 > = placesToTurnToImpl;
 
-// ---- the rules and the kinds of proceeding the places give ----
+// ---- the rules, the kinds of proceeding and the response statuses the places give ----
 
 /** What a deadline rule applies to: a claim at law, or one of the kinds of action a profile lists. `kind` is that kind's
  *  key, for programs, and `label` is what the profile calls it, which a screen shows; labels that profiles word
@@ -509,6 +510,52 @@ export const proceedingKinds: Op<
   never,
   "look"
 > = proceedingKindsImpl;
+
+/** Where the places chosen give a response status: the law it stands in, as the profile cites it; the kind of action it is
+ *  an answer to, by its key for programs and by what the profile calls it, which a screen shows (labels that profiles word
+ *  differently are joined by `; `), or `null` where the profile says none; and what that rests on, for each place that
+ *  gives it so. */
+export type StatusGiven = {
+  readonly citation: string;
+  readonly appliesTo: { readonly kind: string; readonly label: string } | null;
+  readonly bases: readonly PlaceBasis[];
+};
+
+/** A status that an office may report of what is asked of it, such as that a recommendation has been implemented, as the
+ *  places chosen list it: its key (`status`), as `substrate/obligations`' `declare_obligation` takes it in `reported`, for
+ *  programs; what it says, in the profile's words (`label`); and where the places give it, in the order chosen. The words
+ *  are what an office reported, and never Civicsmith's own judgment of it.
+ *
+ *  Where the places word one key differently, it stands once, `differs` is `true`, and `meanings` tells each wording with
+ *  where it is given, none taken as the status's own. That act takes such a key, and which wording was meant couldn't be
+ *  told afterward: so a screen says that the places differ on it, by what each says, and doesn't offer it. Another law, or
+ *  another kind of action, under the same words is no difference: `givenBy` tells each. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+export type ResponseStatus =
+  | {
+      readonly status: string;
+      readonly differs: false;
+      readonly label: string;
+      readonly givenBy: readonly StatusGiven[];
+    }
+  | {
+      readonly status: string;
+      readonly differs: true;
+      readonly meanings: readonly { readonly label: string; readonly givenBy: readonly StatusGiven[] }[];
+    };
+
+/** Takes nothing, and answers the names of the places chosen that this release holds, and the response statuses they list,
+ *  in the order the places were chosen: so a team that chose no place is told from one whose places list none. That
+ *  somebody looked is kept nowhere. Admitted to a member's session. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const responseStatuses: Op<
+  Record<never, never>,
+  { readonly places: readonly string[]; readonly statuses: readonly ResponseStatus[] },
+  never,
+  "look"
+> = responseStatusesImpl;
 
 // ---- the team's languages ----
 
