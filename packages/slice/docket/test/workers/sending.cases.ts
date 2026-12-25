@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { discardItems, expungeItem, inbox, inboxItem } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
 import {
   type ArgsOf,
   bytesOf,

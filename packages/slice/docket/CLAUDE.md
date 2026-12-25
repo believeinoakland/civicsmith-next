@@ -49,7 +49,7 @@ Export classes: filings, their acts and who signed are exported; the session of 
 - **Every member's words are in `STATED`, `REASON`, `NOTE`, `CLAIM_REASON`, `SUGGESTED` or `DECIDED`,** so expunging is one `expunge` for each row; a filing taken up from a suggestion takes the suggestion's with it. Why an expunging was made is kept.
 - **Every text goes through `state.words`,** which also refuses a telephone number or a street address.
 
-Its tests run in workerd over every real package below it (`test/workers/world.ts`), with owners' throwaway keys and cases published for each; those of the declarations in plain Node.
+Its tests run in workerd over every real package below it (`test/workers/world.ts`, by the starter of `tools/world-docket`), with owners' throwaway keys and cases published for each; those of the declarations in plain Node.
 
 ## Dependencies
 
