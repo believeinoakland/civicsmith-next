@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { caseRatifyStatement, NS_RATIFY } from "@civicsmith/found-signatures";
 import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
-import * as docket from "@civicsmith/slice-docket";
+import * as docket from "@civicsmith/slice-docket-inbox";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reviewCopies from "@civicsmith/slice-review-copies";
 import {

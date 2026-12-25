@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
 import { ABOVE, DAY, outcome, PAGE, published, reaction, response, TIPS, value, world } from "./support.ts";
 
 const REASON = "It is how it stands.";

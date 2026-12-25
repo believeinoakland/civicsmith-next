@@ -399,6 +399,14 @@ export const Cases = casesObject({
     assert.deepEqual(deletionsOf(w.docket, { case: THREE, edition: 1 }).documents, [
       { material: ARCHIVE, by: { case: THREE, entry: 1 } },
     ]);
+    // So is one that the record has learned since to hold that archive, though another edition stated it as a document.
+    const [outer, OUTER] = [file("the outer archive"), id<string>("INFO-2026-0042-outer")];
+    w.now.bytes.set(OUTER, outer);
+    publish(w, THREE, { documents: [{ document: OTHER, material, files: [material, outer] }] });
+    w.publishing((tx) => keepBytes(w.docket, tx, [{ document: OUTER, material: outer, sealed: false }]));
+    refused(await clearing(w, entryOf(w, THREE, documentDeletion(outer), { edition: 2 })), "material_unknown");
+    w.now.archives.set(ARCHIVE, [OUTER]);
+    value(await clearing(w, entryOf(w, THREE, documentDeletion(outer), { edition: 2 })));
   },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why

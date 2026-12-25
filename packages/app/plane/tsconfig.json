@@ -167,6 +167,9 @@
       "path": "../../slice/docket"
     },
     {
+      "path": "../../slice/docket-inbox"
+    },
+    {
       "path": "../../slice/export"
     },
     {

@@ -7,13 +7,15 @@ import { docketEntryAt, publicDocketRebuild, settleNumbers } from "@civicsmith/s
 import { destroyedAt, publishedEdition, readPublishedFile, whereIs } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
+import { asCoveredCopy, fileOf, publish } from "@civicsmith/world-docket/cases";
+import { held as file } from "@civicsmith/world-published/publishers";
 import * as C from "../../contract.ts";
-import { asCoveredCopy, file, fileOf, publish } from "./editions.ts";
 import {
   actor,
   DAY,
   DUES,
   deletionOrdered,
+  id,
   MINUTES,
   OFFICE,
   published,
@@ -389,7 +391,9 @@ export const Cases = casesObject({
       assert.equal(told.goes, 2, "the file and the archive that held it; the copy travels with the same text");
       assert.deepEqual([await still("cy"), await still("bo")], [[[theirs.case, "unlawful_still_published"]], []]);
 
-      w.here.archives.set(fileOf(MINUTES), [mail]);
+      const mailId = id("INFO-2026-0099-mail");
+      w.here.archiveBytes.set(mailId, mail);
+      w.here.archives.set(fileOf(MINUTES), [mailId]);
       await w.pass(DAY);
       assert.deepEqual(await still("bo"), [[mailed.case, "unlawful_still_published"]]);
       await remove(w, deletion(mailed.case, { material: mail }));

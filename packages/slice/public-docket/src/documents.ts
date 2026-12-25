@@ -281,11 +281,10 @@ const ASKED_AT_ONCE = 500;
 function isKnownArchive(kernel: Kernel, file: Sha256Hex): boolean {
   if (kernel.one(sql`SELECT 1 AS held FROM ${BYTES} WHERE archive = ${file} LIMIT 1`) !== null) return true;
   const published = kernel
-    .rows(sql`SELECT DISTINCT sha256 FROM ${BYTES} WHERE archive = ''`)
+    .rows(sql`SELECT DISTINCT sha256 FROM ${BYTES} WHERE archive = '' AND sha256 <> ${file}`)
     .map((row) => text(row, "sha256") as Sha256Hex);
   for (let from = 0; from < published.length; from += ASKED_AT_ONCE)
-    if (kernel.start.containers(published.slice(from, from + ASKED_AT_ONCE)).some((its) => its.includes(file)))
-      return true;
+    if (archivesOf(kernel, published.slice(from, from + ASKED_AT_ONCE)).has(file)) return true;
   return false;
 }
 
