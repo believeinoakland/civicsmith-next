@@ -145,6 +145,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ...(passage !== null && {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: PAGE }),
     }),
+    ...(open?.is === "arrival" && { sourceParts: look(OPS.sourcePartStanding, {}) }),
     ...(open?.is === "piece" && { piece: look(OPS.readContent, { document, address: open.address }) }),
     ...(open?.is === "newer" && { newer: look(OPS.newerCopiesOf, { document, address: open.address }) }),
     ...(open?.is === "name" && {

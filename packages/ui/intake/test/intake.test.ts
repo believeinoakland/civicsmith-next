@@ -9,6 +9,7 @@ import * as gathering from "@civicsmith/intake-gathering";
 import * as inboxOps from "@civicsmith/intake-inbox";
 import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import * as review from "@civicsmith/intake-review";
+import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
 import * as content from "@civicsmith/slice-content";
@@ -105,6 +106,9 @@ const DOCUMENT = {
   repeatedBy: 0,
 };
 const HELD = { held: DOCUMENT, by: "ana", onBehalfOf: null, askedFor: [], notInABatch: [], filesHeld: 0 };
+/** How the source part stands in a Civicsmith no copy was put back into, and in one with a reduced copy, which holds none. */
+const NEVER_MOVED = yes({ copies: [] });
+const MOVED = yes({ copies: [{ copy: "c", kind: "reduced", taken: AT, putBack: AT, kept: false, opened: null }] });
 const page = (...items: readonly unknown[]) => yes({ items, next: null, standings: [] });
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -116,6 +120,7 @@ test("each op is asked for by its own name", () => {
     ...content,
     ...operations,
     ...sources,
+    ...sourceParts,
     ...following,
     ...looks,
     ...entities,
@@ -308,6 +313,7 @@ const ITEM = {
   document: null,
   project: null,
   holdsPublication: false,
+  fileStayed: false,
 };
 
 // canon:zs2kg2 — Inbox
@@ -401,6 +407,115 @@ test("a detail of a source is withheld from whoever may not read it, and a hosti
   assert.ok(public_.text.includes("Ruth Ames") && !public_.keys.includes("mark.gap.withheld.name"));
   // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
   assert.ok(public_.keys.includes("screen.source.rung-unknown-was"));
+});
+
+const SOURCE = {
+  source: "SRC-1",
+  pseudonym: null,
+  rung: "unknown",
+  rests: [],
+  pseudonymConsented: [],
+  history: [],
+  withdrawalWaiting: false,
+  known: null,
+};
+const EARLIER = "screen.intake.earlier-missing";
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("whoever says on Add who gave them a file is warned that earlier withdrawals may be missing, once a copy was put back", () => {
+  const added = (cameBy: string, parts: Reading<never>) =>
+    drawn(add, { memory: { way: "file", cameBy }, readings: { parts } }).keys.includes(EARLIER);
+  for (const cameBy of ["handed", "sent"]) assert.ok(added(cameBy, MOVED) && !added(cameBy, NEVER_MOVED), cameBy);
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("whoever records an agreement from the inbox is warned of the same", () => {
+  const answer = { ...ITEM, kind: "answer", answer: { to: "everything", answer: "consent", at: AT } };
+  const opened = (parts: Reading<never>) =>
+    drawn(inbox, { subject: "INBX-1", readings: { item: yes(answer), parts } }).keys.includes(EARLIER);
+  assert.ok(opened(MOVED) && !opened(NEVER_MOVED));
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("whoever records an agreement on a source's page is warned of the same", () => {
+  const opened = (parts: Reading<never>) =>
+    drawn(source, { subject: "SRC-1", readings: { source: yes(SOURCE), parts } }).keys.includes(EARLIER);
+  assert.ok(opened(MOVED) && !opened(NEVER_MOVED));
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("an agreement in doubt says so, and lets a member say which holds; a source is named only where they see it", () => {
+  const doubt = { withdrawal: "w1", given: "2026-10-03", source: null, since: AT, settled: null };
+  const shown = (over: object) => {
+    const consent = {
+      consent: "c1",
+      source: "SRC-1",
+      of: { detail: "pseudonym", audience: "public" },
+      gives: "consent",
+      given: AT,
+      recorded: AT,
+      recordedBy: "ana",
+      bySecret: false,
+      mayRead: false,
+      doubts: [{ ...doubt, ...over }],
+    };
+    return drawn(source, { subject: "SRC-1", readings: { source: yes(SOURCE), consents: page(consent) } });
+  };
+  const open = shown({});
+  assert.ok(open.keys.includes("screen.source.in-doubt-until") && open.text.includes("2026-10-03"));
+  assert.equal(open.acts.filter((name) => name === OPS.settleConsent.name).length, 2);
+  assert.ok(shown({ source: "SRC-2" }).text.includes("SRC-2"));
+  assert.equal(shown({ source: "SRC-1" }).text, open.text, "that the member may not see whose it is isn't told");
+  const settled = shown({ settled: { holds: "consent", by: "bo", at: AT, reason: "She told me so" } });
+  assert.ok(settled.text.includes("She told me so") && !settled.acts.includes(OPS.settleConsent.name));
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("an item whose file stayed behind says so, and offers neither to look at it nor to move it in", () => {
+  const file = { capture: "d", bytes: 1, name: "a.pdf", mediaType: null };
+  const { keys, acts } = drawn(inbox, {
+    subject: "INBX-1",
+    readings: { item: yes({ ...ITEM, file, fileStayed: true }) },
+  });
+  assert.ok(keys.includes("screen.inbox.file-stayed") && !keys.includes("screen.file.safe-view"));
+  assert.ok(!acts.includes(OPS.pullItem.name) && acts.includes(OPS.discardItems.name));
+});
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("a document shown genuine says by whom, and that the words that said how stayed behind", () => {
+  const given = { items: [{ item: null, document: "INFO-1", at: AT }], next: null };
+  const shown = { by: "issuer", who: null, how: null };
+  const genuine = yes({ given, each: [page({ shown, by: "bo", at: AT, reason: null })] });
+  const { keys } = drawn(source, { subject: "SRC-1", readings: { given: yes(given), genuine } });
+  for (const key of ["screen.source.shown-genuine", "screen.source.recorded-by", "screen.source.genuine-words-stayed"])
+    assert.ok(keys.includes(key), key);
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("a detail that a part still closed holds is said to be there, and never that it was not stored", () => {
+  const entry = {
+    entry: "e1",
+    at: AT,
+    by: "bo",
+    revealed: { kind: "name" },
+    how: "source",
+    knownTo: "team",
+    detail: "held",
+    expunged: null,
+    confirmed: true,
+    readers: ["ana"],
+    mayRead: true,
+    supersedes: null,
+    confirms: null,
+    supersededBy: null,
+    consented: [],
+  };
+  const { keys } = drawn(source, {
+    subject: "SRC-1",
+    memory: { told: { e1: { entry: "e1", value: null, link: null, evidence: null, claim: null } } },
+    readings: { source: yes({ ...SOURCE, history: [entry] }) },
+  });
+  assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
 });
 
 // canon:q8r5es — Leads

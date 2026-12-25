@@ -5,10 +5,13 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { CapturePage } from "@civicsmith/intake-capture";
 import type { ConsentTo } from "@civicsmith/intake-inbox";
+import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type {
+  ConsentDoubt,
   ConsentEntry,
   DetailRead,
   EvidenceRead,
+  GenuineStated,
   givenBy,
   Revealed,
   Revealing,
@@ -26,6 +29,8 @@ import {
   type Ask,
   act,
   called,
+  day,
+  each,
   empty,
   type Given as FieldsGiven,
   field,
@@ -43,6 +48,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type Reading,
   type RefOf,
   row,
   type Screen,
@@ -64,19 +70,23 @@ import {
 } from "@civicsmith/ui-shell";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
-import { AT, documentAt, orNull, pageAt, type Turned, turning } from "./parts.ts";
+import { AT, documentAt, earlierMissing, orNull, pageAt, type Turned, turning } from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
 import { clockTyped, instantOf, lastInstantOf } from "./when.ts";
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type DetailTold = AnswerOf<typeof readDetail>;
+type Given = AnswerOf<typeof givenBy>;
 type Reads = {
   readonly source: Source;
   readonly consents: CapturePage<ConsentEntry>;
-  readonly given: AnswerOf<typeof givenBy>;
+  readonly given: Given;
+  /** What was given, and for each document among it (`documentsOf`) what was last said to show it genuine. */
+  readonly genuine: { readonly given: Given; readonly each: readonly Reading<CapturePage<GenuineStated>>[] };
   readonly looks: CapturePage<DetailRead>;
   readonly people: readonly Entity[];
   readonly open: readonly Shown[];
+  readonly parts: SourcePartStanding;
 };
 type Kind = Revealed["kind"];
 type How = Revealing["how"];
@@ -151,8 +161,12 @@ function evidence(rests: EvidenceRead | null): View {
   );
 }
 
-/** What a reader asked to be told of one entry. */
-function told({ value, link: other, evidence: rests, claim }: DetailTold): View {
+/** What a reader asked to be told of one entry. Of one that is held and answers nothing, a part of the team's copy that is
+ *  still closed has it. */
+function told({ detail }: SourceEntry, { value, link: other, evidence: rests, claim }: DetailTold): View {
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  if (detail === "held" && value === null && other === null && rests === null && claim === null)
+    return layout("box", paragraph(said("screen.source.still-closed")));
   return layout(
     "box",
     paragraph(
@@ -219,7 +233,7 @@ function entryRow(view: Told, source: string, entry: SourceEntry): View {
           ? null
           : [space, open ? said("screen.source.is-open") : gap("withheld")],
       ),
-      seen === undefined ? null : told(seen),
+      seen === undefined ? null : told(entry, seen),
       removing
         ? together(
             ...grounds(id, memory.ground, (ground) => remember({ ground })),
@@ -569,6 +583,54 @@ const openNow = ({ readings }: Told, { history }: Source): View =>
     { none: (all) => all.length === 0, empty: together() },
   );
 
+/** That an agreement is in doubt, and the member's saying which holds; or what a member said. Whose withdrawal it is stands
+ *  only where it is another source's that the member sees: of any other the same is said, seen or not. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function inDoubt(
+  { source }: Source,
+  { consent }: ConsentEntry,
+  { withdrawal, given, source: whose, settled }: ConsentDoubt,
+  writes: boolean,
+): View {
+  if (settled !== null)
+    return paragraph(
+      said("screen.source.was-in-doubt"),
+      space,
+      day(given),
+      called(". "),
+      said(codeWord("sources.consent-doubt.holds", settled.holds)),
+      called(". "),
+      said({ key: "screen.source.recorded-by", values: { member: settled.by } }),
+      called(", "),
+      moment(settled.at),
+      called(". "),
+      written(settled.reason),
+    );
+  const settle = (holds: "consent" | "withdrawal"): View =>
+    act(OPS.settleConsent, {
+      on: source,
+      key: `${consent} ${withdrawal} ${holds}`,
+      args: ({ reason }) => ({ source, consent, withdrawal, holds, reason }),
+      label: codeWord("sources.consent-doubt.holds", holds),
+    });
+  return layout(
+    "box",
+    paragraph(
+      strong(said("screen.source.in-doubt")),
+      space,
+      said("screen.source.in-doubt-since"),
+      space,
+      day(given),
+      called(". "),
+      said("screen.source.in-doubt-until"),
+    ),
+    whose === null || whose === source
+      ? null
+      : paragraph(link(screenAddress(AT.source, { subject: whose }), said("screen.source.in-doubt-whose"))),
+    writes ? layout("acts", settle("consent"), settle("withdrawal")) : null,
+  );
+}
+
 // canon:f5684r — A consent covers one entry for one audience
 function publishing(view: Told, about: Source, writes: boolean): View {
   const { memory, readings, remember } = view;
@@ -603,6 +665,7 @@ function publishing(view: Told, about: Source, writes: boolean): View {
                       : said({ key: "screen.source.recorded-by", values: { member: one.recordedBy } }),
                   ],
                   says: [
+                    ...one.doubts.map((doubt) => inDoubt(about, one, doubt, writes)),
                     rests === undefined ? null : evidence(rests),
                     one.mayRead && !one.bySecret && !gone && rests === undefined
                       ? act(OPS.readConsentEvidence, {
@@ -635,6 +698,7 @@ function agreeing(view: Told, about: Source): View {
   const again = { recorded: memory.recorded + 1 };
   return layout(
     "panel",
+    earlierMissing(view.readings.parts),
     form(
       field({
         name: of(view, "consent-to"),
@@ -817,6 +881,38 @@ function person(view: Told, { source }: Source): View {
 
 // ---- what they gave ----
 
+const documentsOf = ({ items }: Given): readonly string[] => [
+  ...new Set(items.flatMap(({ document }) => (document === null ? [] : [document]))),
+];
+
+/** What was last said to show a document genuine, by whom and when; and how it does, or that the words stayed behind. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+function shownGenuine({ readings }: Told, document: string | null): View | null {
+  if (document === null || readings.genuine?.is !== "read") return null;
+  const { given, each: all } = readings.genuine.value;
+  const stated = all[documentsOf(given).indexOf(document)];
+  if (stated === undefined || stated.is === "waiting") return null;
+  return state(stated, ({ items: [last] }) =>
+    last === undefined || last.shown === null
+      ? null
+      : [
+          paragraph(
+            said("screen.source.shown-genuine"),
+            space,
+            said(codeWord("sources.shown-genuine.by", last.shown.by)),
+            called(". "),
+            said({ key: "screen.source.recorded-by", values: { member: last.by } }),
+            called(", "),
+            moment(last.at),
+            called("."),
+          ),
+          last.shown.who === null
+            ? paragraph(said("screen.source.genuine-words-stayed"))
+            : paragraph(written(last.shown.who), called(": "), written(last.shown.how)),
+        ],
+  );
+}
+
 function gave(view: Told): View {
   const { readings, memory, remember } = view;
   return section(
@@ -843,6 +939,7 @@ function gave(view: Told): View {
                       }),
                   document === null ? null : documentAt(document, "screen.inbox.its-document"),
                 ],
+                says: shownGenuine(view, document),
               }),
             ),
           ),
@@ -980,6 +1077,7 @@ export const source: Screen<Reads, Memory> = {
     turnedLooks: [],
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+    const given = (source: string) => look(OPS.givenBy, { source, after: pageAt(memory.turnedGiven), limit: PAGE });
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null
         ? {}
@@ -987,7 +1085,11 @@ export const source: Screen<Reads, Memory> = {
             source: look(OPS.source, { source: subject }),
             open: look(OPS.mayBeShown, { source: subject, audience: "team" }),
             consents: look(OPS.consents, { source: subject, after: pageAt(memory.turnedConsents), limit: PAGE }),
-            given: look(OPS.givenBy, { source: subject, after: pageAt(memory.turnedGiven), limit: PAGE }),
+            given: given(subject),
+            genuine: each(given(subject), (all) =>
+              documentsOf(all).map((document) => look(OPS.shownGenuineStated, { document, after: null, limit: 1 })),
+            ),
+            parts: look(OPS.sourcePartStanding, {}),
             looks: look(OPS.detailReads, { source: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
             ...(memory.sought !== null && { people: look(OPS.entitiesByAlias, { alias: memory.sought }) }),
           };

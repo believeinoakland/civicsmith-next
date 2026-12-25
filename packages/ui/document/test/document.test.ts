@@ -9,6 +9,7 @@ import * as capture from "@civicsmith/intake-capture";
 import * as gathering from "@civicsmith/intake-gathering";
 import * as interpretation from "@civicsmith/intake-interpretation";
 import * as review from "@civicsmith/intake-review";
+import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
 import * as text from "@civicsmith/intake-text";
 import * as withholding from "@civicsmith/intake-withholding";
@@ -142,6 +143,7 @@ test("each op is asked for by its own name", () => {
     ...acquisition,
     ...capture,
     ...sources,
+    ...sourceParts,
     ...content,
     ...contradiction,
     ...inquiry,
@@ -426,6 +428,22 @@ test("an address is watched by the team's setting on public archives, said in wo
   assert.ok(keys.includes("screen.add.save-on") && text.includes('"stands":"team_setting"'));
   assert.ok(watching(yes({ on: false, setBy: null, at: null })).keys.includes("screen.add.save-off"));
   assert.ok(watching(refused("failed")).keys.includes("screen.add.save-unread"));
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("whoever says who gave a document is warned that earlier withdrawals may be missing, once a copy was put back", () => {
+  const arrival = { arrived: AT, own: true, gave: "unstated", source: null };
+  const copy = { copy: "c", kind: "reduced", taken: AT, putBack: AT, kept: false, opened: null };
+  const warned = (...copies: readonly object[]) =>
+    drawn(document, {
+      memory: { open: { is: "arrival", at: AT } },
+      readings: {
+        document: holding(),
+        arrivals: yes({ arrivals: [arrival], originUnseen: false }),
+        sourceParts: yes({ copies }),
+      },
+    }).keys.includes("screen.intake.earlier-missing");
+  assert.ok(warned(copy) && !warned());
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

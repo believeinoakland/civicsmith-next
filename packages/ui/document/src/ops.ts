@@ -6,6 +6,7 @@ import type * as capture from "@civicsmith/intake-capture";
 import type * as gathering from "@civicsmith/intake-gathering";
 import type * as interpretation from "@civicsmith/intake-interpretation";
 import type * as review from "@civicsmith/intake-review";
+import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as text from "@civicsmith/intake-text";
 import type * as withholding from "@civicsmith/intake-withholding";
@@ -59,6 +60,7 @@ type Owned = Pick<
   Pick<typeof capture, "observationsOf"> &
   Pick<typeof attestations, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "sourcesOf"> &
+  Pick<typeof sourceParts, "sourcePartStanding"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof aiUse, "myAi"> &
@@ -202,6 +204,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayOneIsWrong: opRef("say_one_is_wrong"),
   search: opRef("search"),
   setAsideRecommendation: opRef("set_aside_recommendation"),
+  sourcePartStanding: opRef("source_part_standing"),
   sourcesOf: opRef("sources_of"),
   subjectsNamed: opRef("subjects_named"),
   takeUpCandidate: opRef("take_up_candidate"),

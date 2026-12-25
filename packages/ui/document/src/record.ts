@@ -94,7 +94,7 @@ const arrivalRow = (view: DocumentView, held: HeldDocument, { arrived, own, gave
 /** Who gave an arrival, as the member who brought it in says; and marking their own as a paid service's result. */
 // canon:a91wgz — Document
 function arrivalActs(
-  { address, memory, remember, offers }: DocumentView,
+  { address, memory, remember, offers, readings }: DocumentView,
   { address: at }: HeldDocument,
   { arrived, own, gave }: Pick<Arrival, "arrived" | "own" | "gave">,
 ): View | null {
@@ -116,6 +116,12 @@ function arrivalActs(
       ? null
       : layout(
           "box",
+          // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+          state(
+            readings.sourceParts,
+            () => layout("sheet", row({ mark: withIcon("flagged"), words: said("screen.intake.earlier-missing") })),
+            { none: ({ copies }) => copies.length === 0, empty: together() },
+          ),
           form(
             field({
               name: "giver",
