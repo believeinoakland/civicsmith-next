@@ -180,23 +180,32 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
+    const watched = await w.bring("ann", "an hour after the polls closed");
+    const certified = await w.bring("ann", "certified", { limitedTo: [DUES] });
     const [night, budget, unread] = [
       await w.bring("ann", "night"),
       await w.bring("ann", "b"),
       await w.bring("ann", "u"),
     ];
-    const certified = await w.bring("ann", "certified", { limitedTo: [DUES] });
     assert.deepEqual(await whyOf(w, "ann", night), ["cannot_be_told"], "nobody can ask yet");
     const later: LaterHeld = { document: certified, standing: "final", words: "Certified results" };
     value(
       registerLaterHeld(w.reviewing, (ctx, document) =>
-        document === unread ? null : document === night && ctx.sight.projects.includes(DUES) ? [later] : [],
+        document === unread
+          ? null
+          : (document === night || document === watched) && ctx.sight.projects.includes(DUES)
+            ? [later]
+            : [],
       ),
     );
     assert.deepEqual(await whyOf(w, "cy", night, budget, unread), ["none_yet", "none_needed", "cannot_be_told"]);
     assert.deepEqual(await whyOf(w, "bo", night, certified), ["none_needed", null]);
-    const [told] = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night]);
-    assert.deepEqual(told, { document: night, why: "none_yet", reasons: [], later: [later] });
+    const told = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night, watched]);
+    assert.deepEqual(told, [
+      { document: night, why: "none_yet", reasons: [], later: [later] },
+      // It was here first, so nobody brought it in beside a better one.
+      { document: watched, why: "none_needed", reasons: [], later: [later] },
+    ]);
     const everything = await w.as("scheduler");
     assert.throws(() => reasonsBroughtIn(w.reviewing, everything, [night]), /asked for a member/);
   },
@@ -243,6 +252,16 @@ export const Cases = casesObject({
       assert.deepEqual(await whyOf(w, "ann", watched), ["none_needed"]);
       assert.equal(await under(named, PLAN), watched, "it came once more, under the request");
       const asked = await w.askedFor("ann", "https://city.example.org/asked", "asked");
+      // A file of an archive that came once more has the receipt of its first coming alone.
+      const all = "https://city.example.org/all.zip";
+      w.pages.set(all, { type: "application/zip", body: zip({ "one.txt": "one" }) });
+      await under(watch, all);
+      await w.settle();
+      const cut = await w.done("bo", heldAt, { at: { capture: sha256(bytesOf("one")) }, after: null, limit: 9 });
+      const file = cut.items[0]?.document ?? assert.fail("a file of the archive is held");
+      assert.deepEqual(await whyOf(w, "cy", file), ["none_needed"]);
+      await under(named, all);
+      assert.deepEqual(await whyOf(w, "cy", file), ["asked_for"]);
       const files = zip({ "count.txt": "the count" });
       const imported = value(
         await admitImported(
@@ -282,10 +301,18 @@ export const Cases = casesObject({
         keepReasonBroughtIn(w.reviewing, tx, document, "It was on the list.", actor("ann"), before);
         return { ok: true, value: true } as const;
       });
+      // One kept with no part of a second is told by its moment too: it came before the one given within that second.
+      const whole = w.now().replace(/\.\d+Z$/, "Z") as typeof before;
+      w.wait(500);
       const last = await w.done("cy", giveReasonBroughtIn, { document, reason: "The page may vanish." });
+      await w.inOne("ann", (tx) => {
+        keepReasonBroughtIn(w.reviewing, tx, document, "Somebody asked.", actor("ann"), whole);
+        return { ok: true, value: true } as const;
+      });
       const [told] = await w.done("dee", whyBroughtIn, { documents: [document] });
       const first = { reason: "It was on the list.", by: "ann", at: before };
-      assert.deepEqual([told?.why, told?.reasons], ["given", [last.given, given, first]]);
+      const second = { reason: "Somebody asked.", by: "ann", at: whole };
+      assert.deepEqual([told?.why, told?.reasons], ["given", [last.given, second, given, first]]);
     },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

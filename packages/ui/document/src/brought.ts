@@ -1,5 +1,6 @@
 // Why a document was brought in though the team holds the same figures in a later or more final state: which document
-// that is, the reasons members gave, and the line to give one. Nothing shows where no reason is needed and none was given.
+// that is, the reasons members gave, and the line to give one. Nothing shows where no such document is held
+// and none was given.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
@@ -34,27 +35,40 @@ const reasonRow = ({ reason, by, at }: Why["reasons"][number], nth: number): Row
   says: written(reason),
 });
 
-/** The line to give a reason in. Who will read it is said before it is written. */
+/** The line to give a reason in. Who will read it is said before it is written. Its name turns on the member's own
+ *  reasons alone, so that a colleague's, given meanwhile, empties nothing. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-const giving = (view: DocumentView, document: string, given: number): View | null =>
-  view.offers(OPS.giveReasonBroughtIn)
+// canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+function giving(view: DocumentView, document: string, isAsked: boolean): View | null {
+  const { memory, remember, offers } = view;
+  const { reasoned, reasoning } = memory;
+  const name = `brought-${reasoned}`;
+  return offers(OPS.giveReasonBroughtIn)
     ? form(
         field({
-          name: `brought-${given}`,
+          name,
           label: "screen.document.brought-why",
           help: ["screen.document.brought-read", "screen.document.brought-help"],
           takes: "line",
           ownWords: true,
+          // What was begun in the open stays there, though the reason is asked for no more.
+          paused: (value) => {
+            const writes = isAsked && value.trim() !== "";
+            if (writes && !reasoning) remember({ reasoning: true });
+            if (value.trim() === "" && reasoning) remember({ reasoning: false });
+          },
         }),
         act(OPS.giveReasonBroughtIn, {
           reason: "own",
           args: ({ typed }) => {
-            const reason = typed(`brought-${given}`).trim();
+            const reason = typed(name).trim();
             return reason === "" ? { missing: "screen.document.brought-needed" } : { document, reason };
           },
+          then: () => remember({ reasoning: false, reasoned: reasoned + 1 }),
         }),
       )
     : null;
+}
 
 /** What the member may know of it: the later state and the way to it, which only who may see that is told, and the
  *  reason, or that none was given yet. */
@@ -69,7 +83,7 @@ export function whyHere(view: DocumentView, { document }: HeldDocument): View | 
   if (reasons.length === 0 && later.length === 0) return null;
   const [last, ...earlier] = reasons;
   const isAsked = why.why === "none_yet";
-  const gives = giving(view, document, reasons.length);
+  const gives = giving(view, document, isAsked);
   return together(
     layout(
       "sheet",
@@ -96,6 +110,10 @@ export function whyHere(view: DocumentView, { document }: HeldDocument): View | 
           "screen.document.brought-earlier",
           layout("sheet", ...earlier.map((one, at) => row(reasonRow(one, earlier.length - at)))),
         ),
-    gives === null ? null : isAsked ? gives : fold("brought-again", "screen.document.brought-again", gives),
+    gives === null
+      ? null
+      : isAsked || view.memory.reasoning
+        ? gives
+        : fold("brought-again", "screen.document.brought-again", gives),
   );
 }

@@ -373,6 +373,6 @@ export function mending(view: DocumentView, { document, capture }: HeldDocument,
       : [again(view, document), transcribed(view, document), typing(view, document, text), typings(view)]),
     proposals(view),
     statedOf(view),
-    capture === null ? null : statesFigures(view, document),
+    capture === null ? null : statesFigures(view, document, text),
   );
 }

@@ -13,6 +13,7 @@ import {
   layout,
   list,
   moment,
+  origin,
   type Phrase,
   paragraph,
   press,
@@ -28,10 +29,10 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { quoteOf } from "./citing.ts";
+import { mayCite, quoteOf } from "./citing.ts";
 import { type Labels, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { joined, line, type Placed, placeOf, space, turning } from "./parts.ts";
+import { joined, line, type Placed, pageOf, placeOf, space, turning, WHOLE_DOCUMENT } from "./parts.ts";
 import { chosenFor, finder } from "./picking.ts";
 import {
   type Chosen,
@@ -39,6 +40,7 @@ import {
   type Reads,
   STATES_NOTHING,
   type Stating,
+  type Text,
   turnedIn,
   turner,
   type WithSubjects,
@@ -108,22 +110,44 @@ export const subjectsMeasured = (readings: readonly ReadOfIt[]): readonly string
   ),
 ];
 
+/** Whether the document still has the words that something stated was held to, said where it doesn't, or where that can't
+ *  be told. Of something proposed nothing is said: it is judged as it is taken up. */
+function stillThere(stated: object): View | null {
+  if (!("still" in stated) || stated.still === true) return null;
+  return layout(
+    "small",
+    stated.still === false
+      ? tag("screen.document.stated-gone", { as: "attention" })
+      : said("screen.document.stated-unread"),
+  );
+}
+
 /** All that a reading says of the document, be it proposed or stated. */
 export function whatIsRead(what: ReadOfIt, named: WithSubjects<unknown>["called"]): View {
   switch (what.of) {
     case "names":
       return list(
-        what.names.map(({ label, key, quote }) => line(called(label ?? key ?? quoteOf(quote)), called(quoteOf(quote)))),
+        what.names.map((one) => {
+          const { label, key, quote } = one;
+          return together(line(called(label ?? key ?? quoteOf(quote)), called(quoteOf(quote))), stillThere(one));
+        }),
       );
     case "data":
-      return list(what.data.map((one) => datum(named?.is === "read" ? named.value : [], one)));
+      return list(
+        what.data.map((one) => together(datum(named?.is === "read" ? named.value : [], one), stillThere(one))),
+      );
     case "table":
       return together(
         paragraph(said({ key: "screen.document.table-size", values: { rows: what.rows, columns: what.columns } })),
         list(rowsOf(what.cells).map(called)),
+        stillThere(what),
       );
     case "cleaned":
-      return together(paragraph(said("screen.document.proposes-cleaned")), layout("passage", called(what.text)));
+      return together(
+        paragraph(said("screen.document.proposes-cleaned")),
+        layout("passage", called(what.text)),
+        stillThere(what),
+      );
     case "parts":
       return together(
         paragraph(said("screen.document.proposes-parts")),
@@ -135,17 +159,31 @@ export function whatIsRead(what: ReadOfIt, named: WithSubjects<unknown>["called"
 // ---- what members stated ----
 
 type Stated = Reads["stated"]["items"][number];
-/** One reading a member stated: what it says, why they say so, and taking it back, for whoever stated it. */
+/** How a proposal became a member's statement: that a machine proposed it, unless the words are the member's own. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const takenUp = ({ machine, uptake }: NonNullable<Stated["from"]>): View => {
+  const how =
+    machine === null && uptake === "as_proposed"
+      ? said("screen.document.stated-from-member")
+      : said(codeWord("work", uptake));
+  return machine === null || uptake === "own_words" ? how : together(origin({ by: "machine", facts: how }), space, how);
+};
+/** One reading a member stated: what it says, what it was taken up from, why they say so, and taking it back, for whoever
+ *  stated it. */
 function statedRow(
   view: DocumentView,
   named: WithSubjects<unknown>["called"],
-  { stated, by, at, holds, justification, withdrawn }: Stated,
+  { stated, by, at, holds, from, justification, withdrawn }: Stated,
 ): RowParts {
   return {
     key: `stated-${stated}`,
     mark: withIcon(withdrawn === null ? "signed" : "sever"),
     words: together(said({ key: "screen.document.stated-by", values: { member: by } }), space, moment(at)),
-    beneath: withdrawn === null ? null : tag("screen.document.stated-back", { as: "attention" }),
+    beneath: [
+      from === null ? null : takenUp(from),
+      withdrawn === null ? null : tag("screen.document.stated-back", { as: "attention" }),
+    ],
     says: together(
       whatIsRead(holds, named),
       justification === null ? null : paragraph(written(justification)),
@@ -235,6 +273,38 @@ function wordsFor({ memory, remember }: DocumentView, thing: Thing): View {
   );
 }
 
+/** What holds a passage: its page, or its table in a word-processing document; `null` where there is neither. */
+function around(place: Placed): Placed | null {
+  const page = pageOf(place);
+  if (place.kind === "pdf-page" && page !== null) return { kind: place.kind, ref: `page ${page + 1}`, page };
+  if (place.kind !== "doc-table" || !("table" in place) || typeof place.table !== "number") return null;
+  const table = { kind: place.kind, ref: `table ${place.table + 1}`, table: place.table };
+  return table;
+}
+/** Which of the document's figures these are: all of them, unless the member says which part holds them. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+function whichFigures({ memory, remember }: DocumentView): View {
+  const { passage, stating } = memory;
+  const takes = (key: string, label: Phrase, part: Placed | null): View =>
+    press({
+      key,
+      label,
+      means: "screen.document.figures-part-means",
+      does: () => remember({ stating: { ...stating, part } }),
+    });
+  const wider = passage === null ? null : around(passage.place);
+  return together(
+    layout("small", said("screen.document.figures-part-stands"), space, placeOf(stating.part ?? WHOLE_DOCUMENT)),
+    layout("small", said("screen.document.figures-part-help")),
+    layout(
+      "acts",
+      passage === null ? null : takes("part-passage", "screen.document.figures-part-passage", passage.place),
+      wider === null ? null : takes("part-around", "screen.document.figures-part-around", wider),
+      stating.part === null ? null : takes("part-whole", "screen.document.figures-part-whole", null),
+    ),
+  );
+}
+
 /** What the member said of its figures, as it is to be stated, or what is still missing. A thing they said nothing of is
  *  left out, which is undetermined. */
 export function figuresGiven(stating: Stating, { typed, chosen }: Pick<Given, "typed" | "chosen">) {
@@ -250,7 +320,7 @@ export function figuresGiven(stating: Stating, { typed, chosen }: Pick<Given, "t
   ];
   const unit = among(UNITS, chosen(names.unit));
   const is = among(STANDINGS, chosen(names.standing));
-  const { measures, period, standing, of } = stating;
+  const { measures, period, standing, part, of } = stating;
   if (measures !== null || what !== "" || of.length > 0)
     if (measures === null || what === "" || of.length === 0)
       return { missing: "screen.document.figures-what-needed" } as const;
@@ -262,7 +332,7 @@ export function figuresGiven(stating: Stating, { typed, chosen }: Pick<Given, "t
   if (measures === null && period === null && standing === null)
     return { missing: "screen.document.figures-needed" } as const;
   const data = {
-    part: null,
+    part,
     measures:
       measures === null ? null : { what, of: of.map(({ id }) => ({ entity: id })), ...saidAt("measures", measures) },
     period: period === null || unit === undefined ? null : { unit, start, end, ...saidAt("period", period) },
@@ -271,12 +341,13 @@ export function figuresGiven(stating: Stating, { typed, chosen }: Pick<Given, "t
   return { data };
 }
 
-/** Saying oneself what the document's figures count, of whom or where, for which period and how settled they are. */
+/** Saying oneself what the document's figures count, of whom or where, for which period and how settled they are. It rests
+ *  on the document's own words, so it is offered once there are any to choose. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-export function statesFigures(view: DocumentView, document: string): View | null {
+export function statesFigures(view: DocumentView, document: string, { state: { text } }: Text): View | null {
   const { memory, remember, offers, readings } = view;
-  if (!offers(OPS.stateReading)) return null;
+  if (!offers(OPS.stateReading) || !mayCite(view) || (text !== "read" && text !== "reading")) return null;
   const { stating } = memory;
   const names = fieldsOf(stating.stated);
   const subject = chosenFor(memory, "figures");
@@ -287,6 +358,7 @@ export function statesFigures(view: DocumentView, document: string): View | null
     layout(
       "stack",
       layout("note", said("screen.document.figures-says")),
+      part("screen.document.figures-part", whichFigures(view)),
       part(
         "screen.document.figures-measures",
         field({

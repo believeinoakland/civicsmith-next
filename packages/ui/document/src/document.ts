@@ -206,7 +206,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
     ...(finds !== null &&
-      (finds.for === "who"
+      (finds.for === "who" || finds.for === "figures"
         ? { subjects: subjectsFound(finds.words) }
         : finds.for === "theme"
           ? { themes: themesFound(finds.words) }

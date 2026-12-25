@@ -8,7 +8,7 @@ import {
   markChanged,
   WORDS_MAX,
 } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -65,7 +65,7 @@ export const registerLaterHeld: typeof C.registerLaterHeld = (handle, reader) =>
 function reasonsOf(state: State, documents: readonly string[]): ReadonlyMap<string, readonly C.ReasonBroughtIn[]> {
   const found = new Map<string, C.ReasonBroughtIn[]>();
   const rows = state.rows(
-    sql`SELECT * FROM ${BROUGHT_IN} WHERE document IN (SELECT value FROM json_each(${among(documents)})) ORDER BY at DESC, n DESC`,
+    sql`SELECT * FROM ${BROUGHT_IN} WHERE document IN (SELECT value FROM json_each(${among(documents)})) ORDER BY n DESC`,
   );
   for (const row of rows) {
     const document = String(row.document);
@@ -76,7 +76,8 @@ function reasonsOf(state: State, documents: readonly string[]): ReadonlyMap<stri
     };
     found.set(document, [...(found.get(document) ?? []), given]);
   }
-  return found;
+  // Two given at one moment stand in the order they were kept in.
+  return new Map([...found].map(([document, all]) => [document, all.sort((a, b) => compareInstants(b.at, a.at))]));
 }
 
 const seenOf = (state: State, ctx: CallContext, documents: readonly string[]) =>
@@ -87,7 +88,8 @@ type Seen = NonNullable<ReturnType<typeof seenOf>[number]>;
  *  request to capture direct fetches as acts of the same kind, `request`. */
 const NAMED_REQUEST = "NREQ-";
 /** What of its arrivals is the reason of a document that the call sees, from the receipts it may see: an act that it may
- *  not see is named in none. */
+ *  not see is named in none. What it was cut from may have come once more since, which its own receipts don't say, so
+ *  the reason of that is its reason too. */
 function reasonOfComing(state: State, ctx: CallContext, held: Seen): "asked_for" | "with_a_case" | null {
   const { capturing, provenance } = state.given;
   const { document, capture } = held;
@@ -98,14 +100,27 @@ function reasonOfComing(state: State, ctx: CallContext, held: Seen): "asked_for"
     return by?.directed === "act" && by.kind === "request" && by.act.startsWith(NAMED_REQUEST);
   });
   if (isAskedFor) return "asked_for";
-  const isOfCase =
-    receipts.some(({ route }) => route === "imported") ||
-    arrivalsOf(capturing, document).some(({ came, from }) => {
-      const archive = came === "unpacked" && from !== null ? seenOf(state, ctx, [from])[0] : null;
-      return archive != null && reasonOfComing(state, ctx, archive) === "with_a_case";
-    });
-  return isOfCase ? "with_a_case" : null;
+  const cutFrom = arrivalsOf(capturing, document).flatMap(({ came, from }) =>
+    from === null || came === "redacted" ? [] : [from],
+  );
+  const above = seenOf(state, ctx, [...new Set(cutFrom)]).map((from) =>
+    from === null ? null : reasonOfComing(state, ctx, from),
+  );
+  if (above.includes("asked_for")) return "asked_for";
+  return receipts.some(({ route }) => route === "imported") || above.includes("with_a_case") ? "with_a_case" : null;
 }
+
+/** Whether nobody brought a document in: the team made it, as a redacted copy, or cut it from one. */
+function isMadeHere({ given: { capturing } }: State, document: Id<string>): boolean {
+  const arrivals = arrivalsOf(capturing, document);
+  return arrivals.length > 0 && arrivals.every(({ came, fromCopy }) => came === "redacted" || fromCopy === true);
+}
+/** Whether one of some documents was held already as another entered. */
+const wasHeldBefore = (state: State, later: readonly C.LaterHeld[], { entered }: Seen): boolean =>
+  factsOf(
+    state,
+    later.map(({ document }) => document),
+  ).some((one) => one !== null && compareInstants(one.entered, entered) < 0);
 
 /** Why each document was brought in, for a call that speaks for a member; `null` for one it may not see. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
@@ -120,7 +135,11 @@ function broughtInSeen(state: State, ctx: CallContext, documents: readonly strin
       reasons.length > 0
         ? "given"
         : (reasonOfComing(state, ctx, held) ??
-          (later === null ? "cannot_be_told" : later.length > 0 ? "none_yet" : "none_needed"));
+          (later === null
+            ? "cannot_be_told"
+            : wasHeldBefore(state, later, held) && !isMadeHere(state, document)
+              ? "none_yet"
+              : "none_needed"));
     return { document, why, reasons, later };
   });
 }

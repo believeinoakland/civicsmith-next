@@ -96,6 +96,8 @@
 //   for which reason a document was brought in, by whom and when        `reasonsOf` (`brought.ts`), from `BROUGHT_IN`
 //   whether how it came in is its reason                                `reasonOfComing` (`brought.ts`), from its receipts
 //   which documents hold its data in a later or more final state        the slot `registerLaterHeld`
+//   whether one of those was held as it came in, and whether anybody    `wasHeldBefore` and `isMadeHere` (`brought.ts`),
+//   brought it in at all                                                from what capture tells of each
 //   which copies a member matched, and whether a match stands           `matchesOf` (`matches.ts`), from the record
 //   who recorded or withdrew a match, when and why                      `recordingsOf` (`matches.ts`), from `MATCH_ACT`
 //   when one came in, its state, its limits                             `documentFacts` of `intake/capture`

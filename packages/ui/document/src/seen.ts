@@ -155,6 +155,10 @@ export type Memory = {
    *  next begin empty. */
   readonly names: number;
   readonly testified: number;
+  /** Whether the member is writing why it was brought in, where that is asked for; and how many times they said so here,
+   *  by which the line for the next begins empty. */
+  readonly reasoning: boolean;
+  readonly reasoned: number;
   /** What the member says of the document's figures, as far as they have. */
   readonly stating: Stating;
   /** What is to be covered in a copy, as far as the member has said; how many times something was added to it, by which
@@ -178,16 +182,17 @@ export type Chosen = {
   readonly text: string;
   readonly own: string;
 };
-/** The words that say what the figures count, for which period and how settled they are, each a passage of the page; whom
- *  or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
+/** The words that say what the figures count, for which period and how settled they are, each a passage of the page; the
+ *  part of the document that holds them, `null` for the whole; whom or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
 export type Stating = {
   readonly measures: Chosen | null;
   readonly period: Chosen | null;
   readonly standing: Chosen | null;
+  readonly part: Placed | null;
   readonly of: readonly { readonly id: string; readonly name: string }[];
   readonly stated: number;
 };
-export const STATES_NOTHING: Stating = { measures: null, period: null, standing: null, of: [], stated: 0 };
+export const STATES_NOTHING: Stating = { measures: null, period: null, standing: null, part: null, of: [], stated: 0 };
 export type Opened =
   | { readonly is: "piece"; readonly address: string }
   | { readonly is: "part"; readonly digest: string }
@@ -222,6 +227,8 @@ export const BEGINS: Memory = {
   transcribe: null,
   names: NAMES,
   testified: 0,
+  reasoning: false,
+  reasoned: 0,
   stating: STATES_NOTHING,
   covers: [],
   coversAdded: 0,

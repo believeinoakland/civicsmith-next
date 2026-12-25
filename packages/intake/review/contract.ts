@@ -1068,13 +1068,16 @@ export type WhyBroughtIn =
   | "given"
   /** It came in under a named request, which is its reason: a member named its address. A sweep, a watch, something
    *  followed or a run is none, nor is a request to capture (`CAPTURE_REQUEST_ID` of `intake/gathering`), which every
-   *  address that a member asks for later has. */
+   *  address that a member asks for later has. What was cut from something that came in so, as a file from an archive, came
+   *  in under it too. */
   | "asked_for"
-  /** It came with a case that was brought in, by itself or in an archive of that case, which is its reason. */
+  /** It came with a case that was brought in, by itself or cut from something of that case, which is its reason. */
   | "with_a_case"
-  /** The team holds the same data in a later or more final state that the call may see, and nobody gave a reason. */
+  /** The team held the same data already, in a later or more final state that the call may see, as this one came in, and
+   *  nobody gave a reason. */
   | "none_yet"
-  /** No such state is held, so far as the call may see. */
+  /** No such state was held as it came in, so far as the call may see: one that came in after it asks for no reason, though
+   *  it is told (`BroughtIn.later`). Nor does a redacted copy that the team made need one, since nobody brought it in. */
   | "none_needed"
   /** Nothing can be read of the data it holds now, or nothing here can ask (`registerLaterHeld`). */
   | "cannot_be_told";

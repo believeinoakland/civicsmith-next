@@ -2755,6 +2755,15 @@ export const SCREEN_WORDS = {
   },
   "screen.document.figures-of": { en: "Of whom, or where" },
   "screen.document.figures-of-chosen": { en: "Of:" },
+  "screen.document.figures-part": { en: "Which figures these are" },
+  "screen.document.figures-part-around": { en: "Only those on its page, or in its table" },
+  "screen.document.figures-part-help": {
+    en: "If only some of the document's figures are these, choose a passage among them on the page above, and say so here.",
+  },
+  "screen.document.figures-part-means": { en: "What you state is then said of these figures alone." },
+  "screen.document.figures-part-passage": { en: "Only those in the passage I chose" },
+  "screen.document.figures-part-stands": { en: "You state this of the figures in:" },
+  "screen.document.figures-part-whole": { en: "All the document's figures" },
   "screen.document.figures-period": { en: "For which period" },
   "screen.document.figures-period-needed": {
     en: "Say the kind of period with its first and last day, and choose the words that say so.",
@@ -2978,6 +2987,11 @@ export const SCREEN_WORDS = {
   "screen.document.stated-back": { en: "Taken back" },
   "screen.document.stated-back-on": { en: "Taken back on" },
   "screen.document.stated-by": { en: "{member} stated on" },
+  "screen.document.stated-from-member": { en: "Taken up from what a member proposed" },
+  "screen.document.stated-gone": { en: "These words no longer stand there, as the document is read now" },
+  "screen.document.stated-unread": {
+    en: "Nothing is read at that place now, so it can't be told whether these words still stand there.",
+  },
   "screen.document.text-noted": { en: "What else to know of its text" },
   "screen.document.text-noted-says": { en: "No words are missing for any of this." },
   "screen.document.note-stayed-behind": {

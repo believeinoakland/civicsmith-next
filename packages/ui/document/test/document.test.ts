@@ -405,6 +405,19 @@ test("a later state is told with the way to it and a line for the reason, and no
   for (const words of ["The page may vanish.", "It was on the list."])
     assert.ok(said.text.includes(JSON.stringify(words)), words);
   assert.ok(!said.keys.includes(codeWord("review.why-brought-in", "none_yet")));
+  // A reason that a colleague gives meanwhile leaves the line as it was, with what stands in it.
+  const line = (memory: object, reasons: readonly object[]) =>
+    drawn(document, {
+      memory,
+      readings: {
+        document: holding(),
+        brought: yes({ given: [{ document: "INFO-1", why: "given", later, reasons }], each: [] }),
+      },
+    });
+  assert.ok(
+    asked.text.includes('"brought-0"') && line({ reasoning: true }, [given("It was.")]).text.includes('"brought-0"'),
+  );
+  assert.ok(!line({ reasoning: true }, [given("It was.")]).keys.includes("screen.document.brought-again"));
   for (const quiet of [told({}), told({ why: "cannot_be_told", later: null }), told({ why: "asked_for" })])
     assert.ok(!quiet.acts.includes("give_reason_brought_in"));
 });
@@ -413,7 +426,7 @@ test("a later state is told with the way to it and a line for the reason, and no
 test("what a member states of the figures rests on the document's own words, and what they leave out is undetermined", () => {
   const place = { kind: "pdf-page", ref: "page 1", page: 0 };
   const chose = (own: string) => ({ key: "unit-1", place, text: `1 ${own}`, own });
-  const nothing = { measures: null, period: null, standing: null, of: [], stated: 0 };
+  const nothing = { measures: null, period: null, standing: null, part: null, of: [], stated: 0 };
   const states = (over: object, fields: Readonly<Record<string, string>> = {}) =>
     figuresGiven(
       { ...nothing, ...over },
@@ -444,14 +457,22 @@ test("what a member states of the figures rests on the document's own words, and
       missing: `screen.document.figures-${one}`,
     })),
   );
+  // Whom or where they are of is found among what the team follows.
+  const finds = { for: "figures", words: "oak", chosen: null };
+  const asks = document.asks({ subject: "INFO-1", within: null, secret: null }, { ...document.memory, finds });
+  assert.ok(asks.subjects !== undefined && asks.found === undefined);
   const mine = { stated: "STAT-1", document: "INFO-1", by: "ana", at: AT, from: null, justification: null };
-  const holds = { of: "data", data: [{ part: null, measures: null, period: null, standing: null, still: null }] };
+  const holds = { of: "data", data: [{ part: null, measures: null, period: null, standing: null, still: false }] };
+  const from = { proposal: "PROP-1", uptake: "as_proposed", machine: { function: "f", version: "1" } };
   const stated = page(
     { ...mine, holds, withdrawn: null },
-    { ...mine, stated: "STAT-2", by: "bo", holds, withdrawn: null },
+    { ...mine, stated: "STAT-2", by: "bo", from, holds, withdrawn: null },
   );
   const shown = drawn(document, { readings: { document: holding(), text: yes(TEXT), stated: yes(stated) } });
   assert.ok(shown.acts.includes("state_reading"));
+  assert.ok(shown.keys.includes("screen.document.stated-gone") && shown.keys.includes(codeWord("work", "as_proposed")));
+  const unread = yes({ ...TEXT, state: { ...TEXT.state, text: "waiting", since: AT, stalled: null } });
+  assert.ok(!drawn(document, { readings: { document: holding(), text: unread } }).acts.includes("state_reading"));
   assert.equal(shown.acts.filter((op) => op === "withdraw_stated_reading").length, 1, "each takes back their own");
 });
 
