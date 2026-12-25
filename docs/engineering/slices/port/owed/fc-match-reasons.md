@@ -13,6 +13,7 @@
 ## Owed by others
 
 - `kernel/record` `changeState` and the other items that keep a member's reason: nothing cuts what they keep (flaw `n0bhe129h`, which stays open for what is left of it). Two spellings are still taken as sentences there: an address with a space in its *path*, where no document that the member sees stands at it and it goes on past no address of this document that was cut back (in `slice/registers`, which has no document to ask of, always); and one with a space in it whose last word closes with a full stop ("?q=Acme Inc."), after a cut too, a match's reason among them. The notice says that no package calls the last three items it names; `slice/inquiry` calls one, `recordReevaluation`, for its own questions, and never for a captured document.
+- `intake/review` `cutReviewed`: a reason given with one document that is another document's address stays when that other's address is cut (flaw `nt62v39rm`, found while this was mended; as it was on `main` for all but the reason of a match, which `main` refused where it began with an address).
 
 ## Must act
 
