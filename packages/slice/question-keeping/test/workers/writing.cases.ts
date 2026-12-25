@@ -8,6 +8,7 @@ import {
   type HeldQuestion,
   type HeldVersion,
   limitWhenMade,
+  QUESTION_KEEPING_PACKAGE,
   writeHeld,
 } from "../../contract.ts";
 import {
@@ -401,7 +402,7 @@ export const Cases = casesObject({
     assert.deepEqual(await expunged(w, ann, left, [{ at: "surfaced_why" }], { ground: "confidential" }), {
       ok: false,
       code: "nothing_there",
-      facts: [{ name: "place", code: "surfaced_why" }],
+      facts: [{ name: "place", code: "surfaced_why", owner: QUESTION_KEEPING_PACKAGE.name }],
     });
     const parted = value(divide(w, ann, noted));
     const note = [{ at: "note", leg: leg.leg }] as const;

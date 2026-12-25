@@ -13,6 +13,7 @@
 //   how what a leg names stood                 the leg's row
 //   whether it is a published finding's        `slice/publication`, against the editions kept at the last reopening
 //   why, when and by whom it was set aside    its last line in the history (`asideOf` of `state.ts`)
+//   whether it is flagged, and by what        the record; which edition moved, the table `edition_moved`
 //   what an act did, and what was removed      `act`, and whether its `act_words` still stand
 import type * as C from "../contract.ts";
 

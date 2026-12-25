@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type HeldVersion, legKeyOf, textJudged, versionRole } from "../contract.ts";
+import { type HeldVersion, legKeyOf, QUESTION_KEEPING_PACKAGE, textJudged, versionRole } from "../contract.ts";
 
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
 test("a version counts by its state, and one hidden loses its notices alone", () => {
@@ -17,7 +17,7 @@ test("a version counts by its state, and one hidden loses its notices alone", ()
 
 test("a text over its bound is refused with its size, and one blank or on two lines with its field", () => {
   const sizes = [
-    { name: "field", code: "note" },
+    { name: "field", code: "note", owner: QUESTION_KEEPING_PACKAGE.name },
     { name: "size", value: 501 },
     { name: "bound", value: 500 },
   ];
@@ -27,7 +27,7 @@ test("a text over its bound is refused with its size, and one blank or on two li
     assert.deepEqual(textJudged(text, "claim"), {
       ok: false,
       code: "text_malformed",
-      facts: [{ name: "field", code: "claim" }],
+      facts: [{ name: "field", code: "claim", owner: QUESTION_KEEPING_PACKAGE.name }],
     });
 });
 

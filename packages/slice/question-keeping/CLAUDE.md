@@ -40,10 +40,15 @@ Rules a change must keep:
 - `src/document.ts`: a question's document, `bundle.md` with `held.json` beside it, and the edges it owes.
 - `src/rows.ts`: `planned` answers what the document is to hold and the statements that write the rows beside it, and writes nothing.
 - `src/write.ts`, `src/open.ts`, `src/expunge.ts`: the three ways a question is written. `src/judge.ts` is what they judge alike; `src/effects.ts` lands the document, and writes the history, what is told and the record's flags.
-- `src/state.ts`: who may see a question, and reading one whole (`shaped`).
+- `src/state.ts`: who may see a question, and reading one whole (`shaped`). `src/reads.ts`: every other read.
+- `src/consumer.ts`: `inquiry-cascades`, which brings to the questions what happened elsewhere. `src/flag.ts`: the record's flag, and which edition moved.
 - `src/targets.ts`, `src/persons.ts`, `src/checks.ts`, `src/start.ts`, `src/readings.ts`, `src/declare.ts`: as they are named.
 
 The parts of a division are made with no edge to the question divided, and get it once the division has flagged what rests there: made with it, each would be flagged by the act that made it.
+
+The consumer reads two feeds of cascades. Those of the corpus it replays. Those of this scope have flagged already, by the record itself, so it only tells of the questions whose flag holds one, and passes over its own, told as they were set off. It reads the published moves by a position too, and all three from their first in a copy put back: the record passes over a cascade it replayed, and `edition_moved` says which moves were set off for.
+
+An event under a flag names a case and no edition. The record gives the event its instant, which is read from the flag as the cascade is set off, so that `heldFlag` finds the edition by case and instant.
 
 The deferral the system makes is a mechanical write, which may change the state alone. So who set a question aside, when and why is read from its history, and which package concludes it stands in a row.
 
@@ -53,4 +58,4 @@ The record's gate takes a revision of a question whose leg names something gone,
 
 ## Dependencies
 
-`kernel/record`, `kernel/store`: the document, its edges and the tables. `kernel/dimension`, `substrate/entities`: whether a person named holds a public role. `kernel/passages`, `substrate/analysis`, `substrate/obligations`: to whom a calculation or an obligation is limited. `slice/publication`: whether a question is a finding of a published case. `slice/basis`: the form of a leg and a version. For types alone: `kernel/authority`, `kernel/ops`, `kernel/scheduler`, `kernel/work`, `slice/bias`, `slice/public-docket`. `kernel/grammar` for ids, digests and what a document carries. No third-party dependency.
+`kernel/record`, `kernel/store`: the document, its edges, its flag, the cascades and the tables. `kernel/scheduler`: the consumer. `kernel/dimension`, `substrate/entities`: whether a person named holds a public role. `kernel/passages`, `substrate/analysis`, `substrate/obligations`: to whom a calculation or an obligation is limited. `slice/publication`: whether a question is a finding of a published case, and which editions moved. `slice/basis`: the form of a leg and a version. For types alone: `kernel/authority`, `kernel/ops`, `kernel/work`, `slice/bias`, `slice/public-docket`. `kernel/grammar` for ids, digests and what a document carries. No third-party dependency.

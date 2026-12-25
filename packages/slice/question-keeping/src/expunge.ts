@@ -14,7 +14,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { textJudged } from "./declare.ts";
+import { PACKAGE_NAME, textJudged } from "./declare.ts";
 import { filesOf, land, line, tell } from "./effects.ts";
 import { never } from "./judge.ts";
 import { surfacedAs } from "./open.ts";
@@ -60,9 +60,13 @@ function judged(state: State, ctx: CallContext, question: C.HeldQuestion, place:
         changedFirst: false,
       };
     case "surfaced_why":
-      return { fact: { name: "place", code: place.at }, holds: whyOf(question) !== null, changedFirst: false };
+      return {
+        fact: { name: "place", code: place.at, owner: PACKAGE_NAME },
+        holds: whyOf(question) !== null,
+        changedFirst: false,
+      };
     case "words":
-      return { fact: { name: "place", code: place.at }, holds: true, changedFirst: !divided };
+      return { fact: { name: "place", code: place.at, owner: PACKAGE_NAME }, holds: true, changedFirst: !divided };
     case "note": {
       const legs = [...question.live.legs, ...[...question.withdrawn, ...question.cleared].map(({ leg }) => leg)];
       const holds = legs.some(

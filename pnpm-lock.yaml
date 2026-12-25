@@ -825,6 +825,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../../slice/publication
+      '@civicsmith/slice-question-keeping':
+        specifier: workspace:*
+        version: link:../../slice/question-keeping
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading

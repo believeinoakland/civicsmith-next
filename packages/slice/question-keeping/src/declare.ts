@@ -112,15 +112,11 @@ export const SUBJECTS_MAX: typeof C.SUBJECTS_MAX = 50;
 export const textJudged: typeof C.textJudged = (text, field) => {
   const bound = TEXT_MAX[field];
   const size = [...text].length;
+  // Three packages pass the refusal on as an act of theirs, so the code says whose it is.
+  const which = { name: "field", code: field, owner: PACKAGE_NAME } as const;
   if (size > bound)
     return refuse("text_malformed", {
-      facts: [
-        { name: "field", code: field },
-        { name: "size", value: size },
-        { name: "bound", value: bound },
-      ],
+      facts: [which, { name: "size", value: size }, { name: "bound", value: bound }],
     });
-  return text.trim() === "" || !frontMatterCarries(text)
-    ? refuse("text_malformed", { facts: [{ name: "field", code: field }] })
-    : accept(text);
+  return text.trim() === "" || !frontMatterCarries(text) ? refuse("text_malformed", { facts: [which] }) : accept(text);
 };

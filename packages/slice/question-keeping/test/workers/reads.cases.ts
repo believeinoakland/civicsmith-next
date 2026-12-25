@@ -169,6 +169,8 @@ export const Cases = casesObject({
     await w.purge(second);
     await w.fire();
     assert.deepEqual(marks(), ["purged", null, null]);
+    assert.equal(heldFlag(w.held, cites.id)[0]?.source, gone);
+    settle(w, ann, cites);
     const flagOf = heldFlag(w.held, above.id);
     assert.deepEqual(flagOf[0]?.edition?.became, "superseded");
     const [read, feed] = [w.read(ann, cites.id), told(w, null)];
@@ -192,7 +194,8 @@ export const Cases = casesObject({
     assert.deepEqual([heldFlag(back.held, above.id), told(back, null)], [flagOf, feed]);
     // Every feed is read again from its start, and nothing that was brought before is brought again.
     await back.fire();
-    assert.deepEqual(heldFlag(back.held, above.id), flagOf);
+    assert.deepEqual([heldFlag(back.held, above.id), heldFlag(back.held, cites.id)], [flagOf, []]);
+    assert.deepEqual(told(back, null), feed);
     asked(back, eve, { words: "And then?" });
     const positions = heldChangesAfter(back.held, last, 1000).changes.map(({ position }) => position);
     assert.equal(positions.length > 0 && positions.every((position) => position > (last ?? 0)), true);
