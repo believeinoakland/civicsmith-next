@@ -31,7 +31,7 @@ import {
   parseWithdrawFact,
   ROW_ID,
 } from "./declare.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { personOf } from "./sight.ts";
 import { type PeopleState, runIn } from "./state.ts";
@@ -125,11 +125,11 @@ export async function recordPersonFactRun(
   if (stated === null) return refuse("arguments_malformed");
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
-  if (!oneOf(PERSON_FACT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
+  if (!oneOf(PERSON_FACT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", aboutField("kind"));
   const value = memberText(args.value.value, NAME_MAX);
-  if (value === null) return refuse("text_malformed", { detail: "value" });
+  if (value === null) return refuse("text_malformed", aboutField("value"));
   const contact = contactIn(state, value);
-  if (contact !== null) return refuse(contact, { detail: "value" });
+  if (contact !== null) return refuse(contact, aboutField("value"));
   const valid = judgeValidity(state, args.value.valid);
   if (valid === null) return refuse("validity_malformed");
   const cited = await citePassage(state.record, ctx, stated);
@@ -163,7 +163,7 @@ export async function withdrawPersonFactRun(
   const fact = held === null ? null : factView(state, ctx, held.row);
   if (held === null || fact === null || fact.withdrawn !== null) return refuse("fact_unknown");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return refuse("text_malformed", aboutField("reason"));
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
@@ -221,7 +221,7 @@ export async function linkSourceToPersonRun(
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
   const evidence = memberText(args.value.evidence);
-  if (evidence === null) return refuse("text_malformed", { detail: "evidence" });
+  if (evidence === null) return refuse("text_malformed", aboutField("evidence"));
   const sight: Actor[] = [];
   for (const name of args.value.sight) {
     const member = parseActor(name);

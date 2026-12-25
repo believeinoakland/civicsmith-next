@@ -76,6 +76,24 @@ export const Cases = casesObject({
     assert.deepEqual(word.valid, { valid: { from: null, to: null, precision: "day", zone: ZONE } });
   },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal tells its caller which argument it is about, and what the basis earns": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const a = await entity(w, "person", "Pat Lee");
+    const b = await entity(w, "person", "Patricia Lee");
+    const names = { name: { a: onPage(doc, 1), b: onPage(doc, 2), directory: true } };
+    const told = async (over: Record<string, unknown>) => {
+      const asked = await act(w, claimIdentity, claim(a, b, over));
+      return asked.ok ? null : { code: asked.code, facts: asked.facts };
+    };
+    const field = (value: string) => [{ name: "field", value }];
+    assert.deepEqual(await told({ kind: "maybe" }), { code: "vocabulary_unknown", facts: field("kind") });
+    assert.deepEqual(await told({ note: "" }), { code: "text_malformed", facts: field("note") });
+    const earns = [{ name: "earns", value: "C" }];
+    assert.deepEqual(await told({ basis: names, grade: "B" }), { code: "grade_above_basis", facts: earns });
+  },
+
   // canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
   "a member's word earns D: a higher letter asked on it is refused, never lowered": async (s) => {
     const w = await world(s);

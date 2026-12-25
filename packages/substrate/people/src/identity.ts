@@ -28,7 +28,7 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
 import { entityAt, lineSeen, personOf } from "./sight.ts";
@@ -263,10 +263,10 @@ export async function claimIdentityRun(
   const a = personOf(state, ctx, args.value.a);
   const b = personOf(state, ctx, args.value.b);
   if (a === null || b === null || a.id === b.id) return refuse("claim_ends_refused");
-  if (!oneOf(CLAIM_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
+  if (!oneOf(CLAIM_KINDS, args.value.kind)) return refuse("vocabulary_unknown", aboutField("kind"));
   const letter = args.value.grade;
   if (letter !== "A" && letter !== "B" && letter !== "C" && letter !== "D")
-    return refuse("vocabulary_unknown", { detail: "grade" });
+    return refuse("vocabulary_unknown", aboutField("grade"));
   const cited = await citedBasis(state, ctx, stated);
   if (!cited.ok) return cited;
   const basis = cited.value;
@@ -275,9 +275,10 @@ export async function claimIdentityRun(
   const earns = await earned(state, ctx, basis, lines, a.id, b.id);
   // The letter asked is the member's, and is refused where it is above what the basis earns, never lowered to it.
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
-  if (gradeRank(grade) > gradeRank(connection(earns))) return refuse("grade_above_basis", { earns });
+  if (gradeRank(grade) > gradeRank(connection(earns)))
+    return refuse("grade_above_basis", { facts: [{ name: "earns", value: earns }] });
   const note = memberText(args.value.note);
-  if (note === null) return refuse("text_malformed", { detail: "note" });
+  if (note === null) return refuse("text_malformed", aboutField("note"));
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
   const dates: AsJson<DateTime>[] = [];
@@ -327,7 +328,7 @@ export async function withdrawIdentityClaimRun(
   const row = claimRow(state, args.value.claim);
   if (row === null || row.withdrawn_at !== null || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return refuse("text_malformed", aboutField("reason"));
   const id = text(row.id) as IdentityClaimId;
   return inTransaction(state, ctx, (tx) => {
     runIn(
