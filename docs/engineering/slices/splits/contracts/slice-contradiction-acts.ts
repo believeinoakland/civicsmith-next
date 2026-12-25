@@ -761,9 +761,9 @@ export declare const takeUpCandidate: Op<
 >;
 
 /** The question is not one that was opened of a candidate, or the call may not see it, or not both sides, or what a
- *  side is of was expunged or purged; all answer alike. In the last case the question is handed back soon after,
- *  whether or not a litigation hold keeps what is left of the candidate, and is then concluded as any other, by
- *  `concludeQuestion` of `slice/citing`. */
+ *  side is of was expunged or purged; all answer alike. In the last case the question is handed back, soon after an
+ *  expunging and within about a day of a purge, whether or not a litigation hold keeps what is left of the candidate,
+ *  and is then concluded as any other, by `concludeQuestion` of `slice/citing`. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export type NotAContradiction = "not_a_contradiction";
 
