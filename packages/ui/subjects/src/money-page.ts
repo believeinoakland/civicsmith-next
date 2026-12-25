@@ -1,5 +1,6 @@
 // What the parts of the Money trail share: what it reads and remembers, and what is told of one figure.
 
+import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import type {
@@ -51,6 +52,7 @@ export type Memory = {
   /** What the form for a figure asks turns on these. */
   readonly kind: string;
   readonly phase: string;
+  readonly stage: string;
   /** The figures read or brought in here that no act of the trail names yet. */
   readonly beside: readonly string[];
   /** The figure whose authority is asked for, and the two that are compared; empty for none. */
@@ -75,6 +77,7 @@ export const BEGUN: Memory = {
   },
   kind: "",
   phase: "",
+  stage: "",
   beside: [],
   chain: "",
   pair: null,
@@ -89,6 +92,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   whom: BEGUN.whom,
   kind: "",
   phase: "",
+  stage: "",
 });
 
 export type FactAsked = Named<FactRead>;
@@ -103,7 +107,10 @@ export type Reads = {
   /** The trails a project's members began in it; or, of a contract, the payments counted toward it. */
   readonly sets?: Page<MoneySet>;
   readonly checks?: readonly AmountCheck[];
-  readonly chain?: Bundle<AuthorityChain, Readonly<Record<string, EventsRead>>>;
+  /** The checks of the contract that the member chose, apart from those of the contract that the page is of. */
+  readonly chosenChecks?: readonly AmountCheck[];
+  /** What authorized a figure, with each event and each document that it names, by its id. */
+  readonly chain?: Bundle<AuthorityChain, Readonly<Record<string, EventsRead | HeldDocument>>>;
   readonly pair?: Reconciled;
   /** The figures of whom the member would bring into the trail. */
   readonly brought?: Named<Page<MoneyFact>>;
@@ -121,9 +128,13 @@ export type MoneyView = ScreenView<Reads, Memory>;
 /** The ids of what this screen is of begin with their kind. */
 export const isTrail = (id: string): boolean => id.startsWith("MSR-");
 export const isFigure = (id: string): boolean => id.startsWith("MNY-");
+/** The stages at which money has moved. At any other it was promised, spent on account or billed, and may still move. */
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+export const hasMoved = (stage: string | null): boolean => stage === "paid" || stage === "collected";
 export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 const isEntity = (id: string): boolean => id.startsWith("ENT-");
-const isEvent = (id: string): boolean => id.startsWith("EVT-");
+export const isEvent = (id: string): boolean => id.startsWith("EVT-");
+export const isDocument = (id: string): boolean => id.startsWith("INFO-");
 
 /** What the two sides of a figure name. */
 const partyIds = (party: Party): readonly string[] =>

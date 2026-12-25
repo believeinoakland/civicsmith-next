@@ -1,7 +1,8 @@
 // What the parts of the Calculation share: what it reads and remembers, and how a value and an input are told.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { AddressVersion, CapturePage, HeldDocument } from "@civicsmith/intake-capture";
+import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Calculation, Input, Workbook } from "@civicsmith/substrate-analysis";
 import type { Column, Estimate, RecordedDraw, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
@@ -23,7 +24,9 @@ import {
 } from "./parts.ts";
 
 export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit";
-export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample";
+export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account";
+/** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
+export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
 type FieldType = Column["type"];
 export type Memory = {
   readonly form: FormName | "";
@@ -40,20 +43,20 @@ export type Memory = {
   readonly tied: string;
   /** The sample drawn here: no op reads one again, so what was drawn stands until the member leaves. */
   readonly draw: RecordedDraw | null;
-  /** The account just recorded here of what the member saw, which a visit rests on. */
-  readonly testimony: string;
+  /** The account of the member's own that a visit is to rest on. */
+  readonly testimony: Account | null;
 };
 export const BEGUN: Memory = {
   form: "",
   made: 0,
-  source: { table: NOWHERE, workbook: NOWHERE, cites: NOWHERE, photo: NOWHERE, sample: NOWHERE },
+  source: { table: NOWHERE, workbook: NOWHERE, cites: NOWHERE, photo: NOWHERE, sample: NOWHERE, account: NOWHERE },
   kind: "",
   about: "",
   test: "",
   columns: [],
   tied: "",
   draw: null,
-  testimony: "",
+  testimony: null,
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -72,7 +75,10 @@ export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly 
 export type Reads = {
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
-  readonly table?: TableRead;
+  /** A table, with the documents that hold the file it was read from. */
+  readonly table?: Bundle<TableRead, { readonly from: CapturePage<AddressVersion> }>;
+  /** The member's own accounts of what they saw, the newest first. */
+  readonly accounts?: ContentPage<ObservationShown>;
   /** What was worked out from what the page is of. */
   readonly over?: Page<Calculation>;
   readonly set?: MoneySet;
@@ -115,17 +121,36 @@ export function valueSaid(value: Value): View {
 }
 /** A part of one in a hundred, to one place: what the member reads beside the two counts it was taken from. */
 export const percent = (share: string): string => `${Math.round(Number(share) * 1_000) / 10}%`;
-/** The two that a share or a ratio was taken from, as its last step tells them. */
-export function partsOfShare({ results: { trace } }: Pick<Calculation, "results">): {
-  readonly part: string;
-  readonly whole: string;
-} | null {
-  const last = trace.findLast(({ op }) => op === "share" || op === "ratio")?.output;
-  if (typeof last !== "object" || !("numerator" in last)) return null;
-  const { numerator, denominator } = last;
+type Parts = { readonly part: string; readonly whole: string };
+/** The two that a step took a share or a ratio from, or `null` where it took none or one of them can't be told. */
+export function partsOfStep(output: Calculation["results"]["trace"][number]["output"]): Parts | null {
+  if (typeof output !== "object" || !("numerator" in output)) return null;
+  const { numerator, denominator } = output;
   return "undetermined" in numerator || "undetermined" in denominator
     ? null
     : { part: figureText(numerator), whole: figureText(denominator) };
+}
+/** The same of the whole calculation, as its last such step tells them. */
+export function partsOfShare({ results: { trace } }: Pick<Calculation, "results">): Parts | null {
+  const last = trace.findLast(({ op }) => op === "share" || op === "ratio");
+  return last === undefined ? null : partsOfStep(last.output);
+}
+export const partsSaid = ({ part, whole }: Parts): View =>
+  said({ key: "screen.calculation.of", values: { part, whole } });
+/** A result on one line: a share or a ratio never without what it was taken from. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export function resultSaid(given: Pick<Calculation, "results" | "kind">): View {
+  const { value, denominator } = given.results;
+  const parts = partsOfShare(given);
+  const isShare = given.kind === "share" && "figure" in value && "value" in value.figure;
+  return inLine(
+    isShare && "value" in value.figure ? called(percent(value.figure.value)) : valueSaid(value),
+    parts !== null
+      ? partsSaid(parts)
+      : denominator === null
+        ? null
+        : said({ key: "screen.calculation.out-of", values: { whole: figureText(denominator) } }),
+  );
 }
 
 /** What an input is, leading to it. */

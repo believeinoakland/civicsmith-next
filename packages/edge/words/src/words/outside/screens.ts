@@ -456,6 +456,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.setup.then": { en: "Then, when you like, eight more parts. None has to be done today." },
   "screen.setup.title": { en: "Set up your team's Civicsmith" },
   "screen.shell.account": { en: "Your account" },
+  "screen.shell.act-cut": {
+    en: "Done: {done} of {all}. Then your team's Civicsmith did not answer, so whether the next was done isn't certain, and those after it were not sent. Look at what this page shows now before you try again.",
+  },
   "screen.shell.act-unanswered": {
     en: "Your team's Civicsmith did not answer, so whether this was done isn't certain. Look at what this page shows now before you try again.",
   },

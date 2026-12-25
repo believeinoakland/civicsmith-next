@@ -2,10 +2,12 @@
 // of the whole, with how far it can be off.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { RecordedDraw } from "@civicsmith/substrate-datasets";
 import {
   act,
   called,
   day,
+  facts,
   field,
   fold,
   form,
@@ -13,6 +15,7 @@ import {
   identifier,
   layout,
   link,
+  type Missing,
   paragraph,
   type Reading,
   row,
@@ -27,11 +30,25 @@ import {
   type View,
   type ViewPart,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { sourceIn } from "./calculation-forms.ts";
 import { BEGUN, type CalculationView, cleared, isRead, opens, percent, type SpotRead } from "./calculation-page.ts";
+import { NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, drawAt, gapless, inLine, menu, moneyAt, note, zoneIn } from "./parts.ts";
+import {
+  atTimes,
+  dateShown,
+  drawAt,
+  gapless,
+  gradeOf,
+  inLine,
+  menu,
+  menuAtOnce,
+  moneyAt,
+  note,
+  zoneIn,
+} from "./parts.ts";
 
 /** What a sample can be drawn from: a set that is frozen already, or the ids of what is to be frozen first, with what
  *  they answered in words. */
@@ -98,15 +115,24 @@ function drawing(view: CalculationView, frame: Frame): View {
   );
 }
 
-/** What was drawn just now, which no op reads again: the member keeps the list. */
+/** What was drawn just now, which no op reads again: the member keeps the list, with all that drawing it again takes. */
+// canon:k3jpex — A draw ranks every key on the SHA-256 of the seed and the key, takes the first n, and reads no clock
 const drawn = ({ memory: { draw } }: CalculationView): ViewPart =>
   draw === null
     ? null
     : together(
+        facts([
+          ...(draw.question === null ? [] : [["screen.calculation.draw-question", written(draw.question)] as const]),
+          ["screen.calculation.seed", identifier(draw.seed)],
+        ]),
         note("screen.calculation.drawn-keep"),
         layout("sheet", ...draw.sample.map((id) => row({ key: id, mark: withIcon("todo"), words: itemSaid(id) }))),
-        toKeep({ text: [drawAt(draw.key), ...draw.sample].join("\n"), shown: false, file: "sample.txt" }),
+        toKeep({ text: listOf(draw), shown: false, file: "sample.json" }),
       );
+
+/** A draw as it is kept outside the record: its page, and what whoever draws it again needs, by the names of its own. */
+const listOf = ({ key, set, frameHash, frameSize, seed, n, method, question, by, at, sample }: RecordedDraw): string =>
+  JSON.stringify({ page: drawAt(key), question, seed, n, method, set, frameSize, frameHash, by, at, sample }, null, 2);
 
 /** Writing down what the member saw: their own account, which the visit then rests on. */
 // canon:ybe348 — A spot-check visit needs no photo
@@ -146,20 +172,85 @@ function whatISaw(view: CalculationView): View {
             draft: null,
           };
         },
-        then: ({ written: { observation } }) => remember({ ...cleared(memory), form: "visit", testimony: observation }),
+        then: ({ written: { observation: id, observedAt } }) =>
+          remember({ ...cleared(memory), form: "visit", testimony: { id, observedAt } }),
       }),
     ),
   );
 }
 
+/** Choosing the account that a visit rests on: one of the member's own observations, the last first, whenever it was
+ *  recorded; or a document of their own that tells it. */
+// canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+function accountIn(view: CalculationView): View {
+  const { memory, remember, readings } = view;
+  return together(
+    state(
+      atTimes(readings.accounts) ?? { is: "waiting" },
+      ({ items, next }) => {
+        const own = items.filter(({ withdrawn }) => withdrawn === null);
+        return together(
+          menuAtOnce(
+            `account-${memory.made}`,
+            "screen.calculation.account-which",
+            own.map(({ observation, observedAt, where, words }) => ({
+              value: observation,
+              words: inLine(
+                dateShown(observedAt.value),
+                where === null ? null : written(where),
+                written(words.length > SHOWN ? `${words.slice(0, SHOWN)}…` : words),
+              ),
+            })),
+            memory.testimony?.id ?? "",
+            (id) => {
+              const one = own.find(({ observation }) => observation === id);
+              remember({
+                testimony: one === undefined ? null : { id, observedAt: one.observedAt },
+                source: { ...memory.source, account: NOWHERE },
+              });
+            },
+          ),
+          next === null ? null : note("screen.calculation.accounts-more"),
+        );
+      },
+      {
+        none: ({ items }) => items.every(({ withdrawn }) => withdrawn !== null),
+        empty: note("screen.calculation.saw-first"),
+      },
+    ),
+    memory.testimony === null
+      ? together(
+          sourceIn(view, "account", "screen.calculation.account-document"),
+          memory.source.account.chosen === null
+            ? null
+            : field({ name: `account-seen-${memory.made}`, label: "screen.calculation.saw-day", takes: "day" }),
+        )
+      : null,
+  );
+}
+/** The most characters of an account that tell it from another in a list. */
+const SHOWN = 80;
+
 /** Counting an account for one of the things drawn, with what it found. */
 // canon:ybe348 — A spot-check visit needs no photo
 function counting(view: CalculationView, draw: string): View {
-  const { memory, remember } = view;
+  const { memory, remember, readings } = view;
   const at = (name: string): string => `${name}-${memory.made}`;
-  const sample = memory.draw?.key === draw ? memory.draw.sample : [];
-  if (memory.testimony === "") return note("screen.calculation.saw-first");
+  const own = memory.draw?.key === draw ? memory.draw : null;
+  const sample = own?.sample ?? [];
+  /** The account chosen, with the day it was seen, or what is missing of it. */
+  const account = (
+    typed: (name: string) => string,
+  ): { readonly id: string; readonly observedAt: unknown } | Missing => {
+    if (memory.testimony !== null) return memory.testimony;
+    const document = memory.source.account.chosen?.passage.document;
+    if (document === undefined) return { missing: "screen.calculation.account-needed" };
+    const [seen, zone] = [typed(`account-seen-${memory.made}`).trim(), zoneIn(atTimes(readings.zone))];
+    if (seen === "") return { missing: "screen.calculation.saw-day-needed" };
+    return "zone" in zone ? { id: document, observedAt: { value: seen, precision: "day", zone: zone.zone } } : zone;
+  };
   return form(
+    accountIn(view),
     sample.length === 0
       ? field({
           name: at("item"),
@@ -172,6 +263,11 @@ function counting(view: CalculationView, draw: string): View {
           "screen.calculation.item",
           sample.map((id) => ({ value: id, words: called(id) })),
         ),
+    // What each is judged by stands over the yes or no.
+    // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
+    own === null || own.question === null
+      ? note("screen.calculation.question-kept")
+      : facts([["screen.calculation.draw-question", written(own.question)]]),
     field({
       name: at("finding"),
       label: "screen.calculation.finding",
@@ -196,17 +292,19 @@ function counting(view: CalculationView, draw: string): View {
           const finding = chosen(at("finding"));
           if (!item) return { missing: "screen.calculation.item-needed" };
           if (!finding) return { missing: "screen.calculation.finding-needed" };
+          const seen = account(typed);
+          if ("missing" in seen) return seen;
           const photo = memory.source.photo.chosen;
           return {
             draw,
             item,
-            testimony: memory.testimony,
+            testimony: seen.id,
             finding,
             exhibits: photo === null ? [] : [photo.passage.document],
-            observedAt: null,
+            observedAt: seen.observedAt,
           };
         },
-        then: () => remember({ ...cleared(memory), form: "", testimony: "" }),
+        then: () => remember({ ...cleared(memory), form: "", testimony: null }),
       }),
     ),
   );
@@ -228,7 +326,7 @@ function foundBy(view: CalculationView, { estimate, visits }: SpotRead): View {
           said({ key: "screen.calculation.drawn", values: { count: n, size: setSize } }),
           seed === null ? null : identifier(seed),
         ),
-        says: said("screen.calculation.draw-again"),
+        says: said(seed === null ? "screen.calculation.draw-again-kept" : "screen.calculation.draw-again"),
       },
       {
         name: "screen.calculation.found",
@@ -265,6 +363,8 @@ function foundBy(view: CalculationView, { estimate, visits }: SpotRead): View {
           }),
           gapless,
           said(codeWord("analysis", estimate.assumption)),
+          gapless,
+          gradeOf(estimate.grade),
         ),
       },
     ]),
@@ -280,7 +380,7 @@ function foundBy(view: CalculationView, { estimate, visits }: SpotRead): View {
             called(by),
             observedAt === null ? null : day(observedAt.value.slice(0, 10)),
             thing({
-              kind: "observation",
+              kind: testimony.startsWith("INFO-") ? "document" : "observation",
               id: testimony,
               name: said("screen.calculation.account"),
               card: [said("screen.calculation.account")],

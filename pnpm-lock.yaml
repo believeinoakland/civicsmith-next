@@ -8018,6 +8018,9 @@ importers:
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension

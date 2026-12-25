@@ -660,6 +660,32 @@ test("a table sorts, opens a row beneath its name, filters what is undetermined,
   await done(tab);
 });
 
+// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
+test("an act of one thing, taken on several, is sent for each with one reason, and says which was refused and where it stopped", async () => {
+  offer([described("create_project", "authored", { rung: "reasoned" })]);
+  const comes: Record<string, Told | "nothing"> = { r1: receipt({}), r2: no("handle_taken"), r3: "nothing" };
+  here.answers.set("create_project", ({ args }) => comes[(args as { id: string }).id] ?? "nothing");
+  const tab = await opened("/app/rows");
+  await tab.until(q("tr.mk-r"));
+  for (const id of Object.keys(comes)) await tab.run(press(`tr[data-row=${id}] .mk-pick`));
+  await tab.until(q(`.cs-hold ${button("create_project")}`));
+  await tab.run(press(button("create_project")));
+  await tab.until(q(".cs-hold textarea"));
+  await tab.run(type(".cs-hold textarea", "Asked about"));
+  await tab.run(press(confirms("create_project")));
+  await tab.until(shows("Each r2", ".cs-hold"));
+  // Chromium itself asks again where a connection it had kept open is dropped, so what came last may have come twice.
+  assert.deepEqual(
+    sent("create_project")
+      .slice(0, 3)
+      .map(({ args }) => args),
+    Object.keys(comes).map((id) => ({ id, reason: "Asked about" })),
+  );
+  const cut = word("screen.shell.act-cut").replace("{done}", "1").replace("{all}", "3");
+  assert.ok(await tab.run(shows(cut, ".cs-hold")));
+  await done(tab);
+});
+
 // ---- explanations ----
 
 // canon:az6zqv — One explanation is open at a time, after half a second's rest, and it stays while the pointer is on it

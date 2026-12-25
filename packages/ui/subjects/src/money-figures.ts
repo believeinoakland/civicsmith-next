@@ -30,11 +30,12 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Known } from "./money-graph.ts";
-import { amountOf, type MoneyView, partySaid, periodOf, unread } from "./money-page.ts";
+import { amountOf, hasMoved, isDocument, isEvent, type MoneyView, partySaid, periodOf, unread } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,
   documentNamed,
+  documentThing,
   entityNamed,
   exploreFrom,
   figureText,
@@ -54,13 +55,12 @@ import { eventSaid } from "./timeline-page.ts";
 export type Row = Known & {
   /** `null` where nobody has said yet whether it belongs to the trail; `undefined` where there is no trail. */
   readonly act?: SetAct | null;
-  /** Whether the assistant proposed it for the trail, and nobody has decided. */
-  readonly proposed?: boolean;
+  /** The proposal by which the assistant would have it in the trail, while nobody has decided. */
+  readonly proposed?: string | null;
   readonly adjustments?: readonly MoneyFact[];
 };
 const TABLE = "figures";
 
-const isEvent = (id: string): boolean => id.startsWith("EVT-");
 /** The day it moved: of the event it is tied to, never its accounting period. */
 // canon:cypkr2 — Period, of an amount
 const moved = ({ fact, names }: Row): { readonly event: string; readonly said: View } | null => {
@@ -74,7 +74,8 @@ const moved = ({ fact, names }: Row): { readonly event: string; readonly said: V
 /** Whether an event it is tied to is still being read, or could not be. */
 const movedUntold = ({ fact, names }: Row): boolean =>
   fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
-const isActual = ({ fact }: Row): boolean => fact.phase === "actual";
+/** Whether money moved at all: a plan moved none, nor did what was only committed, spent on account or billed. */
+const isMoved = ({ fact }: Row): boolean => hasMoved(fact.stage);
 
 /** The document it was read from, to look through for what the figure doesn't say. */
 const lookIn = ({ fact }: Row): ViewPart =>
@@ -85,7 +86,7 @@ const lookIn = ({ fact }: Row): ViewPart =>
 /** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
 function helped(row: Row): ViewPart {
   const { fact } = row;
-  const isOpen = isActual(row) && moved(row) === null && !movedUntold(row);
+  const isOpen = isMoved(row) && moved(row) === null && !movedUntold(row);
   const sides = fact.payer.stated && fact.payee.stated;
   return sides && !isOpen
     ? null
@@ -123,11 +124,11 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
     heading: "screen.money.column-moved",
     means: "screen.money.column-moved-means",
     cell: (row) =>
-      !isActual(row)
-        ? said("screen.money.no-money-moved")
+      !isMoved(row)
+        ? said(row.fact.phase === "actual" ? "screen.money.no-money-yet" : "screen.money.no-money-moved")
         : (moved(row)?.said ?? (movedUntold(row) ? said("screen.subject.name-waiting") : null)),
     undetermined: (row) =>
-      !isActual(row) || moved(row) !== null || movedUntold(row) ? null : said("screen.money.moved-untold"),
+      !isMoved(row) || moved(row) !== null || movedUntold(row) ? null : said("screen.money.moved-untold"),
   },
   {
     heading: "screen.money.column-stage",
@@ -166,7 +167,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
           heading: "screen.money.column-trail",
           cell: ({ act: stands, proposed }: Row) =>
             stands == null
-              ? proposed === true
+              ? proposed != null
                 ? origin({ by: "machine", facts: said("screen.money.proposed") })
                 : said("screen.money.not-yet")
               : inLine(said(codeWord("money", stands.act)), written(stands.reason)),
@@ -279,10 +280,22 @@ function authority({ readings }: MoneyView): View {
     state(atTimes(readings.chain) ?? { is: "waiting" }, ({ given: { chains, level }, more }) => {
       const named = (id: string): View => {
         const one = more[id];
-        const event = one?.is === "read" ? one.value.given.items[0] : undefined;
+        const came = one?.is === "read" && "names" in one.value ? one.value : null;
+        const event = came?.given.items[0];
         return event === undefined
           ? unread(one)
-          : link(timelineOf([id]), eventSaid({ event, names: one?.is === "read" ? one.value.names : null }));
+          : link(timelineOf([id]), eventSaid({ event, names: came?.names ?? null }));
+      };
+      /** What a step cites: each document by its name, and anything else as a count. */
+      const cited = (cites: readonly string[]): readonly ViewPart[] => {
+        const others = cites.filter((id) => !isDocument(id)).length;
+        return [
+          ...cites.filter(isDocument).map((id) => {
+            const one = more[id];
+            return one?.is === "read" && !("names" in one.value) ? documentThing(id, one.value) : unread(one);
+          }),
+          others === 0 ? null : said({ key: "screen.person.graph-cites", values: { count: others } }),
+        ];
       };
       return layout(
         "stack",
@@ -291,8 +304,13 @@ function authority({ readings }: MoneyView): View {
           layout(
             "stack",
             strong(named(event)),
+            // Each step names what was authorized, since several may have authorized one and the same.
             ...hops.map((hop) =>
-              together(said("screen.money.authorized-by"), gapless, named(hop.from), gapless, gradeOf(hop.grade)),
+              inLine(
+                together(named(hop.to), gapless, said("screen.money.authorized-by"), gapless, named(hop.from)),
+                gradeOf(hop.grade),
+                ...cited(hop.cites),
+              ),
             ),
             held ? null : note("screen.money.authority-none"),
             cut === null ? null : undetermined(said(codeWord("money", cut))),
@@ -319,12 +337,31 @@ const include = (set: string, fact: string, label: "include" | "exclude", then?:
     ...(then !== undefined && { then }),
   });
 
+/** What is done about a figure in a trail: put in or left out; or, of one that the assistant proposed and nobody spoke of,
+ *  the proposal taken up or set aside, so that what became of it is kept with it. */
+// canon:3c03sk — Proposal
+function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): readonly ViewPart[] {
+  const { fact, act: stands, proposed } = row;
+  const then = (): void => remember({ beside: memory.beside.filter((one) => one !== fact.id) });
+  if (proposed != null && stands == null)
+    return [
+      act(OPS.acceptMoneyProposal, {
+        label: "screen.money.include",
+        tone: "primary",
+        args: ({ reason }) => ({ proposal: proposed, taken: { uptake: "as_proposed" }, reason }) as never,
+        then,
+      }),
+      act(OPS.setAsideMoneyProposal, { args: ({ reason }) => ({ proposal: proposed, reason }) as never, then }),
+    ];
+  return (["include", "exclude"] as const).map((is) => (stands?.act === is ? null : include(set, fact.id, is, then)));
+}
+
 /** What opens beneath a figure. */
 // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
 function panel(view: MoneyView, set: string | null, row: Row): View {
   const { memory, remember, me } = view;
-  const { fact, names, act: stands, adjustments = [] } = row;
-  const isOwn = fact.by === me?.member;
+  const { fact, names, adjustments = [] } = row;
+  const hasVouched = [fact.by, ...fact.attestations.map(({ by }) => by)].some((by) => by === me?.member);
   return layout(
     "stack",
     helped(row),
@@ -369,20 +406,15 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
     memory.chain === fact.id ? authority(view) : null,
     layout(
       "acts",
-      set === null || stands?.act === "include"
-        ? null
-        : include(set, fact.id, "include", () => remember({ beside: memory.beside.filter((one) => one !== fact.id) })),
-      set === null || stands?.act === "exclude"
-        ? null
-        : include(set, fact.id, "exclude", () => remember({ beside: memory.beside.filter((one) => one !== fact.id) })),
+      ...(set === null ? [] : inTheTrail(view, set, row)),
       press({
         key: "chain",
         label: memory.chain === fact.id ? "screen.money.authority-close" : "screen.money.authority-ask",
         means: "screen.money.authority-means",
         does: () => remember({ chain: memory.chain === fact.id ? "" : fact.id }),
       }),
-      // The one who typed it can't vouch for their own typing.
-      fact.withdrawn !== null || isOwn || fact.method !== "typed"
+      // The one who typed it can't vouch for their own typing, and nobody vouches twice.
+      fact.withdrawn !== null || hasVouched || fact.method !== "typed"
         ? null
         : act(OPS.attestFigure, { args: () => ({ fact: fact.id }) }),
       fact.withdrawn !== null
@@ -453,6 +485,25 @@ function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]
 // canon:crp4qq — Include or leave out each item, with a reason
 export function figuresOn(view: MoneyView, set: string | null, all: readonly Row[], empty: Phrase): View {
   const { remember } = view;
+  const isProposed = (id: string): boolean =>
+    all.some(({ fact, act: stands, proposed }) => fact.id === id && proposed != null && stands == null);
+  /** The same act on every figure picked, with one reason for them all. */
+  const each = (picked: readonly string[], is: "include" | "exclude"): ViewPart =>
+    set === null
+      ? null
+      : act(OPS.actInSet, {
+          key: `picked-${is}`,
+          label: is === "include" ? "screen.money.include" : "screen.money.leave-out",
+          args: ({ reason }) =>
+            picked.some(isProposed)
+              ? { missing: "screen.money.picked-proposed" }
+              : { set, fact: picked[0] ?? "", act: is, reason },
+          every: (args) => picked.map((fact) => ({ item: fact, args: { ...args, fact } })),
+          names: (id) => {
+            const one = all.find(({ fact }) => fact.id === id)?.fact;
+            return one === undefined ? null : called(amountOf(one));
+          },
+        });
   return together(
     table<Row>({
       name: TABLE,
@@ -463,7 +514,9 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
       undetermined: ({ fact }) => fact.basis === "undetermined",
       hold: {
         // canon:pzv6rp — The member compares two sources of one figure; the screen names any difference (basis, period or rounding)
-        acts: (picked) =>
+        acts: (picked) => [
+          each(picked, "include"),
+          each(picked, "exclude"),
           picked.length === 2
             ? press({
                 key: "compare",
@@ -476,6 +529,7 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
                 },
               })
             : said("screen.money.compare-two"),
+        ],
       },
       empty: said(empty),
     }),

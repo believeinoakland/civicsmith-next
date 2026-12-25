@@ -2,7 +2,9 @@
 // record; a table read in; and the spot-check that sets a count beside what members saw.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { AddressVersion, CapturePage } from "@civicsmith/intake-capture";
 import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
+import type { Table } from "@civicsmith/substrate-datasets";
 import {
   act,
   bigNumber,
@@ -10,6 +12,7 @@ import {
   facts,
   field,
   heading,
+  identifier,
   layout,
   link,
   look,
@@ -23,6 +26,7 @@ import {
   strong,
   subsection,
   tag,
+  thing,
   together,
   undetermined,
   type View,
@@ -40,8 +44,11 @@ import {
   ofAddress,
   opens,
   partsOfShare,
+  partsOfStep,
+  partsSaid,
   percent,
   type Reads,
+  resultSaid,
   type SourceKey,
   TYPES,
   valueSaid,
@@ -68,11 +75,14 @@ import {
   placeZone,
   standardAt,
   tableAt,
+  UNTOLD,
 } from "./parts.ts";
 
-const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample"];
+const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account"];
 const ROWS = 20;
 const OVER = 50;
+/** The most of the member's own accounts that are offered for a visit. */
+const ACCOUNTS = 50;
 
 /** What it came to, large, and out of what. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -81,9 +91,7 @@ function cameTo({ results, terms, kind }: Calculation): View {
   const parts = partsOfShare({ results });
   const isShare = kind === "share" && "figure" in value && "value" in value.figure;
   return bigNumber(
-    parts !== null
-      ? said({ key: "screen.calculation.of", values: { part: parts.part, whole: parts.whole } })
-      : valueSaid(value),
+    parts !== null ? partsSaid(parts) : valueSaid(value),
     inLine(
       parts === null
         ? denominator === null
@@ -137,7 +145,7 @@ function againstTarget({ target }: Calculation): ViewPart {
 
 /** How it was worked out: each step, what went in and how good each is, and where it stands. */
 function method(view: CalculationView, given: Calculation, names: Names, from: From): View {
-  const { results, methodNote, inputs, grade, status, accepted, passagesUndetermined, computedAt } = given;
+  const { results, methodNote, inputs, grade, accepted, passagesUndetermined } = given;
   return section(
     "screen.calculation.method",
     together(
@@ -158,15 +166,16 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
                       : "undetermined" in output
                         ? undetermined(said(codeWord("calc", output.why)))
                         : "numerator" in output
-                          ? "undetermined" in output.value
-                            ? undetermined(said(codeWord("calc", output.value.why)))
-                            : called(figureText(output.value))
+                          ? inLine(
+                              "undetermined" in output.value
+                                ? undetermined(said(codeWord("calc", output.value.why)))
+                                : called(figureText(output.value)),
+                              ofIts(output),
+                            )
                           : called(figureText(output)),
                 beneath: [
                   inputRows === null ? null : said({ key: "screen.calculation.rows-in", values: { count: inputRows } }),
-                  setAside.length === 0
-                    ? null
-                    : said({ key: "screen.calculation.rows-aside", values: { count: setAside.length } }),
+                  ...asideOf(setAside),
                   ...conditionsOf(given, step),
                 ],
               }),
@@ -197,38 +206,57 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
             gapless,
             undetermined(said("screen.subject.unchecked")),
           ),
-      layout(
-        "note",
-        said(codeWord("analysis", status)),
-        called(" · "),
-        said("screen.calculation.worked-out"),
-        gapless,
-        moment(computedAt),
-        ...(accepted === null
-          ? [called(" · "), said("screen.calculation.not-accepted")]
-          : [
-              called(" · "),
-              said({ key: "screen.calculation.accepted", values: { member: accepted.by } }),
-              gapless,
-              moment(accepted.at),
-            ]),
-      ),
+      standing(given),
       layout(
         "acts",
         opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
-        // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
-        accepted !== null
-          ? null
-          : act(OPS.acceptCalculation, {
-              tone: "primary",
-              args: ({ reason }) => ({ calculation: given.id, reason }),
-            }),
+        accepting(given),
       ),
       formsOn(view, from),
     ),
   );
 }
+/** Where it stands: whether it was checked, when and in what version of the method it was worked out, and who accepted
+ *  it. */
+// canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
+const standing = ({ status, method: version, computedAt, accepted }: Calculation): View =>
+  layout(
+    "note",
+    inLine(
+      said(codeWord("analysis", status)),
+      together(said("screen.calculation.worked-out"), gapless, moment(computedAt)),
+      together(said("screen.calculation.method-version"), gapless, identifier(version)),
+      accepted === null
+        ? said("screen.calculation.not-accepted")
+        : together(
+            said({ key: "screen.calculation.accepted", values: { member: accepted.by } }),
+            gapless,
+            moment(accepted.at),
+          ),
+    ),
+  );
+// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+const accepting = ({ id, accepted }: Calculation): ViewPart =>
+  accepted !== null
+    ? null
+    : act(OPS.acceptCalculation, { tone: "primary", args: ({ reason }) => ({ calculation: id, reason }) });
+/** The rows a step set aside, by why each was. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const asideOf = (setAside: Calculation["results"]["trace"][number]["setAside"]): readonly ViewPart[] =>
+  [...new Set(setAside.map(({ why }) => why))].map((why) =>
+    inLine(
+      said({
+        key: "screen.calculation.rows-aside",
+        values: { count: setAside.filter((one) => one.why === why).length },
+      }),
+      undetermined(said(codeWord("calc", why))),
+    ),
+  );
+const ofIts = (output: Parameters<typeof partsOfStep>[0]): ViewPart => {
+  const parts = partsOfStep(output);
+  return parts === null ? null : partsSaid(parts);
+};
 /** What a step asked of a row, as its recipe has it. */
 const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[] => {
   const one = recipe?.steps.find(({ as }) => as === step);
@@ -254,9 +282,11 @@ const formsOn = (view: CalculationView, from: From | null): ViewPart => {
 /** A member's spreadsheet: what each input cell is tied to and whether they agree, what working it out again found, the
  *  usual faults looked for, how it was made, and a second member's check. */
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
-function workbookOn(view: CalculationView, by: string, { given, names }: Named<Workbook>): View {
+// canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
+function workbookOn(view: CalculationView, whole: Calculation, { given, names }: Named<Workbook>): View {
   const { memory } = view;
-  const { calculation, bindings, comparisons, recomputes, lint, methodNotes, checks } = given;
+  const { calculation, bindings, comparisons, recomputes, lint, methodNotes, checks, grade } = given;
+  const { by } = whole;
   const last = recomputes.at(-1);
   const written_ = methodNotes.at(-1);
   return together(
@@ -265,7 +295,7 @@ function workbookOn(view: CalculationView, by: string, { given, names }: Named<W
       bindings.length === 0 ? note("screen.calculation.tied-none") : null,
       layout(
         "sheet",
-        ...bindings.map(({ id, sheet, range, source, withdrawn }) => {
+        ...bindings.map(({ id, sheet, range, source, withdrawn, passagesUndetermined }) => {
           const told = comparisons.find(({ binding }) => binding === id);
           return row({
             key: id,
@@ -284,16 +314,18 @@ function workbookOn(view: CalculationView, by: string, { given, names }: Named<W
                     tone: "quiet",
                     args: ({ reason }) => ({ calculation, binding: id, reason }),
                   }),
-            beneath:
-              told === undefined
-                ? null
+            beneath: [
+              passagesUndetermined.length === 0 ? null : undetermined(said("screen.subject.unchecked")),
+              ...(told === undefined
+                ? []
                 : [
                     said({ key: "screen.calculation.cells-agree", values: { count: told.agree } }),
                     told.differ === 0
                       ? null
                       : said({ key: "screen.calculation.cells-differ", values: { count: told.differ } }),
                     ...told.differing.map(({ cell, held, source: from }) => called(`${cell}: ${held} – ${from}`)),
-                  ],
+                  ]),
+            ],
           });
         }),
       ),
@@ -309,15 +341,18 @@ function workbookOn(view: CalculationView, by: string, { given, names }: Named<W
               last.engine === null ? null : called(`${last.engine.name} ${last.engine.version}`),
               moment(last.at),
             ),
-            facts([
-              ["screen.calculation.again-agree", called(String(last.counts.agree))],
-              ["screen.calculation.again-differ", called(String(last.counts.differ))],
-              ["screen.calculation.again-cannot", called(String(last.counts.cannotCompute))],
-              ["screen.calculation.again-volatile", called(String(last.counts.volatile))],
-              // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
-              ["screen.calculation.again-stale", called(String(last.counts.staleCache))],
-            ]),
-            note("screen.calculation.again-says"),
+            // Where nothing was worked out nothing was compared, and a count of none would say that nothing differs.
+            last.outcome === "not_recomputed_here"
+              ? note("screen.calculation.again-not-here")
+              : facts([
+                  ["screen.calculation.again-agree", called(String(last.counts.agree))],
+                  ["screen.calculation.again-differ", called(String(last.counts.differ))],
+                  ["screen.calculation.again-cannot", called(String(last.counts.cannotCompute))],
+                  ["screen.calculation.again-volatile", called(String(last.counts.volatile))],
+                  // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
+                  ["screen.calculation.again-stale", called(String(last.counts.staleCache))],
+                ]),
+            last.outcome === "not_recomputed_here" ? null : note("screen.calculation.again-says"),
           ),
     ),
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
@@ -370,12 +405,31 @@ function workbookOn(view: CalculationView, by: string, { given, names }: Named<W
         one.note === null ? null : written(one.note),
       ),
     ),
+    grade.inputs.length === 0
+      ? null
+      : subsection(
+          "screen.calculation.inputs",
+          layout(
+            "sheet",
+            ...grade.inputs.map(({ name, grade: one, why }) =>
+              row({
+                key: name,
+                mark: withIcon("document"),
+                words: called(name),
+                end: gradeOf(one),
+                beneath: said(codeWord("analysis", why)),
+              }),
+            ),
+          ),
+        ),
+    standing(whole),
     layout(
       "acts",
       opens(view, "bind", "screen.calculation.tie"),
       act(OPS.recomputeWorkbook, { args: () => ({ calculation }) }),
       opens(view, "note", "screen.calculation.record-note"),
       by === view.me?.member ? null : opens(view, "check", "screen.calculation.record-check"),
+      accepting(whole),
     ),
     memory.form === "bind" ? section("screen.calculation.tie", tieAnInput(view, calculation)) : null,
     memory.form === "note" ? section("screen.calculation.record-note", aNote(view, calculation)) : null,
@@ -420,7 +474,11 @@ const overThis = ({ readings }: CalculationView): View =>
                 key: one.id,
                 mark: withIcon("finding"),
                 words: strong(link(calculationAt(one.id), written(one.question))),
-                end: valueSaid(one.results.value),
+                end: resultSaid(one),
+                beneath:
+                  one.status === "stale" || one.status === "differs"
+                    ? said(`screen.calculation.status-${one.status}`)
+                    : null,
               }),
             ),
           ),
@@ -432,8 +490,9 @@ const overThis = ({ readings }: CalculationView): View =>
 
 /** A table that was read in: its columns, what could not be read of it, and its first rows. */
 const tableOn = (view: CalculationView): View =>
-  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ table, rows }) =>
+  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from } }) =>
     together(
+      layout("note", said("screen.calculation.read-from"), gapless, inLine(fileSaid(from), extentSaid(table.extent))),
       layout(
         "note",
         said({ key: "screen.calculation.rows", values: { count: table.rows } }),
@@ -483,6 +542,25 @@ const tableOn = (view: CalculationView): View =>
     ),
   );
 
+/** The document that holds the file a table was read from; and which part of the file it is. */
+const fileSaid = (from: Reading<CapturePage<AddressVersion>>): View => {
+  if (from.is === "waiting") return said("screen.shell.loading");
+  const [first] = from.is === "read" ? from.value.items : [];
+  if (first === undefined) return said(from.is === "read" ? "screen.subject.document-unseen" : UNTOLD.unread);
+  return thing({
+    kind: "document",
+    id: first.document,
+    name: said("screen.calculation.its-document"),
+    card: [said("screen.subject.document-card")],
+  });
+};
+const extentSaid = (extent: Table["extent"]): View =>
+  "whole" in extent
+    ? said("screen.calculation.whole-file")
+    : extent.range === null
+      ? said({ key: "screen.calculation.whole-sheet", values: { sheet: extent.sheet } })
+      : called(`${extent.sheet}!${extent.range}`);
+
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
 function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
   const { readings, memory } = view;
@@ -513,7 +591,9 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
       ? null
       : together(
           note("screen.calculation.begin"),
-          section("screen.calculation.declare-table", aTable(view)),
+          // Each form opens under its button, one at a time, so that none is emptied beneath the member as another opens.
+          layout("acts", opens(view, "table", "screen.calculation.declare-table", true)),
+          view.memory.form === "table" ? formsOn(view, null) : null,
           spreadsheet(view, null),
         ),
     of.of === "draw" || of.of === "nothing"
@@ -555,11 +635,18 @@ export const calculation: Screen<Reads, Memory> = {
           documents: bindings.flatMap(({ source: from }) => ("cites" in from ? [from.cites.document] : [])),
         })),
       }),
-      ...(of.of === "table" && { table: look(OPS.readTable, { table: of.id, after: null, limit: ROWS }) }),
+      ...(of.of === "table" && {
+        table: bundled(look(OPS.readTable, { table: of.id, after: null, limit: ROWS }), ({ table }) => ({
+          from: look(OPS.heldAt, { at: { capture: table.capture }, after: null, limit: 1 }),
+        })),
+      }),
+      ...(form === "visit" && { accounts: look(OPS.myObservations, { after: null, limit: ACCOUNTS }) }),
       ...(of.of === "trail" && { set: look(OPS.readSet, { set: of.id, at: null }) }),
       ...(input !== null && { over: look(OPS.calculationsOf, { focus: null, input, after: null, limit: OVER }) }),
       ...(spot !== null && { spot: look(OPS.spotCheck, { draw: spot, confidence: null }) }),
-      ...((form === "work" || form === "workbook" || form === "saw" || of.of === "trail") && { zone: placeZone(now) }),
+      ...((form === "work" || form === "workbook" || form === "saw" || form === "visit" || of.of === "trail") && {
+        zone: placeZone(now),
+      }),
       ...(document !== null && { chosen: look(OPS.heldDocument, { document }) }),
       ...Object.fromEntries(
         SOURCES.flatMap((key) =>
@@ -592,17 +679,16 @@ export const calculation: Screen<Reads, Memory> = {
       state(read, ({ given: is, names }) => {
         const drawn = is.inputs.find(({ ref }) => "draw" in ref)?.ref;
         const draw = view.memory.draw?.key ?? (drawn !== undefined && "draw" in drawn ? drawn.draw : null);
-        const from: From = { inputs: is.inputs, recipe: is.recipe, kind: is.kind };
         return together(
           is.status === "stale" || is.status === "differs" ? note(`screen.calculation.status-${is.status}`) : null,
           is.engine === "workbook" ? note("screen.calculation.by-workbook") : cameTo(is),
           countedApart(is),
           againstTarget(is),
-          is.engine === "workbook" ? null : method(view, is, names, from),
+          is.engine === "workbook" ? null : method(view, is, names, { again: is }),
           spreadsheet(
             view,
             is.engine === "workbook"
-              ? state(atTimes(view.readings.workbook) ?? { is: "waiting" }, (book) => workbookOn(view, is.by, book))
+              ? state(atTimes(view.readings.workbook) ?? { is: "waiting" }, (book) => workbookOn(view, is, book))
               : null,
           ),
           spotCheckOn(view, draw, frameOf(view, is)),

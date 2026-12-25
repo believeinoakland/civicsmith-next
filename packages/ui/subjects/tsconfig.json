@@ -20,6 +20,9 @@
       "path": "../../intake/text"
     },
     {
+      "path": "../../kernel/authority"
+    },
+    {
       "path": "../../kernel/dimension"
     },
     {

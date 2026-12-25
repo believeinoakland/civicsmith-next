@@ -210,10 +210,17 @@ const things = defineScreen<{ readonly rows: readonly Row[] }, Record<never, nev
               }),
             hold: {
               acts: (ids) =>
-                act(onSet, {
-                  args: ({ reason }) => ({ ids, reason }) as { readonly ids: readonly string[] },
-                  names: (item) => called(`Named ${item}`),
-                }),
+                together(
+                  act(onSet, {
+                    args: ({ reason }) => ({ ids, reason }) as { readonly ids: readonly string[] },
+                    names: (item) => called(`Named ${item}`),
+                  }),
+                  act(reasoned, {
+                    args: ({ reason }) => ({ id: "", reason }),
+                    every: (args) => ids.map((id) => ({ item: id, args: { ...args, id } })),
+                    names: (item) => called(`Each ${item}`),
+                  }),
+                ),
             },
           }),
         { none: (all) => all.length === 0 },

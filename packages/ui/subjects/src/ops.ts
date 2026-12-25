@@ -2,6 +2,8 @@
 
 import type * as capture from "@civicsmith/intake-capture";
 import type * as text from "@civicsmith/intake-text";
+import type * as authority from "@civicsmith/kernel-authority";
+
 import type * as content from "@civicsmith/slice-content";
 import type * as find from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
@@ -115,6 +117,7 @@ type Owned = Pick<
   Pick<typeof text, "readText"> &
   Pick<
     typeof money,
+    | "acceptMoneyProposal"
     | "actInSet"
     | "attestFigure"
     | "authorityChain"
@@ -126,6 +129,7 @@ type Owned = Pick<
     | "readSet"
     | "reconcile"
     | "recordFact"
+    | "setAsideMoneyProposal"
     | "setsOf"
   > &
   Pick<typeof datasets, "declareTable" | "freezeSet" | "readTable" | "recordDraw" | "recordVisit" | "spotCheck"> &
@@ -144,14 +148,15 @@ type Owned = Pick<
     | "recordSecondCheck"
     | "unbindWorkbookInput"
   > &
-  Pick<typeof content, "recordObservation"> & {
+  Pick<typeof content, "myObservations" | "recordObservation"> &
+  Pick<typeof authority, "ownProjects"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
     readonly normRelationsOf: typeof norms.relationsOf;
   } & Pick<typeof obligations, "arisingIn" | "namesOfObligations" | "occurrencesOf" | "readObligation"> &
   Pick<typeof traverse, "explore"> &
-  Pick<typeof capture, "heldDocument"> &
+  Pick<typeof capture, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
   Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
   Pick<typeof registers, "identifierSubject" | "registers">;
@@ -159,6 +164,7 @@ type Owned = Pick<
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   acceptCalculation: opRef("accept_calculation"),
+  acceptMoneyProposal: opRef("accept_money_proposal"),
   acceptNormsProposal: opRef("accept_norms_proposal"),
   actInSet: opRef("act_in_money_set"),
   actOnLocalFact: opRef("act_on_local_fact"),
@@ -198,6 +204,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   freezeSet: opRef("freeze_set"),
   fundTypeOf: opRef("fund_type_of"),
   giveReading: opRef("give_reading"),
+  heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
   holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
@@ -211,12 +218,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linesOf: opRef("lines_of_entity"),
   linkJudgment: opRef("link_judgment"),
   moneyOf: opRef("money_of"),
+  myObservations: opRef("my_observations"),
   namesOfObligations: opRef("names_of_obligations"),
   namingDocuments: opRef("documents_naming"),
   normRelationsOf: opRef("norm_relations_of"),
   normsIn: opRef("norms_in"),
   noteLint: opRef("note_lint"),
   occurrencesOf: opRef("occurrences_of"),
+  ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
   placeInStage: opRef("place_in_stage"),
@@ -261,6 +270,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   samePersonCandidates: opRef("same_person_candidates"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
+  setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),

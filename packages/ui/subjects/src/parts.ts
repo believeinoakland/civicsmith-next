@@ -222,6 +222,40 @@ const untold = (reading: Reading<unknown> | undefined): Untold => (reading?.is =
 const isRefused = (reading: Reading<unknown> | undefined, code: "document_unknown" | "event_unknown"): boolean =>
   reading?.is === "refused" && reading.refusal.code === code;
 
+/** Asks for each document and each event by its id, to stand beside something else asked, by those ids. */
+export const askHeld = (ids: Iterable<string>): Readonly<Record<string, Ask<HeldDocument | Event>>> =>
+  Object.fromEntries(
+    [...new Set(ids)].flatMap((id): readonly (readonly [string, Ask<HeldDocument | Event>])[] =>
+      id.startsWith("EVT-")
+        ? [[id, look(OPS.readEvent, { event: id })]]
+        : id.startsWith("INFO-")
+          ? [[id, look(OPS.heldDocument, { document: id })]]
+          : [],
+    ),
+  );
+/** The names of what was asked so (`askHeld`), and of the entities that `LABELS` asked for, if it stands among them. */
+export const namesFrom = (more: Readonly<Record<string, Reading<unknown>>>): Names => ({
+  entity: (id) => {
+    const labels = more[LABELS];
+    if (labels?.is !== "read") return untold(labels);
+    const found = (labels.value as readonly Label[]).find((one) => one.id === id);
+    return found === undefined || found.label === null || found.kind === null
+      ? null
+      : { label: found.label, kind: found.kind };
+  },
+  document: (id) => {
+    const one = more[id];
+    if (one?.is === "read") return one.value as HeldDocument;
+    return isRefused(one, "document_unknown") ? "unseen" : untold(one);
+  },
+  event: (id) => {
+    const one = more[id];
+    if (one?.is === "read") return one.value as Event;
+    return isRefused(one, "event_unknown") ? "unseen" : untold(one);
+  },
+});
+export const LABELS = "labels";
+
 /** The day it is now where the member is, as the ops that read a day take it. */
 export function today(now: () => number): {
   readonly value: string;
@@ -383,12 +417,27 @@ export function documentNamed(names: Names, id: string): View {
 // A document that isn't held and one that isn't theirs to see answer alike, so no more is said of either.
 const documentUntold = (why: Untold | "unseen"): View =>
   said(why === "unseen" ? "screen.subject.document-unseen" : UNTOLD[why]);
-const documentThing = (id: string, held: HeldDocument): View =>
+export const documentThing = (id: string, held: HeldDocument): View =>
   thing({ kind: "document", id, name: documentName(held), card: [said("screen.subject.document-card")] });
 /** The same in plain words, for a list to choose from. */
 export function documentSaid(names: Names, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentName(held);
+}
+/** A passage as something cites it, with what was found of its place when that was recorded: whether it lies inside its
+ *  document could not be told of those listed beside it. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export function placed(
+  passage: CitedPassage,
+  untold: readonly (CitedPassage & NonNullable<Unchecked["unchecked"]>)[],
+): CitedPassage & Unchecked {
+  const { document, extent } = passage;
+  const one = untold.find(
+    (other) => other.document === document && other.extent.kind === extent.kind && other.extent.ref === extent.ref,
+  );
+  return one === undefined
+    ? passage
+    : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
 }
 /** A passage: its document, and where in it, or that this could not be checked. */
 export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>

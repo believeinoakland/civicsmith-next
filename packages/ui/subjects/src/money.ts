@@ -2,6 +2,7 @@
 // of somebody or something the record follows.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { SetAct } from "@civicsmith/substrate-money";
 import {
   type Ask,
@@ -33,6 +34,8 @@ import {
   BEGUN,
   type FactAsked,
   type FormName,
+  isDocument,
+  isEvent,
   isFigure,
   isProject,
   isTrail,
@@ -61,7 +64,7 @@ import {
   placeZone,
   zoneIn,
 } from "./parts.ts";
-import { askEventsOf } from "./timeline-page.ts";
+import { askEventsOf, type EventsRead } from "./timeline-page.ts";
 
 const WHOM: readonly WhomKey[] = ["payer", "payee", "body", "concern", "holder", "contract", "of"];
 const TRAILS = 50;
@@ -121,8 +124,8 @@ function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
   const read = ids.flatMap((id): readonly Row[] => {
     const one = more[id];
     if (one?.is !== "read") return [];
-    const proposed = given.proposed.some(({ fact }) => fact === id);
-    return [{ ...rowOf(one.value), act: latest(given.acts, id), ...(proposed && { proposed }) }];
+    const proposed = given.proposed.find(({ fact }) => fact === id)?.proposal ?? null;
+    return [{ ...rowOf(one.value), act: latest(given.acts, id), proposed }];
   });
   const readings = ids.slice(0, IN_TRAIL).map((id) => more[id]?.is ?? "waiting");
   const included = read.filter(({ act }) => act?.act === "include");
@@ -136,6 +139,7 @@ function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
               view,
               zoneOf(view),
               read.map(({ fact }) => fact),
+              true,
             ),
         ],
         ["bring", () => bringIn(view, set, new Set(ids))],
@@ -165,6 +169,7 @@ const figures = (view: MoneyView, all: readonly Row[], picture: readonly Known[]
               view,
               zoneOf(view),
               all.map(({ fact }) => fact),
+              false,
             ),
         ],
         ["start", () => startTrail(view, null)],
@@ -314,14 +319,25 @@ export const moneyTrail: Screen<Reads, Memory> = {
             limit: TRAILS,
           }),
         }),
-      ...((contract !== null || isOf) && { checks: look(OPS.contractChecks, { contract: contract ?? subject ?? "" }) }),
+      ...(isOf && { checks: look(OPS.contractChecks, { contract: subject }) }),
+      ...(contract !== null && { chosenChecks: look(OPS.contractChecks, { contract }) }),
       ...(chain !== "" && {
         chain: bundled(look(OPS.authorityChain, { fact: chain }), ({ chains }) =>
           Object.fromEntries(
-            [...new Set(chains.flatMap(({ event, hops }) => [event, ...hops.map(({ from }) => from)]))].map((id) => [
-              id,
-              askEventsOf(id),
-            ]),
+            [
+              ...new Set(
+                chains.flatMap(({ event, hops }) => [
+                  event,
+                  ...hops.flatMap(({ from, to, cites }) => [from, to, ...cites]),
+                ]),
+              ),
+            ].flatMap((id): readonly (readonly [string, Ask<EventsRead | HeldDocument>])[] =>
+              isEvent(id)
+                ? [[id, askEventsOf(id)]]
+                : isDocument(id)
+                  ? [[id, look(OPS.heldDocument, { document: id })]]
+                  : [],
+            ),
           ),
         ),
       }),

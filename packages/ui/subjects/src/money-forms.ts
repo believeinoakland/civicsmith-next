@@ -37,7 +37,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
 import { LEVELS } from "./money-figures.ts";
-import { amountOf, cleared, type MoneyView, partySaid, type WhomKey } from "./money-page.ts";
+import { amountOf, cleared, hasMoved, type MoneyView, partySaid, type WhomKey } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,
@@ -119,11 +119,12 @@ function sideGiven(whom: Whom | null, asWritten: string, account: string): objec
   };
 }
 
-/** Reading a figure in, as its source prints it, with what the source says of it and nothing it doesn't. */
+/** Reading a figure in, as its source prints it, with what the source says of it and nothing it doesn't. In a trail the
+ *  figure then stands in the list, for the member to say whether it belongs; elsewhere its own page opens. */
 // canon:81va3k — The member reads just the figures they need into money facts, each with its stage and period
-export function readFigure(view: MoneyView, zone: string | null, held: readonly MoneyFact[]): View {
-  const { memory, remember, readings } = view;
-  const { made, kind, phase } = memory;
+export function readFigure(view: MoneyView, zone: string | null, held: readonly MoneyFact[], inTrail: boolean): View {
+  const { memory, remember, readings, go } = view;
+  const { made, kind, phase, stage } = memory;
   const at = (name: string): string => `${name}-${made}`;
   const line = (name: string, label: Phrase, help?: Phrase, ownWords = false): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }), ...(ownWords && { ownWords }) });
@@ -135,7 +136,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     if (typed("figure") === "") return { missing: "screen.money.figure-needed" };
     if (kind === "") return { missing: "screen.money.kind-needed" };
     if (phase === "") return { missing: "screen.money.phase-needed" };
-    if (phase === "actual" && chosen("stage") === null) return { missing: "screen.money.stage-needed" };
+    if (phase === "actual" && stage === "") return { missing: "screen.money.stage-needed" };
     const basis = chosen("basis");
     if (basis === null) return { missing: "screen.money.basis-needed" };
     const [label, from, to] = [typed("fiscal"), typed("from"), typed("to")];
@@ -152,7 +153,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
       figure: typed("figure"),
       kind,
       phase,
-      stage: phase === "actual" ? chosen("stage") : null,
+      stage: phase === "actual" ? stage : null,
       adjusts: chosen("adjusts"),
       basis,
       period: { period: span, fiscal: label === "" ? null : { label, body: body.chosen?.id ?? null } },
@@ -178,7 +179,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     }),
     line("figure", "screen.money.figure", "screen.money.figure-help"),
     menuAtOnce(at("kind"), "screen.money.kind", choicesOf(Object.keys(KINDS) as MoneyKind[]), kind, (value) =>
-      remember({ kind: value }),
+      remember({ kind: value, stage: "" }),
     ),
     // canon:dpybr6 — Read just the figures you need, each with its stage and period
     menuAtOnce(
@@ -186,10 +187,12 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
       "screen.money.phase",
       choicesOf(PHASES),
       phase,
-      (value) => remember({ phase: value }),
+      (value) => remember({ phase: value, stage: "" }),
       "screen.money.phase-help",
     ),
-    phase === "actual" ? menu(at("stage"), "screen.money.stage", choicesOf(stages)) : null,
+    phase === "actual"
+      ? menuAtOnce(at("stage"), "screen.money.stage", choicesOf(stages), stage, (value) => remember({ stage: value }))
+      : null,
     phase !== "adjusted" && !(adjustable.length > 0)
       ? null
       : adjustable.length === 0
@@ -220,7 +223,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     whomIn(view, "payee", "screen.money.payee", "screen.money.party-help"),
     line("payee", "screen.money.payee-written", "screen.money.written-help", true),
     line("payee-account", "screen.money.payee-account"),
-    phase === "actual" ? whenItMoved(view, at("event")) : null,
+    phase === "actual" && stage !== "" ? itsEvent(view, at("event"), hasMoved(stage)) : null,
     line("buys", "screen.money.buys", "screen.money.buys-help", true),
     line("quantity", "screen.money.quantity"),
     whomIn(view, "concern", "screen.money.concerns", "screen.money.concerns-help"),
@@ -230,17 +233,23 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
         label: "screen.money.read",
         tone: "primary",
         args: (given) => taken(given) as never,
-        then: ({ written: { fact } }) =>
-          remember({ ...cleared(memory), beside: [...memory.beside.filter((one) => one !== fact), fact] }),
+        then: ({ written: { fact } }) => {
+          if (inTrail) remember({ ...cleared(memory), beside: [...memory.beside.filter((one) => one !== fact), fact] });
+          else {
+            remember({ ...cleared(memory), form: "" });
+            go(moneyAt(fact));
+          }
+        },
       }),
     ),
-    note("screen.money.read-says"),
+    note(inTrail ? "screen.money.read-says" : "screen.money.read-opens"),
   );
 }
-/** The event it is tied to, which says when it moved: one that the Timeline holds of who paid or was paid. */
-function whenItMoved(view: MoneyView, name: string): View {
+/** The event it is tied to: one that the Timeline holds of who paid or was paid. Where the money moved, it says when; where
+ *  it was only committed, spent or billed, it says of what it is, and what authorized it is followed from there. */
+function itsEvent(view: MoneyView, name: string, moved: boolean): View {
   const of = eventsOf(view.memory);
-  if (of === null) return note("screen.money.moved-whom");
+  if (of === null) return note(moved ? "screen.money.moved-whom" : "screen.money.its-event-whom");
   return together(
     state(atTimes(view.readings.events) ?? { is: "waiting" }, ({ given: { items, more }, names }) =>
       items.length === 0
@@ -248,14 +257,20 @@ function whenItMoved(view: MoneyView, name: string): View {
         : together(
             menu(
               name,
-              "screen.money.moved",
+              moved ? "screen.money.moved" : "screen.money.its-event",
               items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
-              "screen.money.moved-help",
+              moved ? "screen.money.moved-help" : "screen.money.its-event-help",
             ),
             more ? note("screen.money.moved-more") : null,
           ),
     ),
-    layout("links", link(timelineOf([of]), withIcon("timeline", said("screen.money.moved-record")))),
+    layout(
+      "links",
+      link(
+        timelineOf([of]),
+        withIcon("timeline", said(moved ? "screen.money.moved-record" : "screen.money.its-event-record")),
+      ),
+    ),
   );
 }
 
@@ -353,9 +368,10 @@ export const checksOn = (checks: Reading<readonly AmountCheck[]> | undefined): V
               words: strong(said(codeWord("money", one.check))),
               beneath:
                 "undetermined" in one
-                  ? undetermined(called(one.undetermined))
+                  ? // Why comes as bare text of the op's own, so what is said here holds for each of its reasons.
+                    [undetermined(said("screen.money.check-untold")), said(LEVELS.meaning)]
                   : one.noticed === null
-                    ? said("screen.money.check-nothing")
+                    ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
                     : [
                         hint(together(called(one.noticed.derivation), called(" · "), called(one.noticed.denominator))),
                         together(called(one.noticed.derivation), gapless, called(one.noticed.denominator)),
@@ -374,5 +390,5 @@ export const chooseContract = (view: MoneyView): View =>
     whomIn(view, "contract", "screen.money.contract", "screen.money.contract-help"),
     view.memory.whom.contract.chosen === null
       ? null
-      : section("screen.money.checks", checksOn(atTimes(view.readings.checks))),
+      : section("screen.money.checks", checksOn(atTimes(view.readings.chosenChecks))),
   );

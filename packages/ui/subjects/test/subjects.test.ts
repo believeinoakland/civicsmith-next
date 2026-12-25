@@ -4,6 +4,7 @@ import test from "node:test";
 import { evaluate } from "@civicsmith/found-calc";
 import * as capture from "@civicsmith/intake-capture";
 import * as text from "@civicsmith/intake-text";
+import * as authority from "@civicsmith/kernel-authority";
 import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
@@ -26,6 +27,7 @@ import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { calculation } from "../src/calculation.ts";
+import { numberGiven } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
 import { OPS } from "../src/ops.ts";
@@ -191,6 +193,7 @@ test("each op is asked for by its own name", () => {
     ...organisations,
     ...text,
     ...content,
+    ...authority,
     ...law,
     ...policies,
     ...standards,
@@ -1307,6 +1310,60 @@ test("a figure is entered with a side its source doesn't name as not stated, and
   );
 });
 
+test("the amounts of a contract chosen in the form are never drawn as those of the contract the page is of", () => {
+  const whom = {
+    ...moneyTrail.memory.whom,
+    contract: { words: "", chosen: { id: "ENT-9", label: "B", kind: "contract" } },
+  };
+  const memory = { ...moneyTrail.memory, form: "checks" as const, whom } as typeof moneyTrail.memory;
+  const asks = moneyTrail.asks({ subject: "ENT-1", within: null, secret: null }, memory, null, null, () => NOW);
+  const { checks, chosenChecks } = JSON.parse(JSON.stringify(asks));
+  assert.deepEqual([checks.request.args, chosenChecks.request.args], [{ contract: "ENT-1" }, { contract: "ENT-9" }]);
+});
+
+// canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
+test("two sides that sources write alike are two things of the picture", () => {
+  const paid = (id: string) =>
+    fact({
+      id,
+      payee: { stated: true, entity: null, fund: null, account: null, asWritten: "J. Smith", identifier: null },
+    });
+  const { keys } = trail({ "MNY-1": paid("MNY-1"), "MNY-2": paid("MNY-2") }, [included("MNY-1"), included("MNY-2")]);
+  assert.equal(keys.filter((key) => key === "screen.money.as-written").length, 2);
+});
+
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+test("a figure that was only committed is not said to lack the day it moved", () => {
+  const { keys } = trail({ "MNY-1": fact({ stage: "encumbered" }) }, [included("MNY-1")]);
+  assert.ok(keys.includes("screen.money.no-money-yet") && !keys.includes("screen.money.moved-untold"));
+});
+
+// canon:3c03sk — Proposal
+test("a figure the assistant proposed for the trail is put in by taking its proposal up", () => {
+  const given = {
+    id: "MSR-1",
+    purpose: "trail",
+    label: "",
+    focus: null,
+    by: "ana",
+    reason: null,
+    acts: [],
+    included: [],
+  };
+  const set = yes({
+    given: { ...given, proposed: [{ proposal: "p1", fact: "MNY-1", at: "" }] },
+    more: { "MNY-1": fact() },
+  });
+  const acts = offered(panels(drawn(moneyTrail, { subject: "MSR-1", readings: { set } }).view));
+  assert.ok(!acts.some(({ op }) => op === OPS.actInSet.name));
+  const [taken] = acts.filter(({ op }) => op === OPS.acceptMoneyProposal.name);
+  assert.deepEqual(taken?.options.args({ reason: "why" }), {
+    proposal: "p1",
+    taken: { uptake: "as_proposed" },
+    reason: "why",
+  });
+});
+
 // ---- Standard ----
 
 const norm = (more: object = {}) => ({
@@ -1324,6 +1381,7 @@ const norm = (more: object = {}) => ({
   notPublic: null,
   detail: { designation: "D6433", edition: "2023", editionDate: null, access: "paywalled", target: null },
   passages: [],
+  placeUndetermined: [],
   ...more,
 });
 const WHOM = { adoptions: [], impositions: [], benchmarks: [], commitments: [] };
@@ -1342,6 +1400,7 @@ test("a rule is told by its force, its access, and whether its text is held, cit
     force: is,
     cites: PASSAGE,
     detail,
+    placeUndetermined: [],
     withdrawn: null,
   });
   const told = rule(
@@ -1360,7 +1419,7 @@ test("a rule is told by its force, its access, and whether its text is held, cit
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 test("whether it was in force on a day is said with its reason, and what can't be told is never taken for no", () => {
   const on = (answer: string, reason: object) =>
-    rule({}, {}, { day: "2026-10-08" }, { inForce: yes({ answer, reason, version: null }) }).keys;
+    rule({}, {}, { day: "2026-10-08" }, { inForce: yes({ given: { answer, reason, version: null }, more: {} }) }).keys;
   assert.ok(on("undetermined", { boundNotStated: "end" }).includes("screen.standard.end-untold"));
   assert.ok(on("not_in_force", { excludedBy: "start", boundBy: null }).includes("screen.standard.before-start"));
   assert.ok(on("overridden", { overriddenBy: { norm: "STD-2", path: "1" } }).includes("screen.standard.overridden-by"));
@@ -1377,6 +1436,7 @@ test("each adoption, imposition and benchmark is listed and can be withdrawn, an
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
     reason: "seen",
+    placeUndetermined: [],
     withdrawn: null,
   };
   const whom = {
@@ -1402,7 +1462,79 @@ test("each adoption, imposition and benchmark is listed and can be withdrawn, an
     .map(({ options }) => (options.args({ reason: "wrong" }) as { fact: string }).fact);
   assert.deepEqual(taken, ["NRF-1", "NRF-2", "NRF-3"]);
   assert.ok(keys.includes("norms.benchmark"));
-  assert.ok(rule().keys.includes("screen.standard.whom-none"));
+  assert.ok(rule({}, {}, {}, { referential: links() }).keys.includes("screen.standard.whom-none"));
+});
+
+const links = (...items: readonly object[]) => yes({ given: page(...items), more: {} });
+
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+test("nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read", () => {
+  const none = "screen.standard.whom-none";
+  assert.ok(!rule({ issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys.includes(none));
+  const taken = {
+    id: "NRF-9",
+    kind: "law_incorporates",
+    from: { norm: "STD-2", path: "3" },
+    to: { norm: "STD-1", path: null },
+    cites: PASSAGE,
+    effective: null,
+    grade: { scale: "connection", letter: "B" },
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+    reason: "seen",
+    placeUndetermined: [],
+    withdrawn: null,
+  };
+  const { keys } = rule({}, {}, {}, { referential: links(taken) });
+  assert.ok(keys.includes("screen.standard.taken-in") && !keys.includes(none));
+  assert.ok(!rule({}, {}, {}, { referential: UNREAD }).keys.includes(none));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the words of a rule that couldn't be read, or are only the beginning of its passage, are said to be so", () => {
+  const read = (words: Reading<never>) =>
+    rule({}, {}, {}, { words: yes({ given: {}, more: { "words 0": words } }) }).keys;
+  assert.ok(read(UNREAD).includes("screen.standard.words-unread"));
+  const unit = (ref: string) => yes({ items: [{ text: "Repair within 24 hours.", place: { kind: "pdf-page", ref } }] });
+  assert.ok(!read(unit("page 1")).includes("screen.standard.words-begin"));
+  assert.ok(read(unit("page 1, first paragraph")).includes("screen.standard.words-begin"));
+});
+
+// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+test("a proposed rule is taken up with what it leaves open alone, and one about a rule held says of which, and can be taken up", () => {
+  const proposed = (proposal: object, memory: object = {}) =>
+    drawn(standard, {
+      memory,
+      readings: {
+        list: named(page()),
+        projects: yes([]),
+        proposals: yes({
+          given: page({ id: "p1", proposal, by: "assistant", machine: true, placeUndetermined: [] }),
+          more: { "STD-2": yes(norm({ id: "STD-2", citation: "Municipal Code 4.12" })) },
+        }),
+      },
+    });
+  const rules = {
+    norm: {
+      citation: "Policy 7",
+      kind: "policy",
+      issuer: { name: "City Clerk" },
+      text: [PASSAGE],
+      why: "",
+      project: null,
+    },
+  };
+  const sent = proposed(rules, { proposal: "p1", kind: "policy", held: "text" })
+    .act(OPS.acceptNormsProposal)
+    ?.args({
+      typed: () => "",
+      chosen: (name: string) => (name.includes("copy") ? "undetermined" : null),
+      reason: "why",
+    }) as { readonly declaration: object };
+  for (const key of ["citation", "kind", "issuer", "held"]) assert.ok(!(key in sent.declaration), key);
+  const force = proposed({ force: { norm: "STD-2", path: "3", force: "requires", cites: PASSAGE, why: "" } });
+  assert.ok(force.text.includes("Municipal Code 4.12") && force.keys.includes("norms.requires"));
+  assert.ok(force.acts.includes(OPS.acceptNormsProposal.name));
 });
 
 // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
@@ -1420,7 +1552,7 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
           },
         },
       },
-      readings: { list: named(page()), proposals: yes(page()) },
+      readings: { list: named(page()), proposals: yes({ given: page(), more: {} }), projects: yes([]) },
     }).act(OPS.declareNorm);
   assert.equal(enter("policy")?.label, "screen.standard.declare");
   assert.equal(enter("standard")?.label, "screen.standard.declare-standard");
@@ -1500,6 +1632,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
   ];
   const table = {
     key: "a".repeat(64),
+    extent: { whole: "file" },
     columns,
     header: [],
     rows: 3,
@@ -1511,7 +1644,11 @@ test("the choices of the form come to a recipe that counts the rows closed withi
   const form = drawn(calculation, {
     subject: `table-${table.key}`,
     memory: { form: "work", kind: "share", about: "days between", test: "le" },
-    readings: { table: yes({ table, rows: page() }), over: yes(page()), zone: yes("America/Los_Angeles") },
+    readings: {
+      table: yes({ given: { table, rows: page() }, more: { from: yes(page()) } }),
+      over: yes(page()),
+      zone: yes("America/Los_Angeles"),
+    },
   });
   const sent = form.act(OPS.createCalculation)?.args({
     typed: (name: string) => ({ "question-0": "q", "counts-0": "c", "from-0": "2025", "value-0": "7" })[name] ?? "",
@@ -1532,6 +1669,62 @@ test("the choices of the form come to a recipe that counts the rows closed withi
   assert.deepEqual([last?.numerator.value, last?.denominator.value], ["2", "3"]);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a number is read as its column writes figures, and one that could be two numbers is not read", () => {
+  const read = (typed: string) =>
+    (["decimal_point", "decimal_comma", null] as const).map((locale) => numberGiven(typed, locale));
+  assert.deepEqual(read("4,5"), [null, "4.5", "4.5"]);
+  assert.deepEqual(read("1.234,5"), [null, "1234.5", "1234.5"]);
+  assert.deepEqual(read("1,234"), ["1234", "1.234", null]);
+  assert.deepEqual(read("0x10"), [null, null, null]);
+  assert.deepEqual(read("−1234567"), ["-1234567", "-1234567", "-1234567"]);
+});
+
+// canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+test("a calculation worked out again is held to the same limit, of the same population", () => {
+  const threshold = { norm: "STD-1", path: "3" };
+  const terms = { counts: "closed", population: "every report", definition: "days to close", measuresOn: null };
+  const sent = calculated({ kind: "target", threshold, terms }, { zone: yes("America/Los_Angeles") }, { form: "work" })
+    .act(OPS.createCalculation)
+    ?.args({
+      typed: (name: string) => ({ "question-0": "q", "counts-0": "closed", "from-0": "2025" })[name] ?? "",
+      chosen: () => null,
+      reason: "",
+    }) as { readonly threshold: object; readonly terms: object };
+  assert.deepEqual([sent.threshold, sent.terms], [threshold, terms]);
+});
+
+test("a result in a list has what it was taken from, and says where something under it changed", () => {
+  const { text, keys } = drawn(calculation, {
+    subject: `draw-${"b".repeat(64)}`,
+    readings: { over: yes(page(worked({ status: "stale" }))) },
+  });
+  assert.ok(text.includes('"part":"812","whole":"903"') && keys.includes("screen.calculation.status-stale"));
+});
+
+// canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
+test("one form stands open where nothing is named, and cells with no sheet are asked about, never dropped", () => {
+  const begun = (memory: object, readings: object = {}) => drawn(calculation, { memory, readings });
+  assert.deepEqual(
+    [begun({}), begun({ form: "table" }), begun({ form: "workbook" })].map(({ keys }) =>
+      ["screen.calculation.table-says", "screen.calculation.workbook-says"].filter((key) => keys.includes(key)),
+    ),
+    [[], ["screen.calculation.table-says"], ["screen.calculation.workbook-says"]],
+  );
+  const chosen = { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null };
+  const source = { ...calculation.memory.source, table: { words: "", chosen } };
+  const table = begun(
+    { form: "table", columns: ["id"], source },
+    { chosen: yes({ document: "INFO-1", capture: "c".repeat(64) }) },
+  ).act(OPS.declareTable);
+  const given = (sheet: string) => ({
+    typed: (name: string) => ({ "sheet-0": sheet, "range-0": "A1:F9" })[name] ?? "",
+    chosen: () => "string",
+  });
+  assert.deepEqual(table?.args(given("")), { missing: "screen.calculation.sheet-needed" });
+  assert.deepEqual((table?.args(given("Data")) as { extent: object }).extent, { sheet: "Data", range: "A1:F9" });
+});
+
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 test("what members could not tell, and where they disagree, is counted apart from yes and no", () => {
   const estimate = {
@@ -1545,6 +1738,7 @@ test("what members could not tell, and where they disagree, is counted apart fro
     apart: { couldNotTell: 3, disagree: 1, notVisited: 1 },
     inTension: [],
     assumption: "simple_random_draw",
+    grade: { scale: "testimony", letter: "D", author: "ana" },
   };
   const { text, keys } = calculated(
     { inputs: [{ name: "d", ref: { draw: estimate.draw } }] },
@@ -1580,17 +1774,70 @@ test("a sample is drawn from the set as it is frozen by the same press, with the
   assert.deepEqual(sent, { set: "c".repeat(64), n: 1, seed: "oct-5", question: "Was it paid?", focus: null });
 });
 
+const book = {
+  calculation: "CALC-1",
+  bindings: [],
+  comparisons: [],
+  recomputes: [],
+  lint: [],
+  methodNotes: [],
+  checks: [],
+  grade: { inputs: [] },
+};
+
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+test("what was drawn is kept with all that drawing it again takes, and a visit is counted by its question, on the day it was", () => {
+  const key = "b".repeat(64);
+  const draw = {
+    key,
+    set: "s",
+    frameHash: "f",
+    frameSize: 812,
+    seed: "oct-5",
+    n: 1,
+    method: "m",
+    sample: ["INFO-7"],
+    question: "Was it repaired?",
+    by: "ana",
+    at: "",
+  };
+  const kept = drawn(calculation, { subject: `draw-${key}`, memory: { draw }, readings: {} });
+  for (const one of ["oct-5", "Was it repaired?", "812", "INFO-7"]) assert.ok(kept.text.includes(one), one);
+  const observedAt = { value: "2026-12-20", precision: "day", zone: "America/Los_Angeles" };
+  const saw = { observation: "OBS-1", observedAt, where: "Elm St", words: "Still there.", withdrawn: null };
+  const visit = drawn(calculation, {
+    subject: `draw-${key}`,
+    memory: { draw, form: "visit", testimony: { id: "OBS-1", observedAt } },
+    readings: { accounts: yes(page(saw)) },
+  });
+  assert.ok(visit.text.split("Was it repaired?").length > kept.text.split("Was it repaired?").length);
+  const sent = visit.act(OPS.recordVisit)?.args({
+    typed: () => "",
+    chosen: (name: string) => (name.startsWith("item") ? "INFO-7" : "no"),
+  });
+  assert.deepEqual(sent, {
+    draw: key,
+    item: "INFO-7",
+    testimony: "OBS-1",
+    finding: "no",
+    exhibits: [],
+    observedAt,
+  });
+});
+
+// canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+test("a spreadsheet that was not worked out again is not said to have no cell that differs", () => {
+  const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0 };
+  const again = (outcome: string) =>
+    calculated(
+      { engine: "workbook" },
+      { workbook: named({ ...book, recomputes: [{ outcome, counts, why: null, engine: null, at: "" }] }) },
+    ).keys.includes("screen.calculation.again-differ");
+  assert.deepEqual([again("agrees"), again("not_recomputed_here")], [true, false]);
+});
+
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 test("the author of a spreadsheet is not offered its check, and another member is", () => {
-  const book = {
-    calculation: "CALC-1",
-    bindings: [],
-    comparisons: [],
-    recomputes: [],
-    lint: [],
-    methodNotes: [],
-    checks: [],
-  };
   const offers = (by: string) =>
     calculated({ engine: "workbook", by }, { workbook: named(book) }).keys.includes("screen.calculation.record-check");
   assert.deepEqual([offers("ana"), offers("mai")], [false, true]);

@@ -1,11 +1,14 @@
 // What the parts of the Standard share: what it reads and remembers, and how a rule's kinds and issuers are told.
 
 import type { WordKey } from "@civicsmith/edge-words";
+import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { UnitShown } from "@civicsmith/intake-text";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { EntityKind, Page } from "@civicsmith/substrate-entities";
 import type { HeldProposal, NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, KnownThrough, Norm, Relation } from "@civicsmith/substrate-norms";
+import type { Event } from "@civicsmith/substrate-time";
 import { called, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { type Bundle, entityNamed, type Named, type Names, type Turned } from "./parts.ts";
@@ -24,6 +27,8 @@ export type Memory = {
   readonly made: Readonly<Record<FormKey, number>>;
   /** The day it is asked about; empty for none. */
   readonly day: string;
+  /** The provision it is asked of; empty for the whole rule. */
+  readonly path: string;
   /** What adopted it: another rule or something that happened. */
   readonly adoptedBy: string;
   /** What is being entered: its kind, and whether its text is held, cited or was looked for in vain. */
@@ -31,6 +36,8 @@ export type Memory = {
   readonly held: string;
   /** The proposal that is taken up by entering it; empty for none. */
   readonly proposal: string;
+  /** The project whose proposals are listed; empty for those made for none. */
+  readonly project: string;
   /** The day up to which it was last recorded here as known to be in force: no op lists these records. */
   readonly known: KnownThrough | null;
   /** The list: the words of a citation looked for, a kind, and the pages turned to. */
@@ -44,10 +51,12 @@ export const BEGUN: Memory = {
   law: { adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, supersedes: NOWHERE },
   made: { through: 0, adopt: 0, impose: 0, relate: 0, declare: 0, benchmark: 0, day: 0 },
   day: "",
+  path: "",
   adoptedBy: "",
   kind: "",
   held: "",
   proposal: "",
+  project: "",
   known: null,
   words: "",
   listed: "",
@@ -74,7 +83,9 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
 
 /** What is asked of other rules that this one names: the citation of each. */
 export type Cited = Bundle<unknown, Readonly<Record<string, Norm>>>;
-export type Relations = Bundle<Page<Relation>, Readonly<Record<string, Norm>>>;
+/** What each of several answers names, by its id: other rules, documents and events. */
+type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
+export type Relations = Bundle<Page<Relation>, Beside>;
 export type Words = { readonly items: readonly UnitShown[] };
 export type Reads = {
   readonly read?: Named<NormRead>;
@@ -83,11 +94,13 @@ export type Reads = {
   readonly temporal?: Relations;
   readonly referential?: Relations;
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
-  readonly inForce?: InForceAnswer;
+  readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;
   readonly zone?: string | null;
   readonly list?: Named<Page<Norm>>;
-  readonly proposals?: Page<HeldProposal>;
+  /** What was proposed, with what each proposal names; and the projects of the member's that some may be made for. */
+  readonly proposals?: Bundle<Page<HeldProposal>, Beside>;
+  readonly projects?: readonly ProjectStanding[];
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<import("@civicsmith/substrate-entities").Entity>;
 } & { readonly [K in LawKey as `law-${K}`]?: Page<Norm> };

@@ -7,6 +7,7 @@ import type { Column, Table } from "@civicsmith/substrate-datasets";
 import {
   act,
   called,
+  facts,
   field,
   form,
   type Given,
@@ -17,6 +18,8 @@ import {
   subsection,
   together,
   type View,
+  type ViewPart,
+  written,
 } from "@civicsmith/ui-shell";
 import { type CalculationView, cleared, isRead, type SourceKey, TYPES } from "./calculation-page.ts";
 import { chooseSource } from "./choosing.ts";
@@ -128,6 +131,8 @@ export function aTable(view: CalculationView): View {
               const types = columns.map((_, nth) => of(at(view, `type-${nth}`)));
               if (types.some((type) => !type)) return { missing: "screen.calculation.type-needed" };
               const [sheet, range] = [typed(at(view, "sheet")).trim(), typed(at(view, "range")).trim()];
+              // Cells with no sheet name nothing: read without them, the table would be another than was asked for.
+              if (sheet === "" && range !== "") return { missing: "screen.calculation.sheet-needed" };
               return {
                 capture: file.capture,
                 extent: sheet === "" ? { whole: "file" } : { sheet, range: range || null },
@@ -157,14 +162,7 @@ export function aTable(view: CalculationView): View {
 // ---- working it out ----
 
 /** What it can be worked out from here: a table's rows, a trail's figures, or what a calculation was worked out from. */
-export type From =
-  | { readonly table: Table }
-  | { readonly money: readonly string[] }
-  | {
-      readonly inputs: Calculation["inputs"];
-      readonly recipe: Calculation["recipe"];
-      readonly kind: Calculation["kind"];
-    };
+export type From = { readonly table: Table } | { readonly money: readonly string[] } | { readonly again: Calculation };
 const KINDS = ["count", "total", "share"] as const;
 const TESTS = {
   eq: "screen.calculation.test-eq",
@@ -189,12 +187,32 @@ const columnsOf = ({ columns }: Table, types: readonly Column["type"][] | null) 
     .filter(({ type }) => types === null || types.includes(type))
     .map(({ name }) => ({ value: name, words: called(name) }));
 
+/** A number as a member writes it, in plain digits with a point before the fraction, by how the figures it stands among
+ *  are written; `null` where it is none, or where nothing says how they are written and it can be read as two numbers. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function numberGiven(typed: string, locale: Column["locale"]): string | null {
+  const read = (between: string, before: string): string | null => {
+    const form = new RegExp(`^([-−]?)(\\d+|[1-9]\\d{0,2}(?:\\${between}\\d{3})+)(?:\\${before}(\\d+))?$`);
+    const [, sign, whole, part] = form.exec(typed) ?? [];
+    return whole === undefined
+      ? null
+      : `${sign === "" ? "" : "-"}${whole.replaceAll(between, "")}${part === undefined ? "" : `.${part}`}`;
+  };
+  const readings = [
+    locale === "decimal_comma" ? null : read(",", "."),
+    locale === "decimal_point" ? null : read(".", ","),
+  ].filter((one) => one !== null);
+  return new Set(readings).size === 1 ? (readings[0] ?? null) : null;
+}
 /** A condition's value as its column has it. */
-const valueOf = (type: Column["type"], typed: string): string | number | boolean | null => {
+const valueOf = (
+  { type, locale }: Pick<Column, "type" | "locale">,
+  typed: string,
+): string | number | boolean | null => {
   if (type === "boolean") return /^(yes|true|1)$/i.test(typed) ? true : /^(no|false|0)$/i.test(typed) ? false : null;
   if (!NUMBERS.includes(type)) return typed === "" ? null : typed;
-  const digits = typed.replaceAll(",", "");
-  return digits === "" || Number.isNaN(Number(digits)) ? null : Number(digits);
+  const digits = numberGiven(typed, locale);
+  return digits === null ? null : Number(digits);
 };
 
 /** The recipe that the form's choices come to, in the closed grammar: the rows, those that count, and the last step. */
@@ -236,11 +254,15 @@ export function recipeOf(
       });
       rows = "timed";
     }
-    const type = isBetween ? "number" : table.columns.find(({ name }) => name === where.about)?.type;
-    if (type === undefined || !(where.test in TESTS)) return { missing: "screen.calculation.condition-needed" };
-    const [value, second] = [valueOf(type, where.value), valueOf(type, where.second)];
+    const judged = isBetween
+      ? ({ type: "number", locale: null } as const)
+      : table.columns.find(({ name }) => name === where.about);
+    if (judged === undefined || !(where.test in TESTS)) return { missing: "screen.calculation.condition-needed" };
+    const [value, second] = [valueOf(judged, where.value), valueOf(judged, where.second)];
     if (value === null || (where.test === "between" && second === null))
-      return { missing: "screen.calculation.value-needed" };
+      return {
+        missing: NUMBERS.includes(judged.type) ? "screen.calculation.number-needed" : "screen.calculation.value-needed",
+      };
     steps.push({
       as: "chosen",
       op: "select",
@@ -273,6 +295,7 @@ export function workOut(view: CalculationView, from: From | null): View {
   const { kind, about, test } = memory;
   if (from === null) return note("screen.calculation.from-nothing");
   const table = "table" in from ? from.table : null;
+  const again = "again" in from ? from.again : null;
   const options = {
     label: "screen.calculation.work",
     tone: "primary",
@@ -287,7 +310,9 @@ export function workOut(view: CalculationView, from: From | null): View {
     // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
     line(view, "counts", "screen.calculation.counts", "screen.calculation.counts-help", true),
     table === null
-      ? note("money" in from ? "screen.calculation.from-money" : "screen.calculation.from-same")
+      ? again === null
+        ? note("screen.calculation.from-money")
+        : together(note("screen.calculation.from-same"), ownTerms(again))
       : together(
           menuAtOnce(
             at(view, "kind"),
@@ -359,9 +384,7 @@ export function workOut(view: CalculationView, from: From | null): View {
           if (table !== null && kind === "") return { missing: "screen.calculation.kind-needed" };
           const recipe =
             table === null
-              ? "recipe" in from
-                ? from.recipe
-                : null
+              ? (again?.recipe ?? null)
               : recipeOf(table, {
                   kind,
                   column: chosen("column"),
@@ -380,12 +403,18 @@ export function workOut(view: CalculationView, from: From | null): View {
           if (recipe !== null && "missing" in recipe) return recipe;
           return {
             question: typed("question"),
-            terms: { counts: typed("counts"), population: null, definition: null, measuresOn: null },
+            // Worked out again, it is held to the same limit, of the same population and as evidence of the same.
+            terms: {
+              counts: typed("counts"),
+              population: again?.terms.population ?? null,
+              definition: again?.terms.definition ?? null,
+              measuresOn: again?.terms.measuresOn ?? null,
+            },
             period: when.period,
-            kind: "kind" in from ? (from.kind ?? "") : table === null ? "total" : kind,
+            kind: again !== null ? (again.kind ?? "") : table === null ? "total" : kind,
             inputs:
-              "inputs" in from
-                ? from.inputs.map(({ name, ref }) => ({ name, ref }))
+              again !== null
+                ? again.inputs.map(({ name, ref }) => ({ name, ref }))
                 : [
                     {
                       name: INPUT,
@@ -393,16 +422,24 @@ export function workOut(view: CalculationView, from: From | null): View {
                     },
                   ],
             recipe,
-            threshold: null,
+            threshold: again?.threshold ?? null,
             methodNote: typed("note") || null,
-            evidenceOf: [],
-            focus: null,
+            evidenceOf: again?.evidenceOf ?? [],
+            focus: again?.focus ?? null,
           } as never;
         },
       }),
     ),
   );
 }
+/** The terms that a calculation worked out again keeps, which the form doesn't ask anew. */
+const ownTerms = ({ terms: { population, definition } }: Calculation): ViewPart =>
+  population === null && definition === null
+    ? null
+    : facts([
+        ...(population === null ? [] : [["screen.calculation.population", written(population)] as const]),
+        ...(definition === null ? [] : [["screen.calculation.definition", written(definition)] as const]),
+      ]);
 
 // ---- a spreadsheet of their own ----
 
@@ -437,12 +474,13 @@ export function aWorkbook(view: CalculationView): View {
   );
 }
 
-/** A figure as a member writes it: digits alone, exact as they stand; anything else is left to a table. */
+/** A figure as a member writes it: digits alone, exact as they stand, with a comma between thousands and a point before a
+ *  fraction, as the form says; anything else is left to a table. */
 const plainFigure = (typed: string): object | null => {
-  const [, minus, digits] = /^([-−])?(\d[\d,]*(?:\.\d+)?)$/.exec(typed) ?? [];
-  return digits === undefined
+  const digits = numberGiven(typed, "decimal_point");
+  return digits === null
     ? null
-    : { value: digits.replaceAll(",", ""), sign: minus === undefined ? "+" : "-", precision: "exact", asRead: typed };
+    : { value: digits.replace("-", ""), sign: digits.startsWith("-") ? "-" : "+", precision: "exact", asRead: typed };
 };
 
 // canon:ttgdfy — Binding, of a workbook

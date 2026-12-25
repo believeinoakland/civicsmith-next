@@ -31,12 +31,12 @@ const KINDS: Readonly<Partial<Record<EntityKind, GraphThing["is"]>>> = {
 /** A figure, with the names of what it names. */
 export type Known = { readonly fact: MoneyFact; readonly names: Names };
 
-/** What a side stands as in the picture: the fund it names before the body, since money moves between funds; else the
- *  words of the source; else a thing of its own, for one not stated. */
+/** What a side stands as in the picture: the fund it names before the body, since money moves between funds; else a thing
+ *  of its own. Two that a source calls by the same words may be two, so neither the words nor a side left open join. */
+// canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
 const keyOf = ({ id }: MoneyFact, party: Party, side: string): string =>
-  !party.stated
-    ? `unstated ${id} ${side}`
-    : (party.fund ?? party.entity ?? party.account ?? `written ${party.asWritten ?? party.identifier?.value ?? id}`);
+  (party.stated ? (party.fund ?? party.entity ?? party.account) : null) ??
+  `${party.stated ? "written" : "unstated"} ${id} ${side}`;
 
 function thingFor(key: string, party: Party, names: Names): GraphThing {
   if (!party.stated) return { key, name: null, is: "unstated", card: [said("screen.money.not-stated")] };

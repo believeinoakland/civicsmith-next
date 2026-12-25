@@ -1,9 +1,11 @@
 // Standard: a rule the team's record holds, what it asks for and of whom, and whether it was in force on a day; and,
 // where none is named, every rule held, those proposed, and entering one.
 
-import { codeWord } from "@civicsmith/edge-words";
-import type { NormRead } from "@civicsmith/substrate-norm-binding";
-import type { InForceAnswer, Norm, Relation } from "@civicsmith/substrate-norms";
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { HeldProposal, NormRead, NormsProposal } from "@civicsmith/substrate-norm-binding";
+import type { Norm, Relation } from "@civicsmith/substrate-norms";
 import {
   type Ask,
   act,
@@ -28,6 +30,7 @@ import {
   section,
   state,
   strong,
+  subsection,
   taken,
   together,
   undetermined,
@@ -41,6 +44,7 @@ import { OPS } from "./ops.ts";
 import {
   AT,
   after,
+  askHeld,
   atTimes,
   bundled,
   dateOf,
@@ -48,15 +52,22 @@ import {
   ELSEWHERE,
   entityNamed,
   gapless,
+  gradeOf,
   inLine,
+  LABELS,
+  labelIn,
+  menu,
   menuAtOnce,
   type Named,
   type Names,
   named,
+  namesFrom,
   note,
   pager,
   passageNamed,
+  placed,
   placeZone,
+  proceedingAt,
   standardAt,
   timelineOf,
   wordFor,
@@ -85,22 +96,24 @@ const WHOM: readonly WhomKey[] = ["adopt", "impose", "benchmark", "issuer", "pro
 const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes"];
 const LISTED = 50;
 const RELATED = 100;
-/** The most passages of its text whose words are read out. */
+/** The most passages of its text whose words are read out, and of what its provisions require. */
 const PASSAGES = 3;
+const REQUIRED = 12;
 
 // ---- what is asked ----
 
 const askNorm = (norm: string): Ask<NormRead> => look(OPS.readNorm, { norm });
-const isEvent = (id: string): boolean => id.startsWith("EVT-");
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
-  named(askNorm(norm), ({ norm: { issuer, held, period }, forces, whom }) => {
+  named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom }) => {
     const { adoptions, impositions, benchmarks, commitments } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
     const bounds = [period.start, period.end];
+    const own = detailOf(detail);
     return {
       entities: [
         ...("entity" in issuer ? [issuer.entity] : []),
+        ...(own.madeIn?.proceeding === undefined ? [] : [own.madeIn.proceeding]),
         ...[...adoptions, ...impositions, ...benchmarks].map(({ body }) => body),
         ...forces.flatMap(({ detail }) => holderOf(detail) ?? []),
         ...under.flatMap(({ contract, party }) => [contract, ...(party === null ? [] : [party])]),
@@ -116,8 +129,15 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
         ...(held.state === "text" ? held.text : []).map(({ document }) => document),
         ...(held.state === "cited" && held.citedBy !== null ? [held.citedBy.document] : []),
         ...(held.state === "not_found"
-          ? held.search.places.flatMap((place) => (typeof place === "string" ? [] : [place.document]))
+          ? [...held.search.places, held.search.answer].flatMap((place) =>
+              typeof place === "string" || place === null ? [] : [place.document],
+            )
           : []),
+        ...[
+          ...copy.saysOfItself,
+          ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
+          ...portions.flatMap(({ passage, requires }) => [passage, ...requires]),
+        ].map(({ document }) => document),
         ...[...forces, ...adoptions, ...impositions, ...under].map(({ cites }) => cites.document),
       ],
     };
@@ -137,19 +157,98 @@ const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm ==
 const askRelations = (norm: string, set: "temporal" | "referential"): Ask<Relations> =>
   bundled(
     look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: null, limit: RELATED }),
-    ({ items }) => citations(items.map((one) => otherEnd(one, norm))),
+    ({ items }) => ({
+      ...citations(items.map((one) => otherEnd(one, norm))),
+      ...askHeld(
+        items.flatMap(({ cites, effective }) => [
+          cites.document,
+          ...(effective !== null && "event" in effective ? [effective.event] : []),
+        ]),
+      ),
+    }),
   );
+/** Whether it was in force on a day, with what the answer names: the versions, another rule, and the event of a bound. */
+const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<Reads["inForce"]>> =>
+  bundled(look(OPS.inForceAt, { norm, instrument: null, path: path === "" ? null : path, date }), ({ reason }) => ({
+    ...citations([
+      ...("versionsCover" in reason ? reason.versionsCover : []),
+      ...("noVersionDecides" in reason ? reason.noVersionDecides : []),
+      ...("overriddenBy" in reason ? [reason.overriddenBy.norm] : []),
+    ]),
+    ...askHeld([
+      ...("eventUndated" in reason ? [reason.eventUndated] : []),
+      ...("covered" in reason
+        ? [reason.covered.start, reason.covered.end].flatMap((bound) => ("event" in bound ? [bound.event] : []))
+        : []),
+    ]),
+  }));
+/** What was proposed for a project, or for none, with the rules, bodies, documents and events that each names. */
+// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+const askProposals = (project: string): Ask<NonNullable<Reads["proposals"]>> =>
+  bundled(
+    look(OPS.proposals, { project: project === "" ? null : project, state: "open", after: null, limit: LISTED }),
+    ({ items }) => {
+      const all = items.map(({ proposal }) => namedIn(proposal));
+      const entities = [...new Set(all.flatMap(({ entities: ids }) => ids))];
+      return {
+        ...citations(all.flatMap(({ norms }) => norms)),
+        ...askHeld(all.flatMap(({ held }) => held)),
+        ...(entities.length > 0 && { [LABELS]: look(OPS.labelsOf, { ids: entities }) as unknown as Ask<never> }),
+      };
+    },
+  );
+/** The ids that a proposal names: rules; entities; and documents and events. */
+function namedIn(proposal: NormsProposal): {
+  readonly norms: readonly string[];
+  readonly entities: readonly string[];
+  readonly held: readonly string[];
+} {
+  if ("norm" in proposal) {
+    const { issuer, text } = proposal.norm;
+    return {
+      norms: [],
+      entities: issuer !== null && "entity" in issuer ? [issuer.entity] : [],
+      held: text.map(({ document }) => document),
+    };
+  }
+  if ("force" in proposal) return { norms: [proposal.force.norm], entities: [], held: [proposal.force.cites.document] };
+  if ("relation" in proposal) {
+    const { from, to, cites, effective } = proposal.relation.write;
+    const event = effective !== null && "event" in effective ? [effective.event] : [];
+    return { norms: [from.norm, to.norm], entities: [], held: [cites.document, ...event] };
+  }
+  if ("adoption" in proposal) {
+    const { norm, act: by, cites } = proposal.adoption;
+    return {
+      norms: [norm, ...("norm" in by ? [by.norm] : [])],
+      entities: [],
+      held: [cites.document, ...("event" in by ? [by.event] : [])],
+    };
+  }
+  const { norm, body, by, cites } = proposal.imposition;
+  return { norms: [norm, by.norm], entities: [body], held: [cites.document] };
+}
 const wordsKey = (nth: number): string => `words ${nth}`;
-/** The words of the first passages of its text. One that is a whole document is opened, and not read out here. */
+const requiredKey = (portion: string, nth: number): string => `required ${portion} ${nth}`;
+/** The passages whose words are read out: the first of its text, and what the first of its provisions require. */
+const readOut = ({ norm: { held }, portions }: NormRead): readonly (readonly [string, CitedPassage])[] => [
+  ...(held.state === "text" ? held.text : [])
+    .slice(0, PASSAGES)
+    .map((passage, nth) => [wordsKey(nth), passage] as const),
+  ...portions
+    .flatMap(({ id, requires }) => requires.map((passage, nth) => [requiredKey(id, nth), passage] as const))
+    .slice(0, REQUIRED),
+];
+/** The words of those passages. One that is a whole document is opened, and not read out here. */
 const askWords = (norm: string): Ask<NonNullable<Reads["words"]>> =>
-  bundled(askNorm(norm), ({ norm: { held } }) =>
+  bundled(askNorm(norm), (read) =>
     Object.fromEntries(
-      (held.state === "text" ? held.text : []).slice(0, PASSAGES).flatMap(({ document, extent }, nth) =>
+      readOut(read).flatMap(([key, { document, extent }]) =>
         extent.kind === "document"
           ? []
           : [
               [
-                wordsKey(nth),
+                key,
                 taken(
                   look(OPS.readText, { document, from: { place: extent as never }, limit: 1 }),
                   ({ items }): Words => ({
@@ -166,13 +265,30 @@ const askWords = (norm: string): Ask<NonNullable<Reads["words"]>> =>
 
 const holderOf = (detail: unknown): string | null =>
   typeof detail === "object" && detail !== null && "holder" in detail ? String(detail.holder) : null;
+/** What a kind's layer holds of a rule: a standard's designation, edition and access; a decision's form and case. */
+type Detail = {
+  readonly designation?: string;
+  readonly edition?: string;
+  readonly editionDate?: { readonly date: string; readonly cites: CitedPassage } | null;
+  readonly access?: "free" | "reading_room" | "paywalled" | null;
+  readonly form?: "decision" | "order" | "ruling";
+  readonly madeIn?: { readonly proceeding?: string } | null;
+};
+const detailOf = (detail: unknown): Detail => (typeof detail === "object" && detail !== null ? (detail as Detail) : {});
+/** A name within a sentence where it is known, and where it isn't, what is said in its place. */
+const naming = (names: Names, id: string, known: (name: string) => View, untold: WordKey): View => {
+  const name = labelIn(names, id);
+  return name === null ? together(said(untold), gapless, entityNamed(names, id)) : known(name);
+};
+const provision = (path: string | null): ViewPart =>
+  path === null ? null : said({ key: "screen.standard.provision", values: { path } });
 const normIn = (cited: Reading<Bundled> | undefined, id: string): View => {
   const one = cited?.is === "read" ? cited.value.more[id] : cited;
-  return one?.is === "read" && "citation" in one.value
-    ? link(standardAt(id), called(one.value.citation))
+  return one?.is === "read" && typeof one.value === "object" && one.value !== null && "citation" in one.value
+    ? link(standardAt(id), called(String(one.value.citation)))
     : link(standardAt(id), said("screen.standard.another"));
 };
-type Bundled = { readonly more: Readonly<Record<string, Reading<Norm>>> };
+type Bundled = { readonly more: Readonly<Record<string, Reading<unknown>>> };
 
 type Told = Named<NormRead>;
 /** What stands at the head of it: what each of its provisions asks, how its text may be read, and what copy it is. */
@@ -181,21 +297,51 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
   const { held, copy, notPublic, detail } = norm;
   const line = (key: string, words: ViewPart, ...beneath: readonly ViewPart[]): View =>
     row({ key, mark: withIcon("standard"), words, beneath: beneath.filter((one) => one !== null) });
-  const access =
-    norm.kind === "standard" && typeof detail === "object" && detail !== null && "access" in detail
-      ? (detail.access as "free" | "reading_room" | "paywalled" | null)
-      : undefined;
+  const own = detailOf(detail);
+  const access = norm.kind === "standard" ? own.access : undefined;
+  const { proceeding } = own.madeIn ?? {};
   return layout(
     "sheet",
+    own.designation === undefined || own.edition === undefined
+      ? null
+      : line(
+          "edition",
+          inLine(
+            called(own.designation),
+            said({ key: "screen.standard.edition-is", values: { edition: own.edition } }),
+          ),
+          own.editionDate == null
+            ? null
+            : inLine(dateShown(own.editionDate.date), passageNamed(names, own.editionDate.cites)),
+        ),
+    own.form === undefined
+      ? null
+      : line(
+          "form",
+          strong(said(codeWord("judgments", own.form))),
+          proceeding === undefined
+            ? null
+            : inLine(
+                together(said("screen.standard.made-in"), gapless, entityNamed(names, proceeding)),
+                link(proceedingAt(proceeding), said("screen.standard.the-case")),
+              ),
+        ),
     ...forces
       .filter(({ withdrawn }) => withdrawn === null)
-      .map(({ id, path, force, cites, detail: more }) => {
+      .map(({ id, path, force, cites, detail: more, placeUndetermined }) => {
         const holder = holderOf(more);
         const word = codeWord("norms", force);
         return line(
           id,
-          holder === null ? said(word) : said({ key: word, values: { holder: labelOf(names, holder) } }),
-          inLine(called(path), passageNamed(names, cites)),
+          holder === null
+            ? said(word)
+            : naming(
+                names,
+                holder,
+                (name) => said({ key: word, values: { holder: name } }),
+                "screen.standard.discretion-of",
+              ),
+          inLine(called(path), passageNamed(names, placed(cites, placeUndetermined))),
           holder === null || typeof more !== "object" || more === null
             ? null
             : said(
@@ -218,6 +364,19 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
           copy.declared === "undetermined"
             ? undetermined(said("screen.standard.copy-untold"))
             : said(codeWord("norms", copy.declared)),
+          copy.currentThrough === null
+            ? null
+            : inLine(
+                together(said("screen.standard.current-through"), gapless, dateShown(copy.currentThrough.date)),
+                passageNamed(names, placed(copy.currentThrough.cites, norm.placeUndetermined)),
+              ),
+          ...copy.saysOfItself.map((passage) =>
+            together(
+              said("screen.standard.copy-says"),
+              gapless,
+              passageNamed(names, placed(passage, norm.placeUndetermined)),
+            ),
+          ),
         )
       : line(
           "held",
@@ -226,7 +385,11 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
             ? [
                 held.citedBy === null
                   ? gap("withheld")
-                  : together(said("screen.standard.cited-in"), gapless, passageNamed(names, held.citedBy)),
+                  : together(
+                      said("screen.standard.cited-in"),
+                      gapless,
+                      passageNamed(names, placed(held.citedBy, norm.placeUndetermined)),
+                    ),
               ]
             : [
                 ...held.search.places.map((place) =>
@@ -239,6 +402,9 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
                 held.search.request === null
                   ? null
                   : together(said("screen.standard.asked-by"), gapless, written(held.search.request)),
+                held.search.answer === null
+                  ? null
+                  : together(said("screen.standard.answered-in"), gapless, passageNamed(names, held.search.answer)),
               ]),
         ),
     notPublic === null
@@ -246,29 +412,71 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
       : line("not-public", strong(said("screen.standard.not-public")), said("screen.standard.not-public-says")),
   );
 }
-const labelOf = (names: Names, id: string): string => {
-  const known = names.entity(id);
-  return typeof known === "string" || known === null ? "…" : known.label;
-};
-
-/** Its own words, as they were read, and where they stand. */
-function itsWords({ readings }: StandardView, { given: { norm }, names }: Told): ViewPart {
-  if (norm.held.state !== "text") return null;
+/** The words that stand where a passage begins, as they were read, or that they could not be. Whether the passage ends
+ *  with them can be told only where the part of the document that was read is the passage itself. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function wordsAt({ readings }: StandardView, key: string, { extent }: CitedPassage): ViewPart {
+  if (extent.kind === "document") return null;
   const words = atTimes(readings.words);
+  const one = words?.is === "read" ? words.value.more[key] : words;
+  if (one === undefined || one.is === "waiting") return note("screen.shell.loading");
+  if (one.is !== "read") return undetermined(said("screen.standard.words-unread"));
+  const [unit] = one.value.items;
+  if (unit === undefined) return note("screen.standard.words-none");
+  const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+  return together(layout("passage", written(unit.text)), isWhole ? null : note("screen.standard.words-begin"));
+}
+/** Its own words, as they were read, and where they stand. */
+function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPart {
+  if (norm.held.state !== "text") return null;
   return layout(
     "stack",
-    ...norm.held.text.slice(0, PASSAGES).map((passage, nth) => {
-      const one = words?.is === "read" ? words.value.more[wordsKey(nth)] : undefined;
-      const units = one?.is === "read" ? one.value.items : [];
-      return together(
-        ...units.map(({ text }) => layout("passage", written(text))),
-        layout("small", passageNamed(names, passage)),
-      );
-    }),
+    ...norm.held.text
+      .slice(0, PASSAGES)
+      .map((passage, nth) =>
+        together(
+          wordsAt(view, wordsKey(nth), passage),
+          layout("small", passageNamed(names, placed(passage, norm.placeUndetermined))),
+        ),
+      ),
     norm.held.text.length > PASSAGES
       ? note({ key: "screen.standard.more-passages", values: { count: norm.held.text.length - PASSAGES } })
       : null,
     norm.passages.some(({ newerCapture }) => newerCapture === "held") ? note(codeWord("norms", "held")) : null,
+  );
+}
+
+/** What each of its provisions requires, in the rule's own words. */
+function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
+  const { portions } = given;
+  if (portions.length === 0) return null;
+  const read = new Set(readOut(given).map(([key]) => key));
+  return section(
+    "screen.standard.provisions",
+    layout(
+      "sheet",
+      ...portions.map(({ id, path, passage, requires, placeUndetermined }) =>
+        row({
+          key: id,
+          mark: withIcon("standard"),
+          words: strong(provision(path)),
+          beneath: passageNamed(names, placed(passage, placeUndetermined)),
+          says:
+            requires.length === 0
+              ? said("screen.standard.requires-none")
+              : layout(
+                  "stack",
+                  ...requires.map((one, nth) => {
+                    const key = requiredKey(id, nth);
+                    return together(
+                      read.has(key) ? wordsAt(view, key, one) : null,
+                      layout("small", passageNamed(names, placed(one, placeUndetermined))),
+                    );
+                  }),
+                ),
+        }),
+      ),
+    ),
   );
 }
 
@@ -277,9 +485,12 @@ type Bound = Norm["period"]["start"];
 const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => {
   if (!bound.stated) return said(which === "start" ? "screen.subject.no-start" : "screen.subject.no-end");
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
-  const event = names.event(bound.event);
+  return eventNamed(names, bound.event);
+};
+const eventNamed = (names: Names, id: string): View => {
+  const event = names.event(id);
   return link(
-    timelineOf([bound.event]),
+    timelineOf([id]),
     typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }),
   );
 };
@@ -288,7 +499,10 @@ const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => 
 
 /** Why it was in force, or wasn't, or can't be told. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-function whyInForce({ answer, reason }: InForceAnswer, names: Names, known: Memory["known"]): View {
+function whyInForce({ given: { answer, reason }, more }: NonNullable<Reads["inForce"]>, known: Memory["known"]): View {
+  const names = namesFrom(more);
+  const each = (ids: readonly string[]): readonly View[] =>
+    ids.map((id) => normIn({ is: "read", value: { more } }, id));
   const because = ((): View => {
     if ("covered" in reason)
       return inLine(
@@ -305,39 +519,54 @@ function whyInForce({ answer, reason }: InForceAnswer, names: Names, known: Memo
       return together(
         said("screen.standard.overridden-by"),
         gapless,
-        link(standardAt(reason.overriddenBy.norm), said("screen.standard.another")),
+        inLine(...each([reason.overriddenBy.norm]), provision(reason.overriddenBy.path)),
       );
     if ("boundNotStated" in reason)
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
-    if ("eventUndated" in reason) return said("screen.standard.event-undated");
-    if ("versionsCover" in reason) return said("screen.standard.versions-cover");
-    if ("noVersionDecides" in reason) return said("screen.standard.no-version");
+    if ("eventUndated" in reason)
+      return inLine(said("screen.standard.event-undated"), eventNamed(names, reason.eventUndated));
+    if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
+    if ("noVersionDecides" in reason)
+      return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));
     if ("textNotHeld" in reason) return said("screen.standard.text-not-held");
     return together(said("screen.standard.past-current"), gapless, dateShown(reason.pastCurrentThrough));
   })();
   return answer === "undetermined" ? undetermined(because) : because;
 }
 
-function onADay(view: StandardView, { given: { norm }, names }: Told): View {
+function onADay(view: StandardView, { given: { norm, portions } }: Told): View {
   const { memory, remember, readings } = view;
-  const name = `day-${memory.made.day}`;
+  const [name, part] = [`day-${memory.made.day}`, `day-of-${memory.made.day}`];
   return section(
     "screen.standard.in-force",
     together(
       field({ name, label: "screen.standard.day", help: "screen.standard.day-help", takes: "day" }),
+      // Only a provision is ever overridden, so it is asked of each by itself.
+      portions.length === 0
+        ? null
+        : menu(
+            part,
+            "screen.standard.day-of",
+            [...new Set(portions.map(({ path }) => path))].map((path) => ({
+              value: path,
+              words: together(provision(path)),
+            })),
+            "screen.standard.day-of-help",
+          ),
       layout(
         "acts",
         press({
           key: "day",
           label: "screen.standard.check",
           means: "screen.standard.check-means",
-          does: ({ typed }) => remember({ day: typed(name) }),
+          does: ({ typed, chosen }) => remember({ day: typed(name), path: chosen(part) ?? "" }),
         }),
       ),
       memory.day === ""
         ? null
-        : state(atTimes(readings.inForce) ?? { is: "waiting" }, (told) =>
-            layout(
+        : state(atTimes(readings.inForce) ?? { is: "waiting" }, (whole) => {
+            const { given: told } = whole;
+            return layout(
               "sheet",
               row({
                 mark: withIcon("timeline"),
@@ -345,6 +574,7 @@ function onADay(view: StandardView, { given: { norm }, names }: Told): View {
                   said("screen.standard.on-day"),
                   gapless,
                   day(memory.day),
+                  memory.path === "" ? null : together(called(", "), provision(memory.path)),
                   called(": "),
                   strong(
                     said(
@@ -355,7 +585,7 @@ function onADay(view: StandardView, { given: { norm }, names }: Told): View {
                   ),
                 ),
                 beneath: [
-                  whyInForce(told, names, memory.known),
+                  whyInForce(whole, memory.known),
                   told.version === null || told.version === norm.id
                     ? null
                     : link(standardAt(told.version), said("screen.standard.that-version")),
@@ -363,8 +593,8 @@ function onADay(view: StandardView, { given: { norm }, names }: Told): View {
                 // The record it rests on is known here by its id alone, which is what taking it back asks for.
                 end: "knownThrough" in told.reason ? withdrawing(told.reason.knownThrough) : null,
               }),
-            ),
-          ),
+            );
+          }),
     ),
     { means: "screen.standard.in-force-means" },
   );
@@ -380,6 +610,8 @@ const withdrawing = (fact: string): View =>
 
 // ---- whom it binds ----
 
+/** The kind of link by which a law takes a standard in. */
+const TAKES_IN = "law_incorporates";
 const recordedBy = (by: string, at: string): View =>
   together(said({ key: "screen.standard.recorded-by", values: { member: by } }), gapless, moment(at));
 
@@ -400,13 +632,6 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
       end: withdrawing(id),
       beneath: [says, recordedBy(by, at), written(reason)],
     });
-  const eventIn = (id: string): View => {
-    const event = names.event(id);
-    return link(
-      timelineOf([id]),
-      typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }),
-    );
-  };
   const known = [
     ...standing(adoptions).map((is) => {
       const { detail } = is;
@@ -419,7 +644,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          "norm" in is.act ? normIn(cited, is.act.norm) : eventIn(is.act.event),
+          "norm" in is.act ? normIn(cited, is.act.norm) : eventNamed(names, is.act.event),
         ),
         inLine(
           more.edition === undefined
@@ -428,8 +653,8 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
           mode === null ? null : said(mode),
           "date" in is.from
             ? together(said("screen.standard.from"), gapless, dateShown(is.from.date))
-            : eventIn(is.from.event),
-          passageNamed(names, is.cites),
+            : eventNamed(names, is.from.event),
+          passageNamed(names, placed(is.cites, is.placeUndetermined)),
         ),
         is.by,
         is.at,
@@ -444,9 +669,9 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
           gapless,
           entityNamed(names, is.body),
           called(" · "),
-          normIn(cited, is.by.norm),
+          inLine(normIn(cited, is.by.norm), provision(is.by.path)),
         ),
-        passageNamed(names, is.cites),
+        passageNamed(names, placed(is.cites, is.placeUndetermined)),
         is.author,
         is.at,
         is.reason,
@@ -455,7 +680,12 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
     ...standing(benchmarks).map((is) =>
       one(
         is.id,
-        together(said({ key: codeWord("norms", "benchmark"), values: { body: labelOf(names, is.body) } })),
+        naming(
+          names,
+          is.body,
+          (body) => said({ key: codeWord("norms", "benchmark"), values: { body } }),
+          "screen.standard.benchmark-for",
+        ),
         null,
         is.by,
         is.at,
@@ -465,11 +695,53 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
   ];
   const under = Array.isArray(commitments) ? commitments : null;
   const { made } = memory;
+  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  const issued = "entity" in norm.issuer ? norm.issuer.entity : null;
+  const links = atTimes(readings.referential);
+  const takenIn =
+    links?.is === "read"
+      ? links.value.given.items.filter(
+          ({ kind, to, withdrawn }) => kind === TAKES_IN && to.norm === norm.id && withdrawn === null,
+        )
+      : [];
+  const byItself = [
+    issued === null
+      ? null
+      : row({
+          key: "issued",
+          mark: withIcon("standard"),
+          words: together(said("screen.standard.issued-by"), gapless, entityNamed(names, issued)),
+          beneath: said("screen.standard.issued-binds"),
+        }),
+    ...(links?.is === "read" ? takenIn : []).map(({ id, from }) =>
+      row({
+        key: `taken-in ${id}`,
+        mark: withIcon("standard"),
+        words: together(
+          said("screen.standard.taken-in"),
+          gapless,
+          inLine(
+            normIn({ is: "read", value: links?.is === "read" ? links.value : { more: {} } }, from.norm),
+            provision(from.path),
+          ),
+        ),
+        beneath: said("screen.standard.taken-in-binds"),
+      }),
+    ),
+  ].filter((one) => one !== null);
   return section(
     "screen.standard.whom",
     together(
       note("screen.standard.whom-says"),
-      known.length === 0 ? note("screen.standard.whom-none") : layout("sheet", ...known),
+      known.length + byItself.length === 0 ? null : layout("sheet", ...byItself, ...known),
+      // That a law takes it in is a link, read apart: until it is read, nobody can say that nothing binds.
+      links === undefined || links.is === "waiting"
+        ? note("screen.shell.loading")
+        : links.is !== "read"
+          ? note("screen.standard.taken-in-unread")
+          : known.length + takenIn.length > 0
+            ? null
+            : note(issued === null ? "screen.standard.whom-none" : "screen.standard.whom-none-else"),
       under === null
         ? note("screen.standard.commitments-unread")
         : under.length === 0
@@ -523,37 +795,47 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
   const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
   const versions = atTimes(readings.versions);
-  const all = versions?.is === "read" ? versions.value.more.all : versions;
-  const linesOf = (reading: Reading<Relations> | undefined): View =>
-    state(
-      reading ?? { is: "waiting" },
-      (came) =>
-        together(
-          layout(
-            "sheet",
-            ...came.given.items.map((one) => {
-              // The kind carries its family before it: `law_amends`, `court_interprets`.
-              const [family, name] = [one.kind.split("_")[0], one.kind.slice(one.kind.indexOf("_") + 1)];
-              const word = wordFor(family === "court" ? "judgments" : "norms", name) ?? "screen.standard.relates";
-              const other = normIn({ is: "read", value: came }, otherEnd(one, norm.id));
-              const own = strong(said("screen.standard.this-rule"));
-              const verb = together(gapless, said(word), called(": "));
-              return row({
-                key: one.id,
-                mark: withIcon("connection"),
-                words: one.from.norm === norm.id ? together(own, verb, other) : together(other, verb, own),
-                end: withdrawing(one.id),
-                beneath: [
-                  one.effective === null || !("date" in one.effective) ? null : dateShown(one.effective.date),
-                  written(one.reason),
-                ],
-              });
-            }),
-          ),
-          came.given.next === null ? null : note("screen.standard.relations-more"),
-        ),
-      { none: ({ given: { items } }) => items.length === 0, empty: together(null) },
-    );
+  const all = versions?.is === "read" ? versions.value.more.all : (versions ?? { is: "waiting" });
+  /** One set of links under its own name, since the two are never one list; nothing where it holds none. */
+  // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
+  const linesOf = (label: WordKey, reading: Reading<Relations> | undefined): ViewPart =>
+    reading?.is === "read" && reading.value.given.items.length === 0
+      ? null
+      : subsection(
+          label,
+          state(reading ?? { is: "waiting" }, (came) => {
+            const names = namesFrom(came.more);
+            const end = (one: Relation["from"]): View =>
+              inLine(
+                one.norm === norm.id
+                  ? strong(said("screen.standard.this-rule"))
+                  : normIn({ is: "read", value: came }, one.norm),
+                provision(one.path),
+              );
+            return together(
+              layout(
+                "sheet",
+                ...came.given.items.map((one) =>
+                  row({
+                    key: one.id,
+                    mark: withIcon("connection"),
+                    words: linkSaid(one.kind, end(one.from), end(one.to)),
+                    end: withdrawing(one.id),
+                    // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
+                    beneath: [
+                      effectiveSaid(one.effective, names),
+                      passageNamed(names, placed(one.cites, one.placeUndetermined)),
+                      gradeOf(one.grade),
+                      recordedBy(one.by, one.at),
+                      written(one.reason),
+                    ],
+                  }),
+                ),
+              ),
+              came.given.next === null ? null : note("screen.standard.relations-more"),
+            );
+          }),
+        );
   return section(
     "screen.standard.relations",
     together(
@@ -577,9 +859,15 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
                 }),
               ),
           )
-        : null,
-      linesOf(temporal),
-      linesOf(referential),
+        : all === undefined
+          ? note("screen.standard.versions-untold")
+          : all.is === "waiting"
+            ? note("screen.shell.loading")
+            : all.is === "read"
+              ? null
+              : note("screen.standard.versions-unread"),
+      linesOf("screen.standard.relations-temporal", temporal),
+      linesOf("screen.standard.relations-referential", referential),
       [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
         ? note("screen.standard.relations-none")
         : null,
@@ -588,64 +876,165 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
   );
 }
 
+/** One rule linked to another by a kind of link, which carries its family before it: `law_amends`, `court_interprets`. */
+function linkSaid(kind: string, from: View, to: View): View {
+  const [family, name] = [kind.split("_")[0], kind.slice(kind.indexOf("_") + 1)];
+  const word = wordFor(family === "court" ? "judgments" : "norms", name) ?? "screen.standard.relates";
+  return together(from, gapless, said(word), called(": "), to);
+}
+const effectiveSaid = (effective: Relation["effective"], names: Names): ViewPart =>
+  effective === null
+    ? null
+    : together(
+        said("screen.standard.from"),
+        gapless,
+        "date" in effective ? dateShown(effective.date) : eventNamed(names, effective.event),
+      );
+
 // ---- the list ----
+
+/** What a proposal would have the record hold: of which rule, body and passage, so that a member decides on what is
+ *  shown. */
+// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+function proposalSaid({ proposal, placeUndetermined }: HeldProposal, more: Bundled["more"]): View {
+  const names = namesFrom(more);
+  const rule = ({ norm, path = null }: { readonly norm: string; readonly path?: string | null }): View =>
+    inLine(normIn({ is: "read", value: { more } }, norm), provision(path));
+  const passage = (cites: CitedPassage): View => passageNamed(names, placed(cites, placeUndetermined));
+  if ("norm" in proposal) {
+    const { citation, kind, issuer, text } = proposal.norm;
+    return inLine(
+      strong(called(citation)),
+      kind === null ? null : said(KINDS[kind]),
+      issuer === null ? null : issuerSaid({ issuer }, names),
+      ...text.map(passage),
+    );
+  }
+  if ("force" in proposal) {
+    const { force, cites } = proposal.force;
+    return inLine(
+      rule(proposal.force),
+      force === "discretionary" ? said("screen.standard.discretion") : said(codeWord("norms", force)),
+      passage(cites),
+    );
+  }
+  if ("relation" in proposal) {
+    const { kind, from, to, cites, effective } = proposal.relation.write;
+    return inLine(linkSaid(kind, rule(from), rule(to)), effectiveSaid(effective, names), passage(cites));
+  }
+  if ("adoption" in proposal) {
+    const { norm, act: by, cites } = proposal.adoption;
+    return inLine(
+      rule({ norm }),
+      together(
+        said("screen.standard.adopted-through"),
+        gapless,
+        "norm" in by ? rule({ norm: by.norm }) : eventNamed(names, by.event),
+      ),
+      passage(cites),
+    );
+  }
+  const { norm, body, by, cites } = proposal.imposition;
+  return inLine(
+    rule({ norm }),
+    together(said("screen.standard.imposed"), gapless, entityNamed(names, body)),
+    rule(by),
+    passage(cites),
+  );
+}
 
 /** What was proposed, each as a proposal and never as a rule. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 function proposedOn(view: StandardView): ViewPart {
   const { readings, memory, remember } = view;
   const proposals = atTimes(readings.proposals);
-  if (proposals?.is === "read" && proposals.value.items.length === 0) return null;
+  const projects = atTimes(readings.projects);
+  const mine = projects?.is === "read" ? projects.value.filter(({ position }) => SEES.includes(position)) : [];
+  if (
+    projects?.is === "read" &&
+    mine.length === 0 &&
+    proposals?.is === "read" &&
+    proposals.value.given.items.length === 0
+  )
+    return null;
   return section(
     "screen.standard.proposed",
-    state(proposals ?? { is: "waiting" }, ({ items, next }) =>
-      together(
-        ...items.map(({ id, proposal, by, machine }) => {
-          const norm = "norm" in proposal ? proposal.norm : null;
-          const why = Object.values(proposal)[0]?.why ?? "";
-          const what = together(
-            said("screen.standard.proposal"),
-            gapless,
-            norm === null ? said("screen.standard.proposal-other") : strong(called(norm.citation)),
-            gapless,
-            written(why),
-            gapless,
-            said("screen.standard.not-yet"),
-          );
-          const acts = layout(
-            "acts",
-            norm === null
-              ? null
-              : press({
-                  key: `adopt-${id}`,
-                  label: "screen.standard.adopt-proposed",
-                  means: "screen.standard.adopt-means",
-                  does: () =>
-                    remember({
-                      ...sent(memory, "declare"),
-                      proposal: memory.proposal === id ? "" : id,
-                      kind: norm.kind ?? "",
+    together(
+      projects?.is === "refused" || projects?.is === "unreached" ? note("screen.standard.projects-unread") : null,
+      mine.length === 0
+        ? null
+        : menuAtOnce(
+            "proposed-for",
+            "screen.standard.proposed-for",
+            [
+              { value: "", words: said("screen.standard.proposed-for-none") },
+              ...mine.map(({ project, name }) => ({ value: project, words: called(name) })),
+            ],
+            memory.project,
+            (project) => remember({ ...sent(memory, "declare"), project }),
+          ),
+      state(
+        proposals ?? { is: "waiting" },
+        ({ given: { items, next }, more }) =>
+          together(
+            ...items.map((held) => {
+              const { id, proposal, by, machine } = held;
+              const norm = "norm" in proposal ? proposal.norm : null;
+              const why = Object.values(proposal)[0]?.why ?? "";
+              const what = together(
+                said("screen.standard.proposal"),
+                gapless,
+                proposalSaid(held, more),
+                gapless,
+                written(why),
+                gapless,
+                said("screen.standard.not-yet"),
+              );
+              const acts = layout(
+                "acts",
+                norm === null
+                  ? act(OPS.acceptNormsProposal, {
+                      key: `take-${id}`,
+                      label: "screen.standard.adopt-proposed",
+                      args: ({ reason }) =>
+                        ({ proposal: id, taken: { uptake: "as_proposed" }, declaration: null, reason }) as never,
+                    })
+                  : press({
+                      key: `adopt-${id}`,
+                      label: "screen.standard.adopt-proposed",
+                      means: "screen.standard.adopt-means",
+                      does: () =>
+                        remember({
+                          ...sent(memory, "declare"),
+                          proposal: memory.proposal === id ? "" : id,
+                          kind: norm.kind ?? "",
+                          // Nobody can hold it as a rule without its text: the proposal's, or what the member names.
+                          held: "text",
+                        }),
                     }),
+                act(OPS.setAsideNormsProposal, {
+                  key: id,
+                  tone: "quiet",
+                  reason: "none",
+                  args: () => ({ proposal: id, reason: null }),
                 }),
-            act(OPS.setAsideNormsProposal, {
-              key: id,
-              tone: "quiet",
-              reason: "none",
-              args: () => ({ proposal: id, reason: null }),
+              );
+              return together(
+                machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
+                memory.proposal === id && norm !== null
+                  ? section("screen.standard.adopt-proposed", takingUp(view, id, norm))
+                  : null,
+              );
             }),
-          );
-          return together(
-            machine ? machineWork(called(by), what, acts) : layout("box", what, called(" · "), called(by), acts),
-            memory.proposal === id && norm !== null
-              ? section("screen.standard.adopt-proposed", takingUp(view, id, norm.citation))
-              : null,
-          );
-        }),
-        next === null ? null : note("screen.standard.proposals-more"),
+            next === null ? null : note("screen.standard.proposals-more"),
+          ),
+        { none: ({ given: { items } }) => items.length === 0, empty: note("screen.standard.proposed-none") },
       ),
     ),
   );
 }
+/** The places in a project from which it is seen in full. */
+const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
 
 function listed(view: StandardView): View {
   const { readings, memory, remember } = view;
@@ -733,7 +1122,8 @@ export const standard: Screen<Reads, Memory> = {
               }),
               ({ items }) => ({ entities: items.flatMap(({ issuer }) => ("entity" in issuer ? [issuer.entity] : [])) }),
             ),
-            proposals: look(OPS.proposals, { project: null, state: "open", after: null, limit: LISTED }),
+            proposals: askProposals(memory.project),
+            projects: look(OPS.ownProjects, {}),
             ...(held === "text" && { zone: placeZone(now) }),
           }
         : {
@@ -746,7 +1136,7 @@ export const standard: Screen<Reads, Memory> = {
               "key" in instrument ? { all: look(OPS.versionsOf, { instrument: instrument.key }) } : {},
             ),
             ...(memory.day !== "" && {
-              inForce: look(OPS.inForceAt, { norm: subject, instrument: null, path: null, date: memory.day }),
+              inForce: askInForce(subject, memory.path, memory.day),
             }),
           }),
       ...(events !== null && { events: askEventsOf(events.id) }),
@@ -803,6 +1193,7 @@ export const standard: Screen<Reads, Memory> = {
         together(
           atAGlance(whole),
           itsWords(view, whole),
+          provisionsOn(view, whole),
           layout("note", said("screen.standard.why"), gapless, written(whole.given.norm.reason)),
           onADay(view, whole),
           whomItBinds(view, whole),

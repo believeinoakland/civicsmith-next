@@ -2,6 +2,7 @@
 // one, that it is a benchmark for one, and how it stands to a law; and entering a rule, or taking up a proposed one.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { NormsProposal } from "@civicsmith/substrate-norm-binding";
 import type { CopyKind, Norm } from "@civicsmith/substrate-norms";
 import type { AdoptionMode } from "@civicsmith/substrate-standards";
 import {
@@ -131,13 +132,16 @@ export function adopted(view: StandardView, norm: Norm): View {
     by === "event" ? whomIn(view, "adopt", "screen.standard.body", "screen.standard.body-help") : null,
     by !== "event" || memory.whom.adopt.chosen === null
       ? null
-      : state(atTimes(readings.events) ?? { is: "waiting" }, ({ given: { items }, names }) =>
+      : state(atTimes(readings.events) ?? { is: "waiting" }, ({ given: { items, more }, names }) =>
           items.length === 0
             ? note("screen.money.moved-none")
-            : menu(
-                at("event"),
-                "screen.standard.adopting-event",
-                items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
+            : together(
+                menu(
+                  at("event"),
+                  "screen.standard.adopting-event",
+                  items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
+                ),
+                more ? note("screen.money.moved-more") : null,
               ),
         ),
     dayField(at("from"), "screen.standard.adopted-from"),
@@ -343,14 +347,20 @@ const HELD = {
 const ACCESS = ["free", "reading_room", "paywalled"] as const;
 const FORMS = ["decision", "order", "ruling"] as const;
 
-/** The fields of a rule and what they come to: a member's own declaration, or what a proposal of one leaves open. */
-function declared(view: StandardView): {
+export type ProposedNorm = Extract<NormsProposal, { readonly norm: unknown }>["norm"];
+/** The fields of a rule and what they come to: a member's own declaration, or what a proposal of one leaves open. A rule
+ *  is taken up only with its text, so of one proposed that is what the member names where the proposal has none. */
+function declared(
+  view: StandardView,
+  proposed: ProposedNorm | null = null,
+): {
   readonly fields: ViewPart;
   readonly taken: (given: Given) => { readonly missing: Phrase } | Readonly<Record<string, unknown>>;
 } {
   const { memory, remember, readings } = view;
   const { kind, held } = memory;
   const at = (name: string): string => `declare-${name}-${memory.made.declare}`;
+  const [proposedText] = proposed?.text ?? [];
   const isDecision = kind === "court" || kind === "agency";
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }) });
@@ -362,24 +372,32 @@ function declared(view: StandardView): {
       : { stated: true, date: { value: day, precision: day.length === 10 ? "day" : "edtf", zone: zone.zone }, cites };
   return {
     fields: together(
-      menuAtOnce(
-        at("kind"),
-        "screen.standard.kind",
-        Object.entries(KINDS).map(([value, words]) => ({ value, words: said(words) })),
-        kind,
-        (value) => remember({ kind: value }),
-      ),
-      line("citation", "screen.standard.citation", "screen.standard.citation-help"),
-      whomIn(view, "issuer", "screen.standard.issuer", "screen.standard.issuer-help"),
-      memory.whom.issuer.chosen === null ? line("issuer", "screen.standard.issuer-name") : null,
-      menuAtOnce(
-        at("held"),
-        "screen.standard.held",
-        Object.entries(HELD).map(([value, words]) => ({ value, words: said(words) })),
-        held,
-        (value) => remember({ held: value }),
-      ),
-      held === "text" || held === "cited"
+      (proposed?.kind ?? null) !== null
+        ? null
+        : menuAtOnce(
+            at("kind"),
+            "screen.standard.kind",
+            Object.entries(KINDS).map(([value, words]) => ({ value, words: said(words) })),
+            kind,
+            (value) => remember({ kind: value }),
+          ),
+      proposed !== null ? null : line("citation", "screen.standard.citation", "screen.standard.citation-help"),
+      ...((proposed?.issuer ?? null) !== null
+        ? []
+        : [
+            whomIn(view, "issuer", "screen.standard.issuer", "screen.standard.issuer-help"),
+            memory.whom.issuer.chosen === null ? line("issuer", "screen.standard.issuer-name") : null,
+          ]),
+      proposed !== null
+        ? null
+        : menuAtOnce(
+            at("held"),
+            "screen.standard.held",
+            Object.entries(HELD).map(([value, words]) => ({ value, words: said(words) })),
+            held,
+            (value) => remember({ held: value }),
+          ),
+      proposedText === undefined && (held === "text" || held === "cited")
         ? sourceIn(view, "declare", held === "text" ? "screen.standard.text" : "screen.standard.cited-by")
         : null,
       held === "not_found"
@@ -433,11 +451,12 @@ function declared(view: StandardView): {
     ),
     taken: ({ typed, chosen }) => {
       const text = (name: string): string => typed(at(name)).trim();
-      const { chosen: source } = memory.source.declare;
+      const source = proposedText === undefined ? memory.source.declare.chosen : { passage: proposedText };
       const issuer = memory.whom.issuer.chosen;
+      const isIssued = (proposed?.issuer ?? null) !== null;
       if (kind === "") return { missing: "screen.standard.kind-needed" };
-      if (text("citation") === "") return { missing: "screen.standard.citation-needed" };
-      if (issuer === null && text("issuer") === "") return { missing: "screen.standard.issuer-needed" };
+      if (proposed === null && text("citation") === "") return { missing: "screen.standard.citation-needed" };
+      if (!isIssued && issuer === null && text("issuer") === "") return { missing: "screen.standard.issuer-needed" };
       if (held === "") return { missing: "screen.standard.held-needed" };
       if (held !== "not_found" && source === null) return { missing: "screen.subject.source-needed" };
       const places = typed(at("places"))
@@ -457,15 +476,18 @@ function declared(view: StandardView): {
       if (isDecision && !is) return { missing: "screen.standard.form-needed" };
       const { chosen: proceeding } = memory.whom.proceeding;
       return {
-        citation: text("citation"),
-        kind,
-        issuer: issuer === null ? { name: text("issuer") } : { entity: issuer.id },
-        held:
-          held === "text"
-            ? { state: "text", text: [source?.passage] }
-            : held === "cited"
-              ? { state: "cited", citedBy: source?.passage }
-              : { state: "not_found", search: { places, request: text("request") || null, answer: null } },
+        // What a proposal says of it already isn't given again: it would be the member's word against the proposal's.
+        ...(proposed === null && { citation: text("citation") }),
+        ...((proposed?.kind ?? null) === null && { kind }),
+        ...(!isIssued && { issuer: issuer === null ? { name: text("issuer") } : { entity: issuer.id } }),
+        ...(proposedText === undefined && {
+          held:
+            held === "text"
+              ? { state: "text", text: [source?.passage] }
+              : held === "cited"
+                ? { state: "cited", citedBy: source?.passage }
+                : { state: "not_found", search: { places, request: text("request") || null, answer: null } },
+        }),
         copy: { declared: copy, saysOfItself: [], currentThrough: null },
         period: { start: bound(bounds[0], source?.passage), end: bound(bounds[1], source?.passage) },
         basis: null,
@@ -522,11 +544,11 @@ export function entering(view: StandardView): View {
 }
 
 /** Taking up a rule that was proposed: what the proposal says of it stands, and the member gives the rest. */
-export function takingUp(view: StandardView, proposal: string, citation: string): View {
+export function takingUp(view: StandardView, proposal: string, proposed: ProposedNorm): View {
   const { memory, remember, go } = view;
-  const { fields, taken } = declared(view);
+  const { fields, taken } = declared(view, proposed);
   return form(
-    said({ key: "screen.standard.adopting", values: { citation } }),
+    said({ key: "screen.standard.adopting", values: { citation: proposed.citation } }),
     note("screen.standard.adopting-says"),
     fields,
     layout(
