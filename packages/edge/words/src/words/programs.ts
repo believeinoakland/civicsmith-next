@@ -326,7 +326,7 @@ export const TEAM_COPY = {
   "found.page_malformed": "A page can't be read: {what}",
   "found.page_altered": "A page is not as it was made: {what}",
   "found.page_misplaced": "A page belongs somewhere else: {what}",
-  "found.withheld_carried": "The copy holds something it says it leaves out: {what}",
+  "found.withheld_carried": "The copy holds something that has to stay out of it: {what}",
   "found.table_unstated": "The copy does not say what became of one part of the record: {what}",
   "found.table_misstated": "The copy says something wrong about one part of the record: {what}",
   "found.table_unread": "One part of the record could not be followed: {what}",
@@ -366,6 +366,8 @@ export const TEAM_COPY = {
   "misfit.table_unknown": "That Civicsmith does not have this part of the record: {what}",
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
   "misfit.table_not_rebuilt": "This part of the record can't be put back: {what}",
+  "misfit.table_only_locked":
+    "This is about your team's sources, which leave only locked, and the copy holds it unlocked, so the copy can't be put back: {what}",
   "misfit.table_repeated": "The copy names this part of the record twice: {what}",
   "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
   "empty.only_locked":

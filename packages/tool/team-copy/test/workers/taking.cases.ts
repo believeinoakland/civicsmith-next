@@ -93,8 +93,8 @@ export const Cases = casesObject({
     const again = await take(w, folder);
     assert.deepEqual(
       [again.status, again.keys],
-      [0, ["program.goes_on", ...TAKEN.slice(4, -1), "kind.reduced", "lacks.reduced", "left_out.private_leads"]],
-      "nothing is taken twice",
+      [0, ["program.goes_on", ...TAKEN.slice(1, 3), ...TAKEN.slice(4)]],
+      "its kind is said again, and nothing is taken twice",
     );
     assert.equal(fingerprintIn(again.lines), fingerprint);
   },

@@ -271,6 +271,7 @@ export const Cases = casesObject({
     folder.put(file, kept.toUpperCase());
     const here = await putBack(w, folder, async () => assert.fail("nothing is asked of it"));
     assert.deepEqual([here.status, here.keys[0]], [1, "verdict.not_verified"]);
+    assert.ok(here.keys.includes("kind.reduced"));
     folder.put(file, kept);
     const wrong = await putBack(w, folder, undefined, ["--fingerprint", "0".repeat(64)]);
     assert.deepEqual([wrong.status, wrong.keys[1]], [1, "found.manifest_altered"]);
@@ -296,7 +297,10 @@ export const Cases = casesObject({
         return answered;
       };
       const ran = await putBack(lacking, folder, answer);
-      assert.deepEqual([ran.status, ran.keys], [1, ["misfit.table_unknown"]]);
+      assert.deepEqual(
+        [ran.status, ran.keys],
+        [1, ["kind.reduced", "lacks.reduced", "left_out.private_leads", "misfit.table_unknown"]],
+      );
       await emptied(s);
       const w = await world(s, env, "tool-back-refused-new");
       write(w, version("ITEM-0", 1));

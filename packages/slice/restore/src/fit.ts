@@ -13,7 +13,14 @@ type Carried = TableStated & { readonly carried: "rows" };
 export const carriedBy = (manifest: ExportManifest): readonly Carried[] =>
   manifest.tables.filter((table) => table.carried === "rows");
 
+/** Whether a table's rows leave only locked. */
+const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportClass === "leaves_locked";
+
+// A copy that states such a table in any way but as withheld would bring its rows, or its markers' keys, in the open.
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:xvmk0h — A source's records are exempt from purge and never leak
 function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+  if (isOnlyLocked(own) && stated.carried !== "none") return "table_only_locked";
   if (stated.carried === "rows") {
     if (own === undefined) return "table_unknown";
     return own.derivedFrom.length === 0 && stated.step > own.step ? "table_newer" : null;
@@ -24,10 +31,6 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
 
 /** Whether a table whose rows never leave is given some of them again by its owner. */
 type InPart = (table: RestorableTable) => boolean;
-
-/** Whether a table's rows leave only locked, so that none is put back from a copy that states them open. */
-// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportClass === "leaves_locked";
 
 // Why a table that fits comes back empty or in part, or `null` for one that holds rows again, put back or rebuilt.
 function lackOf(stated: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
@@ -78,12 +81,11 @@ export function fitOf(
   return { misfits, empty };
 }
 
-/** The tables whose rows are written here: all the copy carries but those rebuilt here from others, and those whose rows
- *  leave only locked, which put the copy at fault. */
+/** The tables whose rows are written here: all the copy carries but those rebuilt here from others. */
 export function planOf(manifest: ExportManifest, own: readonly RestorableTable[]): readonly RestoredTable[] {
-  const passed = new Set(own.filter((table) => table.derivedFrom.length > 0 || isOnlyLocked(table)).map(keyOf));
+  const rebuilt = new Set(own.filter((table) => table.derivedFrom.length > 0).map(keyOf));
   return carriedBy(manifest)
-    .filter((table) => !passed.has(keyOf(table)))
+    .filter((table) => !rebuilt.has(keyOf(table)))
     .map((table) => ({ ...placeOf(table), step: table.step }));
 }
 

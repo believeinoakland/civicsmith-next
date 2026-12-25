@@ -194,8 +194,10 @@ export type ProgramStatus = 0 | 1 | 2;
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
  *  completed it tells, and changes nothing. `--render` adds the record in an
  *  open standard. Given a folder that holds an export it began, it goes on with that one. Each of the three commands
- *  says which kind the copy is, and what it leaves out: by its kind, and of what members wrote. `take` says the first
- *  as soon as the export has begun, before anything is taken. Every copy it takes is a reduced one.
+ *  says which kind the copy is, and what it leaves out: by its kind, and of what members wrote, as the copy's manifest
+ *  states them, whether or not the copy is verified; one whose manifest can't be read is said to be so. `take` says the
+ *  first as soon as the export has begun, or is gone on with, before anything is taken. Every copy it takes is a reduced
+ *  one.
  *
  *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
  *  without it the program says that it cannot tell whether this is the copy the team took.

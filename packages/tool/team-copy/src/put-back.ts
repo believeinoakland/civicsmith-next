@@ -160,6 +160,7 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   if (checked.value.verdict === "not_verified") {
     session.verdict(checked.value);
+    await session.describe(given.copy);
     return 1;
   }
   const civicsmith = await session.connect(asked.address);
@@ -169,8 +170,11 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   const manifest = canonicalJson(read.value.manifest as unknown as JsonValue);
   const named = [{ scope: "text", owner: "text", table: "text", why: "text" }] as const;
   const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named }));
-  for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
-  if (found.misfits.length > 0) return 1;
+  if (found.misfits.length > 0) {
+    await session.describe(given.copy);
+    for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
+    return 1;
+  }
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   session.say("program.taken", { what: read.value.manifest.export, at: read.value.manifest.made });
   for (const { why, ...place } of found.empty) session.tell("empty", why, placeText(place));

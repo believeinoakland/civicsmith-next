@@ -378,6 +378,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "misfit.table_unknown": true,
   "misfit.table_newer": true,
   "misfit.table_not_rebuilt": true,
+  "misfit.table_only_locked": true,
   "misfit.table_repeated": true,
   "empty.never_leaves": true,
   "empty.only_locked": true,

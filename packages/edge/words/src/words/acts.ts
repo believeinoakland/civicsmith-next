@@ -426,7 +426,7 @@ export const ACTS = {
   say_no_difference: ["Say that nothing explains it", "Both projects have to settle it from now on."],
   say_one_is_wrong: ["Say which one is wrong", "It is marked as out of date wherever it is shown, with your reason."],
   take_up_candidate: ["Take up as a question", "A question is opened that cites both sides."],
-  complete_export: ["Finish the copy", "The copy is complete as of today."],
+  complete_export: ["Finish the copy", "It is closed as it stands today, and nothing is added to it."],
   make_export_manifest: [
     "Make the list of contents",
     "It lists everything in the copy, so anybody can check that nothing is missing or changed.",

@@ -70,7 +70,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   table_unsettled:
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice.",
   page_missing: "A page is missing.",
-  withheld_carried: "The copy holds something it says it leaves out.",
+  withheld_carried: "The copy holds something that has to stay out of it.",
   table_unstated: "The copy does not say what became of one part of the record.",
   table_misstated: "The copy says something wrong about one part of the record.",
   table_unread: "One part of the record could not be followed.",

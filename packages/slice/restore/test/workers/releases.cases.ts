@@ -18,6 +18,7 @@ import {
   beginRestoration,
   type CopyRead,
   completeRestoration,
+  RESTORE_PACKAGE,
   RESTORE_READINGS,
   readCopy,
   restorationLog,
@@ -124,16 +125,34 @@ export const Cases = casesObject({
         readings: says("log", "later"),
         rebuilds: () => [],
       });
-      // It was made before exports said what they leave out, or their kind, and of a log that kept none.
+      // It was made before exports said what they leave out, or their kind, and of logs that kept none.
       // canon:k0cnxx — A team can leave
-      const isExportLog = ({ owner, table }: { readonly [field: string]: unknown }) =>
-        owner === EXPORT_PACKAGE.name && table === "log";
+      const isLogOf =
+        (of: string) =>
+        ({ owner, table }: { readonly [field: string]: unknown }) =>
+          owner === of && table === "log";
+      const [isExportLog, isRestoreLog] = [isLogOf(EXPORT_PACKAGE.name), isLogOf(RESTORE_PACKAGE.name)];
+      const before = {
+        export: "EXPORT-2026-0099",
+        at: "2026-01-02T03:04:05Z",
+        by_actor: "operator",
+        reason: "Moved once before.",
+        fingerprint: "0".repeat(64),
+        known: 1,
+        counts: "{}",
+        remarks: 0,
+        empty: "[]",
+        write_order: 1,
+      };
       const earlier = rewritten(copy, {
-        page: (rows, entry) => (isExportLog(entry) ? rows.map(({ kind: _, ...row }) => row) : rows),
+        page: (rows, entry) => {
+          if (isRestoreLog(entry)) return [before];
+          return isExportLog(entry) ? rows.map(({ kind: _, ...row }) => row) : rows;
+        },
         manifest: ({ leftOut: _, kind: __, ...manifest }) => ({
           ...manifest,
           tables: (manifest.tables as { [field: string]: JsonValue }[]).map((one) =>
-            isExportLog(one) ? { ...one, step: 1 } : one,
+            isExportLog(one) || isRestoreLog(one) ? { ...one, step: 1 } : one,
           ),
         }),
       });
@@ -147,6 +166,11 @@ export const Cases = casesObject({
       ]);
       const [logged] = (await looked(w, exportLog, { after: null }, "admin")).entries;
       assert.deepEqual([logged?.export, logged?.kind], [copy.manifest.export, "reduced"]);
+      const restored = (await looked(w, restorationLog, {}, "admin")).entries;
+      assert.deepEqual(
+        restored.map((one) => [one.export, one.kind]),
+        [copy.manifest.export, before.export].map((id) => [id, "reduced"]),
+      );
     },
 
   "a copy of a later release, or with rows this Civicsmith has no place for, is refused and its tables named": async (
@@ -230,20 +254,29 @@ export const Cases = casesObject({
   },
 
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  "rows of a table that leaves only locked today put a copy that carried them at fault, and none of it is written":
+  // canon:xvmk0h — A source's records are exempt from purge and never leak
+  "a table that leaves only locked today, which a copy states as carried or as rebuilt, is named, and none is put back":
     async (s, env) => {
       const open = simple("noted");
       const old = { tables: [open], readings: says("noted"), rebuilds: () => [] };
       const copy = await takenFrom(s, env, old, sql`INSERT INTO ${open} (id) VALUES ('n')`);
-      const locked = simple("noted", "leaves_locked");
-      const w = await world(s, env, { ...old, tables: [locked] });
-      const verdict = await new Giver(copy, w).checked();
-      const at = { scope: "corpus", owner: PROBE, table: "noted" };
-      assert.deepEqual("findings" in verdict && verdict.findings.listed, [
-        { code: "table_misstated", at },
-        { code: "withheld_carried", at: { ...at, index: 0 } },
-      ]);
-      assert.deepEqual(rowsOf(w, locked), []);
+      const w = await world(s, env, { ...old, tables: [simple("noted", "leaves_locked")] });
+      const asRebuilt = rewritten(copy, {
+        manifest: (manifest) => ({
+          ...manifest,
+          tables: (manifest.tables as { [field: string]: JsonValue }[]).map((one) => {
+            const { scope, owner, table: name, class: under } = one as { [field: string]: string };
+            if (owner !== PROBE) return one;
+            return { scope, owner, table: name, class: under, carried: "rule", derivedFrom: ["other"] } as never;
+          }),
+        }),
+      });
+      for (const stated of [copy, asRebuilt]) {
+        const { misfits } = await looked(w, readCopy, { manifest: textOf(stated) });
+        assert.deepEqual(named(misfits), [["noted", "table_only_locked"]]);
+        const args = { manifest: textOf(stated), fingerprint: fingerprintOf(stated), reason: "Moved." };
+        refusedWith(await act(w, beginRestoration, args), "copy_misfits");
+      }
     },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides

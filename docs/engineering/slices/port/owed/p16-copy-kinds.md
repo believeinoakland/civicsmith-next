@@ -7,7 +7,7 @@ Harvest map §6 item 556 (`5871np`, `pg8wrt`). Every copy made today is a reduce
 - `slice/export`, of [`p16-store-copies.md`](p16-store-copies.md): "the kind of a copy, in the act, the manifest, the log and the notice".
 - `slice/restore`, of the same page: "a reason of its own why a table of `leaves_locked` comes back empty" (`only_locked`).
 - `slice/export`, of `OWED.md`: "The two kinds of copy", in part: the kind in the manifest, the log and the notice, and what a reduced copy leaves out, named. The rest stands below.
-- `slice/restore`, of `OWED.md`: "Both kinds of copy", in part: the kind is read, logged and told, and which tables are empty because a source's records leave only locked. Rows of such a table that a copy carries open put it at fault, and are never put back.
+- `slice/restore`, of `OWED.md`: "Both kinds of copy", in part: the kind is read, logged and told, and which tables are empty because a source's records leave only locked. A copy that carries such a table open, by its rows or by what they are rebuilt from, is refused by name before anything of it is given (`table_only_locked`).
 - `tool/team-copy`, of `OWED.md`: "Which kind is taken", in part: it is said, with what it leaves out.
 - `edge/words`, and the screen of Your team, of `OWED.md`: "Of item 556", in part: what a copy left out.
 
@@ -23,9 +23,7 @@ The job of the complete copy, once `intake/source-parts` has code, and by Bob's 
 - `ui/settings`: Your team asks for a complete copy, signs for it, and shows who signed one.
 - `intake/source-parts`: takes `TeamCopyKind` for `copyPutBack`. It stands below `slice/export`, so the type then moves to `kernel/store`, as [`w5-sources-contracts.md`](w5-sources-contracts.md) has it, and `slice/export` takes it from there.
 
-Of no job yet:
-
-- Nobody's: no screen draws the notice (`exportNotices`, `pg8wrt`, `ztvy8h`), as none draws `letInNotices`; both belong in every administrator's queue. *`main` has* the op, which tells the kind now, and the same entries on Your team.
+Flaws found here, each with its notice: no screen shows the notice of an export (`ns9wy9tqn`), of a private lead left out (`nbh0zp46d`), or of who was let in first (`n4spg3m3e`). The ops answer them; they reach no queue.
 
 ## Must act
 

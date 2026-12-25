@@ -238,6 +238,7 @@ const parseExport = parser<ExportArgs>({ export: text });
 export const exportProgress: Op<
   ExportArgs,
   {
+    readonly kind: TeamCopyKind;
     readonly began: Instant;
     readonly ends: Instant;
     readonly completed: Instant | null;

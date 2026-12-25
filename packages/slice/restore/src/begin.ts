@@ -29,9 +29,9 @@ import {
   readManifestPart,
   type TableStated,
 } from "@civicsmith/slice-export";
-import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther, TableAt } from "../contract.ts";
+import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther } from "../contract.ts";
 import { REASON_MAX } from "./constants.ts";
-import { fitOf, isOnlyLocked, isStatedAlike, planOf, readOf } from "./fit.ts";
+import { fitOf, isStatedAlike, planOf, readOf } from "./fit.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addFault, addRemark, closeCheck, hasFault, moveTo, openRun, type Run } from "./run.ts";
 import { type Query, type RestoreState, unreadyIn } from "./state.ts";
@@ -122,7 +122,7 @@ const must = (query: Query): Run => {
 export const storeOf = (state: RestoreState, files: ExportedFiles) => state.start[files];
 
 // Lays out what the copy is to give: each table whose rows it carries, in the order it states them, then the scopes'
-// markers. Rows stated of a table that leaves only locked are a fault of the copy, and are not laid out.
+// markers.
 function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreState["tables"]>): void {
   let n = 0;
   const add = (scope: string, owner: string, name: string, passed: boolean): void => {
@@ -134,8 +134,7 @@ function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreS
     addRemark(query, "table_unsettled", { scope, owner, table });
   for (const { scope, owner, table, carried } of manifest.tables) {
     const here = own.find((one) => one.scope === scope && one.owner === owner && one.table === table);
-    if (carried === "rows" && isOnlyLocked(here)) addFault(query, "table_misstated", { scope, owner, table });
-    else if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);
+    if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);
     else if (here === undefined) addRemark(query, "table_unexpected", { scope, owner, table });
   }
   for (const scope of SCOPES) add(scope, "", "", false);
@@ -157,7 +156,7 @@ export function givePartRun(
     if (part > run.had) return refuse("page_out_of_order");
     const entries = readManifestPart(run.manifest, part, body);
     if (!entries.ok) return entries;
-    keepEntries(query, run.manifest.tables, state.tables(), entries.value, part);
+    keepEntries(query, run.manifest.tables, entries.value, part);
     const counts = countEntries(entries.value);
     const counted = { ...run.counted };
     for (const name of Object.keys(counted) as (keyof typeof counted)[]) counted[name] += counts[name];
@@ -173,13 +172,10 @@ export function givePartRun(
 function keepEntries(
   query: Query,
   tables: readonly TableStated[],
-  own: ReturnType<RestoreState["tables"]>,
   entries: readonly ManifestEntry[],
   part: number,
 ): void {
-  const keyOf = (at: TableAt): string => `${at.scope} ${at.owner} ${at.table}`;
-  const stated = new Map(tables.map((table) => [keyOf(table), table]));
-  const locked = new Set(own.filter(isOnlyLocked).map(keyOf));
+  const stated = new Map(tables.map((table) => [`${table.scope} ${table.owner} ${table.table}`, table]));
   for (const entry of entries) {
     if (entry.entry === "file") {
       const { files, sha256: digest, holding, size } = entry;
@@ -193,8 +189,8 @@ function keepEntries(
     const { owner, table } = entry.entry === "page" ? entry : { owner: "", table: "" };
     const at = entry.entry === "page" ? { scope, owner, table, index } : { scope, index };
     if (entry.entry === "page") {
-      const of = stated.get(keyOf(entry));
-      if (of?.carried !== "rows" || locked.has(keyOf(entry))) {
+      const of = stated.get(`${scope} ${owner} ${table}`);
+      if (of?.carried !== "rows") {
         addFault(query, "withheld_carried", at);
         continue;
       }

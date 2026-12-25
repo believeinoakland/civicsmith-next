@@ -27,6 +27,7 @@ import type {
   ReadingsUnready,
   RenderingFormat,
   TableStated,
+  TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_FORM, PART_ENTRIES } from "./constants.ts";
 import { heldApart } from "./files.ts";
@@ -62,6 +63,7 @@ const carriedOf = (tables: readonly TableStated[]): readonly Carried[] =>
 
 type TablePlace = Pick<TableStated, "scope" | "owner" | "table">;
 type Progress = {
+  readonly kind: TeamCopyKind;
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
@@ -90,7 +92,7 @@ export function exportProgressRun(
 ): Outcome<Progress, ExportUnknown | ExportEnded> {
   const opened = openRun(state, state.query, args.export);
   if (!opened.ok) return opened;
-  const { export: id, began, ends, completed } = opened.value;
+  const { export: id, kind, began, ends, completed } = opened.value;
   const taken = partsTaken(state.query, id);
   const read = readTo(state.query, id);
   const lost = new Set(
@@ -104,6 +106,7 @@ export function exportProgressRun(
   const carried = partsCarried(stated);
   const rendered = state.query(sql`SELECT format, stale FROM ${RENDERED} WHERE export = ${id} ORDER BY format`);
   return accept({
+    kind,
     began,
     ends,
     completed,

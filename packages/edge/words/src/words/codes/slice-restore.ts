@@ -10,6 +10,8 @@ export const restore = vocabulary<Met>()({
   table_unknown: "This Civicsmith does not have this part of the record.",
   table_newer: "This part of the record comes from a newer release.",
   table_not_rebuilt: "This part of the record can't be put back.",
+  table_only_locked:
+    "This is about your team's sources, which leave only locked, and the copy holds it unlocked. It is not put back.",
   table_repeated: "The copy names this part of the record twice.",
   never_leaves: "This is never copied out, so it has to be set up again.",
   only_locked:

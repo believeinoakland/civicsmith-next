@@ -499,7 +499,7 @@ export const exportFiles: Op<
 export type PartProgress = { readonly pages: number; readonly done: boolean };
 
 /** Takes an export, and answers what has been taken and what remains, so that a broken connection is resumed where it
- *  stopped: every table whose rows are carried, every scope's markers, and how many files are named, how many of those
+ *  stopped: its kind, every table whose rows are carried, every scope's markers, and how many files are named, how many of those
  *  are taken, and how many handed over are to be destroyed (`exportFiles`).
  *
  *  A table is `removed` when an expunging, or a purge of one bundle, has removed a row of it since its first page was
@@ -521,9 +521,11 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:0c6kn6 — Purge
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const exportProgress: Op<
   { readonly export: string },
   {
+    readonly kind: TeamCopyKind;
     readonly began: Instant;
     readonly ends: Instant;
     readonly completed: Instant | null;
@@ -854,7 +856,8 @@ export type PartFault = "part_fault";
  *  with a page missing from its sequence, or with none. */
 export type PageMissing = "page_missing";
 /** The manifest lists a page of a table whose rows stay out of the copy: by what the manifest says, or by what the
- *  checker expects, whatever the manifest says; or of one it does not state at all. */
+ *  checker expects, whatever the manifest says; or of one it does not state at all; or a marker stands in such a
+ *  table. */
 export type WithheldCarried = "withheld_carried";
 /** A table the checker expects is not stated by the manifest. */
 export type TableUnstated = "table_unstated";

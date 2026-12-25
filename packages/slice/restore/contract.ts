@@ -188,9 +188,13 @@ export type RangeOther = "range_other";
 export type TableAt = { readonly scope: Scope; readonly owner: PackageName; readonly table: string };
 
 /** Why a table of a copy cannot be put back here: it carries rows, and this Civicsmith keeps no such table; its rows are
- *  of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; or the copy states it
- *  twice. A copy that a later release took waits for this one to be updated. */
-export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
+ *  of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; its rows leave only
+ *  locked here (`leaves_locked`), and the copy states that it carries them open, or what they are rebuilt from, so that
+ *  none of them, and no marker of one, is taken from it (`table_only_locked`); or the copy states it twice. A copy that
+ *  a later release took waits for this one to be updated. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_only_locked" | "table_repeated";
 
 /** Why a table comes back empty: its rows never leave the team, in any copy, so what it held is to be entered again; or
  *  they are a source's (`only_locked`), which leave only in a complete copy, and there locked, so that the copy put back
@@ -349,11 +353,9 @@ export const filesWanted: Op<
 
 /** Takes nothing, and judges the copy once every page and file was given, as much as one call may; it is called until
  *  it answers the verdict, whose findings and remarks are those `verifyExport` gives of the same copy, in an order of
- *  their own, but for three things. That a table is not declared here, or is not stated, or is stated otherwise than it is
+ *  their own, but for two things. That a table is not declared here, or is not stated, or is stated otherwise than it is
  *  declared, is told by `readCopy` where it carries no rows, since another release may have stated it so; and where any
- *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). A
- *  copy that states rows of a table whose rows leave only locked here (`leaves_locked`) is at fault, though nothing else
- *  is held to the tables declared here: no such row is ever put back. And
+ *  declared here is not stated as declared, the verdict says that the tables were not checked (`tables_unknown`). And
  *  rows of a table that is rebuilt here from others are not put back, so with no reading they are not read, and then no
  *  file is said to be named by no row. A file is judged by the digest it was
  *  held under, and one held in parts by its parts read in order. A copy not verified is `refused`, and no row of it is
