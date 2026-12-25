@@ -1,6 +1,5 @@
 // What authority answers in a team's copy put back: as in the old copy, in the same order.
 import assert from "node:assert/strict";
-import { MEMBERS_PACKAGE } from "@civicsmith/kernel-members";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -17,8 +16,6 @@ import { REQUESTS } from "../../src/tables.ts";
 import { actor, value, world } from "./support.ts";
 
 const BY = AUTHORITY_PACKAGE.name;
-/** Authority, and the package that says who its members are. */
-const OWNERS = [BY, MEMBERS_PACKAGE.name] as const;
 type World = ReturnType<typeof world>;
 const ASKERS = ["bea", "cal", "dee", "eve", "gil", "hal"];
 
@@ -33,16 +30,12 @@ export const Cases = casesObject({
       await old.done(`session:${handle}`, requestToJoin, { project, comment: null });
     const asked = await old.look("session:fay", joinRequests, { project });
     const roster = await old.look("session:fay", rosterOf, {});
-    const copies = OWNERS.map((owner) => [owner, takeCopy(kernelStore, state, old.store, owner)] as const);
+    const copy = takeCopy(kernelStore, state, old.store, BY);
 
     await state.storage.deleteAll();
     const w = world(state);
-    for (const [owner, copy] of copies) putBack(kernelStore, w.store, owner, copy);
-    for (const [, copy] of copies)
-      assert.deepEqual(
-        differing(state, copy).filter((table) => table.startsWith("head/kernel-authority/")),
-        [],
-      );
+    putBack(kernelStore, w.store, BY, copy);
+    assert.deepEqual(differing(state, copy), ["head/kernel-members/invitations", "head/kernel-members/claim"]);
     assert.deepEqual(await w.look("session:fay", joinRequests, { project }), asked);
     assert.deepEqual(await w.look("session:fay", rosterOf, {}), roster);
   },
@@ -66,11 +59,11 @@ export const Cases = casesObject({
         await old.done(`session:${by}`, agreeOwner, { project, member: actor(member), reason: remark(by) });
       // The clock stands still, so every vote is of one instant.
       for (const by of ["zed", "fay"]) await agree(old, by);
-      const copies = OWNERS.map((owner) => [owner, takeCopy(kernelStore, state, old.store, owner)] as const);
+      const copy = takeCopy(kernelStore, state, old.store, BY);
 
       await state.storage.deleteAll();
       const w = world(state);
-      for (const [owner, copy] of copies) putBack(kernelStore, w.store, owner, copy);
+      putBack(kernelStore, w.store, BY, copy);
       assert.equal((await agree(w, "ann")).done, true);
       const last = (await w.look("session:fay", projectHistory, { project })).at(-1);
       assert.deepEqual(last?.kind === "owner_added" ? [last.member, last.reason] : last, ["bea", "zed's reason"]);
