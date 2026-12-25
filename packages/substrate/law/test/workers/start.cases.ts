@@ -170,7 +170,7 @@ export const Cases = casesObject({
     let refused: unknown = null;
     await world(s, {
       withoutLaw: true,
-      before: (norms, _start, ops) => {
+      before: (norms, ops) => {
         value(
           registerLayer(norms, {
             layer: pkg("substrate-other"),
@@ -208,7 +208,7 @@ export const Cases = casesObject({
     let refused: unknown = null;
     await world(s, {
       withoutLaw: true,
-      before: (norms, _start, ops) => {
+      before: (norms, ops) => {
         const other = value(
           bindOpsPackage(ops, { name: pkg("slice-other"), scope: "meaning", tables: [], idKinds: [], dependsOn: [] }),
         );
@@ -222,7 +222,7 @@ export const Cases = casesObject({
     let refused: unknown = null;
     await world(s, {
       withoutLaw: true,
-      before: (norms, _start, ops) => {
+      before: (norms, ops) => {
         const name = pkg("slice-other");
         const other = value(bindOpsPackage(ops, { name, scope: "meaning", tables: [], idKinds: [], dependsOn: [] }));
         const taken = value(

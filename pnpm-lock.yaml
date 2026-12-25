@@ -3130,9 +3130,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -3157,6 +3154,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -3722,9 +3722,6 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
@@ -3743,6 +3740,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -4010,9 +4010,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -4034,6 +4031,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -4556,6 +4556,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -4762,9 +4765,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -4789,6 +4789,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -4969,9 +4972,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
@@ -4984,6 +4984,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -5721,9 +5724,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -5751,6 +5751,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6214,9 +6217,6 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -6238,6 +6238,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6501,6 +6504,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6740,6 +6746,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6801,6 +6810,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -7063,6 +7075,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -7271,6 +7286,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1

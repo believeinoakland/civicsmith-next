@@ -866,7 +866,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms));
+  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -889,6 +889,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       money,
       organisations,
       norms,
+      bindings,
       contracts,
     }),
   );
@@ -901,6 +902,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       obligations,
       norms,
+      bindings,
       policies,
       captures: captureReader(safety),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),

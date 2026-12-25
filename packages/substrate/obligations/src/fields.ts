@@ -573,7 +573,7 @@ export function obligorBinding(
   if (s.kind !== "norm" && s.kind !== "court") return null;
   const obligor = entityOf(state.entities, ctx, fields.obligor);
   if (!obligor.ok || obligor.value.kind !== "person") return null;
-  const answer = binds(state.norms, ctx, { norm: s.norm, body: fields.obligor, date: day });
+  const answer = binds(state.bindings, ctx, { norm: s.norm, body: fields.obligor, date: day });
   return answer.ok ? answer.value : null;
 }
 
