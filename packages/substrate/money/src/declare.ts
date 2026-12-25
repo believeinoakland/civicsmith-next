@@ -324,6 +324,9 @@ export const moneyOf: typeof C.moneyOf = lookOp("money_of", parseMoneyOf);
 export const parseFactsFromPassage = parser<Args<typeof C.factsFromPassage>>({ passage: "any", limit: "number" });
 export const factsFromPassage: typeof C.factsFromPassage = lookOp("money_facts_from_passage", parseFactsFromPassage);
 
+export const parseFactLabelsOf = parser<Args<typeof C.factLabelsOf>>({ ids: "texts" });
+export const factLabelsOf: typeof C.factLabelsOf = lookOp("money_fact_labels", parseFactLabelsOf);
+
 // ---- totals and reconciling ----
 
 export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts" });

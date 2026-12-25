@@ -409,7 +409,7 @@ export const DIFFERS: ArgsOf<typeof C.sayHowTheyDiffer> = {
   said: { a: "of 2024", b: "of 2025" },
 };
 /** A paragraph of a plain text, the first 0, as a place. */
-export const PARA = (para: number): JsonValue => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
+export const PARA = (para: number) => ({ kind: "doc-para" as const, ref: `¶${para + 1}`, para });
 export const text = (...paragraphs: readonly string[]): string => `${paragraphs.join("\n\n")}\n`;
 const stated = (bytes: Uint8Array): FileStated => ({
   sha256: sha256(bytes),

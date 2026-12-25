@@ -64,6 +64,13 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Find the money facts already read from a passage of a document.",
     args: record("The passage.", { passage: passage("The passage."), limit: limit(500) }),
   },
+  money_fact_labels: {
+    purpose:
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, sides and period.",
+    args: record("The facts.", {
+      ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
+    }),
+  },
   money_summable: {
     purpose: "Find whether some money facts may be added together, and if not, why.",
     args: record("The facts.", { facts: list("Their ids.", fact, { most: 500 }) }),
