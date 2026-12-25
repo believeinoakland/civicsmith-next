@@ -26,7 +26,7 @@ import {
   readQuestion,
   restingReader,
 } from "@civicsmith/slice-question-reading";
-import { acquiringOf } from "./intake-acquisition.ts";
+import { acquiringOf, interpretingOf } from "./intake-acquisition.ts";
 import { capturingOf, withholdingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
@@ -79,7 +79,7 @@ export const inquiriesOf = starter("slice-inquiry", (w) => {
   if (w.resting.includes(INQUIRY_PACKAGE.name))
     value(registerRestingReader(withholdingOf(w), INQUIRY_PACKAGE.name, restingReader(inquiries)));
   value(registerQuestionCheck(credentialsOf(w).root, questionCheck(inquiries)));
-  value(registerPurposeWords(acquiringOf(w), purposeWordsReader(inquiries)));
+  value(registerPurposeWords(interpretingOf(w), purposeWordsReader(inquiries)));
   value(registerCited(contentsOf(w), citedReader(inquiries)));
   return inquiries;
 });

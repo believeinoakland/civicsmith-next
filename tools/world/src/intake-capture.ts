@@ -12,6 +12,7 @@ import { limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { linksTo } from "@civicsmith/substrate-ties";
+import { ACQUISITION_FAMILY_FORGETTERS } from "@civicsmith/world-acquisition";
 import { startCaptureFamily } from "@civicsmith/world-capture";
 import { attestingOf } from "./intake-attestations.ts";
 import { fetchingOf, pagesOf } from "./intake-fetch.ts";
@@ -47,7 +48,7 @@ export const captureFamilyOf = starter("intake-capture", (w) => {
     demandKnown: w.demandKnown,
     redactor: null,
     largeArchives: null,
-    forgetters: ["intake-file-safety", "intake-acquisition", "slice-content"].map(packageName),
+    forgetters: [packageName("intake-file-safety"), ...ACQUISITION_FAMILY_FORGETTERS, packageName("slice-content")],
     resting: w.resting,
     clock: w.clock,
     randomness: w.randomness,
