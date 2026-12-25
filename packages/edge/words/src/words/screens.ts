@@ -5583,6 +5583,7 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.combining": { en: "How are the figures of one period made one?" },
   "screen.calculation.combining-help": { en: "Payments can be added up. Of a balance or a price, one is taken." },
+  "screen.calculation.combining-is": { en: "The figures of one period" },
   "screen.calculation.combining-needed": { en: "Say how the figures of one period are made one." },
   "screen.calculation.combining-none": { en: "none are combined over a longer period" },
   "screen.calculation.computed": { en: "A computed fact" },
@@ -5592,6 +5593,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.counting-help": {
     en: "A figure is never counted twice. The others are named beside the result, with why they were left out.",
   },
+  "screen.calculation.counting-is": { en: "Where the sources differ" },
   "screen.calculation.counting-none": { en: "nothing was chosen" },
   "screen.calculation.counting-standing": { en: "The one its source calls:" },
   "screen.calculation.counting-waits": { en: "Nothing chosen: if they differ, it waits for you" },
@@ -5772,6 +5774,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.over-help": {
     en: "A figure for a longer period is never divided. One that crosses the edge of the period you choose is left out and named.",
   },
+  "screen.calculation.over-is": { en: "Period they are taken over" },
   "screen.calculation.over-kept": { en: "As before:" },
   "screen.calculation.over-named": { en: "A period you name, such as an election cycle" },
   "screen.calculation.over-named-needed": { en: "Give the first and the last day of the period, each as a full date." },
@@ -5859,7 +5862,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.saw-needed": { en: "Write what you saw." },
   "screen.calculation.saw-where": { en: "Where it was" },
   "screen.calculation.say-whether-same": {
-    en: "Say on the page of one of them whether they are one payment or two. Then look again.",
+    en: "Nobody has said whether these are one payment or two. Say it here, then look again.",
   },
   "screen.calculation.says": { en: "Count, add up or compare what your team holds, with every step shown." },
   "screen.calculation.second": { en: "and" },

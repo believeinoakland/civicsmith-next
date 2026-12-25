@@ -36,7 +36,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { figureSaid, figuresShown } from "./calculation-figures.ts";
+import { askLabels, figureSaid, figuresShown } from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
@@ -83,6 +83,7 @@ import {
   vintageOf,
 } from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
+import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -175,6 +176,15 @@ function againstTarget({ target }: Calculation): ViewPart {
   );
 }
 
+/** What the money figures behind the result are called, once that is read. */
+function labelsRead({ readings }: CalculationView): Reading<FactLabels> {
+  const rests = atTimes(readings.rests);
+  return rests?.is === "read"
+    ? only(rests.value.more[LABELS_READ], (one) => ("labels" in one ? one.labels : null))
+    : { is: "waiting" };
+}
+const LABELS_READ = "labels";
+
 /** How it was worked out: each step, what went in and how good each is, and where it stands. */
 function method(view: CalculationView, given: Calculation, names: Names, from: From): View {
   const { results, methodNote, inputs, grade, accepted, passagesUndetermined } = given;
@@ -214,7 +224,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
             ),
           ),
       methodNote === null ? null : written(methodNote),
-      figuresShown(given, names),
+      figuresShown(given, names, labelsRead(view)),
       subsection(
         "screen.calculation.inputs",
         layout(
@@ -699,7 +709,9 @@ const askSpot = (draw: string): Ask<SpotRead> => look(OPS.spotCheck, { draw, con
 const askRests = (calculation: string, { draw, turnedThings, turnedDraws }: Memory) =>
   bundled<Calculation, Record<string, Rested>>(look(OPS.readCalculation, { calculation }), (is) => {
     const rested = draw === null ? drawIn(is) : null;
+    const labels = askLabels(is.results);
     return Object.fromEntries<Ask<Rested>>([
+      ...(labels === null ? [] : [[LABELS_READ, taken(labels, (one): Rested => ({ labels: one }))] as const]),
       ...(rested === null
         ? []
         : ([

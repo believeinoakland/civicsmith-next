@@ -29,6 +29,7 @@ import {
 import { dataFields, dataGiven } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
+  askLabels,
   type Combines,
   citedFields,
   combinedOver,
@@ -38,8 +39,9 @@ import {
   inputsSaid,
   triedOn,
 } from "./calculation-figures.ts";
-import { type CalculationView, cleared, isRead, type Memory, type Of, TYPES } from "./calculation-page.ts";
+import { type CalculationView, cleared, isRead, type Memory, type Of, type Tried, TYPES } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,
@@ -343,8 +345,16 @@ export function askSuggested(of: Of): Ask<Reading<ResolutionSuggested> | null> |
   );
 }
 /** Tries what the form said when the member last looked, writing nothing. */
-export const askTrial = ({ tried }: Memory): Ask<Trial> | null =>
-  tried === null || "missing" in tried ? null : look(OPS.trialEvaluation, tried.args as never);
+export const askTrial = ({ tried }: Memory): Ask<Tried> | null =>
+  tried === null || "missing" in tried
+    ? null
+    : bundled<Trial, { readonly labels?: FactLabels }>(
+        look(OPS.trialEvaluation, tried.args as never),
+        ({ results }) => {
+          const labels = askLabels(results);
+          return labels === null ? {} : { labels: labels as Ask<never> };
+        },
+      );
 
 const NOBODY: Names = { entity: () => null, document: () => "waiting", event: () => "waiting" };
 

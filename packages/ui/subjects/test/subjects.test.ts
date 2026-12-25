@@ -2559,7 +2559,7 @@ test("where the sources differ every figure stands beside the others, none chose
   ])
     assert.ok(keys.includes(key), key);
   assert.ok(!text.includes('"on":true'));
-  // Whether two are one payment is said elsewhere, so nothing is chosen between them here.
+  // Whether two are one payment is said as an act of its own, so nothing is chosen between them.
   assert.throws(() => pressed(view, "choose-1-0"));
   pressed(view, "choose-0-0")({});
   assert.deepEqual(remembered, [{ named: ["MNY-1"] }]);

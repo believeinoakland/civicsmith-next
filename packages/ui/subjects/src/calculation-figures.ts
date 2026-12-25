@@ -15,6 +15,7 @@ import type {
   ResolutionSuggested,
 } from "@civicsmith/substrate-analysis";
 import {
+  type Ask,
   called,
   facts,
   fold,
@@ -22,7 +23,9 @@ import {
   identifier,
   layout,
   link,
+  look,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   type RefusalCame,
@@ -42,6 +45,9 @@ import {
 import { periodSaid, STANDINGS, UNITS } from "./calculation-data.ts";
 import { at, line } from "./calculation-fields.ts";
 import { type CalculationView, inputSaid, type Period, type Tried } from "./calculation-page.ts";
+import { type FactLabels, LABELS_MOST } from "./money-page.ts";
+import { oneOrTwo, TAKEN_MOST } from "./money-states.ts";
+import { OPS } from "./ops.ts";
 import {
   dateShown,
   daysOf,
@@ -138,7 +144,7 @@ export function figureFields(
                 : [
                     {
                       value: KEPT,
-                      words: inLine(said("screen.calculation.over-kept"), overSaid(stands.resolution.over)),
+                      words: together(said("screen.calculation.over-kept"), gapless, overSaid(stands.resolution.over)),
                     },
                   ]),
               ...(memory.taken === null
@@ -184,7 +190,7 @@ export function figureFields(
           { value: "latest", words: said(codeWord("calc", "latest")) },
           ...[...STANDINGS, "undetermined" as const].map((value) => ({
             value: `standing-${value}`,
-            words: inLine(said("screen.calculation.counting-standing"), standingWord(value)),
+            words: together(said("screen.calculation.counting-standing"), gapless, standingWord(value)),
           })),
         ],
         countingNow(view, stands),
@@ -230,9 +236,12 @@ function suggestion(view: CalculationView, stands: FiguresChosen, figures: boole
     if (over === null && combining === null) return null;
     return layout(
       "box",
-      tag("screen.calculation.suggested", { as: "plain", means: "screen.calculation.suggested-means" }),
-      strong(
-        inLine(over === null ? null : overSaid(over), combining === null ? null : said(codeWord("calc", combining))),
+      paragraph(
+        tag("screen.calculation.suggested", { as: "plain", means: "screen.calculation.suggested-means" }),
+        gapless,
+        strong(
+          inLine(over === null ? null : overSaid(over), combining === null ? null : said(codeWord("calc", combining))),
+        ),
       ),
       over === null
         ? null
@@ -430,10 +439,10 @@ export function triedOn(
   const trial = (readings.trial ?? { is: "waiting" }) as Reading<Tried>;
   if (trial.is === "refused" && trial.refusal.code === "figures_wait")
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
-  return state(trial, ({ results }) =>
+  return state(trial, ({ given: { results }, more }) =>
     together(
       note("screen.calculation.looked-says"),
-      ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names)),
+      ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
     ),
   );
 }
@@ -463,6 +472,7 @@ function differing(
     ...things.map(({ reason, among }, nth) => {
       const why = wordFor("calc", reason) ?? wordFor("money-sums", reason);
       const isUnsaid = reason === UNSAID;
+      const money = among.flatMap(({ fact }) => (fact === null ? [] : [fact]));
       const shown = among.map((one, place) => {
         const id = idOf(one);
         const ref = inputs.find(({ name }) => name === one.input);
@@ -501,14 +511,14 @@ function differing(
       });
       return layout(
         "stack",
-        why === null ? null : layout("note", said(why)),
-        isUnsaid ? note("screen.calculation.say-whether-same") : null,
+        isUnsaid ? note("screen.calculation.say-whether-same") : why === null ? null : layout("note", said(why)),
         shown.length >= 2 && shown.length <= 4
           ? sideBySide(shown.map(({ standing, value, says }) => ({ name: standing, value, says })))
           : layout(
               "sheet",
               ...shown.map(({ key, standing, value, says }) => row({ key, words: value, end: said(standing), says })),
             ),
+        isUnsaid && money.length > 1 && money.length <= TAKEN_MOST ? layout("acts", ...oneOrTwo("waits", money)) : null,
       );
     }),
     more === 0 ? null : note({ key: "screen.calculation.more-differ", values: { count: more } }),
@@ -529,11 +539,31 @@ function periodOf(period: FigurePeriod | null): View {
   if ("written" in period) return called(period.written);
   return "start" in period ? daysSaid(period.start, period.end) : dateShown(period.value);
 }
-const whichOf = ({ of }: FigureTold, input: View): View =>
+/** What the money facts behind a result are called: the figure as its source printed it, where that is known. */
+type Name = (fact: string) => View;
+const NO_NAMES: Name = () => said("screen.calculation.a-money-figure");
+export const nameIn =
+  (labels: Reading<FactLabels> | undefined): Name =>
+  (fact) => {
+    const label = labels?.is === "read" ? (labels.value.find(({ id }) => id === fact)?.label ?? null) : null;
+    return label === null
+      ? NO_NAMES(fact)
+      : inLine(called(`${label.figure} ${label.currency}`), said(codeWord("money", label.kind)));
+  };
+/** Asks what the money facts that a result lists are called, on either side. */
+export function askLabels({ figures }: Calculation["results"]): Ask<FactLabels> | null {
+  const ids = new Set(
+    (figures ?? []).flatMap(({ listed, leftOut }) =>
+      [...listed, ...leftOut.listed].flatMap(({ of }) => (of !== null && "fact" in of ? [of.fact as string] : [])),
+    ),
+  );
+  return ids.size === 0 ? null : look(OPS.factLabelsOf, { ids: [...ids].slice(0, LABELS_MOST) });
+}
+const whichOf = ({ of }: FigureTold, input: View, name: Name): View =>
   of === null
     ? input
     : "fact" in of
-      ? link(moneyAt(of.fact), said("screen.calculation.a-money-figure"))
+      ? link(moneyAt(of.fact), name(of.fact))
       : said({ key: "screen.calculation.row-number", values: { row: of.row } });
 
 /** What was chosen of a calculation's figures: the three, and any chosen by itself. */
@@ -544,22 +574,22 @@ export const chosenShown = (
 ): View =>
   facts([
     [
-      "screen.calculation.over-period",
+      "screen.calculation.over-is",
       resolution.by === "natural"
         ? said(codeWord("calc", "natural"))
         : inLine(overSaid(resolution.over), said(codeWord("calc", resolution.by))),
     ],
     [
-      "screen.calculation.combining",
+      "screen.calculation.combining-is",
       combining === null ? said("screen.calculation.combining-none") : said(codeWord("calc", combining)),
     ],
     [
-      "screen.calculation.counting",
+      "screen.calculation.counting-is",
       states === null
         ? said("screen.calculation.counting-none")
         : states.by === "latest"
           ? said(codeWord("calc", "latest"))
-          : inLine(said("screen.calculation.counting-standing"), standingWord(states.standing)),
+          : together(said("screen.calculation.counting-standing"), gapless, standingWord(states.standing)),
     ],
     ...(named.length === 0
       ? []
@@ -580,14 +610,15 @@ function figuresOf(
   { input, count, standings, span, unplaced, listed, leftOut, chosen }: InputFigures,
   inputs: readonly Pick<Input, "name" | "ref">[],
   names: Names,
+  name: Name,
 ): View {
-  const ref = inputs.find(({ name }) => name === input);
+  const ref = inputs.find((one) => one.name === input);
   const what = ref === undefined ? called(input) : inputSaid(ref, names);
   const isListed = count === 0 || listed.length > 0;
   const told = (one: FigureTold, nth: number, says: ViewPart): View =>
     row({
       key: `${nth}`,
-      words: whichOf(one, what),
+      words: whichOf(one, what, name),
       end: standingWord(one.standing),
       beneath: periodOf(one.period),
       says,
@@ -631,7 +662,11 @@ function figuresOf(
 /** What always stands with a result: what was chosen of its figures, those it was made from with their periods, and those
  *  left out. What lies between their periods is not remarked on. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-export function figuresShown({ engine, terms, results, inputs }: Calculation, names: Names): ViewPart {
+export function figuresShown(
+  { engine, terms, results, inputs }: Calculation,
+  names: Names,
+  labels: Reading<FactLabels> | undefined,
+): ViewPart {
   if (engine === "workbook" || terms.figures === null) return null;
   return subsection(
     "screen.calculation.figures",
@@ -639,7 +674,7 @@ export function figuresShown({ engine, terms, results, inputs }: Calculation, na
       chosenShown(terms.figures, inputs),
       results.figures === null
         ? note("screen.calculation.figures-untold")
-        : together(...results.figures.map((one) => figuresOf(one, inputs, names))),
+        : together(...results.figures.map((one) => figuresOf(one, inputs, names, nameIn(labels)))),
     ),
   );
 }
@@ -675,7 +710,7 @@ export const citedFields = (
     return subsection(
       "screen.calculation.cited",
       together(
-        inLine(called(figureText(ref.figure)), passageNamed(names, ref.cites)),
+        paragraph(inLine(called(figureText(ref.figure)), passageNamed(names, ref.cites))),
         layout("note", figureSaid(ref.says)),
         line(view, `measures-${nth}`, "screen.calculation.cited-measures", "screen.calculation.cited-measures-help"),
         line(view, `cited-from-${nth}`, "screen.calculation.cited-from", "screen.subject.date-help"),

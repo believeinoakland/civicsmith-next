@@ -29,6 +29,7 @@ import {
 import type { DrawnRead } from "./calculation-draw.ts";
 import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
+import type { FactLabels } from "./money-page.ts";
 import {
   type Bundle,
   calculationAt,
@@ -58,7 +59,8 @@ type FieldType = Column["type"];
 /** A period that figures are combined over. */
 export type Period = Extract<FiguresChosen["resolution"], { readonly over: unknown }>["over"];
 /** What a form would be worked out from, tried and not kept. */
-export type Tried = Trial;
+export type Tried = Bundle<Trial, Labeled>;
+type Labeled = { readonly labels?: FactLabels };
 export type Memory = {
   readonly form: FormName | "";
   /** How many times a form was sent, so that its fields begin blank for the next. */
@@ -173,9 +175,13 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
 });
 
 export type TableRead = { readonly table: Table; readonly rows: Page<TableRow> };
-/** What is asked because of what a calculation counts: the sample it rests on, what members found of it, and the samples
- *  drawn from a table or a set it counts. */
-export type Rested = { readonly drawn: DrawnRead } | { readonly spot: SpotRead } | { readonly draws: Page<DrawMade> };
+/** What is asked because of what a calculation counts: the sample it rests on, what members found of it, the samples
+ *  drawn from a table or a set it counts, and what the money figures behind its result are called. */
+export type Rested =
+  | { readonly drawn: DrawnRead }
+  | { readonly spot: SpotRead }
+  | { readonly draws: Page<DrawMade> }
+  | { readonly labels: FactLabels };
 export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly Visit[] };
 export type Reads = {
   readonly read?: Named<Calculation>;
@@ -192,7 +198,7 @@ export type Reads = {
   /** What is suggested for the figures a form is over; and what they come to, tried and not kept. The suggestion is read
    *  once what the form is over is, which is told by itself, and `null` where there is nothing to suggest for. */
   readonly suggested?: Reading<ResolutionSuggested> | null;
-  readonly trial?: Trial;
+  readonly trial?: Tried;
   /** A sample, what members found of it, and the samples drawn from the table that the page is of. */
   readonly drawn?: DrawnRead;
   readonly spot?: SpotRead;
