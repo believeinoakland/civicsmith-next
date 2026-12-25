@@ -2089,7 +2089,7 @@ export const SCREEN_WORDS = {
   "screen.source.genuine-which": { en: "Which document" },
   "screen.source.genuine-who": { en: "Which office or public copy, by name or address" },
   "screen.source.genuine-words-stayed": {
-    en: "The words that say how stayed behind when your team's record was put back from a copy. A member has to say it again before a published case relies on it.",
+    en: "The words that say how aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened. Until they are back, a member has to say it again before a published case relies on it.",
   },
   "screen.source.how": { en: "How it became known" },
   "screen.source.how-needed": { en: "Say how it became known first." },
@@ -2501,7 +2501,7 @@ export const SCREEN_WORDS = {
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
   "screen.document.account-stayed-behind": {
-    en: "The words and the signature of this account were left out of the copy that your team's record was put back from.",
+    en: "The words and the signature of this account aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened.",
   },
   "screen.document.about-arrival": { en: "Say more about this" },
   "screen.document.about-arrival-means": { en: "Opens a form for who gave it, and for a result from a paid service." },
@@ -4563,7 +4563,7 @@ export const SCREEN_WORDS = {
   "screen.team.copy-finished": { en: "finished" },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something.",
   },
   "screen.team.copy-unfinished": { en: "begun, not finished" },
   "screen.team.court-title": { en: "What a court can reach" },

@@ -65,14 +65,14 @@ export const ITEMS = {
     name: "Choose a passphrase for a copy",
     says: {
       choose_passphrase:
-        "A complete copy of your team's record was asked for. What you may see of its sources goes along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
+        "A complete copy of your team's record was asked for. What you may see of its sources, and the words you can read that may name who gave something, are sure to go along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
     },
   },
   stayed_out_of_copy: {
     name: "Something you may see stayed out of a copy",
     says: {
       stayed_out_of_copy:
-        "Something you may see of your team's sources is not in this copy, since it is in nobody's locked part. Only the members it concerns are told so.",
+        "Something you may see, about your team's sources or about who gave something, is not in this copy, since it is in nobody's locked part. Only the members it concerns are told so.",
     },
   },
   scan_hold_placed: {
@@ -534,7 +534,7 @@ export const ITEMS = {
     name: "A copy of your team's record was begun",
     says: {
       complete_begun:
-        "Whoever installed your team's Civicsmith began a complete copy of your team's record, which {signer} signed for. Something of a source may stay out of it, and files still waiting in the inbox do.",
+        "Whoever installed your team's Civicsmith began a complete copy of your team's record, which {signer} signed for. Something of a source, or of the words that may name who gave something, may stay out of it, and files still waiting in the inbox do.",
       reduced_begun:
         "Whoever installed your team's Civicsmith began a reduced copy of your team's record, which leaves out who its sources are.",
       reason_given: "Only the newest {bound} copies are told of here. The reason given for this one: {reason}",

@@ -77,7 +77,7 @@ export class Source {
   }
 
   /** Every person fact but where the person is found: the listing holds no contact, and a locality is passed over here. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   *personFacts(): Generator<PersonFact> {
     for (let after: string | null = null; ; ) {
       const page: Page<PersonFact> = must(
@@ -106,7 +106,7 @@ export class Source {
 
   /** The entity a record names, to be rendered beside it; `null` for a parcel, which is withheld, and for an id that is
    *  no entity's. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   refer(record: string, id: string | null): string | null {
     const entity = id === null ? null : this.entity(id);
     if (entity === null) return null;
