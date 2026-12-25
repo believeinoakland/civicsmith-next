@@ -123,6 +123,8 @@ export const beginRestoration: typeof C.beginRestoration = authoredOp(
 );
 export const givePart: typeof C.givePart = authoredOp("give_copy_part", parser({ part: whole, body: text }));
 export const checkPage: typeof C.checkPage = authoredOp("check_copy_page", parser(PAGE));
+const SOURCE_PAGE: Fields = { part: whole, page: whole, body: text };
+export const checkSourcePage: typeof C.checkSourcePage = authoredOp("check_source_page", parser(SOURCE_PAGE));
 export const giveFile: typeof C.giveFile = authoredOp(
   "give_copy_file",
   parser({ files: text, sha256: text, offset: whole, bytes: text }),
@@ -130,6 +132,7 @@ export const giveFile: typeof C.giveFile = authoredOp(
 export const filesWanted: typeof C.filesWanted = lookOp("copy_files_wanted", nothing);
 export const judgeCopy: typeof C.judgeCopy = authoredOp("judge_copy", nothing);
 export const writePage: typeof C.writePage = authoredOp("write_copy_page", parser(PAGE));
+export const writeSourcePage: typeof C.writeSourcePage = authoredOp("write_source_page", parser(SOURCE_PAGE));
 export const completeRestoration: typeof C.completeRestoration = authoredOp("complete_restoration", nothing);
 export const letFirstIn: typeof C.letFirstIn = authoredOp(
   "let_first_in",

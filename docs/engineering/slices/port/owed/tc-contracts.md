@@ -1,6 +1,6 @@
 # tc-contracts: what a complete copy asks of `slice/export`, `slice/restore` and `tool/team-copy`, on paper
 
-Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`, `j3d8gp`). The papers are `slice-export.ts` (now the contract of [`slice/export`](../../../../../packages/slice/export/contract.ts)), [`slice-restore.ts`](../../splits/contracts/slice-restore.ts) and [`tool-team-copy.ts`](../../splits/contracts/tool-team-copy.ts), each its package's contract as it stands, changed: a `diff` against it shows what the copy asks. That of `slice/restore` starts from the contract as [`tc-told.md`](tc-told.md) left it, by which `completeRestoration` tells `intake/source-parts` of each copy put back. No package changes here. The papers were type-checked together, with what is asked of the packages beneath.
+Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`, `j3d8gp`). The papers are `slice-export.ts` (now the contract of [`slice/export`](../../../../../packages/slice/export/contract.ts)), `slice-restore.ts` (now the contract of [`slice/restore`](../../../../../packages/slice/restore/contract.ts)) and [`tool-team-copy.ts`](../../splits/contracts/tool-team-copy.ts), each its package's contract as it stands, changed: a `diff` against it shows what the copy asks. That of `slice/restore` starts from the contract as [`tc-told.md`](tc-told.md) left it, by which `completeRestoration` tells `intake/source-parts` of each copy put back. No package changes here. The papers were type-checked together, with what is asked of the packages beneath.
 
 | Paper | Formatted | Bound, about |
 |---|---|---|
@@ -143,8 +143,9 @@ On paper, for the unit that writes the code to make true:
 1. claude/tc-beneath.
 2. claude/tc-export, with the lines of `slice/restore` and `tool/team-copy` that keep them whole: until claude/tc-restore, `readCopy` and `beginRestoration` refuse a complete copy as `kind_unread` themselves, since `readManifest` reads one from then on; and `copyIn` answers `sourcePage`, which `ExportCopy` has.
 3. claude/tc-restore.
-4. claude/tc-program, after which a complete copy can be taken and put back.
-5. claude/tc-screens, before which nobody can sign for one. It may be built beside 3 and 4 and lands last.
+4. claude/tc-source-key, by [`tc-source-key.md`](tc-source-key.md): the key by which sources' secrets are known goes along, locked (item 736). It comes before any complete copy can be taken.
+5. claude/tc-program, after which a complete copy can be taken and put back.
+6. claude/tc-screens, before which nobody can sign for one. It may be built beside 3 to 5 and lands last.
 
 **claude/tc-beneath:** the three packages above. It closes `nbewfkkmk`. The tests of `found/signatures` get one of the new statement; those of `ui/signing` and `intake/source-parts` change only where they name what changed.
 
@@ -170,7 +171,7 @@ On paper, for the unit that writes the code to make true:
 - *Your team, for administrators,* section "Copies of your team's record". Asking and signing: a `form` with a `field` for the day (`completeCopyAsked` gives the first and the last), one for the reason, one for the key's passphrase and one for its file, as the account of a capture has them; `facts` with what a complete copy leaves out, as a `list`, before the act; the text to be signed, shown whole in a `layout` as it is signed; and one `act` on `askForCompleteCopy`, `reason: "own"`, whose `first` signs by `signWith`. The screen writes the text itself, held to `copyStatement` by a test, as `accountText` is. Beside it: what the signature says, and what it doesn't (`bxjjh5`): that it permits one copy, and neither opens a source's records nor says that a copy is this one. It says that whoever holds the hosting account begins the copy next, with the program, and until when; and that a file still waiting in the inbox stays behind unless it is pulled first.
 - *The last one asked for,* a `row` with its state as a `tag` (for one from `elsewhere`, that it was signed for before the record was put back here), its signer, its day, and `withdrawCompleteCopy` as an `act`. In the list of copies: who signed for each complete one.
 - *Your team, for any member who may see something of a source,* in both forms of the screen, a section "Your part of a copy", which stands only where `partsAsked` answers one, or `sourcePartStanding` one that is `kept` and that they haven't opened. *Choosing:* `due` with the instant, a `form` with the passphrase typed twice (`takes: "password"`), and an `act` on `lockMyPart` whose `first` makes the lock by `lockFrom`. It says that a lost passphrase can't be replaced, that nobody else learns whether they chose, that a waiting file stays behind unless it is pulled first, and that a part of an earlier copy that they haven't opened does too. The item `choose_passphrase` leads here. *Opening:* a `field` for the passphrase and an `act` on `openMyPart`, in the full dialog, whose `first` makes the opener by `openerFrom`; after it, `unread` where it isn't 0. For one refusal alone, `part_not_opened`, the screen names every cause and none as the one.
-- *A source, and wherever a giver is stated or a consent recorded* (`ui/intake`: A source, Add, and an inbox item as it is pulled): where `sourcePartStanding` names any copy, a `layout` of the kind `note` says that earlier withdrawals may be missing and are to be recorded again first, and that a source from before may not be known by their secret.
+- *A source, and wherever a giver is stated or a consent recorded* (`ui/intake`: A source, Add, and an inbox item as it is pulled): where `sourcePartStanding` names any copy, a `layout` of the kind `note` says that earlier withdrawals may be missing and are to be recorded again first, and that a source from before is known by their secret only once a member who may see them has opened their part, and never after a reduced copy (item 736, [`tc-source-key.md`](tc-source-key.md)). Where a part is opened, it is said that the sources in it can then answer by their secret again.
 
 ## For the canon
 
@@ -181,7 +182,7 @@ Before the code lands, by the architecture role; each is a reading, and none is 
 - `2qtvrv`, its acts: "Take a copy of the record; Show the list of copies;" becomes "Ask for a complete copy, and sign for it; Withdraw a complete copy; Show the list of copies, and say how one is taken;". To it is added: "**Every member who may see something of a source:** Choose a passphrase for a complete copy; Open their part of a copy that was put back."
 - `cvdzrd`: to its body is added "The administrator signs first, for one copy, and names the day by which passphrases are chosen; whoever holds the root of trust then begins it. Until it is finished any administrator can withdraw it, with a reason, and it isn't finished once the signer no longer administers or their key is revoked." Folded; his answer to `qtwdp4caf` governs.
 - `pg8wrt`: after "who signed a complete one" is added ", and who withdrew one".
-- `5871np`, `m99y27`, `j3d8gp`, `v0y95w`, `j69h1r`, `r8305x`, `rv86d1` and `54qf6s` stand as they are.
+- `j3d8gp`, `v0y95w`, `j69h1r`, `r8305x`, `rv86d1` and `54qf6s` stand as they are. `5871np` and `m99y27` are reworded since, for the one key that goes along (item 736, `cq750h8f9`).
 
 ## Must act
 

@@ -1597,6 +1597,10 @@ export const REFUSALS = {
     "A page of the copy is not as it was made.",
     "Give that page again, from the copy as it was first taken.",
   ],
+  source_page_altered: [
+    "A page of the locked parts is not as it was made.",
+    "Give that page again, from the copy as it was first taken.",
+  ],
   page_malformed: ["A page of the copy can't be read.", "Give that page again, from the copy as it was first taken."],
   page_misplaced: ["A page of the copy belongs somewhere else.", "Give the page that belongs here."],
   page_out_of_order: ["The pages of the copy have to follow one another.", "Go on from the last page taken."],
@@ -2049,7 +2053,7 @@ export const REFUSALS = {
     "Read the note, then decide.",
   ],
   finding_unknown: ["This edition has no such finding.", "Look at the findings it lists."],
-  copy_incomplete: ["Part of the copy is still to be given.", "Give the files named here."],
+  copy_incomplete: ["Part of the copy is still to be given.", "Give the pages and files still missing."],
   copy_misfits: [
     "The copy comes from a Civicsmith whose record does not fit this release.",
     "Install the release named here, or a newer one, and try again.",

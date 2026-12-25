@@ -10,7 +10,7 @@ import type {
   ExportVerdict,
   RemarkCode,
 } from "@civicsmith/slice-export";
-import { FINDINGS_MAX } from "@civicsmith/slice-export";
+import { FINDINGS_MAX, kindOf } from "@civicsmith/slice-export";
 import type { RestorationUnbegun, RestoreStep, StepOther } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { Query } from "./state.ts";
@@ -32,6 +32,8 @@ export type Run = {
   readonly blind: boolean;
   readonly verdict: ExportVerdict | null;
   readonly completed: Instant | null;
+  /** How many pages of a complete copy's parts are checked, and how many kept. */
+  readonly sources: { readonly checked: number; readonly written: number };
 };
 
 export function stepOf(query: Query): RestoreStep | null {
@@ -57,6 +59,7 @@ export function openRun(query: Query): Outcome<Run, RestorationUnbegun> {
     blind: row.blind === 1,
     verdict: readJson(row.verdict) as ExportVerdict | null,
     completed: row.completed as Instant | null,
+    sources: { checked: Number(row.sources_checked), written: Number(row.sources_written) },
   });
 }
 
@@ -78,24 +81,28 @@ export const isPastCheck = (step: RestoreStep): boolean => step !== "parts" && s
 // ---- what is found ----
 
 // The first of each kind are kept in full; past them only how many there were is needed.
-function note(query: Query, fault: 0 | 1, code: string, place: CheckPlace): void {
+function note(query: Query, fault: 0 | 1, code: string, place: CheckPlace, times: number): void {
   query(
-    sql`INSERT INTO ${FOUND} (fault, code, place) VALUES (${fault}, ${code}, ${canonicalJson(place as JsonValue)})`,
+    sql`INSERT INTO ${FOUND} (fault, code, place, times) VALUES (${fault}, ${code}, ${canonicalJson(place as JsonValue)}, ${times})`,
   );
 }
 
-export const addFault = (query: Query, code: CheckCode, place: CheckPlace): void => note(query, 1, code, place);
-export const addRemark = (query: Query, code: RemarkCode, place: CheckPlace): void => note(query, 0, code, place);
+/** Notes a fault; `times` where it stands for others alike too, which are more than a verdict lists. */
+export const addFault = (query: Query, code: CheckCode, place: CheckPlace, times = 1): void =>
+  note(query, 1, code, place, times);
+export const addRemark = (query: Query, code: RemarkCode, place: CheckPlace): void => note(query, 0, code, place, 1);
 
 export const hasFault = (query: Query): boolean =>
   query(sql`SELECT 1 FROM ${FOUND} WHERE fault = 1 LIMIT 1`).length > 0;
 
-/** Closes the check: keeps the verdict of what was found, and answers it. */
+/** Closes the check: keeps the verdict of what was found, and answers it. `isJudged` is `false` where
+ *  a complete copy's signature is by a key this machine can't check, which the verdict then says. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-export function closeCheck(query: Query, run: Run): ExportVerdict {
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export function closeCheck(query: Query, run: Run, isJudged = true): ExportVerdict {
   const listed = <C extends CheckCode | RemarkCode>(fault: 0 | 1) => {
     const rows = query(sql`SELECT code, place FROM ${FOUND} WHERE fault = ${fault} ORDER BY n LIMIT ${FINDINGS_MAX}`);
-    const [all] = query(sql`SELECT count(*) AS n FROM ${FOUND} WHERE fault = ${fault}`);
+    const [all] = query(sql`SELECT coalesce(sum(times), 0) AS n FROM ${FOUND} WHERE fault = ${fault}`);
     return {
       listed: rows.map((row) => ({ code: row.code as C, at: readJson(row.place) as CheckPlace })),
       total: Number(all?.n),
@@ -103,11 +110,15 @@ export function closeCheck(query: Query, run: Run): ExportVerdict {
   };
   const findings = listed<CheckCode>(1);
   const remarks = listed<RemarkCode>(0);
+  const isComplete = kindOf(run.manifest) === "complete";
   const told = {
     fingerprint: run.fingerprint,
     unchecked: [
       ...(run.known ? [] : (["fingerprint_unknown"] as const)),
       ...(run.alike ? [] : (["tables_unknown"] as const)),
+      ...(isComplete && !run.known ? (["signer_unknown"] as const) : []),
+      ...(isJudged ? [] : (["signature_unjudged"] as const)),
+      ...(isComplete ? (["parts_sealed"] as const) : []),
     ],
     remarks,
   };

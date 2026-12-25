@@ -27,6 +27,7 @@ What a change must keep:
 - **Nobody learns who chose.** Whatever is done for a member who chose is done for each of the others: the same pages, the same chance, the same sealing, in an order drawn by chance. A new answer, row, count or time is held to that.
 - **An expunging is told by nothing.** It has the parts made anew only at the one moment when chance may too, the first asking of `partsMade` after every page was given out (`isToSettle`); neither an answer nor the time one takes may show it before or after.
 - **The form of a part is read for as long as a copy may hold it.** Another form takes another number in its first line, and form 1 is still read; `boundTo` likewise.
+- **A part is let go only once all of it was read.** A row that no owner here can read, as of a later release, keeps the whole part closed, to be opened again after an update; the owners take the same rows twice for that.
 - Neither an opener nor a passphrase is named by an error, a log or a row. An opener is held for one call.
 - A row that says nothing beside its own key is a mark (`saysSomething`): an owner that puts more into one would have members told of a copy who may see nothing.
 
