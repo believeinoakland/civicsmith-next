@@ -12,15 +12,17 @@ import {
   partDigest,
   writeManifest,
 } from "@civicsmith/slice-case-judging";
+import { type EditionRef, keepBytes, type RefusalDetail, startNumbers } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
-import type { EditionRef, Move, PublishedLink, PublishedReceipt } from "../contract.ts";
+import type { PublishedLink, PublishedReceipt } from "../contract.ts";
 import { findingText, keysOf, namesOf, restsOf } from "./contents.ts";
-import { type EditionAct, readyEditionOf } from "./crossing.ts";
-import { deletedBy, removedSince } from "./deletion.ts";
-import { judgeEdition } from "./judge.ts";
+import { Crossing, type EditionAct } from "./crossing.ts";
+import { removedSince } from "./dropping.ts";
+import { documentsOf, judgeEdition } from "./judge.ts";
 import { add, type CasePart, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
-import { documentAt } from "./orders.ts";
+import { tell } from "./moves.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { deletedBy, documentAt } from "./standing.ts";
 import {
   CASE_KIND,
   EDITIONS,
@@ -28,7 +30,6 @@ import {
   FINDINGS,
   KEYS,
   LINKS,
-  MOVES,
   NAMINGS,
   RESTS,
   SIGNATURES,
@@ -36,41 +37,7 @@ import {
   WORDS,
 } from "./tables.ts";
 import { putText, type Written, written } from "./texts.ts";
-import { type Said, wordsDigest, wordsOfDocument } from "./words.ts";
-
-/** Each of a union's members without some fields. */
-type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
-/** Writes one move, after everything it tells of. */
-// canon:rmtktn — The consequences of a change are written before the record of the change
-export function tell(kernel: Kernel, tx: Transaction, move: Move): void {
-  const { case: of, project, at, ...happened }: Without<Move, never> = move;
-  const last = kernel.one(sql`SELECT coalesce(max(seq), 0) AS seq FROM ${MOVES}`);
-  add(tx, MOVES, {
-    seq: Number(last?.["seq"] ?? 0) + 1,
-    case_id: of,
-    project,
-    at,
-    happened: canonicalJson(happened),
-  });
-}
-
-/** Keeps the words of an edition or of an entry for a later order to find. */
-export function keepWords(
-  tx: Transaction,
-  said: readonly Said[],
-  at: EditionRef | { case: Id<"CASE">; entry: number },
-) {
-  const edition = "edition" in at ? at.edition : null;
-  const entry = "entry" in at ? at.entry : null;
-  for (const json of inJson([...new Set(said.map((one) => wordsDigest(one.text)))]))
-    change(
-      tx,
-      sql`INSERT INTO ${WORDS} (word, case_id, edition, entry) SELECT value, ${at.case}, ${edition}, ${entry} FROM json_each(${json})`,
-    );
-}
-
-export const keepKey = (tx: Transaction, key: string): void => add(tx, KEYS, { signing_key: key });
+import { wordsDigest, wordsOfDocument } from "./words.ts";
 
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d6fmy1 — The id ledger stays in the head, and an id is minted before the commit that uses it
@@ -79,7 +46,10 @@ export const drawCaseId: typeof Contract.drawCaseId = (publication) => {
   const year = Number(kernel.now().slice(0, 4));
   return kernel.write(SYSTEM, (tx): Outcome<Id<"CASE">, IdsExhausted> => {
     const drawn = allocateId(tx, CASE_KIND, year, null);
-    if (drawn.ok) return drawn;
+    if (drawn.ok) {
+      startNumbers(kernel.start.docket, tx, drawn.value);
+      return drawn;
+    }
     if (drawn.code === "ids_exhausted") return refuse("ids_exhausted");
     throw new Error(`publication: a case's id was refused (${drawn.code})`);
   });
@@ -213,7 +183,11 @@ export function keepNamings(tx: Transaction, document: CaseDocument): void {
       tx,
       sql`INSERT INTO ${RESTS} (capture, document, case_id, edition, inquiry) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), ${of}, ${edition}, json_extract(value, '$[2]') FROM json_each(${json})`,
     );
-  keepWords(tx, wordsOfDocument(document), { case: of, edition });
+  for (const json of inJson(new Set(wordsOfDocument(document).map((one) => wordsDigest(one.text)))))
+    change(
+      tx,
+      sql`INSERT INTO ${WORDS} (word, case_id, edition) SELECT value, ${of}, ${edition} FROM json_each(${json})`,
+    );
 }
 
 // canon:4tm890 — Publication cannot be undone, and below it nothing is undone silently
@@ -221,11 +195,11 @@ export function keepNamings(tx: Transaction, document: CaseDocument): void {
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 export const publishEdition: typeof Contract.publishEdition = (publication, edition) => {
   const kernel = Kernel.of(publication);
-  const { act, signedAct, sizes, removals } = readyEditionOf(kernel, edition);
-  if (signedAct === null) throw new Error("publication: an edition is ready with no signing");
+  const { act, added } = Crossing.at(edition, "ready", kernel);
+  const { signedAct, sizes, removals } = added;
   const { document, key } = act;
   const ref: EditionRef = { case: document.case, edition: document.edition };
-  let detail: Contract.RefusalDetail = {};
+  let detail: RefusalDetail = {};
   const done = kernel.write(keyAsActor(key), (tx): Outcome<PublishedReceipt, Contract.EditionRefusal> => {
     // An id the ledger would take was never drawn; it takes it only in a commit this refusal then undoes.
     const judged = judgeEdition(kernel, act, signedAct, (id) => !recordId(tx, CASE_KIND, id).ok);
@@ -286,7 +260,9 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
       });
     }
     keepNamings(tx, document);
-    keepKey(tx, key);
+    // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+    keepBytes(kernel.start.docket, tx, documentsOf(document));
+    add(tx, KEYS, { signing_key: key });
     add(tx, EDITIONS, {
       case_id: ref.case,
       edition: ref.edition,

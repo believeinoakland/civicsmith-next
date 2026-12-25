@@ -53,6 +53,7 @@ import {
   gatheringEntryStateEntry,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
+import { inbox } from "./intake-inbox.ts";
 import { memberSignIns, memberSignInsLoginKind } from "./intake-member-sign-ins.ts";
 import {
   review,
@@ -62,8 +63,10 @@ import {
   reviewPageLinkPartition,
   reviewVerdictBasis,
 } from "./intake-review.ts";
+import { sourceParts } from "./intake-source-parts.ts";
 import {
   sources,
+  sourcesConsentDoubtHolds,
   sourcesConsentEntryGives,
   sourcesShownBasis,
   sourcesShownGenuineBy,
@@ -170,8 +173,8 @@ import {
   operationsFoundUnreachableFound,
   operationsLookBecause,
 } from "./slice-operations.ts";
+import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
-import { publicationUnmet } from "./slice-publication.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -274,7 +277,10 @@ export const VOCABULARIES = {
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  inbox,
+  "source-parts": sourceParts,
   sources,
+  "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
   "sources.source-entry.detail": sourcesSourceEntryDetail,
   "sources.consent-entry.gives": sourcesConsentEntryGives,
   "sources.shown.basis": sourcesShownBasis,
@@ -440,7 +446,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/find": findUnmet,
   "slice/looks": looksUnmet,
   "slice/public-read": publicReadUnmet,
-  "slice/publication": publicationUnmet,
+  "slice/public-docket": publicDocketUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "tool/case-checker": caseCheckerUnmet,

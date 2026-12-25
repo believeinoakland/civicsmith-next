@@ -1,9 +1,15 @@
 // The reads over many cases: lists and their positions, findings, what is named and rested on, links and the feed.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import {
+  type EntryBody,
+  type PublishedPage,
+  type PublishedPosition,
+  startPublicDocket,
+} from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   casesResting,
@@ -17,8 +23,6 @@ import {
   linkPublished,
   movesAfter,
   type PublishedList,
-  type PublishedPage,
-  type PublishedPosition,
   publishedCases,
   publishedEdition,
   readPosition,
@@ -31,10 +35,11 @@ import {
   at,
   BO_M,
   CLAIM,
+  captured,
   caseOf,
   contentLeg,
   DREDGING_Q,
-  deletion,
+  deleteEdition,
   document,
   file,
   finding,
@@ -162,8 +167,6 @@ export const Cases = casesObject({
     // It judges the form alone, so a place nothing stands at is taken, and the list goes on from there.
     const far = value(readPosition({ of: "publishedCases", project: null }, next.replace(/\.\d+$/, ".999")));
     assert.equal(publishedCases(w.publication, null, far, 10).items.length, 2);
-    // The answer for a case nobody published is the same form for any case.
-    refused(readPosition({ of: "docketOf", case: newCase(w) }, "zzzz.1"), "position_unknown");
   },
 
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
@@ -339,6 +342,7 @@ export const Cases = casesObject({
         [other, LEASE],
         [reply, file(REPLY)],
       ]);
+      for (const [its, digest] of bytes) w.now.bytes.set(its, digest);
       const reader = casesResting(w.publication, (documents) => documents.map((its) => bytes.get(its) ?? null));
       const resting = (...documents: readonly Id<string>[]) => reader(documents, [PROJECT], [PROJECT, OTHER_PROJECT]);
       assert.deepEqual(resting(id(MINUTES_ID)), [one, two]);
@@ -346,11 +350,18 @@ export const Cases = casesObject({
       assert.deepEqual(resting(reply, id("INFO-2026-0013-unused")), []);
       const entry = await place(w, two, response());
       assert.deepEqual(resting(reply), [two]);
+      // One that states a sealed fingerprint and carries nothing is known by its document's id alone.
+      const unshown = id<string>("INFO-2026-0014-unshown");
+      const sealed = { ...captured("unused"), sha256: sha256("a sealed line"), sealed: true, carried: false };
+      const stating = { kind: "disclosure", shelf: "listed", says: "We learned more.", captured: sealed } as const;
+      w.now.bytes.set(unshown, sha256("a letter"));
+      await place(w, one, stating as EntryBody, {}, { brings: unshown });
+      assert.deepEqual(resting(unshown), [one]);
       const reason = "It showed something nobody may hold.";
       const ground = { is: "unlawful_to_hold" } as const;
       await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });
       assert.deepEqual(resting(reply), []);
-      await place(w, one, deletion());
+      await deleteEdition(w, one);
       assert.deepEqual(resting(id(MINUTES_ID), other), [two]);
     },
 
@@ -511,6 +522,10 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     refused(startPublication(w.given), "registration_refused", {
+      kernel: "slice-public-docket",
+      kernelCode: "editions_registered",
+    });
+    refused(startPublication({ ...w.given, docket: startPublicDocket(w.docketGiven) }), "registration_refused", {
       kernel: "kernel-record",
       kernelCode: "row_kind_taken",
     });

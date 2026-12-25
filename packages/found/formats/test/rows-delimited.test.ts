@@ -68,6 +68,21 @@ test("a delimited file is one sheet named csv, a line a row, each empty cell kee
   assert.equal(read.head.head, null);
 });
 
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+test("a quoted tab stands between no two cells of a delimited file's row", async () => {
+  for (const [bytes, of] of [
+    [enc('a,"c\tq",d\n1,2,3\n'), "comma"],
+    [enc('a\t"c\tq"\td\n1\t2\t3\n'), "tab"],
+  ] as const) {
+    assert.deepEqual(linesOf(await whole(bytes, "delimited")), [
+      [1, "a\tc q\td"],
+      [2, "1\t2\t3"],
+    ]);
+    const cells = await C.readCells(bytes, { whole: "delimited" });
+    assert.deepEqual(cells.ok && cells.rows[0], ["a", "c\tq", "d"], of);
+  }
+});
+
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
 test("a file's rows are those its cells are read as, whatever its encoding, its delimiter and what a window's edge divides", async () => {
   const body = awkward(40_000);

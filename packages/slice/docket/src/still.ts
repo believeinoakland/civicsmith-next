@@ -4,12 +4,13 @@
 // packages below.
 import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { EditionRef, PublishedPosition } from "@civicsmith/slice-public-docket";
+import { barsOver, type EditionRef, type PublishedPosition, sameDocuments } from "@civicsmith/slice-public-docket";
 import {
+  caseFileOf,
   editionsNaming,
   type FilePlace,
   type Move,
@@ -19,12 +20,12 @@ import {
 } from "@civicsmith/slice-publication";
 import { signedFacts } from "./cases.ts";
 import { CONFLICTS, conflictsAfter, findingsOf, markedBy } from "./conflicts.ts";
-import { type Cause, copyCarried, documentsHolding } from "./deleting.ts";
-import { STILL_ID } from "./ids.ts";
+import { type Cause, copyCarried, documentsHolding, everyFormOf, filesOf, type Held } from "./deleting.ts";
+import { placingId, STILL_ID } from "./ids.ts";
 import { must } from "./outcome.ts";
 import { type DocketState, runIn, setReached } from "./state.ts";
-import { CONFLICT, FINDING, PLACED, STILL } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+import { CONFLICT, FINDING, PLACED, REMOVED, STILL } from "./tables.ts";
+import { keyOf, textOrNull } from "./values.ts";
 
 export type Ground = Exclude<ExpungeGround["ground"], "confidential">;
 
@@ -32,9 +33,17 @@ type Target =
   | { readonly case: string; readonly edition: number }
   | { readonly case: string; readonly entry: number }
   | { readonly document: string };
-/** Keeps that something still holds what one removal took elsewhere, once for the two. */
+/** Keeps that something still holds what one removal took elsewhere, once for the two, with the files by which an edition
+ *  does. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-function keepStill(tx: Transaction, target: Target, removal: string, ground: Ground, at: Instant): void {
+function keepStill(
+  tx: Transaction,
+  target: Target,
+  removal: string,
+  ground: Ground,
+  at: Instant,
+  files: readonly Sha256Hex[] = [],
+): void {
   const key = JSON.stringify([target, removal]);
   const [of, edition, entry, document] =
     "document" in target
@@ -44,7 +53,7 @@ function keepStill(tx: Transaction, target: Target, removal: string, ground: Gro
   const item = must(allocateId(tx, STILL_ID, Number(at.slice(0, 4)), null), "an id for something still held");
   runIn(
     tx,
-    sql`INSERT INTO ${STILL} (still, item, case_id, edition, entry, document, cause, ground, at) VALUES (${key}, ${item}, ${of}, ${edition}, ${entry}, ${document}, ${removal}, ${ground}, ${at})`,
+    sql`INSERT INTO ${STILL} (still, item, case_id, edition, entry, document, cause, files, ground, at) VALUES (${key}, ${item}, ${of}, ${edition}, ${entry}, ${document}, ${removal}, ${JSON.stringify(files)}, ${ground}, ${at})`,
   );
 }
 
@@ -63,9 +72,80 @@ export function keepCause(
   ground: Ground,
   at: Instant,
 ): void {
-  for (const { at: places } of placesCarrying(state.given.publication, cause.files))
-    for (const place of places) keepStill(tx, targetOf(place), placing, ground, at);
-  for (const document of documentsHolding(state, cause)) keepStill(tx, { document }, placing, ground, at);
+  const every = keepRemoved(state, tx, placing, cause, ground, at);
+  for (const document of documentsHolding(state, every)) keepStill(tx, { document }, placing, ground, at);
+}
+
+/** Keeps each edition and entry that carries one of some files, once for one removal. */
+function keepCarrying(
+  state: DocketState,
+  tx: Transaction,
+  removal: string,
+  files: readonly Sha256Hex[],
+  ground: Ground,
+  at: Instant,
+): void {
+  const still = new Map<string, { readonly target: Target; readonly files: Set<Sha256Hex> }>();
+  for (const { file, at: places } of placesCarrying(state.given.publication, files))
+    for (const target of places.map(targetOf)) {
+      const its = still.get(keyOf(target)) ?? { target, files: new Set() };
+      still.set(keyOf(target), { ...its, files: its.files.add(file) });
+    }
+  for (const one of still.values()) keepStill(tx, one.target, removal, ground, at, [...one.files]);
+}
+
+/** Keeps what was removed, and what is published that carries it still in any form, and answers what it is in each. */
+function keepRemoved(
+  state: DocketState,
+  tx: Transaction,
+  removal: string,
+  { documents, files }: Held,
+  ground: Ground,
+  at: Instant,
+): Held {
+  const every = everyFormOf(state, { documents, files });
+  // An order that names an edition whole and nothing in it has no cause that others could hold.
+  if (every.files.length === 0 && every.documents.length === 0) return every;
+  keepCarrying(state, tx, removal, every.files, ground, at);
+  runIn(
+    tx,
+    sql`INSERT INTO ${REMOVED} (cause, documents, files, ground, at, known) VALUES (${removal}, ${JSON.stringify(documents)}, ${JSON.stringify(files)}, ${ground}, ${at}, ${JSON.stringify(every.files)}) ON CONFLICT (cause) DO NOTHING`,
+  );
+  return every;
+}
+
+/** Finds what holds something removed by an archive that the record has learned of since, and says whether there was any:
+ *  each edition, entry and document of the record that has it is told of as the rest were. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+function hearArchives(state: DocketState): boolean {
+  const late = state.rows(sql`SELECT * FROM ${REMOVED} ORDER BY n`).flatMap((row) => {
+    const read = (column: string): readonly Sha256Hex[] => JSON.parse(String(row[column]));
+    const known = read("known");
+    const documents = JSON.parse(String(row.documents)) as readonly Id<string>[];
+    const { files } = sameDocuments(state.given.docket, documents, read("files"));
+    const found = files.filter((file) => !known.includes(file));
+    return found.length === 0 ? [] : [{ row, known, found }];
+  });
+  if (late.length === 0) return false;
+  state.write(null, (tx) => {
+    for (const { row, known, found } of late) {
+      const [cause, ground, at] = [String(row.cause), String(row.ground) as Ground, String(row.at) as Instant];
+      // A removal's own items name what it was found by, and may be settled: what a later file holds is another's.
+      const isDeletedHere = placingId(cause) !== null;
+      for (const file of found) {
+        // What was let in again since, or named by an order that has ended, may stand.
+        if (isDeletedHere && barsOver(state.given.docket, { documents: [], files: [file], words: [] }).length === 0)
+          continue;
+        keepCarrying(state, tx, `${cause} ${file}`, [file], ground, at);
+        if (isDeletedHere)
+          for (const document of documentsHolding(state, { documents: [], files: [file] }))
+            keepStill(tx, { document }, `${cause} ${file}`, ground, at);
+      }
+      runIn(tx, sql`UPDATE ${REMOVED} SET known = ${JSON.stringify([...known, ...found])} WHERE cause = ${cause}`);
+    }
+  });
+  return true;
 }
 
 export function keepFindings(
@@ -99,10 +179,14 @@ export function movesFrom(state: DocketState, reader: string, limit: number) {
 export const publishedIn = (moves: readonly Move[]): readonly EditionRef[] =>
   moves.flatMap((move) => (move.happened === "published" ? [{ case: move.case, edition: move.edition }] : []));
 
-/** Whether an edition carries a document: whole, as a copy, or by its words, and not by its fingerprint alone. */
-function carriesDocument(state: DocketState, ref: EditionRef, document: string): boolean {
+/** The files by which an edition carries a document, none where only its words are there; `null` where it carries nothing
+ *  of it, but at most its fingerprint, or it was deleted from there. */
+function documentIn(state: DocketState, ref: EditionRef, document: string): readonly Sha256Hex[] | null {
   const material = signedFacts(state, ref)?.materials.find((one) => one.document === document);
-  return material !== undefined && material.travels.as !== "fingerprint";
+  const file = caseFileOf(state.given.publication, ref);
+  if (material === undefined || material.travels.as === "fingerprint" || !file.ok) return null;
+  const { files, left } = filesOf(file.value, [material.sha256], signedFacts(state, ref));
+  return files.length > 0 && left.length === 0 ? null : left.map((one) => one.sha256);
 }
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 function hearGone(state: DocketState): boolean {
@@ -112,10 +196,13 @@ function hearGone(state: DocketState): boolean {
   const found = gone.flatMap(({ document, ground: { ground }, at }) => {
     // What was published is public, so on this ground there is nothing to say.
     if (ground === "confidential") return [];
-    const targets: Target[] = [];
+    const targets: { readonly target: Target; readonly files?: readonly Sha256Hex[] }[] = [];
     for (let after: PublishedPosition | null = null; ; ) {
       const page = editionsNaming(publication, { id: document }, after, 200);
-      for (const { at: ref } of page.items) if (carriesDocument(state, ref, document)) targets.push(ref);
+      for (const { at: ref } of page.items) {
+        const files = documentIn(state, ref, document);
+        if (files !== null) targets.push({ target: ref, files });
+      }
       after = page.next;
       if (after === null) break;
     }
@@ -123,12 +210,18 @@ function hearGone(state: DocketState): boolean {
       sql`SELECT case_id, entry FROM ${PLACED} WHERE document = ${document} AND carried = 1`,
     )) {
       const [of, entry] = [String(row.case_id), Number(row.entry)];
-      if (copyCarried(state, of, entry) !== null) targets.push({ case: of, entry });
+      if (copyCarried(state, of, entry) !== null) targets.push({ target: { case: of, entry } });
     }
-    return targets.map((target) => ({ target, document, ground, at }));
+    return targets.map((one) => ({ ...one, document, ground, at }));
   });
   state.write(null, (tx) => {
-    for (const { target, document, ground, at } of found) keepStill(tx, target, document, ground, at);
+    for (const { target, files, document, ground, at } of found) keepStill(tx, target, document, ground, at, files);
+    for (const {
+      document,
+      ground: { ground },
+      at,
+    } of gone)
+      if (ground !== "confidential") keepRemoved(state, tx, document, { documents: [document], files: [] }, ground, at);
     setReached(tx, GONE, next);
   });
   return true;
@@ -185,6 +278,7 @@ export type StillHeld = {
   readonly edition: number | null;
   readonly entry: number | null;
   readonly document: string | null;
+  readonly files: readonly Sha256Hex[];
   readonly ground: Ground;
   readonly at: Instant;
 };
@@ -195,6 +289,7 @@ export const stillHeld = (state: DocketState): readonly StillHeld[] =>
     edition: row.edition === null ? null : Number(row.edition),
     entry: row.entry === null ? null : Number(row.entry),
     document: textOrNull(row.document),
+    files: JSON.parse(String(row.files)) as Sha256Hex[],
     ground: String(row.ground) as Ground,
     at: String(row.at) as Instant,
   }));
@@ -217,12 +312,14 @@ export const lateConsumer = (state: DocketState): ConsumerSpec => ({
   phase: must(parsePhase(7), "the phase of the consumer of what is found late"),
   holdsItself: false,
   wake: () => dueAt(state),
-  due: () => dueAt(state),
+  // Nothing says that the record has learned of an archive, and whatever teaches it leaves work, and so a firing.
+  due: () =>
+    dueAt(state) ?? (state.row(sql`SELECT 1 AS held FROM ${REMOVED} LIMIT 1`) === null ? null : "every_firing"),
   run: async (_ctx: CallContext) => {
     let pieces = 0;
     for (let isMore = true; isMore && pieces < PIECES; ) {
       isMore = false;
-      for (const hear of [hearPublished, hearGone, hearConflicts])
+      for (const hear of [hearPublished, hearGone, hearArchives, hearConflicts])
         if (hear(state)) {
           isMore = true;
           pieces += 1;

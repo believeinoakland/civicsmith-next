@@ -152,6 +152,28 @@ export const Cases = casesObject({
     },
 
   // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
+  "a page of an older copy is read, and what it does not tell stays untold": async (state, env) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    const newer = ["documentsTaken", "removed", "laterMissing", "filesDeleted", "why"];
+    for (const [asked, untold] of [
+      [{ at: "cases", after: null }, ["laterMissing", "why"]],
+      [{ at: "docket", case: of, after: null }, ["laterMissing", "why"]],
+      [{ at: "case", case: of, edition: 1 }, newer],
+    ] as const) {
+      const left = new Set<string>();
+      const older = JSON.parse(text(await page(w, asked)), function (this: { is?: unknown }, name, value: unknown) {
+        // The account a team gives of itself, and an entry's own body, have a reason of the same name.
+        if (!newer.includes(name) || (name === "why" && this.is !== "ordered")) return value;
+        left.add(name);
+        return undefined;
+      }) as JsonValue;
+      assert.deepEqual([...left].sort(), [...untold].sort());
+      assert.deepEqual(value(readPulledPage(asked, text(older))), older);
+    }
+  },
+
+  // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
   "a case's page is read with a value withheld at the deepest place a case document may nest": async (state, env) => {
     const w = await world(state, env);
     const asked = { at: "case", case: await published(w), edition: 1 } as const;

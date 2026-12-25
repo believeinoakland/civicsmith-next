@@ -64,13 +64,19 @@ export type Fields<T> = { readonly [K in keyof T]-?: Shape<T[K]> };
 
 const below = (at: string, name: string): string => (at === "" ? name : `${at}.${name}`);
 
-/** An object with these fields and no other, each its own. */
-export function object<T>(fields: Fields<T>): Shape<T> {
+/** The names of the fields a type may lack. */
+type Lackable<T> = { [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never }[keyof T];
+
+/** An object with these fields and no other, each its own; it may lack only those named after them. */
+export function object<T>(fields: Fields<T>, ...mayLack: readonly NoInfer<Lackable<T>>[]): Shape<T> {
   const named = Object.entries(fields) as [string, Shape<unknown>][];
   return (value, at) => {
     if (!isRow(value)) return at;
     for (const [name, shape] of named) {
-      if (!Object.hasOwn(value, name)) return below(at, name);
+      if (!Object.hasOwn(value, name)) {
+        if ((mayLack as readonly string[]).includes(name)) continue;
+        return below(at, name);
+      }
       const bad = shape(value[name], below(at, name));
       if (bad !== null) return bad;
     }

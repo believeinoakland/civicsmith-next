@@ -8,6 +8,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
+  chooseGoverning,
   type EventKind,
   eventIdsConcerning,
   eventKinds,
@@ -256,6 +257,45 @@ export const Cases = casesObject({
       { from: "2026-03-01", to: "2026-02-01" },
     ])
       refusedWith(eventsConcerning(w.time, w.ctx.ann, council, null, 10, window), "date_malformed");
+  },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a window reads the events that may lie in its days for some call, and none of the entity's many others": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const all: string[] = [];
+    for (let day = 1; day <= 30; day += 1)
+      all.push((await event(w, "meeting", `2026-06-${String(day).padStart(2, "0")}`, [council])).id);
+    const open = await event(w, "meeting", "2026-12-01", [council]);
+    const moved = await event(w, "meeting", "2026-06-15", [council]);
+    const secret = await datedFact(w, document(w, true), "2026-12-02");
+    const told = await wrote(w, attest, { event: moved.id, attestation: { datedFact: secret.id, passage: null } });
+    const attestation = told.attestations.find((one) => "datedFact" in one.by)?.id;
+    await wrote(w, chooseGoverning, { event: moved.id, attestation, reason: "The notice is later." });
+    all.push(open.id, moved.id);
+    const { sql } = s.storage;
+    const { exec } = sql;
+    /** What the read answers, and which of the entity's events it asked storage of. */
+    const read = (ctx: typeof w.ctx.ann) => {
+      const asked = new Set<unknown>();
+      sql.exec = ((...given: Parameters<typeof exec>) => {
+        for (const bound of given.slice(1)) if (all.includes(bound as string)) asked.add(bound);
+        return exec.apply(sql, given);
+      }) as typeof exec;
+      try {
+        const window = { from: "2026-11-15", to: "2026-12-31" };
+        const { events } = value(eventsConcerning(w.time, ctx, council, null, 10, window));
+        return [events.map((one) => one.id), [...asked].sort()];
+      } finally {
+        sql.exec = exec;
+      }
+    };
+    const both = [open.id, moved.id].sort();
+    assert.deepEqual(read(w.ctx.ann), [[open.id, moved.id], both]);
+    assert.deepEqual(read(w.ctx.bo), [[open.id], both], "Bo reads the day of June that the hidden notice moved");
   },
 
   "a malformed limit or list of kinds, a kind not of the list, and an entity the call cannot name are refused": async (

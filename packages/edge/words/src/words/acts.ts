@@ -107,6 +107,10 @@ export const ACTS = {
     "You are shown what the agreement rests on. It is recorded that you looked.",
   ],
   read_detail: ["Show this detail", "You are shown it. It is recorded that you looked."],
+  lock_my_part: [
+    "Choose a passphrase for this copy",
+    "It locks what you may see of your team's sources in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
+  ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
   record_consent: ["Record that the source agreed", "What the source agreed to is recorded, with what shows it."],
   record_disclosure: [
@@ -120,6 +124,10 @@ export const ACTS = {
   ],
   record_withdrawal: ["Record that the source took it back", "The source's agreement no longer stands from that time."],
   return_item: ["Put back", "The item is among the new ones again."],
+  settle_consent: [
+    "Say which of the two holds",
+    "Either the agreement holds, as though it was given after the source took it back, or it is over. This is said once.",
+  ],
   say_knows_source: [
     "Say whether you know this source",
     "No other member is shown your answer. A published case that does not name the source says which member knows and vouches for them, credited as that member chooses.",
@@ -951,6 +959,10 @@ export const WARNED_ACTS = {
     "Remove for good",
     "The document, its files, its text and its history are destroyed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
   ],
+  open_my_part: [
+    "Open my part of this copy",
+    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. This can never be undone.",
+  ],
   open_to_team: [
     "Open to the whole team",
     "Every member will see it, with who gave it and what was noted about it. This can never be undone.",
@@ -1057,7 +1069,7 @@ export const WARNED_ACTS = {
   ],
   delete_for_cause: [
     "Delete for cause",
-    "Nobody can read it any more, and its files are destroyed. Its number and a public entry with your reason stay. Copies that others have made are not reached. This can never be undone.",
+    "Nobody can read it any more, and its files are destroyed. A public entry with your reason stays. If you chose one document, its edition stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
   ],
   enter_court_order: [
     "Enter this court order",
@@ -1083,7 +1095,7 @@ export const WARNED_ACTS = {
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove these words for good",
-    "What was said or asked for here is destroyed, with its history. The rows stay. This can never be undone.",
+    "What was said or asked for here is destroyed, with its history. The rows stay. So does each address asked of the source, with any name or number in it, in the record of where your team looked. This can never be undone.",
   ],
   look_at_register: [
     "Look at this file",

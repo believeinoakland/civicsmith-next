@@ -2,7 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Answer, Op } from "@civicsmith/kernel-ops";
-import type { docketDoor, sendToDocket } from "@civicsmith/slice-docket";
+import type { docketDoor, sendToDocket } from "@civicsmith/slice-docket-inbox";
 import type { DocketEntry, EntryBody, PublishedEntry } from "@civicsmith/slice-public-docket";
 import type { DocketPage, EntryPage } from "@civicsmith/slice-public-read";
 import {
@@ -44,7 +44,20 @@ import { toCases } from "./cases.ts";
 import { DOCKET_OPS } from "./docket-ops.ts";
 import { withheldBy } from "./facts.ts";
 import { OPS } from "./ops.ts";
-import { asked, given, identityOf, line, PAGE, pageAt, shortly, stakesOf, type Turned, turning } from "./parts.ts";
+import {
+  asked,
+  given,
+  identityOf,
+  laterNote,
+  line,
+  noEntry,
+  PAGE,
+  pageAt,
+  shortly,
+  stakesOf,
+  type Turned,
+  turning,
+} from "./parts.ts";
 
 type AnswerOf<O> =
   O extends Op<never, infer T, never, never> ? T : O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
@@ -66,9 +79,12 @@ const entryAt = ({ within }: Address): number | null =>
 const leading = (from: string): View => (/^https?:\/\/\S+$/i.test(from) ? link(from, identifier(from)) : called(from));
 
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
- *  published. */
+ *  published and wasn't deleted since. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, carried }: Captured): View =>
+const capturedAs = (
+  { sha256, sealed, copy, origin, grade: letter, archived, carried }: Captured,
+  isDeleted: boolean,
+): View =>
   together(
     layout(
       "small",
@@ -78,7 +94,7 @@ const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, car
         archived === null ? said("screen.docket-public.archived-none") : leading(archived),
       ),
     ),
-    carried
+    carried && !isDeleted
       ? layout(
           "links",
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
@@ -92,21 +108,21 @@ const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, car
     ),
   );
 
-/** What an entry says, by its kind. */
-function bodyOf(id: string, body: EntryBody): ViewPart {
+/** What an entry says, by its kind, and whether the copy it carried was deleted since. */
+function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
   switch (body.kind) {
     case "response":
     case "statement":
       return together(
-        paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("publication", body.from.who))),
-        capturedAs(body.captured),
+        paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("public-docket", body.from.who))),
+        capturedAs(body.captured, isDeleted),
       );
     // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
     case "reaction":
       return together(
         paragraph(strong(called(body.from.name))),
         paragraph(said("screen.docket-public.summary"), called(" "), written(body.summary)),
-        capturedAs(body.captured),
+        capturedAs(body.captured, isDeleted),
       );
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
     case "receipt":
@@ -116,6 +132,11 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
         said("screen.docket-public.received-only"),
         called(" "),
         written(body.reason),
+      );
+    // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+    case "response_withdrawn":
+      return paragraph(
+        line(called(body.says), together(said("screen.docket-public.withdrawn-on"), called(" "), day(body.withdrawn))),
       );
     case "new_edition":
       return together(
@@ -128,20 +149,26 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
         ...body.whatChanged.map((one) => paragraph(written(one))),
       );
     case "disclosure":
-      return together(paragraph(written(body.says)), body.captured === null ? null : capturedAs(body.captured));
+      return together(
+        paragraph(written(body.says)),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted),
+      );
     case "outcome":
       return together(
-        paragraph(said(codeWord("publication", body.outcome)), called(" "), day(body.on)),
+        paragraph(said(codeWord("public-docket", body.outcome)), called(" "), day(body.on)),
         paragraph(written(body.says)),
-        body.captured === null ? null : capturedAs(body.captured),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted),
       );
+    // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
     case "deletion":
+    case "document_deletion":
     case "copy_deletion":
       return paragraph(
+        "material" in body ? together(identifier(body.material), called(" · ")) : null,
         "entry" in body
           ? together(link(entryAddress({ case: id, entry: body.entry }), entryNamed(body.entry)), called(" · "))
           : null,
-        said(codeWord("publication", body.ground.is)),
+        said(codeWord("public-docket", body.ground.is)),
         body.ground.is === "court_order"
           ? together(called(" · "), link(entryAddress(body.ground.order), said("screen.published.by-order")))
           : null,
@@ -166,9 +193,9 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
       return paragraph(written(body.reason));
     case "court_order":
       return together(
-        paragraph(said(codeWord("publication", body.order.effect))),
+        paragraph(said(codeWord("public-docket", body.order.effect))),
         paragraph(written(body.says)),
-        capturedAs(body.captured),
+        capturedAs(body.captured, isDeleted),
       );
   }
 }
@@ -189,7 +216,7 @@ const entryOf = (id: string, one: PublishedEntry): View =>
     words: line(
       strong(day(one.date)),
       link(entryAddress({ case: id, entry: one.entry }), entryNamed(one.entry)),
-      said(codeWord("publication.entry-body.kind", one.kind)),
+      said(codeWord("public-docket.entry-body.kind", one.kind)),
       "withheld" in one.says ? null : concerns(one.says.entry),
     ),
     end: said("screen.front.signed"),
@@ -209,7 +236,10 @@ const entryOf = (id: string, one: PublishedEntry): View =>
             link(entryAddress({ case: id, entry: one.copyDeleted.by }), entryNamed(one.copyDeleted.by)),
           ),
     ],
-    says: "withheld" in one.says ? withheldBy(one.says.withheld) : bodyOf(id, one.says.entry.body),
+    says:
+      "withheld" in one.says
+        ? withheldBy(one.says.withheld)
+        : bodyOf(id, one.says.entry.body, one.copyDeleted !== null),
   });
 
 const isReaction = ({ says }: PublishedEntry): boolean =>
@@ -240,7 +270,7 @@ const signedAs = (one: PublishedEntry): ViewPart =>
     ? null
     : subsection(
         "screen.docket-public.signed-text",
-        paragraph(said(codeWord("publication", one.delivered)), called(" · "), moment(one.publishedAt)),
+        paragraph(said(codeWord("public-docket", one.delivered)), called(" · "), moment(one.publishedAt)),
         identifier(one.key),
         toKeep({ text: one.says.text, file: `entry-${one.entry}.txt`, shown: false }),
         toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),
@@ -458,8 +488,9 @@ export const publicDocket: Screen<Reads, Memory> = {
               values: { n: one.value.entry.entry },
             })
           : plain,
-        state(asked(readings.entry), ({ entry, identity, matterStake }) =>
+        state(asked(readings.entry), ({ entry, identity, matterStake, laterMissing }) =>
           together(
+            laterNote(laterMissing),
             layout("sheet", entryOf(id, entry)),
             signedAs(entry),
             stakesOf(identity, matterStake),
@@ -479,11 +510,12 @@ export const publicDocket: Screen<Reads, Memory> = {
             { as: "published" },
           )
         : plain,
-      state(asked(readings.docket), ({ entries, next, identity, matterStake }) =>
+      state(asked(readings.docket), ({ entries, next, identity, matterStake, laterMissing }) =>
         together(
+          laterNote(laterMissing),
           // canon:3f6drk — A docket entry never makes anything evidence
           layout("note", said("screen.docket-public.not-evidence")),
-          entries.length === 0 ? empty("screen.published.corrections-none") : shelves(id, entries),
+          entries.length === 0 ? empty(noEntry(laterMissing)) : shelves(id, entries),
           turning(memory.turned, next, (turned) => remember({ turned })),
           layout("small", identityOf(identity)),
           stakesOf(identity, matterStake),

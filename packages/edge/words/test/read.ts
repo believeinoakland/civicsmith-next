@@ -214,6 +214,9 @@ export const READ_AS: Readonly<
   "slice/find": {
     find: ["MarksReader"],
   },
+  "slice/docket": {
+    "public-docket": ["DeletionGround"],
+  },
   "slice/looks": {
     looks: ["HeldFromUse", "TextStateUndetermined"],
   },
@@ -223,9 +226,12 @@ export const READ_AS: Readonly<
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
   },
+  "slice/public-docket": {
+    refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "PositionUnknown"],
+  },
   "slice/publication": {
     publication: ["OwedFile"],
-    refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "FindingUnknown", "PositionUnknown"],
+    refusal: ["FindingUnknown"],
   },
   "substrate/contracts": {
     refusal: ["PositionMalformed"],
@@ -387,8 +393,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   import_unknown: ["slice/import"],
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   instance_unknown: ["slice/inquiry", "substrate/money"],
-  item_standing: ["intake/file-safety", "intake/sources"],
-  item_unknown: ["intake/file-safety", "intake/sources", "slice/following", "ui/feed"],
+  item_standing: ["intake/file-safety", "intake/inbox"],
+  item_unknown: ["intake/file-safety", "intake/inbox", "slice/following", "ui/feed"],
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],

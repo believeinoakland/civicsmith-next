@@ -20,6 +20,14 @@ const DRAW = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
 const DC = "http://purl.org/dc/elements/1.1/";
 
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+test("a tab inside a cell of an ODS stands between no two cells of its row, while the cell keeps its own", async () => {
+  const bytes = ods(table("S", row(text("a") + text("c<text:tab/>q") + text("d"))));
+  assert.deepEqual(linesOf(await whole(bytes, "ods")), [[1, "a\tc q\td"]]);
+  const cells = await C.readCells(bytes, { sheet: "S", range: null });
+  assert.deepEqual(cells.ok && cells.rows, [["a", "c\tq", "d"]]);
+});
+
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
 test("rows are numbered through repeats and covered cells, a cell its text as readCells gives it, hidden sheets marked", async () => {
   const bytes = ods(

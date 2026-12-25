@@ -1,17 +1,15 @@
 // The archives of a case file: written by the consumer after the case is public, whatever stops it, and what an order
 // withholds of them.
 import assert from "node:assert/strict";
-import { readContainer, readPart } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { fire, heal } from "@civicsmith/kernel-scheduler";
 import { fileKey, parseStoreName } from "@civicsmith/kernel-store";
-import { MANIFEST_PATH, partDigest, readManifest, writeManifest } from "@civicsmith/slice-case-judging";
+import { partDigest, readManifest, writeManifest } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armCaseFiles,
   CASE_PART_BYTES,
-  type CaseArchives,
   caseFileOf,
   movesAfter,
   publishedEdition,
@@ -20,10 +18,13 @@ import {
   whereIs,
 } from "../../contract.ts";
 import {
+  archives,
   at,
   caseOf,
   contentLeg,
+  DAY,
   document,
+  failing,
   file,
   finding,
   LEASE,
@@ -36,80 +37,12 @@ import {
   refused,
   revised,
   runCaseFiles,
+  sound,
   unseal,
   value,
-  type World,
   world,
+  written,
 } from "./support.ts";
-
-const archives = (w: World, of: Id<"CASE">, edition = 1): CaseArchives =>
-  value(caseFileOf(w.publication, at(of, edition))).archives;
-
-const written = (w: World, of: Id<"CASE">) => {
-  const its = archives(w, of);
-  assert.ok(its.state === "written", its.state);
-  return its.parts;
-};
-
-/** Every byte of a published file, a range at a time. */
-async function bytesAt(w: World, digest: Sha256Hex): Promise<Uint8Array> {
-  const size = value(publishedFileSize(w.publication, digest));
-  const bytes = new Uint8Array(size);
-  for (let offset = 0; offset < size; offset += 4_000_000)
-    bytes.set(value(await readPublishedFile(w.publication, digest, { offset, length: 4_000_000 })).bytes, offset);
-  assert.equal(sha256(bytes), digest);
-  return bytes;
-}
-
-/** Asserts that the archives hold the manifest and every file it lists, each in its part, and nothing else. */
-async function sound(w: World, of: Id<"CASE">): Promise<void> {
-  const { manifest } = value(caseFileOf(w.publication, at(of)));
-  const parts = written(w, of);
-  assert.equal(parts.length, manifest.parts.length);
-  for (const [i, { sha256: digest, bytes }] of parts.entries()) {
-    const archive = await bytesAt(w, digest);
-    assert.equal(archive.length, bytes);
-    const container = readContainer(archive);
-    assert.ok("entries" in container, JSON.stringify(container));
-    const files = manifest.files.filter(({ part }) => part === i + 1);
-    const names = container.entries.map((entry) => String(entry.name));
-    assert.deepEqual(names, [MANIFEST_PATH, ...files.map(({ path }) => path)]);
-    for (const name of names) {
-      const read = await readPart(archive, container, name);
-      assert.ok("bytes" in read, name);
-      const listed = files.find(({ path }) => path === name);
-      if (listed === undefined) assert.equal(new TextDecoder().decode(read.bytes), writeManifest(manifest));
-      else assert.equal(sha256(read.bytes), listed.sha256, name);
-    }
-    // Stored whole and dated the first day the format has, so nothing of when it was made is in it.
-    assert.deepEqual([...archive.slice(8, 14)], [0, 0, 0, 0, 0x21, 0]);
-  }
-}
-
-/** A bucket that fails at the calls a case says, counted from one. */
-function failing(env: { readonly FILES: R2Bucket }, fails: (call: number) => boolean): R2Bucket {
-  let calls = 0;
-  const wrap = <T extends object>(target: T): T =>
-    new Proxy(target, {
-      get(its, name) {
-        const found = Reflect.get(its, name) as unknown;
-        if (typeof found !== "function") return found;
-        return async (...given: unknown[]) => {
-          if (fails(++calls)) throw new Error("the bucket is down");
-          const answer = (await Reflect.apply(found, its, given)) as unknown;
-          return name === "createMultipartUpload" ? wrap(answer as object) : answer;
-        };
-      },
-    });
-  const bucket = wrap(env.FILES);
-  return new Proxy(bucket, {
-    get: (its, name) =>
-      // Taking up an upload is no call to the bucket.
-      name === "resumeMultipartUpload"
-        ? (key: string, id: string) => wrap(env.FILES.resumeMultipartUpload(key, id))
-        : Reflect.get(its, name),
-  });
-}
 
 const big = (n: number): Sha256Hex => file(`a file of megabytes ${n} ${"harbor ".repeat(800_000)}`);
 
@@ -269,6 +202,50 @@ export const Cases = casesObject({
         (move) => move.happened === "case_file" && move.archives === "stopped",
       ),
     );
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  "a file gone while an archive of it is under way leaves no part of that archive in the store": async (state, env) => {
+    const memo = big(1);
+    let abandoned = 0;
+    let key = "";
+    // The first part put finds the bucket down, and the file is gone by the next run.
+    const upload = (its: R2MultipartUpload): R2MultipartUpload =>
+      new Proxy(its, {
+        get(target, name) {
+          if (name === "uploadPart")
+            return async () => {
+              await env.FILES.delete(key);
+              throw new Error("the bucket is down");
+            };
+          if (name === "abort")
+            return async () => {
+              abandoned++;
+              await target.abort();
+            };
+          const found = Reflect.get(target, name) as unknown;
+          return typeof found === "function" ? found.bind(target) : found;
+        },
+      });
+    const bucket = new Proxy(env.FILES, {
+      get(its, name) {
+        if (key !== "" && name === "createMultipartUpload")
+          return async (at: string) => upload(await its.createMultipartUpload(at));
+        if (key !== "" && name === "resumeMultipartUpload")
+          return (at: string, id: string) => upload(its.resumeMultipartUpload(at, id));
+        const found = Reflect.get(its, name) as unknown;
+        return typeof found === "function" ? found.bind(its) : found;
+      },
+    });
+    const w = await world(state, env, bucket);
+    const of = newCase(w);
+    await publish(w, heavy(of));
+    key = fileKey(value(parseStoreName(w.name)), "published", memo);
+    await fire(w.scheduler);
+    assert.deepEqual([archives(w, of), abandoned], [{ state: "being_written" }, 0]);
+    w.clock.advance(DAY);
+    await fire(w.scheduler);
+    assert.deepEqual([archives(w, of), abandoned], [{ state: "stopped", lost: memo }, 1]);
   },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

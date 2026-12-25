@@ -2,6 +2,7 @@
 // record it reads, as the composition root starts both, with a pretended domain and pretended openings; a sound case
 // and its files; owners' throwaway keys; and the acts an owner publishes with them.
 import assert from "node:assert/strict";
+import { evaluate, type Recipe } from "@civicsmith/found-calc";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Fetching, PublicAddress, Service } from "@civicsmith/intake-fetch";
@@ -61,7 +62,15 @@ import {
   type Sentence,
   writeFinding,
 } from "@civicsmith/slice-case-document";
-import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
+import {
+  type CaseLeg,
+  type ChainFinding,
+  type CitedPassage,
+  calculationKey,
+  calculationResults,
+  type Material,
+  writeCalculationInput,
+} from "@civicsmith/slice-case-facts";
 import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
 import type {
   CapturedAsSent,
@@ -253,6 +262,65 @@ export const TWO_FINDINGS: Partial<CaseDocument> = {
     }),
   ],
 };
+
+/** A case whose finding rests on a calculation too, of how far a rent is over what was asked, each read from the
+ *  minutes. */
+export function withCalculation(): Pick<CaseDocument, "chain" | "calculations"> {
+  const recipe: Recipe = {
+    method: "bio-calc/1",
+    inputs: [
+      { name: "rent", kind: "figure" },
+      { name: "asked", kind: "figure" },
+    ],
+    steps: [{ as: "over", op: "difference", a: "rent", b: "asked" }],
+    output: "over",
+  };
+  const figure = (value: string) => ({ value, sign: "+", precision: "exact", asRead: `${value} a month` }) as const;
+  const figures = { rent: figure("4200"), asked: figure("3100") };
+  const evaluation = evaluate(recipe, figures, {});
+  assert.ok(evaluation.ok);
+  const inputs = Object.entries(figures).map(
+    ([name, its]) =>
+      ({
+        name,
+        is: "figure",
+        figure: its,
+        sha256: held(writeCalculationInput(its)),
+        readFrom: [MINUTES],
+        people: false,
+        carried: true,
+      }) as const,
+  );
+  const calculation = id<"CALC">("CALC-2026-0001-rent-over");
+  const leg: CaseLeg = {
+    ...questionLeg(LEASE_Q),
+    target: target({ kind: "calculation", calculation }),
+    facts: legFacts,
+  };
+  return {
+    chain: [finding({ legs: [...finding().legs, leg] })],
+    calculations: [
+      {
+        calculation,
+        question: "How far over the asking rent was it?",
+        terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
+        period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
+        kind: null,
+        recipe,
+        methodNote: null,
+        settings: { calendar: null, identifiers: [] },
+        moneyFacts: null,
+        inputs,
+        results: calculationResults(evaluation),
+        resultKey: calculationKey(recipe, inputs, "bio-calc/1"),
+        workbook: null,
+        method: "bio-calc/1",
+        recomputed: "agrees",
+        disclosed: null,
+      },
+    ],
+  };
+}
 
 const searched = (count: number) =>
   ({
@@ -639,6 +707,10 @@ export const settle = async (w: World): Promise<void> => {
   assert.deepEqual(report.threw, []);
 };
 
+/** The consumers a firing ran, but for the one of `slice/publication` that runs at every firing whatever is due. */
+export const ranOf = async (w: World): Promise<readonly string[]> =>
+  (await fire(w.scheduler)).ran.filter((name) => (name as string) !== "late-archives");
+
 /** Calls an op as the door does: `who` is the credential presented, none being a stranger's. */
 export const ask = async (w: World, op: string, args: object = {}, who: string | undefined = undefined) =>
   (await serve(w.ops, { op, args, credential: who, dryRun: undefined, target: undefined })) as
@@ -806,9 +878,10 @@ export const takeBack = (entry: number): EntryBody => ({
   reason: "It was sent to another team.",
 });
 
-export const deletion = (reason = "It showed something nobody may hold."): EntryBody => ({
-  kind: "deletion",
+export const documentDeletion = (material: Sha256Hex, reason = "It showed something nobody may hold."): EntryBody => ({
+  kind: "document_deletion",
   shelf: "listed",
+  material,
   ground: { is: "unlawful_to_hold" },
   reason,
 });
@@ -830,5 +903,6 @@ export const place = (
 /** Deletes a case's first edition for an order that names it whole, and returns the number of the entry that does. */
 export async function deleteOrdered(w: World, of: Id<"CASE">): Promise<number> {
   const entry = await place(w, of, order("delete", [{ part: "edition" }]));
-  return place(w, of, { ...deletion(), ground: { is: "court_order", order: { case: of, entry } } } as EntryBody);
+  const ground = { is: "court_order", order: { case: of, entry } } as const;
+  return place(w, of, { kind: "deletion", shelf: "listed", ground, reason: "A judge ordered it." });
 }

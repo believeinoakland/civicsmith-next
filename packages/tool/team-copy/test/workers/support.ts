@@ -1,6 +1,13 @@
 // Helpers shared by the cases: a Civicsmith over the case's own object, reached as the program's entry would reach it;
 // a folder kept in memory; and a run of the program, whose words are their own keys.
 import assert from "node:assert/strict";
+import { partLocks } from "@civicsmith/found-part-locks";
+import {
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  SOURCE_PARTS_READINGS,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
 import type { FirstEntry, FirstEntryChoices, ResetSecret } from "@civicsmith/kernel-credentials";
 import { type Instant, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
@@ -13,6 +20,7 @@ import {
   type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
+import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   bindPackage,
@@ -130,7 +138,7 @@ const PROBE_READINGS: OwnerReadings = {
   },
   accounts: ({ key }) => ({ items: typeof key.item === "string" ? [key.item] : [], texts: [] }),
 };
-const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
+const READINGS = [SOURCE_PARTS_READINGS, EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 const WRITER = { producedBy: { component: PROBE, version: "1.0.0" }, actor: value(parseActor("ann")) };
 
@@ -221,6 +229,31 @@ export async function world(
       clock,
     }),
   );
+  // Its alarm is never set: no complete copy is asked for, which alone gives the parts work.
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      { get: async () => null, set: async () => {}, remove: async () => {} },
+      value(bindPackage(database, SCHEDULER_PACKAGE)),
+      10_000,
+    ),
+  );
+  const parts = value(
+    startSourceParts({
+      store: value(bindPackage(database, SOURCE_PARTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(catalog, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: unread,
+      activeMember: () => true,
+      activeMembers: () => [],
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
   const restoring = value(
     startRestore({
       store: value(bindPackage(database, RESTORE_PACKAGE)),
@@ -229,6 +262,7 @@ export async function world(
       items: value(bindItemPackage(catalog, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: entryOf(choices),
+      sourceParts: parts,
       clock,
     }),
   );

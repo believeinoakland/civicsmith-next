@@ -10,6 +10,7 @@ import {
 import {
   type Actor,
   append,
+  joinTransaction,
   parseActor,
   type Row,
   read,
@@ -19,6 +20,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication, PublicationStart } from "../contract.ts";
 import { must } from "./outcome.ts";
 import { PRODUCED_BY } from "./tables.ts";
@@ -49,6 +51,10 @@ export class Kernel {
     return instantAt(this.start.clock.now(), "millisecond");
   }
 
+  later(milliseconds: number): Instant {
+    return instantAt(this.start.clock.now() + milliseconds, "millisecond");
+  }
+
   rows(statement: Statement): readonly Row[] {
     return must(read(this.start.store, statement), "a read of its own tables");
   }
@@ -61,6 +67,11 @@ export class Kernel {
    *  record of each commit is published too and names no member. */
   write<T, C extends string>(actor: Actor, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
     return transact(this.start.store, { producedBy: PRODUCED_BY, actor }, work);
+  }
+
+  /** A transaction the docket opened, as one over this package's own tables. */
+  joined(tx: Transaction): Transaction {
+    return joinTransaction(tx, this.start.store);
   }
 
   /** Whether the member owns the project now. A project that cannot be read has no owner. */
@@ -86,7 +97,8 @@ export const change = (tx: Transaction, statement: Statement): void => {
 const BOUND_AT_ONCE = 5_000;
 
 /** Lists as JSON a statement reads with `json_each`, since a statement binds few values. */
-export function* inJson(all: readonly JsonValue[]): Generator<string> {
+export function* inJson(given: Iterable<JsonValue>): Generator<string> {
+  const all = [...given];
   for (let from = 0; from < all.length; from += BOUND_AT_ONCE)
     yield canonicalJson(all.slice(from, from + BOUND_AT_ONCE));
 }
@@ -109,3 +121,9 @@ export const whole = (row: Row, column: string): number => {
 };
 export const wholeOrNull = (row: Row, column: string): number | null =>
   row[column] === null ? null : whole(row, column);
+
+/** The edition a row is of. */
+export const editionRef = (row: Row): EditionRef => ({
+  case: text(row, "case_id") as Id<"CASE">,
+  edition: whole(row, "edition"),
+});

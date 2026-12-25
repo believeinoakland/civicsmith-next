@@ -20,7 +20,6 @@ import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import {
   type DeletionGround,
   type EditionRef,
-  type EditionStanding,
   type OrderedPart,
   type OrderRef,
   type PublishedEntry,
@@ -28,16 +27,14 @@ import {
   type Stamp,
   type Withholding,
 } from "@civicsmith/slice-public-docket";
-import { type CaseArchives } from "@civicsmith/slice-publication";
+import type { CaseArchives, RemovedFrom, RemovingStamp } from "@civicsmith/slice-publication";
 import type {
   BarShown,
-  CasePage,
-  CasesPage,
   Deleted,
-  DocketPage,
-  EditionListed,
+  DocumentTaken,
   EditionShown,
   FindingOpening,
+  LaterMissing,
   MatterStake,
   PageHead,
   PublicFormatUnknown,
@@ -46,6 +43,7 @@ import type {
   PublicPageOther,
   PublicPageTooLarge,
   PulledPage,
+  PulledStanding,
   PulledTarget,
   SignedStatement,
   Stake,
@@ -61,6 +59,7 @@ import { PUBLIC_CASE_LIMITS, PUBLIC_FORMAT, PUBLIC_PAGE_BYTES, PUBLIC_PAGE_DEPTH
 import { isCase, isProject, isQuestion } from "./paths.ts";
 import {
   count,
+  type Fields,
   flag,
   isRow,
   list,
@@ -127,25 +126,48 @@ const part = tagged<OrderedPart, "part">("part", {
   field: object({ part: word("field"), edition: ordinal, at: text }),
   entry: object({ part: word("entry"), entry: ordinal }),
 });
-const stamp = tagged<Stamp, "is">("is", {
+const documentDeleted = object<Extract<Stamp, { readonly is: "document_deleted" }>>({
+  is: word("document_deleted"),
+  at: instant,
+  entry: ordinal,
+  ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
+  material: digest,
+  reason: textOr(text, withheld),
+});
+const orderedFields: Fields<Extract<Stamp, { readonly is: "ordered" }>> = {
+  is: word("ordered"),
+  at: instant,
+  by: orderRef,
+  effect,
+  parts: some(part),
+  why: textOr(text, withheld),
+  endedBy: list(ordinal),
+};
+type PulledStamp = PulledStanding["stamps"][number];
+const stamp = tagged<PulledStamp, "is">("is", {
   withdrawn: object({ is: word("withdrawn"), at: instant, entry: ordinal, reason: textOr(text, withheld) }),
   deleted: object({
     is: word("deleted"),
     at: instant,
     entry: ordinal,
-    ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
+    ground: word("court_order"),
     reason: textOr(text, withheld),
   }),
-  ordered: object({
-    is: word("ordered"),
-    at: instant,
-    by: orderRef,
-    effect,
-    parts: some(part),
-    endedBy: list(ordinal),
-  }),
+  document_deleted: documentDeleted,
+  ordered: object<Extract<PulledStamp, { readonly is: "ordered" }>>(orderedFields, "why"),
 });
-const standing = object<EditionStanding>({
+const removed = object<RemovedFrom>({
+  by: some(tagged<RemovingStamp, "is">("is", { document_deleted: documentDeleted, ordered: object(orderedFields) })),
+  conclusions: word("unchanged"),
+  next: orNull(ordinal),
+});
+const laterMissing = orNull(
+  tagged<LaterMissing, "numbers">("numbers", {
+    to_compare: object({ numbers: word("to_compare"), since: instant }),
+    later_lost: object({ numbers: word("later_lost"), edition: count, entry: count }),
+  }),
+);
+const standing = object<PulledStanding>({
   newest: orNull(ordinal),
   withdrawn: flag,
   deletedBy: orNull(orderRef),
@@ -154,6 +176,11 @@ const standing = object<EditionStanding>({
 });
 
 // ---- the four pages ----
+
+type Pulled<At extends PulledPage["at"]> = Extract<PulledPage, { readonly at: At }>;
+type PulledCases = Pulled<"cases">;
+type PulledCase = Pulled<"case">;
+type PulledDocket = Pulled<"docket">;
 
 const kind: Shape<TeamKind> = textOr(
   oneOf<Extract<TeamKind, string>>({
@@ -175,22 +202,26 @@ const team = object<TeamPage>({
   }),
 });
 
-const cases = object<CasesPage>({
+const cases = object<PulledCases>({
   ...head,
   at: word("cases"),
   after: orNull(text),
   cases: list(
-    object<CasesPage["cases"][number]>({
-      case: caseId,
-      project: projectId,
-      newest: ordinal,
-      title: orNull(text),
-      firstPublishedAt: instant,
-      publishedAt: instant,
-      standing,
-      firstReliedOn: orNull(textOr(text, withheld)),
-      matterStake,
-    }),
+    object<PulledCases["cases"][number]>(
+      {
+        case: caseId,
+        project: projectId,
+        newest: ordinal,
+        title: orNull(text),
+        firstPublishedAt: instant,
+        publishedAt: instant,
+        standing,
+        firstReliedOn: orNull(textOr(text, withheld)),
+        matterStake,
+        laterMissing,
+      },
+      "laterMissing",
+    ),
     PUBLIC_PAGE_MOST,
   ),
   next: orNull(text),
@@ -201,11 +232,13 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
   statement: true,
   reaction: true,
   receipt: true,
+  response_withdrawn: true,
   new_edition: true,
   disclosure: true,
   outcome: true,
   withdrawal: true,
   deletion: true,
+  document_deletion: true,
   copy_deletion: true,
   standing_granted: true,
   standing_withdrawn: true,
@@ -255,28 +288,32 @@ const deleted = object<Deleted>({ deleted: orderRef });
 const notGiven: Shape<Withheld | Deleted> = (value, at) => (has(value, "deleted") ? deleted : withheld)(value, at);
 
 const editionsListed = list(
-  object<EditionListed>({ edition: ordinal, document: digest, publishedAt: instant, standing }),
+  object<PulledDocket["editions"][number]>({ edition: ordinal, document: digest, publishedAt: instant, standing }),
 );
 
-const docketFields = object<DocketPage>({
-  ...head,
-  at: word("docket"),
-  case: caseId,
-  after: orNull(text),
-  title: textOr(text, notGiven),
-  matterStake,
-  namespace: word(NS_DOCKET),
-  editions: editionsListed,
-  entries: list(entry, PUBLIC_PAGE_MOST),
-  next: orNull(text),
-});
+const docketFields = object<PulledDocket>(
+  {
+    ...head,
+    at: word("docket"),
+    case: caseId,
+    after: orNull(text),
+    title: textOr(text, notGiven),
+    matterStake,
+    laterMissing,
+    namespace: word(NS_DOCKET),
+    editions: editionsListed,
+    entries: list(entry, PUBLIC_PAGE_MOST),
+    next: orNull(text),
+  },
+  "laterMissing",
+);
 
 /** A docket, every entry of which is on it and after the one before. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
-const docket: Shape<DocketPage> = (value, at) => {
+const docket: Shape<PulledDocket> = (value, at) => {
   const bad = docketFields(value, at);
   if (bad !== null) return bad;
-  const page = value as DocketPage;
+  const page = value as PulledDocket;
   let last = 0;
   for (const [i, one] of page.entries.entries()) {
     if (one.entry <= last) return `entries[${i}].entry`;
@@ -322,7 +359,7 @@ const link: Shape<Link> = (value, at) => {
   })(value, at);
 };
 
-const editionFields = object<EditionShown>({
+const editionFields = object<PulledCase["edition"]>({
   case: caseId,
   edition: ordinal,
   project: projectId,
@@ -391,32 +428,49 @@ const listShown =
   (value, at) =>
     (Array.isArray(value) ? list(orWithheld(shape)) : notGiven)(value, at);
 
-const caseFile: Shape<CasePage["caseFile"]> = (value, at) =>
+const caseFile: Shape<PulledCase["caseFile"]> = (value, at) =>
   has(value, "deleted")
     ? deleted(value, at)
-    : object<Exclude<CasePage["caseFile"], Deleted>>({
-        manifest: digest,
-        completeEdition: digest,
-        files: ordinal,
-        archives: tagged<CaseArchives, "state">("state", {
-          being_written: object({ state: word("being_written") }),
-          written: object({ state: word("written"), parts: list(object({ sha256: digest, bytes: ordinal })) }),
-          stopped: object({ state: word("stopped"), lost: digest }),
-        }),
-      })(value, at);
+    : object<Exclude<PulledCase["caseFile"], Deleted>>(
+        {
+          manifest: digest,
+          completeEdition: digest,
+          files: ordinal,
+          archives: tagged<CaseArchives, "state">("state", {
+            being_written: object({ state: word("being_written") }),
+            written: object({ state: word("written"), parts: list(object({ sha256: digest, bytes: ordinal })) }),
+            stopped: object({ state: word("stopped"), lost: digest }),
+          }),
+          filesDeleted: list(object({ path: textOr(text, withheld), by: orderRef })),
+        },
+        "filesDeleted",
+      )(value, at);
 
-const caseFields = object<CasePage>({
-  ...head,
-  at: word("case"),
-  asked: oneOf({ this_edition: true, newest: true }),
-  edition: editionFields,
-  findings: listShown(opening),
-  signatures: listShown(signedStatement),
-  matterStake,
-  editions: editionsListed,
-  caseFile,
-  docketEntries: count,
-});
+const documentTaken: Shape<DocumentTaken> = (value, at) =>
+  has(value, "deleted")
+    ? object<Extract<DocumentTaken, Deleted>>({ at: count, deleted: orderRef })(value, at)
+    : object<Extract<DocumentTaken, Withheld>>({ at: count, withheld: orderRef })(value, at);
+
+const caseFields = object<PulledCase>(
+  {
+    ...head,
+    at: word("case"),
+    asked: oneOf({ this_edition: true, newest: true }),
+    edition: editionFields,
+    documentsTaken: list(documentTaken),
+    removed: orNull(removed),
+    laterMissing,
+    findings: listShown(opening),
+    signatures: listShown(signedStatement),
+    matterStake,
+    editions: editionsListed,
+    caseFile,
+    docketEntries: count,
+  },
+  "documentsTaken",
+  "removed",
+  "laterMissing",
+);
 
 const same = (one: unknown, other: unknown): boolean =>
   canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
@@ -425,7 +479,7 @@ const same = (one: unknown, other: unknown): boolean =>
  *  deleted gives nothing it said, one withheld whole no finding, one shown whole its findings, and the signatures go
  *  with the findings. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): string | null {
+function givenOtherwise({ edition, findings, signatures, caseFile }: PulledCase): string | null {
   const { document, standing } = edition;
   const by = document.shown === "deleted" ? document.by : null;
   if (!same(standing.deletedBy, by)) return "edition.standing.deletedBy";
@@ -440,18 +494,39 @@ function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): 
   return "deleted" in caseFile ? "caseFile" : null;
 }
 
+/** The stamps by which something is taken now from an edition, as `RemovedFrom` has them. */
+const removing = ({ stamps, withheld: held }: PulledStanding): readonly PulledStamp[] =>
+  stamps.filter(
+    (one) => one.is === "document_deleted" || (one.is === "ordered" && held.some(({ by }) => same(by, one.by))),
+  );
+
+/** What was taken from a page's edition, by the stamps it gives and the editions it lists: what its `removed`, where the
+ *  page has one, must say. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+function removedByStamps({ edition, editions }: PulledCase) {
+  const by = edition.standing.deletedBy === null ? removing(edition.standing) : [];
+  if (by.length === 0) return null;
+  const sound = editions.filter(
+    ({ edition: later, standing: its }) =>
+      later > edition.edition && !its.withdrawn && its.deletedBy === null && removing(its).length === 0,
+  );
+  return { by, conclusions: "unchanged", next: sound.at(-1)?.edition ?? null };
+}
+
 /** A case's page: its text is of the digest it gives, its parts agree on what is given of its edition, and its edition
  *  is among those it lists, each after the one before, and the last of them where it is answered as the newest. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
-const casePage: Shape<CasePage> = (value, at) => {
+const casePage: Shape<PulledCase> = (value, at) => {
   const bad = caseFields(value, at);
   if (bad !== null) return bad;
-  const { asked, edition, editions } = value as CasePage;
+  const page = value as PulledCase;
+  const { asked, edition, editions } = page;
   if (edition.document.shown === "whole" && sha256(edition.document.text) !== edition.sha256) return "edition.sha256";
-  const otherwise = givenOtherwise(value as CasePage);
+  const otherwise = givenOtherwise(page);
   if (otherwise !== null) return otherwise;
   const unordered = editions.findIndex((one, i) => one.edition <= (editions[i - 1]?.edition ?? 0));
   if (unordered >= 0) return `editions[${unordered}].edition`;
+  if (page.removed !== undefined && !same(page.removed, removedByStamps(page))) return "removed";
   const place = editions.findIndex((one) => one.edition === edition.edition);
   if (place < 0) return "editions";
   if (editions[place]?.document !== edition.sha256) return `editions[${place}].document`;

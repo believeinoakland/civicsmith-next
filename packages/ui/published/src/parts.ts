@@ -4,7 +4,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
 import type { EditionStanding, EntryRef, OrderRef } from "@civicsmith/slice-public-docket";
-import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
+import type { CasePage, LaterMissing, MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import {
   called,
   changed,
@@ -16,6 +16,7 @@ import {
   list,
   moment,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   said,
@@ -80,17 +81,52 @@ export const coded = (text: Partly<string>): ViewPart => seen(text, (value) => i
 export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4)}…${digest.slice(-4)}`);
 
 /** That something was deleted for cause, and the entry that says why. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
 
+/** That something later of a case may be missing here, in a line of a list, or nothing where none is. */
+// canon:krb8v7 — A published case is revised only as a new edition
+export const mayLack = (later: LaterMissing | null): ViewPart =>
+  later === null ? null : changed(codeWord("public-docket", later.numbers));
+/** The same at the head of a page about the case: what may be missing, and since when, or what was published last. */
+// canon:krb8v7 — A published case is revised only as a new edition
+export const laterNote = (later: LaterMissing | null): View | null =>
+  later === null
+    ? null
+    : paragraph(
+        changed(codeWord("public-docket", later.numbers)),
+        called(" "),
+        sentences(
+          said("screen.published.later-means"),
+          later.numbers === "to_compare"
+            ? together(said("screen.published.put-back-on"), called(" "), moment(later.since), called("."))
+            : said({ key: "screen.published.later-edition", values: { edition: later.edition } }),
+          later.numbers === "later_lost" && later.entry > 0
+            ? said({ key: "screen.published.later-entry", values: { entry: later.entry } })
+            : null,
+        ),
+      );
+
+/** That a case's docket has no entry, or, where something later may be missing here, that none is held. */
+// canon:krb8v7 — A published case is revised only as a new edition
+export const noEntry = (later: LaterMissing | null) =>
+  later === null ? "screen.published.corrections-none" : "screen.published.corrections-none-here";
+
+/** Whether a document was destroyed alone in an edition that stays. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export const lacksDocument = ({ stamps }: EditionStanding): boolean =>
+  stamps.some(({ is }) => is === "document_deleted");
+
 /** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export const stoodAs = ({ deletedBy: gone, withdrawn, withheld }: EditionStanding): ViewPart => {
+export const stoodAs = (standing: EditionStanding): ViewPart => {
+  const { deletedBy: gone, withdrawn, withheld } = standing;
   const marks = [
-    gone === null ? null : changed(codeWord("publication", "deleted")),
-    withdrawn ? changed(codeWord("publication", "withdrawn")) : null,
-    withheld.length === 0 ? null : changed(codeWord("publication", "ordered")),
+    gone === null ? null : changed(codeWord("public-docket", "deleted")),
+    withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
+    withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
+    lacksDocument(standing) ? changed(codeWord("public-docket", "document_deleted")) : null,
   ].filter((one) => one !== null);
   return marks.length === 0 ? null : line(...marks);
 };
@@ -114,6 +150,35 @@ export const standsAs = (
   const stood = stoodAs(standing);
   return stood === null && newer === null ? null : line(stood, newer);
 };
+
+/** For whoever would cite an edition or build on it: that something was taken from it, that its conclusions weren't
+ *  changed, and which later edition to rely on instead; nothing where nothing was taken. What was done and why stands
+ *  in the edition's stamps. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+export const toBuildOn = (
+  { case: id }: { readonly case: string },
+  { removed, laterMissing }: Pick<CasePage, "removed" | "laterMissing">,
+): View | null =>
+  removed === null
+    ? null
+    : sentences(
+        changed("screen.published.removed"),
+        said(codeWord("publication", removed.conclusions)),
+        removed.next === null
+          ? said(laterMissing === null ? "screen.published.removed-none" : "screen.published.removed-none-here")
+          : sentences(
+              together(
+                said("screen.published.removed-next"),
+                called(" "),
+                link(
+                  editionAddress({ case: id, edition: removed.next }),
+                  said({ key: "screen.published.edition", values: { edition: removed.next } }),
+                ),
+                called("."),
+              ),
+              said("screen.published.removed-next-differs"),
+            ),
+      );
 
 /** The order that withholds an edition's title, where a page gives none and the edition wasn't deleted. */
 export const titleOrder = ({ withheld }: EditionStanding): OrderRef | null =>

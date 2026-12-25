@@ -80,9 +80,12 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
     ];
   });
 
-  const stakes = stakesOf(page).map(({ key, stake }) =>
-    say(key, stake === null ? {} : { stake: stake.says, since: stake.since }),
-  );
+  const beneath = [
+    ...(page.laterMissing === null ? [] : [say("feed.later_missing")]),
+    ...stakesOf(page).map(({ key, stake }) =>
+      say(key, stake === null ? {} : { stake: stake.says, since: stake.since }),
+    ),
+  ];
   const self = publicPath({ at: "feed", case: page.case });
   const docket = `${address.slice(0, address.length - self.length)}${publicPath({ at: "docket", case: page.case, after: null })}`;
   return accept(
@@ -98,7 +101,7 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
             ? say("feed.title_deleted", ordered(title.deleted))
             : say("feed.title_withheld", ordered(title.withheld)),
       ),
-      ...(stakes.length === 0 ? [] : [asText("subtitle", stakes.join("\n"))]),
+      ...(beneath.length === 0 ? [] : [asText("subtitle", beneath.join("\n"))]),
       element("updated", page.updated),
       `<author>${element("name", named === slug ? slug : `${named} (${slug})`)}</author>`,
       `<link rel="self" type="application/atom+xml" href="${escaped(address)}"/>`,

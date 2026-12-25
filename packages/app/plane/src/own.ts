@@ -17,11 +17,12 @@ import {
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
-import { INBOX_PACKAGE } from "@civicsmith/intake-inbox";
+import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import { INTERPRETATION_PACKAGE, INTERPRETATION_READINGS } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
-import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
+import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
+import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS } from "@civicsmith/intake-text";
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
@@ -54,6 +55,7 @@ import {
   CONTRADICTION_REBUILD,
 } from "@civicsmith/slice-contradiction-acts";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
+import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
@@ -68,7 +70,12 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
-import { PUBLIC_DOCKET_PACKAGE, PUBLIC_DOCKET_READINGS } from "@civicsmith/slice-public-docket";
+import {
+  PUBLIC_DOCKET_PACKAGE,
+  PUBLIC_DOCKET_READINGS,
+  type PublicDocket,
+  publicDocketRebuild,
+} from "@civicsmith/slice-public-docket";
 import {
   PUBLIC_READ_PACKAGE,
   PUBLIC_READ_READINGS,
@@ -146,6 +153,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTENT_PACKAGE,
   INBOX_PACKAGE,
   SOURCES_PACKAGE,
+  SOURCE_PARTS_PACKAGE,
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
@@ -179,6 +187,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STANDING_PACKAGE,
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
+  DOCKET_INBOX_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
@@ -217,6 +226,9 @@ export const READINGS: readonly OwnerReadings[] = [
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,
   CONTENT_READINGS,
+  INBOX_READINGS,
+  SOURCES_READINGS,
+  SOURCE_PARTS_READINGS,
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
@@ -245,6 +257,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REGISTERS_READINGS,
   IMPORT_READINGS,
   DOCKET_READINGS,
+  DOCKET_INBOX_READINGS,
   CASE_DRAFTS_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,
@@ -314,6 +327,7 @@ export const rebuildsOf = (made: {
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly bias: Bias;
+  readonly publicDocket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
   readonly guides: Guides;
@@ -333,6 +347,7 @@ export const rebuildsOf = (made: {
   acquisitionRebuild(made.acquiring),
   contentRebuild(made.contents),
   biasRebuild(made.bias),
+  publicDocketRebuild(made.publicDocket),
   publicationRebuild(made.publication),
   publicReadRebuild(made.publicRead),
   guidesRebuild(made.guides),

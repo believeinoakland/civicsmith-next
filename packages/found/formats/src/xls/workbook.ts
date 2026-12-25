@@ -21,10 +21,11 @@ import { carries } from "../openings.ts";
 import { overLimit } from "../package.ts";
 import { isOtherFormat } from "../registry.ts";
 import { Taken } from "../rows/held.ts";
-import type { WalkedCell } from "../sheet.ts";
+import { hiddenParts, type WalkedCell } from "../sheet.ts";
+import { addTo } from "../units.ts";
 import { linksOf } from "./beside.ts";
 import { type Book, definedNames, malformed, type XlsSheet } from "./book.ts";
-import { type CellsAsked, type CellsWalked, survey, walkCells } from "./cells.ts";
+import { type CellsAsked, type CellsWalked, hiddenRuns, type Survey, survey, walkCells } from "./cells.ts";
 import { bookOf, codeOf, objectsOf } from "./file.ts";
 import { outsideOf } from "./hyperlink.ts";
 import type { Outside } from "./links.ts";
@@ -71,18 +72,18 @@ function linksRefused(links: Outside, rough: number, part: string): PartRefused 
   return rough > 0 ? { ok: false, code: "part-undecodable", part, detail: null } : null;
 }
 
-/** Walks a sheet whose every cell must be told. */
+/** Walks a sheet whose every cell must be told, and tells what of it is hidden. */
 async function walkWhole(
   book: Book,
   sheet: XlsSheet,
   asked: CellsAsked,
-): Promise<CellsWalked | PartRefused | OverLimit> {
+): Promise<(CellsWalked & { readonly hidden: Survey["hidden"] }) | PartRefused | OverLimit> {
   const surveyed = await survey(book, sheet);
   if (!("parts" in surveyed)) return inHand(surveyed);
   if (surveyed.cut || surveyed.lost > 0) return malformed(sheet.part);
   const walked = await walkCells(book, sheet, surveyed, asked);
   if (!walked.ok) return inHand(walked);
-  return walked.again > 0 ? malformed(sheet.part) : walked;
+  return walked.again > 0 ? malformed(sheet.part) : { ...walked, hidden: surveyed.hidden };
 }
 
 /** Gives the cells of the sheets of these names to `cell`, each until `stop` answers true. Of two sheets of one name the
@@ -139,7 +140,6 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
   // A few bytes that name a shared formula, a sheet or a file may stand for much text.
   const taken = new Taken();
   for (const sheet of sheets) {
-    if (sheet.state !== "visible") hidden.push({ sheet: sheet.name, what: "sheet", state: sheet.state });
     const walked = await walkWhole(book, sheet, {
       formulas: true,
       cell(c) {
@@ -151,7 +151,8 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
     const over = cells.over() ?? taken.refusal;
     if (over !== null) return over;
     if (!walked.ok) return walked;
-    for (const run of walked.hidden) hidden.push({ sheet: sheet.name, ...run });
+    if (walked.hidden.lost > 0) return malformed(sheet.part);
+    addTo(hidden, hiddenParts(sheet, hiddenRuns(walked.hidden)));
     const linked = await linksOf(book, sheet, new Taken());
     if (!("links" in linked)) return inHand(linked);
     const { outside } = linked;

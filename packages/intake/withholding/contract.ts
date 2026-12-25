@@ -714,7 +714,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  store within the consumer's next run, unless another document holds them still, or a file of the same bytes waits
  *  outside the record or is being brought in just then; the page as it looked goes from there by then too
  *  (`forgetReviewed` of `intake/review`). The caller is told of the documents they may see, and `WITHHOLDING_ITEMS` and
- *  `intake/sources` tell whoever may act on the rest, as far as the ground allows. All of it goes in one transaction
+ *  `intake/inbox` tell whoever may act on the rest, as far as the ground allows. All of it goes in one transaction
  *  with what every other package keeps of the document (`registerDocumentForgetter`); a throw by any undoes it whole.
  *  Where it came signed in, what the member's browser remembers of each place that it or its parts were asked for
  *  through is forgotten, and the member signs in there again. The reason is kept for good, so it never holds what was
@@ -804,8 +804,9 @@ export const expungedUnderHold: (
  *
  *  Whether a document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its
  *  `expungeDocument` answered at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for
- *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
- *  act on an item that still holds the bytes; and for the packages that must tell where else what was removed still
+ *  `intake/inbox`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
+ *  act on an item that still holds the bytes; for `intake/sources`, which removes what was said to show the document
+ *  genuine; and for the packages that must tell where else what was removed still
  *  stands, as in a published case. Each removal leaves the alarm at hand once its opener has armed it, so a reader's
  *  consumer that asks this feed for its wake is run then. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -926,15 +927,17 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport` of `intake/capture`), a
  *  name taken from it, the receipts of each document and of each cut from it (`kernel/provenance`'s
  *  `cutReceiptAddress`, given each arrival reached), the addresses beside it (`adjacentFrontier` of `intake/review`), a
- *  reason given with a flagged place, a removal or an approval that is the address and nothing more, and what
+ *  reason given with a flagged place, a removal, an approval or a match (`cutReviewed` of `intake/review`) that is the
+ *  address and nothing more, and what
  *  `intake/attestations` (its `cutAddress`, which reaches `intake/fetch` and `intake/member-sign-ins`) and the log of
  *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of
  *  that address, in this document or another, that is the same member's, or came signed in, or of which that cannot be
  *  told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then
  *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. A
- *  reason for a weighing, a release, a retirement or a match, or for limiting, opening, handing on or removing a
- *  document stays as it was given: it is never the address alone, since one that begins with an address is refused as
- *  it is given (`words_malformed`). The captured bytes are never touched, so words that stand in the page itself stay,
+ *  reason for a weighing, a release or a retirement, or for limiting, opening, handing on or removing a document stays
+ *  as it was given, which is why one that begins with an address, or is one in any spelling of a document that the call
+ *  may see, is refused (`words_malformed`). So are, from then on, words given with such a document that begin with its
+ *  shorter address and go on (`addressSaid` of `intake/capture`): no later cut would reach them. The captured bytes are never touched, so words that stand in the page itself stay,
  *  and so does what left before in an export or a published case.
  *
  *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to

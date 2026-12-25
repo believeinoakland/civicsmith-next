@@ -14,6 +14,7 @@ import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as Review from "@civicsmith/intake-review";
+import type * as SourceParts from "@civicsmith/intake-source-parts";
 import type * as Sources from "@civicsmith/intake-sources";
 import type * as Text from "@civicsmith/intake-text";
 import type * as Withholding from "@civicsmith/intake-withholding";
@@ -46,6 +47,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
@@ -96,6 +98,7 @@ type OfOps =
   | RefusedBy<typeof Interpretation>
   | RefusedBy<typeof MemberSignIns>
   | RefusedBy<typeof Review>
+  | RefusedBy<typeof SourceParts>
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
   | RefusedBy<typeof Withholding>
@@ -661,6 +664,22 @@ export const REFUSALS = {
     "A hostile claim can be confirmed only while the source agrees to it, and there is no such agreement now.",
     "Ask the source, and record what they say.",
   ],
+  copy_not_asked: [
+    "No complete copy of your team's record that you can choose a passphrase for is being taken.",
+    "Look in your queue for a copy that is.",
+  ],
+  choosing_ended: [
+    "Passphrases for this copy can't be chosen any more.",
+    "Your queue tells you if something you can see stayed out of it.",
+  ],
+  part_lock_malformed: [
+    "What your browser made of your passphrase can't be used.",
+    "Load this page again, and choose the passphrase once more.",
+  ],
+  part_not_opened: [
+    "This passphrase opens no part of that copy that is yours.",
+    "Type it again exactly as you chose it for this copy. If it is lost, nobody can open your part or give you another passphrase.",
+  ],
   consent_unknown: ["The source's history holds no such agreement that you can see.", "Open the source's history."],
   detail_withheld: [
     "Only the members named may read this detail. Administrators are told the same.",
@@ -676,12 +695,16 @@ export const REFUSALS = {
   ],
   given_malformed: ["The date it was given can't be read, or lies in the future.", "Check the date."],
   no_secret: [
-    "This source has no secret by which they could answer.",
+    "This source has no secret by which they could answer, or it came from before your team's copy was put back and can't be recognized here.",
     "Ask the source yourself and record what they say.",
   ],
   not_given: [
     "No person gave you this, so there is no source to name for it.",
     "Its page already says where it came from.",
+  ],
+  not_in_doubt: [
+    "This agreement is in no doubt against that withdrawal, or a member has said already which of the two holds.",
+    "Open the source's history to see how it stands. If something changed, record it as a new agreement or withdrawal.",
   ],
   not_the_bringer: ["Another member brought this in, and is still on the team.", "Ask that member."],
   readers_missing: [
@@ -2849,9 +2872,25 @@ export const REFUSALS = {
     "This was filed on another case or as something else, and that can't be changed.",
     "Take it back, then file it again as what it is.",
   ],
+  material_unlawful: [
+    "This would show a document that your team deleted because it may not be held.",
+    "Leave the document out.",
+  ],
+  bytes_unknown: [
+    "Your team no longer holds the original of a document this would publish, so nobody can tell whether a court order withholds it.",
+    "Bring the original in again, or leave the document out.",
+  ],
+  numbers_unsure: [
+    "This copy of your team's Civicsmith was put back, and something may have been published after it was made. Nothing new can be numbered in this case until that is known.",
+    "Compare the case with what your team's old public address or a reader's copy shows, and publish nothing on it before.",
+  ],
   material_under_order: [
     "This would show a document that a court order withholds.",
     "Leave the document out. It can be shown again only after a later order.",
+  ],
+  material_unknown: [
+    "None of the editions named carries that document.",
+    "Look again at what each edition carries. One that gives only a document's fingerprint has nothing to destroy.",
   ],
   must_be_listed: [
     "A response or a statement from the subject of a case, and a court order, have to be listed in public.",
@@ -2873,10 +2912,7 @@ export const REFUSALS = {
     "Only the member who filed this, or an owner of the case's project, can take it back.",
     "Ask one of them.",
   ],
-  nothing_carried: [
-    "The entry carries no copy to delete, or one of the files given is not in what would be deleted.",
-    "Look again at what the entry or the edition carries.",
-  ],
+  nothing_carried: ["The entry carries no copy to delete.", "Look again at what the entry carries."],
   nothing_owed: [
     "The docket has nothing left of this to list. It may have been listed since.",
     "Reload the page to see what is still to be done.",
@@ -2886,7 +2922,7 @@ export const REFUSALS = {
     "Choose the earlier response it was sent in place of, or say that there is none.",
   ],
   order_not_fitting: [
-    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
+    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it, and one that names a document in an edition is no ground to delete the edition.",
     "Choose the order that requires it, or enter that order first.",
   ],
   order_unmatched: [
@@ -3073,7 +3109,7 @@ export const OWNERS_REFUSALS = {
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
   },
-  publication: {
+  "public-docket": {
     entry_unknown: [
       "The case's docket has no such entry, or it is of another kind.",
       "Open the docket to see its entries.",
@@ -3156,7 +3192,7 @@ export const OWNERS_REFUSALS = {
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
-  publication: OwnRefusals<typeof Publication>;
+  "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
   ties: OwnRefusals<typeof Ties>;

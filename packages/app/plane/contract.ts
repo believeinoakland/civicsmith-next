@@ -177,7 +177,10 @@ export const ownCivicsmith: () => OwnCivicsmith = ownCivicsmithImpl;
 // ---- how it is asked ----
 
 /** Where the program answers, beside the public addresses of `slice/public-read` (`readPublicPath`) and the interface's
- *  files, which answer for every other address. */
+ *  files, which answer for every other address. A published file of a case of which something later may be missing here
+ *  (`PublicFile.laterMissing`) is answered with the header `civicsmith-later-missing`: those cases' ids, divided by a
+ *  comma and a space. */
+// canon:krb8v7 — A published case is revised only as a new edition
 export type Paths = {
   /** `POST`: calls an op, asks what it would refuse, or what the acts on an object need (`Asked`). Answers `Told`. */
   readonly ask: "/api/ask";

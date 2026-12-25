@@ -11,7 +11,7 @@ import {
   type PublishedEntry,
   readDocketEntry,
 } from "@civicsmith/slice-public-docket";
-import type { DocketPage } from "@civicsmith/slice-public-read";
+import type { PulledPage } from "@civicsmith/slice-public-read";
 import type { DocketRead, DocketUnread, EntryFault, EntrySeen } from "../contract.ts";
 import { type Asking, askPage, type Nothing, nextTry, type PageCame } from "./asking.ts";
 import { editionsOf, type Imported } from "./editions.ts";
@@ -39,16 +39,17 @@ import { json, jsonOrNull, numberOrNull, written } from "./values.ts";
 /** Whose copy is asked for a docket, and who gave its address. */
 export type Publisher = { readonly address: string; readonly givenBy: KeysRead["givenBy"] };
 
+type PulledDocket = Extract<PulledPage, { readonly at: "docket" }>;
 /** Every page of a docket, in order, or why it can't be read to its end, with the pages before that. */
 type Pages = {
-  readonly pages: readonly DocketPage[];
+  readonly pages: readonly PulledDocket[];
   readonly unread: { readonly why: DocketUnread; readonly until: Instant | null } | null;
 };
 async function pagesOf(asking: Asking, copy: string, of: Id<"CASE">): Promise<Pages> {
-  const pages: DocketPage[] = [];
+  const pages: PulledDocket[] = [];
   const positions = new Set<string>();
   for (let after: string | null = null; ; ) {
-    const came: PageCame<DocketPage> = await askPage(asking, copy, { at: "docket", case: of, after });
+    const came: PageCame<PulledDocket> = await askPage(asking, copy, { at: "docket", case: of, after });
     if ("nothing" in came) return { pages, unread: { why: came.nothing.why, until: untilOf(came.nothing) } };
     if ("unread" in came) return { pages, unread: { why: came.unread, until: null } };
     pages.push(came.page);
@@ -247,7 +248,7 @@ async function newerShown(
   asking: Asking,
   of: Imported,
   publisher: Publisher,
-  pages: readonly DocketPage[],
+  pages: readonly PulledDocket[],
   entries: readonly Judged[],
 ): Promise<{
   readonly edition: number;

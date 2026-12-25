@@ -101,7 +101,7 @@ const zeros = (n: number): Uint8Array => new Uint8Array(n);
 const words = (...all: readonly number[]): Uint8Array =>
   Uint8Array.from(all.flatMap((n) => [n & 0xff, (n >> 8) & 0xff]));
 
-/** A cell's record whose bytes end before its value does: too short to be read as one, so that it is counted lost. */
+/** The record of a cell or a row whose bytes end before its value does: too short to be read as one, so that it is counted lost. */
 const short = (data: Uint8Array): Uint8Array => data.subarray(0, 4);
 /** The number that says that a cell's style is in the record before it, and one that no style has. */
 const STYLE_BEFORE = 0x3f;
@@ -263,16 +263,15 @@ export class OlderRecords extends Records {
       // No record of Excel 2 says that a row or a column is hidden. One of no height or no width shows nothing, which is
       // all that hiding did then; so it is read, though no description states it.
       case OLD.row:
-        if (data.length < 8) return this.give(NONE, NOTHING);
+        if (data.length < 8) return this.give(ID.row, short(data));
         return this.give(ID.row, data.subarray(0, 8), zeros(4), words(u16(data, 6) === 0 ? 0x20 : 0, 0));
       case OLD.rowHeight:
-        return this.give(ID.defaultRowHeight, words(data.length >= 2 && u16(data, 0) === 0 ? 2 : 0, u16(data, 0)));
+        if (data.length < 2) return this.give(ID.defaultRowHeight, NOTHING);
+        return this.give(ID.defaultRowHeight, words(u16(data, 0) === 0 ? 2 : 0, u16(data, 0)));
       case OLD.columnWidth: {
+        if (data.length < 4) return this.give(ID.colInfo, NOTHING);
         const [first = 0, last = 0] = data;
-        return this.give(
-          ID.colInfo,
-          words(first, last, u16(data, 2), 0, data.length >= 4 && u16(data, 2) === 0 ? 1 : 0, 0),
-        );
+        return this.give(ID.colInfo, words(first, last, u16(data, 2), 0, u16(data, 2) === 0 ? 1 : 0, 0));
       }
       default:
         return this.give(NONE, NOTHING);

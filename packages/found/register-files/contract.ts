@@ -262,7 +262,8 @@ export type RowNotTaken = RowUnread | "key_missing" | "cells_too_long";
 // ---- what is left out of a row ----
 
 /** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
- *  telephone numbers, or `null` for neither. */
+ *  telephone numbers, or `null` for neither. It goes by the words of the view's language and by the headings of an
+ *  address in its `roster_headers`; by these alone where the view has no words of a language. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const headingReads: (view: View, heading: string) => "address" | "phone" | null = headingReadsImpl;
 

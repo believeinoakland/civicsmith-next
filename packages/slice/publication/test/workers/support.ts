@@ -2,6 +2,9 @@
 // root starts it, with the one op of credentials it calls answered from a list; a sound case and its files; owners'
 // throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the five steps by which an act crosses.
 import assert from "node:assert/strict";
+import { keepTime, type TestClock, timeless } from "@civicsmith/clock";
+import { evaluate, type Figure, type Recipe } from "@civicsmith/found-calc";
+import { readContainer, readPart } from "@civicsmith/found-formats-container";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import {
   armorDeviceAnswer,
@@ -51,7 +54,6 @@ import {
   type Actor,
   bindEveryScope,
   bindPackage,
-  type Clock,
   type FileStore,
   openFiles,
   openStore,
@@ -72,41 +74,62 @@ import {
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
-import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
-import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  type CaseLeg,
+  type ChainFinding,
+  type CitedPassage,
+  calculationKey,
+  calculationResults,
+  type Material,
+  writeCalculationInput,
+} from "@civicsmith/slice-case-facts";
+import { MANIFEST_PATH, writeManifest } from "@civicsmith/slice-case-judging";
 import {
   appendDocketEntry,
   type CapturedAsSent,
-  type ClearedEdition,
   type ClearedEntry,
-  carryFile,
-  clearEdition,
   clearEntry,
   type DeletionGround,
   type Delivered,
   DOCKET_FORMAT,
   type DocketEntry,
-  drawCaseId,
   type EditionRef,
   type EntryBody,
   type EntryCapture,
-  filesOwed,
+  type EntryFacts,
+  type EntryRef,
   nextDocketEntry,
-  nextEdition,
   type OrderEffect,
   type OrderedPart,
+  PUBLIC_DOCKET_PACKAGE,
+  type PublicDocket,
+  type PublicDocketStart,
+  readyEntry,
+  startPublicDocket,
+  verifyDocketEntry,
+  writeDocketEntry,
+} from "@civicsmith/slice-public-docket";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  type CaseArchives,
+  type ClearedEdition,
+  carryFile,
+  caseFileOf,
+  clearEdition,
+  drawCaseId,
+  filesOwed,
+  nextEdition,
   PUBLICATION_PACKAGE,
   type Publication,
   type PublicationStart,
   type PublishedReceipt,
   publishEdition,
+  publishedFileSize,
+  readPublishedFile,
   readyEdition,
-  readyEntry,
   type SignedEdition,
   startPublication,
-  verifyDocketEntry,
   verifyEdition,
-  writeDocketEntry,
 } from "../../contract.ts";
 import type { CasePart } from "../../src/kernel.ts";
 import { CASE_PART } from "../../src/publish.ts";
@@ -422,7 +445,6 @@ export function caseOf(
 
 // ---- the world ----
 
-export type TestClock = Clock & { advance(milliseconds: number): void };
 export const DAY = 24 * 60 * 60_000;
 
 export const actor = (name: string): Actor => value(parseActor(name));
@@ -438,7 +460,9 @@ export type World = {
   readonly clock: TestClock;
   readonly store: Store;
   readonly given: PublicationStart;
+  readonly docketGiven: PublicDocketStart;
   readonly record: RecordHold;
+  readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly scheduler: Scheduler;
   readonly files: FileStore;
@@ -453,6 +477,11 @@ export type World = {
     displayName: string | null;
     owners: Map<string, readonly Actor[]>;
     refusedKeys: Map<string, KeyUnaccepted>;
+    /** What the record says the bytes of each document are, and the documents it says some bytes were cut from. */
+    bytes: Map<string, Sha256Hex>;
+    archives: Map<Sha256Hex, readonly Id<string>[]>;
+    /** When each question was first written in this team's record. */
+    begun: Map<string, Instant>;
     /** Whether the randomness gives the same bytes each time. */
     randomStuck: boolean;
   };
@@ -465,13 +494,7 @@ export async function world(
   bucket: unknown = env.FILES,
   part: CasePart = CASE_PART,
 ): Promise<World> {
-  let at = Date.UTC(2026, 11, 21, 9, 30);
-  const clock: TestClock = {
-    now: () => at,
-    advance(milliseconds) {
-      at += milliseconds;
-    },
-  };
+  const clock = keepTime(Date.UTC(2026, 11, 21, 9, 30));
   const now: World["now"] = {
     team: "harbor-watch" as TeamSlug,
     displayName: "Harbor Watch of Oakland",
@@ -480,6 +503,9 @@ export async function world(
       [OTHER_PROJECT, [ANA_M]],
     ]),
     refusedKeys: new Map(),
+    bytes: new Map(),
+    archives: new Map(),
+    begun: new Map(),
     randomStuck: false,
   };
   const randomness = {
@@ -542,8 +568,23 @@ export async function world(
       60_000,
     ),
   );
-  const files = value(openFiles(bucket, value(parseStoreName(name)), "published"));
+  const files = value(openFiles(timeless(bucket as object), value(parseStoreName(name)), "published"));
+  const projects: PublicationStart["projects"] = (project) => {
+    const owners = now.owners.get(project);
+    return owners === undefined ? null : { owners };
+  };
+  const docketGiven: PublicDocketStart = {
+    store: value(bindPackage(store, PUBLIC_DOCKET_PACKAGE)) as PackageStore,
+    ops: value(bindOpsPackage(ops, PUBLIC_DOCKET_PACKAGE)),
+    clock,
+    team: () => now.team,
+    projects,
+    captures: (documents) => documents.map((one) => now.bytes.get(one) ?? null),
+    containers: (files) => files.map((one) => now.archives.get(one) ?? []),
+  };
+  const docket = startPublicDocket(docketGiven);
   const given: PublicationStart = {
+    docket,
     store: own,
     record,
     ops: publicationOps,
@@ -552,16 +593,31 @@ export async function world(
     clock,
     team: () => now.team,
     displayName: () => now.displayName,
-    projects: (project) => {
-      const owners = now.owners.get(project);
-      return owners === undefined ? null : { owners };
-    },
+    projects,
+    begun: (question) => now.begun.get(question) ?? null,
   };
   const publication = value(part === CASE_PART ? startPublication(given) : startWith(given, part));
   await startScheduler(scheduler);
   const ctx = value(await admitCaller(ops, "ana"));
   const stranger = value(await admitCaller(ops, undefined));
-  return { state, env, clock, store, given, record, publication, scheduler, files, name, ctx, stranger, keys, now };
+  return {
+    state,
+    env,
+    clock,
+    store,
+    given,
+    docketGiven,
+    record,
+    docket,
+    publication,
+    scheduler,
+    files,
+    name,
+    ctx,
+    stranger,
+    keys,
+    now,
+  };
 }
 
 /** Fires the scheduler until the consumer has nothing left to do now. */
@@ -669,6 +725,90 @@ export function revised(
   );
 }
 
+// ---- the archives ----
+
+export const archives = (w: World, of: Id<"CASE">, edition = 1): CaseArchives =>
+  value(caseFileOf(w.publication, at(of, edition))).archives;
+
+export const written = (w: World, of: Id<"CASE">, edition = 1) => {
+  const its = archives(w, of, edition);
+  assert.ok(its.state === "written", its.state);
+  return its.parts;
+};
+
+/** Every byte of a published file, a range at a time. */
+export async function bytesAt(w: World, digest: Sha256Hex): Promise<Uint8Array> {
+  const size = value(publishedFileSize(w.publication, digest));
+  const bytes = new Uint8Array(size);
+  for (let offset = 0; offset < size; offset += 4_000_000)
+    bytes.set(value(await readPublishedFile(w.publication, digest, { offset, length: 4_000_000 })).bytes, offset);
+  assert.equal(sha256(bytes), digest);
+  return bytes;
+}
+
+/** Asserts that the archives hold the manifest and every file it lists but those deleted, each in its part, and nothing
+ *  else. */
+export async function sound(w: World, of: Id<"CASE">, edition = 1): Promise<void> {
+  const { manifest, deleted } = value(caseFileOf(w.publication, at(of, edition)));
+  const gone = new Set(deleted.map(({ path }) => path));
+  const parts = written(w, of, edition);
+  assert.equal(parts.length, manifest.parts.length);
+  for (const [i, { sha256: digest, bytes }] of parts.entries()) {
+    const archive = await bytesAt(w, digest);
+    assert.equal(archive.length, bytes);
+    const container = readContainer(archive);
+    assert.ok("entries" in container, JSON.stringify(container));
+    const files = manifest.files.filter(({ part, path }) => part === i + 1 && !gone.has(path));
+    const names = container.entries.map((entry) => String(entry.name));
+    assert.deepEqual(names, [MANIFEST_PATH, ...files.map(({ path }) => path)]);
+    for (const name of names) {
+      const read = await readPart(archive, container, name);
+      assert.ok("bytes" in read, name);
+      const listed = files.find(({ path }) => path === name);
+      if (listed === undefined) assert.equal(new TextDecoder().decode(read.bytes), writeManifest(manifest));
+      else assert.equal(sha256(read.bytes), listed.sha256, name);
+    }
+    // Stored whole and dated the first day the format has, so nothing of when it was made is in it.
+    assert.deepEqual([...archive.slice(8, 14)], [0, 0, 0, 0, 0x21, 0]);
+  }
+}
+
+/** A bucket that fails at the calls a case says, counted from one. */
+export function failing(env: { readonly FILES: R2Bucket }, fails: (call: number) => boolean): R2Bucket {
+  let calls = 0;
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      get(its, name) {
+        const found = Reflect.get(its, name) as unknown;
+        if (typeof found !== "function") return found;
+        return async (...given: unknown[]) => {
+          if (fails(++calls)) throw new Error("the bucket is down");
+          const answer = (await Reflect.apply(found, its, given)) as unknown;
+          return name === "createMultipartUpload" ? wrap(answer as object) : answer;
+        };
+      },
+    });
+  const bucket = wrap(env.FILES);
+  return new Proxy(bucket, {
+    get: (its, name) =>
+      // Taking up an upload is no call to the bucket.
+      name === "resumeMultipartUpload"
+        ? (key: string, id: string) => wrap(env.FILES.resumeMultipartUpload(key, id))
+        : Reflect.get(its, name),
+  });
+}
+
+/** Every file the bucket holds for the world's team, by its digest. */
+export async function held(w: World): Promise<ReadonlySet<string>> {
+  const { objects } = await w.env.FILES.list();
+  return new Set(
+    objects
+      .map(({ key }) => key)
+      .filter((key) => key.includes(w.name))
+      .map((key) => key.slice(-64)),
+  );
+}
+
 // ---- the docket ----
 
 export const today = (w: World): string => now(w).slice(0, 10);
@@ -711,10 +851,22 @@ export const unseal = (earlier: number, parts: readonly [OrderedPart, ...Ordered
   says: "The judge ended the earlier order.",
 });
 
-export const deletion = (
+export const deletion = (order: EntryRef, reason = "A judge ordered it."): EntryBody => ({
+  kind: "deletion",
+  shelf: "listed",
+  ground: { is: "court_order", order },
+  reason,
+});
+/** Has one edition of a case ordered deleted, whole, and deletes it; returns the entry that did. */
+export async function deleteEdition(w: World, of: Id<"CASE">, edition = 1): Promise<EntryRef> {
+  const ordered = await place(w, of, order("delete", [{ part: "edition" }]), { edition });
+  return { case: of, entry: await place(w, of, deletion({ case: of, entry: ordered }), { edition }) };
+}
+export const documentDeletion = (
+  material: Sha256Hex,
   ground: DeletionGround = { is: "unlawful_to_hold" },
   reason = "It showed something nobody may hold.",
-): EntryBody => ({ kind: "deletion", shelf: "listed", ground, reason });
+): EntryBody => ({ kind: "document_deletion", shelf: "listed", material, ground, reason });
 
 /** The next entry of a case's docket. */
 export function entryOf(
@@ -723,7 +875,7 @@ export function entryOf(
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
 ): DocketEntry {
-  const { entry, previous } = value(nextDocketEntry(w.publication, of));
+  const { entry, previous } = value(nextDocketEntry(w.docket, of));
   return {
     format: DOCKET_FORMAT,
     team: "harbor-watch" as TeamSlug,
@@ -744,10 +896,18 @@ export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_
   return { text, signature: await sign(keyOf(w, by), NS_DOCKET, statement.bytes) };
 }
 
+/** The document that a file no case of a fixture has is of, by its digest. */
+export const documentOfFile = (digest: Sha256Hex): Id<string> => id(`INFO-2026-0099-${digest.slice(0, 12)}`);
+
+/** What the caller says of an entry where a case says nothing: a document of its own for the copy it states. */
+export const factsOf = ({ body }: DocketEntry): EntryFacts => ({
+  brings: "captured" in body && body.captured !== null ? documentOfFile(body.captured.sha256) : null,
+});
+
 /** Verifies an entry and answers what clearing it does. */
-export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
-  const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
-  return clearEntry(w.publication, value(verified), "by_signer");
+export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M, facts: Partial<EntryFacts> = {}) {
+  const verified = await verifyDocketEntry(w.docket, w.ctx, await signedEntry(w, entry, by), by);
+  return clearEntry(w.docket, value(verified), "by_signer", { ...factsOf(entry), ...facts });
 }
 
 /** Takes an entry through every step, and returns its number. */
@@ -756,11 +916,12 @@ export async function place(
   of: Id<"CASE">,
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
+  facts: Partial<EntryFacts> = {},
 ): Promise<number> {
-  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over)));
+  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over), ANA_M, facts));
   await carry(w, cleared);
-  const ready = value(await readyEntry(w.publication, w.ctx, cleared));
-  return value(appendDocketEntry(w.publication, ready)).entry;
+  const ready = value(await readyEntry(w.docket, w.ctx, cleared));
+  return value(appendDocketEntry(w.docket, ready)).entry;
 }
 
 /** Every row of every table the published scope has, as one text, to be searched for what must not be there. */
@@ -779,3 +940,63 @@ export const everyRow = (w: World): string => {
 
 export const at = (of: Id<"CASE">, edition = 1): EditionRef => ({ case: of, edition });
 export const json = (given: unknown): string => JSON.stringify(given as JsonValue);
+
+/** A calculation of how far a rent is over what was asked, each figure read from a document of the case: a leg on it, the
+ *  calculation, and the file of each figure. */
+export function overAsking(rentFrom: Sha256Hex, askedFrom: Sha256Hex) {
+  const [rent, asked]: readonly Figure[] = [
+    { value: "4200", sign: "+", precision: "exact", asRead: "4,200 a month" },
+    { value: "3100", sign: "+", precision: "exact", asRead: "3,100 a month" },
+  ];
+  assert.ok(rent !== undefined && asked !== undefined);
+  const recipe: Recipe = {
+    method: "bio-calc/1",
+    inputs: [
+      { name: "rent", kind: "figure" },
+      { name: "asked", kind: "figure" },
+    ],
+    steps: [{ as: "over", op: "difference", a: "rent", b: "asked" }],
+    output: "over",
+  };
+  const evaluation = evaluate(recipe, { rent, asked }, {});
+  assert.ok(evaluation.ok);
+  const input = (name: string, figure: Figure, from: Sha256Hex) =>
+    ({
+      name,
+      is: "figure",
+      figure,
+      sha256: file(writeCalculationInput(figure)),
+      readFrom: [from],
+      people: false,
+      carried: true,
+    }) as const;
+  const inputs = [input("rent", rent, rentFrom), input("asked", asked, askedFrom)];
+  const calculation = "CALC-2026-0001-rent-over" as Id<"CALC">;
+  const leg = {
+    target: target({ kind: "calculation", calculation }),
+    role: "supports",
+    ground: null,
+    facts: finding().legs[0]?.facts,
+  } as unknown as CaseLeg;
+  const made: CaseDocument["calculations"][number] = {
+    calculation,
+    question: "How far over the asking rent was it?",
+    terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
+    period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
+    kind: null,
+    recipe,
+    methodNote: null,
+    settings: { calendar: null, identifiers: [] },
+    moneyFacts: null,
+    inputs,
+    results: calculationResults(evaluation),
+    resultKey: calculationKey(recipe, inputs, "bio-calc/1"),
+    workbook: null,
+    method: "bio-calc/1",
+    recomputed: "agrees",
+    disclosed: null,
+  };
+  const [rentFile, askedFile] = inputs.map((its) => its.sha256);
+  assert.ok(rentFile !== undefined && askedFile !== undefined);
+  return { leg, calculation: made, rentFile, askedFile };
+}

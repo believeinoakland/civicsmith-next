@@ -10,7 +10,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [registers](registers.md) | 115 | `registers` 87 (90 bound, two checkers), `register-imports` 72 (75 bound), and `found/register-files` 21 (22 bound), measured on the contracts |
 | [capture](capture.md) | 222 | `captured-files` 27, `capture` 88, `gathering` 81, `review` 64, `withholding` 61 (measured on the contracts, bound to code) |
 | [acquisition](acquisition.md) | 177 | `text` 88 (90 bound), `interpretation` 78 (80 bound), `acquisition` 66 (68 bound), measured on the contracts |
-| [sources](sources.md) | 119 | `inbox` 67 (69 bound), `sources` 87 (90 bound), `source-parts` 22 (23 bound), measured on the contracts |
+| [sources](sources.md) | 119 | `inbox` 70, `sources` 90 and `source-parts` 22, as landed |
 | [understanding](understanding.md) | 112 | `understanding` 82 (84 bound, two checkers), `reevaluation` 41 (42 bound), `aspirations` 39 (41 bound), measured on the contracts |
 | [projects](projects.md) | 149 | `project-stances` 86 (88 bound, two checkers), `project-journal` 66 (68 bound), `projects` 82 (84 bound, two checkers), measured on the contracts |
 | [action](action.md) | 132 | `action-keeping` 69 (72 bound), `action` 56 (59 bound), `litigation-holds` 45 (47 bound), `action-dates` 61 (64 bound), measured on the contracts |
@@ -28,6 +28,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
 | [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
+| [record, again](record-forms.md) | 96.5 | `record` 65, `record-forms` 36 (both bound, on drafts of the contracts); Bob is to see it first (`qdpvwq3f9`) |
 | [operations](operations.md) | 130 | `standing-acts` 78 (81 bound), `operations` 72 (75 bound), `sweeps` 37 (39 bound), measured on the contracts |
 | [fetch](fetch.md) | 129 | `addresses` 10, `fetch` 84, `member-sign-ins` 28, `attestations` 33 (measured on the contracts) |
 | [import](import.md) | 127 | `import-keeping` 78 (81 bound, two checkers), `import` 54 (56 bound), `import-arrivals` 47 (49 bound), `import-lens` 26 (27 bound), measured on the contracts |
@@ -37,6 +38,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [content](content.md) | 113 | `content` 85 (88 bound), `renditions` 50 (52 bound), measured on the contracts |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 73 (75 bound), `review-copies` 72 (74 bound), measured on the contracts |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
+| [obligations](obligations.md) | 98.5 | `obligations` 77, `obligation-forms` 29 (both bound, on drafts of the contracts); Bob is to see it first |
 | [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |
 | [analysis](analysis.md) | 105 | `datasets` 55 (56 bound), `analysis` 69 (71 bound), `patterns` 13 (14 bound), measured on the contracts |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
@@ -62,3 +64,4 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 - **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.
 - Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
 - The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.
+- **`substrate/obligations`** stands at 98,462 of 100,000 bytes, and not at what is said above. Its split is drawn (25 December 2026): [`obligations.md`](obligations.md). No second reader has read it, and nothing is built from it until Bob has answered (`qfs76g4mf`). Till then nothing is added to it.

@@ -62,7 +62,7 @@ export async function takeRows(state: RegistersState, ctx: CallContext, until: n
     if (use.ok && use.value.use === "released") {
       // Where the bucket is away the file waits, and is asked about again with the rest.
       did = await index(state, ctx, segment).then(() => true, isAway);
-    } else if (!mayComeIntoUse(state, ctx, segment.document)) did = holdFrom(state, segment) || did;
+    } else if (!mayComeIntoUse(state, ctx, segment.document)) did = holdFrom(state, ctx, segment) || did;
   }
   state.write(null, (tx) => {
     setReached(tx, USES, after);
@@ -77,10 +77,10 @@ const isAway = (thrown: unknown): boolean => {
 };
 
 /** Cuts the reading a file was kept for, where file safety holds the file from use. */
-function holdFrom(state: RegistersState, { reading }: Segment): boolean {
+function holdFrom(state: RegistersState, ctx: CallContext, { reading }: Segment): boolean {
   const row = readingRow(state, reading);
   if (row === null || !isUnderWay(String(row.doing))) return false;
-  state.write(null, (tx) => cutReading(state, tx, reading, { why: "held_from_use" }));
+  state.write(null, (tx) => cutReading(state, tx, ctx, reading, { why: "held_from_use" }));
   return true;
 }
 

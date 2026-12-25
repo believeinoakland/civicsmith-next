@@ -158,6 +158,7 @@ import {
   waitingReady as waitingReadyImpl,
 } from "./src/ready.ts";
 import {
+  cutEdgeWords as cutEdgeWordsImpl,
   moveDocument as moveDocumentImpl,
   setDocumentEdge as setDocumentEdgeImpl,
   withdrawLinks as withdrawLinksImpl,
@@ -170,6 +171,7 @@ import {
   waitingFiles as waitingFilesImpl,
 } from "./src/waiting.ts";
 import {
+  addressSaid as addressSaidImpl,
   addressServings as addressServingsImpl,
   arrivalNamed as arrivalNamedImpl,
   arrivalsOf as arrivalsOfImpl,
@@ -346,7 +348,8 @@ export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
- *  than one line; or one no cut reaches begins with an address. */
+ *  than one line; or one no cut reaches begins with an address, or is a document's in any spelling (`addressSaid`); or
+ *  words begin with their document's address as it was cut back, and go on. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -644,7 +647,7 @@ export type WaitingFiles = {
   readonly drop: (digest: Sha256Hex) => Promise<Outcome<true, FilesUnavailable>>;
 };
 
-/** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
+/** Takes the handle, and returns the files that wait. The composition root gives them to `intake/inbox` and to no
  *  other. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export const waitingFiles: (capturing: Capturing) => WaitingFiles = waitingFilesImpl;
@@ -866,7 +869,7 @@ export type NothingCaptured = "nothing_captured";
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
 
 /** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` of
- *  `intake/withholding` counts them, each with who is told of it. It is for `intake/sources`, when what it removes may
+ *  `intake/withholding` counts them, each with who is told of it. It is for `intake/inbox`, when what it removes may
  *  be held here too. Internal: it applies no sight. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -1154,6 +1157,19 @@ export const addressServings: (
   hold: CaptureHold,
   of: { readonly address: string } | { readonly document: Id<string> },
 ) => readonly AddressServed[] = addressServingsImpl;
+/** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
+ *  it came at that stands whole, and nothing more, a space typed in it included, though no `#` part, which no captured
+ *  address has; else `cut` where they begin with one cut back, in any spelling, and go on, which may be what was cut off
+ *  and no later cut would reach, a sentence that begins so among them, since the two can't be told apart; else `whole` where they are what is left of one cut back; else
+ *  `elsewhere` where another document that the call may see stands at them in any spelling; else `null`, as for a
+ *  document or an arrival that the call may not see. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const addressSaid: (
+  hold: CaptureHold,
+  ctx: CallContext,
+  document: Id<string>,
+  words: string,
+) => "whole" | "cut" | "elsewhere" | null = addressSaidImpl;
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
  *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a
@@ -1208,8 +1224,7 @@ export const setDocumentEdge: (
 ) => void = setDocumentEdgeImpl;
 /** Takes the hold, the open transaction, the call's context, a kind of edge and a document that the call sees, and
  *  withdraws, as the system's own act, each edge of that kind that the system wrote to it, whether or not the call sees
- *  the document it leads from; so that such a link, which is no citation, keeps nobody from limiting or retiring what it
- *  leads to. One that a member's own write made or altered stays. It tells nothing of what there was. */
+ *  the document it leads from. One that a member's own write made or altered stays. It tells nothing of what there was. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export const withdrawLinks: (
@@ -1219,6 +1234,21 @@ export const withdrawLinks: (
   edge: EdgeKind,
   to: Id<string>,
 ) => void = withdrawLinksImpl;
+/** Takes the hold, the open transaction, the context of a member's own call, a kind of edge, a document that is
+ *  held, a function that answers the shorter of an edge's words, or `null` to leave them, and what the litigation hold's
+ *  check answered of the whole store, and cuts the words of each such edge from the document or to it, as `cutEdgeNotes`
+ *  of `kernel/record` does: in every version held, whether or not the call sees either document, each edge
+ *  staying whose it was. By the family's rule: that no hold stands is the caller's to have judged. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const cutEdgeWords: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  edge: EdgeKind,
+  document: Id<string>,
+  shorter: (words: string) => string | null,
+  answer: HoldAnswer,
+) => void = cutEdgeWordsImpl;
 /** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
  *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
  *  brought it in, `null` once they have left the team. */
@@ -1416,8 +1446,8 @@ export type ArrivalNamed = { readonly document: InformationId; readonly arrived:
  *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
  *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` of
  *  `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
- *  packages that keep something of one sending: `intake/sources`, who gave it and whether they withdrew it, and those
- *  above that keep which arrival they took. */
+ *  packages that keep something of one sending: `intake/inbox`, the item it came as; `intake/sources`, who gave it and
+ *  whether they withdrew it; and those above that keep which arrival they took. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure

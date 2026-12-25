@@ -4,7 +4,7 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { factsOf, isSeen, isSession, runIn, State } from "./state.ts";
+import { addressIn, factsOf, isSeen, isSession, runIn, State } from "./state.ts";
 import { ANSWERED, SUGGESTION, UNWANTED } from "./tables.ts";
 import { accept, isWords, refuse } from "./values.ts";
 
@@ -33,7 +33,8 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     if (factsOf(state, [document])[0]?.state !== "collected") return refuse("not_collected");
     if (!isQuestionSeen(state, ctx, question)) return refuse("purpose_unknown");
     const connects = [...new Set(args.connects.map((one) => one.trim()))];
-    if (![reason, ...connects].every((words) => isWords(words, WORDS_MAX))) return refuse("words_malformed");
+    const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
+    if (![reason, ...connects].every(isKept)) return refuse("words_malformed");
     const before = runIn(
       tx,
       sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY n DESC`,

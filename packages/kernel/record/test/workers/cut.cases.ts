@@ -213,7 +213,13 @@ export const Cases = casesObject({
       const over = { bundle: carried, version: live } as Promoted;
       write(w, member, { title: "Read a third time", references: [edge(SHORT)] }, over);
       const host = "https://paid.example";
-      value(await cutAs(w, w.ctx.bo, links, target, (note) => (note === SHORT ? host : null)));
+      // Bo doesn't see the document that this edge leads from, by which it is cut all the same.
+      const shorten = (note: string) => (note === SHORT ? host : null);
+      value(await cutAs(w, w.ctx.bo, links, lengthened, shorten));
+      refusedWith(readBundle(w.notes, w.ctx.bo, lengthened), "bundle_unknown");
+      assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, lengthened)).edges, [edge(host)]);
+      refusedWith(await cutAs(w, w.ctx.bo, links, "NOTE-2099-0001" as Id<string>, shorten), "bundle_unknown");
+      value(await cutAs(w, w.ctx.bo, links, target, shorten));
 
       for (const kind of [links, names]) {
         value(inTx(w.notesStore, (tx) => withdrawEdges(w.notes, tx, w.ctx.bo, { kind, to: target, operation })));

@@ -251,12 +251,21 @@ const custodyOf = ({ custody }: Shown): View =>
     }),
   );
 
-/** How it travels with the case, and the way to the file where one does. */
-const travelsAs = ({ travels, sha256 }: Shown): ViewPart =>
+/** The documents destroyed alone in an edition that stays, or withheld from it by an order, each by its place in the
+ *  edition's list of them: what the reader is told there. */
+export type Gone = ReadonlyMap<number, View>;
+const NONE_GONE: Gone = new Map();
+
+/** How it travels with the case, and the way to the file where one does and wasn't destroyed or withheld. */
+const travelsAs = ({ travels, sha256 }: Shown, isGone: boolean): ViewPart =>
   seen(travels, (held) => {
     const is = said(codeWord("case-facts", held.as));
     const file = (at: Partly<string>): ViewPart =>
-      seen(at, (digest) => link(fileAt(digest as string), withIcon("document", said("screen.published.open-file"))));
+      isGone
+        ? null
+        : seen(at, (digest) =>
+            link(fileAt(digest as string), withIcon("document", said("screen.published.open-file"))),
+          );
     if (held.as === "whole") return together(paragraph(is), layout("links", file(sha256)));
     if ("copy" in held)
       return together(
@@ -296,11 +305,14 @@ const namesWithoutKeys = (cells: readonly { heading: string; written: string | n
   );
 
 /** One document or account, with all that is told of it in a layer beneath. */
-const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): View =>
-  layout(
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+const materialOne = (facts: Held, held: Shown, at: number, printing: boolean, gone: Gone): View => {
+  const note = gone.get(at) ?? null;
+  return layout(
     "box",
     strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),
     paragraph(line(said(codeWord("case-facts", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
+    note,
     layer(
       printing,
       `material-${at}`,
@@ -342,7 +354,7 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
       isDocument(held) && any(held.leftVisible)
         ? together(...each(held.leftVisible, ({ reason }) => fact("screen.published.left-visible", quoted(reason))))
         : null,
-      travelsAs(held),
+      travelsAs(held, note !== null),
       layout(
         "small",
         fact(
@@ -354,6 +366,7 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
       ),
     ),
   );
+};
 /** That a document counts a letter lower, where its source isn't named and nothing else shows it to be genuine. */
 const countsLower = (held: Documented): ViewPart => {
   const source = told(held.source as Partly<{ genuine: unknown }>);
@@ -364,10 +377,11 @@ const countsLower = (held: Documented): ViewPart => {
 export const evidenceOf = (
   facts: Held & { readonly materials: NonNullable<Held["materials"]> },
   printing: boolean,
+  gone: Gone = NONE_GONE,
 ): View =>
   any(facts.materials)
     ? together(
         layout("note", said("screen.published.evidence-claims")),
-        ...each(facts.materials, (held, at) => materialOne(facts, held as Shown, at, printing)),
+        ...each(facts.materials, (held, at) => materialOne(facts, held as Shown, at, printing, gone)),
       )
     : empty("screen.published.evidence-none");

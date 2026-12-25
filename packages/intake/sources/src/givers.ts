@@ -6,44 +6,20 @@ import {
   type InformationId,
   type PositionMalformed,
 } from "@civicsmith/intake-capture";
+import { makeSender, type SourceId } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
-import type {
-  ArrivalGiver,
-  ArrivalUnknown,
-  GiverStated,
-  NotGiven,
-  NotTheBringer,
-  SourceId,
-  SourceUnknown,
-} from "../contract.ts";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type { ArrivalGiver, ArrivalUnknown, GiverStated, NotGiven, NotTheBringer, SourceUnknown } from "../contract.ts";
 import { isKnown, rungOnAll } from "./history.ts";
-import { SOURCE_ID } from "./names.ts";
 import { originOf } from "./origin.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { add, idOf, runIn, type SourcesState } from "./state.ts";
-import { GIVER, SOURCE } from "./tables.ts";
+import { idOf, runIn, type SourcesState } from "./state.ts";
+import { GIVER } from "./tables.ts";
 import { tell } from "./telling.ts";
-import { msOf, textOrNull } from "./values.ts";
+import { bit, msOf, textOrNull } from "./values.ts";
 import { seesHeld, View } from "./view.ts";
-
-/** Makes a source, unnamed until something is known of them. */
-// canon:dcw5xt — An id carries no count and is never issued again
-export function makeSource(
-  state: SourcesState,
-  tx: Transaction,
-  secret: { readonly digest: string; readonly pseudonym: string } | null,
-): SourceId {
-  const year = new Date(state.now()).getUTCFullYear();
-  const source = must(allocateId(tx, SOURCE_ID, year, null), "a source's id");
-  runIn(
-    tx,
-    sql`INSERT INTO ${SOURCE} (source, digest, pseudonym, at) VALUES (${source}, ${secret?.digest ?? null}, ${secret?.pseudonym ?? null}, ${state.instant()})`,
-  );
-  return source;
-}
 
 type Stated = {
   readonly document: string;
@@ -66,8 +42,7 @@ export function recordGiver(
   if (!seesHeld(state, ctx, document)) return refuse("document_unknown");
   const at = parseInstant(arrived);
   const own = originOf(state, document).arrivals.filter((one) => one.document === document);
-  const then = at.ok ? own.filter((one) => msOf(one.at) === msOf(at.value)) : [];
-  const arrival = then.find((one) => one.broughtBy === ctx.caller) ?? then[0];
+  const arrival = at.ok ? own.find((one) => msOf(one.at) === msOf(at.value)) : undefined;
   if (arrival === undefined) {
     // One made from another document has arrivals that are stated where that one is.
     const made = arrivalsOf(state.given.capturing, document as Id<string>);
@@ -83,18 +58,16 @@ export function recordGiver(
 
   const source = state.write(ctx.caller, (tx) => {
     const given =
-      giver === "no_one" ? null : giver === "someone_new" ? makeSource(state, tx, null) : idOf<"SRC">(giver.source);
+      giver === "no_one"
+        ? null
+        : giver === "someone_new"
+          ? makeSender(state.given.inbox, tx)
+          : idOf<"SRC">(giver.source);
     const before = typeof arrival.gave === "object" ? arrival.gave.by : null;
-    add(tx, GIVER, {
-      statement: state.drawn(),
-      document,
-      arrived: arrival.at,
-      brought_by: broughtBy,
-      source: given,
-      by_member: ctx.caller,
-      at: state.instant(),
-      reason,
-    });
+    runIn(
+      tx,
+      sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${arrival.arrival}, ${arrival.at}, ${broughtBy}, ${bit(arrival.throughInbox)}, ${given}, ${ctx.caller}, ${state.instant()}, ${reason})`,
+    );
     // A document that comes to stand on someone known, or ceases to, is better or less well sourced than it was.
     const known = [given, before].some((one) => one !== null && isKnown(rungOnAll(state, one)));
     tell(tx, [document], given !== before && known);
@@ -136,7 +109,7 @@ export function giversStated(
   if (!seesHeld(state, ctx, document)) return refuse("document_unknown");
   const view = new View(state, ctx);
   const seen = state
-    .rows(sql`SELECT * FROM ${GIVER} WHERE document = ${document} ORDER BY write_order DESC`)
+    .rows(sql`SELECT * FROM ${GIVER} WHERE document = ${document} ORDER BY at DESC, seq DESC`)
     .filter((row) => row.source === null || view.source(String(row.source)))
     .map((row) => ({
       key: String(row.statement),

@@ -6,7 +6,14 @@
 
 import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { DocumentLink, DocumentRefusal, DocumentStructure, EnvelopeRead, Unread } from "../../contract.ts";
+import type {
+  DocumentLink,
+  DocumentRefusal,
+  DocumentStructure,
+  EnvelopeRead,
+  HiddenPart,
+  Unread,
+} from "../../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { type CursorState, isCount } from "../cursor.ts";
 import { readObject } from "../odf/chart.ts";
@@ -25,13 +32,14 @@ import {
 } from "../odf/package.ts";
 import { PREFIXES } from "../odf/tree.ts";
 import { Acts, Frames, leadsOut, memberOf } from "../odf/walk.ts";
-import { cellOf, repeats, valueOf } from "../ods.ts";
+import { cellOf, OdsHidden, repeats, valueOf } from "../ods.ts";
 import { outsideLink } from "../office/links.ts";
 import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, SectionRead } from "../reader.ts";
+import { type HiddenRun, hiddenParts } from "../sheet.ts";
 import type { StructureStretch } from "../structure.ts";
 import { type Element, isVisible, PartPlaces, refused, STATED, stating, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
@@ -39,7 +47,7 @@ import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
 import { AGAIN, Hand, isPassed, kept, type RowsWalked, rowSections, scanSide, symbolsOf, Taken } from "./held.ts";
 import { placeOfAddress, SheetNames } from "./names.ts";
-import { noteOfEnvelope, sheetFacts } from "./structure.ts";
+import { hiddenOfEnvelope, noteOfEnvelope, sheetFacts } from "./structure.ts";
 
 const KNOWN: ReadonlySet<string> = new Set(PREFIXES.values());
 
@@ -116,11 +124,13 @@ type Beside = {
 
 /** What a walk of the content told; `links` is each address with the cell it is made from. */
 type Content = {
-  /** How many notes, shapes, sayings, links and named ranges there are, by which a reach is counted, and how many notes
-   * stand before those kept. */
+  /** How many hidden parts, notes, shapes, sayings, links and named ranges there are, by which a reach is counted,
+   * and how many notes stand before those kept. */
   readonly items: number;
   readonly notesBefore: number;
   readonly sheets: readonly Sheet[];
+  /** What of the sheets is hidden. */
+  readonly hidden: readonly HiddenPart[];
   readonly beside: readonly Beside[];
   readonly links: readonly { readonly url: string; readonly from: Extent | null }[];
   readonly named: readonly { readonly name: string; readonly address: string }[];
@@ -145,11 +155,11 @@ type Open = {
   readonly hidden: boolean;
 };
 
-/** Which of what stands beside the rows a walk keeps: the notes, the words of shapes, what is said of pictures, the
- * links and the named ranges, by their number among them all, from `from` up to `to` and without it. A workbook may
- * hold more than can be kept at once, and is then walked again for each stretch of them. `passes` is told of each of
- * the first three that is not kept and stands before, `linked` of the address of every link, and `defines` of every
- * name. */
+/** Which of what stands beside the rows a walk keeps: what is hidden, the notes, the words of shapes, what is said of
+ * pictures, the links and the named ranges, by their number among them all, from `from` up to `to` and without it. A
+ * workbook may hold more than can be kept at once, and is then walked again for each stretch of them. `passes` is told of
+ * each note, shape and saying that is not kept and stands before, `linked` of the address of every link, and `defines` of
+ * every name. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 type Reach = {
   readonly from: number;
@@ -189,6 +199,16 @@ async function walkContent(
   const named: { name: string; address: string }[] = [];
   progress.items = 0;
   const keeps = (): boolean => progress.items >= reach.from && progress.items < reach.to;
+  // Each hidden run may still grow, so what is hidden is told of the sheets once all is walked.
+  const hidden: { readonly sheet: Sheet; readonly own: boolean; readonly runs: readonly HiddenRun[] }[] = [];
+  const hides = (on: Sheet, run: HiddenRun | null): void => {
+    const asked = keeps();
+    progress.items++;
+    if (!asked) return;
+    taken.keep();
+    hidden.push({ sheet: on, own: run === null, runs: run === null ? [] : [run] });
+  };
+  let hiding = new OdsHidden(() => {});
   let notesBefore = 0;
   const acts = new Acts(part, taken, keeps);
   const objects = new Map<string, { sheet: Sheet; at: Extent | null; hidden: boolean }>();
@@ -346,9 +366,8 @@ async function walkContent(
           }
           return;
         case "table:table": {
-          if (empty) return;
           if (sheet !== null) {
-            nested++;
+            if (!empty) nested++;
             return;
           }
           const stated = attr(all, "name");
@@ -356,20 +375,32 @@ async function walkContent(
           if (stated === null || sheetNames.has(key)) malformed = true;
           sheetNames.add(key);
           const display = attr(all, "display") ?? (hiddenStyles.has(attr(all, "style-name") ?? "") ? "false" : "true");
-          const hidden = display === "false";
-          sheet = { name: stated ?? "", hidden, rows: new RowBlocks(stated ?? "", hidden, taken) };
+          const unseen = display === "false";
+          const on: Sheet = { name: stated ?? "", hidden: unseen, rows: new RowBlocks(stated ?? "", unseen, taken) };
+          sheet = on;
+          if (unseen) hides(on, null);
+          hiding = new OdsHidden((run) => hides(on, run));
           if (behind) shows(sheet);
           sheets.push(sheet);
           const { key: limit, standard } = readBounds.sheet.sheets;
           if (sheets.length > standard)
             taken.refusal ??= { ok: false, code: "over-limit", key: limit, limit: standard, size: sheets.length };
           rowAt = 0;
+          if (empty) sheet = null;
           return;
         }
+        case "table:table-column":
+        case "table:table-column-group":
+        case "table:table-row-group":
+          if (sheet === null || nested > 0) return;
+          hiding.open(name, all);
+          if (empty && name !== "table:table-column") hiding.closeGroup();
+          return;
         case "table:table-row":
           if (sheet === null || nested > 0) return;
           // A row its markup never closed ends where the next begins.
           if (inRow) endRow();
+          hiding.open(name, all);
           inRow = true;
           rowAt += 1;
           copies = repeats(attr(all, "number-rows-repeated"));
@@ -519,6 +550,10 @@ async function walkContent(
         case "table-row":
           if (nested === 0) endRow();
           return;
+        case "table-column-group":
+        case "table-row-group":
+          if (nested === 0) hiding.closeGroup();
+          return;
         case "table": {
           if (nested > 0) {
             nested--;
@@ -557,7 +592,11 @@ async function walkContent(
   if (misplaced > 0) notes.push(unread("part-malformed", true, { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", true, { part, count: changes }));
   notes.push(...stating("picture-unread", true, pictures.first, pictures.count));
-  return { items: progress.items, notesBefore, sheets, beside, links, named, acts, objects, unread: notes };
+  const parts = hidden.flatMap(({ sheet: { name }, own, runs }) =>
+    hiddenParts({ name, state: own ? "hidden" : "visible" }, runs),
+  );
+  const { items } = progress;
+  return { items, notesBefore, sheets, hidden: parts, beside, links, named, acts, objects, unread: notes };
 }
 
 /** The headers and footers of the document's pages, each master page's own words: what a program puts in when it prints
@@ -736,10 +775,12 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     return { ok: true, elements, unread: notes };
   };
 
-  const notesOf = ({ beside, notesBefore }: Content): readonly EnvelopeRead[] =>
-    beside
+  const envelopeOf = ({ hidden, beside, notesBefore }: Content): readonly EnvelopeRead[] => [
+    ...hidden.map(hiddenOfEnvelope),
+    ...beside
       .filter((b) => b.kind === "cell-note")
-      .map(({ sheet, words }, n) => noteOfEnvelope(words, sheet.name, file.mainPart, notesBefore + n));
+      .map(({ sheet, words }, n) => noteOfEnvelope(words, sheet.name, file.mainPart, notesBefore + n)),
+  ];
 
   // The files links name, each made a link once, however many stretches name it.
   const files = new Map<string, DocumentLink>();
@@ -794,7 +835,7 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
         lists: {
           named: namedOf(read.content),
           links,
-          envelope: notesOf(read.content),
+          envelope: envelopeOf(read.content),
           active: read.content.acts.external.map((link) => ({ kind: "external", link })),
         },
         next: read.next ?? "end",
@@ -835,7 +876,7 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
       imagesWhy,
       links,
       properties: meta.properties,
-      envelope: notesOf(content),
+      envelope: envelopeOf(content),
       active: activeOf(
         file,
         objects,
