@@ -374,7 +374,7 @@
       "path": "packages/slice/register-imports"
     },
     {
-      "path": "packages/slice/inquiry/test"
+      "path": "packages/slice/inquiry"
     },
     {
       "path": "packages/slice/question-reading"

@@ -8,7 +8,7 @@ import { plainBasis } from "./document.ts";
 import { personsHeld } from "./persons.ts";
 import { limitedTo, type State } from "./state.ts";
 import { VERSIONS, versionGoes, versionRole, WRITTEN_AT } from "./states.ts";
-import { hunchesOf, legKeyOf, readByAll } from "./targets.ts";
+import { hunchesOf, legKeyOf, seenByAll } from "./targets.ts";
 
 /** What no act comes to: it is a defect of whoever calls. */
 export function never(broken: boolean, what: string): void {
@@ -52,7 +52,7 @@ export function limitedBeneath(
       legs.flatMap(({ target }) => (target.kind === "inquiry" ? [target.inquiry] : [])),
     ),
   );
-  return [...beneath].filter((one) => !readByAll(readers, limitedTo(state, one)));
+  return [...beneath].filter((one) => !seenByAll(readers, limitedTo(state, one)));
 }
 /** Of what a refusal would name, what the caller may see: of the rest its code alone tells. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing

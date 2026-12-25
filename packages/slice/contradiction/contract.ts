@@ -85,7 +85,6 @@ import type {
   ClaimMissing,
   HunchUncleared,
   QuestionOpener,
-  QuestionOver,
   VersionLegless,
   VersionNotAccepted,
 } from "@civicsmith/slice-citing";
@@ -108,6 +107,7 @@ import type {
   QuestionDivided,
   QuestionId,
   QuestionMoved,
+  QuestionOver,
   QuestionState,
   QuestionUnknown,
   Seen,

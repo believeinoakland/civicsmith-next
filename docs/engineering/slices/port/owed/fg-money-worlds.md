@@ -16,10 +16,6 @@
 - A row's cell of the role `standing` goes to money whatever the binding maps: the table's columns say it already, so a binding has no role for it that a member could forget.
 - `substrate/money` no longer depends on `kernel/scheduler`, but for its tests.
 
-## Owed by others
-
-- `slice/citing`, `slice/question-reading` (`claude/w8-question-family`, not on `main`): their new worlds call `startMoney` with `scheduler` and `contribute`, which no longer compile. The two lines go as that branch takes `main` in.
-
 ## For the canon
 
 - `nj9e72`, with this landing, is untrue where it says: "A money fact taken from a table has no standing from that table yet." The rest stands: no screen offers the choice yet. `0vxfpt` and `1a76ee`: nothing here touches them.

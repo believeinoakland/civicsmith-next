@@ -1142,12 +1142,15 @@ export const whyBroughtIn: Op<
 
 /** Takes the handle, the call's context and at most 200 documents, more being a defect that throws, and returns what
  *  `whyBroughtIn` answers of each. The context is that of the member it is told to, or who stands behind a request, away
- *  or not; one that sees every project speaks for no member, so it is a defect and throws. */
+ *  or not; one that sees every project speaks for no member, so it is a defect and throws. A caller that has read the
+ *  later states already, in this turn and for this context, gives them as `held`, one for each document and as
+ *  `LaterHeldReader` answers; the registered reader isn't asked then, so the documents aren't read again. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export const reasonsBroughtIn: (
   reviewing: Reviewing,
   ctx: CallContext,
   documents: readonly Id<string>[],
+  held?: readonly (LaterHeldTold | null)[],
 ) => readonly (BroughtIn | null)[] = reasonsBroughtInImpl;
 
 /** Takes the handle, the open transaction that files a document, which it joins, that document, the reason that was given
@@ -1174,11 +1177,12 @@ export const keepReasonBroughtIn: (
  *  none, and whether there are more than are told here. */
 export type LaterHeldTold = { readonly later: readonly LaterHeld[]; readonly more: boolean };
 
-/** Takes the call's context and a document it may see, and answers which others hold its data in a later or more final
- *  state; or `null` where nothing can be read of its data
- *  now, as of a document held out of use or one of whose data nobody stated what it measures and for which period. */
+/** Takes the call's context and at most 200 documents it may see, and answers of each, in the order given, which others
+ *  hold its data in a later or more final state; or `null` where nothing can be read of its data now, as of a document
+ *  held out of use or one of whose data nobody stated what it measures and for which period. They are given together, so
+ *  that what many of them share is read once. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-export type LaterHeldReader = (ctx: CallContext, document: Id<string>) => LaterHeldTold | null;
+export type LaterHeldReader = (ctx: CallContext, documents: readonly Id<string>[]) => readonly (LaterHeldTold | null)[];
 
 /** A reader of later states is already registered. */
 export type LaterHeldRegistered = "later_held_registered";

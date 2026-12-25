@@ -26,6 +26,7 @@ import {
   editionsHaving,
   heldOf,
   isEarlier,
+  joined,
   runIn,
   type State,
   shaped,
@@ -181,8 +182,9 @@ function joinParts(state: State, tx: Transaction, ctx: CallContext, parts: reado
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, act) => {
+export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, act) => {
   const state = Writing.of(writing);
+  const tx = joined(state, open);
   const { did, said } = act;
   const row = ACTS[did];
   const fields = (Object.keys(next) as (keyof C.HeldNext)[]).filter((field) => next[field] !== undefined);

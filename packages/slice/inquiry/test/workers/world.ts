@@ -1,364 +1,216 @@
-// The world the cases run in: every package inquiry depends on, bound over the case's own object and started as the
-// composition root starts them; callers known by name; and inquiry started over them, last.
+// The world of this package's tests: the kernel, entities, norms, the published family and question-keeping, each really
+// started, and this package over them. `tools/world` and `tools/world-questions` rest on this package, so neither can be
+// used here. Members, projects and authority's readers are `here`, which a test may change at any moment.
 import assert from "node:assert/strict";
-import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
-import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
-import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
-import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import { keepTime, START, timeless } from "@civicsmith/clock";
+import { combine, get } from "@civicsmith/found-jurisdictions";
+import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
-  FILE_SAFETY_ITEMS,
-  FILE_SAFETY_PACKAGE,
-  startFileSafety,
-  TOOL_KEY,
-  useReader,
-} from "@civicsmith/intake-file-safety";
-import { registerPurposeWords } from "@civicsmith/intake-interpretation";
-import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments } from "@civicsmith/intake-review";
-import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { registerRestingReader } from "@civicsmith/intake-withholding";
+  bindDimensionPackage,
+  createDimensions,
+  dimensionsReader,
+  type RelationshipKindName,
+  registerDimension,
+} from "@civicsmith/kernel-dimension";
 import {
-  bindSecretsPackage,
-  CREDENTIALS_PACKAGE,
-  keyStanding,
-  registerQuestionCheck,
-  startCredentials,
-} from "@civicsmith/kernel-credentials";
-import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+  declareIdKind,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  parseObjectTypeName,
+  type TeamSlug,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
 import {
+  bindItemPackage,
+  createItemCatalog,
+  itemReader,
+  type ProducerReading,
+  type ReadItem,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
+import {
+  type Answer,
   admitCaller,
   bindOpsPackage,
   type CallContext,
-  type CallerRun,
   createOps,
+  type Nature,
+  type OffendingItems,
+  type Op,
   provideOp,
-  type ResolvedCaller,
-  type RunId,
+  type RunSubject,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
-  type SessionId,
-  type Sight,
+  serve,
 } from "@civicsmith/kernel-ops";
-import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
-import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
+import { readPassage, registerPassageReader, standsOutside } from "@civicsmith/kernel-passages";
+import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
   createRecord,
+  declareBundleType,
   heldAndVisible,
+  promote,
   RECORD_PACKAGE,
+  recordRebuild,
+  registerEveryProjectReader,
+  registerFocusReader,
   registerProjectReader,
   registerTeamReader,
-  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  type Actor,
   bindEveryScope,
   bindPackage,
-  fileKey,
   openFiles,
   openStore,
   type PackageDeclaration,
-  parseActor,
   parsePackageName,
   parseStoreName,
-  registerHoldCheck,
+  type Scope,
+  type Transaction,
+  transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
-import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
-import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
-import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
-import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { drawCaseId } from "@civicsmith/slice-publication";
 import {
-  MONEY_PACKAGE,
-  MONEY_WORK_KINDS,
-  registerLineReader,
-  registerHypothesisTest as registerMoneyHypothesisTest,
-  startMoney,
-} from "@civicsmith/substrate-money";
-import { type KindRegistration, type LayerRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
-import {
-  OBLIGATIONS_PACKAGE,
-  OBLIGATIONS_WORK_KINDS,
-  registerHypothesisTest as registerObligationsHypothesisTest,
-  startObligations,
-} from "@civicsmith/substrate-obligations";
-import {
-  lineReader,
-  ORGANISATIONS_PACKAGE,
-  ORGANISATIONS_WORK_KINDS,
-  registerHypothesisTest as registerOrganisationsHypothesisTest,
-  startOrganisations,
-} from "@civicsmith/substrate-organisations";
-import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
-import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
-import {
-  registerHypothesisTest as registerTimeHypothesisTest,
-  startTime,
-  TIME_PACKAGE,
-  TIME_WORK_KIND,
-} from "@civicsmith/substrate-time";
-import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import {
-  ACQUISITION_FAMILY,
-  ACQUISITION_FAMILY_FORGETTERS,
-  startAcquisitionFamily,
-} from "@civicsmith/world-acquisition";
-import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis";
-import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
-import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
-import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
-import { newKey } from "@civicsmith/world-published/publishers";
-import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
-import {
-  bindQuestionOpener,
-  citedReader,
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
+  heldQuestion,
   INQUIRY_TYPES,
-  type InquiryStart,
-  purposeWordsReader,
-  questionCheck,
-  restingReader,
-  startInquiry,
-  VERSION_WORK,
-} from "../../contract.ts";
-import { keepTime, START, timeless } from "./time.ts";
-
-export * from "./time.ts";
-export type { CasesEnv };
+  QUESTION_KEEPING_PACKAGE,
+  questionKeepingRebuild,
+  startQuestionKeeping,
+} from "@civicsmith/slice-question-keeping";
+import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { declareNorm, holdPortion, openNorms, registerLayer } from "@civicsmith/substrate-norms";
+import { registerHypothesisTest, startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { startNormsFamily } from "@civicsmith/world-norms";
+import { publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
+import { newKey, paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, inquiryRebuild, startInquiry } from "../../contract.ts";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
 ): T {
-  if (!outcome.ok) assert.fail(`refused with ${outcome.code} ${JSON.stringify(outcome)}`);
+  if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
   return outcome.value;
 }
-
-export const actor = (name: string) => value(parseActor(name));
-export const id = (text: string) => text as Id<string>;
-export const at = (ms: number) => new Date(ms).toISOString() as Instant;
-export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
-export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
-
-/** The team these cases are of. */
-export const TEAM = "oakland-team" as TeamSlug;
-
-/** A package above, through which the cases call ops and open questions of their own. */
-export const ABOVE: PackageDeclaration<"meaning"> = {
-  name: pkg("slice-above"),
-  scope: "meaning",
-  tables: [],
-  idKinds: [],
-  dependsOn: [
-    INQUIRY_PACKAGE,
-    CONTENT_PACKAGE,
-    MONEY_PACKAGE,
-    ...ACQUISITION_FAMILY,
-    ...CAPTURE_FAMILY,
-    FILE_SAFETY_PACKAGE,
-    ENTITIES_PACKAGE,
-    TIES_PACKAGE,
-    TIME_PACKAGE,
-    BIAS_PACKAGE,
-    ...NORMS_FAMILY,
-    POLICIES_PACKAGE,
-    OBLIGATIONS_PACKAGE,
-    ...ANALYSIS_FAMILY,
-    ORGANISATIONS_PACKAGE,
-    ...PUBLISHED_FAMILY,
-    ...SOURCES_FAMILY,
-  ].map(({ name }) => name),
-};
-
-const session = (name: string): ResolvedCaller => ({
-  caller: actor(name),
-  class: "interface",
-  actsFor: actor(name),
-  session: `s-${name}` as SessionId,
-});
-
-/** Three projects: ann works in all of them and owns them; bo in the first, cy in the second alone. The first two can be
- *  found by anybody; the third is hidden, and joined by nobody but ann. */
+export const id = (text: string): Id<string> => text as Id<string>;
 export const TIPS = id("PROJ-2026-aaaaaaaaaaaaaaaa");
-export const DUES = id("PROJ-2026-bbbbbbbbbbbbbbbb");
+/** Hidden, and not one member's alone. */
+export const QUIET = id("PROJ-2026-bbbbbbbbbbbbbbbb");
+/** Bo's own matter: hidden, and joined by nobody else. */
 export const MINE = id("PROJ-2026-cccccccccccccccc");
-const PROJECTS = [TIPS, DUES, MINE];
-const SIGHTS: Readonly<Record<string, Sight>> = {
-  ann: { projects: PROJECTS, skeleton: [], administers: true },
-  bo: { projects: [TIPS], skeleton: [DUES], administers: false },
-  cy: { projects: [DUES], skeleton: [TIPS], administers: false },
+
+type Project = { readonly owner: string; readonly joined: Set<string>; readonly hidden: boolean; ownMatter: boolean };
+/** Who calls: a member by name, in a session they signed in to; the assistant, in a run over something; or the
+ *  scheduler. */
+export type Who = string | { readonly ai: string; readonly over: RunSubject } | { readonly scheduler: true };
+export const aiIn = (project: Id<string>, ai = "ann"): Who => ({ ai, over: { kind: "project", item: project } });
+export const aiOver = (question: Id<string>, ai = "ann"): Who => ({ ai, over: { kind: "question", item: question } });
+export const AI: Who = { ai: "ann", over: { kind: "record" } };
+
+const DOCUMENT_ID = value(declareIdKind("INFO", "opaque", null, false));
+const DOCUMENT = value(parseObjectTypeName("information"));
+const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
+/** What stands for the packages that keep documents, and for the one whose lines say who held which post. */
+const BENEATH: PackageDeclaration<"corpus"> = {
+  name: packageName("world-beneath"),
+  scope: "corpus",
+  tables: [],
+  idKinds: [DOCUMENT_ID],
+  dependsOn: [],
 };
-const run = (named: string, context: CallerRun["context"]): ResolvedCaller => ({
-  caller: actor("ai-1"),
-  class: "assistant",
-  actsFor: actor("ann"),
-  session: null,
-  run: { id: named as RunId, context },
-});
-const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
-  ann: session("ann"),
-  bo: session("bo"),
-  cy: session("cy"),
-  /** The assistant, in a run ann started in the first project; in her hidden one; and over the team's record. */
-  run: run("RUN-1", { kind: "project", item: TIPS }),
-  hidden: run("RUN-2", { kind: "project", item: MINE }),
-  team: run("RUN-3", { kind: "record" }),
-  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
-  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
-};
-export type CallerName = "ann" | "bo" | "cy" | "run" | "hidden" | "team" | "away" | "scheduler";
+const ORGANISATIONS = { name: packageName("substrate-organisations") } as PackageDeclaration;
 
-const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
-  kind: k,
-  unbound: "undetermined",
-  imposes: false,
-  restrictable: false,
-  textKeptInTeam: null,
-  ...over,
-});
-
-const LAW: LayerRegistration = {
-  layer: pkg("substrate-law"),
-  kinds: [kind("statute", { imposes: true }), kind("ordinance", { imposes: true }), kind("court")],
-  roles: [],
-  own: [],
-  detail: {},
-};
-const JUDGMENTS: LayerRegistration = {
-  layer: pkg("substrate-judgments"),
-  kinds: [kind("agency")],
-  roles: [],
-  own: [],
-  detail: {},
-};
-
-// ---- the world ----
-
-export type World = Awaited<ReturnType<typeof world>>;
-
-const viewOf = () => {
-  const profile = get("test-port-ellery" as never);
-  const made: Combination = combine(profile === null ? [] : [profile]);
-  if (!made.ok) throw new Error("the test profile does not combine");
-  return { view: made.view, conflicts: made.conflicts };
-};
-
-/** The worker that reads scans, as the family that reads documents is given it. */
-export type OcrClient = NonNullable<Parameters<typeof startAcquisitionFamily>[0]["ocr"]>;
-/** What a case may change of what inquiry is given; and the worker that reads scans, which there is none of else. */
-export type Options = {
-  readonly ocr?: OcrClient;
-  readonly start?: Partial<InquiryStart>;
-  readonly first?: (start: InquiryStart) => void;
-};
-
-export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
+export async function world(state: DurableObjectState, env: CasesEnv) {
   const clock = keepTime(START);
-  const jurisdictionNow = viewOf();
-  const { view } = jurisdictionNow;
-  const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+  const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
-  const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
-  const aboveStore = bound(ABOVE);
-  const ops = createOps<string, string>(clock);
-  const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
-  const above = holdOf(ABOVE);
-  /** What is true now, which a case may change. */
+  const at = (): Instant => instantAt(clock.now(), "millisecond");
+  const team = () => "oakland-team" as TeamSlug;
+
+  // ---- members and projects ----
+
   const here = {
-    idle: new Set<string>(),
-    left: new Set<string>(),
-    hold: false as boolean | null,
-    /** The projects nobody but their creator ever joined. */
-    ownMatters: new Set<string>([MINE]),
+    active: new Set(["ann", "bo", "cy"]),
+    contributes: new Set(["ann", "bo", "cy"]),
+    projects: new Map<string, Project>([
+      [TIPS, { owner: "ann", joined: new Set(["ann", "bo"]), hidden: false, ownMatter: false }],
+      [QUIET, { owner: "ann", joined: new Set(["ann", "bo"]), hidden: true, ownMatter: false }],
+      [MINE, { owner: "bo", joined: new Set(["bo"]), hidden: true, ownMatter: true }],
+    ]),
   };
-  value(registerHoldCheck(store, async () => here.hold));
-  const credentials = value(
-    startCredentials(
-      bound(CREDENTIALS_PACKAGE),
-      // Over ops of its own: here a member is one by name, and what signs for one is the key a case made.
-      value(bindOpsPackage(createOps<string, string>(clock), CREDENTIALS_PACKAGE)),
-      clock,
-      randomness,
-      undefined,
-      "a seal key of these cases only, long enough",
-    ),
-  );
+  const sees = (ctx: CallContext, project: Id<string>) =>
+    ctx.sight.projects === "all" || ctx.sight.projects.includes(project);
+  const owners = (project: Id<string>) => {
+    const one = here.projects.get(project);
+    if (one === undefined) return null;
+    const by = [one.owner as Actor];
+    return { owners: by, active: by.filter((owner) => here.active.has(owner)) };
+  };
+  const everyProject = () => [...here.projects.keys()].map(id);
+
+  // ---- the kernel ----
+
+  const ops = createOps<string, string>(clock);
   value(
-    registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
-      const found = typeof presented === "string" && Object.hasOwn(CALLERS, presented) ? CALLERS[presented] : undefined;
-      return found === undefined ? { ok: false, code: "credential_unknown" } : { ok: true, value: found };
+    registerClassResolver(ops, async (presented) => {
+      const who = presented as Who;
+      if (typeof who === "string")
+        return {
+          ok: true,
+          value: { caller: who as Actor, class: "interface", actsFor: who as Actor, session: `s-${who}` as never },
+        };
+      if ("scheduler" in who)
+        return { ok: true, value: { caller: "scheduler" as Actor, class: "scheduler", actsFor: null, session: null } };
+      const run = { id: "RUN-1" as never, context: who.over };
+      return {
+        ok: true,
+        value: { caller: "ai-1" as Actor, class: "assistant", actsFor: who.ai as Actor, session: null, run },
+      };
     }),
   );
-  const key = await newKey();
   value(
-    provideOp(
-      holdOf(CREDENTIALS_PACKAGE),
-      keyStanding,
-      async (_ctx, asked) => {
-        const mine = asked.member === actor("ann") && (asked.key as string) === (key.key as string);
-        return { ok: true, value: { accepted: mine, why: mine ? null : "key_absent" } };
+    registerSightProducer(ops, ({ actsFor }) => ({
+      ok: true,
+      value: {
+        projects:
+          actsFor === null
+            ? "all"
+            : [...here.projects].flatMap(([project, { joined }]) => (joined.has(actsFor) ? [id(project)] : [])),
+        skeleton: [],
+        administers: false,
       },
-      null,
-      null,
-    ),
-  );
-  value(
-    registerSightProducer(
-      ops,
-      (caller): Outcome<Sight, string> => ({
-        ok: true,
-        value:
-          caller.actsFor === null
-            ? { projects: "all", skeleton: [], administers: false }
-            : (SIGHTS[String(caller.actsFor)] ?? { projects: [], skeleton: [], administers: false }),
-      }),
-    ),
+    })),
   );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
-
   const record = createRecord(clock, randomness);
-  value(registerTeamReader(record, () => TEAM));
-  const owners = (project: Id<string>) => (PROJECTS.includes(project) ? { owners: [actor("ann")] } : null);
+  value(registerTeamReader(record, team));
   value(registerProjectReader(record, owners));
-  const corpus = (declaration: PackageDeclaration<"corpus">, types: Parameters<typeof bindRecordPackage>[3] = []) =>
-    value(bindRecordPackage(record, scopes.corpus, declaration, types));
+  value(registerEveryProjectReader(record, everyProject));
+  value(registerPassageReader(record, () => ({ ok: true, within: "inside" }) as never));
   const dimensions = createDimensions();
-  const dimensionOf = (declaration: PackageDeclaration) => value(bindDimensionPackage(dimensions, declaration));
-  const provenance = value(
-    startProvenance(bound(PROVENANCE_PACKAGE), corpus(PROVENANCE_PACKAGE), holdOf(PROVENANCE_PACKAGE), clock),
-  );
-  const looks = value(
-    startLooks({
-      store: bound(LOOKS_PACKAGE),
-      ops: holdOf(LOOKS_PACKAGE),
-      record: corpus(LOOKS_PACKAGE),
-      provenance,
-      joined: () => true,
-      demandKnown: () => true,
-      clock,
-      randomness,
-    }),
-  );
+  const work = createWork(randomness);
+  const catalog = createItemCatalog();
   let alarm: number | null = null;
   const scheduler = value(
     createScheduler(
-      holdOf(SCHEDULER_PACKAGE),
-      "scheduler",
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      { scheduler: true },
       clock,
       {
         get: async () => alarm,
@@ -369,32 +221,41 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           alarm = null;
         },
       },
-      bound(SCHEDULER_PACKAGE),
+      value(bindPackage(store, SCHEDULER_PACKAGE)),
       60 * 60_000,
     ),
   );
-  const schedulerOf = (declaration: PackageDeclaration) => value(bindSchedulerPackage(scheduler, declaration));
-  /** What each starter of a family binds for a package of it. */
-  const holds = (of: PackageDeclaration) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) });
-  const contribute = (ctx: CallContext) =>
-    ctx.class === "interface" && ctx.session !== null && !here.idle.has(ctx.caller);
-  const sight = (ctx: CallContext, project: Id<string>) =>
-    ctx.sight.projects === "all" || ctx.sight.projects.includes(project);
-  const position = (ctx: CallContext, project: Id<string>) =>
-    ctx.sight.projects === "all" || !ctx.sight.projects.includes(project) ? null : ("joined" as const);
-  const activeMember = (member: string) => CALLERS[member]?.class === "interface" && !here.left.has(member);
+  const storeOf = <S extends Scope>(of: PackageDeclaration<S>) => value(bindPackage(store, of));
+  const opsOf = (of: PackageDeclaration) => value(bindOpsPackage(ops, of));
+  const schedulerOf = (of: PackageDeclaration) => value(bindSchedulerPackage(scheduler, of));
+  const dimensionOf = (of: PackageDeclaration) => value(bindDimensionPackage(dimensions, of));
 
-  // The registries the documents' package leans on: entities, ties and time, over the dimensions they declare.
-  const aboveRecord = value(bindRecordPackage(record, scopes.meaning, ABOVE, []));
-  const jurisdiction = () => jurisdictionNow;
-  const sees = (ctx: CallContext, document: string) => heldAndVisible(aboveRecord, ctx, document as Id<string>).ok;
+  // ---- what it rests on ----
+
+  const beneath = storeOf(BENEATH);
+  const documents = value(
+    declareBundleType(DOCUMENT, DOCUMENT_ID, [
+      {
+        version: 1,
+        headings: [],
+        machine: { states: ["held"], legacyStates: [], transitions: [], retired: [], lowest: "held" },
+      },
+    ]),
+  );
+  const papers = value(bindRecordPackage(record, scopes.corpus, BENEATH, [documents]));
+  value(registerFocusReader(papers, DOCUMENT, () => ({ ok: true, value: [] })));
+
+  const profile = get("test-port-ellery" as never) ?? assert.fail("the test profile is gone");
+  const place = combine([profile]);
+  if (!place.ok) assert.fail("the test profile does not combine");
+  const jurisdiction = (() => ({ view: place.view, conflicts: place.conflicts })) as never;
   const entities = value(
     startEntities(
-      bound(ENTITIES_PACKAGE),
-      holdOf(ENTITIES_PACKAGE),
+      storeOf(ENTITIES_PACKAGE),
+      opsOf(ENTITIES_PACKAGE),
       dimensionOf(ENTITIES_PACKAGE),
-      jurisdiction as never,
-      sees,
+      jurisdiction,
+      (ctx, document) => heldAndVisible(papers, ctx, document as never).ok,
       clock,
     ),
   );
@@ -402,523 +263,335 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     registerPassageJudge(
       entities,
       async (ctx, passage) => {
-        const read = await readPassage(aboveRecord, ctx, passage as never, null);
+        const read = await readPassage(papers, ctx, passage as never, null);
         return read.ok ? { ok: true, value: { bounds: read.value.bounds } } : (read as never);
       },
-      (ctx, document) => {
-        const held = heldAndVisible(aboveRecord, ctx, document);
-        return held.ok && held.value.held === "bundle"
-          ? { inUse: held.value.inUse, heldFor: held.value.heldFor }
-          : { inUse: false, heldFor: null };
-      },
+      (ctx, document) => ({ inUse: heldAndVisible(papers, ctx, document).ok, heldFor: null }),
     ),
   );
-  const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
-  const work = createWork(randomness);
-  const requests: WorkRequest[] = [];
+  /** Who held a post, by the names organisations gives its lines. */
+  const lines: { readonly from: string; readonly to: string }[] = [];
+  const HOLDS = "line_holds_elected";
   value(
-    registerRoute(work, {
-      route: "member",
-      registered: () => undefined,
-      take: async (_ctx, request) => {
-        requests.push(request);
-        return { ok: true, value: true };
-      },
-    }),
-  );
-  const meaning = (declaration: PackageDeclaration<"meaning">, types: Parameters<typeof bindRecordPackage>[3] = []) =>
-    value(bindRecordPackage(record, scopes.meaning, declaration, types));
-  const workOf = (declaration: PackageDeclaration, kinds: readonly unknown[]) =>
-    value(bindWorkPackage(work, declaration.name, kinds as never));
-  const ties = value(
-    startTies({
-      store: bound(TIES_PACKAGE),
-      ops: holdOf(TIES_PACKAGE),
-      dimension: dimensionOf(TIES_PACKAGE),
-      record: meaning(TIES_PACKAGE),
-      scheduler: schedulerOf(TIES_PACKAGE),
-      work: value(bindWorkPackage(work, TIES_PACKAGE.name, [THEME_PLACEMENT_WORK as never])),
-      entities,
-      traverse,
-      jurisdiction: jurisdiction as never,
-      origin: () => ({ origin: null }),
-      clock,
+    registerDimension(dimensionOf(ORGANISATIONS), {
+      recordTypes: [],
+      relationshipKinds: [{ name: HOLDS, graded: true, hubBound: 1000 }],
+      neighbours: (_ctx, { node }) => ({
+        ok: true,
+        value: {
+          items: lines.flatMap((line, n) =>
+            line.from !== node && line.to !== node
+              ? []
+              : [
+                  {
+                    ...line,
+                    kind: HOLDS as RelationshipKindName,
+                    id: `LINE-${n}`,
+                    owner: ORGANISATIONS.name,
+                    valid: { valid: { from: "2026-01-01", to: null, precision: "day", zone: "UTC" } },
+                    grounds: { basis: { cites: [] }, grade: { scale: "connection", letter: "B" } },
+                    undeterminedAt: false,
+                  },
+                ],
+          ) as never,
+          next: null,
+          hub: null,
+        },
+      }),
     }),
   );
   const time = value(
     startTime({
-      store: bound(TIME_PACKAGE),
-      ops: holdOf(TIME_PACKAGE),
+      store: storeOf(TIME_PACKAGE),
+      ops: opsOf(TIME_PACKAGE),
       dimension: dimensionOf(TIME_PACKAGE),
-      record: meaning(TIME_PACKAGE),
+      record: value(bindRecordPackage(record, scopes.meaning, TIME_PACKAGE, [])),
       scheduler: schedulerOf(TIME_PACKAGE),
-      work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
-      entities,
-      jurisdiction: jurisdiction as never,
-      clock,
-    }),
-  );
-  const calendar = value(
-    startCalendar({
-      store: bound(CALENDAR_PACKAGE),
-      ops: holdOf(CALENDAR_PACKAGE),
-      dimension: dimensionOf(CALENDAR_PACKAGE),
-      record: meaning(CALENDAR_PACKAGE),
-      scheduler: schedulerOf(CALENDAR_PACKAGE),
-      entities,
-      time,
-      traverse,
-      jurisdiction: jurisdiction as never,
-      clock,
-    }),
-  );
-
-  const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
-  /** What each address answers now, as the team's browser is given it. */
-  const pages = new Map<string, { readonly type: string; readonly body: Uint8Array }>();
-  const browser = {
-    send: async ({ address }: { readonly address: string }) => {
-      const page = pages.get(address);
-      if (page === undefined) return { ok: false, code: "unreachable" };
-      const headers = [{ name: "content-type", value: page.type }];
-      return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
-    },
-  };
-  const ownBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
-  const fetching = value(
-    startFetch({
-      store: bound(FETCH_PACKAGE),
-      ops: holdOf(FETCH_PACKAGE),
-      contribute,
-      activeMember,
-      memberContributes: () => true,
-      ownHosts: () => ["team.example.org"],
-      locale: () => null,
-      ownNetwork: unreachable,
-      browser: ownBrowser,
-      settings: { appetitePerMinute: 60 },
-      clock,
-      randomness,
-    }),
-  );
-  for (const kind of ["sweep", "follow", "run"] as const) {
-    value(registerMandateReader(fetching, kind, () => null));
-    value(registerActReader(provenance, kind, () => true));
-  }
-  value(registerUnattendedGate(fetching, () => true));
-  const signIns = value(
-    startMemberSignIns({
-      store: bound(MEMBER_SIGN_INS_PACKAGE),
-      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
-      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
-      fetching,
-      contribute,
-      activeMember,
-      lastDeparture: () => null,
-      browser: ownBrowser,
-      clock,
-      randomness,
-    }),
-  );
-  const attesting = value(
-    startAttestations({
-      store: bound(ATTESTATIONS_PACKAGE),
-      ops: holdOf(ATTESTATIONS_PACKAGE),
-      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
-      provenance,
-      fetching,
-      signIns,
-      activeMember,
-      signingKey: undefined,
-      clock,
-      randomness,
-    }),
-  );
-  const catalog = createItemCatalog();
-  const bucket = timeless(env.FILES);
-  const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  // The cases limit a document by the record alone, through capture's own holds.
-  const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { keeping, capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
-    holds: (of) => ({
-      store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
-      ops: holdOf(of),
-      scheduler: schedulerOf(of),
-    }),
-    recordOf: (of, types) => (of === CAPTURE_PACKAGE ? captureRecord : corpus(of, types)),
-    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
-    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
-    captured: value(openFiles(bucket, filesOf, "captured")),
-    provenance,
-    fetching,
-    attesting,
-    signIns,
-    looks,
-    linksTo: linksTo(ties),
-    contribute,
-    activeMember,
-    joined: (project, member) =>
-      (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
-    owners,
-    everyProject: () => PROJECTS as unknown as readonly never[],
-    systemOf: () => null,
-    systemKnown: () => true,
-    demandKnown: () => true,
-    redactor: null,
-    largeArchives: null,
-    forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
-    resting: [INQUIRY_PACKAGE.name],
-    clock,
-    randomness,
-  });
-  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
-
-  /** What the scanner says of each file by its digest; of every other that it is clean. */
-  const verdicts = new Map<string, readonly string[]>();
-  const scanner = {
-    scan: async (targets: readonly { readonly digest: string }[]) => ({
-      ok: true,
-      verdicts: targets.map(({ digest }): Verdict => {
-        const findings = verdicts.get(digest);
-        return {
-          ...(findings === undefined ? { result: "clean" } : { result: "found", findings }),
-          digest,
-          tool: "clamav",
-          engine: "clamav",
-          engineFamily: ["clamav"],
-          engineVersion: "1.0",
-          signatures: { main: 1, daily: 2, bytecode: 3, published: "2026-12-22T06:00:00.000Z" },
-          definitionsAt: null,
-          scannedAt: at(clock.now()),
-          latencyMs: 5,
-          reference: null,
-        } as Verdict;
-      }),
-    }),
-    tools: async () => ({ ok: true, readOn: "2026-12-01", offered: [], refused: [], held: [] }),
-  };
-  const safety = value(
-    startFileSafety({
-      store: bound(FILE_SAFETY_PACKAGE),
-      capturing,
-      withholding,
-      keeping,
-      raw: rawFiles,
-      derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
-      keyOf: (files, digest) =>
-        files === "derived"
-          ? fileKey(filesOf, files, digest, FILE_SAFETY_PACKAGE.name)
-          : fileKey(filesOf, files, digest),
-      scanner: new Proxy(scanner, {
-        get: (target, name) =>
-          Reflect.get(target, name) ?? (async () => ({ ok: false, code: "worker-unreachable", status: null })),
-      }) as unknown as FileScanner,
-      ops: holdOf(FILE_SAFETY_PACKAGE),
-      record: corpus(FILE_SAFETY_PACKAGE),
-      scheduler: schedulerOf(FILE_SAFETY_PACKAGE),
-      secrets: value(bindSecretsPackage(credentials.sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
-      items: value(bindItemPackage(catalog, FILE_SAFETY_PACKAGE.name, [...FILE_SAFETY_ITEMS])),
-      provenance,
-      contribute,
-      activeMember,
-      figures: null,
-      clock,
-      randomness,
-    }),
-  );
-  value(registerUseReader(record, useReader(safety)));
-
-  const { text, interpreting, acquiring } = startAcquisitionFamily({
-    holds,
-    recordOf: corpus,
-    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
-    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
-    capture: { capturing, reviewing, withholding },
-    safety,
-    looks,
-    pdf: null,
-    ocr: options.ocr ?? null,
-    build: "build-1",
-    view: () => view,
-    contribute,
-    position,
-    clock,
-    randomness,
-  });
-  value(registerTextReader(ties, textReader(text)));
-  // `slice/find`'s index stands in here as one that keeps nothing, since nothing is read without one.
-  const nothing = (): void => undefined;
-  value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
-
-  const active = (project: Id<string>) =>
-    PROJECTS.includes(project) ? { owners: [actor("ann")], active: [actor("ann")] } : null;
-  const contents = value(
-    startContent({
-      store: bound(CONTENT_PACKAGE),
-      reviewing,
-      withholding,
-      safety,
-      text,
-      acquiring,
-      provenance,
-      ops: holdOf(CONTENT_PACKAGE),
-      record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
-      contribute,
-      position,
-      activeMember,
-      owners: active,
-      ties,
-      jurisdiction,
-      demandKnown: (kind) => kind === "retention",
-      clock,
-      randomness,
-    }),
-  );
-  value(registerPassageReader(record, passageReader(contents)));
-  const { sources } = startSourcesFamily({
-    holds,
-    recordOf: corpus,
-    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
-    capture: { capturing, gathering, withholding, waitingFiles },
-    forgetWaiting: () => undefined,
-    provenance,
-    secretKey: "a key for knockers' secrets, of these cases alone",
-    contribute,
-    activeMember,
-    owners: active,
-    demandKnown: () => true,
-    clock,
-    randomness,
-  });
-  const never = () => false;
-  value(registerTimeHypothesisTest(time, never));
-  const money = value(
-    startMoney({
-      store: bound(MONEY_PACKAGE),
-      ops: holdOf(MONEY_PACKAGE),
-      dimension: dimensionOf(MONEY_PACKAGE),
-      record: meaning(MONEY_PACKAGE),
-      work: workOf(MONEY_PACKAGE, MONEY_WORK_KINDS),
-      entities,
-      time,
-      traverse,
-      jurisdiction,
-      fiscalYear: () => null,
-      clock,
-    }),
-  );
-  value(registerMoneyHypothesisTest(money, never));
-  const contracts = value(
-    startContracts(
-      bound(CONTRACTS_PACKAGE),
-      holdOf(CONTRACTS_PACKAGE),
-      meaning(CONTRACTS_PACKAGE, [CONTRACT_BUNDLE]),
-      dimensionOf(CONTRACTS_PACKAGE),
+      work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND])),
       entities,
       jurisdiction,
+      clock,
+    }),
+  );
+  value(registerHypothesisTest(time, () => false));
+  const provenance = value(
+    startProvenance(
+      storeOf(PROVENANCE_PACKAGE),
+      value(bindRecordPackage(record, scopes.corpus, PROVENANCE_PACKAGE, [])),
+      opsOf(PROVENANCE_PACKAGE),
       clock,
     ),
   );
-  const organisations = value(
-    startOrganisations({
-      store: bound(ORGANISATIONS_PACKAGE),
-      ops: holdOf(ORGANISATIONS_PACKAGE),
-      dimension: dimensionOf(ORGANISATIONS_PACKAGE),
-      record: meaning(ORGANISATIONS_PACKAGE),
-      scheduler: schedulerOf(ORGANISATIONS_PACKAGE),
-      work: workOf(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
-      entities,
-      time,
-      money,
-      jurisdiction,
-      cover: () => null,
-      clock,
-    }),
-  );
-  value(registerLineReader(money, lineReader(organisations)));
-  value(registerOrganisationsHypothesisTest(organisations, never));
-  const { norms, bindings } = startNormsFamily({
-    storeOf: bound,
-    opsOf: holdOf,
-    recordOf: meaning,
+  const { norms } = startNormsFamily({
+    storeOf,
+    opsOf,
+    recordOf: (of, types) => value(bindRecordPackage(record, scopes.meaning, of, types)),
     dimensionOf,
-    workOf,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
     provenance,
     entities,
     time,
     jurisdiction,
     clock,
   });
-  const laws = value(registerLayer(norms, LAW));
-  value(registerLayer(norms, JUDGMENTS));
-  const policies = value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sight));
-  value(openNorms(norms));
-  const obligations = value(
-    startObligations({
-      store: bound(OBLIGATIONS_PACKAGE),
-      ops: holdOf(OBLIGATIONS_PACKAGE),
-      dimension: dimensionOf(OBLIGATIONS_PACKAGE),
-      record: meaning(OBLIGATIONS_PACKAGE),
-      scheduler: schedulerOf(OBLIGATIONS_PACKAGE),
-      work: workOf(OBLIGATIONS_PACKAGE, OBLIGATIONS_WORK_KINDS),
-      entities,
-      time,
-      calendar,
-      money,
-      organisations,
-      norms,
-      bindings,
-      contracts,
-      jurisdiction,
-      position,
-      clock,
+  value(
+    registerLayer(norms, {
+      layer: packageName("substrate-law"),
+      kinds: [{ kind: "statute", unbound: "undetermined", imposes: true, restrictable: false, textKeptInTeam: null }],
+      roles: [],
+      own: [],
+      detail: {},
     }),
   );
-  value(registerObligationsHypothesisTest(obligations, never));
-  const fence = (ctx: CallContext, project: Id<string>) =>
-    sight(ctx, project) ? ("open" as const) : ("fenced" as const);
-  const { analysis } = startAnalysisFamily({
-    holds,
-    recordOf: meaning,
-    dimensionOf,
-    workOf,
-    entities,
-    time,
-    money,
-    organisations,
-    obligations,
-    norms,
-    bindings,
-    policies,
-    jurisdiction,
-    contribute,
-    position,
-    fence,
-    captures: async () => ({ ok: false, code: "capture_unknown" }),
-    sheets: null,
+  value(openNorms(norms));
+  const family = startPublishedFamily({
+    holds: (of) => ({ store: storeOf(of), ops: opsOf(of), scheduler: schedulerOf(of) }),
+    recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
+    files: value(
+      openFiles(timeless(env.FILES), value(parseStoreName(`team-${state.id.toString().toLowerCase()}`)), "published"),
+    ),
     clock,
+    team,
+    displayName: () => "Oakland Team",
+    projects: owners,
   });
-  const biasStore = bound(BIAS_PACKAGE);
-  const bias = value(
-    startBias({
-      store: biasStore,
-      ops: holdOf(BIAS_PACKAGE),
-      record: meaning(BIAS_PACKAGE, [BIAS_BUNDLE]),
-      scheduler: schedulerOf(BIAS_PACKAGE),
-      work: workOf(BIAS_PACKAGE, [POLICY_STATEMENTS_WORK]),
+  const { docket, publication } = family;
+
+  // ---- questions ----
+
+  let scheduled: CallContext | null = null;
+  const whole = () => scheduled ?? assert.fail("the whole record was asked for before it was started");
+  const hidden = (project: Id<string>) => {
+    const one = here.projects.get(project);
+    return one === undefined ? null : { hidden: one.hidden, lastHidden: null };
+  };
+  const authority = {
+    hidden,
+    fence: (ctx: CallContext, project: Id<string>) =>
+      sees(ctx, project) || here.projects.get(project)?.hidden === false ? ("open" as const) : ("fenced" as const),
+    activeMember: (member: Actor) => here.active.has(member),
+  };
+  const keeping = storeOf(QUESTION_KEEPING_PACKAGE);
+  const questions = value(bindRecordPackage(record, scopes.meaning, QUESTION_KEEPING_PACKAGE, INQUIRY_TYPES));
+  const { held, writing } = value(
+    startQuestionKeeping({
+      store: keeping,
+      record: questions,
+      scheduler: schedulerOf(QUESTION_KEEPING_PACKAGE),
+      dimensions: dimensionsReader(dimensions),
       entities,
-      projects: active,
-      position: (ctx, project) => (sight(ctx, project) ? "owner" : null),
-      active: activeMember,
-      contribute,
-      jurisdiction,
+      publication,
+      stands: standsOutside(questions, {}),
+      everyProject: everyProject as never,
+      ...authority,
+      owners,
+      ownMatter: (project) => here.projects.get(project)?.ownMatter ?? true,
       clock,
       randomness,
+      whole,
     }),
   );
-  const publishedFiles = value(openFiles(bucket, filesOf, "published"));
-  const { docket, publication } = startPublishedFamily({
-    holds,
-    recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
-    files: publishedFiles,
-    clock,
-    team: () => TEAM,
-    displayName: () => "Oakland Team",
-    projects: active,
-  });
-  const whole: { ctx: CallContext | null } = { ctx: null };
-  const start: InquiryStart = {
-    store: bound(INQUIRY_PACKAGE),
-    ops: holdOf(INQUIRY_PACKAGE),
-    record: meaning(INQUIRY_PACKAGE, INQUIRY_TYPES),
-    scheduler: schedulerOf(INQUIRY_PACKAGE),
-    work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
-    items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
-    dimension: dimensionOf(INQUIRY_PACKAGE),
-    dimensions: dimensionsReader(dimensions),
-    contents,
-    capturing,
-    reviewing,
-    text,
-    interpreting,
-    sources,
-    bias,
-    publication,
-    entities,
-    norms,
-    obligations,
-    analysis,
-    contribute,
-    position,
-    fence: (ctx, project) =>
-      sight(ctx, project) || (ctx.sight.skeleton as readonly string[]).includes(project) ? "open" : "fenced",
-    hidden: (project) => (PROJECTS.includes(project) ? ({ hidden: project === MINE, since: null } as never) : null),
-    owners: active,
-    activeMember,
-    ownMatter: (project) => here.ownMatters.has(project),
-    demandKinds: () => ["records_act_order"],
-    jurisdiction,
-    clock,
-    randomness,
-    whole: () => {
-      if (whole.ctx === null) throw new Error("the whole object is not started yet");
-      return whole.ctx;
-    },
-    ...options.start,
-  };
-  options.first?.(start);
-  const held = value(startInquiry(start));
-  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(held)));
-  value(registerQuestionCheck(credentials.root, questionCheck(held)));
-  value(registerPurposeWords(interpreting, purposeWordsReader(held)));
-  value(registerCited(contents, citedReader(held)));
-  const opener = value(bindQuestionOpener(held, ABOVE.name));
-  whole.ctx = value(await admitCaller(ops, "scheduler"));
+  const own = storeOf(INQUIRY_PACKAGE);
+  const inquiries = value(
+    startInquiry({
+      store: own,
+      held,
+      writing,
+      ops: opsOf(INQUIRY_PACKAGE),
+      scheduler: schedulerOf(INQUIRY_PACKAGE),
+      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, INQUIRY_ITEMS)),
+      norms,
+      named: async (ctx, id) =>
+        heldAndVisible(papers, ctx, id as never).ok ? { kind: "document", title: "A document" } : null,
+      contribute: (ctx) => ctx.class === "interface" && ctx.session !== null && here.contributes.has(ctx.caller),
+      position: (ctx, project) => {
+        const one = here.projects.get(project);
+        if (one === undefined) return null;
+        if (one.joined.has(ctx.caller)) return one.owner === ctx.caller ? "owner" : "joined";
+        return one.hidden ? null : "uninvited";
+      },
+      ...authority,
+      jurisdiction: jurisdiction as never,
+      clock,
+      randomness,
+      whole,
+    }),
+  );
+  // The one key there is is taken as the signer's.
+  const key = await newKey();
+  value(
+    provideOp(
+      opsOf(CREDENTIALS_PACKAGE),
+      keyStanding,
+      async () => ({ ok: true, value: { accepted: true, why: null } }),
+      null,
+      null,
+    ),
+  );
+  scheduled = value(await admitCaller(ops, { scheduler: true }));
   await startScheduler(scheduler);
 
-  const as = async (who: CallerName): Promise<CallContext> => value(await admitCaller(ops, who));
+  // ---- calls ----
 
+  const as = async (who: Who): Promise<CallContext> => value(await admitCaller(ops, who));
+  /** Calls an op at the door, as a request does. */
+  async function ask<A, T extends JsonValue, C extends string, N extends Nature>(
+    who: Who,
+    op: Op<A, T, C, N>,
+    args: A,
+  ): Promise<
+    { readonly ok: true; readonly value: T } | ({ readonly ok: false; readonly code: string } & OffendingItems)
+  > {
+    const answer = await serve(ops, {
+      op: op.description.name,
+      args,
+      credential: who,
+      dryRun: undefined,
+      target: undefined,
+      source: "192.0.2.1",
+    });
+    if (!answer.ok) return answer;
+    const got = answer.value as unknown as Answer<T, N>;
+    return { ok: true, value: (op.description.nature === "authored" ? (got as { written: T }).written : got) as T };
+  }
+  async function done<A, T extends JsonValue, C extends string, N extends Nature>(
+    who: Who,
+    op: Op<A, T, C, N>,
+    args: A,
+  ): Promise<T> {
+    return value(await ask(who, op, args));
+  }
+  /** The code an op refuses with, or "accepted". */
+  async function refused<A, T extends JsonValue, C extends string, N extends Nature>(
+    who: Who,
+    op: Op<A, T, C, N>,
+    args: A,
+  ): Promise<string> {
+    const answer = await ask(who, op, args);
+    return answer.ok ? "accepted" : answer.code;
+  }
+  async function firing(): Promise<void> {
+    const { threw } = await fire(scheduler);
+    assert.deepEqual(threw, [], "a consumer threw");
+  }
+  const attributed = { producedBy: { component: BENEATH.name, version: "0.1.0" }, actor: "ann" as Actor } as const;
   return {
     state,
     store,
-    ops,
-    above,
-    aboveStore,
+    inquiries,
+    held,
+    writing,
+    /** Question-keeping's own holds, by which a test writes what an earlier Civicsmith would have. */
+    keeping: { store: keeping, record: questions, attributed },
     clock,
     here,
-    start,
-    inquiries: held,
-    opener,
-    contents,
-    bias,
-    biasStore,
-    laws,
-    provenance,
-    ties,
-    capturing,
-    safety,
-    sources,
-    docket,
-    publication,
-    publishedFiles,
-    entities,
-    organisations,
-    norms,
-    obligations,
-    analysis,
-    catalog,
-    dimensions,
-    requests,
-    scheduler,
     as,
-    alarm: () => alarm,
-    /** What each address answers now, as the team's browser is given it. */
-    pages,
-    recordKernel: record,
-    /** What the scanner finds in a file, by its digest. */
-    verdicts,
-    /** What ann signs with. */
-    key,
-    capture: { store: captureStore, record: captureRecord },
+    ask,
+    done,
+    refused,
+    firing,
+    /** Writes in a transaction on this package's tables, as a package that joins the act of a member does. */
+    act: <T>(who: CallContext, work: (tx: Transaction) => { readonly ok: true; readonly value: T }): T =>
+      value(transact(own, { ...attributed, actor: who.caller }, work)),
+    /** A question as this caller sees it held now. */
+    read: async (who: Who, question: Id<string>) => value(heldQuestion(held, await as(who), question)),
+    /** The items this caller is told, read two at a time. */
+    async items(who: Who): Promise<readonly ReadItem[]> {
+      const [ctx, reader] = [await as(who), itemReader(catalog)];
+      const items: ReadItem[] = [];
+      for (let after: string | null = null; ; ) {
+        const read: ProducerReading = value(
+          await readItemsAfter(reader, ctx, "inquiry", after, 2, new Promise(() => {})),
+        );
+        if (!read.answered) assert.fail(`the producer failed: ${read.failure}`);
+        items.push(...read.items);
+        if (read.next === null) return items;
+        after = read.next;
+      }
+    },
+    /** What the packages here do over their tables once a copy is put back in this world. */
+    rebuilds: () => [
+      recordRebuild(scopes, everyProject, randomness),
+      ...publishedFamilyRebuilds(family),
+      questionKeepingRebuild(held),
+      inquiryRebuild(inquiries),
+    ],
+    /** Lets time pass, running on the way what falls due. */
+    async pass(milliseconds: number): Promise<void> {
+      const until = clock.now() + milliseconds;
+      for (let i = 0; i < 100 && alarm !== null && alarm <= until; i += 1) {
+        if (alarm > clock.now()) clock.advance(alarm - clock.now());
+        await firing();
+      }
+      if (clock.now() < until) clock.advance(until - clock.now());
+    },
+    entity: async (kind: string, label: string): Promise<string> =>
+      (await done("ann", createEntity, { kind, label, aliases: [] })).entity,
+    /** Says that a person held an elected post. */
+    heldPost: (person: string, office: string): void => void lines.push({ from: person, to: office }),
+    /** Keeps a document that the members of some projects alone may see, or everybody. */
+    async document(limited: readonly Id<string>[] | null, by = "ann"): Promise<Id<string>> {
+      const ctx = await as(by);
+      const fields = {
+        id: "INFO-2026-0000000000000000",
+        object_type: "information",
+        schema: "information@1",
+        title: "A document",
+        current_state: "held",
+        prior_state: null,
+        created: at(),
+        last_updated: at(),
+        produced_by: "world-beneath@0.1.0",
+        group: "oakland-team",
+        references: [],
+        state_history: [],
+        annotations_open: 0,
+        reeval_pending: false,
+        visuals: [],
+      };
+      const restrictedTo = limited === null ? {} : { restrictedTo: limited };
+      const landed = value(
+        transact(beneath, attributed, (tx) =>
+          promote(papers, tx, ctx, {
+            target: { create: DOCUMENT, year: 2026, slug: null, ...restrictedTo },
+            writer: { writer: "authored" },
+            files: [{ held: "inline", path: "bundle.md", text: writeDocument(fields, ""), sha256: null }],
+            resolves: [],
+          }),
+        ),
+      );
+      return landed.bundle;
+    },
+    /** Publishes a case of which the question is the one finding. */
+    async publish(question: Id<string>): Promise<void> {
+      const all = { docket, publication, clock, team: team() };
+      const doc = soundCase(all, value(drawCaseId(publication)), {
+        project: TIPS,
+        question,
+        papers: [paperOf(id("INFO-2026-pppppppppppppppp"))],
+      });
+      await publishCase(all, { ctx: await as("ann"), member: "ann" as Actor, key }, doc);
+    },
+    /** Declares a statute held as the text of a document, with one portion. */
+    async statute(citation: string, path: string): Promise<string> {
+      const text = { document: await this.document(null), extent: { kind: "document", ref: "the document" } };
+      const { id: norm } = await done("ann", declareNorm, {
+        citation,
+        kind: "statute",
+        issuer: { name: "The state" },
+        held: { state: "text", text: [text] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: false }, end: { stated: false } },
+        basis: null,
+        supersedes: null,
+        reason: "It binds the port",
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      await done("ann", holdPortion, { norm, path, passage: text, requires: [] });
+      return norm;
+    },
   };
 }
+export type World = Awaited<ReturnType<typeof world>>;
