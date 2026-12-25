@@ -141,6 +141,8 @@ export const PARSE = {
   wantSuggestions: parser<ArgsOf<typeof C.wantSuggestions>>({ wanted: flag }),
   declareOrigin: parser<ArgsOf<typeof C.declareOrigin>>({ document: text, system: text, reason: text }),
   originsDeclared: parser<ArgsOf<typeof C.originsDeclared>>(documentAlone),
+  giveReasonBroughtIn: parser<ArgsOf<typeof C.giveReasonBroughtIn>>({ document: text, reason: text }),
+  whyBroughtIn: parser<ArgsOf<typeof C.whyBroughtIn>>({ documents: list(text, 0, DOCUMENTS_MAX) }),
   corroborateCopy: parser<ArgsOf<typeof C.corroborateCopy>>({ held: text, posted: text, reason: text }),
   withdrawMatch: parser<ArgsOf<typeof C.withdrawMatch>>({ held: text, posted: text, reason: text }),
   matchesRecorded: parser<ArgsOf<typeof C.matchesRecorded>>({ document: text, ...page }),
@@ -314,6 +316,13 @@ export const wantSuggestions: typeof C.wantSuggestions = act("want_suggestions",
 
 export const declareOrigin: typeof C.declareOrigin = act("declare_origin", PARSE.declareOrigin, REASONED);
 export const originsDeclared: typeof C.originsDeclared = look("origins_declared", PARSE.originsDeclared);
+/** A later reason stands over an earlier one. */
+export const giveReasonBroughtIn: typeof C.giveReasonBroughtIn = act(
+  "give_reason_brought_in",
+  PARSE.giveReasonBroughtIn,
+  REASONED,
+);
+export const whyBroughtIn: typeof C.whyBroughtIn = look("why_brought_in", PARSE.whyBroughtIn);
 export const corroborateCopy: typeof C.corroborateCopy = act("corroborate_copy", PARSE.corroborateCopy, REASONED);
 export const withdrawMatch: typeof C.withdrawMatch = act("withdraw_match", PARSE.withdrawMatch, REASONED);
 export const matchesRecorded: typeof C.matchesRecorded = look("matches_recorded", PARSE.matchesRecorded);

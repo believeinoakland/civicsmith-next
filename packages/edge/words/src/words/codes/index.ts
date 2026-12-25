@@ -64,6 +64,7 @@ import {
   reviewOriginBy,
   reviewPageLinkPartition,
   reviewVerdictBasis,
+  reviewWhyBroughtIn,
 } from "./intake-review.ts";
 import { sourceParts } from "./intake-source-parts.ts";
 import {
@@ -267,6 +268,7 @@ export const VOCABULARIES = {
   "review.furniture.basis": reviewFurnitureBasis,
   "review.page-link.partition": reviewPageLinkPartition,
   "review.verdict-basis": reviewVerdictBasis,
+  "review.why-brought-in": reviewWhyBroughtIn,
   "review.not-in-abatch": reviewNotInAbatch,
   withholding,
   "withholding.opening-tells": withholdingOpeningTells,

@@ -37,6 +37,7 @@ import {
   registerDimensions,
   registerPurposeWords,
   startInterpretation,
+  statesOfData,
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -45,6 +46,7 @@ import {
   REVIEW_PACKAGE,
   type Reviewing,
   registerContested,
+  registerLaterHeld,
   registerWatchedReader,
   startReview,
 } from "@civicsmith/intake-review";
@@ -948,6 +950,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerDimensions(interpreting, { entities, time }));
+  // Of a document out of use, or of whose data nobody said what it measures and when, nothing can be told: that no later
+  // state is held least of all.
+  kept(
+    registerLaterHeld(reviewing, (ctx, document) => {
+      const told = statesOfData(interpreting, ctx, { document });
+      if (!told.ok || told.value.length === 0) return null;
+      const later = told.value.flatMap(({ states }) =>
+        states.flatMap(({ document: held, state, standing }) =>
+          state === "later" && typeof standing !== "string"
+            ? [{ document: held, standing: standing.is, words: standing.quote }]
+            : [],
+        ),
+      );
+      // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
+      return [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
+    }),
+  );
   // The two holds by which a reading is landed go to this package and to no other.
   const acquiring = kept(
     startAcquisition({

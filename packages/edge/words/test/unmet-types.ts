@@ -665,7 +665,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["ArrivalGiven", "Rests", "TimestampsShown", "WithheldReason", "Withdrawn"],
   },
   "intake/review": {
-    starting: ["ContestedReaderRegistered", "WatchedReaderRegistered"],
+    starting: ["ContestedReaderRegistered", "LaterHeldRegistered", "WatchedReaderRegistered"],
   },
   "intake/text": {
     starting: ["ReadingListenerRegistered", "RegisterFilesRegistered", "RegistrationRefused", "TextIndexRegistered"],

@@ -76,6 +76,16 @@ export const ACCOUNT = table(
   ],
   added,
 );
+/** Each reason given for bringing a document in (`brought.ts`). `at` is when it was given, which may be before the
+ *  document was in, so the latest is told by it and not by `n`. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export const BROUGHT_IN = table(
+  "brought_in",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, n))`,
+  ],
+  added,
+);
 /** The words of an account and the signature over them, which any may name somebody by. They stay behind in a reduced
  *  copy, which "never" asks. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -200,9 +210,8 @@ export const LINK = table(
   ],
   { key: ["document", "link"], derivedFrom: [FILES] },
 );
-/** Each verdict given on a link, told by how the link is written. None is changed. The table is no append-only one all
- *  the same: a verdict goes with any capture it rests on, and what the litigation hold's check answers of that capture's
- *  document lets no append-only row of the page's be removed. */
+/** Each verdict given on a link, told by how the link is written. None is changed, and each stays with its page as long as
+ *  that is held, whatever becomes of what it rests on. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 export const VERDICT = table(
   "verdict",
@@ -213,7 +222,12 @@ export const VERDICT = table(
 );
 /** The documents the `n`th verdict of a page was given on, each with its capture where the verdict rests on that. One
  *  given on a document but resting on none, as `undetermined` is, tells that something is held, so it is told to those
- *  alone who may see that. */
+ *  alone who may see that. The table is no append-only one, since what a verdict names is taken from it: of a document
+ *  expunged since, its row keeps the bare id, and its capture goes; and one row that names nothing (`held` is empty) takes
+ *  the place of them all where the verdict would tie an address cut back since to a document. Nobody sees either, so a
+ *  verdict with such a row is told to nobody. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const VERDICT_RESTS = table(
   "verdict_rests",
   (t) => [
@@ -265,6 +279,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MATCH_ACT,
   RELEASED_TOGETHER,
   ORIGIN,
+  BROUGHT_IN,
   ACCOUNT,
   ACCOUNT_WORDS,
   FURNITURE,

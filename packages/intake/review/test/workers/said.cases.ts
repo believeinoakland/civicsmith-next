@@ -1,9 +1,11 @@
-// What is said of a document: a suggestion that it bears on a question, its origin, its match with a posted copy, and a
-// signed account of its capture.
+// What is said of a document: a suggestion that it bears on a question, its origin, why it was brought in, its match with a
+// posted copy, and a signed account of its capture.
 import assert from "node:assert/strict";
 import { captureAccountStatement } from "@civicsmith/found-signatures";
+import { useJudged } from "@civicsmith/intake-capture";
+import { admitImported, captureUnder, registerNamedRequests } from "@civicsmith/intake-gathering";
 import type { SigningKey } from "@civicsmith/kernel-credentials";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,22 +17,32 @@ import {
   corroborateCopy,
   corroborationOf,
   declareOrigin,
+  giveReasonBroughtIn,
   heldAt,
   heldSuggestions,
+  keepReasonBroughtIn,
+  type LaterHeld,
   matchesRecorded,
   originReader,
   originsDeclared,
+  reasonsBroughtIn,
+  registerLaterHeld,
   releaseDocuments,
   retireDocument,
   suggestHeldCapture,
   suggestionsAnswered,
   wantSuggestions,
+  whyBroughtIn,
   withdrawMatch,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
-import { bytesOf, codeOf, DUES, TIPS, value, world } from "./world.ts";
+import { actor, bytesOf, codeOf, DUES, stream, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const PLAN = "https://city.example.org/plan.pdf";
+
+/** Why each document was brought in, as the look answers a member. */
+const whyOf = async (w: World, who: Who, ...documents: readonly string[]) =>
+  (await w.done(who, whyBroughtIn, { documents })).map((one) => one?.why ?? null);
 
 export const Cases = casesObject({
   // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -159,6 +171,143 @@ export const Cases = casesObject({
     );
     await w.done("ann", declareOrigin, { document: limited, system: "permits", reason: "It says so." });
     assert.deepEqual(originOf(await w.as("bo"), limited), { origin: null });
+  },
+
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  // canon:m3nb22 — A count is a disclosure
+  "a reason is asked for only of who may see the later state, and where nothing can be read it can't be told": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [night, budget, unread] = [
+      await w.bring("ann", "night"),
+      await w.bring("ann", "b"),
+      await w.bring("ann", "u"),
+    ];
+    const certified = await w.bring("ann", "certified", { limitedTo: [DUES] });
+    assert.deepEqual(await whyOf(w, "ann", night), ["cannot_be_told"], "nobody can ask yet");
+    const later: LaterHeld = { document: certified, standing: "final", words: "Certified results" };
+    value(
+      registerLaterHeld(w.reviewing, (ctx, document) =>
+        document === unread ? null : document === night && ctx.sight.projects.includes(DUES) ? [later] : [],
+      ),
+    );
+    assert.deepEqual(await whyOf(w, "cy", night, budget, unread), ["none_yet", "none_needed", "cannot_be_told"]);
+    assert.deepEqual(await whyOf(w, "bo", night, certified), ["none_needed", null]);
+    const [told] = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night]);
+    assert.deepEqual(told, { document: night, why: "none_yet", reasons: [], later: [later] });
+    const everything = await w.as("scheduler");
+    assert.throws(() => reasonsBroughtIn(w.reviewing, everything, [night]), /asked for a member/);
+  },
+
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  "a named request or a case is a document's reason, and a watch, a request to capture or an act unseen is none":
+    async (state, env) => {
+      const w = await world(state, env);
+      const named = "NREQ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
+      const watch = "WATCH-2026-aaaaaaaaaaaaaaaa" as Id<string>;
+      value(
+        registerNamedRequests(w.gathering, {
+          mandate: () => ({
+            member: actor("ann"),
+            covers: () => true,
+            finishes: false,
+            directsLogin: () => false,
+          }),
+          seen: (ctx) => ctx.caller !== "bo",
+        }),
+      );
+      value(registerLaterHeld(w.reviewing, () => []));
+      const under = async (act: Id<string>, address: string) => {
+        const came = value(
+          await captureUnder(w.gathering, await w.as("ann"), {
+            address,
+            directedBy: { directed: "act", kind: "request", act },
+            look: { kind: "watch", act } as never,
+            page: "as_served",
+            weighing: null,
+            purpose: { question: null, project: null },
+            archiveSave: "declined",
+            formats: null,
+            archives: "not_yet",
+          }),
+        );
+        const document = "document" in came ? came.document : assert.fail(JSON.stringify(came));
+        useJudged(w.capturing, [document]);
+        return document;
+      };
+      const watched = await w.fetched("ann", PLAN, "the plan");
+      assert.equal(await under(watch, PLAN), watched);
+      assert.deepEqual(await whyOf(w, "ann", watched), ["none_needed"]);
+      assert.equal(await under(named, PLAN), watched, "it came once more, under the request");
+      const asked = await w.askedFor("ann", "https://city.example.org/asked", "asked");
+      const files = zip({ "count.txt": "the count" });
+      const imported = value(
+        await admitImported(
+          w.gathering,
+          await w.as("ann"),
+          {
+            route: "imported",
+            locator: { locator: "address", address: "https://team.example.net/case/files.zip" },
+            fetch: null,
+            publisher: "A team",
+            publisherShown: false,
+            edition: sha256("an edition"),
+          },
+          stream(files),
+          "files.zip",
+          "application/zip",
+          null,
+        ),
+      ).document;
+      useJudged(w.capturing, [imported]);
+      assert.deepEqual(await whyOf(w, "cy", watched, asked, imported), ["asked_for", "none_needed", "with_a_case"]);
+      assert.deepEqual(await whyOf(w, "bo", watched), ["none_needed"], "the request is one bo may not see");
+    },
+
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  "a member's reason stays with the document, the latest given governs, and one given before it was in is kept with it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const before = w.now();
+      const document = await w.bring("ann", "night");
+      const gives = { document, reason: "To show how the count changed." };
+      assert.equal(await w.refused("dee", giveReasonBroughtIn, gives), "capability_missing");
+      assert.equal(await w.refused("bo", giveReasonBroughtIn, { ...gives, reason: " " }), "words_malformed");
+      const { given } = await w.done("bo", giveReasonBroughtIn, gives);
+      w.wait(1000);
+      await w.inOne("ann", (tx) => {
+        keepReasonBroughtIn(w.reviewing, tx, document, "It was on the list.", actor("ann"), before);
+        return { ok: true, value: true } as const;
+      });
+      const last = await w.done("cy", giveReasonBroughtIn, { document, reason: "The page may vanish." });
+      const [told] = await w.done("dee", whyBroughtIn, { documents: [document] });
+      const first = { reason: "It was on the list.", by: "ann", at: before };
+      assert.deepEqual([told?.why, told?.reasons], ["given", [last.given, given, first]]);
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a reason that is the address is cut with it, and reasons go with their document": async (state, env) => {
+    const w = await world(state, env);
+    const kept = "https://records.example.org/search";
+    const document = await w.fetched("ann", `${kept}?q=Doe`, "what was found");
+    await w.done("bo", giveReasonBroughtIn, { document, reason: `${kept}?q=Doe` });
+    await w.cutBack(document, kept);
+    const [told] = await w.done("cy", whyBroughtIn, { documents: [document] });
+    assert.deepEqual(
+      told?.reasons.map((one) => one.reason),
+      [kept],
+    );
+    const goesOn = { document, reason: `${kept}?q=Roe` };
+    assert.equal(await w.refused("bo", giveReasonBroughtIn, goesOn), "words_malformed");
+    await w.expunge(document);
+    assert.deepEqual(await whyOf(w, "cy", document), [null]);
+    const copy = takeCopy(kernelStore, state, w.store, "@civicsmith/slice-export");
+    const rows = Object.entries(copy.rows).find(([table]) => table.endsWith("brought_in"))?.[1];
+    assert.deepEqual(rows ?? [], []);
   },
 
   // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
