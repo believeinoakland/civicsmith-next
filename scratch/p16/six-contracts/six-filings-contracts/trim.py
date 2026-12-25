@@ -1,0 +1,10 @@
+src=open('mend.py').read().split("f=D+'slice-filings.ts'")[0]; exec(src)
+f=D+'slice-filings.ts'; t=open(f).read(); L=' that it needs competent review before filing'
+t=item(t,'TemplateListed',subs=[('the label'+L,'the label (rule: the label)')])
+t=item(t,'TemplateVersion',subs=[('the label'+L+' (rule','the label (rule')])
+t=item(t,'beforePreparing',subs=[('the label'+L,'the label (rule: the label)')])
+t=item(t,'OutgoingShown',subs=[('the label'+L+', as it stands when read','the label as it stands when read')])
+t=item(t,'filingsRebuild',subs=[(' Every text, approval, signature, template and review is as it was.',' All else is as it was.')])
+t=item(t,'proposeForFilings',subs=[('Takes a proposal and holds it apart, while its text can still be revised, labeled','Takes a proposal on a text that can still be revised, and holds it apart, labeled')])
+t=item(t,'stakeCopies',subs=[(' What is gone already it passes over.','')])
+open(f,'w').write(t)

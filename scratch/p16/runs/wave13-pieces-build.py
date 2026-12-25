@@ -31,7 +31,7 @@ names=unit('w13-names','slice/case-preparation\'s contract is divided in three, 
  task=f'''put the three contracts in their places before any code ("In what order", 2).
 (a) slice/case-evidence and slice/case-checks are made as packages with a contract alone, and slice/case-preparation's contract.ts becomes its paper, word for word, still declared and not bound. {NOCODE}. The papers leave their folder. Nothing is passed on.
 (b) slice/case-signing takes `CaseFault` and `CaseWant` from slice/case-checks and `ProjectUnknown` from slice/case-evidence; its comments on `CreditShown` name slice/case-evidence. The rest stays.
-(c) {LOOKUP}. slice/case-checks has 440 bytes to spare under 90,000 as bound, and its table of checks is exact on its types: keep both.
+(c) {LOOKUP}. slice/case-checks has some 160 bytes to spare under 90,000 as bound (653 wrote `withheld` of `CaseComposed` into its paper, and `preparedWithheld` into that of slice/case-preparation), and its table of checks is exact on its types: keep both.
 (d) {NAMECHECK}.
 (e) Your page, {OW}/w13-names.md: what (c) changed, for whom. "Must act": each item that moved -> none, its one user being brought into step here. Give the three sizes in your last lines.
 Packages changed: slice/case-evidence, slice/case-checks, slice/case-preparation, slice/case-signing.''',

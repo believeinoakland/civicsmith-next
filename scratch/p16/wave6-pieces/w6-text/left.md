@@ -1,42 +1,48 @@
-# w6-text, after part 1 of 4 (branch claude/w6-text, worktree /home/user/w6-text)
+# w6-text, after part 3 of 4 (branch claude/w6-text, worktree /home/user/w6-text)
 
-Built: src/tables.ts (all tables, every part's), state.ts (tables of states, who answers each fact: read its head first), held.ts, missing.ts (document-wide), landing.ts, ending.ts, clearing.ts, start.ts. Bound: startText, registerTextIndex, registerReadingListener, landingReady, beginBody, mayLand, landPiece, bodyText, endBody, giveUpBody, openLandings, heldForReading. contract.ts: 88,889 bytes; bind by `land.x`, `end.x`, `start.x` (namespace imports, cheap in bytes). No word of it changed.
-Tests: test/text.test.ts -> workers/landing.cases.ts (13 cases, 9 s, pass), world.ts (whole world; `alter`/`mend` make bytes altered and sound, `searched` is the stand-in index, `changes` the listener's), pieces.ts (ladder's pieces by hand; no lines, marks or pictures yet).
-New dependency: found/runtime-limits (`limit.reading.batch_units`). devDependencies for the world.
+The landing, where a text stands and what was not read of it are whole. Read the head of src/state.ts first, then packages/intake/text/CLAUDE.md, "How it is built" (which file has what). contract.ts: 89,176 bytes, no word of it changed; bind part 4's twelve `later(...)` briefly (ops by name `xImpl` from declare.ts, the rest by a namespace), since under 90,000 it has room for little.
+Tests: test/text.test.ts runs workers/landing, states (the walk of both tables), again and unread: 34 pass, 40 s. World: world.ts (`alter`/`mend`, `searched`, `changes`, `holding`, `tombstones`; callers ann, bo, away, assistant, scheduler; `ask`/`done` an op), one.ts (`one`, `readOf`), pieces.ts (`reading(total, held?)`; a page takes `pictures`, and `more` for anything else of its account; `paragraphs`), pictures.ts (`pictures(r)`: `land`, `ended`, `inOrder`; `officeFile(r)`: `landed`, `shown`, `image`, `member`).
 
-## For part 2
-- "isn't written yet" is thrown for `pages` in three places: beginBody, landPiece, `ended`.
-- In place: LANDING.body is the held body; its account goes into READING.held at once with `n` NULL (openLandings needs build/asked after a copy; the waiting tables never travel), and gets its `n` with its first words: readers list only `n IS NOT NULL`. LANDING travels; textRebuild deletes its rows whose reads aren't `pages`.
-- The feed's and the bodies' counts are in COUNT, unit numbers in NUMBERED: they travel, nothing to rebuild.
-- leavePast(w, body, reading, stays) writes a past account and PAGE_PAST. PAGE_PAST: "a page not here was as in the reading held after it"; in place, write only the pages that change, before they do.
-- Not done, the table's last page row: a whole reading beside that gives no word of a page half landed keeps the held words. The ladder may name such a page in `kept`, and then keepPages does it; where it speaks of it without words, nothing does. The chain must cover it (composeChain, a `held` part).
-- A whole reading that takes the place: carry each picture's words (unit kind `picture-words`, at_seq > 0, `try`) and lines to the new text if it still shows it, else tell the listener in `pictures`. The place: `ended`, `takes`, before dropText(told); bodyText must give them too. clearHeld tells `pictures: []` today: add those whose words go.
-- voidText: clearHeld for the held text, dropText for the others, delete the LANDING row, current(null). clearLeftOver does it for what altered bytes left once a new reading lands.
-- start.ts has `forgetText` as `later`; the forgetter is registered already. State.registers is the slot of registerRegisterFiles, and told/landingOf/beginBody ask it already.
-- PICTURE_TRY: `asked` is the packed ReadingAsked, unique by document and place; ENDED.asked says that a request for pictures ended.
-## For part 3
-- missingOf(state, body, ending) lists the UnreadItems; completeOf sums up. Extend it with a place and with pictures read since (PageRecord.unreadPictures and `picture-unread` parts are as the ladder left them). A page may give both a `page` and a `page_in_part` item.
-- A held text is `refused` where its account has `why`. accountOf gives chain, counts, words, tier (null while landing). `says(state, body, what)`: profile, encoding, dialect, totals, facts (Maps kept), provenance, structureEnd, structureRefused.
 ## For part 4
-- unitsOf / indexed / machineRead(chain, page) in held.ts; UNIT.spot is the canonical place without its run (indexed). `facts.pageImages` is kept null: take it from the page records. A text given up has no facts.
-- LINES by `spot`, 200 lines a row. Nothing seals positions: within one document an order tells nothing.
-- TEXT_READINGS makes itself from TABLES. Its app/plane start and edge/words are claude/w6-family's.
+- `readAt(state, body, place, hasText)` (missing.ts) IS `PassageText.read`; hasText is whether `parts` has any. It covers a picture's own place, a rectangle, a page not come to, a first reading still landing, a sheet's range or slide cut short, a table's paragraphs. No test in the repository calls it yet, since only passageText shows it: I ran it by hand on a PDF, an office file and a text cut short. Test through passageText: a page with an unread picture `in_part`, a rectangle away from it `whole`; a picture's place `not_read` then `whole`; a paragraph with text where an `apart` part names no place `whole`, one without text `not_read`; after a cut, a paragraph past the last `not_read`, one before `whole`.
+- textReader: `completeOf(state, body)` is not "partial" and side "held", or null. lookedFor: `!mayMiss(state, body, list)`, by the lists of `ListKind` (envelope, links, ...), AND false for a web page's links always, and where a page was never opened or lost: mayMiss knows of pages not come to and of what parts and notes say, not of a page whose own account says page-unreadable, reader-ended or file-unavailable: add that for lookedFor (`mayShowMore` in unread.ts does it for pictures by `PageRecord.pictures` null).
+- asking.ts: `textFor(state, ctx, document)` gives the text or the refusal, with why it is held (`heldFor`, `items`); `placeGiven(json)` reads a place, with the facts `field` and `reason`; `keyAfter`, `pageOf` page a list by order keys, with the assistant's limits: give `characters` with each item of readText, linesOf, besideText. `readText` counts pages and `units` for the assistant and not `items` (`ASSISTANT_READS`): pageOf holds it to `items`, so it needs a way to say otherwise. Positions are marked by list and document, not sealed.
+- places.ts `meets(a, b)`: whether two places share anything; `extentRelation` says `disjoint` of a picture and its page, and of ranges that overlap.
+- `wordsRead` (held.ts) gives by spot the unit, chain, what the engine gave, who asked. `chainShown` in stands.ts. declare.ts has `look(...)`, PARSE; start.ts `provide(...)`. PlaceOutside: `outside` in an op, `bounds` in a function here (`checkExtentBounds`); PassageOver tells `characters`.
+- unitsOf / indexed / machineRead(chain, page) in held.ts; UNIT.spot is the canonical place without its run. Picture words: kind `picture-words`, at_seq > 0, `try`, page set in a PDF; a unit's own words are at_seq = 0. `facts.pageImages` is kept null: take it from the page records. A text given up has no facts. Every place of a picture here has `citedAs: "text"`: CitedFacts.pictures should too.
+- LINES by `spot`, 200 lines a row, a page's by `pageSpot`, a picture's by its `spot`.
+- readingsAfter: ENDED rows; `asked` set is a request for pictures. unitsHeld: `landing` is true for a text in the waiting side, and while a landing of `pages` is open (`landingOf` in gate.ts).
+- The last writer deletes src/later.ts, runs `canon package-keys --check`, and `pnpm check packages/intake/text` (not run whole yet; the file passes), and brings the page docs/engineering/slices/port/owed/w6-text.md to its end.
 
 ## For app/plane, tools/world-acquisition (claude/w6-family)
-startText needs TextStart as the contract has it; TEXT_PACKAGE.name in capture's `forgetters`. Codes nobody meets so far: landing_over, text_index_absent, reading_listener_absent, text_index_registered, reading_listener_registered, registration_refused.
+startText needs TextStart as the contract has it; TEXT_PACKAGE.name in capture's `forgetters`; `textRebuild(text)` first of the three rebuilds; `registerRegisterFiles(text, ...)`. It provides unread_of, pictures_of, picture_tries_of, pages_of, readings_of (part 3).
+Codes a member can meet, with a proposed sentence: text_not_read "This document has no text here."; text_waiting "Nothing of this document has been read yet."; picture_absent "The document's current reading shows no picture at that place."; place_malformed "That place can't be read." with facts `field` (a value) and `reason` (a code of found/passages: extent_unreadable, extent_unproduced, extent_not_user_space, extent_ref_missing, missing, not_whole, not_a1, not_rect, blank, not_listed, unknown); nothing_captured, document_not_in_use (`heldFor`), position_malformed as they have. In answers: no_ocr_worker, picture_not_readable, never_read, no_text, and the codes of UnreadItem and PictureUnread.
+Codes nobody meets: landing_over, text_index_absent, reading_listener_absent, text_index_registered, reading_listener_registered, register_files_registered, registration_refused.
 
 ## Notices taken (close by the pull request's number; all of the split, none asks code beyond the contract)
 nkjmwtz1a n29rdg0dz n3jc3t3vb nbs09pxrx nhr1jhs38 nm5sxraqa nmtf0g3gw nn21brz42 nnx6csvfh npfnty8qa ns1zftr11 nwjv0pbqz
+Raised by part 3: nwb4c9mzn, flaw, on found/reading `PageRecord` (no engine named for a page it gave no text of), so an attempt's `producers` lacks it. It is found/reading's own job.
 
 ## Decisions, with the tradeoff
-- Twin tables, moved at the end: a table travels whole or not at all. Costs each unit's rows a second writing and a deleting (a free plan counts rows written).
-- A page's account and lines are written with its last word, not with the piece's last batch, so a page is `read` as the second table says and never lacks its lines after a cut.
-- The chain through a piece is written with its first batch: "every place has at every moment the chain its words were read by". It then also names pages of that piece still to land, which are told as not come to.
-- May take the place: a page unread by a failure in both texts, for the same reason and with words in both, doesn't stand in the way; nor a part both state alike. Read by the letter, no copy without a PDF or an OCR worker could read such a document whole again. not-legible, nothing-read and below-floor are no failure. A part that names no place counts as standing where the held text has words.
-- An attempt that ended without a cut has as its `why` the code of what it lacked (`reader-failed` with the page's or the part's code).
-- `pages` told to the listener and in BodyEnded: those whose digest or whose reader differs.
-- A refused reading answers took false, pages null, reading null; the listener isn't told, since nothing was cited.
-- A `first` over a text already read, and any landing in a call for a member who is away, are defects and throw.
+- (1) Twin tables, moved at the end: a table travels whole or not at all. Costs each unit's rows a second writing and a deleting.
+- (1) A page's account and lines are written with its last word. The chain through a piece is written with its first batch; it then also names pages of that piece still to land, which are told as not come to.
+- (1) May take the place: a page unread by a failure in both texts, for the same reason and with words in both, doesn't stand in the way; nor a part both state alike. not-legible, nothing-read and below-floor are no failure. A part that names no place counts as standing where the held text has words.
+- (1) An attempt that ended without a cut has as its `why` the code of what it lacked. `pages` told are those whose digest or reader differs. A refused reading answers took false, pages null, reading null. A `first` over a text already read, and any landing for a member who is away, throw.
+- (2) In place, the chain is composed here from the held one and the piece's, page by page, and the counts are the earlier ones changed by what each page became. Costs one read of a page's row before and after.
+- (2) A reading in place that is given up has no provenance, as a first one given up has none. The next reading then says of the comparison that it is undetermined.
+- (2) A page half landed keeps its words where a whole reading gives none of it, and so doesn't keep that reading from taking the place.
+- (2) pagesStand names pages the reading never came to: no words, `whole`, `reader-ended`. unreadOf tells them as the one `rest`. It and picturesStand give nothing of a text still landing.
+- (2) What was asked of a picture goes with the picture: a whole reading that no longer shows it, and a text cleared, take its tries.
+- (2) Pictures of an office file are the container's images where any place shows a picture; its place is told only of one image shown at one place. Only image/jpeg and image/png are readable. `picture_not_readable` is told before `no_ocr_worker`.
+- (2) `again` must name a landing of the same sort where that is one of `pages`, or beginBody throws.
+- (3) `ReadingHeld.counts` are the reading's own and don't move as a picture is read; `unreadPictures` of pagesOf and unreadOf do. So `owed` may count a picture since read; the contract says that how whole a text is, the counts never say.
+- (3) Where the reader of what stands beside a text refused to go on, unreadOf tells it as `rest`, by its code: what it would have stated of the parts is not known, so the text isn't said to be whole.
+- (3) What names no place is told at a place without words, and at one with words only where its reader says that units may lack some (`Unread.apart` false). A part known only by its container name can't be tied to a sheet or paragraph, so it counts for each: costs some places an `in_part` that are whole.
+- (3) overLimit goes by a list of the readers' and workers' codes in missing.ts; a new code of that sort has to be added there.
+- (3) A refused reading is `current` in readingsOf, being what is held; a document never captured has an empty list there, since readingsOf has no `nothing_captured`.
+- (3) While a first reading lands with no word yet, `chain` and `noChain` are both null: neither reason is true yet.
 
 ## Questions for Bob
-None. To report with the unit: the reading of "may take the place" above (technical; recommendation: say it in the contract's words when it is next changed).
+None. To report with the unit, technical:
+- The reading of "may take the place" (say it in the contract's words when it is next changed).
+- Gap (`x48v7a`, `vv4y3c`): a picture read with under four-fifths of its words legible. PassageText.read says `in_part` of its place, but no item of UnreadItem speaks of it. Built: its page is `page_in_part` with `partlyLegible`; of an office file its place stays listed as `picture-unread`; the document is `partial`, and `picturesUnread` is false. Otherwise a document would be `whole` with a place in part, and textReader would deny a value that may stand there. Recommendation: say so in UnreadItem and unreadOf when the contract is next changed.

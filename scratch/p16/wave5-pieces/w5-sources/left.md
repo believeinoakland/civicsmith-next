@@ -1,46 +1,59 @@
-# w5-sources, after writer 1 of 3
+# w5-sources, after writer 2 of 3
 
-Branch claude/w5-sources: main + origin/claude/w4-capture-family (merged in; the landing waits for it) + 406's patch on intake/sources (its arrivals.cases passed over the new capture, 12 of 12) + intake/inbox whole.
+Branch claude/w5-sources: main + origin/claude/w4-capture-family (merged in; the landing waits for it) + 406's patch + intake/inbox whole (writer 1) + part 2 of intake/sources (writer 2).
 
-## Built (part 1)
-`packages/intake/inbox`: contract bound (70,092 bytes), src, tests (declared, and in workerd door, inbox, answers, removing, copies, refusals: all pass, typechecked). Its package.json no longer names intake/sources. Its CLAUDE.md is written. Moved by git mv: arriving, bounds, inbox, secret, words, notices; tests door, inbox. No time.ts there: tools/clock.
-Not touched yet: intake/sources' contract, start, declare, tables, consumers, removing, view, paid, consent and so on still hold the inbox's half and don't compile (six files are gone from src). app/plane, edge/words, tools/world-sources, tools/world, intake/capture comments, the papers: writer 3.
+## State
+- `intake/inbox` 70,092 bytes; `intake/sources` 89,433 (contract from the paper, "On paper alone" gone; words on `genuine_words` mended as the task says). Both type-check, tests too; biome clean.
+- sources: every case file passes (consent, history, copies, through-inbox, told, removing, refusals, declared) but `arrivals.cases.ts`, which doesn't load until `withdrawnOf` is bound. test/workers/time.ts is gone (tools/clock).
+- Bound also, though of part 3, as the code was there and my cases call it: `mayBeShown`, `attributionOf`, `restsOf`, `sameGiver`, `withdrawalsWaiting`, `arrivalsGiven`, `attributionsChanged`, `markPaidResult`, `paidMarks`, `paidReader`, `SERVICE_MAX`, `expungeDetail`, `detailsExpungedUnderHold`, `WITHDRAWAL_ITEMS` (done). Still declared: `sourcesLocked`, `withdrawnOf`.
 
-## For writers 2 and 3
-- `origin.ts`, `history.ts`, `telling.ts`, `view.ts`, `attribution.ts` read ITEM and SOURCE directly: go by `itemsKnown`, `senderOf`, `itemSeen`, `answersHeld`, `itemsChanged`.
-- `itemsKnown({source})` takes in the items of the `same` senders.
-- `makeSender`, `releaseSender`, `cutInReasons`, `recordAnswerItem` join your open transaction. `releaseSender` throws for a sender with a secret or an item; does nothing for one not held.
-- `inbox-clear` marks the sender of a cleared knock `openly` in its own commit; you judge what is held of them (old `outliveItem` of consumers.ts) when the feed names the item: `nothing`, or `unseen` where members only said whether they know them, or leave it. Do so also where the item came through a part and was cleared here before: the feed names it again then.
-- `takeAnswer(hold, ctx, given)`: arm the alarm after it in your op, as for any act. A withdrawal in `given` makes the whole uncounted; `[]` is an answer not recognized.
-- `bindAnswers`' reader is also asked with `to: "everything"` for each sender, by `inboxLocked`, to know whom a member away sees (a giver a member stated has no item): answer by whether the call sees the source. So `sourcesLocked` needn't carry the sender's row; the inbox's part is put back first and has it.
-- The inbox's catalog id of its kind is still "sources-1", whose owner is now the inbox: give WITHDRAWAL_ITEMS another ("sources-2").
-- `expungedUnderHold` here is of items alone; `detailsExpungedUnderHold` is yours. `SourceExpunged` comes from here.
-- After `putBack` neither owner arms the alarm (it is synchronous): `intake/source-parts` does, for its unit.
-- `putBack` of a part's item can make one's document known: `itemsChanged` names it.
-- tests: `sources/test/workers/through-inbox.cases.ts` (new, never run) holds what of the moved cases rests on sources' own ops; `sources.test.ts` lists it. removing and refusals there have lost the inbox's cases. From refusals I cut "sources does not start without a key of its own, nor twice": write the half on starting twice anew (now `inbox_kind_taken` comes first). `declared.test.ts` there is as it was. `inbox/test/workers/support.ts` shows a world with `moved` (a copy put back, parts by member), `part`, `write`.
-- The case that imitates a copy put back by emptying ITEM (arrivals.cases.ts): use a copy as `moved` does.
-- sources' test/workers/time.ts still stands (yours to remove, for nfbztdag1).
+## Writer 3: what those don't promise yet
+- `withdrawnOf`: answer `WithdrawnTold`. Day: `state.given.localDay` of CONSENT.`first` (or `given`, where the arrival was given after `first`). Count each of `Behind.beside`, and senders of the `same` secret, as well as the giver. `Consents.withdrawn` (history.ts) already goes by doubts and `stood`; it judges one source. Settle what a consent of X that a member said holds against S's withdrawal means where S stands beside X. arrivals.cases reads `.withdrawn` already.
+- `sameGiver`: untold arrivals (`originOf(…, {untold: true})`), `beside`, `Sender.same`. `withdrawalsWaiting`: untold arrivals ("one that came so frees none"); `beside` and `same` are in (`waitingSince`, `isHeld`).
+- `shownOf`: a public citation put back opens only what `DETAIL.stood` lists (as `opened` in history.ts does for `CONSENT.stood`).
+- `sourcesLocked`, `putBack`: call `judgeDoubts(state, tx)` (doubts.ts) last, once all rows are in; it can be run again. `tell` the documents of each source touched (`changing` of disclose.ts); after `putBack` nobody arms the alarm here. `expungings`: REMOVED + sum of CUT.times. Cut evidence, citations and reasons from parts by CUT, as `cutAsHere` of the inbox does.
+- `ConsentDoubt`, `ConsentEntry.doubts` of a part: the DOUBT row holds the day alone, since the withdrawal may be closed still.
 
-## Changes to the contract against the paper (intake/inbox), each to the words alone; no user on main
-- "On paper alone" gone; "so the inbox does not start" (was sources).
-- Rule "a copy put back": while no complete copy is made they leave in none; `slice/export` "is to" tell (it doesn't yet); "one pulled or recorded stays so", since the owner's act governs (as `itemRecorded` says), else a pulled item could be shown discarded; one cleared here doesn't come back.
-- `INBOX_PACKAGE`: what became of an item leaves locked too.
-- `inboxLocked`: a part holds each sender its member may see, a stated giver among them; it throws while `answer` isn't bound; what `expungings` counts (cut reasons too); and the limit below.
-- `bindAnswers`: that it is asked so.
-Must act: none; `intake/inbox`'s items keep their names, and their users take them from there. `Inbox` is no longer `Sources`: app/plane, tools/world-sources, tools/world give each its own.
+## How rows from a part are marked (tables.ts)
+- `opened`: GIVER, CONSENT: when the part was opened; `null` = written here. CONSENT withdrawals recorded here that waited in a part carry it too: `judgeDoubts` goes by `gives='withdrawal' AND opened IS NOT NULL` against consents with `opened IS NULL AND recorded <= opened`. So every consent put back must have `opened` set.
+- `stood`: JSON list of "team"/"public"/"confirm"; `null` only for what was recorded here. "[]" opened nothing.
+- ENTRY, DETAIL, GIVER, CONSENT_EVIDENCE, DOUBT, REMOVED are mutable (own `seq`/key), so two parts' rows can be put together; READER, LEARNED_FROM, KNOWING, ASKED, CONSENT, READING are append-only.
+- DETAIL.evidence may be `null`; evidence kept may say `cites: "not_seen"` or `"gone"` as its part's reader was told it (`evidenceRead` passes it on). An item id in evidence or LEARNED_FROM that the inbox doesn't hold reads as cleared: so never put one there that its part's member couldn't see.
+- Everything is ordered by its own instant, then by row order.
 
-## Technical decisions, each with its tradeoff
-1. `spared` and `answer_entry` and the sender's `at` are gone (read from the last act, from `answer_to`, and from the order of rows). Tradeoff: none seen.
-2. A table more than the page has, `cleared` (`leaves_locked`): that an item from a copy was cleared, so no part brings it again. Tradeoff: its id, kind and what it was about stay.
-3. `Sender.same` goes by the digest and the key it was made under, the present key's or not (the page: the present alone), so both keep being told as one elsewhere. Tradeoff: none seen.
-4. A removal's row in a part: whoever sees the item gets what the item says; who removed it, the reason and the hold too; whoever is told that a document holds the bytes yet, the ground, the day and the digest. Tradeoff: the reason is lost if the remover's part is never opened.
-5. A put-back removal made under a hold is in `expungedUnderHold` again. Tradeoff: the hold's placer may be told twice.
-6. An address in a reason from a part becomes the shortest kept address it begins with. Tradeoff: another address of the same beginning is cut too.
-7. The feed keeps the id of a cleared item (`itemsChanged` promises it), so the test on clearing says that nothing else does. Tradeoff: an opaque id stays.
-8. The gatekeeper compares knocks by when they came, then by their order here.
+## Then, what joins them (none of it touched)
+app/plane, edge/words, tools/world-sources, tools/world, ui/intake (hand-made `ConsentEntry`, `InboxItem`), comments of intake/capture, both papers and their folder entry, docs/engineering/slices/port/owed/w5-sources.md. `SourcesStart` has lost `waiting`, `forgetWaiting`, `provenance`, `gathering`, `secretKey`, `owners`, and has `inbox`, `localDay`. test support shows the start of both, `moved`, `inboxPart`, `putInboxBack`.
+On the page, "Owed by others": tables that wait for `qs50tj6m6`: `genuine_words`, `never` meanwhile; lost of it in a copy put back: who, how and the reason, so a case asks for the statement again.
+
+## For all (from writer 1, still true)
+- `inbox-clear` marks a cleared knock's sender `openly`; `sources-tell` lets them go (`letGo`, consumers.ts).
+- `bindAnswers`' reader (`seesAnswer`) is also asked with "everything" for each sender. The inbox's part is put back first.
+- After `putBack` neither owner arms the alarm: `intake/source-parts` does. `putBack` of a part's item can make its document known: `itemsChanged` names it.
+- Neither package's contract changes an item for a user on main but the start: Must act none; `Inbox` is no longer `Sources`.
+
+## Changes to the contracts against the papers
+- inbox (writer 1), words alone: "so the inbox does not start"; the rule "a copy put back" (no complete copy yet; `slice/export` "is to" tell; pulled or recorded stays so; cleared doesn't come back); `INBOX_PACKAGE` (what became of an item leaves locked); `inboxLocked` (stated givers; throws while `answer` isn't bound; what `expungings` counts; its limit); `bindAnswers` (that it is asked so).
+- sources (writer 2), words alone: `SOURCES_PACKAGE` (words of genuine stay behind; the addresses cut back never leave), the rule "a copy put back" and `GenuineKept`, as the task says.
+
+## Technical decisions of writer 2, with tradeoffs (writer 1's in short after them)
+1. Six tables mutable, though entries are never changed: two parts must be put together. Tradeoff: the engine no longer refuses an update; tables.ts says what may.
+2. A table CUT here too; an address cut again takes the place of what the earlier cut left (a flaw mended in the inbox's `cutInReasons` as well: it kept "/search/rosa" once cut to "/search").
+3. A withdrawal of another id's name reaches every consent to a name or the pseudonym, whatever the audience, as the rule reads. Tradeoff: a question more.
+4. One whose entry is still closed is taken for a name. Tradeoff: the same.
+5. A withdrawal sent again after its part was opened raises no doubt: it ends by day.
+6. `settleConsent`: no doubt at all, or settled: `not_in_doubt`; a withdrawal no doubt names: `consent_unknown`.
+7. A doubt's source is told only where the call sees both the source and the withdrawal.
+8. What an item changes for a case is said by `sources-tell`: for its document, and for an answer of all its source gave.
+Writer 1: `spared`, `answer_entry`, sender `at` gone; table `cleared`; `same` by digest and key mark; a removal's row in a part tells as much as its member may know (reason lost if the remover's part is never opened); put-back removals under a hold are told again; an address from a part becomes the shortest kept one it begins with; the feed keeps a cleared item's id; the gatekeeper compares by when knocks came.
+
+## Refusals
+No refusal of sources names or promises a detail in its contract, so none fills `facts`; what capture, withholding, the inbox and the store refuse is passed on whole.
+
+## Notices (close by the pull request)
+inbox: n9ks6g4d0, nqbtwf5qa, nvfwbefak, n10v7b8rm, ndsvsgqpd. sources: n4hm1vaqs, nrpr2h3xh, nttfhpd3y (met by the tables' classes and the contract), n26n7j3pj, n3zybwmx0, nr7txvtgv (a glance: keys regenerated), nfbztdag1's part.
 
 ## Possible question for Bob (none raised)
-On `2tmbhk`/`j3d8gp`, like `qe286610v`: an item expunged by itself after its document was limited isn't said to a member who no longer sees it, so an older copy's part of theirs, carried on closed through a second copy, brings its words back. Options: (1) as built, said in the contract, as `substrate/people` does; (2) put a blind mark of every expunged item in every part: closes it, but tells everybody how many there were; (3) refuse to open older parts in a second move: closes it, and loses what only they hold. Chosen: 1. "Do you agree, Bob?" The coordinator may find `qe286610v` covers it.
+Writer 1's, on `2tmbhk`/`j3d8gp`, like `qe286610v`: an item expunged by itself after its document was limited isn't said to a member who no longer sees it, so an older copy's part of theirs, carried on closed through a second copy, brings its words back. Options: (1) as built, said in the contract, as `substrate/people` does; (2) a blind mark of every expunged item in every part: closes it, but tells everybody how many; (3) refuse older parts in a second move: closes it, and loses what only they hold. Chosen 1. "Do you agree, Bob?" `qe286610v` may cover it. Open still, unanswered: qkrdzdmzv, qmxtm1q7x, q945n7yqb, qs50tj6m6.
 
-## Notices
-Taken for intake/inbox: n9ks6g4d0, nqbtwf5qa, nvfwbefak, n10v7b8rm, ndsvsgqpd (met by the code; close by the pull request). On sources, still to be met by its new contract: n4hm1vaqs, nrpr2h3xh, nttfhpd3y, n26n7j3pj, n3zybwmx0, nr7txvtgv, nfbztdag1's part. qkrdzdmzv, qmxtm1q7x, q945n7yqb, qs50tj6m6: open, unanswered on 25 December.
+Every commit here is pushed by itself within a minute (my "wip", 2b87354e9, was, without the trailer): never commit what you'd amend, and never force.
+`one2.sh <cases>…` runs case files of sources alone, `one.sh` of the inbox.

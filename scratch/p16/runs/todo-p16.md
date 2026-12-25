@@ -171,3 +171,20 @@
 - 652 (w9-contradiction-users) merging.
 - 651, 652, 653 merged. Records and handoff 4 being written (claude/p16-records-4).
 - 654 (determinations, success-records contracts) merging; officeReadAs in substrate/organisations before its code.
+- 655 (records 4, handoff) merging. wave7-pieces-2 and wave9-pieces-1 started 12:20. save.sh pushes every worker's branch now. np5jffa8d put into wave8-pieces-9 and -10. A worker prepares flaws-c and amends six-pieces.
+- Prepared (worker, ~12:20 UTC), each dry-run. Run the numbered scripts alone.
+  **flaws-c** (all blind): -1-edge-notes (kernel/record, n41zqmz2g, additive: `cutEdgeNotes`): NOW; claude/w4-capture-family may land without it (533: its contract says that a match's reason stays for now). -2-match-reasons (intake/capture offers it, intake/review's `cutReviewed` calls it; closes n41zqmz2g): flaws-c-1 and claude/w4-capture-family. -3-overdue-ahead (substrate/obligations, nptfga6r6): once claude/w11-beneath's fixer has pushed (it builds on that branch, base origin/claude/w11-beneath; its blind check found `lastDayBy` wrong for amended rules, which this unit takes over mended); lands after it. Obligations then stands near 97,000 of 100,000 bytes.
+  **The four contract notices of 648 need no unit:** its diff of the four contracts is comments alone, and app/plane already gives `captureReader` to datasets and analysis. Close them: `canon notices-done nca4hx3xe,n54nn1h4a,n5adq6qny,n7wcwehw9 --by 648` (not done by this worker; w11-beneath's page says the same of the last two).
+  **six-pieces amended by 653 and 654** (originals of the scripts in prev/item654): -2-owed names `officeReadAs` (still after all six contracts; determinations needs it). NEW -2b-names (none: both contracts of determinations and success-records in place, slice/action's three types): claude/w13-names; BEFORE wave14-pieces-1, whose papers import slice/success-records. -3-determinations (halves, now 5 parts, the page's): 2, 2b, w12-project-stances, w11-reevaluation, w9-import-arrivals, w9-contradiction-acts, w8-question-family, w5-removed-shown. NEW -3b-success-records (blind, 2 parts): 3 (w13-case-checks if there). -4-case-signing (blind, 2): w13-case-preparation, w12-projects, w14-contracts (its paper takes a type of slice/action-dates), w5-publication with removed-shown; no longer 2-owed.
+  Brought into step: wave14-pieces-1 waits for claude/six-names too, wave14-pieces-2 for claude/six-success-records (which has `successOf`); wave13-2 has the smaller room left in slice/case-checks (160 bytes); wave12-2 writes the comment of `stancesNow`.
+  Left as they were, waiting for their papers: six-pieces-5 to -10 (filings, escalation, plans, plan-replies, answer-check, assistant). LOOK AT six-pieces-build.py again once each has landed.
+- 655 merged. flaws-c-1 started 12:32. substrate/obligations will stand at 96,866 bytes after w11-beneath: a split has to be drawn before anything else is added.
+- 659 (escalation contract) merging; six-contracts-5-plans started 12:36.
+- 659 merged; 661 (w7-operations-users) merging; then wave8-pieces-4-following-users.
+- 660 (w11-beneath) merging; flaws-c-3-overdue-ahead started. n49dy1pnm (substrate/time eventsConcerning needs an index): no job yet.
+- 660 failed ci (edge/words bound test), mending. LESSON for README: a unit that adds a type of codes to a contract runs edge/words' tests before its pull request (599, 660).
+- 661 merged; wave8-pieces-4-following-users started 12:55.
+- 662 (filings, counsel-packets contracts) merging at 91,889 bytes (decided). Before its code a small job in slice/import and kernel/authority. Prepare: slice/counsel-packets' unit in six-pieces.
+- 660, 662 merged; 663 (w8-following-users) merging.
+- 663 merged; 664 (fc-edge-notes) merging. No job yet: n8texng9k (kernel/record, the record's other words of a member), n49dy1pnm (substrate/time eventsConcerning index).
+- six-contracts-6-assistant started 13:10 (plans' papers committed).

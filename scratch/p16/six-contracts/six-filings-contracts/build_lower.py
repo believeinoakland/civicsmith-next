@@ -46,7 +46,7 @@ export type FilingsStart = {
   readonly clock: Clock;
   readonly randomness: Randomness;
 };''')
-new('startFilings','''= Takes what filings is given; registers with the record its types, its citing of what each text rests on, so that whatever moves that flags it, and the project each names as the reader of its focus; registers its producer of items; fills `registerWordsCopied` of `slice/action`, by which words expunged in an action go first from every file and every blank here that carries them, on the same member's act, the hold on each text being asked before anything of it goes; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup. It registers nothing with the scheduler. ¶ A text's bundle has an edge only to what every reader of the text may see; anything else it cites is a row here, of which the record tells nobody. ¶ Every op that looks admits a member's session and the assistant, but for `holdNotice` and `checkOwnWords`, which admit a session alone. Every authored op admits a member's session (rule: who sees a text, and who may act on it); one on a template asks contribute alone.
+new('startFilings','''= Takes what filings is given; registers with the record its types, its citing of what each text rests on, so that whatever moves that flags it, and the project each names as the reader of its focus; registers its producer of items; fills `registerWordsCopied` of `slice/action` and `registerPublisherWordsCopied` of `slice/import`, by which words expunged in an action, or a publisher's, go first from every file and every blank here that carries them, on the same member's act, the hold on each text being asked before anything of it goes; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup. It registers nothing with the scheduler. ¶ A text's bundle has an edge only to what every reader of the text may see; anything else it cites is a row here, of which the record tells nobody. ¶ Every op that looks admits a member's session and the assistant, but for `holdNotice` and `checkOwnWords`, which admit a session alone. Every authored op admits a member's session (rule: who sees a text, and who may act on it); one on a template asks contribute alone.
 @6yerxn rdgm2h 9vk4q9
 export declare const startFilings: (
   start: FilingsStart,
@@ -95,7 +95,7 @@ export type TemplateReview = {
   readonly at: string;
 };''')
 new('TemplateListed','''= A template as it is listed: its id or name; whose it is; its title, `null` once the act that gave it was expunged; the kind of action it is for; what it is for; the purpose of the texts it is offered for, `null` for a briefing; the profiles it was written for, `null` for any place; when and why it was retired, or `null`; its latest version in use, `null` for none; and whether that version carries the label that it needs competent review before filing.
-@mnvwe4 14xb01 s8rx2c
+@14xb01 s8rx2c
 export type TemplateListed = {
   readonly template: string;
   readonly origin: TemplateOrigin;
@@ -116,7 +116,7 @@ ed('writeTemplate',subs=[('what it is for and the profiles it is written for or 
 ed('useTemplate',code=[('| TemplateRetired,','| TemplateRetired | WordsRemoved,')])
 ed('retireTemplate',subs=[('Rung: terminal.','It asks for no password, since nothing is lost. Rung: terminal.')])
 ed('reviewTemplate',subs=[(" Of a version that carries the label, a starter one or a team's made from one, a lawyer's of the whole that found no concerns takes it off that version, in this team alone."," A lawyer's may take the label off, in this team alone (rule: the label).")])
-same('templates')
+ed('templates',cites=[])
 ed('readTemplate',subs=[('the latest first.','the latest first; a starter one with the version its profile has now.')])
 # ---- given
 same('TextPurpose')
@@ -140,7 +140,7 @@ ed('beforePreparing',subs=[('the official responsible in the office addressed, `
 ed('TextCiteAsked',subs=[("or an entry of the team's own dated correspondence.","an entry of the team's own dated correspondence; or, given back as it was read, what a sentence cites that the member may not see (`TextCite`).")],
  code=[('{ readonly entry: string };','{ readonly entry: string } | { readonly withheld: number };')])
 new('TextCite','''= The same as it is read. `withheld` stands once for all that a sentence cites and the call may not see, however many: the place of that sentence, from zero, in the version read. Given back with a sentence of the next version it keeps them there as they were, unseen; not given back, they are dropped.
-@ens6rx 343836
+@343836
 export type TextCite =
   | { readonly finding: RestsOn }
   | { readonly determination: DeterminationId }
@@ -179,8 +179,21 @@ ed('TextSent',subs=[('The text was recorded as sent.','The text was recorded as 
 same('reviseText')
 ed('FaceLine',subs=[('as a code and what it is about: for a filing','as a code and what it is about: the stake that its action declares in the matter, where it declares one, beside what the stamp says of the project\'s; for a filing'),
  ('everything the action discloses of what it rests on;','everything the action discloses of what it rests on, and what each finding cited here discloses (rule: what a text rests on);')],
- code=[('export type FaceLine =\n','export type FaceLine =\n  | { readonly line: "stake"; readonly says: ActionWords }\n')],cites='xn8hzq a99j6g mdja54 tytt9b hy2tqr 00ss3p 1qqb0q 0zcpjb bwetvc'.split())
+ code=[('readonly what: Disclosure','readonly what: FaceDisclosure'),('export type FaceLine =\n','export type FaceLine =\n  | { readonly line: "stake"; readonly says: ActionWords }\n')],cites='xn8hzq a99j6g 00ss3p 1qqb0q 0zcpjb bwetvc'.split())
 same('OutgoingFile')
+new('FaceDisclosure','''= What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`); and of another team's finding whose it is, by its case, edition and what shows it to be theirs, when this team accepted it, and that team's identity and stake as last read. `work` is as it was last read, `null` where nothing of it is held any more. Of what this team's members wrote it carries an override's reason alone: why they accepted the finding, and what they found missing, stay inside.
+@mdja54 tytt9b hy2tqr
+export type FaceDisclosure =
+  | Exclude<Disclosure, { readonly discloses: "another_team" }>
+  | {
+      readonly discloses: "another_team";
+      readonly finding: AsData<ImportedFindingRef>;
+      readonly work:
+        | (Pick<AsData<AcceptedWorkFacts>, "team" | "case" | "edition" | "shown" | "says"> & {
+            readonly acceptedAt: Instant;
+          })
+        | null;
+    };''')
 new('Approval','''= A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and its stakes as they stood; the fingerprint of the words alone, the same in every copy that has the same words; whether a later one of the same member took its place; and when and why it was taken back, or `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words the file prints; or `withheld`, whole, from a call that may not see all they hold. Whoever makes the page puts `text` in the file too, so that the stamp can be checked.
 @vfprv3 s51j82 rhyyaf 7etyts etn4a5
 export type Approval = {
@@ -211,7 +224,7 @@ export type TextListed = {
   readonly approvedBy: readonly Actor[];
   readonly sent: { readonly version: number; readonly entry: EntryId } | null;
 };''')
-ed('TextShown',subs=[('what a list shows; its words;','what a list shows, its version, by whom, when and the approvals being those of the version read, and which is the latest; its words;'),('its blanks still open;','its blanks, open and filled;'),
+ed('TextShown',dropc=['mnvwe4','bwetvc'],subs=[('what a list shows; its words;','what a list shows, its version, by whom, when and the approvals being those of the version read, and which is the latest; its words;'),('its blanks still open;','its blanks, open and filled;'),
  ('with whether a later one is in use or it was retired since,','with whether a later one is in use, or its profile holds that one no longer, or it was retired since,'),
  ('the approvals and signatories; whether something the action rests on, that the call may see, moved since the version was written, of anything else `withheld` alone being said; whether anything is withheld;','the approvals and signatories; for one sent, whether the document sent holds the words approved, letters, digits and marks alone compared: `true` where its own text has them, else `undetermined`, as of a scan, a venue\'s form, a text not read yet or words since expunged; whether something it rests on moved since the version was written (rule: what moved); whether anything is withheld;')],
  code=[('  readonly basisMoved: boolean;','  readonly latest: number;\n  readonly asApproved: true | "undetermined" | null;\n  readonly basisMoved: boolean;')])
@@ -299,7 +312,7 @@ export declare const disclosuresFor: (
   ctx: CallContext,
   action: ActionId | null,
   rests: readonly RestsOn[],
-) => Promise<{ readonly discloses: readonly Disclosure[]; readonly withheld: boolean }>;''')
+) => Promise<{ readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean }>;''')
 new('stampFor','''= Takes the handle, a member's session, the project what leaves is of, or `null`, its bytes and how the caller is credited, and returns its stamp, with the project's bar and stake as they stand, a project that declares none said to have none; or refuses. It answers at once. Everything the family sends or hands out is stamped by this alone.
 @s51j82 rhyyaf xn8hzq
 export declare const stampFor: (
@@ -333,7 +346,7 @@ SECT=[('binding','FILINGS_PACKAGE FILINGS_READINGS TEXT_ID TextId TEMPLATE_ID Te
 ('templates','TemplateUse BlankName TemplateOrigin TemplateSource TemplateVersion TemplateReview TemplateListed TemplateUnknown BlankUnknown CounselOnly CourtPetition TitleTaken TemplateRetired TemplateStarter writeTemplate useTemplate retireTemplate reviewTemplate templates readTemplate'),
 ('what the record gives for a text','TextPurpose TextNotice Exhibit VenueStandard BlankFilled AccountPoint beforePreparing'),
 ("a text's sentences",'TextCiteAsked TextCite StatedAs ResolutionAsked SentenceMark SentenceUnknown PointedOut SentenceShown'),
-('preparing a text','ActionOver RiskUnstated CounselDrafts TemplateNotOffered LanguageMalformed NothingToDocument TextPrepareRefused TextAsked TextStatedRefused prepareText TextUnknown TextSeen TextMoved TextSent reviseText FaceLine OutgoingFile Approval Signatory TextListed OutgoingShown readOutgoing texts'),
+('preparing a text','ActionOver RiskUnstated CounselDrafts TemplateNotOffered LanguageMalformed NothingToDocument TextPrepareRefused TextAsked TextStatedRefused prepareText TextUnknown TextSeen TextMoved TextSent reviseText FaceDisclosure FaceLine OutgoingFile Approval Signatory TextListed OutgoingShown readOutgoing texts'),
 ('approving and sending','SentenceContradictedHeld SentenceUnresolved BreachNotClaimed BlankOpen AnswerDayMissing TextWithheld ApproveRefused beforeApproving approveText NotApproved takeBackApproval recordTextSent NotAPartner FingerprintDiffers recordSignatory HoldOver holdNotice checkOwnWords ownWordsChecker'),
 ('what is proposed','FilingsProposal FilingsAsk FILINGS_WORK askForFilings proposeForFilings openFilingsProposals'),
 ('removing what may not be held','expungeFromFilings'),

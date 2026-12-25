@@ -28,7 +28,7 @@ names=unit('w12-names','slice/projects\' contract is divided in three, before an
  task=f'''put the three contracts in their places before any code ("In what order", 2).
 (a) slice/project-stances and slice/project-journal are made as packages with a contract alone, and slice/projects' contract.ts becomes its paper, word for word, still declared and not bound. {NOCODE}. The papers leave their folder.
 (b) Until their own jobs have moved them slice/projects passes on, standing above both, the types that its users take from it today: `DemandKindReader`, `LookAgain`, `OpenedReader`, `OpenedTo`, `InterviewQuestion`, `OwnSentence`, `OwnWordsChecker`; its head says which and until when.
-(c) {LOOKUP}. `InstanceRead`, `watchInvestigation` and slice/reevaluation's `causesOn` among them, and what the pages w11-*.md and w12-beneath.md in {OW} say of what was owed.
+(c) {LOOKUP}. The comment of `stancesNow` in slice/project-stances says that it is also for `slice/determinations`, for the project's own answer to a question ({OW}/six-determinations-contracts.md). `InstanceRead`, `watchInvestigation` and slice/reevaluation's `causesOn` among them, and what the pages w11-*.md and w12-beneath.md in {OW} say of what was owed.
 (d) {NAMECHECK}.
 (e) Your page, {OW}/w12-names.md: what (c) changed, for whom. "Must act": each item that moved -> none: it is passed on. Give the three sizes in your last lines.
 Packages changed: slice/project-stances, slice/project-journal, slice/projects.''',
