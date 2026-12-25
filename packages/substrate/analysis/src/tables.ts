@@ -9,7 +9,7 @@ const table = (
   name: string,
   mode: "mutable" | "append-only",
   key: readonly string[],
-  statements: Migration["statements"],
+  ...steps: readonly Migration["statements"][]
 ) =>
   must(
     declareTable({
@@ -19,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements }],
+      migrations: steps.map((statements, nth) => ({ step: nth + 1, statements })),
     }),
     `the table ${name}`,
   );
@@ -62,13 +62,21 @@ export const CALC_EVIDENCE = table("calc_evidence", "append-only", ["calculation
 /** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose
  *  fingerprint changed, and when; and, where a table superseded what it was computed over, that supersession, as
  *  `substrate/datasets` names it, `null` for any other change. A calculation is marked once for each such cause, and is
- *  stale to a call only by a cause that holds for it. */
+ *  stale to a call only by a cause that holds for it. A staling by a supersession that stands no more is `lapsed`,
+ *  which is the number of the last staling marked by then, and one that comes to stand again is marked anew: so the
+ *  rows say of any place in the feed what a calculation was stale by there. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-export const STALED = table("staled", "mutable", [], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, calculation TEXT NOT NULL, input TEXT NOT NULL, supersession TEXT, made_at TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_calculation ON ${t} (calculation, seq)`,
-]);
+export const STALED = table(
+  "staled",
+  "mutable",
+  [],
+  (t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, calculation TEXT NOT NULL, input TEXT NOT NULL, supersession TEXT, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_calculation ON ${t} (calculation, seq)`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN lapsed INTEGER`],
+);
 
 /** Where the staleness consumer's last pass stopped: the last calculation it read, and when the pass began. */
 export const STALENESS_CURSOR = table("staleness_cursor", "mutable", [], (t) => [

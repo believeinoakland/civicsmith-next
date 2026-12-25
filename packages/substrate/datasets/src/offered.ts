@@ -84,8 +84,8 @@ export function countedOf(
   );
 }
 
-export const supersessionsOf = (datasets: Datasets, table: TableKey): readonly SupersessionId[] =>
-  supersessionsIn(DatasetsState.of(datasets), table);
+export const supersessionsOf = (datasets: Datasets, ctx: CallContext, table: TableKey): readonly SupersessionId[] =>
+  supersessionsIn(DatasetsState.of(datasets).serve(), ctx, table);
 
 export const supersessionSeen = (datasets: Datasets, ctx: CallContext, supersession: SupersessionId): boolean =>
   isSupersessionSeen(DatasetsState.of(datasets).serve(), ctx, supersession);

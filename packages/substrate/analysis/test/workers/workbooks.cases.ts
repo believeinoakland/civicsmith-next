@@ -28,6 +28,7 @@ import {
   column,
   erring,
   fireOnce,
+  issued,
   later,
   looked,
   PROJECT_A,
@@ -737,7 +738,7 @@ export const Cases = casesObject({
 
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
   // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
-  "a workbook is found by a bound table, marked stale when the table is superseded, and stands as its recompute found":
+  "a workbook is found by a bound table, marked stale when the table is superseded by a source later by its own date, and stands as its recompute found":
     async (s) => {
       const w = await world(s, { sheets: worker({ B1: "300", B2: "105", B4: "1" }) });
       const id = await added(w);
@@ -746,7 +747,11 @@ export const Cases = casesObject({
         valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
       };
       const cols = [column("line"), column("amount", "number")];
-      const t = value(await table(w, "line,amount\r\nfees,100\r\nfines,200\r\n", cols, { vintage: v })).written;
+      const declared = async (fees: number, on: string) => {
+        const csv = `line,amount\r\nfees,${fees}\r\nfines,200\r\n`;
+        return value(await table(w, csv, cols, { vintage: v, capture: await issued(w, csv, on) })).written;
+      };
+      const t = await declared(100, "2025-03-03");
       await wrote(w, bindWorkbookInput, {
         calculation: id,
         sheet: "Model",
@@ -760,7 +765,12 @@ export const Cases = casesObject({
       );
       await wrote(w, recomputeWorkbook, { calculation: id });
       assert.equal((await looked(w, readCalculation, { calculation: id })).status, "agrees");
-      await table(w, "line,amount\r\nfees,110\r\nfines,200\r\n", cols, { vintage: v });
+      // An older file brought in afterward stales nothing.
+      await declared(90, "2025-02-03");
+      later(w, 61);
+      await fireOnce(w);
+      assert.equal((await looked(w, readCalculation, { calculation: id })).status, "agrees");
+      await declared(110, "2025-04-03");
       later(w, 61);
       await fireOnce(w);
       assert.equal((await looked(w, readCalculation, { calculation: id })).status, "stale");
