@@ -47,7 +47,7 @@ New in `intake/file-safety`, for `intake/safe-views` alone: `FileToView`, `fileT
 - `qy191a3bt` (item 762), its first job. The question is marked applied when the entries below are folded.
 - `intake/file-safety`, "`AsData` makes of a branded text …": not met. It stays as it is; there is room for it once both pieces have landed.
 - `intake/file-safety`, "A feed that tells of a file found unfit before it was ever in use": needs nothing, as the row says.
-- The notices `n41hcwv30` (`j69h1r`) and `n3qwpa0pc` (`pv4be6`): read, and they ask nothing here. Of the words that item 753 has locked, none is in these tables: a hold's release holds a member's reason, which says nothing of who gave the file. The addresses are kept as digests, and no account is kept. To be closed with a glance, by this pull request's number.
+- The notices `n41hcwv30` (`j69h1r`) and `n3qwpa0pc` (`pv4be6`) were read, asked nothing here, and are no longer among the package's open ones. Two came since, and stay open for the first job, below.
 
 ## Owed by others
 
@@ -64,6 +64,11 @@ A flaw of `main` was met on the way and has its notice, `n3dq9nmbv` on `startFil
 ## Owes
 
 The code is moved, not written anew. Each job starts from `main` and its paper.
+
+**Two notices of item 769 stand on `intake/file-safety`,** raised after the papers were written, and the first job takes them.
+
+- `n15ayfpy1` (`pv4be6`): a reason for an act on a document that nothing could cut later is now refused where it begins with a web address. The job judges whether the reasons of `releaseHold` and `takeBackRelease` are such; if so, both refuse it, as `intake/review` and `slice/registers` do. The paper has the two as `main` has them, so `main`'s words hold wherever they have changed. It takes a few hundred bytes of the room.
+- `nn2np0016` (`153d8a`): cited nowhere in the package, so it seems to ask nothing.
 
 ### `claude/fs-safe-views`, first: `intake/safe-views`, `intake/file-safety`, `app/plane`, `edge/words`, `ui/intake`
 
