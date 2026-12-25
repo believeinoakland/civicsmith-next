@@ -37,7 +37,7 @@ import {
 } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
-import { isObject, json, memberText, pageLimit, text } from "./shapes.ts";
+import { isObject, json, memberReason, pageLimit, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { LINE, LINE_REMOVED } from "./tables.ts";
 import { type HeldValidity, validityGiven } from "./validity.ts";
@@ -95,7 +95,7 @@ export async function withdrawLineRun(
   const args = parseWithdrawLine(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", aboutField("reason"));
   const row = lineRow(state, args.value.line);
   if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");

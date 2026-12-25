@@ -576,7 +576,10 @@ export type Line = {
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, statement, title, name or note is blank or past its limit; the detail names it. */
+/** A reason, statement, title, name or note is blank or past its limit, or, since nothing can cut it later, a
+ *  member's reason begins with a web address, a declared tie's note, an identity claim's note and member's word and a
+ *  source link's evidence being such reasons; the detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
@@ -763,7 +766,9 @@ export const withdrawLine: Op<
 > = withdrawLineImpl;
 
 /** One row a source system holds, as the slice that reads it gives it: the line's kind, ends, role, capacity and
- *  validity, and the source's own system, key and the identifier that backs the row. */
+ *  validity, and what backs the row: `system`, the id space of an identifier that an end holds, and `identifier`, its
+ *  value there in that space's normal form. `key` is the source's own for the row, and must tell one source's system
+ *  from another's too, since two may number their rows alike. */
 export type SourceLineRow = {
   readonly kind: LineKind;
   readonly from: EntityId;
@@ -1643,13 +1648,14 @@ export const acceptOrganisationsProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideOrganisationsProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideOrganisationsProposalImpl;
 

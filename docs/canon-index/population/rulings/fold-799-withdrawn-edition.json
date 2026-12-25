@@ -1,0 +1,25 @@
+{
+ "reason": "Harvest map §6 item 799 (b) (Bob, 25 December 2026, \"As recommended.\" on qp3e3yy3j): nothing rests anew on an edition that the team has withdrawn.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "qcd0r4",
+   "body": "Nothing the team has retired may be cited. An edition that the team has withdrawn counts as retired: a finding can't rest on it anew, neither cited for the first time nor carried into a new account of a question. Evidence that already rests on it stays, counts as it did when the edition was published, and its member is told. A member can still name the edition in their own words.",
+   "note": "Item 799 (b), Bob, \"As recommended.\" on qp3e3yy3j: option 1; what already rests on such an edition is untouched, as he was told."
+  },
+  {
+   "op": "source",
+   "key": "qcd0r4",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 799"
+  },
+  {
+   "op": "link",
+   "src": "qcd0r4",
+   "rel": "see",
+   "dst": "evhzgm",
+   "note": "Item 799 (b), Bob, \"As recommended.\" on qp3e3yy3j: the notice that tells the member whose evidence rests on it."
+  }
+ ]
+}
