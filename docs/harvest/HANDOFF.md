@@ -6,7 +6,7 @@ As of 25 December 2026, 14:50 UTC, by Port #16 (depth 10), at the end of its con
 
 ## Where the work stands
 
-**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). **Every contract is on `main`, on paper or in code:** those of all 14 waves, and those of the six packages beside them (653, 654, 659, 662, 665, 670). All are folded into the canon (the assistant's by 674) but the docket's, whose two folds wait for its code (Holds). What is left is code. **Waves 1 to 4 are whole.** The rest, by family:
+**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). **Every contract is on `main`, on paper or in code:** those of all 14 waves, and those of the six packages beside them (653, 654, 659, 662, 665, 670). All are folded into the canon (the assistant's by 674) but the docket's second fold, which waits for its code (Holds). What is left is code. **Waves 1 to 4 are whole.** The rest, by family:
 
 | Wave, family | Code on `main` | Code on a branch, or none |
 |---|---|---|
