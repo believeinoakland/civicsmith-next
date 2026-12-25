@@ -16,7 +16,7 @@ Each contract below promises in an op's refusal a detail that no caller gets, si
 - `substrate/judgments`: `NotAJudgment`, `TreatmentPathRefused`.
 - `substrate/money`: `TextMalformed`, `FigureMalformed`, `VocabularyUnknown`, `PeriodMalformed`, `RecipeMalformed`.
 - `substrate/norms`: `TextMalformed`, `DetailRefused` (whose comment says that an op's refusal has no place for a layer's code: it has one now), `PortionNotInText`, `RelationEndsRefused`.
-- `substrate/obligations`: `TextMalformed`, `VocabularyUnknown`, `ObligorRefused`, `AmountHeld`, `RecurrenceMalformed`, and `OccurrenceUnread` where the op `occurrence_at` answers it.
+- `substrate/obligations`: `TextMalformed`, `VocabularyUnknown`, `ObligorRefused`, `AmountHeld`, `RecurrenceMalformed`.
 - `substrate/organisations`: `TextMalformed`, `VocabularyUnknown`, `EntityRefused`, `GradeAboveBasis`. `HypothesisCited` gives the hypothesis as `hypothesis`, and is to give it in `items`.
 - `substrate/ties`: `TextMalformed` (the text and its limit).
 - `slice/action` (no code): `TooMany`, `BreachUngrounded`, `LawCited`.
