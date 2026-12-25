@@ -1,6 +1,7 @@
 // Named requests: planting one, its addresses tried in order, how it ends, and what is wrong with its fields.
 import assert from "node:assert/strict";
 import { heldDocument } from "@civicsmith/intake-review";
+import { STANDING_LIMITS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeRequest,
@@ -11,8 +12,6 @@ import {
   newsAfter,
   plantRequest,
   resumeRequest,
-  STANDING_LIMITS,
-  stopAct,
   takeVersion,
 } from "../../contract.ts";
 import { looks, plant } from "./acts.ts";
@@ -69,6 +68,10 @@ export const Cases = casesObject({
     const made = (await looks(w, "ann", name)).length;
     await w.pass(WEEK);
     assert.equal((await looks(w, "ann", name)).length, made);
+    // Its document removed, it has it no more, and is but stopped.
+    await w.expunge(held.against ?? assert.fail("the request has no document"));
+    const { running } = await now(w, name);
+    assert.deepEqual(!running.runs && running.why, ["stopped"]);
   },
   // canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
   // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move

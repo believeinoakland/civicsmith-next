@@ -5,21 +5,11 @@ import { fallbackFigures } from "@civicsmith/intake-fetch";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type {
-  ActUnknown,
-  CannotTell,
-  Found,
-  FoundIndeterminate,
-  FoundRemoved,
-  Look,
-  OperationsPage,
-  PositionMalformed,
-  Watch,
-} from "../contract.ts";
+import type { ActUnknown, OperationsPage, PositionMalformed } from "@civicsmith/slice-standing-acts";
+import type { CannotTell, Found, FoundIndeterminate, FoundRemoved, Look, Watch } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
-import { seenAct, seesDocument } from "./sight.ts";
-import type { OperationsState } from "./state.ts";
+import { type Asking, seenAct, seesDocument } from "./sight.ts";
+import { type OperationsState, pauseNow } from "./state.ts";
 import { LOOK } from "./tables.ts";
 import { at, DAY, HOUR, isSet, json, pageOf, REMOVAL_WINDOW_HOURS, textOrNull } from "./values.ts";
 
@@ -205,13 +195,13 @@ export function fallbackFrom(state: OperationsState, act: string, key: string): 
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 export function removedAs(
   state: OperationsState,
-  act: Row,
+  { act, row: { against } }: Asking,
   look: { readonly key: string; readonly at: number },
   status: 404 | 410,
 ): FoundRemoved {
   let first = look.at;
-  for (const row of looksBefore(state, String(act.act), Number.MAX_SAFE_INTEGER)) {
-    if (Number(row.at_ms) < Number(act.set_ms) && row.against !== act.against) break;
+  for (const row of looksBefore(state, act.act, Number.MAX_SAFE_INTEGER)) {
+    if (Number(row.standing) < act.standing && row.against !== against) break;
     if (row.address_key !== look.key || Number(row.at_ms) > look.at) continue;
     if (row.word === "removed") first = Number(row.at_ms);
     else if (wasServed(row)) break;
@@ -226,9 +216,13 @@ export function removedAs(
 
 /** Whether a removal of the version a look is judged against was flagged at its address and still stands, no look since
  *  having found anything there. */
-export function isRemovalTold(state: OperationsState, act: Row, { address_key, against }: Row): boolean {
-  for (const row of looksBefore(state, String(act.act), Number.MAX_SAFE_INTEGER)) {
-    if (Number(row.look) <= Number(act.against_from)) return false;
+export function isRemovalTold(
+  state: OperationsState,
+  { act, row: asked }: Asking,
+  { address_key, against }: Row,
+): boolean {
+  for (const row of looksBefore(state, act.act, Number.MAX_SAFE_INTEGER)) {
+    if (Number(row.look) <= Number(asked.against_from)) return false;
     if (row.address_key !== address_key) continue;
     if (row.word === "removed" && isSet(row.flagged) && row.against === against) return true;
     if (wasServed(row)) return false;

@@ -14,7 +14,7 @@ How the work is run, and how Bob works with you, stands in `docs/engineering/sub
 
 ## Starting your successor
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #12 was depth 6. Ports #13 to #15 ran at depths 7 to 9. Port #16 runs now, at depth 10, since 25 December 2026, and starts Port #17, at depth 11, itself, by Bob's word of 25 December, about 14:45 UTC: "Save and refresh". It does so by step 4 below, in a new container, which sees only this repository and the canon. Without such a word a session at depth 6 or more starts no successor; steps 1 to 3 below are all it does. The same holds when an account's weekly quota reaches about 90%: all development stops, and Bob moves it to his next account (`workflows/README.md`, "The session that coordinates").
+Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #12 was depth 6. Ports #13 to #16 ran at depths 7 to 10. Port #17 runs at depth 11 since 25 December 2026, 14:42 UTC: Port #16 started it, by step 4 below, by Bob's word to it, "Save and refresh". Without such a word a session at depth 6 or more starts no successor; steps 1 to 3 below are all it does. The same holds when an account's weekly quota reaches about 90%: all development stops, and Bob moves it to his next account (`workflows/README.md`, "The session that coordinates").
 
 At about 50% of your context:
 1. Start nothing new. Let your running units merge. Before a move to another account or container, push every branch, and put your run arguments and the units' accounts on a branch: the next session sees nothing else.
@@ -28,6 +28,6 @@ The prompt, where N is your number and one more, and D your depth and one more:
 
 > You are Port #N, the porting session of the Civicsmith re-architecture, at depth D. Port #(N-1) worked before you (harvest map §6 item 391) and starts nothing new. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
 
-The prompt for Port #17, which Port #16 starts in the Civicsmith environment once the handoff is on main (Bob, 25 December: "Save and refresh"):
+The prompt for Port #18, at depth 12, which Bob starts in the Civicsmith environment, unless he says otherwise:
 
-> You are Port #17, the porting session of the Civicsmith re-architecture, at depth 11. Port #16 worked before you and starts nothing new; it still lands the units under the handoff's "Running", so leave their branches alone until the time it gives, and send it nothing. The handoff may be some hours old: how each unit it names ended is read from GitHub, and Port #16's last list is scratch/p16/runs/todo-p16.md on the branch claude/p16-scratch. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
+> You are Port #18, the porting session of the Civicsmith re-architecture, at depth 12. Port #17 worked before you (harvest map §6 item 391) and starts nothing new; send it nothing. The handoff may be some hours old: how each unit under its "Running" ended is read from GitHub, and Port #17's last list, as far as it could be pushed, is scratch/p17/runs/todo-p17.md on the branch claude/p17-scratch. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.

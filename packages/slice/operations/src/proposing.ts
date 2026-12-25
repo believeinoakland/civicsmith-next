@@ -3,7 +3,7 @@
 
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
 import { keepBrowser } from "@civicsmith/intake-fetch";
-import type { NotJoined } from "@civicsmith/kernel-authority";
+import type { CapabilityMissing, NotASession, NotJoined } from "@civicsmith/kernel-authority";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -23,34 +23,36 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
+import {
+  type ActId,
+  type ActUptake,
+  type AddressClosed,
+  type FieldsRefused,
+  type OperationsPage,
+  type PositionMalformed,
+  type ProjectUnknown,
+  projectJoined,
+  type ReasonMalformed,
+} from "@civicsmith/slice-standing-acts";
 import type {
-  ActId,
-  AddressClosed,
   DayRefused,
   DocumentLimited,
-  FieldsRefused,
   NoPublicAddress,
-  OperationsPage,
-  PositionMalformed,
-  ProjectUnknown,
   ProposalUnknown,
-  ReasonMalformed,
   StandingProposal,
   StandingWork,
-  TakenUp,
 } from "../contract.ts";
-import { type Began, mayJoinIn } from "./acting.ts";
 import { STANDING_WORK } from "./declare.ts";
 import { sweepFaults } from "./fields.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
+import { fieldsRefused, unfitReason } from "./refusals.ts";
 import { judgeRequest, plant } from "./requesting.ts";
 import { standingProposal } from "./shapes.ts";
 import { seesDocument, seesProject } from "./sight.ts";
-import { type OperationsState, runIn } from "./state.ts";
+import { type OperationsState, pauseNow, runIn } from "./state.ts";
 import { draft } from "./sweeping.ts";
 import { PROPOSAL } from "./tables.ts";
-import { isSet, json, pageOf, plain, REASON_MAX, said, textOrNull } from "./values.ts";
+import { isSet, json, pageOf, plain, textOrNull } from "./values.ts";
 import { askWatch, judgeAsked, type Watchable } from "./watching.ts";
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -61,9 +63,10 @@ export async function askForStanding(
 ): Promise<
   Outcome<{ readonly request: WorkRequestId }, ProjectUnknown | NotJoined | ReasonMalformed | RouteAbsent | ForeignCode>
 > {
-  const joined = mayJoinIn(state, ctx, asked.project);
+  const joined = projectJoined(state.given.acts, ctx, asked.project);
   if (joined !== null) return refuse(joined);
-  if (!said(asked.gather, REASON_MAX)) return refuse("reason_malformed");
+  const wrong = unfitReason(asked.gather);
+  if (wrong !== null) return wrong;
   const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, null);
   if (request.ok) return request;
   if (request.code === "kind_not_asked")
@@ -91,12 +94,13 @@ function judged(
 ): Outcome<Watchable | null, JudgedCode> {
   if (proposal.of === "watch") return judgeAsked(state, ctx, proposal, joining);
   if (proposal.of === "sweep") {
-    if (sweepFaults(proposal.fields).length > 0) return refuse("fields_refused");
+    const findings = sweepFaults(proposal.fields);
+    if (findings.length > 0) return fieldsRefused(findings);
   } else {
     const fit = judgeRequest(state, proposal.fields);
     if (!fit.ok) return fit;
   }
-  const joined = mayJoinIn(state, ctx, proposal.project);
+  const joined = projectJoined(state.given.acts, ctx, proposal.project);
   return joined !== null && (joining || joined === "project_unknown") ? refuse(joined) : accept(null);
 }
 
@@ -109,7 +113,8 @@ export async function proposeStanding(
 ): Promise<Outcome<ProposalHeld, Exclude<JudgedCode, NotJoined> | ReasonMalformed>> {
   const fit = judged(state, ctx, proposal, false);
   if (!fit.ok) return fit as Outcome<never, Exclude<JudgedCode, NotJoined>>;
-  if (!said(proposal.why, REASON_MAX)) return refuse("reason_malformed");
+  const wrong = unfitReason(proposal.why);
+  if (wrong !== null) return wrong;
   const id = newProposalId(state.given.work);
   const document = proposal.of === "watch" ? proposal.document : null;
   state.write(ctx.caller, (tx) =>
@@ -168,10 +173,10 @@ export async function openStandingProposals(
 
 /** Which texts of what is taken up stand as a machine proposed them. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-const machineTexts = (machine: boolean, proposed: StandingProposal, taken: StandingProposal): readonly string[] => {
+const machineTexts = (machine: boolean, proposed: StandingProposal, taken: StandingProposal): ActUptake["machine"] => {
   if (!machine || proposed.of === "watch" || taken.of === "watch") return [];
   const [before, now] = [proposed.fields, taken.fields];
-  return ["title", "description"].filter(
+  return (["title", "description"] as const).filter(
     (field) => Reflect.get(now, field) != null && Reflect.get(before, field) === Reflect.get(now, field),
   );
 };
@@ -183,10 +188,10 @@ function takeUp(
   ctx: CallContext,
   taken: StandingProposal,
   watched: Watchable | null,
-  began: Began,
-): string {
-  if (taken.of === "watch") return askWatch(state, tx, ctx, taken, watched as Watchable, began).watch;
-  return taken.of === "request" ? plant(state, tx, ctx, taken, began) : draft(state, tx, ctx, taken, began);
+  uptake: ActUptake,
+): ReturnType<typeof plant> {
+  if (taken.of === "watch") return accept(askWatch(state, tx, ctx, taken, watched as Watchable, uptake).watch);
+  return taken.of === "request" ? plant(state, tx, ctx, taken, uptake) : draft(state, tx, ctx, taken, uptake);
 }
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -195,7 +200,9 @@ export async function acceptStanding(
   state: OperationsState,
   ctx: CallContext,
   { proposal, taken: uptake }: Acceptance<StandingProposal>,
-): Promise<Outcome<{ readonly act: ActId }, ArgumentsMalformed | ProposalUnknown | JudgedCode>> {
+): Promise<
+  Outcome<{ readonly act: ActId }, ArgumentsMalformed | ProposalUnknown | NotASession | CapabilityMissing | JudgedCode>
+> {
   const row = undecided(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const proposed = json<StandingProposal>(row.body);
@@ -207,19 +214,23 @@ export async function acceptStanding(
   const fit = judged(state, ctx, taken, true);
   if (!fit.ok) return fit;
   const machine = isSet(row.machine);
-  const from: TakenUp = { proposal, uptake: uptake.uptake, machine };
-  const began: Began = { from, proposal, machine: machineTexts(machine, proposed, taken) };
+  const from: ActUptake = {
+    from: { proposal, uptake: uptake.uptake, machine },
+    machine: machineTexts(machine, proposed, taken),
+  };
   keepBrowser(state.given.fetching, ctx);
-  const act = state.write(ctx.caller, (tx) => {
-    const done = takeUp(state, tx, ctx, taken, fit.value, began);
+  const act = state.commit(ctx.caller, (tx) => {
+    const done = takeUp(state, tx, ctx, taken, fit.value, from);
+    if (!done.ok) return done;
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake.uptake}, taken_by = ${ctx.caller}, taken_at = ${state.instant()}, act = ${done} WHERE id = ${proposal}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${uptake.uptake}, taken_by = ${ctx.caller}, taken_at = ${state.instant()}, act = ${done.value} WHERE id = ${proposal}`,
     );
     return done;
   });
+  if (!act.ok) return act;
   await state.arm();
-  return accept({ act: act as ActId });
+  return accept({ act: act.value as ActId });
 }
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -231,7 +242,7 @@ export async function declineStanding(
 ): Promise<Outcome<ProposalSetAside, ProposalUnknown | NotJoined>> {
   const row = undecided(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
-  if (mayJoinIn(state, ctx, textOrNull(row.project)) !== null) return refuse("not_joined");
+  if (projectJoined(state.given.acts, ctx, textOrNull(row.project)) !== null) return refuse("not_joined");
   const at = state.instant();
   state.write(ctx.caller, (tx) =>
     runIn(

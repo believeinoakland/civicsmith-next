@@ -6,7 +6,7 @@
 
 ## For the canon
 
-- `nj9e72`: its sentence "A table declared later takes the place of an earlier one of the same period, whichever source is the later." goes. The rest stands.
+- `nj9e72`: its sentence "A table declared later takes the place of an earlier one of the same period, whichever source is the later." goes. The rest stands. Folded (`c3tnqkfzy`).
 
 ## Contracts changed
 
