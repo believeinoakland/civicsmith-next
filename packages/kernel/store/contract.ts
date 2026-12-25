@@ -401,7 +401,7 @@ export type PrefixTaken = "prefix_taken";
  *  that is not a full-text index, is append-only, keeps no text to be made again from (a contentless one), or indexes
  *  rows other than those of a table of its package it says it is derived from, or columns that table lacks, as after a
  *  column is renamed there alone; or left a table whose columns take all three names the engine reads its row number by
- *  (`rowid`, `_rowid_` and `oid`). Nothing of that package's migrations is kept. */
+ *  (`rowid`, `_rowid_` and `oid`). At a binding nothing of that package's migrations is kept. */
 export type MigrationFailed = "migration_failed";
 /** A table says it is derived from itself, directly or through other tables of its package, or from a table its package
  *  does not declare. */
@@ -1103,7 +1103,7 @@ export const openRestoration: (
 ) => Outcome<true, CopyNotEmpty | TableUnknown | TableNewer | TableDerived, { readonly table?: RestoredTable }> =
   openRestorationImpl;
 
-/** No restoration is open. */
+/** No restoration is open; or, for a page not put back before, the one that is open is being closed. */
 export type RestorationClosed = "restoration_closed";
 /** The page does not follow the last one put back of its table, or of its scope's tombstones. */
 export type PageOutOfOrder = "page_out_of_order";
@@ -1153,18 +1153,36 @@ export const restoredSoFar: (restorer: Restorer) => RestoredSoFar | null = resto
 
 /** Something else wrote in the copy meanwhile: in a table that travels or takes rows, a row was added, changed or
  *  removed, whether or not as many are held as were put back; or a scope's tombstones are not as many. Of a full-text
- *  table that keeps its own text only the number of rows tells. The restoration stays open: the copy is to be
- *  discarded, and another made. */
+ *  table that keeps its own text, whose rows the engine lets no trigger watch, this is told by the writes: a purge or a
+ *  package's statement that wrote and names the table, or a table with a trigger that names it, counts as one that did.
+ *  The restoration stays open: the copy is to be discarded, and another made. */
 export type CopyDisturbed = "copy_disturbed";
 
-/** Takes the restorer, and closes the restoration: it holds every table that travels or took rows, and every scope's
- *  tombstones, to what was put back, runs each table's outstanding migrations over its rows, and makes every full-text index again;
- *  all in one commit, or none of it. Tables rebuilt from others, but for such indexes, are empty until their owners
- *  rebuild them (`OwnerRebuild`). */
+/** Takes the restorer, and closes the restoration, as much as one call may; it is called until it answers that the
+ *  restoration is closed (`true`), and `false` says that it goes on. Every call first holds every table that travels or
+ *  took rows, and every scope's tombstones, to what was put back, so what anything else wrote is found between two calls
+ *  too. Then it runs each table's outstanding migrations over its rows, in the order the tables are declared, and once
+ *  none is left, makes every full-text index of another table's rows again, so many rows at a time.
+ *
+ *  What a call did stays done once it returned, and a restart goes on after it. The platform keeps what is written
+ *  without a pause together: a call broken off leaves nothing of what it did, and calls made without an `await` between
+ *  them are kept, or lost, as one. Until it is closed the restoration is open, no further page is put back, one table's
+ *  rows may be in the shape of a later step than another's, and an index may give a part of its rows: nothing else is to
+ *  run over the copy. A refusal undoes nothing of what was done before it. After `migration_failed` the tables brought
+ *  forward stay so and the step that failed changed nothing; asked again, it tries that step again.
+ *
+ *  `work` is what one call does at most, in rows: those put back in the tables whose steps it runs, and those it
+ *  indexes, where a row counts for more rows the more bytes its text and blobs hold; left out, a figure well within one
+ *  stretch of storage work. One step of one table is never divided, and has a call of its own where its table holds more
+ *  than that. Only the migration's own statements bound it, as when an update runs them over the same rows in an
+ *  installed team, where all the outstanding steps of a package run in one commit.
+ *
+ *  Tables rebuilt from others, but for such indexes, are empty until their owners rebuild them (`OwnerRebuild`). */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 export const closeRestoration: (
   restorer: Restorer,
-) => Outcome<true, RestorationClosed | CopyDisturbed | MigrationFailed> = closeRestorationImpl;
+  work?: number,
+) => Outcome<boolean, RestorationClosed | CopyDisturbed | MigrationFailed> = closeRestorationImpl;
 
 /** What one package does over its own tables once a team's copy is put back, which its contract offers: the tables it
  *  rebuilds, by name, being every table of its own that states what it is derived from, but for a full-text index of

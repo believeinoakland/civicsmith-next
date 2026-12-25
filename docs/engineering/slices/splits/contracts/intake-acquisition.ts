@@ -176,8 +176,10 @@ export type AcquisitionStart = {
  *  set on an engine's confidence: what it read above the legibility limit is kept, shown and labeled. A step whose
  *  failure may pass is tried at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then
  *  stated; a program the platform ended counts as a try. A model asked for a transcription is not asked again after
- *  such an end (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished
- *  reading still owes is read only when a member asks.
+ *  such an end (`transcribePages`). A worker that does not answer is waited for once, not page by page. One that
+ *  the platform ended on what it was asked, and that still says its version, does answer, and only of such a one is the
+ *  ladder told `ended` (`StepFailed` of `found/reading`), never by an HTTP status alone: it asks the PDF worker for the
+ *  range by halves, so that a page which ends a worker alone is settled as that and costs no other its text. What a finished reading still owes is read only when a member asks.
  *
  *  A worker's answer that the file is not the bytes captured is put, with its instant, to `judgeBytes` of
  *  `intake/file-safety`, which alone judges and keeps it. Where they are the captured ones, the worker erred, and the
@@ -723,10 +725,11 @@ export declare const transcriptionCost: Op<
 
 /** Takes the same with the value that says its cost was shown, and has a model transcribe the pages, answering where
  *  the text then stands. The pictures of those pages leave the team for the account's provider, which cannot be taken
- *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined, no letter
- *  being carried before that model's accuracy is measured. A page the model gave nothing for stays unread, and so does
- *  one that another model, or another version, answered for than the pages sent just before it, whose text is then not
- *  kept. A transcription cut off when its pictures may already have gone to the model, and before the answer was kept,
+ *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until that
+ *  model, at the version that answered, has a live calibration, whose letter what it reads from then on carries. A page
+ *  the model gave nothing for stays unread, and so does one that another model, or another version, answered for than
+ *  the pages the ladder asked for together with it, whose text is then not kept. Pages it asked for apart may each be of
+ *  another version, each under its own calibration. A transcription cut off when its pictures may already have gone to the model, and before the answer was kept,
  *  or whose answer went with a saved state that no longer reads before all of it landed, is not asked again by itself,
  *  since it may have been paid for. The request then ends: pages whose text was kept stand, and each other stays unread
  *  for the reason it had (`unreadOf` of `intake/text`), but one of whose words only some were kept, which is
