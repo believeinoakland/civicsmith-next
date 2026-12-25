@@ -5,13 +5,15 @@ import type { ReadingAsked, ReadingId } from "@civicsmith/intake-text";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import { type Beside, dropSaved } from "./saved.ts";
 import { runIn, type State } from "./state.ts";
 import { WORK } from "./tables.ts";
 import { CLAIM, DAY, ENDED, isGivenUp } from "./trying.ts";
 import { after, refuse } from "./values.ts";
 
-export type What = "first" | "whole" | "pages" | "pictures" | "transcription";
+/** `left` is of a copy put back: a landing of pages that it left open, which is only given up. */
+export type What = "first" | "whole" | "pages" | "pictures" | "transcription" | "left";
 export type Work = {
   readonly document: Id<string>;
   readonly what: What;
@@ -63,7 +65,7 @@ export function askWork(
   tx: Transaction,
   given: {
     readonly document: Id<string>;
-    readonly what: Exclude<What, "first">;
+    readonly what: C.Again["what"];
     readonly wants: JsonValue;
     readonly asked: ReadingAsked;
     readonly reading: ReadingId | null;
@@ -210,4 +212,10 @@ export const waitFirst = (state: State, tx: Transaction, document: Id<string>, s
   void runIn(
     tx,
     sql`INSERT INTO ${WORK} (document, what, since, next_at) VALUES (${document}, 'first', ${since}, ${state.now()}) ON CONFLICT (document) DO NOTHING`,
+  );
+/** A landing of pages that a copy put back left open, to be ended with what it had given. */
+export const waitLeft = (state: State, tx: Transaction, document: Id<string>, reading: ReadingId): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${WORK} (document, what, since, reading, next_at) VALUES (${document}, 'left', ${state.now()}, ${reading}, ${state.now()}) ON CONFLICT (document) DO NOTHING`,
   );

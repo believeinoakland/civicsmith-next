@@ -79,9 +79,11 @@ async function drive(
 ): Promise<Came> {
   const { document } = run;
   run.at = run.reading === null ? null : readSaved(state, document, facts.capture);
-  // What a model was asked for may have been paid for, and its answer never came, or went with the state.
+  // What a model was asked for may have been paid for, and its answer never came, or went with the state. A landing that
+  // a copy put back left open has nobody who goes on with it either.
   // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
-  if (run.work.what === "transcription" && run.reading !== null && (run.at === null || run.work.isSent)) {
+  const isCut = run.work.what === "transcription" && run.reading !== null && (run.at === null || run.work.isSent);
+  if (isCut || run.work.what === "left") {
     const cut = { ...run, work: { ...run.work, stalled: ENDED } };
     return end(state, ctx, cut, run.at?.beside ?? besideOf("pages"), facts.capture, null);
   }
@@ -204,7 +206,9 @@ function settle(state: State, ctx: CallContext, run: Run, came: Came): boolean {
     else if (run.work.what === "transcription" || run.work.what === "pictures") {
       tellStopped(state, tx, document);
       dropWork(tx, document);
-    } else beginAnew(state, tx, document, run.work.what);
+    } else if (run.work.what !== "left") beginAnew(state, tx, document, run.work.what);
+    else if (howHeld(state, ctx, document) === "waiting") beginAnew(state, tx, document, "first");
+    else dropWork(tx, document);
     return done;
   });
   return settled.ok && came === "document_unknown";

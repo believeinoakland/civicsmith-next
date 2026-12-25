@@ -1,8 +1,11 @@
 // Why a document's text could be read better than it was, in this copy now. Being so has nothing read.
+import { holdersOf } from "@civicsmith/intake-capture";
+import { useOf } from "@civicsmith/intake-file-safety";
 import { kindReadersNewer } from "@civicsmith/intake-interpretation";
-import { pagesStand, picturesStand, type TextHeld } from "@civicsmith/intake-text";
+import { pagesStand, picturesStand, type TextHeld, textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { RepairReader } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { hasWorse } from "./drift.ts";
 import type { State } from "./state.ts";
@@ -32,3 +35,22 @@ export function repairsOf(
   if (hasWorse(state, document, held.reading.reading)) repairs.push("calibration_worse");
   return repairs;
 }
+
+/** Why the text of a capture that was looked at could be read better now, by whichever document holds those bytes that
+ *  the call may see. */
+// canon:wcnrqy — The frontier is the list of the next repairs
+export const repairReader =
+  (state: State): RepairReader =>
+  (ctx, subjects) =>
+    subjects.map((subject) => {
+      if (subject.kind !== "capture") return null;
+      const holders = holdersOf(state.given.capturing, subject.capture).map(({ document }) => document);
+      for (const document of holders) {
+        const use = useOf(state.given.safety, ctx, document, null);
+        const [held = null] = textsHeld(state.given.text, ctx, [document]);
+        if (!use.ok || use.value.use === "held" || held === null || typeof held === "string") continue;
+        const [first] = repairsOf(state, ctx, document, held);
+        if (first !== undefined) return first as string as ForeignCode;
+      }
+      return null;
+    });

@@ -4,18 +4,35 @@ import { stepCovers } from "@civicsmith/found-text-chain";
 import type { ReadingId } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { runIn, type State } from "./state.ts";
+import type * as C from "../contract.ts";
+import { runIn, State } from "./state.ts";
 import { CALIBRATION, RESTS } from "./tables.ts";
 
+/** The live calibration of an engine, of whichever version. */
+export const lastRow = (state: State, engine: string): Row | null =>
+  state.rows(sql`SELECT * FROM ${CALIBRATION} WHERE engine = ${engine} ORDER BY write_order DESC LIMIT 1`)[0] ?? null;
 /** The live calibration of an engine, where it is of that version, as its row. */
 // canon:23q1dy — Asking which calibration is live for an engine version answers that calibration or nothing, never the nearest
 // canon:bjhded — An engine has one live calibration; a later one supersedes it and the earlier stays in the record
 export function liveRow(state: State, engine: string, version: string): Row | null {
-  const [row] = state.rows(
-    sql`SELECT * FROM ${CALIBRATION} WHERE engine = ${engine} ORDER BY write_order DESC LIMIT 1`,
-  );
-  return row !== undefined && row.version === version ? row : null;
+  const row = lastRow(state, engine);
+  return row?.version === version ? row : null;
 }
+/** A calibration as it is told, of its row with the one that took its place beside it (`superseded_by`). */
+export function calibrationOf(row: Row): C.Calibration {
+  const { at, by_actor, calibration, decision, drift, engine, figures, letter, probe, recorded, supersedes } = row;
+  return {
+    ...{ calibration, engine, version: row.version, at, letter, probe },
+    ...{ inputs: JSON.parse(String(row.inputs)), scores: JSON.parse(String(row.scores)) },
+    ...{ figures, decision, by: by_actor, recorded },
+    supersedes: supersedes === null ? null : { calibration: supersedes, drift },
+    supersededBy: row.superseded_by ?? null,
+  } as unknown as C.Calibration;
+}
+export const liveCalibration: typeof C.liveCalibration = (acquiring, engine, version) => {
+  const row = liveRow(State.of(acquiring), engine, version);
+  return row === null ? null : calibrationOf(row);
+};
 export function calibrationFor(state: State, engine: string, version: string): CalibrationAnswer {
   const row = liveRow(state, engine, version);
   if (row === null) return { ok: true, calibration: null };

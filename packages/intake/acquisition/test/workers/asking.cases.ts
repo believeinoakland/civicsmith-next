@@ -339,12 +339,12 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env, ocrStandIn());
-    w.calibrate("CAL-1", "B", null);
+    await w.calibrate("B");
     const open = await w.bring(pdfOf([SCAN]));
     const limited = await w.bring(pdfOf([SCAN, SCAN]), { limitedTo: [DUES] });
     assert.deepEqual(await w.itemsFor("ann"), []);
-    w.calibrate("CAL-2", "C", "CAL-1");
-    w.calibrate("CAL-3", "A", "CAL-2", "another probe");
+    await w.calibrate("C");
+    await w.calibrate("A", "another probe");
     const worse = async (who: "ann" | "bo") =>
       (await w.itemsFor(who)).map(({ instances, summary }) => [
         summary.code,
@@ -356,14 +356,14 @@ export const Cases = casesObject({
     assert.deepEqual(await worse("ann"), [
       ["engine_measures_worse", { ...values, documents: 2 }, [open, limited].sort()],
     ]);
-    w.calibrate("CAL-4", "B", "CAL-3");
+    await w.calibrate("B");
     assert.deepEqual(await worse("ann"), []);
   },
 });
 
 /** How far what was asked of a document has come, about when it ends, and what holds it up. */
 async function againOf(w: World, document: Id<string>) {
-  const { again } = w.standing(document) ?? assert.fail("it is not held");
+  const { again } = await w.standing(document);
   const { progress, stalled } = again ?? assert.fail("nothing is asked of it");
   return [[progress.read, progress.total], progress.about, stalled?.code ?? null] as const;
 }

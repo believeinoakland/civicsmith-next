@@ -2,14 +2,13 @@
 // an engine measures worse than what was read by it says. Each is worked out as it is read, under the caller's sight.
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import { heldDocuments } from "@civicsmith/intake-review";
-import { textsHeld } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, readAgain } from "./declare.ts";
-import { type FoundWorse, foundWorse, restingOn } from "./drift.ts";
+import { type FoundWorse, foundWorse, restsOn, seenResting } from "./drift.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -139,27 +138,6 @@ export const endedProducer = (state: State): ItemProducerSpec => ({
 
 // ---- an engine that measures worse ----
 
-/** The documents whose text, as it is told now, rests on one of these calibrations, and that the call may see. */
-function restingFor(state: State, ctx: CallContext, worse: readonly FoundWorse[]) {
-  const readings = new Map<string, Set<string>>();
-  for (const { was } of worse)
-    for (const { document, reading } of restingOn(state, String(was.calibration)))
-      readings.set(String(document), (readings.get(String(document)) ?? new Set()).add(String(reading)));
-  const documents = [...readings.keys()] as Id<string>[];
-  const seen = [];
-  for (let n = 0; n < documents.length; n += BATCH) {
-    const some = documents.slice(n, n + BATCH);
-    const files = heldDocuments(state.given.reviewing, ctx, some);
-    const texts = textsHeld(state.given.text, ctx, some);
-    for (const [m, file] of files.entries()) {
-      const held = texts[m] ?? null;
-      if (file === null || held === null || typeof held === "string") continue;
-      if (readings.get(file.document)?.has(held.reading.reading) === true)
-        seen.push({ kind: "document", id: file.document, title: file.name });
-    }
-  }
-  return seen;
-}
 function worseItem(state: State, ctx: CallContext, worse: readonly FoundWorse[]): Items {
   const [first] = worse;
   if (first === undefined) return [];
@@ -167,7 +145,9 @@ function worseItem(state: State, ctx: CallContext, worse: readonly FoundWorse[])
     (last, one) => (Number(one.now.write_order) > Number(last.now.write_order) ? one : last),
     first,
   );
-  const instances = restingFor(state, ctx, worse);
+  const resting = [...seenResting(state, ctx, restsOn(state, worse))];
+  const named = new Map(resting.map(({ document, name }) => [document, name]));
+  const instances = [...named].map(([id, title]) => ({ kind: "document", id, title }));
   if (instances.length === 0) return [];
   const engine = String(now.engine);
   const values = { engine, version: String(now.version), was: was.letter, now: now.letter } as const;

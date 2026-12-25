@@ -13,6 +13,8 @@ const LONG = 10 * 60_000;
 // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
 export function tellEnded(state: State, tx: Transaction, work: Work, isShort: boolean): void {
   const { asked, began, document, what } = work;
+  // Whoever asked for those pages is not known in the copy.
+  if (what === "left") return;
   const isLong = asked === null && began !== null && state.given.clock.now() - Date.parse(began) > LONG;
   if (asked === null && !isLong && !isShort) return;
   runIn(

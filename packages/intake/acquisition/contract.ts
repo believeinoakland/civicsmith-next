@@ -89,20 +89,28 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { AiId, Estimate, Recipient } from "@civicsmith/slice-ai-catalog";
 import type { Looks } from "@civicsmith/slice-looks";
+import { liveCalibration as liveCalibrationImpl } from "./src/calibrations.ts";
 import {
   ACQUISITION_PACKAGE as ACQUISITION_PACKAGEImpl,
   CALIBRATION_ID as CALIBRATION_IDImpl,
+  calibrations as calibrationsImpl,
+  measureEngine as measureEngineImpl,
   PROBE_CADENCE_DAYS as PROBE_CADENCE_DAYSImpl,
   REREAD_DOCUMENTS_MAX as REREAD_DOCUMENTS_MAXImpl,
   readAgain as readAgainImpl,
+  recordCalibration as recordCalibrationImpl,
   rereadCost as rereadCostImpl,
+  restingOnWorse as restingOnWorseImpl,
   STEP_TRIES as STEP_TRIESImpl,
+  signalEngine as signalEngineImpl,
+  textOf as textOfImpl,
   transcribePages as transcribePagesImpl,
   transcriptionCost as transcriptionCostImpl,
 } from "./src/declare.ts";
 import { ACQUISITION_ITEMS as ACQUISITION_ITEMSImpl } from "./src/items.ts";
-import { later } from "./src/later.ts";
 import { ACQUISITION_READINGS as ACQUISITION_READINGSImpl } from "./src/readings.ts";
+import { acquisitionRebuild as acquisitionRebuildImpl } from "./src/rebuilding.ts";
+import { textStatesOf as textStatesOfImpl } from "./src/standing.ts";
 import { registerWorkOrder as registerWorkOrderImpl, startAcquisition as startAcquisitionImpl } from "./src/start.ts";
 import { registerTranscriber as registerTranscriberImpl } from "./src/transcribing.ts";
 
@@ -126,7 +134,7 @@ export const ACQUISITION_READINGS: OwnerReadings = ACQUISITION_READINGSImpl;
  *  first reading has not ended, begun or not, read from its start, at once or when it comes into use. Where a reading
  *  again was under way, the reading held stands; where that was of some pages, it ends with those that had landed, and the
  *  reader of the document's kind runs over the whole anew. A member's request never leaves a copy, so none comes back. */
-export const acquisitionRebuild: (acquiring: Acquiring) => OwnerRebuild = later("acquisitionRebuild");
+export const acquisitionRebuild: (acquiring: Acquiring) => OwnerRebuild = acquisitionRebuildImpl;
 
 /** Acquisition's handle, given by the composition root to the packages that depend on it. */
 export type Acquiring = Branded<object, "Acquiring">;
@@ -460,7 +468,7 @@ export type TextShown = {
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
 export const textOf: Op<{ readonly document: string }, TextShown, ArgumentsMalformed | DocumentUnknown, "look"> =
-  later("textOf");
+  textOfImpl;
 
 /** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns where
  *  each one's text stands, with the releases of its file's holds and why it could be read better, in the order asked,
@@ -477,7 +485,7 @@ export const textStatesOf: (
   acquiring: Acquiring,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (Pick<TextShown, "state" | "releases" | "better"> | null)[] = later("textStatesOf");
+) => readonly (Pick<TextShown, "state" | "releases" | "better"> | null)[] = textStatesOfImpl;
 
 // ---- reading again ----
 
@@ -877,7 +885,7 @@ export const calibrations: Op<
   AcquisitionPage<Calibration> & { readonly engines: readonly CalibratedEngine[] },
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
-> = later("calibrations");
+> = calibrationsImpl;
 
 /** Takes the handle, an engine and a version, and returns the engine's live calibration where it is of that version,
  *  or `null`, never the nearest. The ladder reads it for an engine it met, and the composition root for the
@@ -885,7 +893,7 @@ export const calibrations: Op<
 // canon:23q1dy — Asking which calibration is live for an engine version answers that calibration or nothing, never the nearest
 // canon:bjhded — An engine has one live calibration; a later one supersedes it and the earlier stays in the record
 export const liveCalibration: (acquiring: Acquiring, engine: string, version: string) => Calibration | null =
-  later("liveCalibration");
+  liveCalibrationImpl;
 
 /** The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are
  *  empty; the refusal tells which, as the fact `field` (`RefusalFact` of `kernel/ops`). */
@@ -939,7 +947,7 @@ export const recordCalibration: Op<
   | MeasurementMisdated
   | CannotRegrade,
   "authored"
-> = later("recordCalibration");
+> = recordCalibrationImpl;
 
 /** Takes an engine, its version and its probe, and turns the engine's measuring on, or off for a `null` probe,
  *  answering how it stands. Turned off, its signals go unanswered and are kept no longer; turned on again it is owed at
@@ -954,7 +962,7 @@ export const measureEngine: Op<
   CalibratedEngine | null,
   ArgumentsMalformed | NotASession | CapabilityMissing | MeasurementMalformed,
   "authored"
-> = later("measureEngine");
+> = measureEngineImpl;
 
 /** The engine's measuring is not on. */
 export type EngineUnmeasured = "engine_unmeasured";
@@ -985,7 +993,7 @@ export const signalEngine: Op<
   | EngineUnmeasured
   | SignalNotMeasurement,
   "authored"
-> = later("signalEngine");
+> = signalEngineImpl;
 
 /** A document whose text rests on a calibration a worse one took the place of: the document, both calibrations, and
  *  the letter each gave. The worse one is the last after it that can be compared with it (`Drift`), so that a later one
@@ -1008,7 +1016,7 @@ export const restingOnWorse: Op<
   AcquisitionPage<RestsOnWorse>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
-> = later("restingOnWorse");
+> = restingOnWorseImpl;
 
 // ---- what members are told ----
 

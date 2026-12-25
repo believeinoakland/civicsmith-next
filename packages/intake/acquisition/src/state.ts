@@ -18,6 +18,11 @@
 //   which work is next                                    `turns.ts`
 //   whether a run still holds its work                    `inWork` of `work.ts`, asked in every commit
 //   which calibration is live                             `CALIBRATION`, by the last recorded of an engine
+//   how a calibration stands to an earlier one, and       `driftOf`, `foundWorse` and `seenResting` of `drift.ts`
+//     which documents rest on one found worse
+//   which engines are measured, and since when            `MEASURED`, `SIGNAL`; since when one is owed a measurement is
+//                                                         worked out by `measuring.ts` as it is asked
+//   why a text could be read better                       `repairs.ts`
 //   which readings rest on which calibration              `RESTS`, counted for the reading that is told
 //   whom to tell of a reading that ended, and why         `TOLD`; how the document stands is asked as it is read
 //   where a document's text stands                        `standing.ts`, worked out of the above as it is asked
@@ -59,6 +64,9 @@
 //   out                         `released`                          out = 0, next_at = now
 //   any                         the saved state does not read, or   `first`, `whole`, `pages`: reading = null and nothing
 //                               the text answers `landing_over`     saved; `transcription`: told, (none)
+//   (none), a copy put back     it left a landing of pages open     `left`: the reading, next_at = now
+//   goes, `left`                a run takes it                      the reading is given up (`giveUpBody`), its kind read
+//                                                                   anew; nobody is told, (none)
 //   any                         its bytes were altered              `first`: (none); `whole`, `pages`: `whole`, from its
 //                                                                   start; the others: told, (none)
 //   any                         it is a register's file             told, (none)
@@ -107,6 +115,18 @@
 //   sent                        the model refused, and trying       the ladder is told; sent = 0
 //                               again may not pass
 //   answered, not landed        the saved state no longer reads     the same as cut off: what had landed stands
+//
+// An engine's calibrations, and whether its measuring is on, by its rows in `CALIBRATION`, `MEASURED` and `SIGNAL`:
+//
+//   the engine                  what happens                        what is written
+//   any                         a measurement is recorded           a calibration, naming the one it took the place of,
+//                                                                   which is then live no more; its signals up to when it
+//                                                                   was made go
+//   not measured                the same, or it is turned on        since = now, with its version and probe
+//   measured                    it is turned to another version     since = now
+//   measured                    it is signalled                     a signal
+//   measured                    it is turned off                    its row and its signals go
+//   measured                    its time comes                      `KEPT`, that it was found; nothing of the engine
 //
 import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

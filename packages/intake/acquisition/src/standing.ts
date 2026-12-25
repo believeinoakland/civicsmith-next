@@ -8,10 +8,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { repairsOf } from "./repairs.ts";
-import type { State } from "./state.ts";
+import { State } from "./state.ts";
 import { WORK } from "./tables.ts";
-import { after } from "./values.ts";
-import type { What } from "./work.ts";
+import { accept, after, refuse } from "./values.ts";
 
 const later = (one: string, other: unknown): Instant =>
   (other !== null && String(other) > one ? String(other) : one) as Instant;
@@ -44,7 +43,7 @@ function againOf(state: State, row: Row | null): C.Again | null {
   if (row === null || row.asked_by === null) return null;
   const asked = { by: row.asked_by, at: row.asked_at, reason: row.asked_why } as unknown as ReadingAsked;
   const stalled = stalledOf(state, row);
-  const what = String(row.what) as Exclude<What, "first">;
+  const what = String(row.what) as C.Again["what"];
   return { ...asked, what, progress: progressOf(state, row, stalled !== null), stalled };
 }
 
@@ -95,3 +94,14 @@ export function standingOf(
     return { ...released, better, reading: held.reading, state: readState(held, row, state) };
   });
 }
+
+export async function textOfRun(state: State, ctx: CallContext, { document }: { readonly document: string }) {
+  const [shown = null] = standingOf(state, ctx, [document as Id<string>]);
+  return shown === null ? refuse("document_unknown") : accept(shown);
+}
+export const textStatesOf: typeof C.textStatesOf = (acquiring, ctx, documents) =>
+  standingOf(State.of(acquiring), ctx, documents).map((shown) => {
+    if (shown === null) return null;
+    const { better, releases, state } = shown;
+    return { state, releases, better };
+  });

@@ -1,16 +1,28 @@
 // Starting: what is registered with other packages, and the handle made; and the slots, filled after it.
 import { registerAbove } from "@civicsmith/intake-interpretation";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
-import { registerFrontierSource } from "@civicsmith/slice-looks";
+import { registerFrontierSource, registerRepairReader } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { readAgainRun, rereadCostRun } from "./asking.ts";
+import {
+  calibrationsRun,
+  measureEngineRun,
+  recordCalibrationRun,
+  restingOnWorseRun,
+  signalEngineRun,
+} from "./calibrating.ts";
 import { liveRow } from "./calibrations.ts";
 import * as D from "./declare.ts";
+import { forgetDocument } from "./forgetting.ts";
 import { endedProducer, worseProducer } from "./items.ts";
 import { heldFrontier } from "./log.ts";
+import { calibrationConsumer } from "./measuring.ts";
+import { repairReader } from "./repairs.ts";
+import { textOfRun } from "./standing.ts";
 import { State } from "./state.ts";
 import { transcribePagesRun, transcriptionCostRun } from "./transcribing.ts";
 import { askedConsumer, readingConsumer } from "./turns.ts";
@@ -27,10 +39,13 @@ export const startAcquisition: typeof C.startAcquisition = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["intake/interpretation", () => registerAbove(start.kinds, above)],
     ["slice/looks", () => registerFrontierSource(start.looks, "content", "held", heldFrontier(state))],
+    ["slice/looks", () => registerRepairReader(start.looks, "content", repairReader(state))],
+    ["intake/withholding", () => registerDocumentForgetter(start.withholding, D.PACKAGE_NAME, forgetDocument(state))],
     ["kernel/notice", () => registerItemProducer(start.items, endedProducer(state))],
     ["kernel/notice", () => registerItemProducer(start.items, worseProducer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, askedConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, readingConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, calibrationConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -58,6 +73,12 @@ export const startAcquisition: typeof C.startAcquisition = (start) => {
     provide(D.readAgain, PARSE.readAgain, readAgainRun),
     provide(D.transcriptionCost, PARSE.transcriptionCost, transcriptionCostRun),
     provide(D.transcribePages, PARSE.transcribePages, transcribePagesRun),
+    provide(D.textOf, PARSE.textOf, textOfRun),
+    provide(D.calibrations, PARSE.calibrations, calibrationsRun),
+    provide(D.recordCalibration, PARSE.recordCalibration, recordCalibrationRun),
+    provide(D.measureEngine, PARSE.measureEngine, measureEngineRun),
+    provide(D.signalEngine, PARSE.signalEngine, signalEngineRun),
+    provide(D.restingOnWorse, PARSE.restingOnWorse, restingOnWorseRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(state as object as C.Acquiring);

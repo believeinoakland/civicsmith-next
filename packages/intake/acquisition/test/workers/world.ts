@@ -26,7 +26,12 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
-import { INTERPRETATION_PACKAGE, READING_WORK, startInterpretation } from "@civicsmith/intake-interpretation";
+import {
+  INTERPRETATION_PACKAGE,
+  interpretationRebuild,
+  READING_WORK,
+  startInterpretation,
+} from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
   type ReadingId,
@@ -35,6 +40,7 @@ import {
   registerTextIndex,
   startText,
   TEXT_PACKAGE,
+  textRebuild,
 } from "@civicsmith/intake-text";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
@@ -83,7 +89,6 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
-  append,
   bindEveryScope,
   bindPackage,
   fileKey,
@@ -102,14 +107,14 @@ import { startCaptureFamily } from "@civicsmith/world-capture";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
+  acquisitionRebuild,
   type RereadAsked,
   readAgain,
+  recordCalibration,
   rereadCost,
   startAcquisition,
+  textOf,
 } from "../../contract.ts";
-import { standingOf } from "../../src/standing.ts";
-import { State } from "../../src/state.ts";
-import { CALIBRATION } from "../../src/tables.ts";
 
 export * from "@civicsmith/clock";
 
@@ -376,12 +381,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     reads: (digest: string, offset: number) => void | Promise<void>;
     indexes: (document: string) => void;
     judges: () => void;
+    /** What happens as a document's reading is told to be another. */
+    changes: () => void;
     /** Whether the scanner answers. */
     isScanned: boolean;
   } = {
     reads: () => undefined,
     indexes: () => undefined,
     judges: () => undefined,
+    changes: () => undefined,
     isScanned: true,
   };
   /** The files whose stored bytes are others than those captured. */
@@ -449,7 +457,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
         current: (_, document, reading) => void index.current.set(document, reading),
       }),
     );
-    value(registerReadingListener(text, () => undefined));
+    value(registerReadingListener(text, () => meanwhile.changes()));
   };
   if (given.reads !== false) listen();
   const { interpreting, kinds } = value(
@@ -553,11 +561,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     assert.notEqual(soundSince(safety, document, null), null);
     clock.advance(MINUTE);
   }
-  /** One of the package's tables as the storage names it. */
-  function tableOf(table: string): string {
+  /** One of the package's tables, or of the package's named, as the storage names it. */
+  function tableOf(table: string, of = "acquisition"): string {
     const named = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
       .map(({ name: held }) => String(held))
-      .filter((held) => held.includes("acquisition") && held.endsWith(`_${table}`));
+      .filter((held) => new RegExp(`intake.${of}_`).test(held) && held.endsWith(`_${table}`));
     const [held, ...more] = named;
     if (held === undefined || more.length > 0) assert.fail(`no one table is ${table}: ${named.join(", ")}`);
     return held;
@@ -597,28 +605,30 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     return all;
   }
 
-  /** Where a document's text stands, as the call for the system is told. */
-  const standing = (document: Id<string>) => standingOf(State.of(acquiring), whole, [document])[0] ?? null;
-  /** Has a measurement of the OCR worker's engine be recorded: its id, its letter, and the one it took the place of. */
-  const calibrate = (id: string, letter: string | null, supersedes: string | null, probe = "ten pages"): void =>
-    void value(
-      State.of(acquiring).transact(null, (tx) =>
-        append(tx, CALIBRATION, {
-          ...{
-            calibration: id,
-            engine: "tesseract",
-            version: "5.5",
-            at: when(),
-            letter,
-            probe,
-            supersedes,
-            drift: null,
-          },
-          ...{ inputs: "{}", scores: "{}", figures: "accuracy", decision: "whether to rest on it", by_actor: "ann" },
-          recorded: when(),
-        }),
-      ),
-    );
+  /** Where a document's text stands, as a member is told. */
+  const standing = (document: Id<string>, who: Who = "ann") => done(who, textOf, { document });
+  /** Has a member record a measurement of the OCR worker's engine, as it is made now unless the case says when. */
+  const calibrate = (letter: string | null, probe = "ten pages", more: { at?: Instant; version?: string } = {}) =>
+    done("ann", recordCalibration, {
+      ...{ engine: "tesseract", version: "5.5", at: when(), letter, probe, ...more },
+      ...{ inputs: { pages: 10 }, scores: { right: 0.9 }, figures: "accuracy", decision: "whether to rest on it" },
+    });
+  /** Has the storage hold what a team's copy put back would: no row of a table that never leaves, before the packages
+   *  take up again what they do then. */
+  function putBack(): void {
+    // The index makes itself again there.
+    for (const held of [index.units, index.current, index.order]) held.clear();
+    for (const [of, { tables }] of Object.entries({
+      acquisition: ACQUISITION_PACKAGE,
+      interpretation: INTERPRETATION_PACKAGE,
+      text: TEXT_PACKAGE,
+    }))
+      for (const { derivedFrom, exportClass, name: table } of tables)
+        if (exportClass === "never" || derivedFrom.length > 0)
+          state.storage.sql.exec(`DELETE FROM "${tableOf(table, of)}"`);
+    for (const { rebuild } of [textRebuild(text), interpretationRebuild(interpreting), acquisitionRebuild(acquiring)])
+      for (let after = rebuild(null); after !== null; after = rebuild(after));
+  }
 
   /** One firing of the scheduler, and no more. */
   const once = async (): Promise<void> => assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
@@ -700,6 +710,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     itemsFor,
     standing,
     calibrate,
+    putBack,
     digestsOf,
     when,
     as,

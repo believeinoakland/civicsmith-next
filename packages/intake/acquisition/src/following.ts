@@ -9,7 +9,14 @@ import {
   useOf,
 } from "@civicsmith/intake-file-safety";
 import { voidKind } from "@civicsmith/intake-interpretation";
-import { type TextHeld, type TextUntold, tellIndex, textsHeld, voidText } from "@civicsmith/intake-text";
+import {
+  type ReadingId,
+  type TextHeld,
+  type TextUntold,
+  tellIndex,
+  textsHeld,
+  voidText,
+} from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
@@ -31,6 +38,10 @@ export function howHeld(state: State, ctx: CallContext, document: Id<string>): H
   const [held] = textsHeld(state.given.text, ctx, [document]);
   if (held === undefined || held === null) return null;
   return typeof held === "string" ? held : held.stands;
+}
+function readingTold(state: State, ctx: CallContext, document: Id<string>): ReadingId | null {
+  const [held] = textsHeld(state.given.text, ctx, [document]);
+  return typeof held === "object" && held !== null ? held.reading.reading : null;
 }
 export function isInUse(state: State, ctx: CallContext, document: Id<string>): boolean {
   const use = useOf(state.given.safety, ctx, document, null);
@@ -79,6 +90,9 @@ function cameBack(state: State, tx: Transaction, ctx: CallContext, document: Id<
   const held = howHeld(state, ctx, document);
   if (held === null || held === "no_capture") return;
   if (held === "register_rows") return clearRegister(state, tx, document);
+  // In a copy put back the first change of a document finds what a reading that was lost rested on.
+  const work = workOn(state, document);
+  if (work === null || work.what === "left") settleRests(tx, document, readingTold(state, ctx, document));
   // Altered while something else already held it out, it had no change of its own.
   if (held === "waiting" && isOfOtherBytes(state, document)) return clearAltered(state, tx, ctx, document);
   if (held === "waiting") waitFirst(state, tx, document, ordered(change.at));
