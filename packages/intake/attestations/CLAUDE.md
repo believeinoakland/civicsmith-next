@@ -28,12 +28,13 @@ Export classes: every table is exported, but for the last number given to an ask
 
 ## Where things are
 
-`attest.ts` keeps what is owed and brought, answers it, and has the consumer; `asking.ts` asks the services, by `askAttestor` of `intake/fetch`, and reads what an answer is worth; `saving.ts` has the team's setting; `signing.ts` signs; `cut.ts` cuts an address back.
+`attest.ts` keeps what is owed and brought, answers it, and has the consumer; `asking.ts` asks the services, by `askAttestor` of `intake/fetch`, and reads what an answer is worth; `saves.ts` keeps each arrival's own archive save, with the table of its states; `saving.ts` has the team's setting; `signing.ts` signs; `cut.ts` cuts an address back.
 
 ## Rules for a change
 
 - No request leaves from here: `intake/fetch` sends each, at its host's pace.
 - What comes back after a wait is kept only if the document, and for a copy its address, still stands (`stillThere`, `stillWhole`): an expunging or a cut may have come between.
+- Whether an archive is asked is read from each arrival's own row and the setting as it is then, never from a word kept for the whole document.
 - The signing key is shown by nothing: not in a row, a log, an answer or the handle.
 - Whatever keeps, changes or asks something for a call refuses one made for a member who is away (`CallContext.away`): it asks for a session.
 
