@@ -96,7 +96,7 @@ Why        = { bar: PlacingBar } | { order: OrderRef }
 
 It must never:
 - say `may` where the answer to any question under it couldn't be had: that is a `why`;
-- say `may` for a response, or its receipt, whose own arrival was withdrawn, whatever else has the same bytes, and though its document is gone;
+- say `may` for a response, or its receipt, whose own arrival was withdrawn, whatever else has the same bytes, and though its document is gone. The entry that says it was withdrawn (item 546) is neither: it carries nothing of the response, and goes;
 - hold a response for another person's recorded withdrawal;
 - say `may` for a document that a standing order names by any part, or since its edition was deleted;
 - be answered from what was kept when the entry was prepared;
@@ -108,7 +108,7 @@ It must never:
 
 | Where | Outline | Must never |
 |---|---|---|
-| `docket` | `filingsOwed(docket, ctx, case, after, limit)` | leave out one because it is barred or withdrawn: it is owed until an owner ends it |
+| `docket` | `filingsOwed(docket, ctx, case, after, limit)` | leave out one because it is barred or withdrawn: it is owed until an owner ends it. Of a withdrawn one, what is owed is the entry that says so (item 546) |
 | `docket` | `entryMoved(docket, tx, filing, did)`, `did` being going on, stopped, placed or received with the entry's number; writes the filing's act in the caller's transaction | say placed before the public docket took the entry; take an act on a filing that changed since |
 | `docket` | slot `registerPlacings(docket, stop)`: `stop(tx, filing)` | leave an expunged filing's words in a placing under way: signing empties them in the same commit |
 | `docket` | `filingFor(docket, ctx, filing)`: what is stated, for the entry's text | give words to a call that may not see the document they were said on |
@@ -188,4 +188,4 @@ Nobody who wrote it was compacted.
 4. **Whether a filing should show that an order holds its document.** Today its owner learns that only on preparing the entry.
 5. **Material deleted as unlawful, with no order, isn't refused** if an owner brings the same document in another entry (by reading: `prepare.ts` and `placing.ts` don't ask). Whoever may act on the document is told that it is still held. It is the like of the fourth fault, and no reading has raised it.
 6. **Expunging why an address was left visible** would be an act of its own, no longer in one call with a filing's words.
-7. **What becomes of a withdrawn response** is with Bob already (`qa60sa6pq`). This design follows the answer the code follows, and either answer fits it.
+7. **What becomes of a withdrawn response** Bob has decided (item 546): the public docket says that one came and was withdrawn, with the day, without name or text. The code on the branches follows the earlier answer, by which the docket said nothing. What the contracts must take in is in [`../splits/docket.md`](../splits/docket.md), "A withdrawn response".

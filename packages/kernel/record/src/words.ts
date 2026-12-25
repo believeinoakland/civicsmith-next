@@ -1,5 +1,5 @@
-// The name grammars the record reads: lower-case words joined by underscores, as states, edge kinds, checks, codes,
-// operations and fields are named.
+// The forms of text the record reads: lower-case words joined by underscores, as a code another package answers is
+// written; the bytes a text takes; and what a reason is.
 
 const LOWER_WORDS = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 

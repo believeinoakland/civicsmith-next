@@ -10,6 +10,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { documentsInUse } from "./citations.ts";
 import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
 import { factRow, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
+import { nextPosition } from "./feed.ts";
 import {
   holdFact,
   hypothesisFence,
@@ -91,6 +92,7 @@ export async function withdrawFactRun(
   if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
   const done = inTransaction(state, ctx, (tx) => {
     must(append(tx, WITHDRAWAL, { fact, reason, author: ctx.caller, made_at: state.now() }), "a withdrawal");
+    runIn(tx, sql`UPDATE ${FACT} SET withdrawn_position = ${nextPosition(state, tx)} WHERE id = ${fact}`);
     markDetectorsDue(state, tx);
     return accept(true);
   });
@@ -195,7 +197,8 @@ async function rowFact(
   binding: string,
   bound: BoundRow,
 ): Promise<
-  { readonly args: Parameters<typeof judgeFact>[2] } | { readonly refused: RowRefusal; readonly detail: string }
+  | { readonly args: Parameters<typeof judgeFact>[2]; readonly currency: string | null }
+  | { readonly refused: RowRefusal; readonly detail: string }
 > {
   const f = bound.fields;
   const currency = f.currency === undefined ? null : f.currency.trim().toUpperCase();
@@ -226,8 +229,9 @@ async function rowFact(
     identifier: { space: space ?? "", value: written?.trim() ?? "" },
   });
   return {
+    currency,
     args: {
-      figure: withCurrency(f.amount, figure.currency ?? ""),
+      figure: f.amount,
       kind: f.kind ?? "",
       phase: f.phase ?? "",
       stage: f.stage === undefined || f.stage.trim() === "" ? null : f.stage.trim(),
@@ -248,12 +252,6 @@ async function rowFact(
     },
   };
 }
-
-/** A figure's text with the row's currency code before it where the figure states none, so it reads with one; a scale
- *  word ("2.1M") is not a currency. */
-// canon:zmnmcn — Every amount keeps the figure as the source printed it
-const withCurrency = (amount: string, currency: string): string =>
-  readFigure(amount) === null ? `${currency} ${amount.trim()}` : amount;
 
 /** Writes a fact from each row whose payer and payee resolve, citing its row, attributed to the machine; a row whose
  *  live fact is held, under this binding or another of the same table, is listed with it, and a refused row with its
@@ -314,7 +312,7 @@ export async function writeFactsFromTableRun(
       out.push({ row: bound.row, refused: read.refused, detail: read.detail });
       continue;
     }
-    const judged = await judgeFact(state, ctx, read.args);
+    const judged = await judgeFact(state, ctx, read.args, read.currency);
     if (!judged.ok) {
       out.push(rowRefused(bound.row, judged));
       continue;

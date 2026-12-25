@@ -28,7 +28,7 @@ import type {
   Noticed,
 } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage, documentsInUse } from "./citations.ts";
+import { documentsInUse, readCites } from "./citations.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { factSeen, withdrawnOf } from "./facts.ts";
 import { eventsConcerning, eventsRelated } from "./flows.ts";
@@ -36,7 +36,7 @@ import { hypothesisFence } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { contractOf, latestActs } from "./sets.ts";
-import { isObject, json, keysAre, memberText, PROSE_MAX, passage, text } from "./shapes.ts";
+import { json, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { sumOf } from "./sums.ts";
 import { CHECK_PARAMETER, CONCERN, FACT, MONEY_SET } from "./tables.ts";
@@ -304,18 +304,9 @@ export async function stateParameterRun(
   if (!CHECK_PARAMETERS[check as AmountCheckName].includes(name)) return refuse("parameter_unknown");
   const value = shareFigure(args.value.value);
   if (value === null) return refuse("figure_malformed");
-  let cited: CheckParameter["cites"];
-  if (isObject(cites) && keysAre(cites, ["passage"])) {
-    const at = passage(cites.passage);
-    if (at === null) return refuse("arguments_malformed");
-    const held = await citePassage(state.record, ctx, at);
-    if (!held.ok) return held;
-    cited = { passage: held.value };
-  } else if (isObject(cites) && keysAre(cites, ["memberWord"])) {
-    const word = memberText(cites.memberWord, PROSE_MAX);
-    if (word === null) return refuse("arguments_malformed");
-    cited = { memberWord: word };
-  } else return refuse("arguments_malformed");
+  const read = await readCites(state.record, ctx, cites);
+  if (!read.ok) return read;
+  const cited = read.value;
   const contract = args.value.contract === null ? null : contractOf(state, ctx, args.value.contract);
   if (contract === "not_a_contract") return refuse("not_a_contract");
   const at = state.now();
@@ -377,11 +368,13 @@ function setAgainst(
   if (!notice(relation)) return { check, noticed: null };
   const noticed: Noticed = {
     check,
+    version: null,
     subject: subject as Id<string>,
     derivation: `${a.name}=${shown(a.sum)};${b.name}=${shown(b.sum)};relation=${relation}`,
     denominator: b.name,
     facts: read.map((row) => text(row.id) as MoneyFactId),
     level: "meaning",
+    found: null,
   };
   return { check, noticed };
 }

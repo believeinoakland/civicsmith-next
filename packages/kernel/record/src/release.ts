@@ -1,6 +1,6 @@
 // Releasing a restricted bundle to the team, with a reason: by an owner of one of its projects, or by whom the owner of
 // the bundle's type says.
-import { type Id, instantAt, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -11,9 +11,6 @@ import type {
   Release,
   Released,
   ReleaseEntry,
-  ReleaseJudge,
-  ReleaseJudgeMisplaced,
-  ReleaseJudgeRegistered,
   ReleaseNotOwner,
   ReleaseUnrestricted,
   TypeNotOwned,
@@ -24,22 +21,6 @@ import { restrictionOf, restrictionTurn, shownTo, turnEntry } from "./rows.ts";
 import { RELEASES } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function registerReleaseJudge(
-  given: RecordHold,
-  type: ObjectTypeName,
-  judge: ReleaseJudge,
-): Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced> {
-  const hold = Hold.of(given);
-  hold.kernel.starting();
-  if (typeof judge !== "function") throw new TypeError("record: a judge of releases is a function");
-  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
-  if (hold.pkg.scope === "project") return refuse("release_judge_misplaced");
-  if (hold.kernel.releaseJudges.has(type)) return refuse("release_judge_registered");
-  hold.kernel.releaseJudges.set(type, judge);
-  return accept(true);
-}
 
 // Whether the member whose own call it is may release the bundle: as the owner of its type judges, a judge that fails
 // letting nobody; or, for a type with no judge, as an owner of one of its projects, the one they own.
@@ -52,9 +33,9 @@ function releasable(
   bundle: Id<string>,
   restrictedTo: readonly Id<string>[],
 ): Outcome<{ readonly ownerOf: Id<string> | null }, ReleaseNotOwner | ProjectsUnreadable> {
-  const judge = kernel.releaseJudges.get(type);
-  if (judge === undefined) {
-    const reader = kernel.projectReader;
+  const { type: typeOf, project: reader } = kernel.declared;
+  const judge = typeOf(type)?.release ?? null;
+  if (judge === null) {
     if (reader === null) return refuse("projects_unreadable");
     const ownerOf =
       ctx.class === "interface"
@@ -84,7 +65,7 @@ export function releaseRestriction(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, release.bundle);
   if (live === null) return refuse("bundle_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   const restrictedTo = restrictionOf(reach, release.bundle);
   if (restrictedTo === null) return refuse("release_unrestricted");
   if (!isOneSentence(release.reason)) return refuse("reason_missing");

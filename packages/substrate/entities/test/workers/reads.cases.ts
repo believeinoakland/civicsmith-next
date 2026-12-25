@@ -2,12 +2,24 @@
 // member's words name, and the labels of ids.
 import assert from "node:assert/strict";
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addIdentifier,
   concerns,
+  ENTITIES_PACKAGE,
   type Entity,
   entitiesListed,
+  entityDirectory,
   entityOf,
   labelsOf,
   namingDocuments,
@@ -16,7 +28,7 @@ import {
   testify,
   withdrawAlias,
 } from "../../contract.ts";
-import { act, entity, ref, refusedWith, value, whole, world } from "./support.ts";
+import { act, actor, entity, ref, refusedWith, value, whole, world } from "./support.ts";
 
 const doc = (n: number) => `DOC-2026-000${n}`;
 
@@ -186,6 +198,176 @@ export const Cases = casesObject({
           undefined,
           forged,
         );
+    },
+
+  // canon:3j471j — People
+  "the directory: the entities of the kinds asked, newest first or by label folded, page by page, each once": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const zoe = await entity(w, "person", "zoe Reyes");
+    const angel = await entity(w, "person", "Ángel Díaz");
+    w.clock.advance(1000);
+    const council = await entity(w, "body", "City Council");
+    await entity(w, "parcel", "Lot 9");
+    w.clock.advance(1000);
+    const clerk = await entity(w, "office", "“City” Clerk");
+    const abe = await entity(w, "person", "Abe Lin");
+    const secondAbe = await entity(w, "person", "abe  LIN");
+    const vendor = { entity: abe, space: "vendor", value: "V-12", valid: null, basis: whole(doc(1)) };
+    value(await act(w, addIdentifier, vendor));
+    w.hidden.add(doc(1));
+    const kinds = ["person", "office", "body", "person"];
+    const paged = async (order: string): Promise<readonly Entity[]> => {
+      const items: Entity[] = [];
+      let after: string | null = null;
+      do {
+        const page: { readonly items: readonly Entity[]; readonly next: string | null } = value(
+          await act(w, entityDirectory, { kinds, order, after, limit: 2 }, w.ctx.bo),
+        );
+        assert.ok(page.items.length === 2);
+        items.push(...page.items);
+        after = page.next;
+      } while (after !== null);
+      return items;
+    };
+    const newest = await paged("newest");
+    assert.deepEqual(
+      newest.map((one) => one.id),
+      [secondAbe, abe, clerk, council, angel, zoe],
+    );
+    assert.deepEqual(
+      newest,
+      newest.map((one) => value(entityOf(w.entities, w.ctx.bo, one.id))),
+      "each as the call may see it",
+    );
+    assert.deepEqual(
+      (await paged("name")).map((one) => one.id),
+      [abe, secondAbe, angel, clerk, council, zoe],
+    );
+    const every = value(await act(w, entityDirectory, { kinds: null, order: "name", after: null, limit: 200 }));
+    assert.deepEqual([every.items.length, every.next], [7, null]);
+  },
+
+  "the directory refuses a kind, an order or a limit it does not take, and a position of another order or other kinds":
+    async (s) => {
+      const w = await world(s);
+      const first = await entity(w, "person", "Pat");
+      await entity(w, "person", "Lee");
+      const ask = (args: object) =>
+        act(w, entityDirectory, { kinds: null, order: "name", after: null, limit: 1, ...args });
+      refusedWith(await ask({ kinds: ["theme"] }), "kind_unknown");
+      for (const wrong of [{ order: "oldest" }, { limit: 0 }, { limit: 201 }, { limit: 1.5 }])
+        refusedWith(await ask(wrong), "arguments_malformed");
+      const { next } = value(await ask({}));
+      value(await ask({ after: next }));
+      refusedWith(await ask({ order: "newest", after: next }), "position_malformed");
+      const people = value(await ask({ kinds: ["person", "body"] })).next;
+      value(await ask({ kinds: ["body", "person"], after: people }));
+      for (const kinds of [["person"], ["person", "body", "office"], null])
+        refusedWith(await ask({ kinds, after: people }), "position_malformed");
+      const ofPeople = { kinds: ["person"] };
+      const council = await entity(w, "body", "Council");
+      for (const forged of ["d:name:person:", first, "d:name:person:ENT-2026-0404", `d:name:person:${council}`])
+        refusedWith(await ask({ ...ofPeople, after: forged }), "position_malformed", undefined, forged);
+      value(await ask({ ...ofPeople, after: `d:name:person:${first}` }));
+      await w.purgeWhole();
+      refusedWith(await ask({ after: next }), "position_malformed");
+    },
+
+  // canon:3j471j — People
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "by name, accented letters stand among the plain ones, for names held before their plain forms were and for new ones":
+    async (s) => {
+      // In the order they are to be listed in: of those that are plain-equal the one in plain letters first, then by id.
+      const names = [
+        "Angel Diaz",
+        "Ángel Díaz",
+        "ÁNGEL díaz",
+        "Angela Cruz",
+        "Đặng Thị Ánh",
+        "Dante Ruiz",
+        "ʻIolani Kealoha",
+        "Łukasz Nowak",
+        "Nguyen Van An",
+        "Nguyễn Văn Ân",
+        "Søren Ægidius",
+        "Zoe Reyes",
+        "Μαρια",
+        "Μαρία",
+        "Жанна",
+        "Җәмилә",
+        "Йосип Коваль",
+        "Кравець Ольга",
+        "Румянцев",
+        "Румʼянцев",
+        "Сара",
+        "Ҫәйҙә",
+        "Тимур",
+        "שרה",
+        "שָׂרָה",
+        "احمد",
+        "أحمد",
+        "फिरोज",
+        "फ़िरोज़",
+        "हरि कुमार",
+        "हिमानी",
+        "が行",
+      ];
+      const clock = { now: () => Date.UTC(2026, 11, 1) };
+      const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+      const store = value(openStore(s.storage, value(parseStoreName("harbor-team")), clock, randomness));
+      // The tables of entities and of aliases alone as their first steps made them: another table's step names its
+      // neighbors by declaration.
+      const first = (name: string) => {
+        const current = ENTITIES_PACKAGE.tables.find((one) => one.name === name) ?? assert.fail(`no table ${name}`);
+        return value(declareTable({ ...current, migrations: current.migrations.slice(0, 1) } as never));
+      };
+      const held = first("entity");
+      const aliases = first("alias");
+      const tables = ENTITIES_PACKAGE.tables.map((one) => [held, aliases].find(({ name }) => name === one.name) ?? one);
+      const own = value(bindPackage(store, { ...ENTITIES_PACKAGE, tables }));
+      const by = actor("ann");
+      const at = "2026-12-01T00:00:00.000Z";
+      const folded = (name: string) => name.normalize("NFC").toLowerCase();
+      value(
+        await transact(own, { producedBy: { component: ENTITIES_PACKAGE.name, version: "0.0.1" }, actor: by }, (tx) => {
+          names.forEach((label, n) => {
+            const id = `ENT-2026-${String(n + 1).padStart(4, "0")}`;
+            const row = { id, kind: "person", label, label_fold: folded(label), author: by, made_at: at };
+            value(append(tx, held, row));
+            for (const name of [label, `Zz ${n}`])
+              value(
+                run(
+                  tx,
+                  sql`INSERT INTO ${aliases} (entity, alias, fold, author, made_at) VALUES (${id}, ${name}, ${folded(name)}, ${by}, ${at})`,
+                ),
+              );
+          });
+          return { ok: true, value: true } as const;
+        }),
+      );
+      const w = await world(s);
+      const listed = async (order: string): Promise<readonly string[]> => {
+        const labels: string[] = [];
+        let after: string | null = null;
+        do {
+          const page: { readonly items: readonly Entity[]; readonly next: string | null } = value(
+            await act(w, entityDirectory, { kinds: ["person"], order, after, limit: 1 }),
+          );
+          labels.push(...page.items.map((one) => one.label));
+          after = page.next;
+        } while (after !== null);
+        return labels;
+      };
+      assert.deepEqual(await listed("name"), names, "held before");
+      assert.deepEqual(await listed("newest"), names.toReversed());
+      await w.purgeWhole();
+      for (const label of names) {
+        const id = await entity(w, "person", label, ["Aa"]);
+        value(await act(w, withdrawAlias, { entity: id, alias: label, reason: "She goes by another name." }));
+      }
+      assert.deepEqual(await listed("name"), names, "registered since, the label withdrawn as an alias");
     },
 
   "labels of up to 500 ids of any kind, null for an id that names no entity, in the order asked": async (s) => {

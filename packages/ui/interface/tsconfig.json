@@ -14,6 +14,7 @@
     { "path": "../feed" },
     { "path": "../find" },
     { "path": "../intake" },
+    { "path": "../published" },
     { "path": "../settings" },
     { "path": "../shell" }
   ]

@@ -105,19 +105,23 @@ export const READ_AS: Readonly<
   },
   "kernel/record": {
     refusal: [
-      "DigestMismatch",
       "DocumentNotInUse",
       "ObservationWithdrawn",
       "PassageUnknown",
       "PassagesUnreadable",
-      "ProjectsUnreadable",
       "ReasonMissing",
       "ReleaseNotOwner",
       "ReleaseUnrestricted",
+      "RetirementCited",
+    ],
+  },
+  "kernel/record-declared": {
+    refusal: [
+      "DigestMismatch",
+      "ProjectsUnreadable",
       "RestrictionMalformed",
       "RestrictionNotProject",
       "RestrictionUnseen",
-      "RetirementCited",
     ],
   },
   "kernel/store": {

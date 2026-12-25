@@ -72,6 +72,7 @@ import { instance } from "./kernel-instance.ts";
 import { ops } from "./kernel-ops.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
+import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
@@ -271,6 +272,7 @@ export const VOCABULARIES = {
   provenance,
   "provenance.own-browser.source": provenanceOwnBrowserSource,
   record,
+  "record-declared": recordDeclared,
   store,
   work,
   action,

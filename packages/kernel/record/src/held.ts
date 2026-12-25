@@ -1,15 +1,14 @@
 // Reads of any id and of any passage under the call's sight: whether an id is held and seen, as a bundle or as a row
 // another package holds; and the one reader of a passage, which applies the sight to its document and asks the passage
-// reader whether a version holds it. And the registrations they rest on: row kinds and the passage reader.
+// reader whether a version holds it. And the registration that rests on: the passage reader.
 import type { ExtentBounds } from "@civicsmith/found-passages";
-import type { Id, IdKind, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, Sight } from "@civicsmith/kernel-ops";
 import type {
   DocumentNotInUse,
   HeldBundle,
   HeldRow,
   IdUnknown,
-  KindNotDeclared,
   LargeFile,
   NotCitable,
   PassageRead,
@@ -20,13 +19,11 @@ import type {
   PassageUnknown,
   RecordHold,
   RecordKernel,
-  RowKindTaken,
-  RowResolver,
   UsesUnreadable,
   VersionKey,
 } from "../contract.ts";
 import { boundsIn, notCitableIn } from "./bounds.ts";
-import { Hold, Kernel, sameKind } from "./kernel.ts";
+import { Hold, Kernel } from "./kernel.ts";
 import { newerDocuments } from "./newer.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowSeen } from "./row-kinds.ts";
@@ -44,31 +41,12 @@ import {
 import { heldFor } from "./use.ts";
 import { readReach, readReaches, writerReader } from "./write.ts";
 
-// canon:aj9ta0 — Every edge's target resolves
-// canon:e7h6gf — The cascade
-export function registerRowKind(
-  given: RecordHold,
-  kind: IdKind<string>,
-  resolver: RowResolver,
-): Outcome<true, KindNotDeclared | RowKindTaken> {
-  const hold = Hold.of(given);
-  const kernel = hold.kernel;
-  kernel.starting();
-  if (typeof resolver !== "function") throw new TypeError("record: a row resolver is a function");
-  if (!hold.pkg.idKinds.some((declared) => sameKind(declared, kind))) return refuse("kind_not_declared");
-  if (kernel.rowKinds.has(kind.prefix)) return refuse("row_kind_taken");
-  for (const { type } of kernel.types.values()) if (type.kind.prefix === kind.prefix) return refuse("row_kind_taken");
-  kernel.rowKinds.set(kind.prefix, Object.freeze({ kind, owner: hold.pkg.name, resolve: resolver }));
-  return accept(true);
-}
-
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export function registerPassageReader(
   record: RecordKernel,
   reader: PassageReader,
 ): Outcome<true, PassageReaderRegistered> {
-  const kernel = Kernel.of(record);
-  kernel.starting();
+  const kernel = Kernel.starting(record);
   if (kernel.passageReader !== null) return refuse("passage_reader_registered");
   if (typeof reader !== "function") throw new TypeError("record: a passage reader is a function");
   kernel.passageReader = reader;
@@ -125,12 +103,11 @@ export function heldAndVisible(
   id: Id<string>,
 ): Outcome<HeldBundle | HeldRow, IdUnknown> {
   const hold = Hold.of(given);
-  hold.kernel.serve();
   if (typeof id !== "string" || id === "") return refuse("id_unknown");
   const bundle = bundleSeen(hold, ctx.sight, id);
   if (bundle !== null) return accept(heldBundle(hold.kernel, bundle.reach, bundle.row));
-  const row = rowSeen(hold.kernel, id, ctx);
-  return row === null ? refuse("id_unknown") : accept(Object.freeze({ held: "row", owner: row.owner }));
+  const owner = rowSeen(hold.kernel, id, ctx);
+  return owner === null ? refuse("id_unknown") : accept(Object.freeze({ held: "row", owner }));
 }
 
 // The file the version states to be the captured original, or `null` when it states none.
@@ -224,7 +201,6 @@ export async function readPassage(
   >
 > {
   const hold = Hold.of(given);
-  hold.kernel.serve();
   const reader = hold.kernel.passageReader;
   if (reader === null) return refuse("passages_unreadable");
   if (typeof passage !== "object" || passage === null || typeof passage.document !== "string") {

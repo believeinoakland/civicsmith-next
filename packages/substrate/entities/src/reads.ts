@@ -1,5 +1,5 @@
 // The reverse reads: the documents that concern an entity and those that name it, each a page of the documents the
-// call may see; and the entities a member's words name.
+// call may see; the entities a member's words name; and the directory of the entities held.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -15,7 +15,7 @@ import type {
   PositionMalformed,
   Resolution,
 } from "../contract.ts";
-import { ENTITY_KINDS, parsePage, parseSubjects } from "./declare.ts";
+import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { resolutionsOfRows } from "./resolve.ts";
@@ -27,7 +27,7 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most documents one page of a reverse read holds. */
 export const DOCUMENTS_PAGE_MAX = 500;
-/** The most entities one page of `subjectsNamed` holds. */
+/** The most entities one page of `subjectsNamed` or of the directory holds. */
 export const SUBJECTS_PAGE_MAX = 200;
 /** How many rows a read takes from storage at a time while it leaves out documents the call may not see. */
 const BATCH = 200;
@@ -200,5 +200,64 @@ export async function subjectsNamedRun(
   return accept({
     items: entitiesOf(state, ctx, page),
     next: ids.length > args.value.limit && last !== undefined ? `s:${last}` : null,
+  });
+}
+
+/** A page of the entities of the kinds asked, newest first or by label. A page's worth of each kind is read from the
+ *  kind's own index and the whole then put in order, so a page's cost doesn't grow with the registry. */
+// canon:3j471j — People
+// canon:bhmp07 — People may be searched, sorted and ranked by held facts, and a combined measure never orders people
+export async function entityDirectoryRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<Entity>, ArgumentsMalformed | KindUnknown | PositionMalformed> {
+  const args = parseDirectory(given);
+  if (!args.ok) return args;
+  const { order, limit, after: position } = args.value;
+  if (!whole(limit, SUBJECTS_PAGE_MAX)) return refuse("arguments_malformed");
+  const kinds = [...new Set(args.value.kinds ?? ENTITY_KINDS)];
+  if (kinds.some((kind) => !(ENTITY_KINDS as readonly string[]).includes(kind))) return refuse("kind_unknown");
+  const newest = order === "newest";
+  // A position names its order and its kinds: read on with others, it would pass over entities no page had given.
+  const mark = `d:${order}:${kinds.toSorted().join(",")}:`;
+  // Before the first of either order: "~" is after every instant as text, and no label folds to nothing.
+  let after = { at: newest ? "~" : "", marked: 0, fold: "", id: "" };
+  if (position !== null) {
+    const id = position.startsWith(mark) ? entityIdOf(position.slice(mark.length)) : null;
+    const [row] =
+      id === null
+        ? []
+        : state.rows(
+            sql`SELECT e.id, e.kind, e.made_at, a.label_plain, a.fold <> a.label_plain AS marked, a.fold FROM ${ENTITY} e JOIN ${ALIAS} a ON a.entity = e.id AND a.label_kind IS NOT NULL WHERE e.id = ${id}`,
+          );
+    if (row === undefined || !kinds.some((kind) => kind === row.kind)) return refuse("position_malformed");
+    after = {
+      at: text(newest ? row.made_at : row.label_plain),
+      marked: Number(row.marked),
+      fold: text(row.fold),
+      id: text(row.id),
+    };
+  }
+  const found = kinds.flatMap((kind) =>
+    state.rows(
+      newest
+        ? sql`SELECT id FROM ${ENTITY} WHERE kind = ${kind} AND (made_at, id) < (${after.at}, ${after.id}) ORDER BY made_at DESC, id DESC LIMIT ${limit + 1}`
+        : sql`SELECT entity AS id FROM ${ALIAS} WHERE label_kind = ${kind} AND (label_plain, fold <> label_plain, fold, entity) > (${after.at}, ${after.marked}, ${after.fold}, ${after.id}) ORDER BY label_plain, fold <> label_plain, fold, entity LIMIT ${limit + 1}`,
+    ),
+  );
+  const list = canonicalJson(found.map((row) => text(row.id)));
+  const ids = state
+    .rows(
+      newest
+        ? sql`SELECT id FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list})) ORDER BY made_at DESC, id DESC LIMIT ${limit + 1}`
+        : sql`SELECT entity AS id FROM ${ALIAS} WHERE label_kind IS NOT NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY label_plain, fold <> label_plain, fold, entity LIMIT ${limit + 1}`,
+    )
+    .map((row) => text(row.id));
+  const page = ids.slice(0, limit);
+  const last = page[page.length - 1];
+  return accept({
+    items: entitiesOf(state, ctx, page),
+    next: ids.length > limit && last !== undefined ? `${mark}${last}` : null,
   });
 }

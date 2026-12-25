@@ -116,14 +116,10 @@ const told = (happened: readonly Projected[]) =>
 
 export const Cases = casesObject({
   // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
-  "each consumer named has one projector, opened at startup on scopes of its own, and it reads no other place": async (
-    s,
-  ) => {
+  "a projector reads the scopes it was opened on, and no other place": async (s) => {
     const w = await world(s, { projector: false });
     const seal = pkg("slice-network");
-    refusedWith(openProjector(w.record, FIND, []), "scopes_empty");
     const projector = value(openProjector(w.record, FIND, ["corpus", "meaning"]));
-    refusedWith(openProjector(w.record, FIND, ["corpus"]), "projector_taken");
     const other = value(openProjector(w.record, seal, ["project"]));
     const note = value(writeNote(w));
     const kase = caseOf(w);
@@ -131,7 +127,6 @@ export const Cases = casesObject({
     const inProject = projectedChanges(other, { project: PROJECT_A }, null, 10).happened;
     assert.deepEqual(told(inProject), [`created ${kase.bundle}`]);
     assert.throws(() => projectedChanges(other, CORPUS, null, 10), /not opened on the corpus/);
-    assert.throws(() => openProjector(w.record, pkg("slice-looks"), ["corpus"]), TypeError, "after the record serves");
     assert.throws(() => projectedChanges(projector, { project: PROJECT_A }, null, 10), /not opened on the project/);
     assert.throws(() => projectedBundle(projector, { scope: "head" }, note.bundle), /not opened on the head/);
     assert.throws(() => projectedChanges(projector, { scope: "meaning" }, null, 10), /no place bound/);

@@ -30,6 +30,7 @@ import {
   allocateId,
   append,
   joinTransaction,
+  type PackageName,
   recordId,
   run,
   type Scope,
@@ -40,6 +41,7 @@ import {
 import type {
   BaseUnknown,
   BranchUnknown,
+  BundleType,
   BundleUnknown,
   BundleView,
   CaptureMoved,
@@ -84,7 +86,6 @@ import { flagUnseenCiters } from "./cascade.ts";
 import { anyError, runGate, type ScopedReader } from "./checks.ts";
 import { citersSeen, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
-import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
@@ -106,7 +107,6 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
-import type { TypeValue } from "./types.ts";
 import { utf8Length } from "./words.ts";
 
 /** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
@@ -131,7 +131,6 @@ const RECORD_WRITTEN: readonly string[] = [
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 // canon:qhey1v — The record's kernel promises a commit and an outbox, not a product-wide transaction
 export function writeReach(hold: Hold, tx: Transaction, ctx: CallContext): Reach {
-  hold.kernel.serve();
   if (ctx.away) throw new TypeError("record: nothing is written in a call made for a member who is away");
   const place = hold.writePlace;
   return { ...place, tx: joinTransaction(tx, place.store) };
@@ -139,7 +138,6 @@ export function writeReach(hold: Hold, tx: Transaction, ctx: CallContext): Reach
 
 /** The reach of a read: the hold's place, outside any transaction, or `null` for a hold that reaches no bundle. */
 export function readReach(hold: Hold): Reach | null {
-  hold.kernel.serve();
   const place = hold.place;
   return place === null ? null : { ...place, tx: null };
 }
@@ -154,18 +152,13 @@ export function writerReader(kernel: Kernel): WriterReader {
     const at = stored.operation.lastIndexOf("#");
     const owner = stored.operation.slice(0, at);
     const name = stored.operation.slice(at + 1);
-    const known = kernel.packages.get(owner)?.operations.get(name);
-    const operation = known ?? new OperationValue(owner as OperationValue["owner"], name, []);
-    return {
-      writer: "mechanical",
-      operation: operation as unknown as Extract<Writer, { writer: "mechanical" }>["operation"],
-    };
+    return { writer: "mechanical", operation: kernel.declared.operation(owner as PackageName, name) };
   };
 }
 
 const storedWriter = (writer: Writer): { readonly writer: string; readonly operation: string | null } => {
   if (writer.writer === "authored") return { writer: "authored", operation: null };
-  const operation = OperationValue.of(writer.operation);
+  const { operation } = writer;
   return { writer: "mechanical", operation: `${operation.owner}#${operation.name}` };
 };
 
@@ -517,7 +510,7 @@ export function textReader(
 /** A version ready to land: everything the gate judged it by, and how it is kept. */
 export type Landing = {
   readonly id: string;
-  readonly type: TypeValue;
+  readonly type: BundleType;
   readonly row: BundleRow | null;
   readonly stamp: number;
   readonly team: string | null;
@@ -596,7 +589,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
   } else if (landing.row === null) {
     write(
       reach,
-      sql`INSERT INTO ${BUNDLES} (id, project, owner, type, stamp, state, version, versions, team, member_authored, open_annotations) VALUES (${landing.id}, ${reach.project}, ${hold.pkg.name}, ${landing.type.name}, ${landing.stamp}, ${state}, ${version}, ${seq}, ${landing.team}, ${memberAuthored}, 0)`,
+      sql`INSERT INTO ${BUNDLES} (id, project, owner, type, stamp, state, version, versions, team, member_authored, open_annotations) VALUES (${landing.id}, ${reach.project}, ${hold.owner}, ${landing.type.name}, ${landing.stamp}, ${state}, ${version}, ${seq}, ${landing.team}, ${memberAuthored}, 0)`,
     );
   } else {
     const open = pendingAnnotations(reach, landing.id);
@@ -816,22 +809,23 @@ function prepare(
     return refuse("document_unreadable", { frontMatter: [] });
 
   const target = given.target;
-  let type: TypeValue | undefined;
+  let type: BundleType | null;
   let live: Live | null = null;
   let kind: "create" | "replay" | "revise" | "accrete" | "migrate";
   if ("create" in target) {
     kind = "create";
-    type = hold.pkg.types.get(target.create);
+    type = hold.typeOf(target.create);
   } else if ("replay" in target) {
     kind = "replay";
-    type = hold.pkg.types.get(target.replay);
+    type = hold.typeOf(target.replay);
   } else {
     live = liveOf(hold, reach, ctx, target.bundle);
     if (live === null) return refuse("bundle_unknown");
-    type = hold.pkg.types.get(live.row.type);
+    type = hold.typeOf(live.row.type);
     kind = "accretive" in target ? "accrete" : "migrateTo" in target ? "migrate" : "revise";
   }
-  if (type === undefined) return refuse("type_not_owned");
+  if (type === null) return refuse("type_not_owned");
+  const declared = kernel.declared;
   const creating = kind === "create" || kind === "replay";
   // Refused alike while judging: neither is something only a landing write is refused for.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -876,19 +870,20 @@ function prepare(
   if (live !== null && "migrateTo" in target) {
     const to = target.migrateTo;
     stamp = { type: type.name, version: to };
-    const declared = Number.isSafeInteger(to) && to > live.row.stamp && type.schema(to) !== undefined;
-    if (!declared || fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
+    const newer = Number.isSafeInteger(to) && to > live.row.stamp && declared.schema(stamp) !== null;
+    if (!newer || fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
   } else if (live !== null) {
     stamp = { type: type.name, version: live.row.stamp };
     if (fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
   } else {
     const stated = parseSchemaStamp(fields.schema);
-    stamp =
-      stated.ok &&
-      (stated.value.type === type.name || normalizeObjectType(stated.value.type) === type.name) &&
-      type.schema(stated.value.version) !== undefined
+    const named =
+      stated.ok && (stated.value.type === type.name || normalizeObjectType(stated.value.type) === type.name)
         ? { type: type.name, version: stated.value.version }
-        : { type: type.name, version: type.latest.version };
+        : null;
+    // A type's schema versions run 1, 2, 3, so the newest is as many as there are.
+    stamp =
+      named !== null && declared.schema(named) !== null ? named : { type: type.name, version: type.schemas.length };
   }
 
   // canon:xvg0vd — The store's recorded producing team governs
@@ -896,10 +891,10 @@ function prepare(
   // canon:n69qqm — Documents already written under a wrong team are not rewritten
   let team: string | null = live?.row.team ?? null;
   if (kind === "create" || kind === "revise" || kind === "migrate") {
-    if (kernel.teamReader === null && !judging) return refuse("team_unreadable");
+    if (declared.team === null && !judging) return refuse("team_unreadable");
   }
   if (kind === "create") {
-    const recorded = kernel.teamReader?.() ?? null;
+    const recorded = declared.team?.() ?? null;
     if (recorded !== null) team = recorded;
     else if (fields.group === undefined || fields.group === null || fields.group === "") {
       if (!judging) return refuse("team_unstated");
@@ -913,10 +908,10 @@ function prepare(
   if (kind === "replay") team = typeof fields.group === "string" ? fields.group : null;
 
   const writer = given.writer;
-  if (writer.writer === "mechanical" && OperationValue.of(writer.operation).owner !== hold.pkg.name) {
+  if (writer.writer === "mechanical" && declared.operation(hold.owner, writer.operation.name) !== writer.operation) {
     throw new TypeError("record: a mechanical write names an operation its own package declared");
   }
-  const machine = type.schema(stamp.version)?.machine;
+  const machine = declared.schema(stamp)?.machine;
   if (kind === "create" && writer.writer === "mechanical" && fields.current_state !== machine?.lowest && !judging) {
     return refuse("creation_not_lowest");
   }
@@ -1016,7 +1011,7 @@ function prepare(
     !diverged &&
     typeof entered === "string" &&
     entered !== live.view.state &&
-    (type.schema(stamp.version)?.machine.retired.some((state) => state === entered) ?? false);
+    (declared.schema(stamp)?.machine.retired.some((state) => state === entered) ?? false);
   const own = ownContext(
     kernel,
     reach,
@@ -1150,7 +1145,7 @@ export function projectsAsked(
   if (seen !== "all") {
     if (!ids.every((project) => seen.includes(project))) return refuse("restriction_unseen");
   } else {
-    const reader = kernel.projectReader;
+    const reader = kernel.declared.project;
     if (reader === null) return refuse("projects_unreadable");
     if (!ids.every((project) => reader(project) !== null)) return refuse("restriction_not_project");
   }
@@ -1167,14 +1162,14 @@ function assignId(
   target: Promotion["target"],
 ): Outcome<string | null, IdUnallocated | IdHeld, PromoteDetail> {
   if ("create" in target) {
-    const type = hold.pkg.types.get(target.create);
-    if (type === undefined) throw new TypeError("record: a prepared creation's type is its owner's");
+    const type = hold.typeOf(target.create);
+    if (type === null) throw new TypeError("record: a prepared creation's type is its owner's");
     const allocated = allocateId(tx, type.kind, target.year, target.slug);
     return allocated.ok ? accept(allocated.value) : refuse("id_unallocated", { storeCode: allocated.code });
   }
   if ("replay" in target) {
-    const type = hold.pkg.types.get(target.replay);
-    if (type === undefined) throw new TypeError("record: a prepared replay's type is its owner's");
+    const type = hold.typeOf(target.replay);
+    if (type === null) throw new TypeError("record: a prepared replay's type is its owner's");
     const recorded = recordId(tx, type.kind, target.id);
     if (recorded.ok) return accept(null);
     if (recorded.code === "id_spent") return refuse("id_held");
@@ -1306,8 +1301,8 @@ export function prepareOwnWrite(
   note: string | null,
 ): { readonly landing: Landing; readonly findings: readonly Finding[] } {
   const kernel = hold.kernel;
-  const type = hold.pkg.types.get(live.row.type);
-  if (type === undefined) throw new Error("record: the bundle's type is its owner's");
+  const type = hold.typeOf(live.row.type);
+  if (type === null) throw new Error("record: the bundle's type is its owner's");
   const at = instantAt(kernel.clock.now(), "millisecond");
   const writer: Writer = { writer: "authored" };
   const fields = fieldsOf(live.view.fields, at);

@@ -1,17 +1,8 @@
 // The projects a bundle belongs to for a litigation hold: the one it is recorded under, or, for a team-wide bundle,
 // those its owner says: the one it names as its focus, and those whose confidential material it was captured from.
-import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type {
-  BundleUnknown,
-  FocusMisplaced,
-  FocusReader,
-  FocusReaderRegistered,
-  FocusUnknown,
-  FocusUnregistered,
-  RecordHold,
-  TypeNotOwned,
-} from "../contract.ts";
+import type { BundleUnknown, FocusUnknown, FocusUnregistered, RecordHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { query, restrictionHeld } from "./rows.ts";
@@ -19,22 +10,6 @@ import { BUNDLES, DELETIONS, VERSIONS } from "./tables.ts";
 import { readReach, readReaches } from "./write.ts";
 
 const isId = (value: unknown): value is Id<string> => typeof value === "string" && value.trim() !== "";
-
-// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export function registerFocusReader(
-  given: RecordHold,
-  type: ObjectTypeName,
-  reader: FocusReader,
-): Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> {
-  const hold = Hold.of(given);
-  hold.kernel.starting();
-  if (typeof reader !== "function") throw new TypeError("record: a focus reader is a function");
-  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
-  if (hold.pkg.scope === "project") return refuse("focus_misplaced");
-  if (hold.kernel.focusReaders.has(type)) return refuse("focus_reader_registered");
-  hold.kernel.focusReaders.set(type, reader);
-  return accept(true);
-}
 
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6v3f9w — Nothing named in a litigation hold is purged
@@ -55,8 +30,8 @@ export function focusOf(
     if (type === null && Number(row?.versions) !== 1) continue;
     if (reach.project !== null) return accept(Object.freeze([reach.project as Id<string>]));
     if (type === null) return refuse("focus_unknown");
-    const reader = hold.kernel.focusReaders.get(String(type));
-    if (reader === undefined) return refuse("focus_unregistered");
+    const reader = hold.kernel.declared.type(String(type))?.focus ?? null;
+    if (reader === null) return refuse("focus_unregistered");
     let answer: unknown;
     try {
       answer = reader(bundle, restrictionHeld(reach, bundle));
