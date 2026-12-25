@@ -21,6 +21,9 @@ Harvest map §6 items 525, 528, 529, 556, 736, 753, 757 and 758 (`2qtvrv`, `5871
 - From the instant given on, the section says that the time to choose has ended, though `partsAsked` names the copy until its parts are made.
 - A detail that a closed part holds has a way to Your team beside it, while the member's own part isn't open.
 
+- `slice/export` refuses a reason that begins with a web address, for signing, withdrawing and beginning (`pv4be6`, as it stands since item 790): nothing can cut one there later. The contract unit left it out, and with this screen members type such reasons.
+
 ## Must act
 
+- `slice/export` `ReasonMalformed` -> none: it is told for one cause more, and `edge/words` says so here.
 - `ui/settings` `team` -> none: its comment alone, what stands on the screen and the kind it opens.

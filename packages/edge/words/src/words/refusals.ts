@@ -3122,6 +3122,10 @@ export const OWNERS_REFUSALS = {
       "Sign again with your current key, over the words as they are shown.",
     ],
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
+    ],
   },
   feed: {
     case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],

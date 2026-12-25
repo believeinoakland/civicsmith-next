@@ -565,7 +565,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   question_unknown: ["slice/case-drafts", "slice/inquiry"],
   quote_absent: ["slice/content", "slice/contradiction"],
   reading_unknown: ["slice/review-copies"],
-  reason_malformed: ["kernel/instance", "slice/export", "slice/standing-acts"],
+  reason_malformed: ["kernel/instance", "slice/standing-acts"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
