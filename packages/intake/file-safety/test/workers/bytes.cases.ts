@@ -26,7 +26,6 @@ import {
   heldOpen,
   id,
   MINUTE,
-  really,
   refusedWith,
   START,
   TIPS,
@@ -208,7 +207,7 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.equal(await w.why(document), null);
     end();
-    await really(50);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await w.settle();
     assert.equal(await w.why(document), null);
     assert.deepEqual(changesOf(w, document), ["released", "withdrawn", "released"]);
