@@ -8,6 +8,7 @@ What was left of its paper in `../../splits/contracts/`: whether the source was 
 - `intake/fetch`, `OWED.md`: "`Mandate.covers` is told whether a page is to be read or captured", "A mandate that refuses an address may say why".
 - `intake/fetch`, from `w3-fetch-contracts.md` and `w3-member-sign-ins.md`, "Owes": 400's change, `FetchPurpose`, `NotCoveredWhy` and row 32.
 - `edge/words`, from `w3-fetch-contracts.md`: the codes of `NotCoveredWhy`.
+- `intake/fetch` `cutFetchedAddress`, a flaw found in this unit's review and mended here: a visit of a page that the address cut led to, over http, goes with it, since it kept that address.
 
 ## Owed by others
 

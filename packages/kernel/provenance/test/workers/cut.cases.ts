@@ -265,7 +265,6 @@ export const Cases = casesObject({
     },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "of two that came of one address in one millisecond, only the one given is cut": async (s) => {
     const w = await world(s);
     const mine = capture(w, digest("a result"), signedIn);
@@ -281,6 +280,7 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address given without its scheme is cut wherever it stands, as an origin's name too": async (s) => {
     const w = await world(s);
     const address = "paid.example.org/people/results?name=jane";
