@@ -8,17 +8,24 @@ import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteFile, putFile, type Row, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-facts";
-import type { Carried, Contents, CopyUnmade, PhotoCopy, PhotoCopyStands, readCopy as ReadCopy } from "../contract.ts";
+import type {
+  Carried,
+  CopyUnmade,
+  CoveredCopy,
+  PhotoCopy,
+  PhotoCopyStands,
+  readCopy as ReadCopy,
+  Renditions,
+} from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
-import { type FileIs, isSupplied, lookAt, originsOf } from "./kinds.ts";
+import { type FileIs, isSupplied, isUsed, lookAt, originsOf } from "./kinds.ts";
 import { marksStanding } from "./marks.ts";
-import { refuse } from "./outcome.ts";
-import { ContentState, runIn } from "./state.ts";
+import { accept, refuse } from "./outcome.ts";
+import { RenditionsState, runIn } from "./state.ts";
 import { COPY, COPY_FILE, COVERED } from "./tables.ts";
-import { bit, DAY, isSet, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
-import { type Holder, Viewer } from "./viewer.ts";
+import { bit, DAY, isSet, json, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
+import { inUse, isRegisterFile, type Usable } from "./viewer.ts";
 
-type DocumentHolder = Extract<Holder, { is: "document" }>;
 type CleanedCopy = Extract<Carried, { as: "cleaned_copy" }>;
 
 /** How long a claim on a copy stands: longer than the making of one takes. */
@@ -40,23 +47,72 @@ const CLEAN = "clean";
 /** What a document's copy is to be made from now: of a photo, the marks that stand; of a document a member supplied,
  *  its file; `null` where it has none, as a register's kept file, of which rows alone travel. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function madeOf(state: ContentState, document: Id<string>, is: FileIs): string | null {
-  if (is !== "photo") return isSupplied(state, document) && !state.slots.rows?.holds(document) ? CLEAN : null;
+function madeOf(state: RenditionsState, document: Id<string>, is: FileIs): string | null {
+  if (isRegisterFile(state, document)) return null;
+  if (is !== "photo") return isSupplied(state, document) ? CLEAN : null;
   const marks = marksStanding(state, document);
   return marks.length === 0 ? null : written(marks.map(({ mark }) => mark));
 }
 
-type Copied =
+type OwnCopy =
   | { readonly is: "photo"; readonly copy: PhotoCopy }
   | { readonly is: "clean"; readonly copy: Omit<CleanedCopy, "as"> }
   | Extract<PhotoCopyStands, { is: "cannot" }>;
+/** A covered copy, with its row, which holds what is known of the words covered. */
+export type CoveredStands = { readonly is: "covered"; readonly copy: CoveredCopy; readonly row: Row };
+/** Which copy of a document is asked for: the one it has whatever a case covers; the one of the places a case covers
+ *  (`placesKey` of covering.ts); or the one of a digest. */
+type Which = "own" | { readonly covering: string } | { readonly digest: string };
 
-const rowOf = (state: ContentState, document: string): Row | null =>
+const rowOf = (state: RenditionsState, document: string): Row | null =>
   state.row(sql`SELECT * FROM ${COPY} WHERE document = ${document}`);
 
-/** The copy of a document that stands: made from what it is to be made from now, or found impossible to make from
- *  that. `null` while it is still to be made, or where there is none to make. */
-export function copyOf(state: ContentState, document: Id<string>): Copied | null {
+/** The copy of a document that stands, whoever asks: made from what it is to be made from now, or found impossible to
+ *  make from that; and a covered one, made for a member's document or not, as the document is one or not now. `null`
+ *  while it is still to be made, or where there is none to make. No other function says which copy stands. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export function copyOf(state: RenditionsState, document: Id<string>, which: "own"): OwnCopy | null;
+export function copyOf(
+  state: RenditionsState,
+  document: Id<string>,
+  which: { readonly covering: string },
+): CoveredStands | null;
+export function copyOf(
+  state: RenditionsState,
+  document: Id<string>,
+  which: { readonly digest: string },
+): Exclude<OwnCopy, { is: "cannot" }> | CoveredStands | null;
+export function copyOf(state: RenditionsState, document: Id<string>, which: Which): OwnCopy | CoveredStands | null {
+  if (which === "own") return ownCopy(state, document);
+  const covered = coveredCopy(state, document, which);
+  if (covered !== null || "covering" in which) return covered;
+  const own = ownCopy(state, document);
+  const digest = own === null || own.is === "cannot" ? null : own.is === "photo" ? own.copy.digest : own.copy.copy;
+  return digest === which.digest ? own : null;
+}
+
+function coveredCopy(state: RenditionsState, document: Id<string>, which: Exclude<Which, "own">): CoveredStands | null {
+  if (isRegisterFile(state, document)) return null;
+  const cleaned = bit(isSupplied(state, document));
+  const row = state.row(
+    "covering" in which
+      ? sql`SELECT * FROM ${COVERED} WHERE document = ${document} AND of = ${which.covering} AND cleaned = ${cleaned}`
+      : sql`SELECT * FROM ${COVERED} WHERE document = ${document} AND digest = ${which.digest} AND cleaned = ${cleaned} LIMIT 1`,
+  );
+  if (row === null) return null;
+  const copy: CoveredCopy = {
+    digest: String(row.digest) as Sha256Hex,
+    bytes: Number(row.bytes),
+    format: String(row.format) as CoveredCopy["format"],
+    covered: json(row.covered),
+    leftOut: json(row.left_out),
+    unsought: json(row.unsought),
+    unread: json(row.unread),
+  };
+  return { is: "covered", copy, row };
+}
+
+function ownCopy(state: RenditionsState, document: Id<string>): OwnCopy | null {
   const row = rowOf(state, document);
   const is = textOrNull<FileIs>(row?.is_a);
   if (row === null || is === null || row.of === null || row.of !== madeOf(state, document, is)) return null;
@@ -99,7 +155,7 @@ const NO_COPY: Kept = {
 
 /** A photo with every marked area covered, and nothing of its own details. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-async function coveredPhoto(state: ContentState, document: string, photo: Uint8Array | null): Promise<Made> {
+async function coveredPhoto(state: RenditionsState, document: string, photo: Uint8Array | null): Promise<Made> {
   if (photo === null) return { why: "photo-too-large" };
   const areas = marksStanding(state, document).flatMap((mark) => mark.areas.map(({ box }) => box));
   const covered = await coverAreas(photo, areas);
@@ -117,7 +173,7 @@ async function coveredPhoto(state: ContentState, document: string, photo: Uint8A
 }
 
 /** What a member supplied, without its hidden details; the file itself, where it held none. */
-async function cleanedDocument(document: DocumentHolder, file: Uint8Array | null): Promise<Made> {
+async function cleanedDocument(document: Usable, file: Uint8Array | null): Promise<Made> {
   if (file === null) return { why: "document-too-large" };
   const cleaned = await cleanDocument(file, { openPdf, flavours: officeFlavours });
   if (!cleaned.ok) return { why: cleaned.code };
@@ -132,12 +188,10 @@ type Claimed = { readonly claim: string; readonly tries: number };
 
 /** Claims the making of a document's copy, or `null` where a run has it. The claim ends as soon after a third try as
  *  after a first, though the consumer then waits a day, so that a member's act never waits for a run that was stopped.
- *  The try is counted before it is made, so that
- *  one that ends the program is not made again and again. An act that changed what it is made from begins to count
- *  anew. */
-function claimCopy(state: ContentState, holder: DocumentHolder, isAsked: boolean): Claimed | null {
+ *  The try is counted before it is made, so that one that ends the program is not made again and again. An act that
+ *  changed what it is made from begins to count anew. */
+function claimCopy(state: RenditionsState, { document, capture }: Usable, isAsked: boolean): Claimed | null {
   const now = state.now();
-  const { document, capture } = holder;
   return state.write(null, (tx) => {
     runIn(tx, sql`INSERT OR IGNORE INTO ${COPY} (document, capture) VALUES (${document}, ${capture})`);
     const [row] = runIn(tx, sql`SELECT claim, claimed_until, tries FROM ${COPY} WHERE document = ${document}`);
@@ -154,15 +208,16 @@ function claimCopy(state: ContentState, holder: DocumentHolder, isAsked: boolean
 }
 
 /** Ends a claim, unless another run has taken the work since: with what was made, where something was, and with when
- *  the document is to be taken up again. */
+ *  the document is to be taken up again. Whoever calls it asks in the same turn whether the document is still in use:
+ *  one that is not is given nothing, and is told of when it comes into use again. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function endClaim(
-  state: ContentState,
+  state: RenditionsState,
   document: Id<string>,
   { claim }: Claimed,
   end: {
     readonly is: FileIs | null;
-    readonly made: { readonly of: string; readonly row: Kept } | null;
+    readonly made: { readonly of: string; readonly row: Kept; readonly isPut: boolean } | null;
     readonly due: number | null;
     readonly via?: readonly string[];
   },
@@ -170,11 +225,14 @@ function endClaim(
   state.write(null, (tx) => {
     const [mine] = runIn(tx, sql`SELECT claim FROM ${COPY} WHERE document = ${document} AND claim = ${claim}`);
     if (mine === undefined) return;
+    // A file that was removed since it was put is put again.
+    const isThere = end.made === null || !end.made.isPut || nameFile(state, tx, String(end.made.row.digest));
+    const due = isThere ? end.due : state.now();
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET claim = NULL, claimed_until = NULL, via = ${writtenOrNull(end.via)}, due = ${end.due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
+      sql`UPDATE ${COPY} SET claim = NULL, claimed_until = NULL, via = ${writtenOrNull(end.via)}, due = ${due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
     );
-    if (end.made === null) return;
+    if (end.made === null || !isThere) return;
     const { of, row } = end.made;
     runIn(
       tx,
@@ -184,33 +242,40 @@ function endClaim(
 }
 
 /** Makes what a document's copy is to be made from now, where that is not made: the photo's covered copy or the
- *  document's cleaned one. What another run has claimed it leaves to that one, which looks at the end whether what it
- *  made the copy from still holds; and what cannot be made now it leaves to the consumer. */
+ *  document's cleaned one; or answers `false` where the document is not in use, and writes nothing. What another run has
+ *  claimed it leaves to that one, which looks at the end whether what it made the copy from still holds; and what cannot
+ *  be made now, or only not by this call, which lost sight of the document, it leaves to the consumer. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export async function makeCopy(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
-  holder: DocumentHolder,
-  isAsked = true,
-): Promise<void> {
-  const claimed = claimCopy(state, holder, isAsked);
-  if (claimed !== null) await makeClaimed(state, ctx, holder, claimed);
+  document: Id<string>,
+  isAsked: boolean,
+): Promise<boolean> {
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok) return false;
+  const claimed = claimCopy(state, usable.value, isAsked);
+  if (claimed !== null) await makeClaimed(state, ctx, usable.value, claimed);
   await state.arm();
+  return true;
 }
 
-async function makeClaimed(
-  state: ContentState,
-  ctx: CallContext,
-  holder: DocumentHolder,
-  claimed: Claimed,
-): Promise<void> {
-  const { document, held } = holder;
+async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usable, claimed: Claimed): Promise<void> {
+  const { document, held } = usable;
   const again = state.now() + retryAfter(claimed.tries);
+  const isUsable = (): boolean => inUse(state, ctx, document).ok;
   const leave = (is: FileIs | null, due: number | null): void =>
-    endClaim(state, document, claimed, { is, made: null, due });
+    endClaim(
+      state,
+      document,
+      claimed,
+      isUsable()
+        ? { is, made: null, due }
+        : { is: null, made: null, due: isUsed(state, document) ? state.now() : null },
+    );
   const bytes = held.bytes ?? 0;
   const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
-  if (is === null) return leave(null, again);
+  if (is === null || !isUsable()) return leave(null, again);
   const of = madeOf(state, document, is);
   if (of === null) {
     const via = is === "photo" ? undefined : originsOf(state, document);
@@ -220,24 +285,30 @@ async function makeClaimed(
   const file = await wholeFile(state, ctx, document, bytes, is === "photo" ? PHOTO_BYTES : CLEAN_BYTES);
   if (!file.ok) return leave(is, again);
   const made =
-    is === "photo" ? await coveredPhoto(state, document, file.value) : await cleanedDocument(holder, file.value);
+    is === "photo" ? await coveredPhoto(state, document, file.value) : await cleanedDocument(usable, file.value);
+  if (!isUsable()) return leave(is, null);
   if (madeOf(state, document, is) !== of) return leave(is, state.now());
   if ("why" in made) {
-    endClaim(state, document, claimed, { is, made: { of, row: { ...NO_COPY, why: made.why } }, due: null });
+    endClaim(state, document, claimed, {
+      is,
+      made: { of, row: { ...NO_COPY, why: made.why }, isPut: false },
+      due: null,
+    });
     return;
   }
   if (made.file !== null && !(await keepFile(state, String(made.row.digest) as Sha256Hex, made.file)))
     return leave(is, again);
+  if (!isUsable()) return leave(is, null);
   // Marks may have been made or withdrawn while the file was put.
   const due = madeOf(state, document, is) === of ? null : state.now();
-  endClaim(state, document, claimed, { is, made: { of, row: made.row }, due });
+  endClaim(state, document, claimed, { is, made: { of, row: made.row, isPut: made.file !== null }, due });
 }
 
 // ---- the files ----
 
 /** Puts a copy's file among the derived ones, said to be there before it is, so that one that is never named is found
  *  and removed; or answers `false` where it cannot be put now. */
-export async function keepFile(state: ContentState, digest: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
+export async function keepFile(state: RenditionsState, digest: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
   const until = state.now() + 2 * CLAIM_MS;
   const isGoing = state.write(null, (tx) => {
     const [row] = runIn(tx, sql`SELECT going_until FROM ${COPY_FILE} WHERE digest = ${digest}`);
@@ -247,10 +318,19 @@ export async function keepFile(state: ContentState, digest: Sha256Hex, bytes: Ui
   });
   // A run is removing the same bytes: they are put once they are gone.
   if (isGoing) return false;
-  const put = await putFile(state.copies().derived, digest, bytes);
+  const put = await putFile(state.given.derived, digest, bytes);
   if (put.ok) return true;
   if (put.code === "files_unavailable") return false;
-  throw new TypeError(`content: a copy's file was refused (${put.code})`);
+  throw new TypeError(`renditions: a copy's file was refused (${put.code})`);
+}
+
+/** Has a file that was put be named in this transaction by a copy's row, and so held no longer for an act that is about
+ *  to name it; or answers `false` where it is gone or going, as when another copy that named the same bytes went. */
+export function nameFile(state: RenditionsState, tx: Transaction, digest: string): boolean {
+  const [row] = runIn(tx, sql`SELECT going_until FROM ${COPY_FILE} WHERE digest = ${digest}`);
+  if (row === undefined || row.going_until !== null) return false;
+  runIn(tx, sql`UPDATE ${COPY_FILE} SET held_until = ${state.now()} WHERE digest = ${digest}`);
+  return true;
 }
 
 const FILES_AT_ONCE = 50;
@@ -262,7 +342,7 @@ const unnamed = (tx: Transaction, now: number): readonly string[] =>
   ).map(({ digest }) => String(digest));
 
 /** When a file that no copy names may next be removed, or `null` where every one is named. */
-export function filesDue(state: ContentState): number | null {
+export function filesDue(state: RenditionsState): number | null {
   const row = state.row(
     sql`SELECT MIN(MAX(held_until, coalesce(going_until, 0))) AS due FROM ${COPY_FILE} f WHERE NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest)`,
   );
@@ -271,7 +351,7 @@ export function filesDue(state: ContentState): number | null {
 
 /** Removes the files that no copy names, answering whether there were any. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export async function clearFiles(state: ContentState): Promise<boolean> {
+export async function clearFiles(state: RenditionsState): Promise<boolean> {
   const now = state.now();
   const going = state.write(null, (tx) => {
     const found = unnamed(tx, now);
@@ -280,37 +360,37 @@ export async function clearFiles(state: ContentState): Promise<boolean> {
     return found;
   });
   for (const digest of going) {
-    const gone = await deleteFile(state.copies().derived, digest as Sha256Hex);
+    const gone = await deleteFile(state.given.derived, digest as Sha256Hex);
     if (gone.ok) state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${COPY_FILE} WHERE digest = ${digest}`));
     else if (gone.code !== "files_unavailable")
-      throw new TypeError(`content: a copy's file was not removed (${gone.code})`);
+      throw new TypeError(`renditions: a copy's file was not removed (${gone.code})`);
   }
   return going.length > 0;
 }
 
 // ---- reading one ----
 
-/** Whether a file is a copy of the document in which something is covered. */
-export const isCoveredCopy = (state: ContentState, document: string, copy: string): boolean =>
-  state.row(sql`SELECT 1 AS held FROM ${COVERED} WHERE document = ${document} AND digest = ${copy}`) !== null;
-
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export const readCopy: typeof ReadCopy = async (contents: Contents, ctx, document, copy, range) => {
-  const state = ContentState.of(contents);
-  state.copies();
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return refuse("document_unknown");
-  if (holder.heldFrom !== null) return refuse("document_not_in_use");
-  const stands = copyOf(state, document);
-  const digest = stands?.is === "photo" ? stands.copy.digest : stands?.is === "clean" ? stands.copy.copy : null;
-  const isCovered = isCoveredCopy(state, document, copy);
-  if (!isCovered && digest !== copy) return refuse("copy_unknown");
+export const readCopy: typeof ReadCopy = async (renditions: Renditions, ctx, document, copy, range) => {
+  const state = RenditionsState.of(renditions);
+  /** The copy as it stands now, or why the call is given nothing of it. */
+  const standing = () => {
+    const usable = inUse(state, ctx, document);
+    if (!usable.ok) return refuse(usable.code === "nothing_captured" ? "copy_unknown" : usable.code);
+    const stands = copyOf(state, document, { digest: copy });
+    return stands === null ? refuse("copy_unknown") : accept(stands);
+  };
+  const stands = standing();
+  if (!stands.ok) return stands;
   if (![range.offset, range.length].every((one) => Number.isSafeInteger(one) && one >= 0) || range.length === 0)
     return refuse("range_malformed");
-  if (isCovered || stands === null || stands.is !== "clean" || !stands.copy.same)
-    return readFile(state.copies().derived, copy, range);
-  // The document held nothing to clean, so that its copy is the file itself.
-  const read = await readBytes(state, ctx, document, range);
+  // Of a document that held nothing to clean the copy is the file itself.
+  const isItself = stands.value.is === "clean" && stands.value.copy.same;
+  const read = isItself
+    ? await readBytes(state, ctx, document, range)
+    : await readFile(state.given.derived, copy, range);
+  const still = standing();
+  if (!still.ok) return still;
   if (read.ok) return read;
   return read.code === "nothing_captured" ? refuse("copy_unknown") : refuse(read.code);
 };

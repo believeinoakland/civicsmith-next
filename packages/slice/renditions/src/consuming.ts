@@ -7,10 +7,9 @@ import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-sc
 import { sql } from "@civicsmith/kernel-store";
 import { clearFiles, filesDue, makeCopy } from "./copies.ts";
 import { must } from "./outcome.ts";
-import { type ContentState, runIn, setReached } from "./state.ts";
+import { type RenditionsState, runIn, setReached } from "./state.ts";
 import { COPY } from "./tables.ts";
 import { at, idOf } from "./values.ts";
-import { Viewer } from "./viewer.ts";
 
 const PHASE: Phase = must(parsePhase(4), "the phase of the copies");
 /** How long one run works before it leaves the rest to the next. */
@@ -19,13 +18,13 @@ const CHANGES_AT_ONCE = 200;
 /** The name the place reached in the feed of what came into use is kept under. */
 const USES = "uses";
 
-const usesAfter = (state: ContentState, limit: number) => {
+const usesAfter = (state: RenditionsState, limit: number) => {
   const reached = state.reached(USES);
   return useChangesAfter(state.given.safety, reached === 0 ? null : (reached as never), limit);
 };
 
 /** Notes what came into use, or went out of it, since the last run, answering whether there was any. */
-function takeUses(state: ContentState): boolean {
+function takeUses(state: RenditionsState): boolean {
   const { changes, next } = usesAfter(state, CHANGES_AT_ONCE);
   if (changes.length === 0 || next === null) return false;
   const now = state.now();
@@ -47,7 +46,7 @@ function takeUses(state: ContentState): boolean {
 
 /** When the consumer has work: at once where something came into use, or as the next copy or file is due. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-function dueAt(state: ContentState): Instant | null {
+function dueAt(state: RenditionsState): Instant | null {
   if (usesAfter(state, 1).changes.length > 0) return state.instant();
   const row = state.row(sql`SELECT MIN(due) AS due FROM ${COPY} WHERE due IS NOT NULL`);
   const dues = [row?.due ?? null, filesDue(state)].filter((due) => due !== null).map(Number);
@@ -55,7 +54,7 @@ function dueAt(state: ContentState): Instant | null {
 }
 
 /** The document whose copy has been due longest, but for those this run took up already. */
-function nextDue(state: ContentState, turned: ReadonlySet<string>): Id<string> | null {
+function nextDue(state: RenditionsState, turned: ReadonlySet<string>): Id<string> | null {
   const rows = state.rows(
     sql`SELECT document FROM ${COPY} WHERE due <= ${state.now()} ORDER BY due LIMIT ${turned.size + 1}`,
   );
@@ -63,7 +62,7 @@ function nextDue(state: ContentState, turned: ReadonlySet<string>): Id<string> |
   return row === undefined ? null : idOf(row.document);
 }
 
-async function run(state: ContentState, ctx: CallContext): Promise<boolean> {
+async function run(state: RenditionsState, ctx: CallContext): Promise<boolean> {
   const until = state.now() + RUN_MS;
   let did = false;
   while (takeUses(state)) did = true;
@@ -73,11 +72,8 @@ async function run(state: ContentState, ctx: CallContext): Promise<boolean> {
     if (document === null) break;
     turned.add(document);
     did = true;
-    const holder = new Viewer(state, ctx).document(document);
-    if (holder !== null && holder.capture !== null && holder.heldFrom === null)
-      await makeCopy(state, ctx, holder, false);
     // Out of use, it is told of when it comes into use again.
-    else
+    if (!(await makeCopy(state, ctx, document, false)))
       state.write(null, (tx) =>
         runIn(tx, sql`UPDATE ${COPY} SET claim = NULL, due = NULL WHERE document = ${document}`),
       );
@@ -87,8 +83,8 @@ async function run(state: ContentState, ctx: CallContext): Promise<boolean> {
 
 // canon:m7q03v — What hangs on the alarm
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export const copiesConsumer = (state: ContentState): ConsumerSpec => ({
-  name: "content-copies",
+export const copiesConsumer = (state: RenditionsState): ConsumerSpec => ({
+  name: "renditions-copies",
   phase: PHASE,
   holdsItself: false,
   wake: () => dueAt(state),

@@ -444,8 +444,8 @@ const FILES: Files = {
   safe_view: ({ safety }, ctx, { document, file }) => shown(safeViewBytes(safety, ctx, { document, file })),
   safe_copy: ({ safety }, ctx, { document, file }) => shown(safeCopyBytes(safety, ctx, { document, file })),
   waiting_view: ({ safety }, ctx, { item }) => shown(waitingViewBytes(safety, ctx, item as Id<string>)),
-  picture: async ({ contents }, ctx, { document, place }) => {
-    const made = await pictureOf(contents, ctx, document as Id<string>, place);
+  picture: async ({ renditions }, ctx, { document, place }) => {
+    const made = await pictureOf(renditions, ctx, document as Id<string>, place);
     if (!made.ok) return made;
     const { file, shown: of } = made.value;
     return {
@@ -458,9 +458,9 @@ const FILES: Files = {
       },
     };
   },
-  copy: async ({ contents }, ctx, { document, copy }) => {
+  copy: async ({ renditions }, ctx, { document, copy }) => {
     const read = (offset: number, length: number) =>
-      readCopy(contents, ctx, document as Id<string>, copy as Sha256Hex, { offset, length });
+      readCopy(renditions, ctx, document as Id<string>, copy as Sha256Hex, { offset, length });
     const first = await read(0, PIECE);
     if (!first.ok) return first;
     const { bytes, size } = first.value;

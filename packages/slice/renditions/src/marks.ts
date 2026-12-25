@@ -4,7 +4,7 @@ import { picturePixels } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { DocumentNotInUse, DocumentUnknown, FilesUnavailable, WordsMalformed } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   AreaMalformed,
@@ -23,12 +23,10 @@ import { wholeFile } from "./bytes.ts";
 import { copyOf, makeCopy } from "./copies.ts";
 import { lookAt } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
-import { add, type ContentState } from "./state.ts";
+import { add, type RenditionsState } from "./state.ts";
 import { MARK, MARK_WITHDRAWN } from "./tables.ts";
 import { json, MARK_AREAS_MAX, said, written } from "./values.ts";
-import { type Holder, Viewer } from "./viewer.ts";
-
-type DocumentHolder = Extract<Holder, { is: "document" }>;
+import { inUse, type Seen, seenNow } from "./viewer.ts";
 
 // ---- marks as they are held ----
 
@@ -56,26 +54,30 @@ const markedOf = (row: Row): Marked => ({
 });
 
 /** Every mark on a photo, oldest first, the withdrawn ones too. */
-const marksOn = (state: ContentState, document: string): readonly Marked[] =>
+const marksOn = (state: RenditionsState, document: string): readonly Marked[] =>
   state
     .rows(
       sql`SELECT m.*, w.by_member AS withdrawn_by, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${MARK} m LEFT JOIN ${MARK_WITHDRAWN} w ON w.mark = m.mark WHERE m.document = ${document} ORDER BY m.write_order`,
     )
     .map(markedOf);
 
-const markNamed = (state: ContentState, mark: string): Marked | null => {
+const markNamed = (state: RenditionsState, mark: string): Marked | null => {
   const row = state.row(
     sql`SELECT m.*, w.by_member AS withdrawn_by, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${MARK} m LEFT JOIN ${MARK_WITHDRAWN} w ON w.mark = m.mark WHERE m.mark = ${mark}`,
   );
   return row === null ? null : markedOf(row);
 };
 
-export const marksStanding = (state: ContentState, document: string): readonly Marked[] =>
+/** The photo a mark is on, whoever asks, `null` where there is no such mark. */
+export const photoOf = (state: RenditionsState, mark: string): Id<string> | null =>
+  markNamed(state, mark)?.document ?? null;
+
+export const marksStanding = (state: RenditionsState, document: string): readonly Marked[] =>
   marksOn(state, document).filter(({ withdrawn }) => withdrawn === null);
 
 /** Whether a mark on a photo was made or withdrawn at an instant or since. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const isMarkedSince = (state: ContentState, document: string, since: number): boolean =>
+export const isMarkedSince = (state: RenditionsState, document: string, since: number): boolean =>
   state.row(
     sql`SELECT mark FROM ${MARK} WHERE document = ${document} AND ms >= ${since} UNION SELECT mark FROM ${MARK_WITHDRAWN} WHERE document = ${document} AND ms >= ${since} LIMIT 1`,
   ) !== null;
@@ -85,7 +87,7 @@ export const isMarkedSince = (state: ContentState, document: string, since: numb
 /** Whether a document is no photo: no picture file, as its bytes say; or, of one whose bytes cannot be read now, as it
  *  was said to be when it came. One of which nothing was said may be a photo, and is not called none. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-async function isNoPhoto(state: ContentState, ctx: CallContext, { document, held }: DocumentHolder): Promise<boolean> {
+async function isNoPhoto(state: RenditionsState, ctx: CallContext, { document, held }: Seen): Promise<boolean> {
   const { bytes, mediaType } = held;
   if (bytes === null) return true;
   const is = await lookAt(state, ctx, document, { bytes, mediaType });
@@ -94,40 +96,40 @@ async function isNoPhoto(state: ContentState, ctx: CallContext, { document, held
 
 /** Where a photo's copy stands now. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export function standsAt(state: ContentState, holder: DocumentHolder): PhotoCopyStands {
-  if (holder.heldFrom !== null) return { is: "held", heldFrom: holder.heldFrom };
-  if (marksStanding(state, holder.document).length === 0) return { is: "unmarked" };
-  const copy = copyOf(state, holder.document);
+export function standsAt(state: RenditionsState, { document, heldFrom }: Seen): PhotoCopyStands {
+  if (heldFrom !== null) return { is: "held", heldFrom };
+  if (marksStanding(state, document).length === 0) return { is: "unmarked" };
+  const copy = copyOf(state, document, "own");
   if (copy === null) return { is: "waiting" };
   if (copy.is === "cannot") return copy;
   if (copy.is !== "photo") return { is: "waiting" };
   return { is: "made", copy: copy.copy };
 }
 
-function shownPhoto(state: ContentState, ctx: CallContext, holder: DocumentHolder): PhotoShown {
-  const marks = marksOn(state, holder.document);
+function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): PhotoShown {
+  const marks = marksOn(state, seen.document);
   const standing = marks.filter(({ withdrawn }) => withdrawn === null);
   const isCovered = standing.some(({ areas }) => areas.length > 0);
   return {
-    document: holder.held.document,
+    document: seen.held.document,
     checked: standing.length === 0 ? "unchecked" : isCovered ? "marked" : "nothing_to_obscure",
     // canon:2x4bv8 — Why the evidence is shared and the thinking is not
     marks: marks.map(({ mark, by, areas, withdrawn }) => ({ mark, mine: by === ctx.caller, areas, withdrawn })),
-    copy: standsAt(state, holder),
+    copy: standsAt(state, seen),
   };
 }
 
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export async function photoMarks(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   { document }: { readonly document: string },
 ): Promise<Outcome<PhotoShown, DocumentUnknown | NotAPhoto>> {
-  state.copies();
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return refuse("document_unknown");
-  if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
-  return accept(shownPhoto(state, ctx, holder));
+  const seen = seenNow(state, ctx, document);
+  const isNone = seen !== null && (await isNoPhoto(state, ctx, seen));
+  const still = seenNow(state, ctx, document);
+  if (still === null) return refuse("document_unknown");
+  return isNone ? refuse("not_a_photo") : accept(shownPhoto(state, ctx, still));
 }
 
 // ---- marking ----
@@ -144,12 +146,12 @@ const isBox = (box: MarkedArea["box"]): boolean =>
 /** How wide and high a photo is as members see it, or `null` where no reader here measures it: a photo of a format
  *  that is not read, or a file too large. Its areas are then kept as they were given. */
 async function sizeOf(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
-  { document, held }: DocumentHolder,
-): Promise<Outcome<{ readonly width: number; readonly height: number } | null, DocumentNotInUse | FilesUnavailable>> {
+  { document, held }: Seen,
+): Promise<Outcome<{ readonly width: number; readonly height: number } | null, FilesUnavailable>> {
   const file = await wholeFile(state, ctx, document, held.bytes ?? 0, PHOTO_BYTES);
-  if (!file.ok) return refuse(file.code === "document_not_in_use" ? file.code : "files_unavailable");
+  if (!file.ok) return refuse("files_unavailable");
   if (file.value === null) return accept(null);
   const read = await picturePixels(file.value, 0, { maxEdge: MEASURED_EDGE });
   if (!read.ok) return accept(null);
@@ -170,7 +172,6 @@ type MarkingRefused =
 /** What is wrong with the areas of a mark by themselves, or `null`. */
 // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
 function areasRefused(areas: readonly MarkedArea[]): AreaMalformed | StaffReasonMissing | WordsMalformed | null {
-  if (areas.length > MARK_AREAS_MAX) return "area_malformed";
   if (!areas.every(({ box, shows }) => isBox(box) && SHOWS.includes(shows))) return "area_malformed";
   if (areas.some(({ shows, reason }) => shows === "staff" && (reason ?? "").trim() === ""))
     return "staff_reason_missing";
@@ -179,18 +180,35 @@ function areasRefused(areas: readonly MarkedArea[]): AreaMalformed | StaffReason
 
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export async function markPhoto(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   { document, areas }: { readonly document: string; readonly areas: readonly MarkedArea[] },
-): Promise<Outcome<PhotoShown, MarkingRefused>> {
-  state.copies();
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return refuse("document_unknown");
-  if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
-  if (holder.heldFrom !== null) return refuse("document_not_in_use");
+): Promise<Outcome<PhotoShown, MarkingRefused, { readonly facts?: readonly RefusalFact[] }>> {
+  const seen = seenNow(state, ctx, document);
+  if (seen === null) return refuse("document_unknown");
+  const isNone = await isNoPhoto(state, ctx, seen);
+  /** Why the photo can't be marked now, asked after each wait. */
+  const whyNot = () => {
+    const usable = inUse(state, ctx, document);
+    if (!usable.ok && usable.code === "document_unknown") return usable.code;
+    if (isNone) return "not_a_photo";
+    // A source never captured is no picture file.
+    return usable.ok || usable.code === "nothing_captured" ? null : usable.code;
+  };
+  const before = whyNot();
+  if (before !== null) return refuse(before);
+  if (areas.length > MARK_AREAS_MAX)
+    return refuse("area_malformed", {
+      facts: [
+        { name: "size", value: areas.length },
+        { name: "bound", value: MARK_AREAS_MAX },
+      ],
+    });
   const refused = areasRefused(areas);
   if (refused !== null) return refuse(refused);
-  const size = await sizeOf(state, ctx, holder);
+  const size = await sizeOf(state, ctx, seen);
+  const after = whyNot();
+  if (after !== null) return refuse(after);
   if (!size.ok) return size;
   const isOutside = ({ box }: MarkedArea): boolean =>
     size.value !== null && (box[2] <= 0 || box[3] <= 0 || box[0] >= size.value.width || box[1] >= size.value.height);
@@ -198,47 +216,48 @@ export async function markPhoto(
   state.write(ctx.caller, (tx) =>
     add(tx, MARK, {
       mark: state.drawn("mark"),
-      document: holder.document,
+      document: seen.document,
       by_member: ctx.caller,
       at: state.instant(),
       ms: state.now(),
       areas: written(areas.map(({ box, shows, reason }) => ({ box, shows, reason }))),
     }),
   );
-  return accept(await afterMarks(state, ctx, holder));
+  const marked = await afterMarks(state, ctx, seen.document);
+  return marked === null ? refuse("document_unknown") : accept(marked);
 }
 
-/** Makes a photo's copy anew from the marks that stand, as far as it can be made now, and answers the photo. */
-async function afterMarks(state: ContentState, ctx: CallContext, holder: DocumentHolder): Promise<PhotoShown> {
-  await makeCopy(state, ctx, holder);
-  return shownPhoto(state, ctx, new Viewer(state, ctx).document(holder.document) ?? holder);
+/** Makes a photo's copy anew from the marks that stand, as far as it can be made now, and answers the photo as it stands
+ *  then; `null` to a call that sees it no more. */
+async function afterMarks(state: RenditionsState, ctx: CallContext, document: Id<string>): Promise<PhotoShown | null> {
+  await makeCopy(state, ctx, document, true);
+  const seen = seenNow(state, ctx, document);
+  return seen === null ? null : shownPhoto(state, ctx, seen);
 }
 
 /** Why a mark cannot be withdrawn by the call, or `null`. */
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export function whyNotUnmarked(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   mark: string,
 ): MarkUnknown | MarkWithdrawn | DocumentNotInUse | null {
   const found = markNamed(state, mark);
-  const holder = found === null ? null : new Viewer(state, ctx).document(found.document);
-  if (found === null || holder === null) return "mark_unknown";
+  const seen = found === null ? null : seenNow(state, ctx, found.document);
+  if (found === null || seen === null) return "mark_unknown";
   if (found.withdrawn !== null) return "mark_withdrawn";
-  return holder.heldFrom === null ? null : "document_not_in_use";
+  return seen.heldFrom === null ? null : "document_not_in_use";
 }
 
 export async function withdrawMark(
-  state: ContentState,
+  state: RenditionsState,
   ctx: CallContext,
   { mark, reason }: { readonly mark: string; readonly reason: string },
 ): Promise<Outcome<PhotoShown, MarkUnknown | MarkWithdrawn | DocumentNotInUse | WordsMalformed>> {
-  state.copies();
   const refused = whyNotUnmarked(state, ctx, mark);
   if (refused !== null) return refuse(refused);
-  const document = markNamed(state, mark)?.document ?? "";
-  const holder = new Viewer(state, ctx).document(document);
-  if (holder === null) return refuse("mark_unknown");
+  const document = markNamed(state, mark)?.document;
+  if (document === undefined) return refuse("mark_unknown");
   if (!said(reason)) return refuse("words_malformed");
   state.write(ctx.caller, (tx) =>
     add(tx, MARK_WITHDRAWN, {
@@ -250,5 +269,6 @@ export async function withdrawMark(
       reason,
     }),
   );
-  return accept(await afterMarks(state, ctx, holder));
+  const marked = await afterMarks(state, ctx, document);
+  return marked === null ? refuse("mark_unknown") : accept(marked);
 }

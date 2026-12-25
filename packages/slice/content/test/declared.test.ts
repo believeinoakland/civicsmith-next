@@ -13,10 +13,10 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
     .sort();
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("what waits to be made and the record of copies never leave, and every table that travels has a reading", () => {
+test("the places the feeds have reached never leave, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["archive", "copy", "copy_file", "covered", "reached"],
+    ["reached"],
   );
   assert.deepEqual(
     Object.keys(CONTENT_READINGS.tables).sort(),
@@ -26,14 +26,14 @@ test("what waits to be made and the record of copies never leave, and every tabl
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
-test("every table about a document goes with it, and no piece, typing, attestation, account or mark is rewritten", () => {
+test("every table about a document goes with it, and no piece, typing, attestation or account is rewritten", () => {
   assert.deepEqual(
     namesOf(({ bundleColumn }) => bundleColumn === null),
-    ["copy_file", "expunged", "reached"],
+    ["expunged", "reached"],
   );
   assert.deepEqual(
     namesOf(({ mode }) => mode === "mutable"),
-    ["archive", "copy", "copy_file", "covered", "reached", "stale"],
+    ["reached", "stale"],
   );
 });
 
@@ -57,14 +57,11 @@ test("every act is a member's at its rung, an account on the ground of an observ
     ["attest_text", "reasoned", false],
     ["expunge_observation", "terminal", false],
     ["mark_citable", "reversible", false],
-    ["mark_photo", "reversible", false],
     ["open_observation", "reasoned", false],
     ["record_observation", "observation", false],
-    ["translate_content", "reversible", true],
     ["type_part", "reversible", false],
     ["withdraw_attestation", "reasoned", false],
     ["withdraw_observation", "reasoned", false],
-    ["withdraw_photo_mark", "reasoned", false],
   ]);
   // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
   assert.deepEqual(

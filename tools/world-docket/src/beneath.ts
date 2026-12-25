@@ -96,7 +96,7 @@ import { type Inquiries, receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import type { EntryDay, PublicDocket } from "@civicsmith/slice-public-docket";
 import { casesResting, PUBLICATION_PACKAGE, type Publication } from "@civicsmith/slice-publication";
-import type { Renditions } from "@civicsmith/slice-renditions";
+import { RENDITIONS_PACKAGE, type Renditions, startRenditions } from "@civicsmith/slice-renditions";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -187,6 +187,7 @@ export const aboveOf = (pieces: readonly PackageDeclaration[]): PackageDeclarati
     LOOKS_PACKAGE,
     ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
+    RENDITIONS_PACKAGE,
     MONEY_PACKAGE,
     ...ACQUISITION_FAMILY,
     ...CAPTURE_FAMILY,
@@ -634,7 +635,12 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     demandKnown: () => true,
     redactor: null,
     largeArchives: null,
-    forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
+    forgetters: [
+      FILE_SAFETY_PACKAGE.name,
+      ...ACQUISITION_FAMILY_FORGETTERS,
+      CONTENT_PACKAGE.name,
+      RENDITIONS_PACKAGE.name,
+    ],
     resting,
     clock,
     randomness,
@@ -741,6 +747,24 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     }),
   );
   value(registerPassageReader(record, passageReader(contents)));
+  const renditions = value(
+    startRenditions({
+      store: bound(RENDITIONS_PACKAGE),
+      derived: value(openFiles(bucket, filesOf, "derived", RENDITIONS_PACKAGE.name)),
+      contents,
+      capturing,
+      reviewing,
+      withholding,
+      safety,
+      text,
+      ops: holdOf(RENDITIONS_PACKAGE),
+      scheduler: schedulerOf(RENDITIONS_PACKAGE),
+      position,
+      jurisdiction,
+      clock,
+      randomness,
+    }),
+  );
   const { inbox, sources } = startSourcesFamily({
     holds,
     recordOf: corpus,
@@ -1007,7 +1031,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
       casesResting(publication, () => []),
     ),
   );
-  const gives: Gives = {
+  // Told by `gives` alone: a world that spreads a handle has to name its package among its own dependencies.
+  const handles: Omit<Gives, "renditions"> = {
     contribute,
     owners,
     counselMatter: (project) => here.counsel.has(project),
@@ -1027,12 +1052,12 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     attesting,
     safety,
     contents,
-    renditions: contents,
     inquiries,
     contradictions,
     publication,
     publicDocket,
   };
+  const gives: Gives = { ...handles, renditions };
 
   /** Lets the scheduler begin, once every piece has started. */
   const open = async (): Promise<void> => {
@@ -1066,7 +1091,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   };
 
   return {
-    ...gives,
+    ...handles,
     gives,
     clock,
     state,
