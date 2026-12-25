@@ -41,7 +41,7 @@ The four cuts are before Bob ("With Bob", Cuts): should he decide otherwise, tha
 
 All in `docs/canon-index/population/rulings/`. A fold sets an entry's whole text, so read the entry again first.
 
-- **For code, the docket's two** (wave 10), tried on a copy of the canon in memory. The porting session asks for each right before the pull request lands, never sooner: `fold-529-w10-docket-1-inbox-WAITS.json` before the one that makes `slice/docket-inbox`; `fold-529-w10-docket-2-pieces-WAITS.json` before the three pieces. The second retires `71d1gb` and `399deg`: where publication's landing retired `399deg` already, take that op out. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. `wp95fe` is publication's to narrow.
+- **For code, the docket's second** (wave 10), tried on a copy of the canon in memory: `fold-529-w10-docket-2-pieces-WAITS.json`. The porting session asks for it right before the pull request of the three pieces lands, never sooner. The first is applied (`c4xbxszcq`; `slice/docket-inbox` is `txae3x`). The second retires `71d1gb` and `399deg`: where publication's landing retired `399deg` already, take that op out. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. `wp95fe` is publication's to narrow.
 - **For an answer of Bob's, seven,** none tried; each only if he agrees as recommended:
   - `fold-683-norm-moved-WAITS.json` (`e2accy`): `q6nvarze9` and `qngg4eeww`, both. The title changes, and the lines that cite it with it.
   - `fold-686-one-judgment-WAITS.json` (`jd70fs`): `q4s27xpmw`.
