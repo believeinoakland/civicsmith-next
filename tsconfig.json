@@ -83,6 +83,9 @@
       "path": "packages/kernel/record-declared/test"
     },
     {
+      "path": "packages/kernel/record-forms"
+    },
+    {
       "path": "packages/kernel/record/test"
     },
     {

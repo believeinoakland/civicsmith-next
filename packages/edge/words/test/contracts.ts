@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 
 const PACKAGES = fileURLToPath(new URL("../../../", import.meta.url));
 
-/** A package: its tier and folder, its name, whether it has code, and its contract's text. */
+/** A package: its tier and folder, its name, whether its contract stands whole, with its code, and its contract's text. */
 export type Pkg = { readonly at: string; readonly name: string; readonly hasCode: boolean; readonly contract: string };
 
-/** Whether any contract item is bound to code: a contract whose items are only declared has none yet. */
-const isBuilt = (contract: string): boolean => /from "\.\/src\//.test(contract);
+/** Whether a contract stands whole: an item is bound to code, or it holds types of its own and nothing that waits for
+ *  code. One whose items are only declared has none yet, and one that only passes items on writes no code of its own. */
+const isBuilt = (contract: string): boolean =>
+  /from "\.\/src\//.test(contract) || (/^export type \w/m.test(contract) && !/^export declare /m.test(contract));
 
 /** The folders of the tier `edges`: the composition root and the browser tool's entry, distribution, the walks, the
  *  words and the interface. Nothing below them imports one, and this package neither; one that says anything asks this
