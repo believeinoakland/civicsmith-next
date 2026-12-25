@@ -16,5 +16,5 @@
 
 ## Must act
 
-- `slice/ai-catalog` * -> none: `slice/ai-accounts`, `edge/words` and `app/plane` are brought into step here, and no other package uses what changed.
+- `slice/ai-catalog` * -> none: `slice/ai-accounts`, `edge/words` and `app/plane` are brought into step here; `ui/entry`, `dist/ai-list` and `slice/assistant` use none of what changed but by its comment, which asks nothing of them.
 - `slice/ai-accounts` * -> none: `AiAttention` says two things more, which `edge/words` has words for, and `slice/ai-use` passes it on as it is.
