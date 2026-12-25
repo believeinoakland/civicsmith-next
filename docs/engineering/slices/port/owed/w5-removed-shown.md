@@ -10,6 +10,7 @@ The last of "In which order", 4, in [`w5-publication-contracts.md`](w5-publicati
 - `ui/published`: the row of `OWED.md` that begins "The note of a court order on an edition it reached", and `n91sf3k3j`: what the order did, to which parts and why, on the edition, and why in the document's place too; the sentence for whoever would build on it, beside an edition named elsewhere too, with a mark where a document was destroyed in it; no way to a file that a deletion or an order took, an entry's copy among them; the files a check will miss; that something later may be missing, on every page about a case; and the entry of a withdrawn response. Seen as drawn at 1,200 and 390 pixels.
 - `ui/published`, `edge/words`, of the row of `OWED.md` on item 546: the part "On the public docket". What the form for a response says beforehand is still owed, by the docket of wave 10.
 - `edge/words`: the words of all of it. `edition_unknown`, `case_unknown` and an empty list of cases say that none is held here, since a copy put back may lack one that was published; and beside what may be missing no screen says that nothing was added, or that no later edition stands.
+- `app/plane`: a published file is answered with the header `civicsmith-later-missing`, which names each case of which something later may be missing, since the file's bytes can't say it. `ui/entry`: the team's front page says beside a case that something later may be missing, and that a document was destroyed in its newest edition.
 
 ## Owed by others
 
@@ -24,10 +25,9 @@ The last of "In which order", 4, in [`w5-publication-contracts.md`](w5-publicati
 
 - `slice/public-read` `CasePage`, `CasesPage`, `DocketPage`, `LaterMissing`, `readPulledPage` -> `slice/import`: tell a team that would build on an edition what was taken from it and why, that its conclusions weren't changed, and which later one to rely on (`removed`, and each stamp's `why`), which documents and files are gone (`documentsTaken`, `caseFile.filesDeleted`), and that the publisher's copy may lack something later (`laterMissing`).
 - `slice/public-docket` `EntryBody`, `Stamp` -> `slice/import`: read `response_withdrawn` as an entry that moves nothing, and an order's `why`.
-- `slice/public-read` `PublicFile` -> `app/plane`: say beside each file it serves that something later of the cases in `laterMissing` may be missing, as a header of the answer, since the file's bytes can't.
-- `slice/public-read` `CasesPage` -> `ui/entry`: say `laterMissing` beside each published case on the team's front page, by the words `public-docket.to_compare` and `public-docket.later_lost`; and that a document was destroyed in its newest edition (a stamp `document_deleted`), by `public-docket.document_deleted`.
 - `slice/public-docket` * -> none: whoever takes `Stamp`, `EntryBody` or `DocketEntry` otherwise is brought into step here, or passes them on whole.
 - `slice/publication` `removedFrom` -> `slice/inquiry`: tell a member whose leg rests on a published finding that something was taken from that edition, its conclusions unchanged, and which later one to rely on. Today it tells of one superseded, withdrawn, withheld from or deleted, and nothing of a document destroyed.
 - `slice/publication` `removedFrom` -> `slice/case-drafts`: tell it as `before` of `readDraft`, as its paper has it.
 - `slice/publication` * -> none: the other items promise the same.
-- `slice/public-read` * -> none: a file's tag is its digest still, but while something later may be missing.
+- `slice/public-read` * -> none: a file's tag is its digest still, but while something later may be missing. `app/plane` and `ui/entry`, which meet `PublicFile` and `CasesPage`, are brought into step here.
+- `app/plane` * -> none: one header more beside a published file.
