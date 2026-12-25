@@ -39,6 +39,7 @@ import {
   PROJECT_A,
   page,
   payment,
+  portEllery,
   refusedWith,
   table,
   targetPolicy,
@@ -161,6 +162,31 @@ export const Cases = casesObject({
       await table(w, csv2, [column("name"), column("amount", "number", { locale: "decimal_point" })]),
     ).written;
     assert.equal(valueOf(await total(plain.key)), "1012.845");
+  },
+
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+  "a total of a table is refused over rows of different periods, whatever its column of periods is named": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const columns = [column("paid", "date", { role: "period" }), column("amount", "number")];
+    const total = async (csv: string) => {
+      const { key } = value(await table(w, csv, columns)).written;
+      return await act(w, createCalculation, args([{ name: "t", ref: { table: key } }], { kind: "total" }));
+    };
+    const mixed = await total("paid,amount\r\n2025-01-02,1\r\n2025-02-02,2\r\n");
+    refusedWith(mixed, "recipe_refused");
+    const [why] = (mixed as { readonly facts?: readonly { readonly code?: string }[] }).facts ?? [];
+    assert.equal(why?.code, "sum_mixed_period");
+    const made = value(await total("paid,amount\r\n2025-01-02,1\r\n2025-01-02,2\r\n")).written;
+    assert.deepEqual([valueOf(made), made.method], ["3", "bio-calc/2"]);
+    // A recipe given in the older version, which can't tell them, is held to them too.
+    const { key } = value(await table(w, "paid,amount\r\n2025-01-02,1\r\n2025-02-02,2\r\n", columns)).written;
+    const given = { ...made.recipe, method: "bio-calc/1" };
+    refusedWith(
+      await act(w, createCalculation, args([{ name: "t", ref: { table: key } }], { kind: "total", recipe: given })),
+      "recipe_refused",
+    );
   },
 
   // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
@@ -498,6 +524,30 @@ export const Cases = casesObject({
       "calculation_unknown",
     );
   },
+
+  // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+  "a table answered of as many rows that no longer reads alike, its body's fiscal year changed since, is not accepted":
+    async (s) => {
+      const w = await world(s);
+      const columns = [column("paid", "date", { role: "period" }), column("amount", "number")];
+      const { key } = value(await table(w, "paid,amount\r\n2025-05-02,1\r\n", columns)).written;
+      const over = { unit: "fiscal_year", body: "*" };
+      const step = { as: "r", op: "group", from: "t", by: [], over, measure: { op: "sum", field: "amount" } };
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "t", kind: "table" }], steps: [step], output: "r" };
+      const made = () => wrote(w, createCalculation, args([{ name: "t", ref: { table: key } }], { recipe }));
+      const [same, changed] = [await made(), await made()];
+      await wrote(w, acceptCalculation, { calculation: same.id, reason: "It is so." });
+      const profile = portEllery() as ReturnType<typeof portEllery> & {
+        fiscal_year: { body: string; start: string }[];
+      };
+      for (const one of profile.fiscal_year) if (one.body === "*") one.start = "05-01";
+      w.reprofile(profile);
+      assert.deepEqual(await act(w, acceptCalculation, { calculation: changed.id, reason: "It is so." }), {
+        ok: false,
+        code: "recompute_differs",
+        facts: [{ name: "result", code: "results", owner: ANALYSIS_PACKAGE.name }],
+      });
+    },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus

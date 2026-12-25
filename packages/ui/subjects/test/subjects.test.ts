@@ -30,7 +30,7 @@ import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { calculation } from "../src/calculation.ts";
-import { numberGiven } from "../src/calculation-forms.ts";
+import { numberGiven, recipeOf } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
 import { originSaid } from "../src/office-origins.ts";
@@ -2178,6 +2178,19 @@ test("a number is read as its column writes figures, and one that could be two n
   assert.deepEqual(read("1,234"), ["1234", "1.234", null]);
   assert.deepEqual(read("0x10"), [null, null, null]);
   assert.deepEqual(read("−1234567"), ["-1234567", "-1234567", "-1234567"]);
+});
+
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+test("a total is worked out by the method that finds the rows' periods, whatever their column is named", () => {
+  const method = (name: string, kind: string) => {
+    const table = { columns: [{ name, type: "date", role: "period" }] } as unknown as Parameters<typeof recipeOf>[0];
+    const recipe = recipeOf(table, { kind, column: "amount", where: null });
+    return "missing" in recipe ? null : recipe.method;
+  };
+  assert.deepEqual(
+    [method("period", "total"), method("paid", "total"), method("paid", "count")],
+    ["bio-calc/1", "bio-calc/2", "bio-calc/1"],
+  );
 });
 
 // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period

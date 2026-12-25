@@ -27,6 +27,7 @@ export const READ_AS: Readonly<
   },
   "found/calc": {
     calc: ["Evaluation", "Precision", "UnitMismatch"],
+    "civil-time.period-unit": ["PeriodOver"],
   },
   "found/civil-time": {
     "civil-time": ["DueQuery"],
