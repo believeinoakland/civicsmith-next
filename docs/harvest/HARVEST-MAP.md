@@ -1472,6 +1472,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **606** [A document in a published case that must be destroyed goes alone, and the edition stays](rulings/606.md). 25 December, Bob
 - **607** [An administrator's unused invitation stops working once somebody else becomes an administrator](rulings/607.md). 25 December, Bob
 - **608** [`kernel/instance` lists the deadline rules and the kinds of proceeding of the places chosen](rulings/608.md). 25 December, a session, under Bob's delegation
+- **609** [`substrate/analysis` is divided in three: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/609.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

@@ -4,7 +4,7 @@ import { type AiList } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { chooseAssistant, orderAccounts, ownersAi, reconnectAccount, removeAccount } from "../../contract.ts";
 import { BUILT_IN, CLOUD, listOf, MINI } from "./lists.ts";
-import { at, DAY, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, DAY, refusedWith, value, type World, world } from "./support.ts";
 
 type Given = Omit<AiList, "unread">;
 const TEAM = { kind: "team" } as const;
@@ -31,7 +31,8 @@ export const Cases = casesObject({
       const [given] = (await w.look(w.fay, ownersAi, { of: TEAM })).accounts;
       assert.ok(given !== undefined && "connectedBy" in given);
       assert.deepEqual([given.plan, given.on, given.connectedBy], [BUILT_IN, true, null]);
-      refusedWith(await w.choose(ann, w.asked("ann")), "recipient_not_told");
+      assert.equal(value(await w.pays("ann")).line.account, given.account);
+      assert.ok(!w.held.told(actor("ann"), TEAM, CLOUD));
       const outside = await w.account(w.fay, TEAM);
       const order = async () => (await w.look(w.fay, ownersAi, { of: TEAM })).order.accounts;
       assert.deepEqual(await order(), [outside.account, given.account]);
@@ -61,7 +62,7 @@ export const Cases = casesObject({
     assert.equal(await accounts(), 0);
     // An administrator may still connect it.
     await w.account(w.fay, TEAM, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] });
-    assert.equal(value(await w.choose(w.fay, w.asked("fay"))).ai, MINI);
+    assert.deepEqual(value(await w.pays("fay")).line.ais, [MINI]);
   },
 
   "the choice made before any list has the built-in AI is honored when one comes": async (state) => {

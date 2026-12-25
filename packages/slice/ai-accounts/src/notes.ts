@@ -2,8 +2,8 @@
 import { compareInstants } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import type { AccountsHeld } from "../contract.ts";
 import { type HealthHeld, heldAccount, liveAccount } from "./account.ts";
-import type { AccountsHeld } from "./between.ts";
 import { MACHINE, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
 import type { AiState } from "./state.ts";
@@ -26,9 +26,18 @@ export function putCall(state: AiState, put: Put, { account, connecting, at, end
     put(sql`UPDATE ${ACCOUNT} SET tested = ${JSON.stringify(tested)} WHERE account = ${account}`);
   }
   // A provider that answered since is neither down nor at its limit, whether or not its AI refused the work.
-  if (ended !== "failed" && held.health !== null && compareInstants(at, held.health.since) >= 0)
-    put(sql`UPDATE ${ACCOUNT} SET health = NULL WHERE account = ${account}`);
+  if (ended !== "failed" && held.health.length > 0)
+    putHealth(
+      put,
+      account,
+      held.health.filter(({ noted }) => compareInstants(at, noted) < 0),
+    );
 }
+
+const putHealth = (put: Put, account: C.AiAccountId, health: readonly HealthHeld[]): void =>
+  put(
+    sql`UPDATE ${ACCOUNT} SET health = ${health.length === 0 ? null : JSON.stringify(health)} WHERE account = ${account}`,
+  );
 
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 export function putStop(state: AiState, put: Put, { account, charged, by }: Noted<"stopAccount">): void {
@@ -49,14 +58,17 @@ export function putTrouble(state: AiState, put: Put, trouble: Noted<"noteTrouble
   const now = state.nowMs();
   const kind = what === "limit" ? "at_provider_limit" : what;
   // A fall that follows another before the provider answered is the same one.
-  const since = held.health?.state === kind ? held.health.since : state.now();
+  const before = held.health.find((one) => one.state === kind);
+  const since = before?.since ?? state.now();
   const over = {
     down: now + DOWN_TERM,
     no_credit: UNTIL_ANSWERED,
     limit: until === null ? now + LIMIT_TERM : Date.parse(until),
   }[what];
-  const health: HealthHeld = { state: kind, since, until, over };
-  put(sql`UPDATE ${ACCOUNT} SET health = ${JSON.stringify(health)} WHERE account = ${account}`);
+  // Of two limits the one that ends later binds, whichever was said last.
+  const ends = before !== undefined && before.over > over ? before : { until, over };
+  const health: HealthHeld = { state: kind, since, noted: state.now(), until: ends.until, over: ends.over };
+  putHealth(put, account, [...held.health.filter((one) => one !== before), health]);
 }
 
 /** Marks an account whose provider refused what it presents, or that it presents nothing, unless it was connected again

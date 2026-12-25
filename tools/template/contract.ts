@@ -5,7 +5,7 @@
 // Rule: who sees a note. Whoever sees its document and, where it was written in a project, that project. To everybody
 // else it is unknown, as one that never was.
 
-import type { Capturing } from "@civicsmith/intake-capture";
+import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed, ContributeReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -72,7 +72,7 @@ export type NotesStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
-  readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
   readonly opener: QuestionOpener;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
@@ -94,7 +94,7 @@ export const startNotes: (
 /** Takes the handle, and returns what is done over its tables once a team's copy is put back. */
 export const notesRebuild: (notes: Notes) => OwnerRebuild = notesRebuildImpl;
 /** Takes the handle, and returns the reader of what here rests on documents, which the composition root registers with
- *  capture. */
+ *  `intake/withholding`. */
 export const restingReader: (notes: Notes) => RestingReader = restingReaderImpl;
 
 /** Answers whether something of a package above stands on a note, asked before it is settled. */

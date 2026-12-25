@@ -1,4 +1,4 @@
-// Starting the package: its ops provided, its consumers registered, and its hold made; and what the hold gives the
+// Starting the package: its ops provided, its consumer registered, and its hold made; and what the hold gives the
 // composition root to hand on.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -17,7 +17,7 @@ import * as acts from "./acts.ts";
 import { onPlans } from "./catalog.ts";
 import * as connecting from "./connect.ts";
 import { OPS } from "./declare.ts";
-import { accountsHeld } from "./held.ts";
+import { heldOf } from "./held.ts";
 import { endLoan, lendAccount } from "./loans.ts";
 import * as looks from "./looks.ts";
 import type { Declared } from "./ops.ts";
@@ -26,49 +26,16 @@ import { rankAccounts } from "./ranking.ts";
 import { wantsSuggestions } from "./settings.ts";
 import { AiState } from "./state.ts";
 import { upkeepConsumer } from "./upkeep.ts";
-import { aiAttention, markAttentionSeen } from "./use/attention.ts";
-import { countsConsumer, shareCounts } from "./use/counts.ts";
-import { answerExploring } from "./use/explore.ts";
-import { aiUse, myAi } from "./use/looks.ts";
-import { seamOf, useOfAccounts } from "./use/start.ts";
-import { UseState } from "./use/state.ts";
-import { forgetPurged, nextForgetting } from "./use/upkeep.ts";
-
-/** What the hold is: the accounts, and their use, each reached by the other only as `between.ts` says. */
-class Root {
-  readonly accounts: AiState;
-  readonly use: UseState;
-
-  constructor(accounts: AiState, use: UseState) {
-    this.accounts = accounts;
-    this.use = use;
-  }
-
-  static of(value: C.AiAccountsRoot): Root {
-    const held: object = value;
-    if (!(held instanceof Root)) throw new TypeError("ai-accounts: the hold was not made by startAiAccounts");
-    return held;
-  }
-}
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function startAiAccounts(
   start: C.AiAccountsStart,
 ): Outcome<C.AiAccountsRoot, OpNotOwned | OpNameTaken | DryRunMismatch> {
   const state = new AiState(start);
-  const { catalog, store, ops, scheduler, clock, randomness, joined, hidden, projects } = start;
-  const use = new UseState({
-    ...{ catalog, store, ops, scheduler, clock, randomness, joined, hidden, projects },
-    accounts: accountsHeld(state),
-    suggests: suggestionsOf(state),
-    send: start.reach.send,
-  });
-  state.registerUse(useOfAccounts(use));
   // An op's arguments are read by its parser whoever calls it, so a package's call is held to what one from outside is.
-  const provideOver = <S, A, T extends JsonValue, Codes extends string, N extends "look" | "authored">(
-    state: S,
+  const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored">(
     { op, parse }: Declared<A, T, Codes, N>,
-    run: (state: S, ctx: CallContext, args: A) => Promise<Outcome<T, Codes, object>>,
+    run: (state: AiState, ctx: CallContext, args: A) => Promise<Outcome<T, Codes, object>>,
   ) =>
     provideOp(
       start.ops,
@@ -81,10 +48,6 @@ export function startAiAccounts(
       null,
       null,
     );
-  const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored">(
-    declared: Declared<A, T, Codes, N>,
-    run: (state: AiState, ctx: CallContext, args: A) => Promise<Outcome<T, Codes, object>>,
-  ) => provideOver(state, declared, run);
   const provisions = [
     provide(OPS.chooseAssistant, acts.chooseAssistant),
     provide(OPS.connectAccount, connecting.connectAccount),
@@ -112,12 +75,6 @@ export function startAiAccounts(
     provide(OPS.agreeToRecipient, acts.agreeToRecipient),
     provide(OPS.ownersAi, looks.ownersAi),
     provide(OPS.aiChanges, looks.aiChanges),
-    provideOver(use, OPS.answerExploring, answerExploring),
-    provideOver(use, OPS.markAttentionSeen, markAttentionSeen),
-    provideOver(use, OPS.shareCounts, shareCounts),
-    provideOver(use, OPS.myAi, myAi),
-    provideOver(use, OPS.aiUse, aiUse),
-    provideOver(use, OPS.aiAttention, aiAttention),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
@@ -126,29 +83,26 @@ export function startAiAccounts(
       throw new TypeError("ai-accounts: an op's provision does not match its declaration (standing_check_mismatch)");
     return { ok: false, code: provided.code };
   }
-  const forgetting = {
-    next: (ran: number | null) => nextForgetting(use, ran),
-    run: () => forgetPurged(use),
-  };
-  for (const consumer of [countsConsumer(use), upkeepConsumer(state, forgetting)])
-    must(registerConsumer(start.scheduler, consumer), `the consumer ${consumer.name}`);
+  must(registerConsumer(start.scheduler, upkeepConsumer(state)), "the upkeep");
   must(registerAccountsOnPlans(start.catalog, onPlans(state)), "what accounts do in the catalog's acts");
   noteUnnamed(state);
-  const held: object = new Root(state, use);
+  const held: object = state;
   return accept(held as C.AiAccountsRoot);
 }
 
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-const suggestionsOf =
-  (state: AiState): C.SuggestionsReader =>
-  (member) => {
+export const suggestionsReader = (root: C.AiAccountsRoot): C.SuggestionsReader => {
+  const state = AiState.of(root);
+  return (member) => {
     try {
       return wantsSuggestions(state, member);
     } catch {
       return false;
     }
   };
+};
 
-export const suggestionsReader = (root: C.AiAccountsRoot): C.SuggestionsReader => suggestionsOf(Root.of(root).accounts);
+export const accountsHeld = (root: C.AiAccountsRoot): C.AccountsHeld => heldOf(AiState.of(root));
 
-export const accountsForWork = (root: C.AiAccountsRoot): C.AccountsForWork => seamOf(Root.of(root).use);
+export const registerUseOfAccounts = (root: C.AiAccountsRoot, use: C.UseOfAccounts): Outcome<true, C.UseRegistered> =>
+  AiState.of(root).registerUse(use);

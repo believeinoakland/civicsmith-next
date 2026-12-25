@@ -13,7 +13,7 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -35,7 +35,7 @@ import { READING_WORK } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { textReader } from "@civicsmith/intake-text";
-import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   awayCredentials,
@@ -172,6 +172,7 @@ import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACK
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   registerStandingReader,
   STANDING_ITEMS,
@@ -231,7 +232,7 @@ const LOOSE_NOTES = typeOf("loose_note", LOOSE);
 const JOTS = typeOf("jot", JOT);
 
 const BELOW = [
-  ...[STANDING_PACKAGE, FIND_PACKAGE, CONTENT_PACKAGE, ACQUISITION_PACKAGE, CAPTURE_PACKAGE, FILE_SAFETY_PACKAGE],
+  ...[STANDING_PACKAGE, FIND_PACKAGE, CONTENT_PACKAGE, ACQUISITION_PACKAGE, FILE_SAFETY_PACKAGE, ...CAPTURE_FAMILY],
   ...[ENTITIES_PACKAGE, TIES_PACKAGE, TIME_PACKAGE, LOOKS_PACKAGE, PROVENANCE_PACKAGE],
 ].map(({ name }) => name);
 
@@ -613,44 +614,46 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const { bucket } = raw;
   const files = watched(bucket);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+  // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const capturing = value(
-    startCapture({
-      store: captureStore,
-      files: value(openFiles(bucket, filesOf, "captured")),
-      derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holdOf(CAPTURE_PACKAGE),
-      record: captureRecord,
-      scheduler: schedulerOf(CAPTURE_PACKAGE),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      contribute,
-      activeMember,
-      joined: (project, member) => here.projects.get(member)?.includes(project as never) ?? false,
-      owners,
-      everyProject: () => [TIPS, DUES] as unknown as readonly never[],
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => true,
-      redactor: null,
-      forgetters: [
-        FILE_SAFETY_PACKAGE.name,
-        ACQUISITION_PACKAGE.name,
-        CONTENT_PACKAGE.name,
-        FIND_PACKAGE.name,
-        STANDING_PACKAGE.name,
-      ],
-      resting: [],
-      clock,
-      randomness,
+  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+    holds: (of) => ({
+      store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
+      ops: holdOf(of),
+      scheduler: schedulerOf(of),
     }),
-  );
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+    recordOf: (of, types) => (of === CAPTURE_PACKAGE ? captureRecord : corpus(of, types)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
+    captured: value(openFiles(bucket, filesOf, "captured")),
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: linksTo(ties),
+    contribute,
+    activeMember,
+    joined: (project, member) => here.projects.get(member)?.includes(project as never) ?? false,
+    owners,
+    everyProject: () => [TIPS, DUES] as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => true,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [
+      FILE_SAFETY_PACKAGE.name,
+      ACQUISITION_PACKAGE.name,
+      CONTENT_PACKAGE.name,
+      FIND_PACKAGE.name,
+      STANDING_PACKAGE.name,
+    ],
+    resting: [],
+    clock,
+    randomness,
+  });
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
   const verdicts = new Map<string, readonly string[]>();
@@ -680,7 +683,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
-      raw: rawFiles(capturing),
+      raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
         files === "derived"
@@ -800,7 +803,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     scheduler: schedulerOf(STANDING_PACKAGE),
     items: value(bindItemPackage(catalog, STANDING_PACKAGE.name, [...STANDING_ITEMS])),
     finding,
-    capturing,
+    withholding,
     away: awayCredentials(credentials.root),
     questions: async (ctx, item) => item === FEES || (item === KEPT && ctx.caller === actor("cy")),
     position,

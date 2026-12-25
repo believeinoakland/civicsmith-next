@@ -21,8 +21,6 @@ const parser =
 
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const REASONED: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: false });
-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: true });
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 export const OWN_SETTINGS: Weight = Object.freeze({
   rung: null,
@@ -31,7 +29,7 @@ export const OWN_SETTINGS: Weight = Object.freeze({
   effectOutside: false,
 });
 
-export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
 

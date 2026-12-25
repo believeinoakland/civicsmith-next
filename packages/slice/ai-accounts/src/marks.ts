@@ -1,18 +1,15 @@
 // What was last done, or done once: one text by its name.
 import { sql } from "@civicsmith/kernel-store";
 import { MACHINE, type Put, type Running } from "./running.ts";
-import { MARK } from "./table.ts";
+import { MARK } from "./tables.ts";
 
 export type MarkName =
-  /** When each consumer last began, in milliseconds. */
-  | "counts_ran"
+  /** When the upkeep last began, in milliseconds. */
   | "upkeep_ran"
   /** When the keyholder was last asked how its connections stand, in milliseconds. */
   | "keyholder_asked"
   /** The team was given the built-in AI's account, or had one of its own when it would have been. */
-  | "built_in_given"
-  /** The last UTC day whose counts the service received. */
-  | "counts_through";
+  | "built_in_given";
 
 export const mark = (state: Running, name: MarkName): string | null => {
   const row = state.row(sql`SELECT value FROM ${MARK} WHERE name = ${name}`);

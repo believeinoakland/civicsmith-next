@@ -10,8 +10,11 @@ import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS } from "@civicsmith/intake-
 import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { GATHERING_PACKAGE } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
+import { REVIEW_PACKAGE } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
+import { WITHHOLDING_PACKAGE } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { type Id } from "@civicsmith/kernel-grammar";
@@ -30,6 +33,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
@@ -73,6 +77,7 @@ import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entit
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
@@ -96,6 +101,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CREDENTIALS_PACKAGE,
   AI_CATALOG_PACKAGE,
   AI_ACCOUNTS_PACKAGE,
+  AI_USE_PACKAGE,
   WEB_SEARCH_PACKAGE,
   PROVENANCE_PACKAGE,
   LOOKS_PACKAGE,
@@ -108,6 +114,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   MEMBER_SIGN_INS_PACKAGE,
   ATTESTATIONS_PACKAGE,
   CAPTURE_PACKAGE,
+  GATHERING_PACKAGE,
+  REVIEW_PACKAGE,
+  WITHHOLDING_PACKAGE,
   FILE_SAFETY_PACKAGE,
   ACQUISITION_PACKAGE,
   CONTENT_PACKAGE,
@@ -116,6 +125,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
   NORMS_PACKAGE,
+  NORM_BINDING_PACKAGE,
   LAW_PACKAGE,
   STANDARDS_PACKAGE,
   JUDGMENTS_PACKAGE,
@@ -154,6 +164,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CREDENTIALS_READINGS,
   AI_CATALOG_READINGS,
   AI_ACCOUNTS_READINGS,
+  AI_USE_READINGS,
   WEB_SEARCH_READINGS,
   PROVENANCE_READINGS,
   LOOKS_READINGS,
@@ -171,6 +182,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
   NORMS_READINGS,
+  NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
   OBLIGATIONS_READINGS,
   ANALYSIS_READINGS,
