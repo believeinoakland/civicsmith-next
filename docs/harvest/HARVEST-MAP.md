@@ -1422,6 +1422,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **555** [Every tie of one product to a step is kept and shown, and a member can take back their own at any time](rulings/555.md). 25 December, a session, under Bob's delegation
 - **556** [A team's copy is of two kinds: a complete one, signed for by an administrator, with its sources locked, and a reduced one without](rulings/556.md). 25 December, Bob
 - **557** [The code of the AI accounts is moved into its three pieces, on conditions, and not written anew](rulings/557.md). 25 December, a session, on Bob's word
+- **558** [Five answers in the viewer, each as recommended: which arrival a response came by, an archive's copy of the same day, what stays in the log of looks, and a response whose sender nobody recorded](rulings/558.md). 25 December, Bob
+- **559** [When a document must go from a published case, it is removed there with a note; the edition's conclusions aren't changed, and copies elsewhere aren't Civicsmith's to reclaim](rulings/559.md). 25 December, Bob
 
 ### Leaning, not yet firm
 
