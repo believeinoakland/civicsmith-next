@@ -34,6 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { dueInLine } from "./due-working.ts";
+import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -65,7 +66,8 @@ import {
   UNTOLD,
   wordFor,
 } from "./parts.ts";
-import { aCopy, aLink, aParty, aRegister, kindSaid, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import { aCopy, aLink, aParty, aRegister, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import { askKinds, kindSaid } from "./proceeding-kinds.ts";
 import {
   BEGUN,
   type Judged,
@@ -406,7 +408,7 @@ const listed = (view: ProceedingView): View => {
                 key: id,
                 mark: withIcon("case"),
                 words: link(proceedingAt(id), called(label)),
-                end: facet === undefined ? null : kindSaid(facet.kind),
+                end: facet === undefined ? null : kindSaid(facet.kind, atTimes(readings.kinds)),
                 beneath:
                   facet !== undefined
                     ? called(facet.label)
@@ -446,6 +448,7 @@ export const proceeding: Screen<Reads, Memory> = {
   memory: BEGUN,
   asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions }, _me, _beside, now) =>
     ({
+      kinds: askKinds(),
       ...(subject === null
         ? {
             // By the registry, which holds each as soon as it is entered; its court and number are the other op's.
@@ -458,6 +461,7 @@ export const proceeding: Screen<Reads, Memory> = {
             facets: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: FACETS }),
           }
         : {
+            places: askPlaces(),
             entity: look(OPS.readEntity, { entity: subject }),
             read: named(look(OPS.readProceeding, { proceeding: subject, at: null }), ({ facet, parties }) => {
               const lines = [...parties.parties, ...parties.undetermined];
@@ -574,7 +578,7 @@ export const proceeding: Screen<Reads, Memory> = {
           ? null
           : inLine(
               entityNamed(names, facet.forum),
-              kindSaid(facet.kind),
+              kindSaid(facet.kind, atTimes(readings.kinds)),
               together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
             ),
       ),

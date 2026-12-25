@@ -41,7 +41,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
 import { type FactsRead, toConfirm } from "./due-facts.ts";
+import { askRules, chooseRule, hasRules, type RulesRead } from "./due-rules.ts";
 import { basisSaid, type DueTold, dayTold, dueInLine, workedOut } from "./due-working.ts";
+import { askPlaces, type PlacesRead } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -70,6 +72,8 @@ import { whenIt } from "./person-events.ts";
 type Basis = DueAsk["basis"];
 type Memory = {
   readonly basis: Basis | "";
+  /** The rule chosen, by its key. */
+  readonly rule: string | null;
   /** What was last asked to be worked out. */
   readonly asked: DueAsk | null;
   /** The passage it was asked by, where a document states the day. */
@@ -80,12 +84,14 @@ type Memory = {
 };
 /** What was asked because of the duty: the times it falls due from now on, and the rule or decision it rests on. */
 type DutyAsked = { readonly ahead: Occurrences } | { readonly norm: NormRead };
-type Reads = {
+type Reads = PlacesRead & {
   readonly duty?: Named<Obligation>;
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
   readonly occurrences?: Occurrences;
   readonly event?: Event;
   readonly worked?: DueTold;
+  /** The rules of the team's places, asked for once a rule is to set the date. */
+  readonly rules?: RulesRead;
   readonly facts: FactsRead;
   readonly source?: SearchAnswer;
 };
@@ -329,8 +335,8 @@ function working(view: DueView, event: string | null): View {
     const on = typed("day");
     if (basis === "") return { missing: "screen.due-date.basis-needed" };
     if (basis === "rule") {
-      const rule = typed("rule");
-      if (rule === "") return { missing: "screen.due-date.rule-needed" };
+      const { rule } = memory;
+      if (rule === null) return { missing: "screen.due-date.rule-needed" };
       if (dated && on === "") return { missing: "screen.due-date.day-needed" };
       return {
         basis,
@@ -352,22 +358,20 @@ function working(view: DueView, event: string | null): View {
     const source = memory.source.chosen;
     return source === null ? { missing: "screen.subject.source-needed" } : { basis, date: on, cites: source.passage };
   };
+  const rules = atTimes(readings.rules);
   const fields: Readonly<Record<Basis, readonly ViewPart[]>> = {
     rule: [
-      field({
-        name: "due-rule",
-        label: "screen.due-date.rule",
-        help: "screen.due-date.rule-help",
-        takes: "line",
-      }),
-      dated
-        ? field({
-            name: "due-day",
-            label: "screen.due-date.from-day",
-            help: "screen.due-date.from-day-help",
-            takes: "day",
-          })
-        : note("screen.due-date.from-event"),
+      chooseRule(view, rules, memory.rule, (rule) => remember({ rule, asked: null, missing: null })),
+      !hasRules(rules)
+        ? null
+        : dated
+          ? field({
+              name: "due-day",
+              label: "screen.due-date.from-day",
+              help: "screen.due-date.from-day-help",
+              takes: "day",
+            })
+          : note("screen.due-date.from-event"),
     ],
     commitment: [
       field({ name: "due-day", label: "screen.due-date.stated-day", takes: "day" }),
@@ -402,7 +406,7 @@ function working(view: DueView, event: string | null): View {
           atOnce: { stands: basis, choose: (value) => remember({ basis: value as Basis, asked: null }) },
         }),
         ...(basis === "" ? [] : fields[basis]),
-        basis === ""
+        basis === "" || (basis === "rule" && !hasRules(rules))
           ? null
           : layout(
               "acts",
@@ -454,8 +458,8 @@ export const dueDate: Screen<Reads, Memory> = {
   title: "screen.due-date.title",
   place: "queue",
   opens: ["obligation"],
-  memory: { basis: "", asked: null, cited: null, missing: null, source: NOWHERE },
-  asks: ({ subject }, { asked, source }, _me, _beside, now) => ({
+  memory: { basis: "", rule: null, asked: null, cited: null, missing: null, source: NOWHERE },
+  asks: ({ subject }, { basis, asked, source }, _me, _beside, now) => ({
     ...(subject !== null &&
       !isEvent(subject) && {
         duty: askDuty(subject, now),
@@ -463,6 +467,7 @@ export const dueDate: Screen<Reads, Memory> = {
         occurrences: look(OPS.occurrencesOf, { obligation: subject, asOf: thisMinute(now), from: null, to: null }),
       }),
     ...(subject !== null && isEvent(subject) && { event: look(OPS.readEvent, { event: subject }) }),
+    ...(basis === "rule" && { rules: askRules(), places: askPlaces() }),
     ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
     ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
     facts: look(OPS.factsDue, { after: null, limit: FACTS }),
