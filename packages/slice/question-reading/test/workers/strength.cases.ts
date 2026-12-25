@@ -455,11 +455,13 @@ export const Cases = casesObject({
         ["undetermined", true],
       ]);
 
+      // A law's text that nobody gave marks nothing; a member's testimony to a use of it stands in no paper.
+      const rule = await t.fetched("The clerk may waive any fee.\n", "https://port.example.org/rule-4");
       const law = await t.done("ann", declareNorm, {
         citation: "Rule 4",
         kind: "ordinance",
         issuer: { name: "Port" },
-        held: { state: "text", text: [{ document, extent: para(0) }] },
+        held: { state: "text", text: [{ document: rule, extent: para(0) }] },
         copy: { declared: "official", saysOfItself: [], currentThrough: null },
         period: { start: { stated: false }, end: { stated: false } },
         basis: null,

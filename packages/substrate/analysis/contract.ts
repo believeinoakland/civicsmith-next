@@ -638,7 +638,8 @@ export type InputGradeWhy =
  *  never combined with them, how surely the parties of its money inputs are who they are said to be: for each input
  *  the weakest of its facts' party grades (a calculation's as an input, its own), and the weakest of those (`parties`),
  *  each as it was when computed and `null` where no fact names a party. A total said to be paid to someone leans on it.
- *  A table declared from several captures is graded, on each read, by the declaration of it the call sees. */
+ *  A table declared from several captures is graded, on each read, by the declaration of it the call sees.
+ *  An input left out whole, another state of the same being counted, is not among them. */
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 // canon:q19h04 — Recipe arithmetic is not a weakening step: the method is disclosed, not graded
