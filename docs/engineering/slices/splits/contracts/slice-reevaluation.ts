@@ -232,10 +232,10 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //     contested: the filing, where the call may see it
 //       (`readFiling`); the filing, each time it begins to contest     `docketMovedAfter`
 //
-// A leg's `read_again` is no cause. All are read one step down, over the live basis and every accepted version. An
-// event under the record's flag is the cause above that tells of the same thing moving in the same way, and
-// `record_flagged` only where there is none. Once every event is a cause that was closed and the flag still stands, the
-// newest is `record_flagged` again, since nothing could clear the flag else.
+// A leg's `read_again` or `text_cleared` is no cause. All are read one step down, over the live basis and every
+// accepted version. An event under the record's flag is the cause above that tells of the same thing moving in the same
+// way, and `record_flagged` only where there is none. Once every event is a cause that was closed and the flag still
+// stands, the newest is `record_flagged` again, since nothing could clear the flag else.
 
 /** The id of a cause, opaque: the same move of the same thing under the same question has the same id at every reading,
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a

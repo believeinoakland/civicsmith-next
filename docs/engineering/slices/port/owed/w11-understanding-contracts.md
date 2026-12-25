@@ -5,7 +5,7 @@ The papers are [`slice-understanding.ts`](../../splits/contracts/slice-understan
 | Paper | Formatted | Bound |
 |---|---|---|
 | `slice-understanding.ts` | 82,108 | 84,328 |
-| `slice-reevaluation.ts` | 40,851 | 41,586 |
+| `slice-reevaluation.ts` | 40,869 | 41,604 |
 | `slice-aspirations.ts` | 39,285 | 40,600 |
 
 Three pieces, as drawn; no further cut. `slice/understanding` has two checkers, since it passes 75,000: the halves part at the section "what the system noticed and nobody asked for" (49 KB and 33 KB). The drawing guessed 74,000: the rules of the head, two tables of states and the four new items take what is more. The others have one checker each.
@@ -59,17 +59,18 @@ On paper, for the units that write the code to make true. The notices are closed
 - What names a purged thing is withheld from every member, so its words can be named by nobody. By `arfayn` they can still be expunged: `expungeFromHypotheses` and `expungeFromReevaluations` take the id of something purged in place of the acts, and answer `not_said` whatever they did, as `expungeWords` of `slice/looks` does. `slice/aspirations` withholds nothing for a purge but what its consumer removes, and needs none.
 - Every refusal that names something tells it as a fact (rule "what a refusal tells", in each head).
 - Each has its rebuild after a copy is put back.
-- "To be settled before code": the first by `wholeRestriction` (above). The second by what is owed of `LegMove` below. The third: `kernel/store` clears the rows keyed to a purged bundle; a table has one such column, so what is held on a question is keyed by it, and what was made for a project by the project; the consumer finds the rest, and until it has, `HiddenReader` answers `null`, which hides it. The fourth: `questionOf` and `projectsDrawing` of `slice/inquiry` and `OpenGapReader` answer at once, for which `slice/aspirations` is given the scheduler's context (`whole`); of a document in a progression nobody does yet (below). The fifth: two of the four owners page what one check found, `transitionsOf` of `substrate/obligations` gives an obligation's, and money's is owed (below).
+- "To be settled before code": the first by `wholeRestriction` (above). The second by `LegMove`, whose paper now says it holds in a copy put back. The third: `kernel/store` clears the rows keyed to a purged bundle; a table has one such column, so what is held on a question is keyed by it, and what was made for a project by the project; the consumer finds the rest, and until it has, `HiddenReader` answers `null`, which hides it. The fourth: `questionOf` and `projectsDrawing` of `slice/inquiry` and `OpenGapReader` answer at once, for which `slice/aspirations` is given the scheduler's context (`whole`); of a document in a progression nobody does yet (below). The fifth: two of the four owners page what one check found, `transitionsOf` of `substrate/obligations` gives an obligation's, and money's is owed (below).
 
 ## Owed by others
 
-**One job beneath, before this family's code:** three packages and the words of five papers.
+**One job beneath, before this family's code:** three packages.
 
 - `substrate/money`: `detectorNoticedBy(money, ctx, { project, detector, version, after, limit })`: "Takes the handle, the call's context, a project, one detector at one version, a position and a limit (at most 500), and answers a page of what that version noticed, exactly those that `detectorResults` answers the call for the project, the latest `found` first." As `checkNoticedBy` and `patternNoticedBy` are. It blocks nothing: until then `readNoticed` reads `detectorResults` whole.
 - `substrate/obligations`: (a) `obligationsChangedAfter(obligations, after, limit)`: "returns in order what was done to obligations: revised, or withdrawn; and each change recorded of an occurrence's state, by the obligation and the occurrence's key. Internal: it applies no sight." With it `slice/reevaluation` takes `obligations` at its start, and one row of its table changes. (b) `overdueNow(obligations, ctx, { obligation, after, limit })`: "answers the occurrences of adopted obligations, or of the one named, that stand overdue as of the call and that it may see, the latest to become so first." `overdueNoticed` tells of each that ever did. Neither blocks: until then the one is looked at in turn, and the other worked out from `overdueNoticed` and `occurrenceAt`.
 - `substrate/calendar`: `progressionsHolding(calendar, item)`: "Takes the handle and a document's or an event's id, and returns the keys of the progressions in a stage of which it stands. Internal: it applies no sight, waits for nothing, and serves the order of work alone." **It blocks** what `workServes` promises of a document placed in a progression.
-- `slice/question-reading`, in its paper: `LegMove` says "and the same in a team's copy put back: it is made of stable ids and of instants that travel, never of a row's own number"; else every cause closed stands again there. `BasisHeld.legs` gives `at`, when each leg was cited or last changed (`document_destroyed` is told since then). The heads of the paper, `flagOf` and `settleFlag` name `slice/reevaluation` for `slice/understanding`.
-- `slice/inquiry`, in its paper: the comment on `servesNow` names `slice/understanding` and `slice/reevaluation` beside the two it has. `slice/import`, `import-arrivals` and `slice/contradiction`, in theirs: the comments that name `slice/understanding` for a re-evaluation name `slice/reevaluation` (`importChangesAfter`, `ACCEPTANCE_RAISED`, the head of `slice/contradiction`, `contradictionsChangedAfter`). Comments alone.
+- `slice/question-reading`, in its paper: `LegConditionCode` and the table before it lack `text_cleared`, which `slice/inquiry` has on `main` since `c41e26823`, as `CitationMovedCode` of `slice/citing` does; whoever moves that code takes both from `main`. It is no cause here, since the leg counts as cited and `slice/citing` tells who cited it.
+
+**Written into their papers with this unit,** comments but for one field: in `slice/question-reading`, `LegMove` is the same in a team's copy put back (else every cause closed would stand again there), and `BasisHeld.legs` gives `at` (`document_destroyed` is told since then); it was 6 bytes under 75,000 bound, so it has two checkers now, parted at "reading strength". There and in `slice/import`, `slice/import-arrivals` and `slice/contradiction`, a re-evaluation is `slice/reevaluation`'s; `servesNow` of `slice/inquiry` names both pieces beside the two it had.
 
 **With the family, or after it**
 
@@ -126,7 +127,7 @@ For whoever writes the code, by piece. There is no code of today's to open.
 
 **In what order, and in how many pull requests:** five, `main` whole after each. The family needs waves 4 to 10; the last needs `slice/docket-signing`.
 
-1. *What is owed beneath, one job:* `substrate/money`, `obligations` and `calendar`, with the papers of `slice/question-reading`, `inquiry`, `import`, `import-arrivals` and `contradiction`. Three packages. A paper whose package has landed by then is changed there instead, `question-reading` with this job and the others, whose comments alone change, when next opened.
+1. *What is owed beneath, one job:* `substrate/money`, `obligations` and `calendar`. Three packages.
 2. *The names, one job, before any code,* once `slice/docket-signing` stands: `slice/understanding`'s contract becomes its paper, `slice/reevaluation` and `slice/aspirations` are made as contracts alone, as `slice/understanding` is one today, and `slice/projects` and `slice/action` take their types from them, with their tests of types. Five. Without it the landing of the first would change eight packages. Nothing is promised that isn't today: each `CLAUDE.md` says that the contract has no code.
 3. *`slice/understanding`,* with `app/plane`, `edge/words`, `slice/network` and the list of what is kept in the test of `slice/restore`. Five.
 4. *`slice/aspirations`,* with the same four. Five.
