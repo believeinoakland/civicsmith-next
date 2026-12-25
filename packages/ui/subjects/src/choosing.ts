@@ -3,6 +3,7 @@
 
 import type { DocumentTold, PassageHit, SearchAnswer } from "@civicsmith/slice-find";
 import type { CitedPassage, Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type { Norm } from "@civicsmith/substrate-norms";
 import {
   type Ask,
   called,
@@ -228,4 +229,38 @@ export const chooseSource = (given: {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     none: (answer) => note(cut(answer) ? "screen.subject.source-none-cut" : "screen.subject.source-none"),
     more: cut,
+  });
+
+// ---- a law, a standard, a policy or a decision ----
+
+export type Law = Pick<Norm, "id" | "citation" | "kind">;
+export const lookForLaw = (words: string): Ask<Page<Norm>> =>
+  look(OPS.normsIn, { kind: null, instrument: null, path: null, citation: words, at: null, after: null, limit: LAWS });
+const LAWS = 50;
+/** Choosing a rule the record holds, by its citation. */
+export const chooseLaw = (given: {
+  readonly key: string;
+  readonly label: Phrase;
+  readonly help: Phrase;
+  readonly stands: Looking<Law>;
+  readonly change: (stands: Looking<Law>) => void;
+  readonly found: Reading<Page<Norm>> | undefined;
+  /** The kinds that can stand there, `null` for all; and the one the screen is about, which never can. */
+  readonly kinds: readonly Norm["kind"][] | null;
+  readonly but: string | null;
+}): View =>
+  choosing<Law, Page<Norm>>({
+    ...given,
+    placeholder: "screen.standard.law-words",
+    shown: ({ citation }) => called(citation),
+    offered: ({ items }) =>
+      items
+        .filter(({ id, kind }) => id !== given.but && (given.kinds === null || given.kinds.includes(kind)))
+        .map((is) => ({
+          value: is.id,
+          is: { id: is.id, citation: is.citation, kind: is.kind },
+          words: called(is.citation),
+        })),
+    none: ({ next }) => note(next === null ? "screen.standard.law-none" : "screen.standard.law-none-cut"),
+    more: ({ next }) => next !== null,
   });

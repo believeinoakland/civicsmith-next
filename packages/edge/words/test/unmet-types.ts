@@ -636,15 +636,23 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Served",
       "ServiceHeaderRefused",
       "ServiceOtherHost",
-      "SignInOver",
       "Unchanged",
       "VisitOver",
     ],
-    starting: ["ConsumerUnregistered", "MandateReaderRegistered", "OtherRoutesRegistered", "UnattendedGateRegistered"],
+    starting: [
+      "MandateReaderRegistered",
+      "MemberPlacesRegistered",
+      "OtherRoutesRegistered",
+      "UnattendedGateRegistered",
+    ],
   },
   "intake/file-safety": {
     between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
+  },
+  "intake/member-sign-ins": {
+    between_packages: ["SignInOver"],
+    starting: ["ConsumerUnregistered"],
   },
   "intake/sources": {
     between_packages: ["InboxKindMalformed", "Rests", "SecretKeyMalformed", "TimestampsShown", "WithheldReason"],

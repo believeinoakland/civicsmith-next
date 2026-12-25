@@ -1626,7 +1626,13 @@ export type TextUnnamed = "text_unnamed";
  *  the declaration's fields that the proposal leaves open, and always the member's own reason) and performs the act it
  *  proposes as the member's own, at most once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`,
  *  `recordForce`, `writeRelation` with the claiming layer's validator, `recordAdoption` or `recordImposition`, each
- *  refusing as that act does. A proposer's stated reason never serves as the member's. */
+ *  refusing as that act does. A proposer's stated reason never serves as the member's.
+ *
+ *  What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves open,
+ *  among them `held` where it names no text. An adoption: `from`, when it began, always, and refused
+ *  `arguments_malformed` without it; `body` where an event is the adopting act; and `detail`, a standard's edition and
+ *  how it was taken in. A force or a relation: `detail`, as who holds a discretion, in place of what was proposed. An
+ *  imposition: nothing. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
 export const acceptNormsProposal: Op<
@@ -1713,15 +1719,19 @@ export const proposals: Op<
 // ---- reads ----
 
 /** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
- *  marked), and whom it binds. */
+ *  marked), whom it binds, and the days through which it was recorded as known in force (the latest day first,
+ *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
+ *  left out). */
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export type NormRead = {
   readonly norm: Norm;
   readonly portions: readonly HeldPortion[];
   readonly forces: readonly ProvisionForce[];
   readonly whom: WhomItBinds;
+  readonly knownThrough: readonly KnownThrough[];
 };
 
-/** Takes a norm, and answers it with its portions, forces and whom it binds. A reading-room or paywalled text is
+/** Takes a norm, and answers it as `NormRead` says. A reading-room or paywalled text is
  *  answered to no caller that is not a member; a restricted norm, to a viewer who may not see it, as unknown. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it

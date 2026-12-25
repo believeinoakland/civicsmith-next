@@ -71,6 +71,9 @@
       "path": "../../substrate/organisations"
     },
     {
+      "path": "../../substrate/people"
+    },
+    {
       "path": "../../substrate/ties"
     },
     {

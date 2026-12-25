@@ -13,7 +13,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Fetching, FetchStart, MandateReader, OtherRoutes, UnattendedGate } from "../contract.ts";
+import type { Fetching, FetchStart, MandateReader, MemberPlaces, OtherRoutes, UnattendedGate } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 
@@ -30,7 +30,6 @@ export type DeclaredService = {
 export class FetchState {
   readonly store: FetchStart["store"];
   readonly ops: FetchStart["ops"];
-  readonly scheduler: FetchStart["scheduler"];
   readonly contribute: FetchStart["contribute"];
   readonly activeMember: FetchStart["activeMember"];
   readonly memberContributes: FetchStart["memberContributes"];
@@ -43,7 +42,11 @@ export class FetchState {
   readonly randomness: FetchStart["randomness"];
 
   readonly mandates = new Map<DirectingActKind, MandateReader>();
-  readonly slots: { gate: UnattendedGate | null; routes: OtherRoutes | null } = { gate: null, routes: null };
+  readonly slots: { gate: UnattendedGate | null; places: MemberPlaces | null; routes: OtherRoutes | null } = {
+    gate: null,
+    places: null,
+    routes: null,
+  };
   /** The figure a part of the system states for a host it knows, by the host. */
   readonly stated = new Map<string, number>();
   readonly services = new WeakMap<object, DeclaredService>();
@@ -53,7 +56,6 @@ export class FetchState {
   constructor(start: FetchStart) {
     this.store = start.store;
     this.ops = start.ops;
-    this.scheduler = start.scheduler;
     this.contribute = start.contribute;
     this.activeMember = start.activeMember;
     this.memberContributes = start.memberContributes;

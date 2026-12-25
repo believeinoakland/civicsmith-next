@@ -235,7 +235,17 @@ export const Cases = casesObject({
         [],
       );
       refusedWith(await act(w, setsOf, { ...ask, concerns: contract }), "arguments_malformed");
-      refusedWith(await act(w, setsOf, { ...ask, focus: null }), "arguments_malformed");
+      const ofNone = await wrote(w, createSet, {
+        purpose: "trail",
+        label: "Of no project",
+        concerns: null,
+        focus: null,
+        reason: "Begun before there was a project.",
+      });
+      assert.deepEqual(
+        (await looked(w, setsOf, { ...ask, focus: null }, w.ctx.bo)).items.map((one) => one.id),
+        [ofNone.set],
+      );
       refusedWith(await act(w, setsOf, { ...ask, purpose: "ledger" }), "vocabulary_unknown");
       refusedWith(await act(w, setsOf, { ...ask, focus: null, concerns: "ENT-2026-9999" }), "entity_unknown");
       refusedWith(await act(w, setsOf, { ...ask, after: "a b" }), "position_malformed");

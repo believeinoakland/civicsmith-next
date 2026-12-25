@@ -1,6 +1,6 @@
 // What the parts of a person's page share: what the page asks and remembers, and what one part of it is given.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-registers";
@@ -14,7 +14,8 @@ import type {
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
-import type { Candidate, IdentityCluster, Line, PersonFact } from "@civicsmith/substrate-organisations";
+import type { Line } from "@civicsmith/substrate-organisations";
+import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
@@ -27,7 +28,7 @@ import type { Who } from "./people-rows.ts";
 export type SourceKey = "state" | "tie" | "claim-a" | "claim-b";
 export type WhomKey = "state" | "tie" | "claim";
 /** The lists of the page that are read a page at a time. */
-export type ListKey = "lines" | "offices" | "events" | "documents" | "naming";
+export type ListKey = "lines" | "offices" | "events" | "documents" | "naming" | "follows";
 
 /** The forms of the page. */
 export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove";

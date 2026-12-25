@@ -1,41 +1,10 @@
-// The package's tables, all in the head. Each holds one kind of row, so that whether its rows may leave the team, and
+// The accounts' tables, all in the head. Each holds one kind of row, so that whether its rows may leave the team, and
 // whether a purge clears them, is one answer for the table. No row holds a key, a token or any part of one.
-import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
-import { must } from "./outcome.ts";
+import { type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { MARK, SETTING_SHAPE, TEAM_SETTING, table } from "./table.ts";
 
-type Kept = {
-  readonly key?: readonly string[];
-  readonly exportClass?: ExportClass;
-  /** The column naming the project a row goes with, for a table a project's purge clears. */
-  readonly project?: string;
-};
+export { MARK, TEAM_SETTING };
 
-// Settings and accounts stand through a purge, as the members they belong to do; what is a project's own goes with it.
-const table = (
-  name: string,
-  { key = [], exportClass = "never", project }: Kept,
-  ...steps: readonly Migration["statements"][]
-): TableDeclaration =>
-  must(
-    declareTable({
-      name,
-      mode: key.length > 0 ? "append-only" : "mutable",
-      key,
-      purge: project === undefined ? "exempt" : "clear",
-      exportClass,
-      derivedFrom: [],
-      bundleColumn: project ?? null,
-      migrations: steps.map((statements, before) => ({ step: before + 1, statements })),
-    }),
-    `the table ${name}`,
-  );
-
-const SETTING_SHAPE: Migration["statements"] = (t) => [
-  sql`CREATE TABLE ${t} (owner TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, set_by TEXT NOT NULL, set_at TEXT NOT NULL, PRIMARY KEY (owner, name))`,
-];
-
-/** The team's own settings, each by name with its JSON value, who set it, when. */
-export const TEAM_SETTING = table("team_setting", { exportClass: "administrators_only" }, SETTING_SHAPE);
 /** A member's settings, by their handle. */
 export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
 
@@ -157,60 +126,10 @@ export const OPENING = table("opening", {}, (t) => [
   sql`CREATE TABLE ${t} (account TEXT NOT NULL, generation INTEGER NOT NULL, hold TEXT NOT NULL, call TEXT NOT NULL, whom TEXT NOT NULL, statement TEXT NOT NULL, sent_at TEXT NOT NULL, reply TEXT, objected INTEGER NOT NULL, PRIMARY KEY (account, generation, hold, call))`,
 ]);
 
-/** The name each member goes by with each provider, drawn at random. */
-export const END_USER = table("end_user", {}, (t) => [
-  sql`CREATE TABLE ${t} (member TEXT NOT NULL, provider TEXT NOT NULL, name TEXT NOT NULL UNIQUE, PRIMARY KEY (member, provider))`,
-]);
-
 /** Which recipients each member was told of. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 export const TOLD = table("told", {}, (t) => [
   sql`CREATE TABLE ${t} (member TEXT NOT NULL, provider TEXT NOT NULL, host TEXT NOT NULL, told_at TEXT NOT NULL, PRIMARY KEY (member, provider, host))`,
-]);
-
-/** What each member marked seen. */
-export const SEEN = table("seen", {}, (t) => [
-  sql`CREATE TABLE ${t} (member TEXT NOT NULL, item TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY (member, item))`,
-]);
-
-/** Each step's room on an account: whose work, the AI with the names it answers under and the prices then, and the room
- *  held. Kept after it ends, so that a late call is still counted to it. */
-// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-export const USE_HOLD = table(
-  "use_hold",
-  {},
-  (t) => [
-    sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, generation INTEGER NOT NULL, owner TEXT NOT NULL, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
-    sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
-    sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
-    sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
-    sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
-  ],
-  // Which connecting a call presented is the call's to say, since a step may outlast one.
-  (t) => [sql`ALTER TABLE ${t} DROP COLUMN generation`],
-  // Whether the step was chosen with nobody there, which each call under it is judged by again.
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN unattended INTEGER NOT NULL DEFAULT 0`],
-  // The adapter and the door the step was given, `NULL` for one held before they were kept.
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN asked_by TEXT`],
-);
-
-/** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or
- *  worked out from the prices. It says nothing of what the work was or of the project it was in. */
-// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-export const AI_CALL = table("ai_call", {}, (t) => [
-  sql`CREATE TABLE ${t} (hold TEXT NOT NULL, call TEXT NOT NULL, account TEXT NOT NULL, member TEXT, act TEXT NOT NULL, use TEXT NOT NULL, ai TEXT NOT NULL, ms INTEGER NOT NULL, metered TEXT NOT NULL, tokens INTEGER, cost TEXT, currency TEXT, cost_by TEXT, answered_by TEXT, other_model INTEGER NOT NULL, ended TEXT NOT NULL, charged TEXT NOT NULL, PRIMARY KEY (hold, call))`,
-  sql`CREATE INDEX ${t}_by_account ON ${t} (account, ms)`,
-  sql`CREATE INDEX ${t}_by_member ON ${t} (member, ms)`,
-  sql`CREATE INDEX ${t}_by_act ON ${t} (act)`,
-  sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
-  sql`CREATE INDEX ${t}_by_other ON ${t} (ai, answered_by, ms) WHERE other_model = 1`,
-]);
-
-/** The one question put before an account's owners each day, what it would cost, the answer, and the act it paid
- *  for. */
-// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-export const EXPLORE_ASK = table("explore_ask", {}, (t) => [
-  sql`CREATE TABLE ${t} (account TEXT NOT NULL, day TEXT NOT NULL, question TEXT NOT NULL, project TEXT, estimate TEXT NOT NULL, answer INTEGER, act TEXT, PRIMARY KEY (account, day))`,
 ]);
 
 const CHANGE_SHAPE: readonly Migration["statements"][] = [
@@ -229,9 +148,7 @@ export const CHANGE = table("change", { key: ["change"] }, ...CHANGE_SHAPE);
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, ...CHANGE_SHAPE);
 
-/** What each consumer last did, and what was done once and is not done again. */
-export const MARK = table("mark", {}, (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`]);
-
+/** The accounts' own; those of their use are its own to declare. */
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TEAM_SETTING,
   MEMBER_SETTING,
@@ -244,12 +161,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROGRAM_SIGN_IN,
   SIGN_IN,
   OPENING,
-  END_USER,
   TOLD,
-  SEEN,
-  USE_HOLD,
-  AI_CALL,
-  EXPLORE_ASK,
   CHANGE,
   PROJECT_CHANGE,
   MARK,

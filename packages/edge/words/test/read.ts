@@ -83,6 +83,8 @@ export const READ_AS: Readonly<
   },
   "intake/fetch": {
     fetch: ["Unanswered"],
+  },
+  "intake/member-sign-ins": {
     refusal: ["HandOverAbsent"],
   },
   "kernel/credentials": {

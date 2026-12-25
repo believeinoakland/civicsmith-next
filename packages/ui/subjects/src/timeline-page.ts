@@ -2,7 +2,7 @@
 // event is told.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Definition, Instance } from "@civicsmith/substrate-calendar";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
@@ -22,7 +22,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, type Bundle, dateShown, documentSaid, inLine, type Named, type Names, named, note } from "./parts.ts";
+import {
+  atTimes,
+  type Bundle,
+  dateShown,
+  documentSaid,
+  inLine,
+  type Named,
+  type Names,
+  named,
+  note,
+  type Turned,
+} from "./parts.ts";
 
 /** What the address names: the things a timeline is read over, with the flow one of them is followed through; or a flow
  *  of steps by itself. */
@@ -64,6 +75,8 @@ export type Memory = {
   readonly from: string;
   readonly until: string;
   readonly most: number;
+  /** The pages turned to of the flows it is followed through. */
+  readonly turnedFlows: Turned;
   readonly tab: string;
   readonly steps: readonly StepDraft[];
   /** How many steps were begun, those taken away again among them, so that no new one takes the key of another. */

@@ -131,6 +131,9 @@
       "path": "packages/substrate/organisations/test"
     },
     {
+      "path": "packages/substrate/people"
+    },
+    {
       "path": "packages/substrate/norms/test"
     },
     {

@@ -2,7 +2,7 @@
 // a document, a grade, a period and what something rests on are shown.
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type {
   CitedPassage,
@@ -16,9 +16,11 @@ import type { Line, LineBasis } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
+  type Choice,
   called,
   day,
   each,
+  field,
   grade,
   identifier,
   itemClass,
@@ -58,6 +60,9 @@ export const AT = {
   timeline: ["app", "timeline", ":subject", ":within"],
   dueDate: ["app", "due-date", ":subject", ":within"],
   proceeding: ["app", "proceeding", ":subject"],
+  money: ["app", "money", ":subject", ":within"],
+  calculation: ["app", "calculation", ":subject"],
+  standard: ["app", "standard", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
@@ -69,6 +74,13 @@ export const timelineOf = (ids: readonly string[], flow: string | null = null): 
 export const dueDateOf = (id: string, occurrence: string | null = null): string =>
   screenAddress(AT.dueDate, { subject: id, within: occurrence });
 export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+/** A money trail, one figure, or what the record holds of the money of somebody or something, by the id. */
+export const moneyAt = (id: string): string => screenAddress(AT.money, { subject: id });
+/** A calculation; what one is to be worked out from, by its id; or, by its key, a table read in or a random sample. */
+export const calculationAt = (id: string): string => screenAddress(AT.calculation, { subject: id });
+export const tableAt = (key: string): string => calculationAt(`table-${key}`);
+export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
+export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
 /** A document's own page. */
 export const screenOfDocument = (id: string): string =>
   screenAddress(["app", "document", ":subject", ":within"], { subject: id });
@@ -80,6 +92,7 @@ export const ELSEWHERE = {
   add: "/app/add",
   members: "/app/members",
   registers: "/app/registers",
+  standards: "/app/standard",
 } as const;
 
 // ---- asking ----
@@ -209,6 +222,40 @@ const untold = (reading: Reading<unknown> | undefined): Untold => (reading?.is =
 const isRefused = (reading: Reading<unknown> | undefined, code: "document_unknown" | "event_unknown"): boolean =>
   reading?.is === "refused" && reading.refusal.code === code;
 
+/** Asks for each document and each event by its id, to stand beside something else asked, by those ids. */
+export const askHeld = (ids: Iterable<string>): Readonly<Record<string, Ask<HeldDocument | Event>>> =>
+  Object.fromEntries(
+    [...new Set(ids)].flatMap((id): readonly (readonly [string, Ask<HeldDocument | Event>])[] =>
+      id.startsWith("EVT-")
+        ? [[id, look(OPS.readEvent, { event: id })]]
+        : id.startsWith("INFO-")
+          ? [[id, look(OPS.heldDocument, { document: id })]]
+          : [],
+    ),
+  );
+/** The names of what was asked so (`askHeld`), and of the entities that `LABELS` asked for, if it stands among them. */
+export const namesFrom = (more: Readonly<Record<string, Reading<unknown>>>): Names => ({
+  entity: (id) => {
+    const labels = more[LABELS];
+    if (labels?.is !== "read") return untold(labels);
+    const found = (labels.value as readonly Label[]).find((one) => one.id === id);
+    return found === undefined || found.label === null || found.kind === null
+      ? null
+      : { label: found.label, kind: found.kind };
+  },
+  document: (id) => {
+    const one = more[id];
+    if (one?.is === "read") return one.value as HeldDocument;
+    return isRefused(one, "document_unknown") ? "unseen" : untold(one);
+  },
+  event: (id) => {
+    const one = more[id];
+    if (one?.is === "read") return one.value as Event;
+    return isRefused(one, "event_unknown") ? "unseen" : untold(one);
+  },
+});
+export const LABELS = "labels";
+
 /** The day it is now where the member is, as the ops that read a day take it. */
 export function today(now: () => number): {
   readonly value: string;
@@ -259,6 +306,55 @@ export const daysAhead = (now: () => number, years: number): { readonly from: st
  *  just done is counted. */
 export const thisMinute = (now: () => number): string =>
   new Date((Math.floor(now() / 60_000) + 1) * 60_000).toISOString().replace(".000Z", "Z");
+
+// ---- forms ----
+
+/** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
+ *  written in it. */
+export const formButton = <F extends string>(
+  open: F | "",
+  change: (form: F | "") => void,
+  name: F,
+  label: Phrase,
+  primary = false,
+): View =>
+  press({
+    key: `open-${name}`,
+    label: open === name ? "screen.timeline.close-form" : label,
+    means: open === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+    ...(primary && open !== name && { tone: "primary" }),
+    does: () => change(open === name ? "" : name),
+  });
+/** One of several in a list that opens. */
+export const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
+  field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
+/** The same, where what is chosen changes what is asked beside it. */
+export const menuAtOnce = (
+  name: string,
+  label: Phrase,
+  one: readonly Choice[],
+  stands: string,
+  choose: (value: string) => void,
+  help?: Phrase,
+): View =>
+  field({
+    name,
+    label,
+    ...(help !== undefined && { help }),
+    takes: { one },
+    choices: "menu",
+    atOnce: { stands, choose },
+  });
+/** The dates of a span as an op takes them: from the first to the last, each a day, a month or a year, and an end that
+ *  isn't stated left open; `null` where one can't be read. */
+export function spanGiven(
+  from: string,
+  to: string,
+  zone: string,
+): { value: string; precision: string; zone: string } | null {
+  if ([from, to].some((one) => one !== "" && !DATE.test(one)) || (from === "" && to === "")) return null;
+  return { value: from === to ? from : `${from || ".."}/${to || ".."}`, precision: "edtf", zone };
+}
 
 // ---- names ----
 
@@ -321,12 +417,27 @@ export function documentNamed(names: Names, id: string): View {
 // A document that isn't held and one that isn't theirs to see answer alike, so no more is said of either.
 const documentUntold = (why: Untold | "unseen"): View =>
   said(why === "unseen" ? "screen.subject.document-unseen" : UNTOLD[why]);
-const documentThing = (id: string, held: HeldDocument): View =>
+export const documentThing = (id: string, held: HeldDocument): View =>
   thing({ kind: "document", id, name: documentName(held), card: [said("screen.subject.document-card")] });
 /** The same in plain words, for a list to choose from. */
 export function documentSaid(names: Names, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentName(held);
+}
+/** A passage as something cites it, with what was found of its place when that was recorded: whether it lies inside its
+ *  document could not be told of those listed beside it. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export function placed(
+  passage: CitedPassage,
+  untold: readonly (CitedPassage & NonNullable<Unchecked["unchecked"]>)[],
+): CitedPassage & Unchecked {
+  const { document, extent } = passage;
+  const one = untold.find(
+    (other) => other.document === document && other.extent.kind === extent.kind && other.extent.ref === extent.ref,
+  );
+  return one === undefined
+    ? passage
+    : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
 }
 /** A passage: its document, and where in it, or that this could not be checked. */
 export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
@@ -557,3 +668,29 @@ export const note = (word: Phrase): View => layout("note", said(word));
 /** What is said beside anything overdue: that it was noticed, and that this asks a question and finds nobody at fault. */
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 export const noticed = (): View => layout("note", itemClass("noticed"), gapless, said("screen.subject.overdue-asks"));
+
+// ---- figures ----
+
+/** A figure as an answer carries it: one, or the two ends of a range. */
+type FigureHeld = {
+  readonly value?: string;
+  readonly low?: string;
+  readonly high?: string;
+  readonly sign?: string;
+  readonly unit?: string;
+  readonly currency?: string;
+  readonly asRead?: string;
+};
+/** Digits with their thousands apart. They stay text, since a figure is exact and a number of the browser's isn't. */
+const grouped = (digits: string): string => {
+  const [whole = "", part] = digits.split(".");
+  const apart = whole.replace(/\B(?=(\d{3})+$)/g, ",");
+  return part === undefined ? apart : `${apart}.${part}`;
+};
+/** A figure in full, with its sign, its currency or its unit: never rounded here. */
+export function figureText(held: FigureHeld): string {
+  const { value, low = "", high = "", sign, unit, currency } = held;
+  const digits =
+    value === undefined ? `${grouped(low)} – ${grouped(high)}` : `${sign === "-" ? "−" : ""}${grouped(value)}`;
+  return `${digits}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}${currency === undefined ? "" : ` ${currency}`}`;
+}

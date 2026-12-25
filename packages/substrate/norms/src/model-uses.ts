@@ -22,7 +22,8 @@ const why = text("Why it is proposed.");
  *  kinds are registered by the layers above, so they are named, not listed. */
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
-    purpose: "Read a norm, such as a law, policy, standard or judgment: its portions, their force and whom it binds.",
+    purpose:
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force.",
     args: record("The norm.", { norm }),
   },
   norms_in: {

@@ -18,7 +18,7 @@ import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
 import type * as norms from "@civicsmith/substrate-norms";
-import type * as organisations from "@civicsmith/substrate-organisations";
+import type * as people from "@civicsmith/substrate-people";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
 import type * as traverse from "@civicsmith/substrate-traverse";
@@ -85,7 +85,7 @@ type Owned = Pick<
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof money, "recordFact"> &
   Pick<typeof norms, "declareNorm"> &
-  Pick<typeof organisations, "recordPersonFact"> &
+  Pick<typeof people, "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "themes"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;

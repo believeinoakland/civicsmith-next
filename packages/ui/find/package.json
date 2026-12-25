@@ -31,6 +31,7 @@
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",

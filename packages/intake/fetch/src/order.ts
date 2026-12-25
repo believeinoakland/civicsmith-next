@@ -17,6 +17,7 @@ import type {
   MandateReaderRegistered,
   Order,
   OrderCode,
+  PlaceHeld,
   PublicAddress,
   SecretOther,
   UnattendedGate,
@@ -25,7 +26,7 @@ import type {
 import { heldOwn, hostOf, inBothSchemes } from "./address.ts";
 import { presentingAs } from "./browsers.ts";
 import { accept, refuse } from "./outcome.ts";
-import { goesTo, mayUseTeams, opened, type Placed, placeFor, type Session, standsFor } from "./places.ts";
+import { asked, opened, placeHeld, type Session, standsFor } from "./signed-in.ts";
 import { FetchState } from "./state.ts";
 
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -60,17 +61,8 @@ export type Judged = {
   readonly varied: AddressVaried | null;
   readonly presenting: Presenting;
   /** The place it is signed in at, `null` where it is not. */
-  readonly place: Placed | null;
+  readonly place: PlaceHeld | null;
 };
-
-/** What another package's reader answers, or `null` where it throws: what cannot be read authorizes nothing. */
-export function asked<T>(reader: () => T): T | null {
-  try {
-    return reader();
-  } catch {
-    return null;
-  }
-}
 
 /** How the act that directs the fetch comes to cover the address, over https or http: `named`, as is every address that
  *  no act directs; made by a run from one it had found; or `null` for not at all. */
@@ -144,19 +136,18 @@ function signedInAt(
   { address, directedBy, signIn }: Order,
   mandate: Mandate | null,
   member: Actor,
-): Outcome<Placed | null, Exclude<OrderCode, SecretOther>> {
+): Outcome<PlaceHeld | null, Exclude<OrderCode, SecretOther>> {
   if (signIn === null) return accept(null);
-  const found = placeFor(state, member, signIn.place, mayUseTeams(state, ctx, member));
+  const found = placeHeld(state, ctx, member, signIn.place, hostOf(address));
   if (!found.ok) return found;
-  const place = found.value;
-  const { site, whose, charge } = place;
-  if (!goesTo(place, hostOf(address))) return refuse("login_other_host");
-  if ("secret" in signIn)
-    return charge !== null && signIn.chargeShown !== charge ? refuse("charge_unshown") : accept(place);
+  const { place, charge } = found.value;
+  if ("secret" in signIn) return charge !== null && signIn.chargeShown !== charge ? refuse("charge_unshown") : found;
   if (charge !== null) return refuse("charge_members_act");
-  if (asked(() => mandate?.directsLogin({ site, whose })) !== true) return refuse("login_not_directed");
-  const run = directedBy.directed === "act" ? String(directedBy.act) : "";
-  return standsFor(state, signIn.opening, place, run) ? accept(place) : refuse("opening_over");
+  if (asked(() => mandate?.directsLogin(place)) !== true) return refuse("login_not_directed");
+  if (directedBy.directed === "none") return refuse("opening_over");
+  const stands = standsFor(state, signIn.opening, member, place, directedBy.act);
+  if (stands === null) return refuse("not_remembered");
+  return stands ? found : refuse("opening_over");
 }
 
 /** Judges an order as it stands now, sending, booking and writing nothing. */
@@ -210,9 +201,9 @@ export async function readied(
 ): Promise<Outcome<Ready, OrderCode> | BrowserRefusal> {
   const judged = judge(state, ctx, order);
   if (!judged.ok) return judged;
-  const { place } = judged.value;
+  const { place, member } = judged.value;
   if (place === null || order.signIn === null) return accept({ ...judged.value, session: null });
-  const got = await opened(state, place, order.signIn, hostOf(order.address));
+  const got = await opened(state, member, order.signIn, hostOf(order.address));
   return got.ok ? accept({ ...judged.value, session: got.value }) : got;
 }
 

@@ -5,12 +5,14 @@ import { describeOp } from "@civicsmith/kernel-ops";
 import {
   chooseProfiles,
   courtNotice,
+  deadlineRules,
   heldPlaces,
   INSTANCE_PACKAGE,
   INSTANCE_READINGS,
   instanceReport,
   nameWantedPlace,
   placesToTurnTo,
+  proceedingKinds,
   producingTeam,
   profiles,
   recordTeam,
@@ -79,6 +81,8 @@ test("the places held, the one wanted, whom to turn to and what a court can reac
     describeOp(heldPlaces),
     describeOp(wantedPlace),
     describeOp(placesToTurnTo),
+    describeOp(deadlineRules),
+    describeOp(proceedingKinds),
     describeOp(courtNotice),
   ]) {
     assert.equal(description.nature, "look", description.name);

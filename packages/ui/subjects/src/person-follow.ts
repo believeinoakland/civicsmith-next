@@ -1,7 +1,8 @@
 // Following a register's answer for one number of theirs, or a public body's own records; and what is followed already.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Follow, FollowSettings } from "@civicsmith/slice-following";
+import type { FollowSettings } from "@civicsmith/slice-follow-readings";
+import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-registers";
 import {
   act,
@@ -22,8 +23,8 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { atTimes, entityNamed, gapless, note, sortOf } from "./parts.ts";
-import { onceMore, type Part } from "./person-page.ts";
+import { atTimes, entityNamed, gapless, note, pager, sortOf } from "./parts.ts";
+import { onceMore, type Part, turning } from "./person-page.ts";
 
 const EVERY = { daily: true, weekly: true, monthly: true } as const satisfies Readonly<
   Record<FollowSettings["every"], true>
@@ -63,15 +64,15 @@ const followRow = ({ follow, subject, settings: { every }, running }: Follow): V
     beneath: running.runs ? null : running.why.map((why) => said(codeWord("following", why))),
   });
 
-const followed = ({ more }: Part): ViewPart =>
+const followed = ({ more, view }: Part): ViewPart =>
   more.follows === undefined
     ? null
     : state(more.follows, ({ items, next }) =>
-        items.length === 0
+        items.length === 0 && view.memory.turned.follows.length === 0
           ? null
           : together(
               layout("sheet", ...items.map(followRow)),
-              next === null ? null : note("screen.person.follows-more"),
+              pager("follows", view.memory.turned.follows, next, turning(view, "follows")),
             ),
       );
 
