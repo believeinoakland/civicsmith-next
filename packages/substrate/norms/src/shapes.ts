@@ -42,8 +42,8 @@ export function memberReason(value: unknown, max: number = REASON_MAX): string |
   return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
-/** A web address of a site and nothing more: no path, no query and no login. */
-const SITE_ALONE = /^(?:https?:\/\/)?[^\s/?#@]+\/?$/i;
+/** A web address of a site and nothing more, but for marks about it: no path, no query and no login. */
+const SITE_ALONE = /^[^\p{L}\p{N}]*(?:https?:\/\/)?[^\s/?#@]+(?:\/[^\p{L}\p{N}]*)?$/iu;
 
 /** Where a member says they looked for a norm, a place or a records request's reference, as `memberText` reads it, or
  *  `null` too where it begins with a web address and is more than a site's: what stands after the site may be the words

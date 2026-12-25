@@ -124,7 +124,7 @@ export const Cases = casesObject({
       assert.deepEqual(cited.held, { state: "cited", citedBy: page(doc, 2) });
       assert.deepEqual(cited.passages, []);
       const search = {
-        places: ["the clerk's website", "https://clerk.example.gov/", page(doc, 0)],
+        places: ["the clerk's website", "https://clerk.example.gov/", "(https://law.example.gov/)", page(doc, 0)],
         request: "PRR-14",
         answer: page(doc, 1),
       };
@@ -381,6 +381,7 @@ export const Cases = casesObject({
       [notFound({ request: "" }), [toldPart("field", "search_request")]],
       // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
       [notFound({ places: ["https://db.example.com/?q=jane doe"] }), [toldPart("field", "search_place")]],
+      [notFound({ places: ["(https://db.example.com/jane-doe)"] }), [toldPart("field", "search_place")]],
       [notFound({ places: ["db.example.com/jane-doe"] }), [toldPart("field", "search_place")]],
       [notFound({ request: "https://db.example.com/?q=jane doe" }), [toldPart("field", "search_request")]],
     ];

@@ -722,9 +722,10 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
 export const isSameAddress: (text: string, address: string) => boolean = isSameAddressImpl;
 
 /** Takes a reason as it is given, and answers whether it begins with a web address, with its scheme or without, spaces
- *  typed in the scheme, beside the dots of the host or after it included, and so
- *  might be one and nothing more: what follows can't be told from words that were searched for. An act whose reason is
- *  kept where it can't be cut refuses such a one, so that no paid result's address ever stands there alone. */
+ *  typed in the scheme, beside the dots of the host or after it included, and so might be one and nothing more: what
+ *  follows can't be told from words that were searched for. A quote, a bracket, a dash or an unseen character before the
+ *  address is no word before it. An act whose reason is kept where it can't be cut refuses such a one, so
+ *  that no paid result's address ever stands there alone. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressImpl;
 
