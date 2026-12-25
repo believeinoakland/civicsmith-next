@@ -188,3 +188,76 @@
 - 660, 662 merged; 663 (w8-following-users) merging.
 - 663 merged; 664 (fc-edge-notes) merging. No job yet: n8texng9k (kernel/record, the record's other words of a member), n49dy1pnm (substrate/time eventsConcerning index).
 - six-contracts-6-assistant started 13:10 (plans' papers committed).
+- 664 merged; 665 (plans, plan-replies contracts) merging. Tell Arch: 659, 662, 665 to fold.
+- 665 merged, told Arch; 666 (fc-overdue-ahead) merging.
+- 666 merged; 667 (CAPTURE FAMILY) merging, n41zqmz2g left open for flaws-c-2-match-reasons (amended; start after 667). If ci of 667 fails: land.py capture-pieces-5-family w4-capture-family mend 667 (left.md says what to expect). After 667: 400 closes unmerged; looks-403.js; land w5-publication (left.md: five steps).
+- 667 MERGED 12:58 UTC: wave 4 complete. 400 closed unmerged. Started: flaws-c-2, looks-403, build-w5-publication.
+- 670 (assistant contracts; new slice/answer-check, run-kinds, run-web) merging: tell Arch. six-pieces need units for run-kinds, run-web, counsel-packets and one beneath (nryf4t7xw fleet/agent, n95s96ker intake/review; slice/import and kernel/authority for filings).
+
+## The graph, 25 December 2026
+Written after 670 merged. It replaces every older line above on what waits for what. Each script is `runs/<name>.js`, with its arguments in `<name>.json`, dry-run; its units make their own worktrees. Run only the names below, each once, and never a whole run (`waveNN-pieces.js`, `six-pieces.js`, `flaws-d.js`).
+**Never start:** wave6-pieces-2-users (2b ran in its place), wave7-pieces-1-looks (taken away: 558 (c)), wave7-pieces-5-content-worlds (2b did it), and any `*-contracts-*`, `small-flaws-*`, `flaws-b-*`, `flaws-c-*`, `capture-*`: all have run or are running.
+**Running as this was written,** so named below by branch: w5-publication (build-w5-publication), then w5-document-deletion and w5-removed-shown (w5-publication-b); w5-sources (wave5-pieces-3b); w6-text and w6-interpretation (wave6-pieces-4); looks-403; w9-register-files (wave9-pieces-1); fc-match-reasons (flaws-c-2). `python3 status.py` shows which still do.
+**How to read "after":** the branch is on main. A writer may start on a branch that is finished, pushed and not yet merged; its script tells it to merge that in, and only its landing waits. Of a `(ground)` stage the next writers start from its branch, and nothing lands before the `(family)` stage, which lands them together.
+
+**Now, nothing to wait for**
+- flaws-d-1-time (substrate/time, n49dy1pnm). flaws-d-2-formats-reading (found/formats nse0zh31b and nzqtje306, then found/reading nwb4c9mzn and n71k0pxpy; a chain of two).
+
+**After what is running**
+- six-pieces-2-owed (organisations `officeReadAs`, authority, fleet/agent nryf4t7xw, intake/review n95s96ker, credentials): fc-match-reasons.
+- flaws-d-4-headings (ncx11x2b2): w9-register-files.
+- wave5-pieces-3c-source-parts: w5-sources.
+- wave6-pieces-5-acquisition: w6-text and w6-interpretation written.
+- wave8-pieces-5-question-keeping: w5-publication.
+- wave10-pieces-1-docket-users: w5-publication. ITS PULL REQUEST ALSO WAITS FOR THE CANON: it returns "WAITS TO LAND"; have Arch apply fold-529-w10-docket-1-inbox-WAITS.json, then `land.py` from 'land'.
+- wave9-pieces-12-case-drafts: w5-removed-shown, w5-sources.
+
+**Waves 6 and 7**
+- wave6-pieces-6-family (family): wave6-5. Then wave6-pieces-7-after: w6-family. And flaws-d-3-text (intake/text takes what flaws-d-2 gives): w6-family, flaws-d-2.
+- wave7-pieces-3-standing-acts: looks-403, w6-family.
+- wave7-pieces-4-sweeps-operations (a chain of three): wave7-3, w6-after.
+- wave7-pieces-6-content (a chain of two): w6-family, w6-after.
+
+**Wave 8**
+- wave8-pieces-6-question-ground (ground): wave8-5, w5-sources, w5-publication, w6-family, w6-after, w7-content.
+- wave8-pieces-7-inquiry, -8-question-reading, -9-citing: wave8-6 written; one after another, or 8 beside 7 and 9 beside 8 on the ground alone. Then wave8-pieces-10-question-family (family).
+- wave8-pieces-11-follow-ground (ground): w6-family, w6-after, all of wave7-3 and -4.
+- wave8-pieces-12-follow-readings, -13-following, -14-watches: wave8-11 written, one after another. Then wave8-pieces-15-following-family (family).
+
+**Wave 9**
+- wave9-pieces-2-registers-ground (ground): w9-register-files, looks-403, w6-family, w6-after, w7-operations, w8-following-family. Then wave9-pieces-3-registers, -4-register-imports, then -5-registers-family (family; closes 13 notices).
+- wave9-pieces-6-import-keeping: w5-removed-shown, w7-operations, w8-question-family. Then wave9-pieces-7-import-lens-arrivals (a chain of two).
+- wave9-pieces-9-contradiction (lands nothing): w6-family, w6-after, w7-content, w8-question-family. Then wave9-pieces-10-contradiction-acts, which lands both. Then wave9-pieces-11-contradiction-screen: also w7-content-after.
+
+**Wave 10**
+- wave10-pieces-2-docket-ground (ground): wave10-1, w5-sources, w5-removed-shown, w7-content, w8-question-family, w9-contradiction-acts. Then wave10-pieces-3-docket; then -4-docket-inbox and -5-docket-signing side by side.
+- wave10-pieces-6-docket-family (family): 3, 4 and 5 written. ITS PULL REQUEST ALSO WAITS FOR fold-529-w10-docket-2-pieces-WAITS.json (Arch). After it close 407 and 410 unmerged, and tell Arch that `71d1gb` goes.
+
+**Waves 11 and 12**
+- wave11-pieces-2-names: w10-docket-family. wave11-pieces-3-understanding: wave11-2, w8-question-family, w7-content.
+- wave11-pieces-4-aspirations: wave11-3, w8-following-family, w7-operations, w6-family. wave11-pieces-5-reevaluation (beside 4): wave11-3, w10-docket-family, w9-contradiction-acts, w9-import-arrivals.
+- wave12-pieces-1-beneath: w7-operations. wave12-pieces-2-names-users (a chain of two): wave11-2.
+- wave12-pieces-3-project-stances: wave12-2, wave11-3, wave11-5, w9-import-lens, w5-publication. wave12-pieces-4-project-journal: wave12-3. wave12-pieces-5-projects: wave12-4, wave12-1, wave11-4, w9-registers-family.
+
+**Wave 13, wave 14 and the first of the six**
+- wave13-pieces-1-marks: w8-question-family. wave13-pieces-2-names: wave12-2, w9-case-drafts, w9-registers-family, w10-docket-family.
+- six-pieces-2b-names (determinations, success-records): wave13-2. BEFORE wave14-1.
+- wave14-pieces-1-names-contracts (a chain of two): wave12-2; its second also six-2b, wave13-2, w10-docket-family, wave11-2.
+- wave13-pieces-3-case-evidence: wave13-1, wave13-2, wave12-3, w9-case-drafts, w9-registers-family, w7-content, w5-sources. wave13-pieces-4-case-checks: wave13-3, w10-docket-family, w9-contradiction-acts, w9-import-arrivals, w5-removed-shown. wave13-pieces-5-case-preparation: wave13-4.
+- six-pieces-3-determinations: six-2b, six-2-owed, wave12-3, wave11-5, w9-import-arrivals, w9-contradiction-acts, w8-question-family, w5-removed-shown. six-pieces-3b-success-records: six-3.
+- six-pieces-4-case-signing: wave13-5, wave12-5, wave14-1, w5-removed-shown.
+- wave14-pieces-2-action-keeping (makes tools/world-actions): wave14-1, wave13-5, wave12-5, wave11-4, six-3 and six-3b. Then wave14-pieces-3-action, -4-litigation-holds (with it tell Arch that `8tgk19` is retired), -5-action-dates, one after another.
+
+**The rest of the six**
+- six-pieces-2c-names-filings-plans (a chain of two: the contracts of filings, counsel-packets and escalation; then of plans and plan-replies): wave14-1.
+- six-pieces-2d-owed-import (slice/import, for filings): wave9-7.
+- six-pieces-5-filings: six-2c, six-2d, six-2-owed, six-3, wave14-5, wave12-4. Then six-pieces-5b-counsel-packets.
+- six-pieces-6-escalation (beside 5): six-2c, six-2-owed, six-3, wave14-5.
+- six-pieces-7-plans: six-2c, six-5, six-6, wave12-4, w8-following-family. Then six-pieces-8-plan-replies.
+- six-pieces-9-answer-check (a chain of two, with slice/run-kinds; both pure): wave12-2 alone, so it can fill a free place early.
+- six-pieces-9b-run-web: six-9's first, w5-sources, wave12-3.
+- six-pieces-10-assistant: six-9 whole, six-9b, six-8, six-2-owed, wave12-5, wave11-3, w9-contradiction-acts, w8-following-family, w8-question-family, w7-content, w6-family.
+
+**Before a piece lands,** its page's folds are in the canon (Arch). Open for Bob and read by the scripts: `qc5c2wp2h` (plans), `qm0f8pp6d` and `qny0exanm` (the log of looks), `qs50tj6m6` (the complete copy).
+**In no script:** the split of intake/file-safety (`qy191a3bt`, Bob sees it first); the complete copy itself, after 3c; ui/subjects taking up what datasets and analysis newly offer (contract notices nk0p4bban, nfw42yhya); n6p5hm6qy (a comment of found/passages and slice/content). No open flaw is without a job. Near the limit of 100,000 bytes: substrate/obligations 98,462, kernel/record 96,463; nothing is added there without a cut.
+**What the scripts carry:** amend-670.py (waves 5 to 14; list in lst.py), six-pieces-build.py and flaws-d-build.py, over p16i_common.py; the scripts as they were are in prev/item670. To bring them up to a later main: change MAIN and RUNS in p16i_common.py and run the three again, but take out of lst.py, and out of the `out(...)` line of the other two, what has started by then.

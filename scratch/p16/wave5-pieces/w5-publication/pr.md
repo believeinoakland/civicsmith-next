@@ -12,8 +12,8 @@ One unit of wave 5 of the splits (harvest map §6 items 525, 528, 529, 532, 556 
 ## How it was checked
 
 - `pnpm check` passed on `slice/public-docket`, `slice/publication`, `slice/docket`, `app/plane`, `edge/words` and `ui/published`, and the whole was type-checked after the contract changes. Four checkers who wrote none of it then read it: what they found is mended, with a test for each broken promise but the two below.
-- [AFTER THE MERGE: what was run again, and what capture's family changed]
-- Not tested: that the case file's run stops on an edition deleted meanwhile, and `app/plane`'s reading of a register of captures that can't be read whole.
+- Once capture's family (#667) and #652 were on `main`, it was merged in: `publishedPlaces` is the `PublishedReader` of `intake/withholding`, which `app/plane` registers in place of its own; and an archive limited to projects, of which the team held a file openly already, is told of as an archive of that file (`arrivalsUntold`). The whole was type-checked, and `pnpm check` passed on `slice/publication`, `app/plane`, `slice/docket`, `slice/restore` and `edge/words`.
+- Not tested: that the case file's run stops on an edition deleted meanwhile, and `app/plane`'s reading of a register of captures that can't be read whole, and of archives (`archivesHolding`), since nothing in the program publishes yet.
 
 ## Contract changes, and who must act
 
@@ -45,7 +45,7 @@ Passed by, each for the reason given:
 - `slice/docket`'s other notices: wave 10, which writes it anew.
 - `ncgp2ecx8`, `n049b2t3n`, `neqnpx95g`, `nrm72yf4t`, `n6c5b8h02`: the two kinds of a team's copy, which this doesn't touch. `njmxs004w`: home addresses in lists, likewise.
 - `n6g23efsd`, `nk0p4bban`, `nfw42yhya` (`ui/subjects`): draws and calculations; one line on a docket word changed here.
-- [AFTER THE MERGE: what `canon notices --below` names besides]
+- What `canon notices --below` names of packages only used, new since the merge (`n95s96ker`, `nwb4c9mzn`, `nzqtje306`, `n49dy1pnm`, `n5vtqatjy`, `nce1g47p3`): suggestions, what a reading keeps, events by the day, filings, and an entry of the canon that was settled. This uses none of it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

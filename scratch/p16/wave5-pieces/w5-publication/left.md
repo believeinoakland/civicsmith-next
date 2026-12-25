@@ -1,3 +1,7 @@
+# STATE (f699cf1cd, 25 December, after #667 and #652 merged): nothing is left to build
+
+The five steps below are done, main (up to #667) is merged in and committed, not pushed. The checker reads `git show --remerge-diff f699cf1cd`; then the lander pushes, opens the pull request with pr.md (both places filled in) and closes the notices it lists. `canon merged --dry-run` raises the two notices as before. What follows is history, but for the decisions, notices and contract lists.
+
 # w5-publication: after writer 3. Everything is built but what needs claude/w4-capture-family
 
 **The lander's first look (df7b2c65, 25 December).** claude/w4-capture-family wasn't on main, so nothing was merged or changed; no pull request is open. The description is drafted in pr.md here: fill its two "AFTER THE MERGE" places and check its lines against what is then so.
