@@ -1,6 +1,7 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { expunge, joinTransaction, sql } from "@civicsmith/kernel-store";
@@ -9,9 +10,12 @@ import { registerMeetingClock } from "@civicsmith/slice-operations";
 import type * as C from "../contract.ts";
 import { answerRun, linkRun, planWatchesRun, reliersOf, unlinkRun } from "./acts.ts";
 import * as D from "./declare.ts";
+import { clearRun, expungeNotesRun, flagRun, flagsRun } from "./flags.ts";
+import { markRun, marksRun } from "./marks.ts";
 import { dropUnnamed, meetingClock, meetingsConsumer, namedRun, nameRun } from "./meetings.ts";
 import { runIn, State } from "./state.ts";
 import { FLAG, FLAG_NOTE, MARK, MEETINGS } from "./tables.ts";
+import { keepOrStop, markedChanged } from "./told.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -48,6 +52,8 @@ export const startWatches: typeof C.startWatches = (start) => {
     ["slice/operations", () => registerMeetingClock(start.operating, meetingClock(state))],
     ["intake/withholding", () => registerDocumentForgetter(start.withholding, D.PACKAGE_NAME, forgetIn(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, meetingsConsumer(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, markedChanged(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, keepOrStop(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -77,6 +83,12 @@ export const startWatches: typeof C.startWatches = (start) => {
     provide(D.unlinkWatch, PARSE.unlinkWatch, unlinkRun),
     provide(D.planWatches, PARSE.planWatches, planWatchesRun),
     provide(D.answerWatchQuestion, PARSE.answerWatchQuestion, answerRun),
+    provide(D.markWatched, PARSE.markWatched, markRun),
+    provide(D.watchMarks, PARSE.watchMarks, marksRun),
+    provide(D.flagSecondLook, PARSE.flagSecondLook, flagRun),
+    provide(D.clearSecondLook, PARSE.clearSecondLook, clearRun),
+    provide(D.secondLooks, PARSE.secondLooks, flagsRun),
+    provide(D.expungeSecondLookNotes, PARSE.expungeSecondLookNotes, expungeNotesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Watches);

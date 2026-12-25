@@ -60,18 +60,29 @@ import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
+import { dutyTold as dutyToldImpl } from "./src/answers.ts";
 import {
   answerWatchQuestion as answerWatchQuestionImpl,
+  clearSecondLook as clearSecondLookImpl,
+  expungeSecondLookNotes as expungeSecondLookNotesImpl,
+  flagSecondLook as flagSecondLookImpl,
+  KEEP_OR_STOP as KEEP_OR_STOPImpl,
   linkWatch as linkWatchImpl,
+  MARKED_CHANGED as MARKED_CHANGEDImpl,
+  markWatched as markWatchedImpl,
   meetingsNamed as meetingsNamedImpl,
   nameMeetings as nameMeetingsImpl,
   planWatches as planWatchesImpl,
   SECOND_LOOK_NOTE_MAX as SECOND_LOOK_NOTE_MAXImpl,
+  secondLooks as secondLooksImpl,
   unlinkWatch as unlinkWatchImpl,
+  WATCHES_ITEMS as WATCHES_ITEMSImpl,
   WATCHES_PACKAGE as WATCHES_PACKAGEImpl,
+  watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
-import { WATCHES_READINGS as WATCHES_READINGSImpl } from "./src/readings.ts";
+import { notesExpungedUnderHold as notesExpungedUnderHoldImpl } from "./src/flags.ts";
+import { marksReader as marksReaderImpl } from "./src/marks.ts";
+import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
   registerMarkable as registerMarkableImpl,
   registerPlanReader as registerPlanReaderImpl,
@@ -102,7 +113,7 @@ export type Watches = Branded<object, "Watches">;
  *  next looked at before a meeting is worked out anew, and the feed of notes expunged under a hold goes on past the
  *  last position given. It arms no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const watchesRebuild: (watches: Watches) => OwnerRebuild = later("watchesRebuild");
+export const watchesRebuild: (watches: Watches) => OwnerRebuild = watchesRebuildImpl;
 
 /** What is given at startup: the handle of `slice/following`; the store handle; the holds on ops, the record (with no
  *  bundle type), the scheduler and the catalog of items (with `WATCHES_ITEMS`); the handles of capture and review (how
@@ -443,7 +454,7 @@ export const markWatched: Op<
   { readonly item: MarkedItem; readonly on: boolean; readonly stood: boolean },
   ArgumentsMalformed | NotASession | ItemUnknown,
   "authored"
-> = later("markWatched");
+> = markWatchedImpl;
 
 /** Takes a position (or `null`) and a limit, and answers what the caller marked and may still see, with since when, the
  *  latest first. Nobody else's mark is ever answered, counted or exported, to an administrator either. Admitted to a
@@ -454,7 +465,7 @@ export const watchMarks: Op<
   FollowingPage<{ readonly item: MarkedItem; readonly since: Instant }>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
-> = later("watchMarks");
+> = watchMarksImpl;
 
 /** A flag asking the team to look at an item again: the item; who raised it, when, and their note, `null` once it is
  *  expunged, and then by whom, when and on what ground (`expunged`); and who cleared it and when, `null` while it is
@@ -490,7 +501,7 @@ export const flagSecondLook: Op<
   { readonly flag: SecondLook; readonly stood: boolean },
   ArgumentsMalformed | NotASession | CapabilityMissing | ItemUnknown | NoteMalformed,
   "authored"
-> = later("flagSecondLook");
+> = flagSecondLookImpl;
 
 /** Takes an item, and clears its open flag, which is kept with who cleared it. Admitted to a session of any member who
  *  holds contribute and may see the item. */
@@ -500,7 +511,7 @@ export const clearSecondLook: Op<
   SecondLook,
   ArgumentsMalformed | NotASession | CapabilityMissing | ItemUnknown | NotFlagged,
   "authored"
-> = later("clearSecondLook");
+> = clearSecondLookImpl;
 
 /** Takes an item (`null` for any), whether to read open flags alone, a position (or `null`) and a limit, and answers
  *  the flags on items the call may see, the latest first. Admitted to a member's session and to the assistant. */
@@ -515,7 +526,7 @@ export const secondLooks: Op<
   FollowingPage<SecondLook>,
   ArgumentsMalformed | ItemUnknown | PositionMalformed,
   "look"
-> = later("secondLooks");
+> = secondLooksImpl;
 
 // ---- notes that may not be held ----
 
@@ -546,7 +557,7 @@ export const expungeSecondLookNotes: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
-> = later("expungeSecondLookNotes");
+> = expungeSecondLookNotesImpl;
 
 /** A position in the feed of notes expunged under a litigation hold. Positions only increase, and are no count. */
 export type NotesPosition = Branded<number, "NotesPosition">;
@@ -573,7 +584,7 @@ export const notesExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: NotesPosition | null;
-} = later("notesExpungedUnderHold");
+} = notesExpungedUnderHoldImpl;
 
 // ---- the slots ----
 
@@ -664,7 +675,7 @@ export const dutyTold: (
   watches: Watches,
   member: Actor,
   duty: Id<string>,
-) => { readonly until: string; readonly since: Instant } | null = later("dutyTold");
+) => { readonly until: string; readonly since: Instant } | null = dutyToldImpl;
 
 /** What this package tells of one thing a search or a browse lists: whether the caller watches it, and its open flag
  *  for a second look, with who raised it, when and their note, `null` for none. Of a note expunged `note` is `null` and
@@ -702,7 +713,7 @@ export type MarksRead = {
 /** Takes the handle, and returns what `slice/find` browses by, which the composition root gives to its `registerMarks`:
  *  the shape is that slot's own. */
 // canon:crnvxr — Find
-export const marksReader: (watches: Watches) => MarksRead = later("marksReader");
+export const marksReader: (watches: Watches) => MarksRead = marksReaderImpl;
 
 // ---- what members are told ----
 
@@ -740,7 +751,7 @@ export type KeepOrStopCode = "plan_closed" | "promises_met";
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
-export const MARKED_CHANGED: ItemKind<MarkedChangedCode> = later("MARKED_CHANGED");
+export const MARKED_CHANGED: ItemKind<MarkedChangedCode> = MARKED_CHANGEDImpl;
 
 /** A plan that relied on a watch ended: a To-do for each link whose question is due and whose watch nobody else that
  *  the one asked may see relies on, those one answer would settle being one item, addressed as `answerWatchQuestion`
@@ -748,11 +759,11 @@ export const MARKED_CHANGED: ItemKind<MarkedChangedCode> = later("MARKED_CHANGED
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 // canon:yhdy2t — One check across many instances is one item with many instances
-export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = later("KEEP_OR_STOP");
+export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = KEEP_OR_STOPImpl;
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by whom it is told to, and names nothing that they may not see. An open flag for a second look is shown where
  *  its item is and among those browsed, and raises none. */
 // canon:m3nb22 — A count is a disclosure
 // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
-export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = later("WATCHES_ITEMS");
+export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = WATCHES_ITEMSImpl;

@@ -28,13 +28,14 @@ Rules a change must keep:
 
 ## How it is built
 
-In part. Written: the tables of every part (`src/tables.ts`), the start, a document's meetings, the links with their question, and the slots. What members mark and flag, the act on notes and its feed, the two readers for other packages, the items and the rebuild are bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
-
 - `src/state.ts` begins with what goes through states and which one place answers each fact.
 - `src/watched.ts` alone asks a watch's owner how it stands. Every reading asks anew.
 - `src/links.ts` works out what is told of a link: who may see it, who relies on the watch, whether its question is due, and whom it is put to. The caller's own sight is their call's; anybody else's is judged by the projects they take part in, since no call is theirs.
 - `src/acts.ts` has the acts. What is followed is stopped or kept in the act's own transaction. An address's and a standing question's owner acts in a transaction of its own, so the answer stands in `carrying` first, under a claim of two minutes, and `src/answers.ts` works out from what the owner shows whether one that was never ended was given.
 - `src/meetings.ts` works out the coming meetings of each body and rule that a document names, as the whole team sees them, and keeps them in `coming`: `slice/operations` asks for the next look where nothing can be waited for. The consumer does it once a day, and `nameMeetings` as it names a body.
+- `src/marked.ts` alone asks the owner of a thing that members mark or the team flags: whether a call may see it, its title, and what changed in it. A mark on an entity needs the entity alone; its flags, which say that somebody looked into it, a document that the reader may see too.
+- `src/marks.ts` has members' marks and what `slice/find` browses by; `src/flags.ts` the flags, the act on their notes, and the feed of such acts done under a litigation hold, whose positions are instants, so that they go on past the last after a copy is put back.
+- `src/told.ts` works out both kinds of item as they are read, and keeps nothing. A thing marked has one item a day, by the days of the team's zone, from what its owners tell now: a change that its owner no longer tells of is told no more. A removal that is written on several versions of an address is told once.
 - As a document is expunged (`src/start.ts`), marks on it go without a tombstone, which would say that somebody watched it.
 - The tests' world (`test/workers/world.ts` over `kernel.ts`) starts everything beneath by hand and by the starters of the families, since `tools/world` and `tools/world-following` rest on this package.
 

@@ -5,8 +5,8 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ActEntry, actHistory, OPERATIONS_PAGE_MAX, type OperationsPage } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
-import type { Answers, LinkSeen } from "./links.ts";
-import { runIn, type State, textOrNull } from "./state.ts";
+import { type Answers, type LinkSeen, linksOfWatch } from "./links.ts";
+import { runIn, State, textOrNull } from "./state.ts";
 import { ANSWER, CARRYING, LINK } from "./tables.ts";
 import { type Watched, watchOf } from "./watched.ts";
 
@@ -137,3 +137,23 @@ export function release(
     if (answer !== null) writeAnswer(tx, one, answer);
   }
 }
+
+/** What a member is told of a duty ends by their own answers alone, the last of them, until they link the duty to a plan
+ *  once more. A stop holds from the end of the day it was given. */
+// canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
+export const dutyTold: typeof C.dutyTold = (watches, member, duty) => {
+  const state = State.of(watches);
+  const watch = { of: "duty", id: duty } as const;
+  const answers = answersStanding(state, watch);
+  const given = [...answers.values()].filter(({ by }) => by === member);
+  const last = given.reduce<C.WatchAnswer | null>(
+    (latest, one) => (latest === null || compareInstants(one.at, latest.at) > 0 ? one : latest),
+    null,
+  );
+  if (last === null) return null;
+  const isLinkedSince = linksOfWatch(state, watch).some(
+    ({ link, by, at }) => by === member && compareInstants(at, last.at) >= 0 && answers.get(link)?.by !== member,
+  );
+  if (isLinkedSince) return null;
+  return { until: last.answer === "stop" ? state.dayOf(last.at) : last.answer.keep, since: last.at };
+};

@@ -8,11 +8,13 @@ import { obligationOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 
-/** A watch as a call that may see it finds it: its own project, `null` for none; the projects by which it is seen, `null`
+/** A watch as a call that may see it finds it: what it goes by, the address watched or what the duty asks, `null` where
+ *  its owner tells none; its own project, `null` for none; the projects by which it is seen, `null`
  *  where whoever sees the plan sees it as far as its owner tells; its last day, `null` for none set, and for a duty
  *  always, which has none of its own; whether it has ended; whether it is a policy's; and the one member who sees it,
  *  `null` where it isn't one member's. */
 export type Watched = {
+  readonly title: string | null;
   readonly project: Id<string> | null;
   readonly seenBy: readonly Id<string>[] | null;
   readonly until: string | null;
@@ -31,23 +33,32 @@ export function watchOf(state: State, ctx: CallContext, { of, id: asked }: C.Wat
     const stands = watchStands(following, id);
     if (stands === null) return null;
     const { project, seenBy, until, policy } = stands;
-    return { project, seenBy, until, ended: stands.state !== "standing", policy, only: null };
+    return { title: null, project, seenBy, until, ended: stands.state !== "standing", policy, only: null };
   }
   if (of === "address") {
     const reader = watchReader(operating);
     const stands = reader.seen(ctx, id) ? reader.standing(id) : null;
     if (stands === null) return null;
-    const { project, until, ended } = stands;
-    return { project, seenBy: project === null ? null : [project], until, ended, policy: false, only: null };
+    const { address, project, until, ended } = stands;
+    return {
+      title: address,
+      project,
+      seenBy: project === null ? null : [project],
+      until,
+      ended,
+      policy: false,
+      only: null,
+    };
   }
   if (of === "duty") {
     const duty = obligationOf(obligations, ctx, id, state.today().day);
     if (!duty.ok) return null;
     const ended = duty.value.withdrawn !== null;
-    return { project: null, seenBy: null, until: null, ended, policy: false, only: null };
+    const { act } = duty.value.fields.performance;
+    return { title: act, project: null, seenBy: null, until: null, ended, policy: false, only: null };
   }
   const question = state.questions?.read(ctx, id) ?? null;
   if (question === null) return null;
   const { member, until, ended } = question;
-  return { project: null, seenBy: null, until, ended, policy: false, only: member };
+  return { title: null, project: null, seenBy: null, until, ended, policy: false, only: member };
 }

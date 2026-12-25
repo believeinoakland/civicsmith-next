@@ -1,12 +1,14 @@
 # `w8-watches`: `slice/watches`
 
-Written anew from its contract. This page grows with the piece: its first part is in, the second is under "Owes".
+Written anew from its contract, whole; `src/later.ts` is gone. No item of the contract changed.
 
 ## Met
 
-- `slice/watches`, "whose meetings a document is about", the links of watches to plans with their question, the slots, and the tables of every part ([`w8-following-contracts.md`](w8-following-contracts.md), "Owes").
+- `slice/watches`, "whose meetings a document is about", the links of watches to plans with their question, the slots, members' marks, the flags for a second look with the act on their notes, the two readers for other packages, the items and the rebuild ([`w8-following-contracts.md`](w8-following-contracts.md), "Owes").
 - `slice/watches`, the requirement notice `nqenbwt6n` (`mwn6jz`): only what a reader may see counts as relying on a watch, so nobody is told of a hidden project that does.
 - `slice/watches`, the requirement notices `n1yetrjn6`, `n2cqqkmyz`, `n6ye68s5c`, `n9n5ws9v6`, `napd3hvmw`, `nj5sqk8gd`, `nmpe6kn04`, `ntmzfetv0` and `nxvk2hj9z`: they came of the fold that divided the keys, and ask nothing of the code.
+- `slice/watches`, the flaw notice `nakhwgshs`: `SecondLook` and `MarksTold` say of a note expunged by whom, when and on what ground.
+- `slice/watches`, the second half of `n78qx3m7p`: `notesExpungedUnderHold` says what the hold was asked of (`over`): the item, where it is a bundle found from the corpus, else `null`.
 - `slice/watches` (`slice-watches.ts`), what is said of a whole follow, and its filling of `FollowReliers.forget`: neither is written.
 
 ## Owed by others
@@ -14,9 +16,15 @@ Written anew from its contract. This page grows with the piece: its first part i
 - `slice/operations` `OneWatchReader`, `substrate/obligations`, a point of the contract left open (`xjs68v`): `answerWatchQuestion` says that a question passes to the plan's owners once the member who linked the watch may see the link no longer. That another member sees a watched address, or a duty, can be told here only by the projects they take part in: `standing` doesn't say by which projects the document of an address's looks is seen, and obligations offers no such answer of a duty. So where that member still takes part in the plan's project, and lost sight of the document alone, the question waits, and nobody else is asked. Wanted: `seenBy` in `standing`, as `WatchStands` of `slice/following` has it, and the same of an obligation, with no call's context. It blocks nothing else, and the watch goes on meanwhile.
 - `slice/standing-acts` `ActPace`, `armActs`: an act that follows a body's meetings has its next turn worked out anew once a day, so one whose document's body is named, or whose meeting is moved, may be told of it up to a day late, and a look due within that day is made late. Wanted: that `slice/watches` can say, in its transaction, that the meetings of a document changed.
 
-## Owes
-
-- `slice/watches`, the second part: marks, flags, the act on notes and its feed, `dutyTold`, `marksReader`, the items with their producers, `watchesRebuild`, and with them `nakhwgshs` and the second half of `n78qx3m7p`.
+- `intake/capture` `SourceStatus` (flaw notice `nsqcq09ne`): `at` moves each time the same status is told again. A removal of one address that two confirm on two days, as two projects' watches, is told to a member who marked the document once for each day, the first item going as the second comes (`MARKED_CHANGED`). `slice/watches` reads the status alone and can't mend it.
+- `substrate/entities` `Resolution` (flaw notice `ndh0dt9nk`): a stronger resolution takes the place of the one before with its own instant, so a document that names a marked entity is told again on the day its connection was made firmer. The same.
+- `app/plane`, in the landing: `startWatches` after `startFollowing`, with the holds of `WATCHES_PACKAGE`: the record's with no bundle type, the items' with `WATCHES_ITEMS`; and what `WatchesStart` lists, `custody`, `joined`, `demandKnown` and `zone` as `slice/standing-acts` and `slice/looks` have them. `WATCHES_PACKAGE.name` stands among `WithholdingStart.forgetters`. `marksReader(watches)` goes to `registerMarks` of `slice/find` as it is. `notesExpungedUnderHold` waits for `slice/litigation-holds`, `dutyTold` for the packages that put a duty's dates before members. `registerPlanReader`, `registerStandingQuestions` and `registerMarkable` are filled by the packages that keep plans, standing questions and the kinds marked; `slice/plans` offers its plans as the kind `plan`, by which an item names a plan by its title. `watchesRebuild` runs after `followingRebuild`.
+- `edge/words`, in the landing, whose tests run once then:
+  - acts: `name_meetings`, `link_watch`, `unlink_watch`, `answer_watch_question`, `mark_watched`, `flag_second_look`, `clear_second_look`, and among those warned of `expunge_second_look_notes` ("The words of every flag's note on this go for good. The flags stay."); looks: `meetings_named`, `plan_watches`, `watch_marks`, `second_looks`;
+  - refusals: `notice_unknown` ("The active profiles hold no such notice rule for a meeting."), `plan_unknown`, `plan_closed`, `matter_unknown`, `watch_unknown`, `watch_over` ("That watch has ended."), `link_unknown`, `link_answered`, `not_asked`, `watch_relied_on` ("Another plan or project relies on this, so it can't be stopped here."), `item_unknown` ("There is no such thing here that you can see."), `note_malformed` ("A note is one line of up to 500 characters, and not blank."), with the facts `size` and `bound`, and `not_flagged` ("Nobody has flagged this, or the flag was cleared already."); of another package at these acts: `nothing_to_expunge`, `ground_incomplete`, `demand_kind_unlisted`, `hold_in_place`, `hold_unknown`, and at `answer_watch_question` `act_unknown`, `act_standing`, `follow_unknown`, `follow_standing`, `policy_stands`;
+  - codes in answers: why no meeting is told, `no_meeting`, `notice_unread`, `notice_undetermined`; why a question is asked, `plan_closed`, `promises_met`; the grounds of `expunged`;
+  - items: `marked_changed` (`watches-1`) and `keep_or_stop` (`watches-2`). `newer_copy` to `parts_changed` and `marked_changed` come with `changes`, how many; `marked_changed` in a detail with the count of each kind beside it, by the kind's code; the ways of deriving come with nothing. `plan_closed` and `promises_met` come with `watch` (`follow`, `address`, `duty` or `question`), `until` and `plans`, how many. An item names a watched address by the kind `watch`, a duty by `obligation`, a standing question by `standing_question`, a link by `watch_link`;
+  - the codes nobody meets: `slot_filled`, `registration_refused`, `markable_kind_taken`, `body_unnamed` (`meetingsNamed` answers `null` then); `in_place` and `unknown` of the feed of holds; `arguments_malformed` as everywhere.
 
 ## Must act
 

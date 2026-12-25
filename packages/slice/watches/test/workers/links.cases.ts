@@ -1,23 +1,24 @@
 import assert from "node:assert/strict";
-import { followSubject, follows, setFollowEnd, stopFollow } from "@civicsmith/slice-following";
-import { readWatch, setWatchEnd, watchDocument } from "@civicsmith/slice-operations";
-import { declareObligation, withdrawObligation } from "@civicsmith/substrate-obligations";
+import { follows, policyWatches, setFollowEnd, stopFollow } from "@civicsmith/slice-following";
+import { readWatch, setWatchEnd } from "@civicsmith/slice-operations";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { withdrawObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answerWatchQuestion,
   linkWatch,
   planWatches,
   unlinkWatch,
+  WATCHES_PACKAGE,
   type WatchLink,
-  type WatchRef,
 } from "../../contract.ts";
+import { addressWatched, duty, follow, link, OTHER, PLAN, plan } from "./linked.ts";
 import {
   aiIn,
   at,
   capture,
   DAY,
   DUES,
-  entity,
   MINE,
   MINUTE,
   member,
@@ -29,29 +30,10 @@ import {
   world,
 } from "./world.ts";
 
-const PLAN = "PLAN-2026-aaaaaaaaaaaaaaaa";
-const OTHER = "PLAN-2026-bbbbbbbbbbbbbbbb";
 const QUESTION = "a standing question";
 const LAST_DAY = "2027-03-31";
 const EVERY_FOLLOW = { which: "all", of: null, project: null, about: null, after: null, limit: 10 } as const;
 
-const plan = (w: World, name: string, over: Partial<Plan> = {}): Plan => {
-  const made: Plan = { project: TIPS, matters: {}, closed: null, met: null, ...over };
-  w.plans.set(name, made);
-  return made;
-};
-/** A dataset followed for a project, or for the team at large; each `name` is an address of its own. */
-const follow = async (w: World, name = "a", project: string | null = null, who: Who = "ann"): Promise<WatchRef> => {
-  const { follow } = await w.done(who, followSubject, {
-    subject: { of: "dataset", address: `https://data.example.gov/${name}.csv`, key: "id" },
-    settings: { every: "weekly", page: "as_served", access: "open", archiveSave: "declined" },
-    project,
-    until: null,
-  });
-  return { of: "follow", id: follow.follow };
-};
-const link = async (w: World, who: Who, watch: WatchRef, to = PLAN, matters: readonly string[] | null = null) =>
-  (await w.done(who, linkWatch, { plan: to, matters, watch })).link;
 const linksOf = async (w: World, who: Who, of = PLAN): Promise<readonly WatchLink[]> =>
   (await w.done(who, planWatches, { plan: of, after: null, limit: 50 })).items;
 const only = async (w: World, who: Who, of = PLAN): Promise<WatchLink> => {
@@ -61,42 +43,6 @@ const only = async (w: World, who: Who, of = PLAN): Promise<WatchLink> => {
 };
 const stop = (link: WatchLink) => ({ link: link.link, answer: "stop" as const });
 const keep = (link: WatchLink, day = LAST_DAY) => ({ link: link.link, answer: { keep: day } });
-const addressWatched = async (w: World, project: string | null = null): Promise<WatchRef> => {
-  const document = await capture(w, "https://board.example.gov/agenda", "The agenda.\n");
-  const { watch } = await w.done("ann", watchDocument, {
-    document,
-    project,
-    page: "as_served",
-    archiveSave: "declined",
-    until: null,
-  });
-  return { of: "address", id: watch.watch };
-};
-const duty = async (w: World): Promise<WatchRef> => {
-  const { obligation } = await w.done("ann", declareObligation, {
-    clause: "the board's own calendar",
-    fields: {
-      modality: "duty",
-      obligor: await entity(w, "body", "Selectboard"),
-      obligee: null,
-      actingFor: null,
-      performance: { act: "Publish the minutes.", moneyFacts: [], reaches: [] },
-      source: { kind: "dependency", why: "The audit needs them." },
-      commitsTo: null,
-      trigger: { kind: "date", date: { value: "2027-02-01", precision: "day", zone: "America/Halifax" } },
-      due: { basis: "window", date: { value: "2027-02-01", precision: "day", zone: "America/Halifax" } },
-      exceptions: [],
-      enforcer: null,
-      observers: [],
-      matter: null,
-      reported: [],
-      delegation: null,
-      reviews: null,
-      focus: null,
-    },
-  });
-  return { of: "duty", id: obligation };
-};
 
 export const Cases = casesObject({
   // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
@@ -409,6 +355,34 @@ export const Cases = casesObject({
     assert.deepEqual([kept.until, kept.ended, kept.asked], [LAST_DAY, false, null]);
     await w.done("ann", withdrawObligation, { obligation: watch.id, reason: "It was met another way." });
     assert.equal((await only(w, "bo")).ended, true);
+  },
+
+  // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+  "nobody is asked about a policy's watch, which ends with the policy alone": async (state, env) => {
+    const w = world(state, env);
+    const of = plan(w, PLAN);
+    const document = await capture(w, "https://board.example.gov/policy", "The board reads each letter aloud.\n");
+    const passage = { document, extent: { kind: "document", ref: "document" } };
+    const policy = await w.done("ann", declareNorm, {
+      citation: "Policy 7 of the Selectboard",
+      kind: "policy",
+      issuer: { name: "Selectboard" },
+      held: { state: "text", text: [passage] },
+      copy: { declared: "undetermined", saysOfItself: [], currentThrough: null },
+      period: { start: { stated: false }, end: { stated: false } },
+      basis: null,
+      supersedes: null,
+      reason: "The board works by it.",
+      inquiry: null,
+      restrictedTo: null,
+      detail: { family: null, forceSource: null, owner: null, target: null },
+    });
+    await w.pass(2 * DAY);
+    const watches = await w.done("bo", policyWatches, { which: "all", policy: policy.id, after: null, limit: 1 });
+    const made = await link(w, "bo", { of: "follow", id: watches.items[0]?.watch ?? "" });
+    of.closed = at(START);
+    assert.equal(await w.refused("bo", answerWatchQuestion, stop(made)), "not_asked");
+    assert.deepEqual([(await only(w, "bo")).asked, await w.items("bo", WATCHES_PACKAGE)], [null, []]);
   },
 
   "a plan's watches are read a page at a time, the latest linked first": async (state, env) => {

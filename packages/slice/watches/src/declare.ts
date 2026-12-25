@@ -1,5 +1,6 @@
 // What the package declares: itself and its bound, and its ops with the parsers their arguments enter by.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { declareItemKind, type ItemKind } from "@civicsmith/kernel-notice";
 import {
   type AuthoredNature,
   type CallerClass,
@@ -19,7 +20,7 @@ import {
 import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { either, fieldsOf, listOf, must, number, orNull, parser, text, word } from "./values.ts";
+import { either, fieldsOf, flag, ground, listOf, must, number, orNull, parser, text, word } from "./values.ts";
 
 /** A package's name, from the words after `@civicsmith/`. */
 export const nameOf = (words: string): PackageName => must(parsePackageName(`@civicsmith/${words}`), words);
@@ -94,6 +95,7 @@ const look = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
+const item = fieldsOf({ kind: text, id: text });
 const watchRef = fieldsOf({ of: word("follow", "address", "duty", "question"), id: text });
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
@@ -110,6 +112,17 @@ export const PARSE = {
     link: text,
     answer: either(word("stop"), fieldsOf({ keep: text })),
   }),
+  markWatched: parser<ArgsOf<typeof C.markWatched>>({ item, on: flag }),
+  watchMarks: parser<ArgsOf<typeof C.watchMarks>>({ after: orNull(text), limit: number }),
+  flagSecondLook: parser<ArgsOf<typeof C.flagSecondLook>>({ item, note: text }),
+  clearSecondLook: parser<ArgsOf<typeof C.clearSecondLook>>({ item }),
+  secondLooks: parser<ArgsOf<typeof C.secondLooks>>({
+    item: orNull(item),
+    open: flag,
+    after: orNull(text),
+    limit: number,
+  }),
+  expungeSecondLookNotes: parser<ArgsOf<typeof C.expungeSecondLookNotes>>({ item, ground }),
 };
 
 const said = shapes.text;
@@ -136,3 +149,76 @@ export const answerWatchQuestion: typeof C.answerWatchQuestion = act(
   PARSE.answerWatchQuestion,
   "reversible",
 );
+
+export const markWatched: typeof C.markWatched = act("mark_watched", PARSE.markWatched, "reversible");
+// canon:25nyjs — A watch mark is read back only to the member who set it
+export const watchMarks: typeof C.watchMarks = look("watch_marks", PARSE.watchMarks, null);
+export const flagSecondLook: typeof C.flagSecondLook = act("flag_second_look", PARSE.flagSecondLook, "reversible");
+export const clearSecondLook: typeof C.clearSecondLook = act("clear_second_look", PARSE.clearSecondLook, "reversible");
+export const secondLooks: typeof C.secondLooks = look("second_looks", PARSE.secondLooks, {
+  purpose: "Lists the flags by which members ask the team to look at something again, with their notes, latest first.",
+  args: shapes.record("Which flags.", {
+    item: shapes.orNull(
+      shapes.record("The one thing whose flags to read, or null for any.", {
+        kind: said("What kind of thing it is, such as document, entity or follow."),
+        id: said("The thing's id."),
+      }),
+    ),
+    open: shapes.flag("Whether to read only the flags nobody has cleared."),
+    ...paged,
+  }),
+});
+export const expungeSecondLookNotes: typeof C.expungeSecondLookNotes = act(
+  "expunge_second_look_notes",
+  PARSE.expungeSecondLookNotes,
+  "terminal",
+);
+
+// ---- the kinds of item ----
+
+// canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+export const MARKED_CHANGED: ItemKind<C.MarkedChangedCode> = must(
+  declareItemKind<C.MarkedChangedCode>({
+    owner: PACKAGE_NAME,
+    name: "marked_changed",
+    id: "watches-1",
+    aboutBody: true,
+    machineWork: false,
+    class: "noticed",
+    // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+    setAside: false,
+    says: [
+      "marked_changed",
+      "newer_copy",
+      "source_changed",
+      "source_gone",
+      "named_in",
+      "follow_changed",
+      "state_moved",
+      "words_changed",
+      "parts_changed",
+      "by_comparison",
+      "by_two_looks",
+      "by_the_record",
+      "found_in_several_ways",
+    ],
+  }),
+  "the kind marked_changed",
+);
+export const KEEP_OR_STOP: ItemKind<C.KeepOrStopCode> = must(
+  declareItemKind<C.KeepOrStopCode>({
+    owner: PACKAGE_NAME,
+    name: "keep_or_stop",
+    id: "watches-2",
+    aboutBody: false,
+    machineWork: false,
+    class: "to_do",
+    resolves: [answerWatchQuestion],
+    says: ["plan_closed", "promises_met"],
+  }),
+  "the kind keep_or_stop",
+);
+export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = Object.freeze([
+  MARKED_CHANGED,
+  KEEP_OR_STOP,
+] as const);

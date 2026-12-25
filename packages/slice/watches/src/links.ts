@@ -1,11 +1,12 @@
 // A link between a watch and the plan that set it running: who may see it, who relies on the watch, whether its question
 // is due, and whom it is put to. All of it is worked out at each reading; the acts are in `acts.ts`.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import type { Addressee } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type State, textOrNull } from "./state.ts";
-import { LINK } from "./tables.ts";
+import { ANSWER, LINK } from "./tables.ts";
 import { type Watched, watchOf } from "./watched.ts";
 
 /** The states of the table at `WatchLink`, and what a member's act does to each. That a link is `due` or `open` again is
@@ -48,6 +49,13 @@ export const linksOfPlan = (state: State, plan: string, before: number): readonl
 export const linksOfWatch = (state: State, { of, id }: C.WatchRef): readonly LinkRow[] =>
   state
     .rows(sql`SELECT * FROM ${LINK} WHERE watch_of = ${of} AND watch_id = ${id} AND taken_at IS NULL ORDER BY n DESC`)
+    .map(rowOf);
+/** The links that stand and have no answer, in the order made. */
+export const linksUnanswered = (state: State, after: number): readonly LinkRow[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${LINK} l WHERE taken_at IS NULL AND n > ${after} AND NOT EXISTS (SELECT 1 FROM ${ANSWER} a WHERE a.link = l.link) ORDER BY n`,
+    )
     .map(rowOf);
 export function linkHeld(state: State, link: string): LinkRow | null {
   const [row] = state.rows(sql`SELECT * FROM ${LINK} WHERE link = ${link} AND taken_at IS NULL`);
@@ -126,24 +134,29 @@ function maySee(state: State, member: Actor, one: LinkSeen): boolean {
     (one.matters === null || matters.some(({ matter, seenBy }) => one.matters?.includes(matter) && byOne(seenBy)))
   );
 }
+/** Whom a link's question is put to, and as whom an item that asks it names them. */
+export type Asked = { readonly members: readonly Actor[]; readonly as: Addressee };
 /** Whom a link's question is put to: the member who linked the watch; else the owners of the plan's project; else the
  *  administrators; each as far as they may see it. A standing question's is its own member's alone. An administrator
  *  who takes no part in the project may see it all the same, which their own call tells and no other. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
-export function askedMembers(state: State, ctx: CallContext, one: LinkSeen): readonly Actor[] {
+export function askedOf(state: State, ctx: CallContext, one: LinkSeen): Asked {
   const may = (member: Actor): boolean => maySee(state, member, one);
-  if (may(one.by)) return [one.by];
-  if (one.watched.only !== null) return [];
+  if (may(one.by)) return { members: [one.by], as: { to: "member", member: one.by } };
   const { project } = one.standing;
-  const owners = project === null ? [] : (state.given.owners(project)?.active ?? []).filter(may);
-  if (owners.length > 0) return owners;
-  return state.given.custody().administrators.filter((member) => may(member) || member === ctx.caller);
+  if (one.watched.only === null && project !== null) {
+    const owners = (state.given.owners(project)?.active ?? []).filter(may);
+    if (owners.length > 0) return { members: owners, as: { to: "owners", project } };
+  }
+  const { administrators } = state.given.custody();
+  const left = one.watched.only === null ? administrators : [];
+  return { members: left.filter((member) => may(member) || member === ctx.caller), as: { to: "administrators" } };
 }
 /** Whether a link's question is put to the caller now, were nobody else to rely on its watch. */
 export const isAsked = (state: State, ctx: CallContext, one: LinkSeen, answers: Answers): boolean =>
   ctx.class === "interface" &&
   dueOf(state, one, answers) !== null &&
-  askedMembers(state, ctx, one).includes(ctx.caller);
+  askedOf(state, ctx, one).members.includes(ctx.caller);
 /** The links of a watch whose question is due to the caller, which one answer settles. */
 export const linksAsked = (state: State, ctx: CallContext, watch: C.WatchRef, answers: Answers): readonly LinkSeen[] =>
   linksOfWatch(state, watch)
@@ -169,7 +182,7 @@ export function shownLink(state: State, ctx: CallContext, one: LinkSeen, answers
     until: one.watch.of === "duty" ? kept : one.watched.until,
     ended: one.watched.ended,
     reliedOn: relied,
-    asked: due !== null && askedMembers(state, ctx, one).length > 0 ? due : null,
+    asked: due !== null && askedOf(state, ctx, one).members.length > 0 ? due : null,
     answer,
   };
 }

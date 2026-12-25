@@ -53,6 +53,7 @@ import {
   registerStandingQuestions,
   type StandingQuestions,
   startWatches,
+  WATCHES_ITEMS,
   WATCHES_PACKAGE,
 } from "../../contract.ts";
 import { at, begin, bytesOf, packageName, value, type Who } from "./kernel.ts";
@@ -138,7 +139,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       entities,
       async (ctx, { document }) =>
         heldAndVisible(k.reader, ctx, document).ok
-          ? { ok: true, value: { bounds: { bounds: "inside" } as never } }
+          ? { ok: true, value: { bounds: { ok: true, within: "inside" } } }
           : ({ ok: false, code: "passage_unknown" } as never),
       () => ({ inUse: true, heldFor: null }),
     ),
@@ -244,15 +245,16 @@ export function world(state: DurableObjectState, env: CasesEnv) {
 
   // ---- the corpus ----
 
-  /** What each address answers now; one that isn't here can't be reached. */
-  const pages = new Map<string, Uint8Array>();
+  /** What each address answers now, `null` for one that is gone; one that isn't here can't be reached. */
+  const pages = new Map<string, Uint8Array | null>();
   const browser = new Proxy(
     {
       send: async ({ address }: { readonly address: string }) => {
         const body = pages.get(address);
         if (body === undefined) return { ok: false, code: "unreachable" };
         const headers = [{ name: "content-type", value: "text/plain" }];
-        return { ok: true, status: 200, headers, body: new Response(body).body, at: at(clock.now()) };
+        const status = body === null ? 404 : 200;
+        return { ok: true, status, headers, body: new Response(body ?? "Not found.").body, at: at(clock.now()) };
       },
     },
     { get: (target, name) => Reflect.get(target, name) ?? unreachable },
@@ -499,7 +501,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       ...bound(WATCHES_PACKAGE),
       following,
       record: recordOf(WATCHES_PACKAGE),
-      items: undefined as never,
+      items: itemsOf(WATCHES_PACKAGE, WATCHES_ITEMS),
       capturing,
       reviewing,
       withholding,
@@ -577,7 +579,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   };
   value(registerStandingQuestions(watches, keeper));
 
-  const w = { ...k, watches, following, operating, acts, plans, questions, pages };
+  const w = { ...k, watches, entities, capturing, following, operating, acts, plans, questions, pages };
   return w;
 }
 export type World = ReturnType<typeof world>;

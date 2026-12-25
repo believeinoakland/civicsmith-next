@@ -3,10 +3,9 @@
 // body, and kept, since `slice/operations` asks for them where nothing can be waited for.
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
-import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import type { InformationId } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MeetingClock } from "@civicsmith/slice-operations";
@@ -14,6 +13,7 @@ import { dueDate, expectedMeetings } from "@civicsmith/substrate-calendar";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { dateGiven, teamTime } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { documentSeen } from "./marked.ts";
 import { contributeRefused, runIn, type State, textOrNull } from "./state.ts";
 import { COMING, MEETINGS } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -35,10 +35,6 @@ const LOOKED_AHEAD_MONTHS = 24;
 /** How many meetings with a look still to come are kept: more than any day's looks use up. */
 const LOOKS_KEPT = 8;
 const PAIRS_AT_ONCE = 10;
-
-const seesDocument = (state: State, ctx: CallContext, document: string): boolean =>
-  heldAndVisible(state.given.record, ctx, document as Id<string>).ok &&
-  documentFacts(state.given.capturing, [document as InformationId])[0] !== null;
 
 // ---- the notice rule ----
 
@@ -224,7 +220,7 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
   const judge = () => {
     const refused = contributeRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
+    if (!documentSeen(state, ctx, document)) return refuse("document_unknown");
     if (meetings === null) return accept(true);
     const body = entityOf(state.given.entities, ctx, meetings.body);
     if (!body.ok || body.value.kind !== "body") return refuse("entity_unknown");
@@ -252,7 +248,7 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
 }
 
 export async function namedRun(state: State, ctx: CallContext, { document }: { readonly document: string }) {
-  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
+  if (!documentSeen(state, ctx, document)) return refuse("document_unknown");
   const named = namedOf(state, document);
   if (named === null) return accept(null);
   const held = comingHeld(state, named);

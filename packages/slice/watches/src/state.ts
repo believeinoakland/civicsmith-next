@@ -6,8 +6,8 @@
 //   a link of a watch to a plan   open, due, answered, taken back   the table at `WatchLink`; `LINK_MOVES` (`links.ts`)
 //   an answer carried out by the  none, carrying, then answered or  `CARRYING` below; what an unfinished one comes to,
 //   owner of the watch            none again                        `answers.ts`
-//   a flag for a second look      open, cleared; and beside it its  the columns of `FLAG`; the sentence at `SecondLook`
-//                                 note: held, taken out
+//   a flag for a second look      open, cleared                     the table of flags below; `flags.ts`
+//   the note of a flag            held, taken out, in either        the same; the words are in `FLAG_NOTE` alone
 //
 //   | An answer | From | By | To |
 //   |---|---|---|---|
@@ -17,15 +17,28 @@
 //   | carrying, its claim run out | the watch shows that the owner acted: read as answered from then on | carrying |
 //   | carrying, its claim run out | it shows that the owner didn't, and the question is answered again | carrying, anew |
 //
+//   | A flag, or its note | From | By | To |
+//   |---|---|---|---|
+//   | a flag | none open on the item | `flagSecondLook` | open, its note held |
+//   | a flag | open | `clearSecondLook` | cleared, for good; the item may be flagged again |
+//   | a note | held, its flag open or cleared | `expungeSecondLookNotes` | taken out, for good |
+//   | both | any | the document flagged is expunged | none, a tombstone in their place |
+//
 // Which one place answers each fact:
 //
 //   how a watch stands, and whether a call may see it      `watchOf` (`watched.ts`), of the watch's owner, each time
 //   who may see a link, what of it, and who relies on it   `links.ts`
-//   whether a question is due, since when, and who is asked  `links.ts`: `dueOf`, `askedMembers`; never kept
+//   whether a question is due, since when, and who is asked  `links.ts`: `dueOf`, `askedOf`; never kept
 //   what a link's question was answered                    `answersOf` (`answers.ts`)
 //   whose meetings a document is about                     `namedOf` (`meetings.ts`), the last row of `MEETINGS`
 //   when a look before a meeting is due                    `COMING`, made by `workOut` (`meetings.ts`), and read by
 //                                                          `nextMeeting` and the clock of `slice/operations`
+//   whether a call may see a thing marked, or its flags    `itemSeen` and `flagsAreSeen` (`marked.ts`), of the thing's
+//                                                          owner, each time
+//   what changed in a thing marked                         `changesOf` (`marked.ts`), worked out at each reading
+//   what a member marked                                   `MARK`, read by `marks.ts`
+//   the open flag of a thing, and its note                 `openFlagOf` (`flags.ts`)
+//   until when a member is told of a duty                  `dutyTold` (`answers.ts`), from the answers on its links
 //   today, in the zone the team's days are read in         `State.today`
 import { dayRange, localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -73,6 +86,12 @@ export class State {
     const range = typeof day === "string" ? dayRange(day, day, zone, now) : day;
     if (typeof day !== "string" || "refused" in range) throw new TypeError("watches: the team's zone gives no day");
     return { day, ends: instantAt(Date.parse(range.end), "millisecond") };
+  }
+  /** The day an instant falls on, in that zone. */
+  dayOf(at: Instant): string {
+    const day = localDay(instantAt(Date.parse(at), "second"), this.given.zone() ?? "UTC");
+    if (typeof day !== "string") throw new TypeError("watches: the team's zone gives no day");
+    return day;
   }
   /** How unattended fetching stands, which every page says. */
   paused(): PauseNow {
@@ -145,6 +164,15 @@ export function orderAfter(
   if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
   const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
   return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
+}
+/** The first of the rows that are wanted, as many as asked for at most; it judges no more of them than it must. */
+export function firstOf<T>(rows: readonly T[], most: number, isWanted: (row: T) => boolean): readonly T[] {
+  const found: T[] = [];
+  for (const row of rows) {
+    if (found.length === most) break;
+    if (isWanted(row)) found.push(row);
+  }
+  return found;
 }
 /** A page of what the call may see, given newest first and passing nothing over in silence but what it may not. */
 export function pageOf<T extends { readonly n: number }, S>(
