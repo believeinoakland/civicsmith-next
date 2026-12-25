@@ -1579,6 +1579,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **713** [Two files of a public register: different periods stand side by side, and two states of the same data are both kept in the order of their own dates](rulings/713.md). 25 December, Bob
 - **714** [One rule for all figures: each is held as its source wrote it, and whether two count as one is judged when they are used, at the resolution asked for](rulings/714.md). 25 December, Bob
 - **715** [Where the team already holds the better document, a lesser one of the same data comes in with a reason](rulings/715.md). 25 December, Bob
+- **716** [No act removes all of a follow for good: what stands at an address on the internet is public](rulings/716.md). 25 December, Bob
+- **717** [A judgment that an act broke a rule which turns out not to have applied reads "undetermined" until a member looks again](rulings/717.md). 25 December, Bob
+- **718** [A plan's phase starts by what happens, and by no act](rulings/718.md). 25 December, Bob
+- **719** [After a copy was put back, the warning stands where a giver or an agreement is stated, and a consent in doubt is settled on the source's page](rulings/719.md). 25 December, a session, under Bob's delegation
+- **720** [An administrator confirms an office or says which it really is, on Places and offices, and confirms the list at setup](rulings/720.md). 25 December, a session, under Bob's delegation
+- **721** [A purge ends a copy being taken by clearing its mark, and a permission for a copy is one exact text](rulings/721.md). 25 December, a session, under Bob's delegation
+- **722** [A sample, a table and a spreadsheet's acceptance are read back from the record, and never kept by the screen](rulings/722.md). 25 December, a session, under Bob's delegation
+- **723** [A draft's words and the copy its readers are given are two packages, and what a copy covers is judged at each opening](rulings/723.md). 25 December, a session, under Bob's delegation
+- **724** [A question is held in one package, which alone writes it, and one in an earlier form is read and never changed](rulings/724.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
