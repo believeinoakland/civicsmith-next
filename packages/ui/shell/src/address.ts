@@ -1,6 +1,6 @@
 // Which screen an address opens, and the address a screen has.
 
-import type { Address, AnyScreen, HandedLink, Landmark, Place } from "../contract.ts";
+import type { Address, AnyScreen, HandedLink, Landmark, Place, ReviewLink } from "../contract.ts";
 import { type HeldScreen, heldScreen } from "./screen.ts";
 
 const SUBJECT = ":subject";
@@ -24,9 +24,18 @@ export const HANDED: Readonly<Record<HandedLink, readonly string[]>> = {
   join_link: ["join", "team"],
   password_reset: ["new-password"],
   claim: ["setup"],
+  review_copy: ["review"],
 };
 export const handedAddress = (kind: HandedLink, secret: string): string =>
   `${screenAddress(HANDED[kind])}#${encodeURIComponent(secret)}`;
+
+// Neither id holds a slash, so what follows the second is the secret, whatever it is made of.
+export const reviewSecret = ({ project, grant, secret }: ReviewLink): string => [project, grant, secret].join("/");
+export function readReviewSecret(text: string): ReviewLink | null {
+  const [project, grant, ...rest] = text.split("/");
+  const secret = rest.join("/");
+  return project && grant && secret ? { project, grant, secret } : null;
+}
 
 /** The secret a link's address carries after its `#`, or none. */
 export function secretIn(hash: string): string | null {
