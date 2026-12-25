@@ -294,6 +294,7 @@ Technical, so a session's to settle (item 208).
 
 Moved here on 23 December from the handoff of the day before. None is needed yet.
 
+- Allow `www.fec.gov`, or give the file `indiv_header_file.csv` from there, for the headings of the Federal Election Commission's bulk files, which come without them (`found/jurisdictions`, 25 December).
 - Find a lawyer to review the starter letters. Until one has, each keeps its label (item 393); nothing waits for it. What to check first in each is in [`s-starter-templates-port.md`](s-starter-templates-port.md), the Brown Act demand before the rest.
 - Allow these hosts, so that the legal organizations and legal aid can be read again: `www.hjta.org`, `firstamendmentcoalition.org`, `www.alrp.org`, `homelessactioncenter.org`, `www.apilegaloutreach.org`, `baylegal.org`, `www.centrolegal.org`, `fvlc.org`, `www.sfbar.org`, `www.lrcl.org`. For the grand jury's form and the City's records portal: `grandjury.acgov.org`, `oaklandca.nextrequest.com`.
 - Before the first release: read the seven procedure guides, the consent decree motion first, and have a lawyer check the points in [`b7-guides-port.md`](b7-guides-port.md).
