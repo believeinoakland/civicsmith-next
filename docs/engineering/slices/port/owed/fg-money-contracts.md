@@ -72,7 +72,7 @@ On paper, for the units that write the code to make true. The eighteen notices o
 - `slice/export`: a fact's standing with its words in what it renders (`src/render-money.ts`), at its next job.
 - `slice/registers`, when its rows are read into facts: two rows joined by an amendment are of one document, and each counts until a member says that they are one figure. Whether the row's own statement links them is that job's to say.
 - `slice/determinations`, `success-records`, `projects`, `case-checks` (papers), `substrate/obligations`, `organisations`, `interest-checks`, `patterns`: nothing. `PositionReader` and `ContributeReader` stay types of `money`.
-- **The plan of the splits, for the coordinator:** `splits/README.md`, the row of money: `money` 82 (85 bound, two checkers), `money-sums` 39 (41 bound), measured on the contracts. `splits/money.md`, at its head: "The contracts are in `contracts/`; what stands otherwise than below is in [`fg-money-contracts.md`](../port/owed/fg-money-contracts.md)."
+- **The plan of the splits, for the coordinator:** `splits/README.md`, the row of money: `money` 85 (88 bound, two checkers), `money-sums` 42 (43 bound), measured on the contracts. `splits/money.md`, at its head: "The contracts are in `contracts/`; what stands otherwise than below is in [`fg-money-contracts.md`](../port/owed/fg-money-contracts.md)."
 
 ## Owes
 
