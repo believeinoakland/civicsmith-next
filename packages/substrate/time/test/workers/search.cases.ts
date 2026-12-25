@@ -353,10 +353,11 @@ export const Cases = casesObject({
       assert.deepEqual(counted(w, {}, bo), { n: 4, undetermined: 0, bounded: false });
       assert.equal(counted(w, {}).n, 9);
       const told = items.find((item) => item.record === both.id);
-      // Its first attestation, which governs its when, is hidden: neither who held it nor its date is told by it.
+      // Its first attestation, which governs its when, is hidden: neither who held it nor its date is told by it, but by what
+      // Bo sees.
       assert.deepEqual(
         [shown(told, "by"), shown(told, "recorded"), shown(told, "when"), told?.concerns, told?.cites],
-        [["ann"], ["2026-12-23T17:30:00.250Z"], [null], [cal], [onPage(open, 1)]],
+        [["ann"], ["2026-12-23T17:30:00.250Z"], ["2026-12-02"], [cal], [onPage(open, 1)]],
       );
       assert.deepEqual(records(w, { entities: ids(council) }, bo), []);
       assert.deepEqual(counted(w, { entities: ids(council) }, bo), { n: 0, undetermined: 0, bounded: false });

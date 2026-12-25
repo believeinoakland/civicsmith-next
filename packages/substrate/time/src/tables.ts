@@ -82,9 +82,9 @@ export const DRAWN_FOR = table(
   }),
 );
 
-/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
- *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements
- *  (`STATED`), its when derived. */
+/** Every event: its id, the kind it was held as, the event it was absorbed into (`null` while it stands), who held it and
+ *  when. Its kind as a call reads it, its status and where are statements (`STATED`), and so is what it is within
+ *  (`WITHIN`); its when is derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -93,13 +93,10 @@ export const EVENT = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, within_by TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
-  ]).concat({
-    step: 2,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     // Every read of an event asks for those absorbed into it, which without an index reads them all.
-    statements: (t) => [sql`CREATE INDEX ${t}_by_absorbed ON ${t} (absorbed_into) WHERE absorbed_into IS NOT NULL`],
-  }),
+    sql`CREATE INDEX ${t}_by_absorbed ON ${t} (absorbed_into) WHERE absorbed_into IS NOT NULL`,
+  ]),
 );
 
 /** Every attestation, numbered in the order held: the event it attests (or, for a relation's citation, `null`), its
@@ -151,8 +148,10 @@ export const CHOICE = table(
 );
 
 /** Each event's when, rebuilt from its governing attestation in the transaction of every change to it: the governing
- *  attestation and the when (as JSON), both `null` where none states a date. One held before a choice of a purged
- *  attestation came to count for nothing is handed to the rebuild a purge asks for, by naming that attestation. */
+ *  attestation and the when (as JSON), both `null` where none states a date; and `days`, every day its attestations give
+ *  (as JSON), in the order in which they govern, the first by one a call may see being its when (`null` in one held before
+ *  they were kept). One held before a choice of a purged attestation came to count for nothing is handed to the rebuild a
+ *  purge asks for, by naming that attestation. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const WHEN = table(
   "event_when",
@@ -160,17 +159,19 @@ export const WHEN = table(
   "mutable",
   [],
   null,
-  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`UPDATE ${t} SET governing = p.attestation FROM (SELECT c.event, c.attestation, max(c.seq) FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation AND a.event = c.event GROUP BY c.event) p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${t}.event AND a.form = 'dated_fact' AND a.dated_fact NOT IN (SELECT id FROM ${DATED_FACT})`,
-    ],
-  }),
+  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`])
+    .concat({
+      step: 2,
+      statements: (t) => [
+        sql`UPDATE ${t} SET governing = p.attestation FROM (SELECT c.event, c.attestation, max(c.seq) FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation AND a.event = c.event GROUP BY c.event) p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${t}.event AND a.form = 'dated_fact' AND a.dated_fact NOT IN (SELECT id FROM ${DATED_FACT})`,
+      ],
+    })
+    .concat({ step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN days TEXT`] }),
   ["attestation", "choice", "dated_fact"],
 );
 
-/** What each event concerns, an entity or another event, and the attestation stating it, whose sight it keeps. A
- *  concern held before the attestation was named takes the event's first attestation, the one it was held from. */
+/** Every statement of what an event concerns: the event, an entity or another event, and the attestation stating it,
+ *  whose sight it keeps. Two attestations that state the same are two statements. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const CONCERN = table(
   "concern",
@@ -179,18 +180,27 @@ export const CONCERN = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
+    sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, attestation TEXT NOT NULL, PRIMARY KEY (event, target, attestation))`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`ALTER TABLE ${t} ADD COLUMN attestation TEXT`,
-      sql`UPDATE ${t} SET attestation = (SELECT a.id FROM ${ATTESTATION} a WHERE a.event = ${t}.event ORDER BY a.seq LIMIT 1)`,
-    ],
-  }),
+  ]),
 );
 
-/** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or
+/** Every statement of the larger event an event is within: one an attestation, whose sight it keeps. The first in number
+ *  that a call may see is what it reads. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const WITHIN = table(
+  "within",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, larger TEXT NOT NULL, attestation TEXT NOT NULL, UNIQUE (event, attestation))`,
+    sql`CREATE INDEX ${t}_by_larger ON ${t} (larger)`,
+  ]),
+);
+
+/** Every statement of an event's kind, status or where, numbered in the order made: which of them (`kind`, `status` or
  *  `place`), its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps,
  *  who recorded it and when. The latest a call may see is what it reads. A source's row states one status and one
  *  place (`by_row`), brought to what it now states; what a member states citing the row is their own. A status that
@@ -228,6 +238,12 @@ export const STATED = table(
       statements: (t) => [
         // What governed before is kept beside the one held, for a call that may not see that one.
         sql`UPDATE ${t} SET put_off_from = json_object('after', json('[]'), 'said', json('{}'), 'days', json((SELECT json_group_array(json(o.day)) FROM (SELECT CASE WHEN a.id = json_extract(${t}.put_off_from, '$.by') THEN ${t}.put_off_from ELSE json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json_object('precision', a.precision, 'value', a.value, 'zone', a.zone) END) END AS day FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = json_extract(${t}.put_off_from, '$.by') OR (a.event = ${t}.event AND coalesce(a.value, f.value) IS NOT NULL AND (a.made_at < ${t}.made_at OR (a.made_at = ${t}.made_at AND a.id <> ${t}.attestation))) ORDER BY a.id <> json_extract(${t}.put_off_from, '$.by'), a.id = ${t}.attestation, (SELECT max(c.seq) FROM ${CHOICE} c WHERE c.event = ${t}.event AND c.attestation = a.id AND c.made_at <= ${t}.made_at) DESC NULLS LAST, a.seq) o))) WHERE put_off_from IS NOT NULL`,
+      ],
+    })
+    .concat({
+      step: 5,
+      statements: (t) => [
+        sql`INSERT INTO ${t} (event, part, value, attestation, author, made_at) SELECT a.event, 'kind', json_quote(e.kind), a.id, a.author, a.made_at FROM ${ATTESTATION} a JOIN ${EVENT} e ON e.id = a.event ORDER BY a.seq DESC`,
       ],
     }),
 );
@@ -325,6 +341,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHOICE,
   WHEN,
   CONCERN,
+  WITHIN,
   STATED,
   PARTICIPANT,
   RELATION,
