@@ -108,6 +108,7 @@ import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Steps } from "@civicsmith/slice-steps";
 import type { InterestChecks } from "@civicsmith/substrate-interest-checks";
 import type { Money } from "@civicsmith/substrate-money";
+import type { MoneySums } from "@civicsmith/substrate-money-sums";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Patterns } from "@civicsmith/substrate-patterns";
 
@@ -166,6 +167,7 @@ export type UnderstandingStart = {
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
   readonly money: Money;
+  readonly moneySums: MoneySums;
   readonly checks: InterestChecks;
   readonly patterns: Patterns;
   readonly obligations: Obligations;

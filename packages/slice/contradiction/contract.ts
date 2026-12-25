@@ -117,7 +117,8 @@ import type {
 } from "@civicsmith/slice-inquiry";
 import type { LegUncitable, QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
-import type { Money, MoneyFactId, ReconcileDimension } from "@civicsmith/substrate-money";
+import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { ReconcileDimension } from "@civicsmith/substrate-money-sums";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { DatedFactKind } from "@civicsmith/substrate-time";
 import {

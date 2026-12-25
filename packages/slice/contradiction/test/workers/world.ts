@@ -91,6 +91,7 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
+import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-sums";
 import { type KindRegistration, type LayerRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
 import {
   OBLIGATIONS_PACKAGE,
@@ -752,6 +753,22 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerMoneyHypothesisTest(money, never));
+  value(
+    startMoneySums({
+      store: bound(MONEY_SUMS_PACKAGE),
+      ops: holdOf(MONEY_SUMS_PACKAGE),
+      record: meaning(MONEY_SUMS_PACKAGE),
+      scheduler: schedulerOf(MONEY_SUMS_PACKAGE),
+      money,
+      entities,
+      time,
+      traverse,
+      jurisdiction,
+      fiscalYear: () => null,
+      contribute,
+      clock,
+    }),
+  );
   const contracts = value(
     startContracts(
       bound(CONTRACTS_PACKAGE),

@@ -1,4 +1,5 @@
-// The words of `substrate/money`'s codes.
+// The words of `substrate/money`'s codes, and of the fields and faults that its refusals tell. What comes of taking facts
+// together (sums, readings compared, checks, detectors) has its words under `money-sums`.
 
 import type * as Money from "@civicsmith/substrate-money";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
@@ -8,6 +9,7 @@ import { type At, type Codes, vocabulary } from "../../bind.ts";
 type Told =
   | "act"
   | "balance_class"
+  | "basis"
   | "buys"
   | "check"
   | "currency_missing"
@@ -19,6 +21,7 @@ type Told =
   | "fiscal_label"
   | "fund_type"
   | "input_unstated"
+  | "kind"
   | "label"
   | "label_other_time"
   | "label_yearless"
@@ -33,17 +36,19 @@ type Told =
   | "payer_identifier"
   | "payer_identifier_kind"
   | "payer_written"
+  | "period"
   | "period_unstated"
+  | "phase"
   | "purpose"
   | "quantity"
   | "reason"
   | "share"
+  | "stage"
   | "team_zone_unstated";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Told
-  | Money.ReconcileDimension
   | Money.MoneyKind
   | Money.Phase
   | Money.Stage
@@ -53,28 +58,18 @@ type Met = Codes<
   | Money.BalanceClass
   | At<Money.FactSource, "tableRow.use">
   | Money.ReadingMethod
-  | At<Money.Summable, "summable">
-  | Money.SumAxis
-  | At<Money.Reconciled, "consistent">
   | At<Money.SetAct, "act">
   | Money.SetPurpose
   | At<Money.AuthorityChain, "chains.cut">
   | Money.FundType
-  | Money.AmountCheckName
-  | Money.AmountCheckUndetermined
-  | At<Money.Population, "subject">
 >;
 
 export const money = vocabulary<Met>()({
-  amount: "Amount",
   basis: "Accounting basis",
   period: "Period",
-  rounding: "Rounding",
   kind: "Kind of money",
   phase: "Proposed, adopted, adjusted or actual",
   stage: "How far the money has gone",
-  currency: "Currency",
-  parties: "Who paid and was paid",
   revenue: "Revenue",
   expenditure: "Spending",
   transfer: "Transfer",
@@ -131,32 +126,6 @@ export const money = vocabulary<Met>()({
   governmental: "Government fund",
   proprietary: "Fund run like a business",
   fiduciary: "Money held for others",
-  committed_against_paid: "Committed against paid",
-  signed_against_award: "Amount signed against amount awarded",
-  change_orders_against_award: "Change orders against amount awarded",
-  flow_signed_against_award: "Amount signed against amount awarded, over a whole flow",
-  flow_amendments_against_award: "Amendments against amount awarded, over a whole flow",
-  no_threshold_stated: "because nobody has stated the share it is measured against",
-  no_paid_held: "because no payment is recorded",
-  no_committed_held: "because no amount committed is recorded",
-  no_signed_held: "because no signed amount is recorded",
-  no_award_held: "because no amount awarded is recorded",
-  no_change_order_held: "because no change order's amount is recorded",
-  concerning_events_cut: "because too many events are tied to it for all of them to be read",
-  period_undetermined: "because the period of one of the figures can't be told",
-  sum_mixed_kind: "because the figures to add up are different kinds of money",
-  sum_mixed_stage: "because the figures to add up are at different stages",
-  sum_mixed_basis: "because the figures to add up are kept by different accounting rules",
-  sum_mixed_currency: "because the figures to add up are in different currencies",
-  sum_mixed_period: "because the figures to add up are for different periods",
-  readings_overlap: "because the two amounts may be the same or not",
-  approximate_unsettled: "because one of the amounts is only approximate",
-  unit_mismatch: "because the two amounts are in different currencies",
-  figure_invalid: "because one of the amounts can't be read as a figure",
-  fact: "Figures",
-  set: "Sets of figures",
-  contract: "Contracts",
-  pattern: "Patterns",
   act: "Whether to include it or leave it out",
   balance_class: "What the balance may be used for",
   buys: "What it pays for",
