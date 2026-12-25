@@ -68,6 +68,7 @@ import type {
   ExpungeGround,
   FileStore,
   HoldAnswer,
+  OwnerLocked,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -122,6 +123,7 @@ import {
   linkFrontier as linkFrontierImpl,
   registerWatchedReader as registerWatchedReaderImpl,
 } from "./src/links.ts";
+import { reviewLocked as reviewLockedImpl } from "./src/locked.ts";
 import { corroborationOf as corroborationOfImpl } from "./src/matches.ts";
 import { originReader as originReaderImpl } from "./src/origins.ts";
 import { REVIEW_READINGS as REVIEW_READINGSImpl, reviewRebuild as reviewRebuildImpl } from "./src/readings.ts";
@@ -138,10 +140,9 @@ import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
  *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, reasons for which a
  *  document was brought in, matches recorded and withdrawn, origins declared, furniture named by a member, verdicts and signed accounts are exported; but the
  *  words of an account and the signature over them stand in a table of their own, since any of them may name somebody:
- *  it goes in a complete copy,
- *  and in a reduced one is named with no rows, while that the account was given, by whom, with which key and when, goes
- *  in both. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`). No
- *  table here says who a source is. */
+ *  it leaves locked (`reviewLocked`), while that the account was given, by whom, with which key and when, goes in either
+ *  kind of copy. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`).
+ *  No table here says who a source is. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -162,6 +163,13 @@ export type Reviewing = Branded<object, "Reviewing">;
  *  no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const reviewRebuild: (reviewing: Reviewing) => OwnerRebuild = reviewRebuildImpl;
+
+/** Takes the handle, and returns what this package offers of its table that leaves locked, for the composition root to
+ *  register with `intake/source-parts`: the words and the signature of each account of a capture (`captureAccounts`)
+ *  whose document the member may see. Put back, they stand with their account again, for whoever sees the document
+ *  here; those of an account that isn't here are passed over. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const reviewLocked: (reviewing: Reviewing) => OwnerLocked<CallContext> = reviewLockedImpl;
 
 /** Answers the origin system an address names by itself, as the jurisdiction's profiles measure it, or `null` where
  *  its host serves several or none is measured. */
@@ -1265,8 +1273,9 @@ export const corroborationOf: (
  *  by a key accepted as theirs now. */
 export type SignatureRefused = "signature_refused";
 
-/** A capturing member's signed account of how a capture was made, in their words. The words and the signature are
- *  `null` where a reduced copy of the team's record, put back since, left them behind. */
+/** A capturing member's signed account of how a capture was made, in their words. In a team's copy put back the words
+ *  and the signature are `null` until a part that holds them is opened (`reviewLocked`), and after a reduced copy for
+ *  good. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 export type CaptureAccount = {
   readonly by: Actor;

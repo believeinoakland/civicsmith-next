@@ -1651,6 +1651,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **784** [How a stranger's note leaves locked, and what a document says without it](rulings/784.md). 25 December, a session, under Bob's delegation
 - **785** [What the contracts of money and of its sums say of a figure in several states](rulings/785.md). 25 December, a session, under Bob's delegation
 - **786** [What becomes of an investigation's source that the member may not see](rulings/786.md). 25 December, a session, under Bob's delegation; one reading asked of Bob
+- **787** [A body's fiscal year that is withheld is never read as every body's](rulings/787.md). 25 December, a session, under Bob's delegation
+- **788** [How an account's words, and those that show a document genuine, leave locked and come back](rulings/788.md). 25 December, a session, under Bob's delegation
+- **789** [How `substrate/money-sums` begins](rulings/789.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

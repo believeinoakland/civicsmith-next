@@ -86,15 +86,14 @@ export const BROUGHT_IN = table(
   ],
   added,
 );
-/** The words of an account and the signature over them, which any may name somebody by. They stay behind in a reduced
- *  copy, which "never" asks. */
+/** The words of an account and the signature over them, which any may name somebody by. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const ACCOUNT_WORDS = table(
   "account_words",
   (t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, words TEXT NOT NULL, signature TEXT NOT NULL, PRIMARY KEY (document, n))`,
   ],
-  { ...added, exportClass: "never" },
+  { ...added, exportClass: "leaves_locked" },
 );
 /** The longest a link is told as it is written. */
 const WRITTEN_MAX = 8192;
