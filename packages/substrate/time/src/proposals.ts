@@ -18,7 +18,7 @@ import {
 import type { CitationRefused, CitedPassage, Page, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { mayCite } from "./citing.ts";
-import { holdFacts } from "./dated-facts.ts";
+import { type Given, holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
 import { DATED_FACT_KINDS, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
 import { attestParticipant, holdEventNow, inTransaction, relateEventsNow } from "./event-acts.ts";
@@ -289,24 +289,20 @@ function perform(
     refuse(outcome.code === "hypothesis_cited" ? "hypothesis_cited" : (outcome.code as ForeignCode));
   if ("datedFact" in proposal) {
     const fact = proposal.datedFact;
-    const held = holdFacts(
-      state,
-      ctx,
-      fact.passage.document,
-      taking.id,
-      [
-        {
-          passage: fact.passage,
-          kind: fact.kind,
-          value: fact.value as never,
-          method: "taken up from a proposal",
-          grade: { scale: "capture", letter: null },
-          unchecked,
-        },
-      ],
-      taking,
-    );
-    return held.ok ? accept(held.value[0]?.id ?? null) : foreign(held);
+    const given: Given = {
+      passage: fact.passage,
+      kind: fact.kind,
+      value: fact.value as never,
+      method: "taken up from a proposal",
+      grade: { scale: "capture", letter: null },
+      unchecked,
+    };
+    return inTransaction(state, ctx, (tx) => {
+      const asked = { as: "proposal", id: taking.id } as const;
+      const [id = null] = holdFacts(state, tx, ctx, fact.passage.document, asked, [given]);
+      must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
+      return accept(id);
+    });
   }
   if ("event" in proposal) {
     const attestation = documentAttestation(state, proposal.event.passage);

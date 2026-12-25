@@ -38,6 +38,20 @@ export const DATED_FACT = table(
   ]),
 );
 
+/** The letter that a later reading gave a dated fact first held with none, as the grade it then has (as JSON), with how
+ *  that reading was made, by whom and when; once, since a grade once determined stands. */
+// canon:ez06sk — Dated fact
+export const EARNED = table(
+  "earned_grade",
+  "exported",
+  "append-only",
+  ["fact"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (fact TEXT NOT NULL, document TEXT NOT NULL, grade TEXT NOT NULL, method TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
 /** Each dated fact that a later reading of its document no longer gave, and when that was marked; removed once a
  *  reading gives it again. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -50,8 +64,9 @@ export const STALE = table(
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, document TEXT NOT NULL, marked_at TEXT NOT NULL)`]),
 );
 
-/** Everything a dated fact was drawn for, once each: a request or a finding of the record, or the proposal whose taking
- *  up made it; who drew it then, and when. */
+/** Everything a dated fact was drawn for, once each: a request, a finding or an event of the record; the proposal whose
+ *  taking up made it (`proposal`); or the member who only asked for it (`member`, `asked_by` then naming them); who drew
+ *  it then, and when. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 export const DRAWN_FOR = table(
   "drawn_for",
@@ -61,7 +76,10 @@ export const DRAWN_FOR = table(
   "document",
   created((t) => [
     sql`CREATE TABLE ${t} (fact TEXT NOT NULL, document TEXT NOT NULL, asked_by TEXT NOT NULL, proposal INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN member INTEGER NOT NULL DEFAULT 0`],
+  }),
 );
 
 /** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
@@ -299,6 +317,7 @@ export const PROPOSAL = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATED_FACT,
+  EARNED,
   DRAWN_FOR,
   STALE,
   EVENT,

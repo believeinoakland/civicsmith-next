@@ -45,6 +45,7 @@ import {
   CHOICE,
   CONCERN,
   DATED_FACT,
+  EARNED,
   EVENT,
   PARTICIPANT,
   RELATION,
@@ -184,7 +185,11 @@ function datedFactSeen(
   id: string,
   tx: Transaction | null,
 ): { readonly document: string; readonly grade: Grade } | "part_unknown" | "passage_unknown" {
-  const [row] = rowsIn(state, tx, sql`SELECT document, grade FROM ${DATED_FACT} WHERE id = ${id}`);
+  const [row] = rowsIn(
+    state,
+    tx,
+    sql`SELECT f.document, coalesce(g.grade, f.grade) AS grade FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id WHERE f.id = ${id}`,
+  );
   if (row === undefined) return "part_unknown";
   if (!state.sees(ctx, text(row.document))) return "passage_unknown";
   return { document: text(row.document), grade: json<Grade>(row.grade) };
