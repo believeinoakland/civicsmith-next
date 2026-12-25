@@ -14,6 +14,14 @@ export const sayChanged = (tx: Transaction, item: string): void =>
     sql`INSERT INTO ${CHANGED} (item, source, document) SELECT item, source, document FROM ${ITEM} WHERE item = ${item}`,
   );
 
+/** Says it of every item of a sender, of whom something changed. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const sayOfSender = (tx: Transaction, source: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${CHANGED} (item, source, document) SELECT item, source, document FROM ${ITEM} WHERE source = ${source} ORDER BY seq`,
+  );
+
 /** Says it of an item that is held no longer, whose sender may be. */
 export const sayGone = (tx: Transaction, item: string, source: string): void =>
   void runIn(tx, sql`INSERT INTO ${CHANGED} (item, source, document) VALUES (${item}, ${source}, NULL)`);

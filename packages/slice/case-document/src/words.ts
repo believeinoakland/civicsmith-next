@@ -216,6 +216,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "uncounted.crosswalk_unmatched": "the table that matches the two holds no match",
   "uncounted.total_undetermined": "some of the rows it is over are undetermined",
   "uncounted.input_undetermined": "what it is worked out from is undetermined",
+  // canon:rwz6hm — A coarser figure is never turned into finer ones
+  "left_out_of_period.period_crosses_edge": "its own period runs past the edge of the one asked for",
+  "left_out_of_period.period_coarser": "its own period is longer than the one asked for",
 
   "inert.no_grade": "counts for nothing here: it has no grade on this axis",
   "inert.not_established": "counts for nothing here: the record cannot tell how it was established",
@@ -520,9 +523,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.some_time_on": "some time on {day}",
   "label.edition_deleted":
     "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-  "deleted.court_order": "A court order required that it, or something it carried, be deleted.",
-  "deleted.unlawful_to_hold": "It carried material that is unlawful to possess.",
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  "deleted.court_order": "A court order named the whole of it and required that it be deleted.",
   // canon:bas156 — Published case
   "label.day": "{day} (UTC)",
   "day.by_utc":
@@ -678,6 +680,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.calendar": "Days it counts as not working: those of {office}",
   "label.calendar_weekend": "Every week: {days}",
   "label.calendar_year": "In {year}, besides: {days}",
+  "label.week_begins": "Weeks are taken to begin on: {day}",
+  "label.week_untold": "On which day a week begins could not be told, so no row was placed in a week.",
+  "label.fiscal_year": "The fiscal year of {body} is taken to begin on (month-day): {start}",
+  "label.fiscal_year_untold":
+    "When the fiscal year of {body} begins could not be told, so no row was placed in a fiscal year of it.",
+  "label.every_body": "every body",
   "label.identifiers": "Identifiers of {space}, read by {version}. SHA-256 of how each was read: {sha256}",
   "label.identifiers_not_included":
     "Identifiers of {space}, read by {version}. How each was read is not in the case file, because an input of this calculation is not, and no fingerprint of it is stated.",
@@ -712,6 +720,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.step_rows": "{count} rows",
   "label.step_apart": "Set aside, {count}: {why}",
   "label.step_apart_side": "Set aside from the {side} table, {count}: {why}",
+  "label.step_left_out": "Left out of the periods asked for, and not divided, {count}: {why}",
   "label.result_key": "Result key: {key}, by method {method}",
   "label.disclosed": "The publisher discloses: {disclosure}",
   "label.when": "{when}: {what}",
