@@ -7,7 +7,7 @@ import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer } from "@civicsmith/substrate-norms";
-import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
+import type { Obligation, Occurrence, Occurrences, ReportedStatus } from "@civicsmith/substrate-obligations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
@@ -89,9 +89,16 @@ type Stated = "law" | "body" | "report" | "contract";
 /** What may set the date, as the member chooses it: more than the four basis kinds, since a rule either is counted or
  *  names the day, and a commitment is told as whose it is. */
 type Sets = "rule" | Stated | "dependency" | "window";
+/** A quotation as a row of the page: its status, all it says as text, and its number among those that say the same. */
+type Quoted = { readonly status: string; readonly whole: string; readonly number: number };
 type Memory = Quoting & {
   /** Whether the form for quoting what an office reported of the duty stands open. */
   readonly isQuoting: boolean;
+  /** The quotation last taken back, whose act stays drawn with its receipt. */
+  readonly takenBack: Quoted | null;
+  /** The number that the first of the quotations alike has, once one of them was taken back: a row's number is never
+   *  used again, or the one left would show the receipt of the one that went. */
+  readonly numbers: Readonly<Record<string, number>>;
   readonly sets: Sets | "";
   /** The rule chosen, by its key. */
   readonly rule: string | null;
@@ -410,14 +417,13 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
 }
 
 /** What an office reported of a duty, each as the places word it, with the office's own words and where they stand; and
- *  quoting an answer, which often comes after the duty is held. */
+ *  quoting an answer, which often comes after the duty is held, and taking a quotation back. */
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPart {
   const { memory, remember } = view;
   const { reported, source } = given.fields;
   const mayQuote = given.withdrawn === null && (source.kind === "court" || source.kind === "recommendation");
-  if (reported.length === 0 && !mayQuote) return null;
   const asked = besideOf(view, STATUSES);
   const statuses: Reading<StatusesRead> | undefined =
     asked?.is !== "read" ? asked : "statuses" in asked.value ? { ...asked, value: asked.value.statuses } : undefined;
@@ -425,23 +431,49 @@ function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPar
     const words = besideOf(view, answerKey(nth));
     return words?.is !== "read" ? words : "words" in words.value ? { ...words, value: words.value.words } : undefined;
   };
+  const isHeld = given.withdrawn === null;
+  // By what each says and where, and not by its place, so that what is typed for one never stands beside another; and
+  // written so that the status's own code is nowhere on the page.
+  const keyOf = ({ whole, number }: Quoted): string => `reported ${number} ${btoa(encodeURIComponent(whole))}`;
+  const quoted = reported.map((one, nth): Quoted => {
+    const [whole, alike] = [wholeOf(one), reported.slice(0, nth).filter((other) => isSameQuote(one, other)).length];
+    return { status: one.status, whole, number: (memory.numbers[whole] ?? 0) + alike };
+  });
+  const gone = isHeld ? memory.takenBack : null;
+  if (reported.length === 0 && !mayQuote && gone === null) return null;
   return section(
     "screen.subject.reported",
     together(
-      reported.length === 0
-        ? note("screen.due-date.reported-none")
+      reported.length === 0 ? note("screen.due-date.reported-none") : null,
+      reported.length === 0 && gone === null
+        ? null
         : layout(
             "sheet",
-            ...reported.map(({ status, cites }, nth) =>
-              row({
-                key: `reported ${nth}`,
+            ...reported.map((one, nth) => {
+              const asRow = quoted[nth] as Quoted;
+              return row({
+                key: keyOf(asRow),
                 mark: withIcon("document"),
-                words: strong(statusSaid(status, statuses)),
-                beneath: passageNamed(names, cites),
-                says: wordsSaid(cites, wordsOf(nth)),
-              }),
-            ),
+                words: strong(statusSaid(one.status, statuses)),
+                beneath: passageNamed(names, one.cites),
+                says: together(
+                  wordsSaid(one.cites, wordsOf(nth)),
+                  isHeld ? layout("acts", takingBack(view, given, one, asRow)) : null,
+                ),
+              });
+            }),
+            gone === null
+              ? null
+              : row({
+                  key: keyOf(gone),
+                  mark: withIcon("document"),
+                  words: statusSaid(gone.status, statuses),
+                  beneath: said("screen.due-date.taken-back"),
+                  // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+                  says: layout("acts", takingBack(view, given, null, gone)),
+                }),
           ),
+      isHeld && reported.length > 0 ? note("screen.due-date.take-back-says") : null,
       !mayQuote
         ? null
         : layout(
@@ -458,6 +490,42 @@ function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPar
     { means: "screen.due-date.reported-means" },
   );
 }
+/** A value in full, however its fields are ordered. */
+const wholeOf = (value: unknown): string =>
+  JSON.stringify(value, (_, at: unknown) =>
+    typeof at === "object" && at !== null && !Array.isArray(at) ? Object.fromEntries(Object.entries(at).sort()) : at,
+  );
+const isSameQuote = (one: ReportedStatus, other: ReportedStatus): boolean => wholeOf(one) === wholeOf(other);
+/** The answers quoted without one of them, or that it isn't among them any longer. Of two alike, one goes. */
+function without(reported: readonly ReportedStatus[], one: ReportedStatus | null): readonly ReportedStatus[] | Missing {
+  const at = one === null ? -1 : reported.findIndex((other) => isSameQuote(one, other));
+  return at === -1 ? { missing: "screen.due-date.take-back-gone" } : reported.toSpliced(at, 1);
+}
+/** Taking back the quotation of an answer, by a revision that leaves it out; the earlier version keeps it. One that was
+ *  taken back already is `null`. */
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+const takingBack = (
+  { memory, remember, now }: DueView,
+  { id: obligation, fields }: Obligation,
+  one: ReportedStatus | null,
+  taken: Quoted,
+): View =>
+  act(OPS.reviseObligation, {
+    key: "take-back",
+    label: "screen.due-date.take-back",
+    tone: "quiet",
+    args: ({ reason }) => {
+      const left = without(fields.reported, one);
+      return "missing" in left ? left : { obligation, changes: { reported: left }, reason };
+    },
+    // The act takes the whole list, so one that another member quoted since the page was read is kept.
+    first: async (args, _, send) => {
+      const held = await send(OPS.readObligation, { obligation, at: utcDay(now()) });
+      const left = without(held.fields.reported, one);
+      return "missing" in left ? left : { ...args, changes: { reported: left } };
+    },
+    then: () => remember({ takenBack: taken, numbers: { ...memory.numbers, [taken.whole]: taken.number + 1 } }),
+  });
 /** Quoting an answer of an office to a duty that is held already, beside those quoted before. */
 function aQuote(view: DueView, { id: obligation, fields }: Obligation): View {
   const { memory, remember, readings, now } = view;
@@ -659,6 +727,8 @@ export const dueDate: Screen<Reads, Memory> = {
   memory: {
     ...NONE_QUOTED,
     isQuoting: false,
+    takenBack: null,
+    numbers: {},
     sets: "",
     rule: null,
     asked: null,

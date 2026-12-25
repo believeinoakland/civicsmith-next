@@ -21,6 +21,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { withLooks } from "./followed.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -176,14 +177,16 @@ function askMore(
     }),
     ...(sort === "organization" && askOffices(id, memory, now)),
     ...((sort === "organization" || sort === "person") && {
-      follows: look(OPS.follows, {
-        which: "all",
-        of: null,
-        project: null,
-        about: id,
-        after: after(memory.turned.follows),
-        limit: FOLLOWS,
-      }),
+      follows: withLooks(
+        look(OPS.follows, {
+          which: "all",
+          of: null,
+          project: null,
+          about: id,
+          after: after(memory.turned.follows),
+          limit: FOLLOWS,
+        }),
+      ),
     }),
   };
 }

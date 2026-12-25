@@ -7,6 +7,7 @@ import type * as instance from "@civicsmith/kernel-instance";
 
 import type * as content from "@civicsmith/slice-content";
 import type * as find from "@civicsmith/slice-find";
+import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
 import type * as registers from "@civicsmith/slice-registers";
 import type * as analysis from "@civicsmith/substrate-analysis";
@@ -163,6 +164,7 @@ type Owned = Pick<
   Pick<typeof capture, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
   Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
+  Pick<typeof readings, "followLooks"> &
   Pick<typeof registers, "identifierSubject" | "registers">;
 
 /** An op under each name its owner's contract has it by. */
@@ -206,6 +208,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expunge: opRef("expunge_organisations_item"),
   expungeOfPerson: opRef("expunge_people_item"),
   factsDue: opRef("facts_due"),
+  followLooks: opRef("follow_looks"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
   freezeSet: opRef("freeze_set"),
