@@ -50,7 +50,7 @@ The four users, as "Owed by others" of the contracts' page has it, in the same o
 - `edge/words`: the two new acts, and binding's words under its own package, as the contracts' page says. `RegistrationRefused` of binding is told apart already.
 - `ui/subjects`: `withdraw_norm_binding` for the withdrawal of an adoption, an imposition or a benchmark declaration.
 - `substrate/standards`: 396's one line in `test/workers/incorporate.cases.ts`.
-- The notices on `substrate/norms`: `nq7rqpe67`, `nh928y9xq`, `nz7s7ft7h`, `nea4jgh47`, `nrk73m5m0`.
+- The notices on `substrate/norms`: `nq7rqpe67`, `nh928y9xq`, `nz7s7ft7h`, `nea4jgh47`, `nrk73m5m0`; and `nqx561bc3` on `substrate/norm-binding`, of which the slot for what stands beside a norm is left.
 
 ## Must act
 
