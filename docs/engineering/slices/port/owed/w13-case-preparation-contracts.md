@@ -58,6 +58,8 @@ In all three, a litigation hold on any case of a project stops a confidential ex
 - "To be settled before code": the first above. The second: `documentsGone` tells by `remains.limitedTo` who could see a document; where it tells nothing, the document reads `unseen`. The third: `withdrawalsWaiting` is asked of a document and of all that stands behind it. The fourth: the recorded basis of a person is the draft's own (`DraftPerson`), with its cites, compared at each look with the one the case was prepared with (`draftHeld`), since `4v8k5m` voids by it though it doesn't by the draft's words; the places a case names someone are the document's own fields. Whether whoever prepared still sees all of it is asked at each look too, by `JoinedReader` and `HiddenReader` of the projects that open what isn't open to all.
 - C10 is not promised, nor built for. C1: the starts. Neither `Understanding` nor `Reevaluating` has any use left beside `LookAgain`, which comes from `slice/project-stances`.
 
+**Added since,** by [`six-case-signing-contracts.md`](six-case-signing-contracts.md), which says why: `preparedWithheld` with `PreparedWithheld`, `CaseComposed.withheld`, and what `RecheckDetail`, `PreparedShown`, `CaseAsked` and `CASE_PREPARATION_PACKAGE` say.
+
 ## Owed by others
 
 **One job beneath, before this family's code.** The papers count on each: without them a case could be told as held which signing would refuse. Each is a read at once, without a caller, that applies no sight and is shown to nobody.

@@ -118,8 +118,9 @@ import type { DemandKindReader, ReviewCopies } from "@civicsmith/slice-review-co
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kind and its
  *  dependencies. The checks that were made, with what each pinned, when and why each ended, and the ids drawn for a
- *  draft are exported. The text of a case not signed never is, nor how far what moved was dealt with. None of its
- *  tables is a source's: a pin names none (`CasePins` of `slice/case-checks`). */
+ *  draft are exported; which materials' sources each withholds, by digest, for administrators only. The text of a case
+ *  not signed never is, nor how far what moved was dealt with. None of its tables is a source's: a pin names none
+ *  (`CasePins` of `slice/case-checks`), and a digest withheld says nothing of who gave it. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope>;
@@ -320,10 +321,11 @@ export type HeldState =
   | { readonly is: "published"; readonly as: EditionRef }
   | { readonly is: "undetermined" };
 
-/** A prepared case as it is listed: its id; the draft; the case and the edition it would be; who prepared it and when;
- *  the digest of its text, which a signature would be over; each finding the caller may see, at the version it pins, with
- *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far
- *  the project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
+/** A prepared case as it is listed: its id; the draft; the case and the edition it would be; who prepared it and when,
+ *  by the instant read before anything of its text was, so that whatever moved while it was composed moved since; the
+ *  digest of its text, which a signature would be over; each finding the caller may see, at the version it pins, with
+ *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
+ *  project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
  *  check as they are, and is said so that nobody signs the older words unawares; and where it stands. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
@@ -515,9 +517,10 @@ export declare const preparationsExpungedUnderHold: (
 
 // ---- for the package that signs ----
 
-// Each of these is given to the owner who prepared the case and to no other, in their own session. Nothing here is
-// promised for a case set to publish at a later time, when nobody is signed in: what is told of a source, of a conflict
-// or of an archive is told to a member's own session alone.
+// Each of these is given to the owner who prepared the case and to no other, in their own session, but for
+// `preparedWithheld`, which any owner's session is given. Nothing here is promised for a case set to publish at a later
+// time, when nobody is signed in: what is told of a source, of a conflict or of an archive is told to a member's own
+// session alone.
 
 /** A prepared case, whole, for the package that signs and publishes it: what is listed of it, with its project; its
  *  text, and the case document that text is. Every text a further signature is over is made from the document. How far
@@ -546,8 +549,34 @@ export declare const preparedFor: (
   preparation: unknown,
 ) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld>;
 
+/** What a prepared case withholds, for the package that signs to compare what may be shown of a project's thinking:
+ *  where the case stands; whether it rests on anything the caller may not see; and, by the record's own digest, every
+ *  document and observation whose source its text withholds, each once, or `null` where that can't be read. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export type PreparedWithheld = {
+  readonly stands: HeldState;
+  readonly unseen: boolean;
+  readonly withheld: readonly Sha256Hex[] | null;
+};
+/** Takes the handle, the call's context, and a project and a prepared case from outside, and returns what it withholds,
+ *  to a session of any owner of the project, whoever prepared it. It was kept as the case was prepared
+ *  (`CaseComposed.withheld` of `slice/case-checks`), and stays once the case is published or void. The digests are
+ *  shown to nobody and stated in no text. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export declare const preparedWithheld: (
+  preparing: Preparing,
+  ctx: CallContext,
+  project: unknown,
+  preparation: unknown,
+) => Outcome<PreparedWithheld, PreparationUnknown | NotAnOwner>;
+
 /** Why a prepared case may not be signed or published now: its check is void or cannot be told, with where it stands;
- *  and what fails or is wanted, where the checks were run again. */
+ *  and what fails or is wanted, where the checks were run again. `state` reads `undetermined` where all that stands
+ *  against the case is that something could not be read or told, a check that could not be made and a part wanted as
+ *  `readable` among it, and then it is always given; where anything was found to fail or lack, it never reads so,
+ *  whatever else could not be read. So whoever goes on with a signed case tells what to try again from what changed. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type RecheckDetail = {
   readonly state?: HeldState;
   readonly faults?: readonly CaseFault[];
