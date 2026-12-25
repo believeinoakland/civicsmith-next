@@ -6,7 +6,6 @@ Three marks, and a fourth that the last of them reads. Each answers at once, wit
 
 - `substrate/organisations` `tiesMark`, `substrate/analysis` `standingMark`, `slice/question-reading` `originsMark`: "One job beneath, before this family's code" of [`w13-case-preparation-contracts.md`](w13-case-preparation-contracts.md), and the first of its five pull requests ("What is owed beneath, one job").
 - `substrate/organisations` `linesAboveMark`, by the coordinator's decision: the mark of the lines that put one body under another (part of, acts for), those withdrawn and expunged counted, so that `pinned` of `slice/case-checks` holds for a line recorded and withdrawn between two looks. `originsMark` takes it in for every body that issued a law beneath the legs, and every one above such a body.
-- `slice/question-reading`, its case on a count in a published case: it failed since the documents of a frozen table of uses are told (`ds-1`), because the paper it called untold is told now, and is a withheld source's. Its rule now stands in a paper nobody gave, and what it asserts is unchanged.
 
 **A thing done and undone,** by the check that reads the mark:
 

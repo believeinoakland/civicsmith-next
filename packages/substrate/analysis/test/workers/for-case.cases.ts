@@ -77,7 +77,12 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
-      const facts = [await payment(w, town, vendor), await payment(w, town, vendor, "$250.00")];
+      // Of one document, so nobody has to say whether they are one payment.
+      const source = { source: { passage: page(captured(w)) } };
+      const facts = [
+        await payment(w, town, vendor, "$1,000.00", false, source),
+        await payment(w, town, vendor, "$250.00", false, source),
+      ];
       const made = await create(w, [{ name: "paid", ref: { moneyFacts: facts } }], {
         kind: "total",
         threshold: { value: figure("5"), cites: page(captured(w)) },
@@ -253,29 +258,27 @@ export const Cases = casesObject({
         column("amount", "number"),
       ]),
     ).written.key;
-    const over = async (...periods: readonly Record<string, unknown>[]) => {
-      const steps = periods.map((over, at) => ({
-        as: `s${at}`,
-        op: "group",
-        from: "paid",
-        by: [],
-        over,
-        measure: { op: "sum", field: "amount" },
-      }));
+    const over = async (over: Record<string, unknown>) => {
+      const step = { as: "s", op: "group", from: "paid", by: [], over, measure: { op: "sum", field: "amount" } };
       const made = await create(w, [{ name: "paid", ref: { table: paid } }], {
-        recipe: { ...recipe(["paid"], steps), method: "bio-calc/2" },
+        terms: { ...TERMS, figures: { resolution: { by: "asked", over }, combining: "sum" } },
+        recipe: { ...recipe(["paid"], [step]), method: "bio-calc/2" },
       });
       const { week, fiscalYears } = value(carried(w, made.id)).settings;
       return [made.results.value, week, fiscalYears];
     };
     assert.deepEqual(await over({ unit: "week" }), [{ rows: 1 }, { begins: "mon" }, []]);
     const HARBOUR = "Port Ellery Harbour District";
-    const years = [
-      { body: "*", year: { start: "04-01", namedBy: "start" } },
-      { body: HARBOUR, year: { start: "10-01", namedBy: "end" } },
-    ];
-    const both = years.map(({ body }) => ({ unit: "fiscal_year", body }));
-    assert.deepEqual(await over(...both, { unit: "month" }), [{ rows: 2 }, null, years]);
+    for (const [body, start, namedBy] of [
+      ["*", "04-01", "start"],
+      [HARBOUR, "10-01", "end"],
+    ])
+      assert.deepEqual(await over({ unit: "fiscal_year", body }), [
+        { rows: 1 },
+        null,
+        [{ body, year: { start, namedBy } }],
+      ]);
+    assert.deepEqual(await over({ unit: "month" }), [{ rows: 2 }, null, []]);
   },
 
   // canon:fp4kz9 — What the case file holds

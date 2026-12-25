@@ -6,7 +6,7 @@ import { recordObservation } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldVersion } from "@civicsmith/slice-question-keeping";
 import { createCalculation, type InputRef } from "@civicsmith/substrate-analysis";
-import { freezeSet, freezeUses } from "@civicsmith/substrate-datasets";
+import { declareTable, freezeSet, freezeUses } from "@civicsmith/substrate-datasets";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, linkUse } from "@civicsmith/substrate-obligations";
@@ -363,6 +363,63 @@ export const Cases = casesObject({
       assert.equal(published?.sourceWithheld, true);
     },
 
+  // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a count shares no origin through a table it left out, another state of the same being counted": async (
+    state,
+    env,
+  ) => {
+    const t = await begin(state, env);
+    const { id } = await t.asked("How many were cited?");
+    const declared = async (standing: "preliminary" | "final", csv: string) => {
+      const document = await t.read(csv, `https://port.example.org/${standing}`);
+      const bytes = bytesOf(csv);
+      const grade = { state: "graded", letter: "B" } as never;
+      t.w.here.captures.set(sha256(bytes), { bytes, document: document as never, grade });
+      const column = { type: "string", role: null, resolves: null, unit: null, combinedMeasure: false, locale: null };
+      const table = await t.done("ann", declareTable, {
+        capture: sha256(bytes),
+        extent: { whole: "file" },
+        columns: [{ ...column, name: "who" }],
+        header: ["who"],
+        vintage: null,
+        focus: null,
+        said: {
+          standing: { standing, words: standing, passage: { document, extent: para(0) } },
+          resolution: { whole: { start: "2026-01-01", end: "2026-12-31" } },
+          sourceDate: null,
+        },
+      });
+      return { name: standing, ref: { table: table.key } };
+    };
+    const early = await declared("preliminary", "who\r\nAcme\r\n");
+    const late = await declared("final", "who\r\nAcme\r\nBay\r\n");
+    const counted = async (inputs: readonly unknown[]) => {
+      const states = { by: "standing", standing: "final" };
+      const count = await t.done("ann", createCalculation, {
+        question: "How many?",
+        terms: { counts: "vendors", population: null, definition: null, measuresOn: null, figures: { states } },
+        period: { value: "2026", precision: "edtf", zone: "America/Los_Angeles" },
+        kind: "count",
+        inputs,
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      });
+      return (await t.cited(id, t.cites({ kind: "calculation", calculation: count.id }))) as HeldLeg;
+    };
+    const [both, first, last] = [await counted([early, late]), await counted([early]), await counted([late])];
+    const through = async (other: HeldLeg) => {
+      await t.group(id, { One: [both], Two: [other] });
+      const { shared } = (await t.strength("ann", id)).origins;
+      return (shared.flatMap((pair) => pair.through) as string[]).filter((kind) => kind === "table");
+    };
+    assert.deepEqual(await through(last), ["table"]);
+    assert.deepEqual(await through(first), []);
+  },
+
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a count is marked in a published case by a withheld source's paper beneath it, and claims no letter there where its papers can't all be told":
@@ -398,8 +455,8 @@ export const Cases = casesObject({
         ["undetermined", true],
       ]);
 
-      // The rule is in a paper nobody gave, and the act is somebody's word alone, of which no paper is told.
-      const rule = await t.fetched("The clerk may waive a fee.\nRule 4.\n", "https://port.example.org/rules");
+      // A law's text that nobody gave marks nothing; a member's testimony to a use of it stands in no paper.
+      const rule = await t.fetched("The clerk may waive any fee.\n", "https://port.example.org/rule-4");
       const law = await t.done("ann", declareNorm, {
         citation: "Rule 4",
         kind: "ordinance",

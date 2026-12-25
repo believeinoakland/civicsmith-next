@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { readFact, withdrawFact } from "@civicsmith/substrate-money";
+import { readFact, sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
 import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
@@ -20,6 +20,7 @@ import {
   gradeFactsOf,
   readCalculation,
   staleSince,
+  suggestResolution,
   trialEvaluation,
 } from "../../contract.ts";
 import {
@@ -31,6 +32,7 @@ import {
   entity,
   event,
   fireOnce,
+  forgetFigures,
   hiddenEvent,
   issued,
   issuedOn,
@@ -534,7 +536,8 @@ export const Cases = casesObject({
       const over = { unit: "fiscal_year", body: "*" };
       const step = { as: "r", op: "group", from: "t", by: [], over, measure: { op: "sum", field: "amount" } };
       const recipe = { method: "bio-calc/2", inputs: [{ name: "t", kind: "table" }], steps: [step], output: "r" };
-      const made = () => wrote(w, createCalculation, args([{ name: "t", ref: { table: key } }], { recipe }));
+      const terms = { ...TERMS, figures: { resolution: { by: "asked", over }, combining: "sum" } };
+      const made = () => wrote(w, createCalculation, args([{ name: "t", ref: { table: key } }], { recipe, terms }));
       const [same, changed] = [await made(), await made()];
       await wrote(w, acceptCalculation, { calculation: same.id, reason: "It is so." });
       const profile = portEllery() as ReturnType<typeof portEllery> & {
@@ -738,7 +741,7 @@ export const Cases = casesObject({
       if (!read.ok) assert.fail(`the export was not read: ${read.code}`);
       assert.deepEqual(
         read.sheets.map((one) => one.name),
-        ["steps_2", "Steps_3", "x".repeat(31), `${"x".repeat(29)}_2`, "steps"],
+        ["steps_2", "Steps_3", "x".repeat(31), `${"x".repeat(29)}_2`, "chosen", "steps"],
       );
       assert.deepEqual(
         read.formulas.map((one) => [one.formula, one.cached]),
@@ -1254,5 +1257,290 @@ export const Cases = casesObject({
       const again = told(next);
       assert.deepEqual([status(), [...again.calculations].sort()], ["stale", [calculation, other].sort()]);
       assert.deepEqual(told(again.next).calculations, []);
+    },
+
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+  // canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+  // canon:rwz6hm — A coarser figure is never turned into finer ones
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+  "figures are combined over the period and in the way the terms say, and the result names them, and those left out with why":
+    async (s) => {
+      const w = await world(s);
+      const rows = ["2025-01,1", "2025-02,2", "2025-06-15/2025-07-15,9", "2025,50", "2026-01,7"];
+      const columns = [column("month", "string", { role: "period" }), column("amount", "number")];
+      const { key } = value(await table(w, `month,amount\r\n${rows.join("\r\n")}\r\n`, columns)).written;
+      const over = { unit: "named", start: "2025-01-01", end: "2025-06-30" };
+      const resolution = { by: "asked", over };
+      const given = (figures: unknown, more: Record<string, unknown> = {}) =>
+        args([{ name: "paid", ref: { table: key } }], { kind: "total", terms: { ...TERMS, figures }, ...more });
+      const why = async (figures: unknown, more: Record<string, unknown> = {}) => {
+        const refused = await act(w, createCalculation, given(figures, more));
+        assert.ok(!refused.ok);
+        return [refused.code, refused.facts?.[0]?.code];
+      };
+      assert.deepEqual(await why(null), ["recipe_refused", "sum_mixed_period"]);
+      assert.deepEqual(await why({ resolution }), ["recipe_refused", "combining_needed"]);
+
+      const made = await wrote(w, createCalculation, given({ resolution, combining: "sum" }));
+      assert.deepEqual(made.results.value, { figure: { value: "3", sign: "+", precision: "exact" } });
+      assert.deepEqual(made.terms.figures, { resolution, combining: "sum", states: null, named: [] });
+      const row = (nth: number, written: string) => ({
+        of: { row: nth },
+        period: { written },
+        standing: "undetermined",
+      });
+      assert.deepEqual(made.results.figures, [
+        {
+          input: "paid",
+          count: 2,
+          standings: { undetermined: 2 },
+          span: { from: "2025-01-01", to: "2025-02-28" },
+          unplaced: 0,
+          listed: [row(2, "2025-01"), row(3, "2025-02")],
+          leftOut: {
+            count: 3,
+            listed: [
+              { ...row(4, "2025-06-15/2025-07-15"), why: "period_crosses_edge" },
+              { ...row(5, "2025"), why: "period_coarser" },
+              { ...row(6, "2026-01"), why: "period_outside" },
+            ],
+          },
+          chosen: null,
+        },
+      ]);
+      const last = await wrote(w, createCalculation, given({ resolution, combining: "last" }));
+      assert.deepEqual(last.results.value, { figure: { value: "2", sign: "+", precision: "exact" } });
+      // Steps given do what the terms say, or are refused.
+      const recipe = made.recipe;
+      assert.deepEqual(await why(null, { recipe }), ["recipe_refused", "resolution_differs"]);
+      assert.deepEqual(await why({ resolution, combining: "last" }, { recipe }), [
+        "recipe_refused",
+        "resolution_differs",
+      ]);
+      await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
+
+      // A calculation taken as an input brings its terms, its period and its figures' standing.
+      const by = await wrote(w, createCalculation, {
+        ...args([{ name: "total", ref: { calculation: made.id } }]),
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "total", kind: "figure" }],
+          steps: [{ as: "rounded", op: "round", of: "total", places: 0, mode: "half_even" }],
+          output: "rounded",
+        },
+      });
+      const [brought] = by.results.figures ?? [];
+      assert.deepEqual(
+        [brought?.listed, brought?.chosen],
+        [[{ of: null, period: YEAR, standing: "undetermined" }], made.terms.figures],
+      );
+    },
+
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "two amounts that may be one payment, and two states of one, wait alike in creating and trying, and the state chosen counts once":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const documents = [captured(w), captured(w)];
+      await issuedOn(w, documents[0] ?? "", "2025-04-01");
+      await issuedOn(w, documents[1] ?? "", "2025-05-01");
+      const [early, late] = [
+        await payment(w, town, vendor, "$1,000.00", false, { source: { passage: page(documents[0] ?? "") } }),
+        await payment(w, town, vendor, "$1,200.00", false, { source: { passage: page(documents[1] ?? "") } }),
+      ];
+      const given = (facts: readonly string[], figures: unknown = null) =>
+        args([{ name: "paid", ref: { moneyFacts: facts } }], { kind: "total", terms: { ...TERMS, figures } });
+      const waits = async (facts: readonly string[], figures: unknown = null) => {
+        const { methodNote: _, evidenceOf: __, focus: ___, ...trial } = given(facts, figures);
+        const [made, tried] = [
+          await act(w, createCalculation, given(facts, figures)),
+          await act(w, trialEvaluation, trial),
+        ];
+        assert.deepEqual(made, tried);
+        assert.ok(!made.ok && made.code === "figures_wait");
+        return made.facts?.map(({ value: told, code }) => told ?? code);
+      };
+      const [one, other] = [
+        ["paid", early, "$1,000.00", "2025-03-01", "undetermined", documents[0]],
+        ["paid", late, "$1,200.00", "2025-03-01", "undetermined", documents[1]],
+      ];
+      const told = [...[one ?? [], other ?? []].toSorted(([, a], [, b]) => (String(a) < String(b) ? -1 : 1))].flat();
+      assert.deepEqual(await waits([early, late]), ["one_or_two_unsaid", ...told]);
+      await wrote(w, sayWhetherSame, { facts: [early, late], same: true, reason: "One invoice." });
+      // The other state is told too where only one is named.
+      assert.deepEqual(await waits([early]), ["choice_needed", ...told]);
+
+      const latest = await wrote(w, createCalculation, given([early], { states: { by: "latest" } }));
+      const total = ({ results }: Calculation) => ("figure" in results.value ? results.value.figure : null);
+      const read = (made: Calculation) => {
+        const [money] = made.results.figures ?? [];
+        return [money?.listed.map(({ of }) => of), money?.leftOut.listed.map(({ of, why }) => [of, why])];
+      };
+      assert.deepEqual([total(latest)?.precision, "value" in (total(latest) ?? {})], ["exact", true]);
+      assert.deepEqual(read(latest), [[{ fact: late }], [[{ fact: early }, "earlier_state"]]]);
+      const named = await wrote(w, createCalculation, given([early, late], { named: [early] }));
+      assert.deepEqual(read(named), [[{ fact: early }], [[{ fact: late }, "other_state"]]]);
+      assert.notEqual(named.resultKey, latest.resultKey);
+      refusedWith(await act(w, createCalculation, given([early, late], { named: [early, late] })), "choice_unknown");
+      refusedWith(await act(w, createCalculation, given([early], { named: ["other"] })), "choice_unknown");
+
+      // What a hidden document says of a state is no news to who doesn't see it; what everybody sees said is.
+      const status = (id: string, ctx = w.ctx.ann) => value(gradeFactsOf(w.analysis, ctx, id)).status;
+      const pass = async () => {
+        later(w, 61);
+        await fireOnce(w);
+      };
+      const hidden = { standing: "final", words: "final", passage: page(captured(w, true)) };
+      const said = await act(w, stateStanding, { fact: late, standing: hidden });
+      assert.ok(said.ok);
+      await pass();
+      assert.deepEqual([status(latest.id, w.ctx.bo), status(latest.id)], ["unchecked", "stale"]);
+      await wrote(w, sayWhetherSame, { facts: [early, late], same: false, reason: "Two invoices after all." });
+      await pass();
+      assert.deepEqual([status(latest.id), status(named.id)], ["stale", "stale"]);
+    },
+
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+  "tables and cited figures that are states of the same wait to be chosen among, one is left out whole, and two chosen are set side by side":
+    async (s) => {
+      const w = await world(s);
+      const states = async (csv: string, standing: string) =>
+        value(
+          await table(w, csv, COLUMNS, {
+            said: {
+              standing: { standing, words: `${standing} count`, passage: page(captured(w)) },
+              resolution: { whole: { start: "2025-01-01", end: "2025-12-31" } },
+              sourceDate: null,
+            },
+          }),
+        ).written.key;
+      const [first, second] = [await states(CSV, "preliminary"), await states(`${CSV}Ports,no\r\n`, "final")];
+      const tables = [
+        { name: "first", ref: { table: first } },
+        { name: "second", ref: { table: second } },
+      ];
+      const given = (inputs: readonly unknown[], kind: string, figures: unknown = null) =>
+        args(inputs, { kind, terms: { ...TERMS, figures } });
+      const settled = { states: { by: "standing", standing: "final" } };
+      const waits = await act(w, createCalculation, given(tables, "difference"));
+      assert.ok(!waits.ok && waits.code === "figures_wait");
+      assert.deepEqual(
+        waits.facts?.filter(({ name }) => name !== "source").map(({ value: told, code }) => told ?? code),
+        [
+          "choice_needed",
+          ...["first", "2025-01-01 to 2025-12-31", "preliminary"],
+          ...["second", "2025-01-01 to 2025-12-31", "final"],
+        ],
+      );
+      const counted = await wrote(w, createCalculation, given(tables, "count", settled));
+      assert.deepEqual(counted.results.value, { figure: { value: "5", sign: "+", precision: "exact" } });
+      const whole = { start: "2025-01-01", end: "2025-12-31" };
+      assert.deepEqual(
+        counted.results.figures?.map(({ input, count, standings, leftOut }) => [
+          input,
+          count,
+          standings,
+          leftOut.listed,
+        ]),
+        [
+          ["first", 0, {}, [{ of: null, period: whole, standing: "preliminary", why: "other_standing" }]],
+          ["second", 5, { final: 5 }, []],
+        ],
+      );
+      assert.deepEqual(
+        value(calculationForCase(w.analysis, w.ctx.ann, counted.id)).inputs.map(({ name }) => name),
+        ["second"],
+      );
+      const alone = await act(w, createCalculation, given(tables, "difference", settled));
+      assert.ok(!alone.ok && alone.facts?.[0]?.code === "input_left_out");
+      const both = await wrote(w, createCalculation, given(tables, "difference", { named: ["first", "second"] }));
+      assert.deepEqual(both.results.value, { figure: { value: "1", sign: "-", precision: "exact" } });
+
+      const cited = (name: string, digits: string, standing: unknown) => ({
+        name,
+        ref: {
+          figure: figure(digits),
+          cites: page(captured(w)),
+          says: { measures: name === "a" ? "Requests closed" : "requests  closed", period: YEAR, standing },
+        },
+      });
+      const undetermined = { standing: "undetermined" };
+      const figures = [cited("a", "40", undetermined), cited("b", "42", { standing: "amended", words: "as amended" })];
+      refusedWith(await act(w, createCalculation, given(figures, "difference")), "figures_wait");
+      const beside = await wrote(w, createCalculation, given(figures, "difference", { named: ["a", "b"] }));
+      assert.deepEqual(
+        beside.inputs.map(({ ref }) => ("says" in ref ? ref.says : null)),
+        [figures[0]?.ref.says, figures[1]?.ref.says],
+      );
+      assert.deepEqual(
+        beside.results.figures?.map(({ listed }) => listed),
+        [[{ of: null, period: YEAR, standing: "undetermined" }], [{ of: null, period: YEAR, standing: "amended" }]],
+      );
+    },
+
+  // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+  // canon:e7mmdx — A unit cost is a ratio with its unit, and budget against actuals compares two totals per fiscal period within one phase and basis
+  "a period and a way are suggested for figures of several resolutions, and hold once the terms carry them as accepted":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const of = (period: string, more: Record<string, unknown> = {}) => ({
+        ...more,
+        period: { period: { value: period, precision: "edtf", zone: ZONE }, fiscal: null },
+      });
+      const budget = await payment(w, town, vendor, "$900.00", false, of("2025", { phase: "adopted", stage: null }));
+      const spent = [
+        await payment(w, town, vendor, "$400.00", false, of("2025-01")),
+        await payment(w, town, vendor, "$600.00", false, of("2025-02")),
+      ];
+      const inputs = [
+        { name: "adopted", ref: { moneyFacts: [budget] } },
+        { name: "actual", ref: { moneyFacts: spent } },
+      ];
+      const suggested = await looked(w, suggestResolution, { inputs });
+      assert.deepEqual(suggested, {
+        resolutions: [
+          { input: "adopted", over: { unit: "year" } },
+          { input: "actual", over: { unit: "month" } },
+        ],
+        over: { unit: "year" },
+        combining: "sum",
+      });
+      const compared = (figures: unknown) =>
+        act(w, createCalculation, args(inputs, { kind: "budget_against_actuals", terms: { ...TERMS, figures } }));
+      refusedWith(await compared(null), "recipe_refused");
+      const { over, combining } = suggested;
+      const made = value(await compared({ resolution: { by: "accepted", over }, combining })).written;
+      assert.deepEqual(made.results.value, { comparison: "higher" });
+      assert.deepEqual(await looked(w, suggestResolution, { inputs: inputs.slice(0, 1) }), {
+        resolutions: [{ input: "adopted", over: { unit: "year" } }],
+        over: null,
+        combining: "sum",
+      });
+    },
+
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+  "a calculation made before anything was chosen of its figures reads as one of which nothing was, and is accepted as it was made":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const fact = await payment(w, town, vendor);
+      const made = await wrote(
+        w,
+        createCalculation,
+        args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }),
+      );
+      forgetFigures(s);
+      // Another document states what may be the same payment: a later calculation would wait, and this one doesn't.
+      const other = await payment(w, town, vendor, "$1,000.50");
+      await wrote(w, sayWhetherSame, { facts: [fact, other], same: true, reason: "One invoice." });
+      later(w, 61);
+      await fireOnce(w);
+      const read = await looked(w, readCalculation, { calculation: made.id });
+      assert.deepEqual(read, { ...made, results: { ...made.results, figures: null } });
+      await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
     },
 });
