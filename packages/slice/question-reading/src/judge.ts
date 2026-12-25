@@ -131,8 +131,8 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
     cited: known?.cited ?? null,
     through: known?.through ?? [],
     // What was known as the leg was judged stays what a later reading is compared with, so that a move between the two
-    // is told. A leg nobody could wait for keeps what it had.
-    compared: known?.compared ?? compare(state, target, now, null),
+    // is told. Of a leg nobody could wait for, only how an occurrence stood stays as it was.
+    compared: before?.stood.compared ?? compare(state, target, now, null, known?.compared),
   };
   return accept({ leg: legKeyOf(target, role), target, role, stood });
 };
@@ -252,8 +252,10 @@ function notCitable({ now, occurrence, held }: Asked): Judgment | null {
     case "inquiry":
       if (now.question === null) return "target_unknown";
       return now.question.state === "dismissed" || now.question.state === "divided" ? "target_retired" : null;
+    // An edition replaced by a newer one is still cited; one the team stands behind no longer is not.
     case "published_case":
-      return now.found === null ? "target_unknown" : null;
+      if (now.found === null) return "target_unknown";
+      return now.found.standing.withdrawn ? "target_retired" : null;
     // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
     case "imported_finding":
       return now.accepted?.inForce ? null : "acceptance_absent";

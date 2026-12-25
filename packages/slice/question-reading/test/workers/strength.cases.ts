@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { type DetermineAuthorityArgs, determineAuthority } from "@civicsmith/kernel-provenance";
 import { DEPTH_BOUND, type LegTarget } from "@civicsmith/slice-basis";
-import { attestText, contentNamed, recordObservation } from "@civicsmith/slice-content";
+import { recordObservation } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldVersion } from "@civicsmith/slice-question-keeping";
 import { createCalculation } from "@civicsmith/substrate-analysis";
@@ -19,7 +20,7 @@ import {
   strengthOf,
   whatIf,
 } from "../../contract.ts";
-import { at, type CallerName, DUES, MINE, TIPS, value } from "./callers.ts";
+import { at, bytesOf, type CallerName, DUES, MINE, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -270,6 +271,14 @@ export const Cases = casesObject({
     const shared = async (who: CallerName) => (await t.strength(who, above.id)).origins.shared[0]?.through;
     assert.deepEqual(await shared("cy"), ["document", "capture", "address"]);
     assert.deepEqual(await shared("bo"), ["not_told"]);
+    // canon:m3nb22 — A count is a disclosure
+    // A set of which nothing is seen is in no part of the answer.
+    const apart = await t.asked("Was it lawful?");
+    const one = await t.cited(apart.id, t.cites({ document, place: para(0) }));
+    const two = await t.cited(apart.id, t.cites({ document: kept, place: para(0) }), {}, true);
+    await t.group(apart.id, { One: [one], Two: [two] });
+    const stands = async (who: CallerName) => (await t.strength(who, apart.id)).origins.state;
+    assert.deepEqual([await stands("cy"), await stands("bo")], ["shared", "not_asked"]);
   },
 
   // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
@@ -385,12 +394,21 @@ export const Cases = casesObject({
     const document = await t.read(LEASE);
     const paper = await t.cited(id, t.cites({ document, place: null }));
     const { address } = paper.target as Extract<LegTarget, { readonly kind: "content" }>;
-    const [piece] = contentNamed(t.w.contents, await t.w.as("ann"), [{ document, address }]);
-    const shown = piece?.text as { readonly digest: string };
-    await t.done("ann", attestText, { document, address, shown: shown.digest, compared: "The page itself." });
+    await t.attested(paper);
     assert.deepEqual(await testimony(), []);
     await account("bo", "I saw it signed.");
     assert.deepEqual(await testimony(), [4]);
+    // A document that nobody gave is the word of the body that issued it, once that is determined.
+    const minutes = "The Board approved the lease.\n";
+    const posted = await t.fetched(minutes, "https://port.example.org/minutes");
+    await t.cited(id, t.cites({ document: posted, place: null }));
+    const capture = sha256(bytesOf(minutes));
+    const determine = (outcome: DetermineAuthorityArgs["outcome"]) =>
+      t.done("ann", determineAuthority, { capture, document: posted, outcome });
+    await determine({ status: "undetermined", otherOrigins: [] });
+    assert.deepEqual(await testimony(), [4]);
+    await determine({ status: "determined", issuer: "Port of Oakland" });
+    assert.deepEqual(await testimony(), [4, 5]);
 
     const read = async (asPublished: boolean) => {
       const { axes } = await t.done("ann", strengthOf, { question: id, version: null, asPublished });

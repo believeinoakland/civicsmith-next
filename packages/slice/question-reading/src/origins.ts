@@ -14,6 +14,7 @@ import {
 } from "@civicsmith/kernel-dimension";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { authoritiesHeld } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { PackageName } from "@civicsmith/kernel-store";
 import {
@@ -56,8 +57,8 @@ const from = (kind: OriginKind, ref: string, of: Id<string> | null = null, undet
 });
 const NOTHING: Taken = { from: [], documents: [], whole: false, spoken: false, unsure: false, beneath: null };
 
-/** What a leg comes from. Who issued a document isn't told to this package, so of one that rests on a document the list
- *  is never whole, but for a law's own text. */
+/** What a leg comes from. Who issued a document is a name alone, by which nobody can tell what body that one is part of
+ *  or acts for, so of a leg that rests on a document the list is never whole, but for a law's own text. */
 function takenFrom(state: State, leg: LegRead): Taken {
   const { target } = leg.held;
   const { now } = leg.earns;
@@ -208,9 +209,16 @@ function documentsFrom(state: State, documents: ReadonlySet<Id<string>>): Readon
   const found = new Map<string, DocumentFrom>();
   const addresses = new Set<string>();
   const known: Id<string>[] = [];
+  const issued = new Set<Id<string>>();
   for (let at = 0; at < all.length; at += DOCUMENTS) {
     const some = all.slice(at, at + DOCUMENTS);
     const held = heldDocuments(given.reviewing, whole, some);
+    const captures = some.flatMap((document, place) => {
+      const capture = held[place]?.capture ?? null;
+      return capture === null ? [] : [{ document, capture }];
+    });
+    const authorities = authoritiesHeld(given.provenance, captures);
+    const issuers = new Map(captures.map(({ document }, place) => [document, authorities[place] ?? null]));
     for (const [place, document] of some.entries()) {
       const one = held[place] ?? null;
       const origins = [from("document", document, document)];
@@ -220,10 +228,15 @@ function documentsFrom(state: State, documents: ReadonlySet<Id<string>>): Readon
           origins.push(from("document", within, within, !certain));
         if (one.repeats !== null) origins.push(from("document", one.repeats, one.repeats));
         if (one.capture !== null) origins.push(from("capture", one.capture, document));
+        const authority = issuers.get(document);
+        if (authority?.status === "determined") {
+          issued.add(document);
+          origins.push(from("issuer", `name:${authority.issuer}`, document));
+        }
         // An address cut back names no one document.
         if (one.address !== null && !one.addressCut) addresses.add(one.address);
       }
-      found.set(document, { from: origins, ...wordOf(state, document) });
+      found.set(document, { from: origins, ...wordOf(state, document, issued.has(document)) });
     }
   }
   for (const address of addresses)
@@ -252,12 +265,14 @@ function heldWithin(state: State, document: Id<string>): ReadonlyMap<Id<string>,
 }
 
 /** Whose word a document is, as far as it can be told here. One that people gave is its source's, whom the record holds
- *  but where a member has still to say who gave it. Of any other nothing this package is given says who issued it, and
- *  so whose word it is, and doubt is never independence. */
+ *  but where a member has still to say who gave it. Any other is the word of the body that issued it, where that was
+ *  determined; else nobody can say whose it is, and doubt is never independence. */
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
-function wordOf(state: State, document: Id<string>): Pick<DocumentFrom, "spoken" | "given"> {
+function wordOf(state: State, document: Id<string>, issued: boolean): Pick<DocumentFrom, "spoken" | "given"> {
   const rests = orNull(restsOf(state.given.sources, state.whole, document, "public"));
-  return { spoken: rests === "named" || rests === "withheld", given: rests !== null && rests !== "no_source" };
+  const spoken = rests === "named" || rests === "withheld" || (rests === "no_source" && issued);
+  return { spoken, given: rests !== null && rests !== "no_source" };
 }
 
 /** What a leg comes from, its documents included. */
@@ -321,8 +336,8 @@ const NOT_ASKED: C.OriginsShown = Object.freeze({ state: "not_asked", shared: Ob
 const counts = ({ held }: LegRead): boolean => held.role === "supports" && !held.hunch;
 const keyOf = ({ kind, ref }: Origin): string => JSON.stringify([kind, ref]);
 
-/** Whether the sets of reasons of one finding of a walk share an origin, a leg on a finding having the origins of all
- *  that finding rests on; and by what kinds, as the call may be told: `seen` says of each finding which of its legs
+/** Whether the sets of reasons of one finding of a walk share an origin, of those the call may see a leg of, a leg on a
+ *  finding having the origins of all that finding rests on; and by what kinds, as the call may be told: `seen` says of each finding which of its legs
  *  the call may see. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -336,7 +351,9 @@ export function originsWithin(
   const legsOf = (id: string) =>
     (walked.findings.get(id)?.legs ?? []).map((leg, place) => ({ leg, seen: seen.get(id)?.[place] === true }));
   const grouped = legsOf(finding).filter(({ leg }) => leg.held.ground !== null);
-  const asked = grouped.filter(({ leg }) => counts(leg));
+  const sees = new Set(grouped.flatMap((one) => (one.seen ? [one.leg.held.ground] : [])));
+  // canon:m3nb22 — A count is a disclosure
+  const asked = grouped.filter(({ leg }) => counts(leg) && sees.has(leg.held.ground));
   if (new Set(asked.map(({ leg }) => leg.held.ground)).size < 2) return NOT_ASKED;
 
   const reached = new Set(asked.map(({ leg }) => leg));
@@ -373,13 +390,13 @@ export function originsWithin(
       origins: { found: within.from.map(({ of: _, ...one }) => one), complete: within.whole },
     })),
   );
-  const sees = (ground: string) => grouped.some((one) => one.seen && one.leg.held.ground === ground);
   const toldIn = (ground: string, one: Origin) =>
     legs.some((leg) => leg.ground === ground && leg.within.told.has(keyOf(one)));
   return {
     state: answer.state,
     shared: answer.shared
-      .filter(({ first, second }) => sees(first) && sees(second))
+      // A pair whose every origin in common is uncertain isn't said to share one: the state says that it can't be told.
+      .filter(({ through }) => through.some((one) => !one.undetermined))
       .map(({ first, second, through }) => ({
         first,
         second,

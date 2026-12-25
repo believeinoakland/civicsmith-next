@@ -1,8 +1,10 @@
 // What a leg on a thing earns from the record, axis by axis, and what it was earned through. What must be waited for is
 // read here and nowhere else: an occurrence, the connections of a document, and what one earns a passage.
 
-import { type Extent, extentRelation } from "@civicsmith/found-passages";
+import { contentAddress, type Extent, extentRelation } from "@civicsmith/found-passages";
+import { canonicalChain, derivationCap } from "@civicsmith/found-text-chain";
 import { gradeOf } from "@civicsmith/intake-capture";
+import { citedFacts } from "@civicsmith/intake-text";
 import {
   type Grade,
   NEIGHBOURS_PAGE_MAX,
@@ -11,7 +13,7 @@ import {
   neighbours,
   type Relationship,
 } from "@civicsmith/kernel-dimension";
-import { type GradeLetter, type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type GradeLetter, type Id, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
 import type { Subject } from "@civicsmith/slice-question-keeping";
@@ -158,16 +160,32 @@ const documentsOf = (passages: readonly CitedPassage[]): readonly Id<string>[] =
   ...new Set(passages.map((one) => one.document as Id<string>)),
 ];
 
-/** What held text earns, as one bound: the grade its owner holds of it, and that of the capture of each document it
- *  stands in, the weakest of them. With neither, it can't be told. */
+/** What held text earns, as one bound: the grade its owner holds of it, and what each passage it stands in would earn a
+ *  leg by itself, the weakest of them. With neither, it can't be told. */
 function textEarns(state: State, passages: readonly CitedPassage[], kind: BoundKind, grade: Grade | null): C.Earning {
-  const captured = documentsOf(passages).map(
-    (document) => orNull(gradeOf(state.given.capturing, state.whole, document))?.letter ?? null,
-  );
+  const stands = passages.flatMap((one) => passageEarns(state, one));
   const own = grade?.letter ?? null;
-  const letters: readonly (GradeLetter | null)[] = own === null ? captured : [...captured, own];
+  const letters: readonly (GradeLetter | null)[] = own === null ? stands : [...stands, own];
   const letter = letters.length === 0 || letters.includes(null) ? null : (letters as GradeLetter[]).reduce(weaker);
   return earning([{ kind, letter }]);
+}
+
+/** The letters that bound a passage which nobody need have made content: as `slice/content` tells them where it is, a
+ *  member's attestation of its text among them; else by the capture of its document and how its text was read there. */
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+function passageEarns(state: State, { document, extent }: CitedPassage): readonly (GradeLetter | null)[] {
+  const { given, whole } = state;
+  const captured = orNull(gradeOf(given.capturing, whole, document as Id<string>))?.letter ?? null;
+  const read = orNull(citedFacts(given.text, document as Id<string>));
+  if (read === null) return [captured, null];
+  const place = extent as Extent;
+  // A picture whose words were read has a reading of its own.
+  const picture = read.pictures.find((one) => extentRelation(one.place, place) === "same");
+  const chain = picture?.chain ?? read.chain;
+  const address = contentAddress(read.capture, place, chain && canonicalChain(chain), sha256);
+  const [earned] = earnedBy(given.contents, whole, [{ document, address }]);
+  if (earned != null) return earned.capture.map((one) => one.letter);
+  return [captured, chain === null ? null : derivationCap(chain, place).letter];
 }
 
 async function occurrenceRead(
@@ -245,7 +263,8 @@ function byMention(
   return told(untoldOne ? "undetermined" : "outside_the_passage");
 }
 
-/** By a connection of the passage's document to a document the question is about, as it counts for this passage. */
+/** By a connection of the passage's document to a document the question is about, as it counts for this passage. None
+ *  leads from a document to itself, so a passage of that very document has none by its links to others. */
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
 async function byConnection(
   look: Look,
@@ -259,6 +278,7 @@ async function byConnection(
     letter,
     why,
   });
+  if (piece.document === subject.document) return told("none_held");
   const all = look.connections.get(piece.document) ?? connectionsRead(look.state, piece.document);
   look.connections.set(piece.document, all);
   const { found, allFound } = all;

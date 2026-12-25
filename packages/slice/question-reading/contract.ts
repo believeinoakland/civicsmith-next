@@ -45,6 +45,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -180,9 +181,9 @@ export type QuestionReading = Branded<object, "QuestionReading">;
 /** What it is given at startup: its store handle; its holds on ops, the scheduler and the registry of dimensions, with
  *  that registry's reader, by which a cited connection is derived again; its hold on the record, for reading; the
  *  question as it is held, and inquiry's handle; the handles of the packages whose records a leg rests on or is judged
- *  by, that of what was read of a document among them, by which a text cleared is told; authority's readers of what may
- *  be told of a project and of who may contribute; the team's jurisdiction, in whose zone a day is read; the clock and
- *  the randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
+ *  by, that of what was read of a document among them, by which a text cleared is told, and provenance's, by which who
+ *  issued a document is; authority's readers of what may be told of a project and of who may contribute; the team's
+ *  jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
  *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
  *  nothing is written under it but those kept for a search, and what is read under it is shown to nobody who may not
  *  see it. Connections and a body's lines are read through the registry of dimensions, since the ops of ties and
@@ -201,6 +202,7 @@ export type QuestionReadingStart = {
   readonly text: TextKeeping;
   readonly capturing: Capturing;
   readonly reviewing: Reviewing;
+  readonly provenance: Provenance;
   readonly sources: Sources;
   readonly publication: Publication;
   readonly entities: Entities;
@@ -290,7 +292,8 @@ export type LettersStated = { readonly capture: GradeLetter | null; readonly con
 /** What the leg names is not held, or not at the edition, portion or occurrence named; or the call may not see it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type TargetUnknown = "target_unknown";
-/** What the leg names is retired, dismissed or divided, and nothing newly cites it. */
+/** What the leg names is retired, dismissed or divided, or is an edition the team has withdrawn, and nothing newly cites
+ *  it. One replaced by a newer edition is cited all the same. */
 // canon:qcd0r4 — Nothing the team has retired may be cited
 // canon:1zq178 — A retired object is not citable by any path
 export type TargetRetired = "target_retired";
@@ -566,7 +569,8 @@ export type LegConditionCode =
   /** What it names was removed or expunged, or cannot be read now: a passage counts for nothing, any other is
    *  undetermined. */
   | "gone"
-  /** The question it names was set aside, or was reopened since: it counts as that question's live basis does. */
+  /** The question it names was set aside, or divided into others (`set_aside` too), or was reopened since: it counts as
+   *  that question's live basis does. */
   | "set_aside"
   | "reopened"
   /** The question it names stood concluded when the leg was written, and was concluded again since on another version:
@@ -715,8 +719,9 @@ export type AxisShown = SetShown & {
   readonly sourceWithheld: boolean;
 };
 
-/** Whether the sets of reasons share an origin: the answer, and for each pair that does, the kinds of thing they share;
- *  a pair is left out where the caller may see no leg of one of the two. `not_told` stands for a kind that would tell
+/** Whether the sets of reasons share an origin, of those the caller may see a leg of: the answer, and for each pair that
+ *  certainly does, the kinds of thing they share. A set the caller may see no leg of is left out of both, so nothing
+ *  tells that there is one, and each other set is judged by all its legs. `not_told` stands for a kind that would tell
  *  the caller of something they may not see, or of who a source or an observation's author is. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -1046,11 +1051,13 @@ export const restingOn: Op<
 > = restingOnImpl;
 
 /** The fields a search may ask of a question: its `state`; who it is `asked_by`; when it was `asked`; whether it is
- *  `surfaced` by the machine; whether it has a `claim`; how many `legs` it has that the call may see; and its
- *  strength on `capture` and on `connection`, a letter, `unrated` or `undetermined`, as it stood when last worked
- *  out, with that instant, which may for a moment be before the question last changed, and which no reading of
- *  strength answers from. The entities a question answers by are those it is about. The text searched is its words,
- *  and the claims and descriptions of its versions, never a note. */
+ *  `surfaced` by the machine; whether it has a `claim`; how many `legs` it has; and its strength on `capture` and on
+ *  `connection`, a letter, compared by its strength, or `undetermined`, as it stood when last worked out, with that
+ *  instant, which may for a moment be before the question last changed, and which no reading of strength answers from.
+ *  An axis with nothing on it is shown as `unrated`, which is no letter and is asked for by none. A question whose
+ *  live basis has a leg the call may not see is left out whole, and nothing tells of it. The entities a question
+ *  answers by are those it is about. The text searched is its words, and the claims and descriptions of its versions,
+ *  never a note. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:xndp3h — Strength is derived, never stated
 export const INQUIRY_FIND_FIELDS: readonly FindField[] = INQUIRY_FIND_FIELDSImpl;
@@ -1110,8 +1117,9 @@ export type ChainAsked = {
 };
 /** One finding of a chain, resolved: the question and the version read; its legs in the order of its facts, with what
  *  has become of what each names; its sets of reasons; whether they share an origin, by kind and never by what is
- *  shared; and, for one made by dividing another, that one and the others. `seen` says whether the call may see the
- *  question, or what the leg names; a set of reasons is seen where a leg in it is. */
+ *  shared; and, for one made by dividing another, that one and the others, with whether the call may see all of those.
+ *  `seen` says whether the call may see the question, and is led to it by legs it may see, or what the leg names; a set
+ *  of reasons is seen where a leg in it is. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:7xjzw9 — A published child names its parent and its siblings
 export type FindingResolved = {
@@ -1129,7 +1137,11 @@ export type FindingResolved = {
   }[];
   readonly grounds: readonly GroundShown[];
   readonly origins: OriginsShown;
-  readonly dividedFrom: { readonly parent: QuestionId; readonly siblings: readonly QuestionId[] } | null;
+  readonly dividedFrom: {
+    readonly parent: QuestionId;
+    readonly siblings: readonly QuestionId[];
+    readonly seen: boolean;
+  } | null;
 };
 /** A chain: the facts of the finding asked for and of every one it comes to rest on, by the question's id, ready for
  *  `gradeFinding`; each finding resolved, by the same key; the hunches it leans on, each with whether the call may see
@@ -1166,7 +1178,8 @@ export const chainOf: (
 export type FlagStamp = Branded<string, "FlagStamp">;
 /** One event that set the record's flag on a question, or came while it stood (`HeldFlagEvent` of
  *  `slice/question-keeping`); the legs it reaches the question through, each with its version, one whose grade was
- *  read through the thing among them; and whether the call may see what it happened to. A move of an edition reaches
+ *  read through the thing among them; and whether the call may see what it happened to, `false` too where every leg it
+ *  reaches is withheld from the call, which is then left out of `through`. A move of an edition reaches
  *  the legs on that edition alone, and one superseded those on every edition before the new one. No leg is given
  *  where none is reached: every leg on the case names another edition, or none rests on the thing any longer. */
 // canon:cqpe2q — A cascade flags every direct dependent

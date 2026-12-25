@@ -1,4 +1,4 @@
-// Who calls in a world of the docket, by name, what each of them sees, and the projects they work in.
+// Who calls in this package's world, by name, what each of them sees, and the projects they work in.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallerRun, ResolvedCaller, RunId, SessionId, Sight } from "@civicsmith/kernel-ops";

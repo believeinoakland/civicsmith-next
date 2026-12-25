@@ -17,7 +17,7 @@ import { nextEntry, paperOf, placeEntry, publishCase, soundCase } from "@civicsm
 import { chainOf, flagOf, readQuestion, strengthOf } from "../../contract.ts";
 import { nowOf, raisedOn, weightOf } from "../../src/now.ts";
 import { State } from "../../src/state.ts";
-import { actor, at, bytesOf, DUES, TIPS, value } from "./callers.ts";
+import { actor, at, bytesOf, DUES, MINE, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -171,6 +171,28 @@ export const Cases = casesObject({
       const basis = "They are one matter.";
       await t.done("ann", assertConnection, { from: other, to: document, nature: "referential", basis });
       assert.deepEqual(await through(), ["D", [[{ document }, "connection", "D", "established"]]]);
+      // A passage of that very document earns nothing by the document's links to others.
+      const within = await t.cited(id, t.cites({ document, place: para(1) }));
+      assert.deepEqual(
+        (await t.shown(id, within)).through.map((one) => one.why),
+        ["none_held"],
+      );
+      // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+      const seen = async () => {
+        const { about, basis } = await t.done("bo", readQuestion, { question: id });
+        const { withheld } = await t.done("bo", strengthOf, { question: id, version: null, asPublished: false });
+        return [about, basis.legs.length, basis.withheld, withheld];
+      };
+      assert.deepEqual(await seen(), [[{ document }], 2, false, false]);
+      const apart = await t.read("Given in confidence.\n", "https://port.example.org/three");
+      const secret = await t.asked("What was said?", [{ document: apart }]);
+      await t.done("ann", assertConnection, { from: other, to: apart, nature: "referential", basis });
+      await t.limit(apart, [DUES]);
+      const open = await t.cited(secret.id, t.cites({ document: other, place: null }));
+      assert.equal((await t.shown(secret.id, open)).connection.letter, "D");
+      const read = await t.done("bo", readQuestion, { question: secret.id });
+      const { withheld } = await t.done("bo", strengthOf, { question: secret.id, version: null, asPublished: false });
+      assert.deepEqual([read.about, read.basis.legs[0]?.through, read.basis.withheld, withheld], [[], [], true, true]);
 
       const acme = await t.entity("institution", "Acme Dredging");
       for (const one of [document, other]) await t.names(one, acme);
@@ -344,6 +366,13 @@ export const Cases = casesObject({
     await placeEntry(w, by, entry, { brings: null });
     const withdrawn = await t.now(edition);
     assert.deepEqual([withdrawn.codes, withdrawn.counts], [["edition_withdrawn"], ["B", "D"]]);
+    // canon:qcd0r4 — Nothing the team has retired may be cited
+    const [stands] = edition.legs;
+    assert.ok(stands !== undefined);
+    for (const leg of [t.cites(stands.target), { as: "carried", leg: stands } as const]) {
+      const refused = await t.judged(await t.held(finding.id), leg);
+      assert.ok(!refused.ok && refused.code === "target_retired");
+    }
 
     // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
     await t.settle();
@@ -384,8 +413,15 @@ export const Cases = casesObject({
       };
       return value(await chainOf(t.w.reading, await t.w.as("bo"), asked as never)).findings.get(question)?.dividedFrom;
     };
-    assert.deepEqual(await chain(String(parts[0])), { parent: parent.id, siblings: [parts[1]] });
+    assert.deepEqual(await chain(String(parts[0])), { parent: parent.id, siblings: [parts[1]], seen: true });
     assert.equal(await chain(parent.id), null);
+    const kept = await t.asked("Was I lied to and robbed?", [], MINE);
+    for (const text of ["They lied.\n", "They robbed me.\n"])
+      await t.cited(kept.id, t.cites({ document: await t.read(text), place: null }));
+    const [first, second] = await t.divided(kept.id, ["Was I lied to?", "Was I robbed?"]);
+    const opened = { did: "made_team_question", said: { reason: "All may know." } } as const;
+    await t.write(String(first), { limitedTo: null }, opened);
+    assert.deepEqual(await chain(String(first)), { parent: kept.id, siblings: [second], seen: false });
     const page = await t.done("bo", readQuestion, { question: parent.id });
     assert.deepEqual([page.state, page.dividedInto], ["divided", parts]);
   },

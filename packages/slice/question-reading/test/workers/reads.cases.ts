@@ -25,6 +25,7 @@ import {
   restingReader,
   settleFlag,
 } from "../../contract.ts";
+import { positionAt, State } from "../../src/state.ts";
 import { at, type CallerName, DUES, id as idOf, MINE, PROJECTS, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
@@ -153,6 +154,9 @@ export const Cases = casesObject({
     assert.deepEqual([last.items[0]?.question, last.next], [first.id, null]);
     const elsewhere = await t.ask("bo", questions, { ...ALL, states: ["open"], after: start.next } as never);
     assert.ok(!elsewhere.ok && elsewhere.code === "position_malformed");
+
+    const position = (place: number) => positionAt(State.of(t.w.reading), "questions", place).length;
+    assert.equal(position(1), position(100_000));
 
     // A project's thinking is read by those in it alone.
     const askedIn = { project: { project: TIPS, how: "asked_in" } };
@@ -386,23 +390,19 @@ export const Cases = casesObject({
 
       const of = (items: readonly { readonly record: Id<string> }[]) => items.map((one) => one.record);
       const least = { field: "capture", is: ">=", value: "C" } as const;
-      assert.deepEqual(of((await t.found("bo", [least])).items), [top.id, middle.id, beneath.id]);
+      // One of whose legs one is withheld is left out whole.
+      assert.deepEqual(of((await t.found("ann", [least])).items), [top.id, middle.id, beneath.id]);
+      assert.deepEqual(of((await t.found("bo", [least])).items), [top.id, middle.id]);
       const legs = (is: number) => [{ field: "legs", is: "=", value: is }] as const;
       assert.deepEqual(of((await t.found("ann", legs(2))).items), [beneath.id]);
       assert.deepEqual(of((await t.found("bo", legs(2))).items), []);
       const lie = { op: "term", text: "lie", prefix: false } as const;
       assert.deepEqual(of((await t.found("ann", [], { terms: lie })).items), [mine.id]);
       assert.deepEqual((await t.found("bo", [], { terms: lie })).items, []);
-      assert.equal((await t.found("bo", [{ field: "asked_by", is: "=", value: "ann" }])).items.length, 4);
+      assert.equal((await t.found("bo", [{ field: "asked_by", is: "=", value: "ann" }])).items.length, 3);
       const open = await t.found("ann", [{ field: "state", is: "=", value: "open" }], { limit: 2 });
       const more = await t.found("ann", [{ field: "state", is: "=", value: "open" }], { after: open.next });
       assert.deepEqual([...of(open.items), ...of(more.items)], [mine.id, empty.id, top.id, middle.id, beneath.id]);
-
-      const seenBy = async (who: CallerName) =>
-        (await t.found(who, [], {})).items
-          .find((one) => one.record === beneath.id)
-          ?.shown.find((one) => one.part === "legs")?.value;
-      assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [2, 1]);
     },
 
   // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

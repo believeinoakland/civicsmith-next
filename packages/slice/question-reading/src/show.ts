@@ -3,13 +3,20 @@
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { type HeldBasis, type HeldLeg, type HeldQuestion, targetsSeen } from "@civicsmith/slice-question-keeping";
+import {
+  type HeldBasis,
+  type HeldLeg,
+  type HeldQuestion,
+  heldQuestion,
+  targetsSeen,
+} from "@civicsmith/slice-question-keeping";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
 import type { Raised } from "./now.ts";
 import { State } from "./state.ts";
+import { orNull } from "./values.ts";
 import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
 
 /** Of each leg, in order, whether the call may see it. */
@@ -19,6 +26,47 @@ export const legsSeen = (state: State, ctx: CallContext, legs: readonly HeldLeg[
     ctx,
     legs.map(({ target, stood }) => ({ target, stood })),
   ).map((one) => one === "seen");
+
+/** Of each finding of a walk, by its question's id: the question as the call reads it, or `null` where it may not see it
+ *  or no leg that it may see leads there; and which of its legs the call may see. What is told of a finding beneath goes
+ *  by the way down to it, since else it would tell what a withheld leg above it rests on. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type Sight = ReadonlyMap<string, { readonly known: HeldQuestion | null; readonly legs: readonly boolean[] }>;
+export function sightOf(state: State, ctx: CallContext, walked: Walked): Sight {
+  const { root, findings } = walked;
+  const sight = new Map(
+    [...findings].map(([id, one]) => [
+      id,
+      { known: null as HeldQuestion | null, legs: one.basis.legs.map(() => false) as readonly boolean[] },
+    ]),
+  );
+  const reached = new Set([root]);
+  for (const one of reached) {
+    const { id } = one.question;
+    const known = one === root ? one.question : orNull(heldQuestion(state.given.held, ctx, id));
+    if (known === null) continue;
+    const legs = legsSeen(state, ctx, one.basis.legs);
+    sight.set(id, { known, legs });
+    for (const [place, { facts }] of one.legs.entries()) {
+      const beneath = legs[place] && facts.inherits?.from === "finding" ? findings.get(facts.inherits.finding) : null;
+      if (beneath != null) reached.add(beneath);
+    }
+  }
+  return sight;
+}
+
+/** Whether a leg's connection was earned, or may have been, through a document that the call may not see, which the
+ *  question as that call read it says. */
+const isThroughWithheld = (question: HeldQuestion, { earns }: LegRead): boolean =>
+  earns.through.some(
+    ({ subject, why }) =>
+      (why === "established" || why === "undetermined") &&
+      question.about.some((one) => !one.seen && JSON.stringify(one.subject) === JSON.stringify(subject)),
+  );
+/** Whether something that these legs of a question rest on is withheld from the call: a leg, or a document that a
+ *  passage's connection came through. */
+export const isWithheld = (question: HeldQuestion, legs: readonly LegRead[], seen: readonly boolean[]): boolean =>
+  seen.includes(false) || legs.some((one) => isThroughWithheld(question, one));
 
 /** The conditions the call is told: one that would tell of a later norm it may not see is left out. */
 export const conditionsTold = (state: State, ctx: CallContext, raised: readonly Raised[]): readonly C.LegCondition[] =>
@@ -88,7 +136,7 @@ export function basisShown(
   return {
     legs: legs.map((one) => legShown(state, ctx, question, walked, one)),
     grounds: basis.grounds.filter((one) => labels.has(one.label)),
-    withheld: seen.includes(false),
+    withheld: isWithheld(question, walked.root.legs, seen),
   };
 }
 

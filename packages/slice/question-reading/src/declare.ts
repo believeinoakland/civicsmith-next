@@ -32,6 +32,7 @@ export const QUESTION_READING_PACKAGE: PackageDeclaration<MeaningScope> = Object
       "kernel-record",
       "kernel-scheduler",
       "kernel-dimension",
+      "kernel-provenance",
       "intake-text",
       "intake-capture",
       "intake-review",

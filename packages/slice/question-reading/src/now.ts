@@ -254,11 +254,14 @@ function movesOf(
       const { inquiry } = target as Of<"inquiry">;
       if (question === null) gone(inquiry);
       else {
-        const { aside, conclusion } = question;
-        if (question.state === "deferred" || question.state === "dismissed")
-          raise("set_aside", aside?.at ?? null, aside?.at ?? null);
+        const { aside, conclusion, state: stands } = question;
+        if (stands === "deferred" || stands === "dismissed") raise("set_aside", aside?.at ?? null, aside?.at ?? null);
         // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
-        if (before?.concluded && conclusion === null) {
+        if (stands === "divided") {
+          // Dividing it took its conclusion, and nobody reopened it.
+          const at = actAt(state, question, "divided");
+          raise("set_aside", at, at);
+        } else if (before?.concluded && conclusion === null) {
           const at = actAt(state, question, "reopened");
           raise("reopened", at, at);
         } else if (before?.concluded && conclusion !== null && conclusion.digest !== before.concluded)
@@ -280,8 +283,8 @@ function movesOf(
       return raised;
     }
     case "imported_finding":
-      if (now.accepted !== null && !now.accepted.inForce)
-        raise("acceptance_ended", now.accepted.since, now.accepted.since);
+      if (now.accepted === null) gone(null);
+      else if (!now.accepted.inForce) raise("acceptance_ended", now.accepted.since, now.accepted.since);
       return raised;
     case "standard": {
       if (now.text === null) gone(now.norm === null ? (target as Of<"standard">).norm : null);
