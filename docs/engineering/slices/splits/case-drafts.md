@@ -1,5 +1,7 @@
 # `slice/case-drafts` split (112.9 KB, `main`)
 
+> **The contracts are in [`contracts/`](contracts/)** (602), and they hold where this drawing says otherwise. `NothingThere` and `ChangedFirst` are `slice/case-drafts`'; `case-drafts` and `review-copies` land together: see [`w9-case-drafts-contracts.md`](../port/owed/w9-case-drafts-contracts.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** Drawn against `slice/case-preparation` undivided. By `case-preparation.md` the composer is `slice/case-checks`'. Litigation holds are read from `slice/litigation-holds`. A reader's words reach `review-copies` through `intake/inbox`.
 
 **In short**
