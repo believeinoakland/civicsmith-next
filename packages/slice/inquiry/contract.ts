@@ -86,12 +86,22 @@ import type {
   WaitId,
 } from "@civicsmith/slice-question-keeping";
 import type { Norms } from "@civicsmith/substrate-norms";
+import { personsNamedIn as personsNamedInImpl } from "./src/asking.ts";
 import {
   INQUIRY_PACKAGE as INQUIRY_PACKAGEImpl,
+  makeTeamQuestion as makeTeamQuestionImpl,
+  openQuestion as openQuestionImpl,
+  personsNamed as personsNamedImpl,
+  rewordQuestion as rewordQuestionImpl,
   SURFACED_WAITS_DAYS as SURFACED_WAITS_DAYSImpl,
+  surfaceQuestion as surfaceQuestionImpl,
+  takeUpForTeam as takeUpForTeamImpl,
+  takeUpQuestion as takeUpQuestionImpl,
+  tieSubjects as tieSubjectsImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { INQUIRY_READINGS as INQUIRY_READINGSImpl } from "./src/readings.ts";
+import { startInquiry as startInquiryImpl } from "./src/start.ts";
 
 // ---- passed on from `slice/question-keeping` ----
 
@@ -145,7 +155,8 @@ export { INQUIRY_ID, INQUIRY_TYPES, SUBJECTS_MAX, TEXT_MAX } from "@civicsmith/s
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const INQUIRY_PACKAGE: PackageDeclaration<MeaningScope> = INQUIRY_PACKAGEImpl;
-/** What inquiry's rows name, for an export: nothing, since none of them leaves. */
+/** What inquiry's rows name, for an export: nothing. The last position that the feed of drawings gave is all that
+ *  leaves (`inquiryRebuild`). */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const INQUIRY_READINGS: OwnerReadings = INQUIRY_READINGSImpl;
 
@@ -225,7 +236,7 @@ export const startInquiry: (
   Inquiries,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startInquiry");
+> = startInquiryImpl;
 
 // ---- codes shared by the acts ----
 
@@ -262,7 +273,7 @@ export const personsNamed: Op<
   { readonly persons: readonly PersonNamed[]; readonly truncated: boolean },
   ArgumentsMalformed,
   "look"
-> = later("personsNamed");
+> = personsNamedImpl;
 /** Takes the handle, the call's context, a text and subjects, and returns what `personsNamed` answers, for the packages
  *  whose own words may name a person: an objective, a hypothesis, a note. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -272,7 +283,7 @@ export const personsNamedIn: (
   ctx: CallContext,
   text: string,
   subjects: readonly SubjectAsked[],
-) => Promise<{ readonly persons: readonly PersonNamed[]; readonly truncated: boolean }> = later("personsNamedIn");
+) => Promise<{ readonly persons: readonly PersonNamed[]; readonly truncated: boolean }> = personsNamedInImpl;
 
 // ---- asking a question ----
 
@@ -320,7 +331,7 @@ export const openQuestion: Op<
   | RequirementUnknown
   | RequirementHeld,
   "authored"
-> = later("openQuestion");
+> = openQuestionImpl;
 
 /** Takes a question in the assistant's words, what it is about and what it rose from, and surfaces it in the run,
  *  marked as the machine's: one question for everything one check found alike. It cites nothing, groups nothing and
@@ -344,7 +355,7 @@ export const surfaceQuestion: Op<
   { readonly question: QuestionId; readonly already: boolean },
   ArgumentsMalformed | TextMalformed | SubjectUnknown | InstanceUnknown,
   "propose"
-> = later("surfaceQuestion");
+> = surfaceQuestionImpl;
 
 /** The question is not one the machine surfaced, or a member has already taken it up. */
 export type NotSurfaced = "not_surfaced";
@@ -365,7 +376,7 @@ export const takeUpQuestion: Op<
   QuestionWritten & { readonly limited: boolean },
   ActRefused | NotSurfaced | OpensToTeam | TextMalformed | PersonUnacknowledged,
   "authored"
-> = later("takeUpQuestion");
+> = takeUpQuestionImpl;
 /** Takes a question the machine surfaced that is limited to a hidden project, how the member saw it, the member's own
  *  words for it or `null`, why, and the persons they mean to name; and takes it up as `takeUpQuestion` does and opens
  *  it to the whole team in the one act, with all that `makeTeamQuestion` says of opening. One surfaced in a member's
@@ -391,7 +402,7 @@ export const takeUpForTeam: Op<
   | TextMalformed
   | PersonUnacknowledged,
   "authored"
-> = later("takeUpForTeam");
+> = takeUpForTeamImpl;
 
 /** Takes a question, how the member saw it, its new words, why, the persons they mean to name and the mark of a
  *  machine's draft, and rewords it. The earlier words stay in its history with who changed them and why, and no account,
@@ -418,7 +429,7 @@ export const rewordQuestion: Op<
   | TextMalformed
   | PersonUnacknowledged,
   "authored"
-> = later("rewordQuestion");
+> = rewordQuestionImpl;
 
 /** Takes a question, subjects to tie to it and to untie from it, why, or `null`, and the persons the member means to
  *  name, and does both, keeping who tied each and when. What its legs earn is read by them from then on, in every
@@ -436,7 +447,7 @@ export const tieSubjects: Op<
   QuestionWritten,
   ActRefused | QuestionDivided | SubjectUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
-> = later("tieSubjects");
+> = tieSubjectsImpl;
 
 /** The question is seen by the whole team already; or the account suggested, by everybody who sees the question. */
 export type NotLimited = "not_limited";
@@ -460,7 +471,7 @@ export const makeTeamQuestion: Op<
   QuestionJudged,
   ActRefused | QuestionDivided | NotLimited | NotTheAsker | RestsOnLimited | QuestionMoved | TextMalformed,
   "authored"
-> = later("makeTeamQuestion");
+> = makeTeamQuestionImpl;
 
 // ---- setting aside, and reopening ----
 
