@@ -6,6 +6,7 @@ import { recordUncaptured } from "@civicsmith/intake-gathering";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  heldForReading,
   pagesOf,
   picturesOf,
   pictureTriesOf,
@@ -16,6 +17,7 @@ import {
   type UnreadItem,
   unreadOf,
 } from "../../contract.ts";
+import { engine, pdfOf, readFile } from "./files.ts";
 import { CUT, ENCRYPTED, FILE, one, readOf, runs } from "./one.ts";
 import { asked, OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
 import { chainOf, MAIN, OCR, PICTURE_CHAIN, PROFILE, reading } from "./pieces.ts";
@@ -322,7 +324,7 @@ export const Cases = casesObject({
     whole(tried, reading(2).piece({ 0: { unread: "page-unreadable" } }));
     assert.deepEqual(await short(), [itself]);
     value(giveUp(tried));
-    const attempt = [tried, "partial", [], CUT, false, "again"];
+    const attempt = [tried, "partial", [MAIN], CUT, false, "again"];
     assert.deepEqual(await short(), [attempt, itself]);
 
     // A reading in place is the current one from its first words on, before it has ended.
@@ -353,6 +355,32 @@ export const Cases = casesObject({
     value(end(anew, reading(1).finished()));
     const [latest] = await readings();
     assert.deepEqual([latest?.reading, latest?.current, latest?.compared], [anew, true, null]);
+  },
+
+  // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+  // canon:7kjcr1 — Reading provenance
+  "an attempt in which an engine found nothing names the engine it was tried with": async (state, env) => {
+    const r = await one(state, env);
+    const { w, document, begin, whole, end } = r;
+    const { readings } = told(r);
+    const scan = pdfOf(["zero", null]);
+    const read = async (reads: "first" | "whole" | "pages", version: string, words: string | null) => {
+      const id = value(begin(reads));
+      const held = heldForReading(w.landing, document, [1]);
+      const purpose =
+        reads === "pages" && held !== null ? ({ read: "ocr-pages", pages: [1], held } as const) : undefined;
+      value(end(id, await readFile(scan, (given) => whole(id, given), engine(version, words), purpose)));
+      const [latest] = await readings();
+      return [
+        latest?.current,
+        latest?.why,
+        latest?.producers.map(({ program, version: of }) => (of === null ? program : of)),
+      ];
+    };
+    const nothing = { why: "reader-failed", code: "nothing-read" };
+    assert.deepEqual(await read("first", "5", "one"), [true, null, ["main", "5"]]);
+    assert.deepEqual(await read("whole", "6", null), [false, nothing, ["main", "6"]]);
+    assert.deepEqual(await read("pages", "7", null), [false, nothing, ["7"]]);
   },
 
   // canon:7kjcr1 — Reading provenance

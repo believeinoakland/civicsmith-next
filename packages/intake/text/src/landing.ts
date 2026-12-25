@@ -22,7 +22,7 @@ import {
 } from "./held.ts";
 import { beginInPlace, landInPlace, recounted, type Stands, stands } from "./in-place.ts";
 import { missingOfPage, whyUnread } from "./missing.ts";
-import { landUnits, landWithout, pagesOf, statedBy } from "./pieces.ts";
+import { landUnits, landWithout, pagesOf, sayTried, statedBy } from "./pieces.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, PAGE, READING, UNIT } from "./tables.ts";
 import { accept, packed, promised, refuse } from "./values.ts";
@@ -115,7 +115,10 @@ export const landPiece: typeof C.landPiece = (landing, tx, ctx, document, readin
 function landBatch(w: Writing, body: Body, given: C.PieceGiven, from: number, to: number): void {
   const { piece } = given;
   const whole = to === piece.units.length;
-  if (from === 0) beginPiece(w, body, given);
+  if (from === 0) {
+    beginPiece(w, body, given);
+    sayTried(w, body, piece);
+  }
   // The piece counts itself with its last batch, and until then the pages of each batch are counted here.
   const pages = whole ? [] : [...pagesOf(piece, from, to).keys()];
   const stood = pages.map((page) => stands(w.state, body, page));
@@ -172,7 +175,7 @@ function endPiece(w: Writing, body: Body, given: C.PieceGiven): void {
     const { unread, ...lists } = structure.lists;
     stated.push(...unread.map((said): Missed => ({ of: "part", said })));
     writeBeside(w, body, lists);
-    say(w, body, "structureEnd", structure.end);
+    if (structure.end !== null) say(w, body, "structureEnd", { ...structure.end, tellsHidden: true });
   }
   writeMissed(w, body, stated);
 

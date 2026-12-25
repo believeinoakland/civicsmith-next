@@ -25,7 +25,7 @@ import {
 import { containedIn, paintedBeside, spotOfPicture } from "./picture-places.ts";
 import { cellsOf, comesBefore, isRunOf, meets, ordinal, overlap, pageOf, sheetOf } from "./places.ts";
 import type { Body, State } from "./state.ts";
-import { PAGE, UNIT } from "./tables.ts";
+import { BESIDE, PAGE, UNIT } from "./tables.ts";
 import { unpacked } from "./values.ts";
 
 /** Where an item stands among a text's, by its numbers from the first on: they hold their order as others come and go. */
@@ -300,24 +300,34 @@ export function mayMiss(state: State, body: Body, list: ListKind): boolean {
 
 export const formatOf = (state: State, body: Body) => says(state, body, "profile")?.format.format ?? null;
 /** The spreadsheets that may hide a sheet, rows or columns, as a delimited file can't. */
-export const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
+const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
 /** Why a page's own account says that nobody saw all of it. */
 const NOT_SEEN: readonly (string | null)[] = ["page-unreadable", "reader-ended", "file-unavailable", "encrypted"];
 const isSeen = ({ half, record }: PageKept): boolean =>
   !half && record.pictures !== null && !NOT_SEEN.includes(record.unread);
+const isCameTo = ({ half, record }: PageKept): boolean => half || !NOT_SEEN.includes(record.unread);
+/** Whether a reader lists a part that it did not look into for what could act. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+const leavesUnexamined = (state: State, body: Body): boolean =>
+  state.rows(
+    sql`SELECT 1 FROM ${BESIDE[body.side]} WHERE body = ${body.body} AND list = 'active' AND item ->> '$.kind' = 'unread' LIMIT 1`,
+  ).length > 0;
 /** Whether things of a kind were looked for in all of a document: of a PDF's pictures, by the accounts of its pages; of
- *  all else, as its reader says. Of a workbook nobody tells whether rows or columns are hidden. */
+ *  all else, as its reader says, where no page was lost. Of a workbook read before its reader told what it hides
+ *  (`tellsHidden`), that was not. */
 // canon:2j973e — A container's extents have three states, and are never zero
 export function isLookedFor(state: State, body: Body, list: ListKind): boolean {
   const format = formatOf(state, body);
   if (mayMiss(state, body, list)) return false;
-  if (list === "images" && format === "pdf") {
-    for (const page of pagesIn(state, body)) if (!isSeen(page)) return false;
-    return true;
+  if (format === "pdf") {
+    const isThere = list === "images" ? isSeen : isCameTo;
+    for (const page of pagesIn(state, body)) if (!isThere(page)) return false;
+    if (list === "images") return true;
   }
   if (list === "links" && format === "html") return false;
-  if (list === "envelope" && WORKBOOKS.includes(format)) return false;
-  return says(state, body, "structureEnd") !== null;
+  const end = says(state, body, "structureEnd") as { readonly tellsHidden?: true } | null;
+  if (list === "envelope" && WORKBOOKS.includes(format) && end?.tellsHidden !== true) return false;
+  return end !== null && !(list === "active" && leavesUnexamined(state, body));
 }
 
 /** How whole a text is that was read to its end, or as far as it ever came, with what is told of one `partial`. */

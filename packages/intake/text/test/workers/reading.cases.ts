@@ -2,7 +2,17 @@
 import assert from "node:assert/strict";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { besideOf, besideText, linesOf, readText, textsHeld, type UnitShown, unitsNamed } from "../../contract.ts";
+import {
+  type BesideItem,
+  besideOf,
+  besideText,
+  linesOf,
+  readText,
+  textsHeld,
+  type UnitShown,
+  unitsNamed,
+} from "../../contract.ts";
+import { pdfOf, readFile, workbookOf } from "./files.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
@@ -354,24 +364,75 @@ export const Cases = casesObject({
     assert.deepEqual(await of(r.document, "envelope"), [[], false]);
   },
 
-  "a workbook tells the sheets its rows are hidden in, and a web page lists no link": async (state, env) => {
+  // canon:vkfdk1 — What the envelope adds
+  "a workbook's hidden sheets, rows and columns are listed as its reader found them, and none is said to be missing":
+    async (state, env) => {
+      const { w, document, begin, whole, end } = await one(state, env);
+      const cellAt = (at: string) => `<c r="${at}"><v>1</v></c>`;
+      const book = workbookOf({
+        Fees: {
+          xml: `<cols><col min="2" max="3" hidden="1"/></cols><sheetData><row r="1">${cellAt("A1")}${cellAt("D1")}</row><row r="2" hidden="1"/><row r="3" hidden="1"/><row r="9">${cellAt("A9")}</row></sheetData>`,
+        },
+        Notes: { xml: `<sheetData><row r="1">${cellAt("A1")}${cellAt("B1")}</row></sheetData>`, isHidden: true },
+        Empty: { xml: "<sheetData/>", isHidden: true },
+      });
+      const id = value(begin("first"));
+      value(end(id, await readFile(book, (given) => whole(id, given))));
+      const asked = { document, what: "envelope", after: null, limit: 9 } as const;
+      const { items, lookedFor } = await w.done("ann", besideText, asked);
+      const none = { of: "envelope", change: null, place: null, author: null, date: null, text: null };
+      const at = (ref: string, sheet: string, range: string) => ({ kind: "sheet-range", ref, sheet, range });
+      assert.deepEqual(items, [
+        { ...none, item: "hidden-columns", at: at("Fees!B:C", "Fees", "B1:C9") },
+        { ...none, item: "hidden-rows", at: at("Fees!2:3", "Fees", "A2:D3") },
+        { ...none, item: "hidden-sheet", at: at("Notes", "Notes", "A1:B1") },
+        { ...none, item: "hidden-sheet", at: at("Empty", "Empty", "A1:XFD1048576") },
+      ]);
+      assert.equal(lookedFor, true);
+    },
+
+  // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+  // canon:2j973e — A container's extents have three states, and are never zero
+  "a PDF's links, attached files, active parts and properties are listed, and what nobody looked for is said": async (
+    state,
+    env,
+  ) => {
+    const { w, document, begin, whole, end } = await one(state, env);
+    const id = value(begin("first"));
+    value(end(id, await readFile(pdfOf(["zero", "one"]), (given) => whole(id, given))));
+    const list = async (what: "table" | "name" | "link" | "envelope" | "active") => {
+      const { items, lookedFor, properties } = await w.done("ann", besideText, {
+        ...{ document, what, after: null, limit: 9 },
+      });
+      const said = { creator: "Clerk", lastModifiedBy: null, created: null, modified: null, revision: null };
+      assert.deepEqual(properties, { ...said, title: "Agenda" });
+      return [items, lookedFor];
+    };
+    const link = { of: "link", to: null, why: null };
+    const from = { kind: "pdf-page", ref: "page 1", page: 0, rect: [40, 690, 200, 720], space: "user" };
+    assert.deepEqual(await list("link"), [
+      [
+        { ...link, from, partition: "deferred", target: "https://port-ellery.example/a" },
+        { ...link, from: null, partition: "intra", target: "a.txt" },
+      ],
+      true,
+    ]);
+    const [active, lookedFor] = await list("active");
+    assert.deepEqual(
+      [(active as BesideItem[]).map((item) => item.of === "active" && item.kind), lookedFor],
+      [["open-action", "embedded-file", "javascript"], true],
+    );
+    for (const what of ["table", "name", "envelope"] as const) assert.deepEqual(await list(what), [[], false]);
+  },
+
+  "a web page lists no link": async (state, env) => {
     const r = await one(state, env);
-    const rows = { kind: "sheet-rows", lineRows: [1] } as const;
-    const hidden = cells("A1:B2", "Notes");
-    landed(r, "xlsx", {
-      units: [unit(0, cells("A1:B9"), "a", rows), unit(1, hidden, "b", { ...rows, hidden: true })],
-    });
     const { w, document } = r;
-    const beside = async (what: "envelope" | "link") => {
+    landed(r, "docx", { units: [unit(0, para(0), "a")] });
+    const beside = async (what: "link") => {
       const { items, lookedFor } = await w.done("ann", besideText, { document, what, after: null, limit: 9 });
       return [items, lookedFor];
     };
-    const none = { change: null, place: null, author: null, date: null, text: null };
-    // Whether rows or columns are hidden nobody tells yet.
-    assert.deepEqual(await beside("envelope"), [
-      [{ of: "envelope", item: "hidden-sheet", ...none, at: hidden }],
-      false,
-    ]);
     assert.deepEqual(await beside("link"), [[], true]);
 
     const id = value(r.begin("whole"));

@@ -19,12 +19,12 @@ import {
   pageAt,
   pagesIn,
   pagesWithWords,
-  producersOf,
   say,
   sayProvenance,
   says,
   spotOf,
   toCompare,
+  triedOf,
   type UnitKept,
   unitsOf,
   wordsRead,
@@ -37,7 +37,7 @@ import { completeOf, missingOf, tierOf, whyUnread } from "./missing.ts";
 import { settlePictures } from "./pictures.ts";
 import { meets } from "./places.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
-import { BODY, LANDING, LINES, OF_BODY, PAGE, READING } from "./tables.ts";
+import { BODY, LANDING, LINES, OF_BODY, PAGE, READING, SAYS } from "./tables.ts";
 import { accept, packed, promised, refuse } from "./values.ts";
 
 type Cut = NonNullable<FinishedReading["cut"]>;
@@ -360,7 +360,7 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   promised(said !== null, "a document is refused whole, and nothing says what its bytes were told to be");
   const { build, asked, counts } = accountOf(w.state, body);
   const was = textAt(w.state, body);
-  const producers = producersOf(w.state, body);
+  const producers = triedOf(w.state, body);
   dropText(w, body);
   if (was.told) w.index.current(w.theirs, w.document, null);
   w.run(
@@ -420,6 +420,7 @@ function moveAccount(w: Writing, reading: C.ReadingId): void {
 }
 /** Moves a text that landed to where the document's own is held. */
 function hold(w: Writing, body: Body): void {
+  w.run(sql`DELETE FROM ${SAYS.waiting} WHERE body = ${body.body} AND what = 'tried'`);
   for (const table of OF_BODY) {
     w.run(sql`INSERT INTO ${table.held} SELECT * FROM ${table.waiting} WHERE body = ${body.body}`);
     w.run(sql`DELETE FROM ${table.waiting} WHERE body = ${body.body}`);
@@ -436,8 +437,9 @@ function attempted(w: Writing, body: Body, stays: Body, why: StatedWhy, { finish
   else sayProvenance(w, body, finished.provenance);
   const complete = finished?.stated ? "stated" : completeOf(w.state, textAt(w.state, body));
   leavePast(w, body, body.reading, stays, complete);
+  const tried = packed(triedOf(w.state, body));
   moveAccount(w, body.reading);
-  w.run(sql`UPDATE ${READING.held} SET why = ${packed(why)} WHERE reading = ${body.reading}`);
+  w.run(sql`UPDATE ${READING.held} SET why = ${packed(why)}, producers = ${tried} WHERE reading = ${body.reading}`);
   dropText(w, body, stays);
 }
 function tellFirst(w: Writing, body: Body): void {

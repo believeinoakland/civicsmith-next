@@ -53,8 +53,8 @@ export function written(w: Writing, rows: readonly object[], statement: (json: s
 
 /** What `SAYS` keeps, by name. `finished` is what the ladder said at the end that nothing else holds; `provenance` is
  *  without its pages, which `PAGE` has; `before` is that of the reading some pages of which are read again in place,
- *  until that ends; and `stated` is what that reading says of pages without a word, until it gives the first of its
- *  own. */
+ *  until that ends; `stated` is what that reading says of pages without a word, until it gives the first of its own; and
+ *  `tried` is who a reading asked for pages and who answered, until it is known to be more than an attempt. */
 export type Says = {
   readonly profile: C.DocumentProfile;
   readonly encoding: C.ReadingHeld["encoding"];
@@ -64,6 +64,7 @@ export type Says = {
   readonly provenance: ReadingProvenance;
   readonly before: ReadingProvenance;
   readonly stated: readonly PageStated[];
+  readonly tried: readonly PageProducer[];
   readonly structureEnd: unknown;
   readonly structureRefused: unknown;
 };
@@ -385,6 +386,11 @@ export function producersOf(state: State, body: Body): readonly PageProducer[] {
   const each = paged.flatMap(({ producers }) => (unpacked(String(producers)) as PageProducer[]).map(packed));
   return [...new Set(each)].map((one) => unpacked(one) as PageProducer);
 }
+/** Each program and engine an attempt that ended in nothing was tried with, once: who read any of it, of a document
+ *  without pages. */
+// canon:7kjcr1 — Reading provenance
+export const triedOf = (state: State, body: Body): readonly PageProducer[] =>
+  says(state, body, "tried") ?? producersOf(state, body);
 /** This program, as who read a document without pages: no worker reads one. */
 const itselfOf = ({ build, chain }: Account): PageProducer => {
   const tier = chain?.find(({ step }) => step === "layer")?.tier ?? null;
