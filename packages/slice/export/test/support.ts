@@ -9,7 +9,15 @@ import {
   type RowNames,
   SAYS_NOTHING,
 } from "@civicsmith/kernel-store";
-import type { CheckGiven, ExportCopy, ExportId, ExportVerdict, MarkersEntry, PageEntry } from "../contract.ts";
+import type {
+  CheckGiven,
+  ExportCopy,
+  ExportId,
+  ExportVerdict,
+  MarkersEntry,
+  PageEntry,
+  SourcePageEntry,
+} from "../contract.ts";
 import { verifyExport } from "../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -66,6 +74,8 @@ export type Draft = {
   /** The markers of the corpus' one page. */
   markers: Loose[];
   files: Record<string, string>;
+  /** The pages of a complete copy's parts, by part. */
+  sources: string[][];
   entries: (entries: Loose[]) => Loose[];
   manifest: (manifest: Loose) => JsonValue;
 };
@@ -93,6 +103,9 @@ export const entry = (n: number, base: string | null, more: Loose = {}): Loose =
   ...more,
 });
 
+/** Which making the parts of a complete copy written here are of. */
+export const MAKING = 3;
+
 export const draft = (): Draft => ({
   tables: [
     { ...place, table: "told", carried: "rows", class: "exported", step: 1, key: ["id"] },
@@ -118,6 +131,7 @@ export const draft = (): Draft => ({
   },
   markers: [],
   files: Object.fromEntries([LETTER, ...HALVES].map((text) => [sha256(text), text])),
+  sources: [],
   entries: (entries) => entries,
   manifest: (manifest) => manifest,
 });
@@ -161,10 +175,13 @@ export function written(from: Draft): Written {
     })),
     { entry: "file", files: "captured", sha256: sha256(WHOLE), holding: "in_parts", size: null },
   ];
-  const entries = from.entries([...pages, ...files]);
+  const sealed = from.sources.flatMap((of, part) =>
+    of.map((held, page) => ({ entry: "source_page", part, page, ...pageEntry(held) })),
+  );
+  const entries = from.entries([...pages, ...files, ...sealed]);
   const parts: string[] = [];
   for (let at = 0; at < entries.length; at += 3) parts.push(canonicalJson(entries.slice(at, at + 3)));
-  const listed = entries.filter((one) => one.entry !== "file");
+  const listed = entries.filter((one) => one.entry === "page" || one.entry === "markers");
   const manifest = from.manifest({
     form: 1,
     export: ID,
@@ -182,7 +199,7 @@ export function written(from: Draft): Written {
       rows: sum(listed, "rows"),
       rowsUnread: sum(listed, "unread"),
       markers: sum(listed, "markers"),
-      files: entries.length - listed.length,
+      files: entries.filter((one) => one.entry === "file").length,
       filesAbsent: entries.filter((one) => one.holding === "absent").length,
     },
     parts: parts.map((body, i) => ({ entries: entries.slice(i * 3, i * 3 + 3).length, fingerprint: sha256(body) })),
@@ -201,7 +218,10 @@ export function written(from: Draft): Written {
       manifest: () => answer<unknown>(manifest),
       part: (index) => answer(parts[index]),
       page: (one) => answer(bodies.get(keyOf(one))),
-      sourcePage: () => Promise.resolve({ ok: false, code: "copy_lacks" }),
+      sourcePage: (making, { part, page }: SourcePageEntry) => {
+        const held = making === MAKING ? from.sources[part]?.[page] : undefined;
+        return answer(held === undefined ? undefined : bytesOf(held));
+      },
       file: (_files, digest, offset) => answer(contents.get(digest)?.subarray(offset, offset + 10)),
     },
   };

@@ -56,6 +56,8 @@ import type {
   RenderingPart,
   SignatureRefused,
   SignerUnaccepted,
+  SourcePageEntry,
+  SourcePageUnknown,
   SourcePartsProgress,
   SourcesUnready,
   TableStated,
@@ -78,6 +80,7 @@ export const EXPORT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   idKinds: Object.freeze([EXPORT_ID]),
   dependsOn: Object.freeze([
     named("found-civil-time"),
+    named("found-part-locks"),
     named("found-signatures"),
     named("intake-source-parts"),
     named("kernel-credentials"),
@@ -279,6 +282,19 @@ export const takeFile: Op<
   Given | FileUnnamed | RangeOutOfOrder | FilesUnavailable | ChangedSince,
   "authored"
 > = authoredOp("take_export_file", parser<FileArgs>({ export: text, files: text, sha256: text, offset: whole }));
+
+type SourcePageArgs = {
+  readonly export: string;
+  readonly making: number;
+  readonly part: number;
+  readonly page: number;
+};
+export const takeSourcePage: Op<
+  SourcePageArgs,
+  { readonly page: SourcePageEntry; readonly body: string },
+  Given | SourcePageUnknown,
+  "authored"
+> = authoredOp("take_source_page", parser<SourcePageArgs>({ export: text, making: whole, part: whole, page: whole }));
 
 type ListArgs = { readonly export: string; readonly after: string | null };
 export const exportFiles: Op<

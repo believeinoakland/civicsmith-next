@@ -311,7 +311,20 @@ export async function fullWorld(
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   const custody = { administrators: new Set<string>(), approved: new Set<string>(), revoked: new Set<string>() };
-  return { clock, database, probe: docs.store, catalog, exporting, start, caller, ctx, custody, ann, docs };
+  return {
+    clock,
+    database,
+    probe: docs.store,
+    catalog,
+    exporting,
+    start,
+    caller,
+    ctx,
+    custody,
+    settle: async () => {},
+    ann,
+    docs,
+  };
 }
 
 export const READINGS = [

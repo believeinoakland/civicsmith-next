@@ -1,7 +1,7 @@
 // A complete copy, signed for: how one stands, by one table of its states; signing for one and withdrawing it, each an
 // administrator's own act; and letting go of the parts of those that are over.
 import { bounds, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
-import { copyStatement, keyOfSignature, NS_COPY, type SshPublicKey, verifySshsig } from "@civicsmith/found-signatures";
+import { copyStatement, keyOfSignature, type SshPublicKey } from "@civicsmith/found-signatures";
 import { endParts } from "@civicsmith/intake-source-parts";
 import { keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import { type Instant, instantAt, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
@@ -32,11 +32,9 @@ import { BEGINNING_DAYS_LEAST, CHOOSING_DAYS_LEAST, CHOOSING_DAYS_MOST, REASON_M
 import { COPY_LACKS } from "./lacks.ts";
 import { accept, must, refuse, refuseWith } from "./outcome.ts";
 import { endRun } from "./run.ts";
+import { isSignedBy } from "./signed.ts";
 import { daysAfter, type ExportState, type Query, reached, unlockedIn } from "./state.ts";
 import { ASKED_HERE, ASKINGS, COMPLETIONS, LOG, RUNS, WITHDRAWALS } from "./tables.ts";
-
-// What the runtime has, which this package is compiled without the types of.
-declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 
 // ---- the states ----
 
@@ -143,6 +141,10 @@ function askings(state: ExportState, query: Query, limit: number): readonly Aski
     };
   });
 }
+
+/** The complete copy that an export takes, or `null` where it takes none. */
+export const askingOf = (state: ExportState, query: Query, id: string): Asking | null =>
+  askings(state, query, -1).find((one) => one.export === id) ?? null;
 
 /** The last complete copy signed for, or `null` where none was. No earlier one can be begun or withdrawn. */
 export const lastAsking = (state: ExportState, query: Query): Asking | null => askings(state, query, 1)[0] ?? null;
@@ -281,7 +283,7 @@ async function keySigning(
   const carried = keyOfSignature(signature);
   if (!carried.ok) return null;
   const { key } = carried;
-  if (!(await verifySshsig(signature, new TextEncoder().encode(text), NS_COPY, [key])).ok) return null;
+  if (!(await isSignedBy(text, signature, key))) return null;
   const signing = key as string as SigningKey;
   const standing = await call(state.start.ops, ctx, keyStanding, { member: ctx.caller, key: signing });
   return standing.ok && standing.value.accepted ? key : null;

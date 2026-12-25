@@ -11,13 +11,15 @@ import {
   COPY_LACKS,
   type CopyAsking,
   completeCopyAsked,
+  completeExport,
   EXPORT_PACKAGE,
   exportLog,
   exportProgress,
   sourcesUnready,
+  takeSourcePage,
   withdrawCompleteCopy,
 } from "../../contract.ts";
-import { ask, nextAsked, OWNER, REASON, signedFor, signer, statement } from "./signing.ts";
+import { ask, completed, made, nextAsked, OWNER, REASON, signedFor, signer, statement } from "./signing.ts";
 import {
   act,
   DAY,
@@ -71,15 +73,12 @@ const REACH: Readonly<Record<Stands, (w: World) => Promise<unknown>>> = {
   },
   completed: async (w) => {
     await signedFor(w);
-    keep(w, "completion", {
-      export: (await begin(w)).export,
-      at: "2026-12-22T09:30:00.000Z",
-      fingerprint: "",
-      counts: "{}",
-    });
+    await begin(w);
+    await completed(w);
   },
   withdrawn: async (w) => {
     await signedFor(w);
+    await begin(w);
     value((await withdraw(w)) as Parameters<typeof value>[0]);
   },
   ended: async (w) => {
@@ -114,18 +113,40 @@ const ACTS: Readonly<Record<string, Act>> = {
   sign: (w) => ask(w),
   begin: (w) => act(w, beginExport, { reason: "The host is closing.", kind: "complete" }),
   withdraw,
+  take: async (w) => {
+    const asked = await last(w);
+    if (asked?.stands === "begun") await made(w);
+    return act(w, takeSourcePage, { export: asked?.export ?? NONE, making: 1, part: 0, page: 0 });
+  },
+  complete: async (w) => {
+    const asked = await last(w);
+    if (asked?.stands === "begun") await completed(w);
+    const [entry] = (await looked(w, exportLog, { after: null }, "admin")).entries;
+    const fingerprint = entry?.completed?.fingerprint ?? "";
+    return act(w, completeExport, { export: asked?.export ?? NONE, fingerprint });
+  },
 };
+const NONE = "EXPT-2026-aaaaaaaaaaaaaaaa";
+
+const UNBEGUN = { take: "export_unknown", complete: "export_unknown" };
+const OVER = { take: "export_ended", complete: "export_ended" };
 
 /** What each act makes of each state: the state after it, or its refusal. */
 const MOVES: Readonly<Record<Stands, Readonly<Record<string, string>>>> = {
-  none: { sign: "waits", begin: "asking_absent", withdraw: "asking_other" },
-  waits: { sign: "waits", begin: "begun", withdraw: "withdrawn" },
-  lapsed: { sign: "waits", begin: "asking_absent", withdraw: "asking_over" },
-  begun: { sign: "copy_underway", begin: "begun", withdraw: "withdrawn" },
-  completed: { sign: "waits", begin: "asking_absent", withdraw: "asking_over" },
-  withdrawn: { sign: "waits", begin: "asking_absent", withdraw: "asking_over" },
-  ended: { sign: "waits", begin: "asking_absent", withdraw: "asking_over" },
-  elsewhere: { sign: "waits", begin: "asking_absent", withdraw: "asking_over" },
+  none: { sign: "waits", begin: "asking_absent", withdraw: "asking_other", ...UNBEGUN },
+  waits: { sign: "waits", begin: "begun", withdraw: "withdrawn", ...UNBEGUN },
+  lapsed: { sign: "waits", begin: "asking_absent", withdraw: "asking_over", ...UNBEGUN },
+  begun: { sign: "copy_underway", begin: "begun", withdraw: "withdrawn", take: "begun", complete: "completed" },
+  completed: {
+    sign: "waits",
+    begin: "asking_absent",
+    withdraw: "asking_over",
+    take: "source_page_unknown",
+    complete: "completed",
+  },
+  withdrawn: { sign: "waits", begin: "asking_absent", withdraw: "asking_over", ...OVER },
+  ended: { sign: "waits", begin: "asking_absent", withdraw: "asking_over", ...OVER },
+  elsewhere: { sign: "waits", begin: "asking_absent", withdraw: "asking_over", ...OVER },
 };
 
 export const Cases = casesObject({
@@ -148,11 +169,10 @@ export const Cases = casesObject({
           assert.equal(done.code, to, `${name} of one that is ${state}`);
           assert.deepEqual(await last(w), stood, "and nothing has changed");
         }
-        // The parts of one whose time ran out, or that was stopped as it was completed, are let go of at the next start.
-        const isStarted = state === "ended" || state === "completed";
-        const now = isStarted ? await world(s, env, { ...LOCKED, name: "walked", clock: w.clock }) : w;
-        const isOn = stands === "begun";
-        assert.equal((await chosenFor(now)).length, isOn ? 1 : 0, `whether members choose for one, now ${stands}`);
+        // The parts of one whose time ran out are let go of at the next start.
+        const now = state === "ended" ? await world(s, env, { ...LOCKED, name: "walked", clock: w.clock }) : w;
+        const isChosen = stands === "begun" && name !== "take";
+        assert.equal((await chosenFor(now)).length, isChosen ? 1 : 0, `whether members choose for one, now ${stands}`);
       }
   },
 

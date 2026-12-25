@@ -213,22 +213,6 @@ export async function world(
   const unread = {} as never;
   const catalog = createItemCatalog();
   const exporter = value(nameExporter(database, EXPORT_PACKAGE.name));
-  const exporting = value(
-    startExport({
-      store: value(bindPackage(database, EXPORT_PACKAGE)),
-      ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
-      exporter,
-      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
-      ...files,
-      team: () => "harbor-team" as never,
-      entities: unread,
-      time: unread,
-      money: unread,
-      organisations: unread,
-      people: unread,
-      clock,
-    }),
-  );
   // Its alarm is never set: no complete copy is asked for, which alone gives the parts work.
   const scheduler = value(
     createScheduler(
@@ -252,6 +236,26 @@ export async function world(
       locks: partLocks(randomness),
       clock,
       randomness,
+    }),
+  );
+  const exporting = value(
+    startExport({
+      store: value(bindPackage(database, EXPORT_PACKAGE)),
+      ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
+      exporter,
+      items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
+      ...files,
+      team: () => "harbor-team" as never,
+      entities: unread,
+      time: unread,
+      money: unread,
+      organisations: unread,
+      people: unread,
+      clock,
+      sourceParts: parts,
+      custody: () => ({ administrators: [], founder: null }),
+      keys: { revoked: () => null },
+      zone: () => "UTC",
     }),
   );
   const restoring = value(
@@ -399,12 +403,18 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "found.text_missing": true,
   "found.text_altered": true,
   "found.history_broken": true,
+  "found.signature_fault": true,
+  "found.sources_misstated": true,
+  "found.source_page_missing": true,
+  "found.source_page_altered": true,
   "remark.absent_at_source": true,
   "remark.size_misstated": true,
   "remark.table_unexpected": true,
   "remark.table_unsettled": true,
   "unchecked.fingerprint_unknown": true,
   "unchecked.tables_unknown": true,
+  "unchecked.signer_unknown": true,
+  "unchecked.parts_sealed": true,
   "refused.unreachable": true,
   "refused.class_refused": true,
   "refused.reason_malformed": true,

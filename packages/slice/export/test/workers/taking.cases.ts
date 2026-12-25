@@ -24,6 +24,7 @@ import {
   takeMarkers,
   takePage,
   takeRendering,
+  takeSourcePage,
   verifyExport,
 } from "../../contract.ts";
 import {
@@ -435,7 +436,7 @@ export const Cases = casesObject({
       (one): one is typeof beginExport =>
         typeof one === "object" && one !== null && "description" in one && !others.includes(one),
     );
-    assert.equal(taking.length, 10);
+    assert.equal(taking.length, 11);
     for (const op of taking)
       for (const who of ["admin", "member", "scheduler"] as const)
         refusedWith(await act(w, op, "malformed", who), "class_refused", op.description.name);
@@ -461,6 +462,7 @@ export const Cases = casesObject({
       [takePage, { ...page, index: 0.5 }],
       [takeFile, { ...file, offset: -1 }],
       [takeFile, { ...file, sha256: null }],
+      [takeSourcePage, { export: id, making: 1, part: 0, page: -1 }],
       [exportFiles, { export: id }],
       [exportFiles, { export: id, after: 0 }],
       [exportProgress, { export: 7 }],

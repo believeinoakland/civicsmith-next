@@ -33,6 +33,7 @@ import {
   takeMarkers,
   takePage,
   takeRendering,
+  takeSourcePage,
   withdrawCompleteCopy,
 } from "./declare.ts";
 import { exportFilesRun, takeFileRun } from "./files.ts";
@@ -42,6 +43,7 @@ import { completeExportRun, exportProgressRun, makeManifestRun, manifestPartRun 
 import { accept, must } from "./outcome.ts";
 import { takeRenderingRun } from "./render.ts";
 import { sweep } from "./run.ts";
+import { takeSourcePageRun } from "./sources.ts";
 import { ExportState } from "./state.ts";
 import { takeMarkersRun, takePageRun } from "./take.ts";
 
@@ -75,6 +77,7 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
     provide(takePage, (ctx, args) => takePageRun(state, ctx, args)),
     provide(takeMarkers, (ctx, args) => takeMarkersRun(state, ctx, { ...args, scope: args.scope as Scope })),
     provide(takeFile, (ctx, args) => takeFileRun(state, ctx, args)),
+    provide(takeSourcePage, (ctx, args) => takeSourcePageRun(state, ctx, args)),
     provide(exportFiles, (_ctx, args) => exportFilesRun(state, args)),
     provide(exportProgress, (_ctx, args) => exportProgressRun(state, args)),
     provide(makeManifest, (ctx, args) => makeManifestRun(state, ctx, args)),

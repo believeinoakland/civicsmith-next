@@ -105,6 +105,7 @@ import {
   takeMarkers as takeMarkersImpl,
   takePage as takePageImpl,
   takeRendering as takeRenderingImpl,
+  takeSourcePage as takeSourcePageImpl,
   withdrawCompleteCopy as withdrawCompleteCopyImpl,
 } from "./src/declare.ts";
 import {
@@ -112,10 +113,15 @@ import {
   EXPORT_ITEMS as EXPORT_ITEMSImpl,
   LEADS_LEFT_OUT as LEADS_LEFT_OUTImpl,
 } from "./src/items.ts";
-import { COPY_LACKS as COPY_LACKSImpl } from "./src/lacks.ts";
-import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
+import { COPY_LACKS as COPY_LACKSImpl, lacksOf as lacksOfImpl } from "./src/lacks.ts";
+import {
+  readMarkers as readMarkersImpl,
+  readPage as readPageImpl,
+  readSourcePage as readSourcePageImpl,
+} from "./src/page.ts";
 import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
 import { namesOf as namesOfImpl } from "./src/said.ts";
+import { isSignedFor as isSignedForImpl } from "./src/signed.ts";
 import { startExport as startExportImpl } from "./src/start.ts";
 import {
   readingsUnready as readingsUnreadyImpl,
@@ -723,12 +729,12 @@ export type SourcePageEntry = {
  *  no longer stands is taken for nothing. An export of a reduced copy has none. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export declare const takeSourcePage: Op<
+export const takeSourcePage: Op<
   { readonly export: string; readonly making: number; readonly part: number; readonly page: number },
   { readonly page: SourcePageEntry; readonly body: string },
   ArgumentsMalformed | ExportUnknown | ExportEnded | SourcePageUnknown,
   "authored"
->;
+> = takeSourcePageImpl;
 
 /** How far the parts of a complete copy are: members are `choosing` passphrases until the instant given; the parts are
  *  in the `making`, for the first time or again; or they are `made`: which making it is, how many parts it has and how
@@ -886,7 +892,7 @@ export const kindOf: (manifest: Pick<ExportManifest, "kind">) => TeamCopyKind = 
  *  what `COPY_LACKS` says of those. Which tables' rows no page carries, and why, the class of each table stated
  *  tells. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export declare const lacksOf: (manifest: Pick<ExportManifest, "lacks">) => readonly string[];
+export const lacksOf: (manifest: Pick<ExportManifest, "lacks">) => readonly string[] = lacksOfImpl;
 
 /** Takes an export of which everything has been taken, makes its manifest from what was handed over, and answers it
  *  with its fingerprint, the SHA-256 of its canonical JSON, so that the copy is checked with `verifyExport` while
@@ -1125,7 +1131,8 @@ export type SourcePageAltered = "source_page_altered";
 /** Takes the entry of a page of the parts and the page in base64, and returns its bytes, sealed still, or refuses. What
  *  is in it nobody here can tell. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
-export declare const readSourcePage: (entry: SourcePageEntry, body: string) => Outcome<Uint8Array, SourcePageAltered>;
+export const readSourcePage: (entry: SourcePageEntry, body: string) => Outcome<Uint8Array, SourcePageAltered> =
+  readSourcePageImpl;
 
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
@@ -1364,7 +1371,7 @@ export const readManifestPart: (
 /** Takes a complete copy's manifest, and returns whether what it says was signed is signed by the key it states
  *  (`SignatureFault` where not). Whose key that is, and whether it was this copy they signed for, it can't tell. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export declare const isSignedFor: (manifest: Pick<ExportManifest, "team" | "signed">) => Promise<boolean>;
+export const isSignedFor: (manifest: Pick<ExportManifest, "team" | "signed">) => Promise<boolean> = isSignedForImpl;
 
 /** Takes entries, and returns how much they list, the pages of a complete copy's parts passed over. */
 export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;

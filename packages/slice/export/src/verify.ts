@@ -30,14 +30,16 @@ import type {
   PageEntry,
   PartFault,
   RemarkCode,
+  SourcePageEntry,
   TableStated,
   TeamCopyKind,
 } from "../contract.ts";
 import { EXPORT_FORM, FINDINGS_MAX, PART_ENTRIES } from "./constants.ts";
 import { accept, refuse } from "./outcome.ts";
-import { readMarkers, readPage } from "./page.ts";
+import { isAsListed, readMarkers, readPage } from "./page.ts";
 import { namesOf, readingOf } from "./said.ts";
-import { isManifest, readEntries, SCOPES } from "./shapes.ts";
+import { isKind, isManifest, readEntries, SCOPES } from "./shapes.ts";
+import { isSignedFor } from "./signed.ts";
 import { compareValues, isObject, readRow, writeRow } from "./values.ts";
 
 // Thrown to end the check where the copy could not be read, so that no verdict is given.
@@ -70,6 +72,13 @@ class Listing<C extends CheckCode | RemarkCode> {
   add(code: C, at: CheckPlace = {}): void {
     this.#total += 1;
     if (this.#listed.length < FINDINGS_MAX) this.#listed.push({ code, at });
+  }
+
+  /** Adds so many alike, asking where one lies only of those that are listed. */
+  addMany(code: C, count: number, places: Iterator<CheckPlace, undefined>): void {
+    const room = Math.min(count, FINDINGS_MAX - this.#listed.length);
+    for (let i = 0; i < room; i++) this.#listed.push({ code, at: places.next().value ?? {} });
+    this.#total += count;
   }
 
   get(): CheckListed<C> {
@@ -181,7 +190,7 @@ export function readManifest(
   }
   if (isObject(read) && Number.isSafeInteger(read.form) && read.form !== EXPORT_FORM)
     return { ok: false, code: "form_unknown", fingerprint: sha256(text) };
-  if (isObject(read) && read.kind === ("complete" satisfies TeamCopyKind))
+  if (isObject(read) && typeof read.kind === "string" && !isKind(read.kind))
     return { ok: false, code: "kind_unread", fingerprint: sha256(text) };
   return isManifest(read) ? accept({ manifest: read, fingerprint: sha256(text) }) : refuse("manifest_malformed");
 }
@@ -461,6 +470,57 @@ class Check {
     }
   }
 
+  // ---- the parts of a complete copy ----
+
+  /** Holds the pages of the parts that are listed to what the manifest states of them, and each to its bytes. Nothing
+   *  here can tell what is in them. */
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  async sources({ sources }: ExportManifest, entries: readonly ManifestEntry[]): Promise<void> {
+    const parts = sources?.locks.length ?? 0;
+    const pages = sources?.pages ?? 0;
+    // Each page by its place among all of them.
+    const held = new Map<number, SourcePageEntry>();
+    let last = -1;
+    // They are listed after everything else, so that none is told apart by where it stands.
+    const others = entries.findLastIndex((entry) => entry.entry !== "source_page");
+    for (const [index, entry] of entries.entries()) {
+      if (entry.entry !== "source_page") continue;
+      const { part, page } = entry;
+      const place = part * pages + page;
+      const isPlaced = part < parts && page < pages && !held.has(place);
+      if (!isPlaced || place < last || index < others) this.findings.add("sources_misstated", { part, page });
+      if (!isPlaced) continue;
+      held.set(place, entry);
+      last = Math.max(last, place);
+    }
+    const lacking = parts * pages - held.size;
+    if (lacking > 0) this.findings.addMany("source_page_missing", lacking, placesLacking(held, pages));
+    this.#lengths(held, parts, pages);
+    if (sources === undefined) return;
+    for (const entry of held.values()) {
+      const at: CheckPlace = { part: entry.part, page: entry.page };
+      const bytes = await asked(() => this.#copy.sourcePage(sources.making, entry), isBytes);
+      if (bytes === null) this.findings.add("source_page_missing", at);
+      else if (!isAsListed(entry, bytes)) this.findings.add("source_page_altered", at);
+    }
+  }
+
+  /** Every part that is listed whole is as long as the first that is. */
+  #lengths(held: ReadonlyMap<number, SourcePageEntry>, parts: number, pages: number): void {
+    const listed = new Map<number, { pages: number; size: number }>();
+    for (const { part, size } of held.values()) {
+      const one = listed.get(part) ?? { pages: 0, size: 0 };
+      listed.set(part, { pages: one.pages + 1, size: one.size + size });
+    }
+    let length: number | null = null;
+    for (let part = 0; part < parts; part++) {
+      const one = listed.get(part);
+      if (one?.pages !== pages) continue;
+      length ??= one.size;
+      if (one.size !== length) this.findings.add("sources_misstated", { part });
+    }
+  }
+
   // ---- files ----
 
   async files(entries: readonly FileEntry[]): Promise<void> {
@@ -516,6 +576,14 @@ class Check {
   }
 }
 
+// ---- the parts of a complete copy ----
+
+/** Every place of a page in parts of so many pages that `held` lacks. */
+function* placesLacking(held: ReadonlyMap<number, SourcePageEntry>, pages: number): Generator<CheckPlace, undefined> {
+  for (let place = 0; ; place += 1)
+    if (!held.has(place)) yield { part: Math.floor(place / pages), page: place % pages };
+}
+
 /** Whether an item's entries run from 1 without a gap or two in one place, each but the first written over an earlier
  *  one held, and the item stands at one held. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -566,11 +634,14 @@ export async function verifyExport(given: CheckGiven): Promise<Outcome<ExportVer
 async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
   const check = new Check(given.copy, given.readings);
   const { manifest, fingerprint } = await check.manifest();
+  const isComplete = manifest !== null && kindOf(manifest) === "complete";
   const told = {
     fingerprint,
     unchecked: [
       ...(given.fingerprint === null ? (["fingerprint_unknown"] as const) : []),
       ...(given.expects === null ? (["tables_unknown"] as const) : []),
+      ...(isComplete && given.fingerprint === null ? (["signer_unknown"] as const) : []),
+      ...(isComplete ? (["parts_sealed"] as const) : []),
     ],
   };
   if (given.fingerprint !== null && fingerprint !== null && fingerprint !== given.fingerprint)
@@ -587,6 +658,9 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
     check.texts();
     check.histories();
     await check.files(entries.filter((entry) => entry.entry === "file"));
+    // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+    if (isComplete && !(await isSignedFor(manifest))) check.findings.add("signature_fault");
+    await check.sources(manifest, entries);
     if (check.findings.isEmpty) {
       const verdict = check.remarks.isEmpty ? "verified" : "verified_with_remarks";
       return { ...told, verdict, remarks: check.remarks.get(), counts };
