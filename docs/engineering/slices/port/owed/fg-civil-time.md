@@ -16,5 +16,5 @@
 
 ## Must act
 
-- `found/civil-time` * -> none: additions alone; `ReasonCode` has four more codes, and its one user, `edge/words`, is brought into step here.
+- `found/civil-time` * -> none: additions alone; `ReasonCode` has four more codes, and its one user, `edge/words`, is brought into step here. `fiscalPeriod`, where a date spans two fiscal years, now tells how its candidates were found (`trace`, `h2szh7`): one more field, which its user `substrate/money` need not read.
 - `found/jurisdictions` * -> none: additions alone; a profile may say on which day a week begins, and no profile has to.

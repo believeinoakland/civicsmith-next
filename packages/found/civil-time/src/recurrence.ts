@@ -400,7 +400,10 @@ export function fiscalPeriod(q: {
   readonly date: When;
   readonly body: string;
   readonly jurisdiction: Jurisdiction;
-}): (FiscalPeriod & { trace: FiscalTrace }) | (Undetermined & { candidates?: FiscalPeriod[] }) | SpanRefusal {
+}):
+  | (FiscalPeriod & { trace: FiscalTrace })
+  | (Undetermined & { candidates?: FiscalPeriod[]; trace?: FiscalTrace })
+  | SpanRefusal {
   const { body, jurisdiction: j } = q;
   const list = arr(j.view.fiscal_year).filter(isObj);
   const f = list.find((x) => x.body === body) ?? list.find((x) => x.body === "*");
@@ -422,11 +425,6 @@ export function fiscalPeriod(q: {
   const a = yearOf(lo);
   const b = yearOf(hi);
   const out = (p: Period): FiscalPeriod => ({ label: p.label, start: p.start, end: p.end });
-  if (a.startN !== b.startN)
-    return {
-      ...undetermined("not_settled", reason("spans_two_fiscal_years", { value, label: a.label, label_2: b.label })),
-      candidates: [out(a), out(b)],
-    };
   const trace: FiscalTrace = {
     body: String(f.body),
     start: f.start,
@@ -435,5 +433,11 @@ export function fiscalPeriod(q: {
     basis: json(f.basis),
     runtime: runtimeVersions(),
   };
+  if (a.startN !== b.startN)
+    return {
+      ...undetermined("not_settled", reason("spans_two_fiscal_years", { value, label: a.label, label_2: b.label })),
+      candidates: [out(a), out(b)],
+      trace,
+    };
   return { ...out(a), trace };
 }

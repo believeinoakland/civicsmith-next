@@ -13,15 +13,12 @@ import type {
 } from "../contract.ts";
 import { isObj, isRefusal, reason, refuse, undetermined } from "./answers.ts";
 import { daySeconds, dayText, pad, parseDay } from "./days.ts";
-import { readEdtf } from "./edtf.ts";
+import { type BandDays, readEdtf } from "./edtf.ts";
 import { instantText, newZones, parseInstant, type Zones } from "./zone.ts";
 
 export type SpanRefusal = Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">;
 
-/**
- * A value read as instants: `lo` and `hi` null at an open or unknown end; `twice` where a wall time occurs twice;
- * `imprecise` where the value lies somewhere between them and need not fill them.
- */
+/** A value read as instants: `lo` and `hi` null at an open or unknown end; `twice` where a wall time occurs twice. */
 export interface Span {
   readonly lo: number | null;
   readonly hi: number | null;
@@ -29,7 +26,8 @@ export interface Span {
   /** The first and last local day of a value held in whole days. */
   readonly days?: readonly [number, number];
   readonly twice?: boolean;
-  readonly imprecise?: boolean;
+  /** Where the first and last day of an EDTF value lie. */
+  readonly edges?: BandDays["edges"];
   readonly start?: "known" | "open" | "unknown";
   readonly end?: "known" | "open" | "unknown";
 }
@@ -85,9 +83,6 @@ export function spanOf(zs: Zones, x: When): Span | SpanRefusal {
   }
   const r = readEdtf(value);
   if ("refused" in r) return r;
-  const { uncertain, approximate, unspecified, season } = r.qualifiers;
-  // A date-time written as EDTF is read to its day, and fills no more of it than its second.
-  const imprecise = uncertain || approximate || unspecified || season || value.includes("T");
   return {
     lo: r.lo === null ? null : zs.startOfDay(r.lo, zone),
     hi: r.hi === null ? null : zs.startOfDay(r.hi + 1, zone),
@@ -95,7 +90,7 @@ export function spanOf(zs: Zones, x: When): Span | SpanRefusal {
     ...(r.lo !== null && r.hi !== null ? { days: [r.lo, r.hi] } : {}),
     start: r.start,
     end: r.end,
-    ...(imprecise ? { imprecise } : {}),
+    edges: r.edges,
   };
 }
 

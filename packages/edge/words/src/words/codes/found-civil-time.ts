@@ -104,7 +104,7 @@ export const civilTime = vocabulary<Met>()({
   date_open_end: "because the date has no end",
   spans_two_fiscal_years: "because {value} lies in two fiscal years",
   spans_periods: "because {value} may lie in more than one of these periods",
-  period_imprecise: "because it isn't known exactly which days {value} covers",
+  period_imprecise: "because it isn't known exactly when {value} begins and ends",
   fiscal_year_form: "because it isn't said when this body's fiscal year begins or how it is named",
   weekend_withheld: "because the places your team works in disagree on which days are the weekend",
   weekend_absent: "because it isn't known which days are the weekend",

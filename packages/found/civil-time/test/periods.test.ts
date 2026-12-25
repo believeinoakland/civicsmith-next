@@ -62,6 +62,10 @@ test("a week begins on the day the jurisdiction's fact says, named in the trace,
     basis: "TEST",
   });
 
+  const several = civilPeriod({ date: edtf("2026-03", LA), unit: "week", jurisdiction: port() });
+  assert.equal(several.candidates.length, 2);
+  assert.deepEqual(several.trace, trace, "the candidates are counted on the same fact");
+
   const held = first();
   delete held.view.week_start;
   assert.ok(held.view.weekend, "a weekend is held, and says nothing of it");
@@ -124,6 +128,19 @@ test("a period whose days aren't known exactly is compared only as far as every 
   assert.deepEqual(says(edtf("2026-01-01/..", LA), year), ["end_open", "end_open", "end_open"]);
   assert.deepEqual(says(edtf("2026-01-01/", LA), { start: "2025-01-01", end: "2025-12-31" }), ["no", "no", "no"]);
   assert.deepEqual(says(march, edtf("/2026-12-31", LA)), ["start_unknown", "no", "start_unknown"]);
+  // Each end of an interval is known, or not, by itself.
+  const later = { start: "2026-02-01", end: "2026-12-31" };
+  assert.deepEqual(says(edtf("2026-01-01/2026-03~", LA), later), ["no", "no", "yes"], "it begins on 1 January");
+  assert.deepEqual(says(edtf("2026-01~/2026-12~", LA), march), ["no", "no", "yes"], "it holds March whole");
+  // An end falls only between two days.
+  assert.deepEqual(says(edtf("2026-03-01?", LA), "2026-03-01"), ["yes", "yes", "no"], "one day within its bounds");
+  assert.deepEqual(
+    says(edtf("2026-03~", LA), edtf("2026-03~", HFX))[1],
+    "no",
+    "days of two zones never begin together",
+  );
+  assert.deepEqual(says(edtf("2026-03-01T10:00:00", LA), "2026-03-01"), ["yes", "no", "yes"], "a second in its day");
+  assert.deepEqual(says(minute("2026-11-01T01:30", LA), "2026-11-01T09:00:00Z"), ["no", "no", "no"], "between the two");
   assert.deepEqual(comparePeriods(edtf("2026-03?", LA), edtf("2026-03/..", LA)).same, {
     undetermined: true,
     code: "not_settled",
