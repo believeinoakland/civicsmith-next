@@ -1433,6 +1433,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **566** [`substrate/time` answers what the whole team sees, and keeps what gave an event's day when it was put off](rulings/566.md). 25 December, a session, under Bob's delegation
 - **567** [The keyholder tells the gateway of a team's own AI by making and deleting, never by changing](rulings/567.md). 25 December, a session, under Bob's delegation
 - **568** [`kernel/passages` stands on two packages of the record's family, and has test support of its own](rulings/568.md). 25 December, a session, under Bob's delegation
+- **570** [What setup says of a screen that doesn't stand yet](rulings/570.md). 24 December, a session, under Bob's delegation
+- **571** [How deep a case's public page may nest](rulings/571.md). 24 December, a session, under Bob's delegation
+- **572** [An expunging is `terminal` in the five slices that keep words, observations and guides](rulings/572.md). 24 December, a session, under Bob's delegation
+- **573** [A file that the store did not give says nothing of the file, and what was not read says what it costs](rulings/573.md). 24 December, a session, under Bob's delegation
+- **574** [How the contracts of `kernel/members` and `kernel/authority` are cut](rulings/574.md). 24 December, a session, under Bob's delegation
+- **575** [How the contracts of the three pieces of `slice/case-document` are cut](rulings/575.md). 24 December, a session, under Bob's delegation
+- **576** [How the contracts of the three pieces of `kernel/record` are cut](rulings/576.md). 24 December, a session, under Bob's delegation
+- **577** [What packages tell the record at startup is a package of its own, `kernel/record-declared`](rulings/577.md). 25 December, a session, under Bob's delegation
+- **578** [Who the members are stands in `kernel/members`, below `kernel/authority`](rulings/578.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
