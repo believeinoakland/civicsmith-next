@@ -7,7 +7,7 @@ It lands with `claude/fg-money-sums`, in one pull request: until then what moved
 - [`fg-money-contracts.md`](fg-money-contracts.md), "Owes", `claude/fg-money`: whole. [`money.md`](../../splits/money.md), "When it is built", 3, and "What crosses", 1 to 6.
 - [`rulings-figures.md`](rulings-figures.md): "`substrate/money`: `MoneyFact` and `recordFact` *lack* the standing with its passage, and the link to an earlier state of the same figure". The lines on `Summable`, `sumOf` and `ReconcileDimension` are `claude/fg-money-sums`'.
 - [`fg-money-name.md`](fg-money-name.md): `MoneyStart`'s `scheduler` and `contribute` may be left out, and nothing in money reads them. Its key list is what the canon says.
-- The flaw `nyps14279`: every act here that keeps a member's reason refuses one that begins with a web address (`text_malformed`), `sayWhetherSame` too, by the one `memberReason`; `setAsideMoneyProposal` has the code now. Of a proposed inclusion, the reason proposed isn't refused for it: it is the machine's, and is never the reason of the act.
+- The flaw `nyps14279`: every act here that keeps a member's reason refuses one that begins with a web address (`text_malformed`), `sayWhetherSame` too, by the one `memberReason`; `setAsideMoneyProposal` has the code now. Of a proposed inclusion, the reason that the assistant proposes isn't refused for it: it is the machine's, and is never the reason of the act. One that a member proposes, or gives in an edit of a proposal they take up, is: `proposeToMoney` has the code too.
 
 ## Changed since the paper
 

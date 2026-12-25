@@ -400,6 +400,17 @@ export const Cases = casesObject({
         }),
         "proposal_unknown",
       );
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      const linked = { inclusion: { set, fact: a, reason: "https://a.example/search?q=a+name" } };
+      refusedWith(await act(w, proposeToMoney, { request: requestId(3), proposal: linked }), "text_malformed");
+      refusedWith(
+        await act(w, acceptMoneyProposal, {
+          proposal: inclusion,
+          taken: { uptake: "edited", content: linked },
+          reason: "It is so.",
+        }),
+        "text_malformed",
+      );
       assert.deepEqual(
         await wrote(w, acceptMoneyProposal, {
           proposal: inclusion,

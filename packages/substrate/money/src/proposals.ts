@@ -105,6 +105,14 @@ function judged(
   return refuse("arguments_malformed");
 }
 
+/** Whether an inclusion's reason, given by a member, begins with a web address: it is kept with the proposal or its
+ *  uptake, and nothing can cut it later. One that the proposal taken up holds already is its proposer's, and is taken. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+const addressed = (given: MoneyProposal, held: MoneyProposal | null): boolean =>
+  "inclusion" in given &&
+  beginsWithAddress(given.inclusion.reason) &&
+  !(held !== null && "inclusion" in held && held.inclusion.reason === given.inclusion.reason);
+
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unknown"];
 
@@ -130,12 +138,13 @@ export async function proposeToMoneyRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | ContactInText | CitationRefused | "set_unknown" | "fact_unknown"
+  "arguments_malformed" | "text_malformed" | ContactInText | CitationRefused | "set_unknown" | "fact_unknown"
 > {
   const args = parseProposed<MoneyProposal>(given);
   if (!args.ok) return args;
   let proposal = judged(state, ctx, args.value.proposal);
   if (refused(proposal)) return proposal;
+  if (ctx.class === "interface" && addressed(proposal, null)) return refuse("text_malformed", tells(field("reason")));
   if ("fact" in proposal) {
     const cited = await citePassage(state.record, ctx, proposal.fact.passage);
     if (!cited.ok) return cited;
@@ -236,6 +245,7 @@ export async function acceptMoneyProposalRun(
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (refused(content)) return content;
+  if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);

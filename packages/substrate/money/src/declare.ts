@@ -407,7 +407,7 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
     Proposed<C.MoneyProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    C.ArgumentsMalformed | C.ContactInText | C.CitationRefused | C.SetUnknown | C.FactUnknown,
+    C.ArgumentsMalformed | C.TextMalformed | C.ContactInText | C.CitationRefused | C.SetUnknown | C.FactUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,

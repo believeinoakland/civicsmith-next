@@ -1515,12 +1515,13 @@ export type MoneyProposal =
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. */
+ *  sent twice is held twice. An inclusion's reason that a member gives here, or in an edit of a proposal they take up,
+ *  is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | ContactInText | CitationRefused | SetUnknown | FactUnknown,
+  ArgumentsMalformed | TextMalformed | ContactInText | CitationRefused | SetUnknown | FactUnknown,
   "propose"
 > = proposeToMoneyImpl;
 
