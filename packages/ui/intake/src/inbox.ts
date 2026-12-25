@@ -60,6 +60,7 @@ import {
   documentAt,
   earlierMissing,
   pageAt,
+  partMayHold,
   projectNamed,
   type Standings,
   sizeOf,
@@ -556,6 +557,7 @@ function done(view: Inbox, item: InboxItem): View | null {
                     space,
                     documentAt(item.document, "screen.inbox.its-document"),
                   ),
+              partMayHold(readings.parts),
               ...grounds("item", memory.ground, (ground) => remember({ ground })),
               layout(
                 "acts",

@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { createECDH } from "node:crypto";
 import test from "node:test";
+import { copyStatement } from "@civicsmith/found-signatures";
 import * as fileSafety from "@civicsmith/intake-file-safety";
+import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
@@ -22,6 +24,7 @@ import { KEY_ADVICE, KEY_KINDS, type KeyBrowser, keyFileOf, makeKey, SIGNING_WOR
 import { account } from "../src/account.ts";
 import { bias } from "../src/bias.ts";
 import { begun, drafted, editing } from "../src/bias-writing.ts";
+import { copyText } from "../src/copies.ts";
 import { identity } from "../src/identity.ts";
 import { openedKey } from "../src/keys.ts";
 import { members } from "../src/members.ts";
@@ -102,6 +105,7 @@ test("each op is asked for by its own name", () => {
     ...instance,
     ...content,
     ...sliceExport,
+    ...sourceParts,
     ...inquiry,
     ...publicRead,
     ...questionReading,
@@ -929,4 +933,173 @@ test("one press adds an office and confirms it, and where only confirming is lef
     args: { offices: ["ENT-9"] },
   });
   assert.deepEqual(await pressed(pending), { sent: [], remembered: [], args: { offices: ["ENT-9"] } });
+});
+
+// ---- a complete copy ----
+
+// canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
+test("the text an administrator is shown and signs is byte for byte the one the program holds the signature to", () => {
+  const permission = {
+    team: "harbor-watch",
+    asking: 12,
+    signer: "ana",
+    day: "2026-10-12",
+    reason: "We move.\n\n Soon",
+  };
+  assert.deepEqual(copyStatement(permission), { ok: true, text: copyText(permission) });
+});
+
+const SIGNED = {
+  asking: 3,
+  by: "rosa",
+  at: AT,
+  day: "2026-10-12",
+  until: AT,
+  reason: "We move",
+  key: "K",
+  signature: "S",
+};
+const LACKS = { complete: ["sources_unlocked", "waiting_files", "earlier_parts"], reduced: ["sources"] };
+const lastAs = (stands: string, more: object = {}) => ({
+  signed: SIGNED,
+  accepted: true,
+  beginsBy: "2026-10-11T07:00:00.000Z",
+  export: null,
+  withdrawn: null,
+  stands,
+  ...more,
+});
+/** Your team for an administrator, by the last complete copy asked for, and what they have typed. */
+const asksCopy = (
+  last: object | null,
+  { memory = {}, keys = [KEY] as readonly object[], team: slug = "harbor-watch" as string | null } = {},
+) =>
+  drawn(teamSettings, {
+    me: ADMINISTRATOR,
+    memory,
+    readings: {
+      complete: yes({ last, next: 4, team: slug, days: { first: "2026-10-06", last: "2026-10-14" }, lacks: LACKS }),
+      keys: yes(keys),
+    },
+  });
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
+test("before an administrator signs for a complete copy they read what it leaves out, and the whole text once it can be signed", () => {
+  const signs = OPS.askForCompleteCopy.name;
+  const typed = (draftedDay: string, draftedReason: string) =>
+    asksCopy(null, { memory: { draftedDay, draftedReason } });
+  const ready = typed("2026-10-12", "We move");
+  assert.equal(ready.acts.filter((name) => name === signs).length, 1);
+  for (const key of ["export.sources_unlocked", "export.waiting_files", "export.earlier_parts"])
+    assert.ok(
+      ready.keys.some((one) => one.endsWith(key)),
+      key,
+    );
+  for (const key of ["signature-says", "signature-not", "begins-next"])
+    assert.equal(ready.says(`screen.team.copy-${key}`), 1, key);
+  assert.ok(ready.text.includes("asking 4") && ready.text.includes("passphrases by 2026-10-12"));
+  for (const [day, reason] of [
+    ["", "We move"],
+    ["2026-10-12", " "],
+    ["2026-10-05", "We move"],
+    ["2026-10-15", "We move"],
+  ] as const) {
+    const { says, text } = typed(day, reason);
+    assert.ok(says("screen.team.copy-text-waits") === 1 && !text.includes("asking 4"), `${day} ${reason}`);
+  }
+  // Without a key that would be accepted, or a name to sign for, there is nothing to press.
+  const waits = { ...KEY, accepted: false, why: "key_pending" };
+  const unkeyed = asksCopy(null, { keys: [waits] });
+  assert.ok(unkeyed.says("screen.team.copy-key-none") === 1 && !unkeyed.acts.includes(signs));
+  assert.ok(!asksCopy(null, { team: null }).acts.includes(signs));
+});
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+test("the last complete copy asked for says how it stands, and is withdrawn only while it waits or is being taken", () => {
+  const withdrawn = { at: AT, by: "bo", reason: "The wrong day" };
+  for (const [stands, open, another] of [
+    ["waits", true, true],
+    ["begun", true, false],
+    ["completed", false, true],
+    ["lapsed", false, true],
+    ["ended", false, true],
+    ["elsewhere", false, true],
+    ["withdrawn", false, true],
+  ] as const) {
+    const { keys, acts, text } = asksCopy(lastAs(stands, stands === "withdrawn" ? { withdrawn } : {}));
+    assert.ok(
+      keys.some((key) => key.endsWith(`export.${stands}`)),
+      stands,
+    );
+    assert.ok(text.includes("rosa") && text.includes("2026-10-12"), stands);
+    assert.equal(acts.includes(OPS.withdrawCompleteCopy.name), open, stands);
+    assert.equal(acts.includes(OPS.askForCompleteCopy.name), another, stands);
+    assert.equal(text.includes("The wrong day"), stands === "withdrawn");
+  }
+  assert.equal(asksCopy(lastAs("waits")).says("screen.team.copy-gives-way"), 1);
+  assert.equal(asksCopy(lastAs("waits", { accepted: false })).says("screen.team.copy-unaccepted"), 1);
+});
+
+// canon:pg8wrt — Every full export is recorded and every administrator is told
+test("the list of copies says who signed for a complete one, and who withdrew it", () => {
+  const counts = { rows: 1, markers: 0, files: 1, sourcePages: 0, lastAt: null };
+  const entry = {
+    export: "EXPT-1",
+    began: AT,
+    ends: AT,
+    by: "operator",
+    reason: "Moving",
+    taken: counts,
+    rendered: [],
+  };
+  const listed = (more: object) =>
+    drawn(teamSettings, {
+      me: ADMINISTRATOR,
+      readings: { copies: yes({ entries: [{ ...entry, completed: null, ...more }], after: null }) },
+    });
+  const withdrawn = { at: AT, by: "bo", reason: "The wrong day" };
+  const complete = listed({ kind: "complete", signed: SIGNED, withdrawn });
+  assert.ok(complete.says("screen.team.copy-signed-by") === 1 && complete.text.includes("rosa"));
+  assert.ok(complete.says("screen.team.copy-withdrawn-by") === 1 && complete.text.includes("The wrong day"));
+  const reduced = listed({ kind: "reduced", signed: null, withdrawn: null });
+  assert.equal(reduced.says("screen.team.copy-signed-by") + reduced.says("screen.team.copy-withdrawn-by"), 0);
+});
+
+/** Your team as it stands for a member, by what is asked of them and the copies put back. */
+const partOf = (choices: readonly object[], copies: readonly object[], more: Given = {}) =>
+  drawn(teamSettings, { readings: { choices: yes(choices), parts: yes({ copies }) }, ...more });
+const PUT_BACK = { copy: "EXPT-1", kind: "complete", taken: AT, putBack: AT, kept: true, opened: null };
+
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+test("whoever is asked for a passphrase chooses it on Your team, administrator or not, and may choose again", () => {
+  const asked = { copy: "EXPT-2", until: AT, chosen: null };
+  for (const me of [MEMBER, ADMINISTRATOR]) {
+    const { acts, says } = partOf([asked], [], { me });
+    assert.equal(acts.filter((name) => name === OPS.lockMyPart.name).length, 1);
+    for (const key of ["passphrase", "passphrase-again", "locks", "lost", "stays", "seconds"])
+      assert.equal(says(`screen.team.part-${key}`), 1, key);
+    assert.equal(says("screen.team.part-chosen"), 0);
+    const again = partOf([{ ...asked, chosen: AT }], [], { me });
+    assert.ok(again.says("screen.team.part-chosen") === 1 && again.acts.includes(OPS.lockMyPart.name));
+    assert.equal(partOf([], [], { me }).says("screen.team.part"), 0);
+  }
+  // Something in their queue led here, and there is nothing left to do.
+  assert.equal(partOf([], [], { subject: "EXPT-2" }).says("screen.team.part-none"), 1);
+});
+
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+test("a part kept here is opened on Your team until all of it is, and what couldn't be read of it is told", () => {
+  const opens = (copy: object, came?: object) =>
+    partOf([], [{ ...PUT_BACK, ...copy }], came && { memory: { came: { "EXPT-1": came } } });
+  const closed = opens({});
+  assert.ok(closed.acts.includes(OPS.openMyPart.name) && closed.says("screen.team.part-sources") === 1);
+  assert.equal(closed.says("screen.team.part-unopened-why"), 1);
+  for (const unread of [opens({ unread: 3 }), opens({}, { opened: null, unread: 3 })])
+    assert.ok(unread.says("screen.team.part-unread") === 1 && unread.acts.includes(OPS.openMyPart.name));
+  const opened = opens({ opened: AT }, { opened: AT, unread: 0 });
+  assert.ok(opened.says("screen.team.part-opened") === 1 && opened.says("screen.team.part-sources-answer") === 1);
+  assert.ok(!opened.acts.includes(OPS.openMyPart.name));
+  for (const nothing of [opens({ opened: AT }), opens({ kept: false }), opens({ kind: "reduced", kept: false })])
+    assert.equal(nothing.says("screen.team.part"), 0);
 });
