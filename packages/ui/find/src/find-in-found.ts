@@ -248,7 +248,7 @@ function matches(view: FindInView, given: Found, all: readonly Match[], names: R
     layout(
       "box",
       recording[open.doing].form(view, one, held, () =>
-        remember({ open: null, done: [...done, { key: one.key, doing: open.doing }] }),
+        remember({ open: null, settledBy: null, done: [...done, { key: one.key, doing: open.doing }] }),
       ),
     ),
     surface(all.slice(at + 1)),
