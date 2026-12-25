@@ -35,7 +35,7 @@ On paper, for the units that write the code to make true. A notice is closed by 
 - `slice/registers`, "Fill in the neighborhood and council district of rows held": `Cell`, `setAgainstHeld`. The other half of that row is `new10q472`.
 - `slice/registers`, F6, with `w6-acquisition-contracts` and `w7-content-contracts`: `keptFileOf` is the one answer, from capture's commit.
 - `slice/registers`, "The assisted part": stays refused on purpose.
-- `slice/case-preparation`, `slice/publication`, registers-build.md, end of part 5: these contracts have nobody to tell. The document a kept file's rows came from is `Arrived.from` of `intake/capture`, by which `slice/case-preparation` asks `orderOver`; `rowsNamed` gives it too (`SourceFile.document`), and `extractOf` leaves it out, since it doesn't travel.
+- `slice/case-preparation`, `slice/publication`, registers-build.md, end of part 5: these contracts have nobody to tell. The document a kept file's rows came from is `Arrived.from` of `intake/capture`, by which `slice/case-preparation` asks `unlawfulOver`; `rowsNamed` gives it too (`SourceFile.document`), and `extractOf` leaves it out, since it doesn't travel.
 - Every expunging here is `terminal` and asks for the password (`21ce86`).
 
 What no design named, and the papers now say:

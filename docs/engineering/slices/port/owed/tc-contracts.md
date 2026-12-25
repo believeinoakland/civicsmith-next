@@ -63,7 +63,7 @@ One is taken at a time, from its signing to its end. "Members" are those who may
 15. **The program doesn't wait days.** Its first run begins the copy and ends (status 2, "run again"). It waits, ten minutes at most, only while parts are made; `ProgramHost.pause` is new for that. *Tradeoff:* a person has to come back; the members' item and Your team give the day.
 16. **`beginExport` takes the kind as an optional argument,** so that a program of an earlier release still takes a reduced copy.
 
-**`qpbfggyy6`** (a published case older than its last publishing) asks nothing of these packages. The published record writes by its own rebuild, at every restoration, that a copy was put back, and holds what may be done until an owner has compared. `slice/restore` tells nobody anything for it.
+**`qpbfggyy6`** (answered, item 734; a published case older than its last publishing) asks nothing of these packages. The published record writes by its own rebuild, at every restoration, that a copy was put back, and holds what may be done until an owner has compared. `slice/restore` tells nobody anything for it.
 
 ## If `qs50tj6m6` is answered
 

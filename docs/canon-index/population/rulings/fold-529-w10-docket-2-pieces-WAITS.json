@@ -10,7 +10,7 @@
    "kind": "package",
    "title": "`slice/docket-signing`: what an owner signs for a published case's docket",
    "why": "Together with `slice/docket` it passes the size that a contract is held to.",
-   "body": "What an owner signs for a published case's docket: what they place in public, that a response was withdrawn, standing granted to others, withdrawals, court orders obeyed openly, and, for cause, destroying one document of an edition, or the copy a docket entry carries, and deleting an edition that a court order names whole. An owner also lets a destroyed document in again here, and says of a copy put back whether something later was published. It tells an owner what the docket still owes.",
+   "body": "What an owner signs for a published case's docket: what they place in public, that a response was withdrawn, standing granted to others, withdrawals, and, for cause, destroying one document of an edition, or the copy a docket entry carries. An owner also lets a destroyed document in again here, and says of a copy put back whether something later was published. It tells an owner what the docket still owes.",
    "note": "Items 529 and 661; the contracts of pull request #626: what an owner signs is a package beside slice/docket. Its earlier entry, 7j5xwa, was retired as ck2gak7bn was backed out (c04h7h6m9), and a fold can't bring a retired entry back, so this one has a new key."
   },
   {
