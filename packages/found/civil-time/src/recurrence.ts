@@ -13,8 +13,18 @@ import type {
   Weekday,
   When,
 } from "../contract.ts";
-import { arr, isObj, isRefusal, json, note, type Obj, reason, refuse, undetermined } from "./answers.ts";
-import { missing } from "./calendar.ts";
+import {
+  arr,
+  isObj,
+  isRefusal,
+  isUndetermined,
+  json,
+  note,
+  type Obj,
+  reason,
+  refuse,
+  undetermined,
+} from "./answers.ts";
 import {
   addMonths,
   civil,
@@ -394,7 +404,21 @@ function periodFor(y: number, f: Obj): Period {
   return { label, start: dayText(start), end: dayText(next - 1), startN: start, endN: next - 1 };
 }
 
-/** The fiscal period holding a date, from the body's fiscal year or every body's (`*`). */
+/** The fiscal year a body goes by: its own, else every body's (`*`). One that is withheld, alone or with the whole
+ *  section, is never passed over for the next, and another body's says nothing of this one. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function yearOfBody(j: Jurisdiction, body: string): Obj | Undetermined<"fact_withheld" | "fact_absent"> {
+  const list = arr(j.view.fiscal_year).filter(isObj);
+  for (const name of [body, "*"]) {
+    const held = list.find((x) => x.body === name);
+    if (held) return held;
+    const at = j.conflicts.map((c) => c.at).filter((one) => one === "fiscal_year" || one === `fiscal_year[${name}]`);
+    if (at.length) return undetermined("fact_withheld", reason("fiscal_year_withheld", { body, at: at.join(", ") }));
+  }
+  return undetermined("fact_absent", reason("fiscal_year_absent", { body }));
+}
+
+/** The fiscal period holding a date, from the fiscal year its body goes by. */
 // canon:8x80j0 — Fiscal period
 export function fiscalPeriod(q: {
   readonly date: When;
@@ -405,9 +429,8 @@ export function fiscalPeriod(q: {
   | (Undetermined & { candidates?: FiscalPeriod[]; trace?: FiscalTrace })
   | SpanRefusal {
   const { body, jurisdiction: j } = q;
-  const list = arr(j.view.fiscal_year).filter(isObj);
-  const f = list.find((x) => x.body === body) ?? list.find((x) => x.body === "*");
-  if (!f) return missing(j, "fiscal_year", "fiscal_year", { body });
+  const f = yearOfBody(j, body);
+  if (isUndetermined(f)) return f;
   if (
     typeof f.start !== "string" ||
     !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(f.start) ||
