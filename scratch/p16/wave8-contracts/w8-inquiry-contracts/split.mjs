@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire("/home/user/w8-inquiry-contracts/package.json");
-export const ts = require("typescript");
+export const ts = require("/home/user/w8-inquiry-contracts/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript");
 export const W = "/home/user/w8-inquiry-contracts";
 export function items(text) {
   const sf = ts.createSourceFile("c.ts", text, ts.ScriptTarget.Latest, true);

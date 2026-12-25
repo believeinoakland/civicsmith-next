@@ -56,3 +56,12 @@
 - 08:05 UTC: wave8-contracts-1, -2 started. facts.js to start as places free. Use wave6-pieces-2b-users INSTEAD of -2-users (decided). w4-organisations must meet nv3n4x2k5 (facts) before landing. After looks-403 lands, 403 may be shown merged by itself.
 - Wave 7 folded (574, 578). HOLD: that expunging a whole standing act takes its addresses out of the log of looks is NOT built: Bob agreed in item 558 (c) that the address visited stays in the log; qnasf4bwr and qny0exanm are open. So w7-looks-acts (wave7-pieces-1-looks) isn't started; the page and papers of w7-operations lose that sentence (records worker, claude/p16-records-2); before wave7-pieces-3 and -4 start, take what rests on it out of their arguments. Items numbered to 633.
 - 579 merged; mend of 577 running; then merged.sh 577 nes5dysmw.
+- To amend before they start: wave7-pieces-3 and -4 (forgetLookWords; hold of 558 (c)); wave7-pieces-1 not to run. w8-following-contracts: when it returns, see that it doesn't promise that addresses leave the log of looks (following-build.md (A) says so). looks-403: 403's forgetLookWords for follows and registers: see against 558 (c) before it lands.
+- No job yet: flaws nxqb1nv5f (ui/intake), nexvyh6m7 (ui/find), ns9wy9tqn and nbh0zp46d (slice/export), n4spg3m3e (slice/restore).
+- 581 (records, handoff) and 582 (sf-time, closes n43kgk34e) merging.
+- qnasf4bwr is replaced by qdh5wvf52 (does an address go from the log where the address itself may not be kept?): change the key in w7-operations-contracts.md when that page is next touched.
+- 577, 581, 582 merged. Started 08:16: wave6-pieces-1-file-safety, wave6-pieces-2b-users, small-flaws-6-tests.
+- 584 (sf-captured) merging; facts.js started 08:20. Stage 5 of capture reads port/owed/sf-captured.md.
+- 585 (norms, norm-binding: the family's code) merging. It raises five contract notices: judgments, law, standards, policies (2): take them in facts-2 or a small unit. small-flaws-3-reading may start (577 in); small-flaws-2-subjects after w4-organisations.
+- 584 merged. 586 (w8 following contracts) merging: tell Arch, keep found/row-changes (decided). Comment owed in intake/gathering on that page: stage 5.
+- Following's family folded (587); row-changes is k4j3ry (v4vvtc, k96jgc). For the next records job: ORDER.md, splits/README.md, splits/following.md get found/row-changes; HANDOFF.md: qnasf4bwr -> qdh5wvf52; items to 639. 585 failed ci (two cases on unread events), being mended.
