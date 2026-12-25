@@ -33,10 +33,11 @@ import { servesDrive } from "./drive.ts";
 import { headerOf, presentingHeaders } from "./headers.ts";
 import { replayed } from "./memento.ts";
 import { refuse } from "./outcome.ts";
-import { arriving, browserRefusal, instantOf } from "./outlet.ts";
+import { arriving, browserRefusal, instantOf, mayHaveLeft } from "./outlet.ts";
 import { type Astray, isAddress, type Leads, type LedAstray, ledTo, Overseer, REDIRECTS_MOST } from "./overseer.ts";
 import { admit, cooling, heard, heldRefusal, type Spender } from "./pace.ts";
 import { parseAddress } from "./platform.ts";
+import type { Sends } from "./sends.ts";
 import type { Session } from "./signed-in.ts";
 import type { FetchState } from "./state.ts";
 
@@ -74,10 +75,12 @@ const paced = async (state: FetchState, host: string, pacing: Pacing) => {
   return held === null ? null : heldRefusal(held);
 };
 
-/** Sends one request to an outside party, by the team's own browser, once its host's pace admits it. */
+/** Sends one request to an outside party, by the team's own browser, once its host's pace admits it, noting it as it
+ *  goes. */
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export async function ask(
   state: FetchState,
+  sends: Sends,
   request: OutgoingRequest,
   answerWithinMs: number,
   pacing: Pacing = { spends: "documents" },
@@ -87,8 +90,10 @@ export async function ask(
   if (held !== null) return held;
   const { address, method, body } = request;
   const headers = request.headers.map(({ name, value }) => ({ name: name.toLowerCase(), value }));
+  const sent = sends.goes(address);
   const got = await state.browser.send({ address, method, headers, body, answerWithinMs: waitOf(answerWithinMs) });
   if (got.ok) {
+    sent.arrived();
     const answer = { status: got.status, headers: got.headers, body: arriving(got.body) };
     return answeredBy(state, host, answer, instantOf(state, got.at));
   }
@@ -96,10 +101,13 @@ export async function ask(
     case "unreachable":
       return failed("unreachable");
     case "no-answer":
+      sent.arrived();
       return failed("no_answer");
     case "private-address":
+      sent.neverLeft();
       return refuse("private_address");
     default:
+      if (!mayHaveLeft(got)) sent.neverLeft();
       return browserRefusal(state, got);
   }
 }
@@ -215,6 +223,7 @@ const isUnconnected = (asked: Asked | Unasked): asked is Unasked =>
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 async function askOffered(
   state: FetchState,
+  sends: Sends,
   request: Request,
   address: PublicAddress,
   tried: Map<string, Tried>,
@@ -225,7 +234,7 @@ async function askOffered(
     body: null,
   };
   const over = async (to: PublicAddress, pacing: Pacing) => ({
-    asked: await ask(state, { ...sent, address: to }, request.answerWithinMs, pacing),
+    asked: await ask(state, sends, { ...sent, address: to }, request.answerWithinMs, pacing),
     address: to,
   });
   const secure = overHttps(address);
@@ -252,11 +261,17 @@ const OFFERS_WAIT_MS = 5000;
 
 /** Whether the site an address is of offers https, found by asking the address over it on the visit's admission. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export async function offersHttps(state: FetchState, presenting: Presenting, address: PublicAddress): Promise<boolean> {
+export async function offersHttps(
+  state: FetchState,
+  sends: Sends,
+  presenting: Presenting,
+  address: PublicAddress,
+): Promise<boolean> {
   if (servesDrive(address)) return true;
   const secure = overHttps(address);
   const headers = [...presentingHeaders(presenting), ANYTHING];
-  const asked = await ask(state, { address: secure, method: "GET", headers, body: null }, OFFERS_WAIT_MS, "visit");
+  const request = { address: secure, method: "GET", headers, body: null } as const;
+  const asked = await ask(state, sends, request, OFFERS_WAIT_MS, "visit");
   if ("ok" in asked) return !isUnconnected(asked);
   await dropBody(asked.answer.body);
   const target = redirectOf(asked.answer, secure);
@@ -277,14 +292,14 @@ const plain = ({ headers }: Request): readonly Header[] => [ANYTHING, ...headers
 
 /** Sends a request with no browser and follows where it is led, up to ten times, each host asked at its own pace. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-export async function reach(state: FetchState, request: Request): Promise<Reached | Unasked | LedAstray> {
+export async function reach(state: FetchState, sends: Sends, request: Request): Promise<Reached | Unasked | LedAstray> {
   const redirects: Redirect[] = [];
   const tried = new Map<string, Tried>();
   let next = request.address;
   let unprotected = false;
   const shown = (address: string) => shownAddress(address, false) as PublicAddress;
   for (;;) {
-    const { asked, address } = await askOffered(state, request, next, tried);
+    const { asked, address } = await askOffered(state, sends, request, next, tried);
     if ("ok" in asked)
       return asked.code === "private_address" && redirects.length > 0 ? astray(address, "private_address") : asked;
     const { answer } = asked;
@@ -361,6 +376,7 @@ export function unvisited(
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export async function reachSignedIn(
   state: FetchState,
+  sends: Sends,
   request: Omit<Request, "open" | "secureOnly">,
   session: Session,
   mostBytes: number,
@@ -369,7 +385,7 @@ export async function reachSignedIn(
   const address = overHttps(request.address);
   const held = await paced(state, hostOf(address), request.pacing);
   if (held !== null) return held;
-  const overseer = new Overseer(state, {
+  const overseer = new Overseer(state, sends, {
     of: page === null ? "document" : "part",
     signedIn: true,
     led: request.pacing === "visit" ? "rides" : "admits",
@@ -390,6 +406,7 @@ export async function reachSignedIn(
     page === null ? { ...visit, what: "document" } : { ...visit, what: "part", page },
     overseer,
   );
+  overseer.ends(got);
   if (!got.ok) return unvisited(state, got, overseer, { signedIn: true, limitBytes: mostBytes });
   if (got.what === "rendered") throw new TypeError("fetch: the browser rendered what was asked for as it is served");
   const { observed: seen } = got;
