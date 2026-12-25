@@ -120,7 +120,8 @@ export type { JudgedNoConflict, QuoteAbsent } from "@civicsmith/slice-contradict
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
  *  The tables hold what pairs are formed from, that is which assertions are held and what joins them, by ids and
- *  digests and by no word a side says; and which questions explored a respect. */
+ *  digests and by no word a side says; and which questions explored a respect, for which question. What names a
+ *  question goes with a purge of that question, whichever of the two it is. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export declare const CONTRADICTION_ACTS_PACKAGE: PackageDeclaration<MeaningScope>;
 /** What this package's rows name, for an export. Which questions explored a respect goes with a copy of either kind,
@@ -176,9 +177,9 @@ export type RegistrationRefused = "registration_refused";
  *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. It keeps its own
  *  position in each, does its work before it marks it done, and wants no wake with nothing to do. It looks at nothing
  *  once a day: a pair is judged as its sides stand when it is asked for, so what no feed tells can make it miss a pair
- *  for a while, and never show a wrong one. It hands back each question whose candidate was removed
- *  (`questionsToHandBack` of `slice/contradiction`), noting it in the same transaction, and drops what was explored for
- *  it. */
+ *  for a while, and never show a wrong one. It hands back each question that `questionsToHandBack` of
+ *  `slice/contradiction` lists, and drops what was explored for it, noting it in the same transaction; one that
+ *  `handBack` doesn't know, since it was purged, is noted all the same. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
@@ -539,7 +540,7 @@ export type RecommendationUnknown = "recommendation_unknown";
 export declare const setAsideRecommendation: Op<
   SettingAside,
   AsData<ProposalSetAside>,
-  ArgumentsMalformed | NotASession | CapabilityMissing | RecommendationUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | RecommendationUnknown | TextMalformed,
   "authored"
 >;
 
@@ -759,9 +760,10 @@ export declare const takeUpCandidate: Op<
   "authored"
 >;
 
-/** The question is not one that was opened of a candidate, or the call may not see it, or not both sides, or that
- *  candidate was removed; all answer alike. The question of one removed is concluded as any other, by
- *  `concludeQuestion` of `slice/citing`, once it is handed back. */
+/** The question is not one that was opened of a candidate, or the call may not see it, or not both sides, or what a
+ *  side is of was expunged or purged; all answer alike. In the last case the question is handed back soon after,
+ *  whether or not a litigation hold keeps what is left of the candidate, and is then concluded as any other, by
+ *  `concludeQuestion` of `slice/citing`. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export type NotAContradiction = "not_a_contradiction";
 

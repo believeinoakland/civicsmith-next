@@ -84,14 +84,14 @@ import type { DatedFactKind } from "@civicsmith/substrate-time";
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. The tables hold the candidates, what was done on each, the recommendations, and what projects asked
- *  and answered, all only added to. No table holds a copy of what a side says: a quoted part is kept as its place in
- *  the side. */
+ *  and answered, all only added to; and which questions are still to be handed back. No table holds a copy of what a
+ *  side says: a quoted part is kept as its place in the side. */
 // canon:y69pab — A candidate is append-only
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export declare const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope>;
-/** What this package's rows name, for an export. What is kept of a candidate goes with a copy of either kind, the run
- *  it came from to administrators only; the feed below, how far others were read and what is still to be removed never
- *  leave. None is a source's. */
+/** What this package's rows name, for an export. What is kept of a candidate, and which questions are still to be
+ *  handed back, go with a copy of either kind, the run it came from to administrators only; the feed below, how far
+ *  others were read and what is still to be removed never leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CONTRADICTION_READINGS: OwnerReadings;
 
@@ -184,7 +184,8 @@ export type RegistrationRefused = "registration_refused";
  *  from the moment the thing is gone, since no candidate is answered a side of which isn't there to be seen. Where it
  *  was confidential and a litigation hold stands by then, the removal waits for the hold's release. A document taken
  *  out of use, or an observation only withdrawn, removes nothing: its candidates stay, the side held no longer. The
- *  question that a candidate so removed was taken up as is handed back (`questionsToHandBack`). */
+ *  question that a candidate with an expunged side was taken up as is to be handed back (`questionsToHandBack`) from
+ *  the turn that hears of it, whether or not the removal waits. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
@@ -378,33 +379,6 @@ export type JudgmentLabel = "world" | "record" | "precision" | "unrelated" | "un
 
 // ---- how a candidate stands ----
 
-// Each row is written here, in the transaction of the act that brings it, and told in the same commit
-// (`contradictionsChangedAfter`), as is what the consumer finds moved. An act marked * is kept for
-// `slice/contradiction-acts` (`keepAct`, `takenUpAs`). What a member then sees beside each side is in brackets.
-//
-// `open` (`in_tension` for a duty, `plurality`, `lead`): raised *; `reopened` *; or its question set aside or divided,
-//   with no older act standing. Until any act below.
-// `explained` (`explained`): `said_to_differ` *, of a duty, by a question's conclusion too, while nothing shows some
-//   respect, or what showed it was withdrawn, expunged or reopened. Until that is shown, another act * decides, or it is
-//   reopened * or taken up *.
-// `taken_up` (as `open`, and nothing for a lead): `taken_up` *, or its question reopened. Until that question is
-//   concluded, set aside or divided.
-// `resolved` (`qualified`; `stale`, on the wrong side alone; `held_irreconcilable`; or nothing): `said_to_differ` *,
-//   every respect shown or of two projects' conclusions; `one_said_wrong` *; or `resolved_by_question` *. Until
-//   `reopened` *, or its question is.
-// `dismissed` (nothing): `dismissed` *, of a lead alone. Until `reopened` *.
-// Removed, for good, and answered to nobody: what a side is of was expunged or purged.
-//
-// `said_to_conflict` * and `no_difference_found` * make a duty, until `reopened` *. A deciding act undoes the one before
-// it, and `reopened` the latest that stands, bringing back none undone before; what a question concluded, only that
-// question undoes.
-//
-// A candidate that a run over a hidden project judged is that project's alone until one of these opens it to everybody
-// who sees both sides: any act of a member that `candidateHistory` keeps, an expunging of its words, a recommendation
-// set aside and its being taken up among them; or `askToResolve`. Reading it opens nothing, nor does a member's judgment
-// or word that finds it there and writes nothing, a respect recommended, or asking for one. A recommendation of such a
-// run's is opened by a member's taking a respect from it, and by nothing else.
-
 /** What a candidate asks of the team. `lead`: a conflict in the world, or one that could not be told; it is taken up
  *  or dismissed, and obliges nobody. One that could not be told, between two things the team holds, is a duty once a
  *  member says that they do conflict. `duty`: a conflict in what the team itself holds; it cannot be dismissed or
@@ -417,16 +391,34 @@ export type JudgmentLabel = "world" | "record" | "precision" | "unrelated" | "un
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 export type Weight = "lead" | "duty" | "plurality";
 
-/** Where a candidate stands, worked out at each reading, by the table above. While it is `explained` the mark is softer
- *  and a duty stays.
+/** Where a candidate stands, worked out at each reading from what was done on it: what each state is; in brackets, the
+ *  mark it then puts on its sides (`SideMark`); and what brings and ends it. An act marked * is kept for
+ *  `slice/contradiction-acts` (`keepAct`, `takenUpAs`), and told in the same commit (`contradictionsChangedAfter`).
+ *  - `open` (`in_tension` for a duty, `plurality`, `lead`): no act decides it. Raised *; `reopened` *; or its question
+ *    set aside or divided, with no older act standing. Until any act below.
+ *  - `explained` (`explained`): a member said how the two differ (`said_to_differ` *), and some respect isn't shown, or
+ *    what showed it was withdrawn, expunged or reopened. The mark is softer, and a duty stays. Until that is shown. One
+ *    said where the two stood ends too as another act * decides, or it is reopened * or taken up *. One that its
+ *    question concluded, which may be a lead's, ends otherwise only as that question is reopened, set aside or divided.
+ *  - `taken_up` (as `open`, and nothing for a lead): its question is at work. `taken_up` *, or that question reopened.
+ *    Until that is concluded, set aside or divided.
+ *  - `resolved` (`qualified`; `stale`, on the wrong side alone; `held_irreconcilable`; or nothing): with its kind.
+ *    `said_to_differ` *, every respect shown or of two projects' conclusions; `one_said_wrong` *; or
+ *    `resolved_by_question` *. Until `reopened` *, or its question is.
+ *  - `dismissed` (nothing): a lead alone, which a member set down. `dismissed` *. Until `reopened` *.
+ *
+ *  `said_to_conflict` * and `no_difference_found` * make a duty, until `reopened` *. A deciding act undoes the one
+ *  before it, and `reopened` the latest that stands, bringing back none undone before; what a question concluded, only
+ *  that question undoes.
  *
  *  What decides, in this order: the question, while it is open or concluded; the latest act. A question set aside or
  *  divided decides nothing, so a duty waits again. One the call may not see is passed over: to that call the candidate
  *  stands as if nobody had taken it up.
  *
- *  That a side is no longer held as it was compared changes none of this, and nothing else that happens to a side does:
- *  a duty leaves only by a member's act that resolves it. Where the team has moved on from a side, that act is one step
- *  (`sayOneIsWrong` of `slice/contradiction-acts`). `CandidateShown` says which sides are held. */
+ *  That a side is no longer held as it was compared changes none of this, and nothing else that happens to a side does,
+ *  but that a candidate a side of which was expunged or purged is removed: a duty leaves only by a member's act that
+ *  resolves it. Where the team has moved on from a side, that act is one step (`sayOneIsWrong` of
+ *  `slice/contradiction-acts`). `CandidateShown` says which sides are held. */
 // canon:y69pab — A candidate is append-only
 // canon:gmrm05 — A difference stated with evidence resolves in one act; without it, the candidate is explained, not yet shown
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
@@ -602,9 +594,13 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  see it; why it was dismissed, by whom and when; the recommendations open on it; what the record holds that bears on
  *  each respect; the projects a duty waits for that the caller may learn of, which says nothing of any other; for each
  *  of the caller's own projects that may ask the others to resolve it, how that asking stands; and whether a member's
- *  first act on it opens it to everybody who sees both sides (`firstActOpens`), as the table before `Weight` says, so
- *  that a screen says so first. It is so only of one that a run over a hidden project judged, answered only to those
- *  who see that project. */
+ *  first act on it opens it to everybody who sees both sides (`firstActOpens`), so that a screen says so first.
+ *
+ *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
+ *  opens it: any act of a member that `candidateHistory` keeps, an expunging of its words, a recommendation set aside
+ *  and its being taken up among them; or `askToResolve`. Reading it opens nothing, nor does a member's judgment or word
+ *  that finds it there and writes nothing, a respect recommended, or asking for one. A recommendation of such a run's
+ *  is opened by a member's taking a respect from it, and by nothing else. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
@@ -780,7 +776,7 @@ export declare const marksOn: Op<
  *  reads one as an act must. What it reads applies the call's sight, but where an item says that it is internal. What
  *  it writes joins the open transaction it is given, waits for nothing and lands in that one commit or not at all: the
  *  rows, their words and the line in `contradictionsChangedAfter`. Whoever opened the transaction arms the scheduler
- *  after it. What the table before `Weight` doesn't have is a defect and throws. */
+ *  after it. What `CandidateState` has no way for is a defect and throws. */
 export type CandidatesHold = Branded<object, "CandidatesHold">;
 
 /** Takes the hold, the call's context and at most `MARKED_MAX` sides, and answers each as a member meets it, or `null`
@@ -812,10 +808,6 @@ export declare const pairsStanding: (
   about: AboutAsked | null,
   pairs: readonly { readonly a: SideAsked; readonly b: SideAsked; readonly through: JoinedBy["through"] | null }[],
 ) => Outcome<readonly (PairStanding | null)[], AboutUnknown>;
-/** Takes the hold and a side, and returns the questions that state it or have a leg on it, in their live basis or an
- *  accepted version, each leg once, as `slice/question-reading` has them then; nothing of it is kept. Internal: it
- *  applies no sight. */
-export declare const questionsOnSide: (acting: CandidatesHold, side: Side) => readonly LiesAt[];
 
 /** The words quoted are not in that side, word for word. A fact names each `side`. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
@@ -933,8 +925,8 @@ export type ActToKeep =
 /** Takes the hold, the open transaction, the context of the member's act, a candidate and what was done, and keeps it
  *  as that member's: the act, its words, what shows each respect, and which recommendations were open then; and answers
  *  it; or refuses, where the call sees no such candidate or a text can't be held. Which earlier act gives way is read
- *  from the rows, by the table before `Weight`, and never given; how the candidate then stands, `candidateToActOn`
- *  answers. Whether the act may be made is judged before, by whoever calls, in the same transaction. */
+ *  from the rows, by `CandidateState`, and never given; how the candidate then stands, `candidateToActOn` answers.
+ *  Whether the act may be made is judged before, by whoever calls, in the same transaction. */
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export declare const keepAct: (
   acting: CandidatesHold,
@@ -987,11 +979,13 @@ export declare const recommendationsOpen: (
   readonly respects: RecommendationShown["respects"];
 }>[];
 
-/** Takes the hold and a limit, and returns the questions to be handed back by `handBack` of `slice/citing`, since the
- *  candidate each was taken up as was removed: each until that is noted, so that a turn which was stopped loses none.
- *  Until then nobody can conclude it. Internal: it applies no sight. */
+/** Takes the hold and a limit, and returns the questions to be handed back by `handBack` of `slice/citing`, since a
+ *  side of the candidate each was taken up as was expunged or purged, so that nobody is answered it again: listed
+ *  though the candidate's removal waits for a litigation hold, and until noted, so that a turn which was stopped loses
+ *  none. Until then nobody can conclude it. Internal: it applies no sight. */
 export declare const questionsToHandBack: (acting: CandidatesHold, limit: number) => readonly QuestionId[];
-/** Takes the hold, the open transaction in which a question was handed back, and the question, and notes it. */
+/** Takes the hold, the open transaction in which a question was handed back, or was found to be held no longer, and the
+ *  question, and notes it. */
 export declare const noteHandedBack: (acting: CandidatesHold, tx: Transaction, question: QuestionId) => void;
 
 // ---- a conflict with a record the member may not see ----
