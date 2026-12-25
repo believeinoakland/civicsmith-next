@@ -22,6 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import {
+  basisOf,
   bundled,
   dateOf,
   documentsOf,
@@ -31,6 +32,7 @@ import {
   entityThing,
   exploreFrom,
   gapless,
+  gradeOf,
   iconOf,
   inLine,
   kindWord,
@@ -189,9 +191,17 @@ export const personRow = ({ entity, documents, who }: Row): View =>
     ],
     end: link(exploreFrom(entity.id), said("screen.explore.title"), { as: "button" }),
     beneath: [
+      // An office says what its holder is known by, so that whoever checks the offices sees where each came from.
+      who?.is === "read" ? sourceOf(who.value) : null,
       namedIn(documents),
       together(said("screen.people.followed-since"), gapless, day(entity.registered.slice(0, 10))),
     ],
   });
+/** What says who holds an office today. */
+// canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
+const sourceOf = ({ given, names }: Named<Who>): ViewPart =>
+  given.of !== "office" || given.at.holder === null
+    ? null
+    : together(basisOf(names, given.at.line.basis), gapless, gradeOf(given.at.line.assertion));
 /** What stands after a name, a dot before it. */
 const quietly = (words: ViewPart): ViewPart => (words === null ? null : together(dot, words));

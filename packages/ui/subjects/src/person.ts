@@ -224,13 +224,14 @@ export const person: Screen<Reads, Memory> = {
   asks: ({ subject }, memory, _me, _beside, now) => ({
     page: bundled(look(OPS.readEntity, { entity: subject ?? "" }), (entity) => askMore(entity, memory, now)),
     registers: look(OPS.registers, { which: "all", after: null, limit: REGISTERS }),
-    ...(memory.following !== null && {
-      toFollow: look(OPS.identifierSubject, {
-        register: memory.following.register,
-        is: memory.following.is as IdentifierIs,
-        value: memory.following.value,
+    ...(memory.following !== null &&
+      memory.following !== "incomplete" && {
+        toFollow: look(OPS.identifierSubject, {
+          register: memory.following.register,
+          is: memory.following.is as IdentifierIs,
+          value: memory.following.value,
+        }),
       }),
-    }),
     ...(memory.whom.claim.chosen !== null &&
       memory.claimBasis === "corroborated" && {
         otherLines: askLines(memory.whom.claim.chosen.id, {

@@ -44,7 +44,8 @@ export type Memory = {
   readonly unmatched: readonly string[];
   /** How many documents joining those that name them read, the last time it was asked here. */
   readonly joined: number | null;
-  readonly following: { readonly register: string; readonly is: string; readonly value: string } | null;
+  /** The number a register is to be followed for; `incomplete` where something of it was left out. */
+  readonly following: { readonly register: string; readonly is: string; readonly value: string } | "incomplete" | null;
 };
 
 /** What is asked of one document that may name them: what the record holds of it, and what it names. */

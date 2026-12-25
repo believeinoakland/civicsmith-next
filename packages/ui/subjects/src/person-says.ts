@@ -202,7 +202,7 @@ function ties({ entity, more, view }: Part): View {
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 const naming = ({ entity, more, view }: Part): View =>
   subsection(
-    "screen.person.documents",
+    sortOf(entity.kind) === "person" ? "screen.person.documents" : "screen.person.documents-it",
     state(
       more.documents,
       ({ given: { items, next }, names: known }) =>
@@ -261,7 +261,7 @@ function mayName({ entity, more, view }: Part): View {
   const isTheirs = ({ text, name }: Reference): boolean =>
     known.has(plain(text)) || (name !== null && known.has(plain(name)));
   return subsection(
-    "screen.person.may-name",
+    sortOf(entity.kind) === "person" ? "screen.person.may-name" : "screen.person.may-name-it",
     note("screen.person.may-name-says"),
     state(more.naming, ({ given: { items, next }, more: asked }) => {
       const rows = items.flatMap((document): readonly View[] => {
@@ -335,7 +335,7 @@ function mayName({ entity, more, view }: Part): View {
       act(OPS.deriveThrough, {
         args: () => ({ entity: entity.id, bound: null }),
         reason: "none",
-        label: "screen.person.connect",
+        label: sortOf(entity.kind) === "person" ? "screen.person.connect" : "screen.person.connect-it",
         then: ({ written: { documents } }) => remember({ joined: documents }),
       }),
     ),

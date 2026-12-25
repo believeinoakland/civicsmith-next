@@ -30,6 +30,7 @@ import {
   note,
   pager,
   passageNamed,
+  sortOf,
   type Turned,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
@@ -60,7 +61,7 @@ export const askEvents = (entity: string, turned: Turned): Ask<Named<Page<Event>
 // canon:w4k5bw — The member reads everything the person decided, signed, wrote or said, in order
 export const eventsOn = ({ entity, more, view }: Part): View =>
   section(
-    "screen.person.events",
+    sortOf(entity.kind) === "person" ? "screen.person.events" : "screen.person.events-it",
     state(
       more.events,
       ({ given: { items, next }, names }) =>

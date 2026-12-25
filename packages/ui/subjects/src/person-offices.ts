@@ -21,6 +21,7 @@ import {
 import { OPS } from "./ops.ts";
 import {
   basisOf,
+  dot,
   entityNamed,
   gapless,
   gradeOf,
@@ -50,7 +51,7 @@ const keeperRow = (names: Names, office: string, { names: ends, given }: Named<L
     mark: withIcon("group"),
     words: [
       strong(entityNamed(names, office)),
-      gapless,
+      dot,
       said(codeWord("organisations", given.kind)),
       gapless,
       entityNamed(ends, given.to.entity),

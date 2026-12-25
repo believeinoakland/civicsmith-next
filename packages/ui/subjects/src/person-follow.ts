@@ -137,10 +137,11 @@ function aRegister({ view: { memory, remember, readings } }: Part): View {
             key,
             does: ({ chosen, typed }) => {
               const [register, is, value] = [chosen(`${key}-which`), chosen(`${key}-is`), typed(`${key}-value`).trim()];
-              remember({ following: register && is && value !== "" ? { register, is, value } : null });
+              remember({ following: register && is && value !== "" ? { register, is, value } : "incomplete" });
             },
           }),
         ),
+        memory.following === "incomplete" ? note("screen.person.follow-needed") : null,
         toFollow === undefined
           ? null
           : state(toFollow, (subject) =>
