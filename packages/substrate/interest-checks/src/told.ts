@@ -7,7 +7,16 @@ import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Entity, entityOf } from "@civicsmith/substrate-entities";
 import type { Sector } from "@civicsmith/substrate-organisations";
-import { dateGiven, type Event, eventOf, type Role } from "@civicsmith/substrate-time";
+import {
+  attestationSeen,
+  dateGiven,
+  type Event,
+  type EventOffs,
+  eventOf,
+  eventOffs,
+  offReadBy,
+  type Role,
+} from "@civicsmith/substrate-time";
 import type { ChecksState } from "./state.ts";
 
 // ---- what an event says ----
@@ -20,7 +29,7 @@ export type Saying =
   | { readonly event: string; readonly at: When };
 
 /** The entity an id names, as the call reads it, or `null`. */
-export function entityAt(state: ChecksState, ctx: CallContext, id: string): Entity | null {
+function entityAt(state: ChecksState, ctx: CallContext, id: string): Entity | null {
   const found = entityOf(state.entities, ctx, id);
   return found.ok ? found.value : null;
 }
@@ -111,33 +120,51 @@ function turnSince(turns: readonly Turn[], sees: (id: string) => boolean): Insta
   return since;
 }
 
-/** An act that settles something until a later one does, for whoever sees both: what it is told apart by (`act`), the
- *  document or attestation it rests on (`null` for what every reader sees), whether it settles it so that the result
- *  holds, and when a run first read it. */
+/** What an event was read to tell each reader of whether it gives its day, in turn, each with when a run first read it so,
+ *  the latest last: kept as `substrate/time` answers it, since a status only some readers see may have governed for the
+ *  run, and another for the rest. */
+type Stood = { readonly offs: EventOffs; readonly since: Instant };
+
+/** Since when an event that gives its day to a reader did at each run: the first of the turns, back from the last, by
+ *  which it does; `null` where the last says that it gives none. */
+// canon:m3nb22 — A count is a disclosure
+function stoodSince(turns: readonly Stood[], isOff: (offs: EventOffs) => boolean): Instant | null {
+  let since: Instant | null = null;
+  for (const turn of [...turns].reverse()) {
+    if (isOff(turn.offs)) break;
+    since = turn.since;
+  }
+  return since;
+}
+
+/** An act that sets an entity's sector until a later one does, for whoever sees both: what it is told apart by (`act`),
+ *  the document it rests on (`null` for what every reader sees), whether it sets the sector asked, and when a run first
+ *  read it. */
 type Act = { readonly act: string; readonly by: string | null; readonly holds: boolean; readonly since: Instant };
 
-/** Since when a reader is answered by the acts, given the earliest first: the first of those that hold, back from the
- *  latest they see; `null` where the latest they see does not hold, and `"none"` where they see none. */
+/** Since when a reader is answered by the acts, given the earliest first: the first run, back from the last that read
+ *  anything new, by whose reading the latest act they see held; `null` where the latest does not hold, or they see none.
+ *  What was set and set back between two runs changed the answer of neither. */
 // canon:m3nb22 — A count is a disclosure
-function actsSince(acts: readonly Act[], sees: (id: string) => boolean): Instant | "none" | null {
+function actsSince(acts: readonly Act[], sees: (id: string) => boolean): Instant | null {
   const seen = acts.filter(({ by }) => by === null || sees(by));
-  if (seen.length === 0) return "none";
+  const runs = [...new Set(seen.map((act) => act.since))].sort().reverse();
   let since: Instant | null = null;
-  for (const act of seen.reverse()) {
-    if (!act.holds) break;
-    since = act.since;
+  for (const run of runs) {
+    if (seen.findLast((act) => act.since <= run)?.holds !== true) break;
+    since = run;
   }
   return since;
 }
 
 /** Since when the runs have read an event say a thing: by each attestation that states it; of a concern, who may; and of
- *  a moment, the attestations that governed the event's when in turn, and the statuses it was read with in turn, each
- *  as an act that holds where the event gives its day by it. */
+ *  a moment, the attestations that governed the event's when in turn, and what told each reader whether the event gives
+ *  its day, in turn. */
 type Read = {
   readonly by?: { readonly [attestation: string]: Instant };
   readonly concerned?: readonly Joined[];
   readonly governed?: readonly Turn[];
-  readonly given?: readonly Act[];
+  readonly given?: readonly Stood[];
 };
 
 /** Lines one after another, by which a match was found to hold. */
@@ -145,15 +172,21 @@ export type Lines = readonly string[];
 
 /** A way a result's records were found to match: each thing its events say with since when it was read; the other lines
  *  by which the same match holds that come before the ones it cites (`before`), since whoever sees any of these is told
- *  the match by them; and the pass that last found it. One that rests on no event says nothing. */
+ *  the match by them; how many of the lines cited lead to the second record's holder, since the same lines may be read
+ *  as leading there or as joining the two; and the pass that last found it. One that rests on no event says nothing. */
 export type Way = {
   readonly says: readonly { readonly saying: Saying; readonly read: Read }[];
   readonly before: readonly Lines[];
+  readonly leading: number;
   readonly pass: number;
 };
 
 /** A way as one evaluation finds it. */
-export type WayFound = { readonly says: readonly Saying[]; readonly before: readonly Lines[] };
+export type WayFound = {
+  readonly says: readonly Saying[];
+  readonly before: readonly Lines[];
+  readonly leading: number;
+};
 
 /** What a run reads of a saying now, those instants kept that it read before. */
 function readNow(state: ChecksState, ctx: CallContext, saying: Saying, before: Read | null, now: Instant): Read {
@@ -162,14 +195,14 @@ function readNow(state: ChecksState, ctx: CallContext, saying: Saying, before: R
   const event = read.value;
   if ("at" in saying) {
     const given = before?.given ?? [];
-    const holds = whenOf(event) !== null;
-    const status: Act = { act: `${event.statusBy} ${holds}`, by: event.statusBy, holds, since: now };
+    const offs = eventOffs(state.time, ctx, event.id, true);
+    const isNew = offs !== null && canonicalJson(given.at(-1)?.offs ?? null) !== canonicalJson(offs);
     return {
       governed: governing(event).reduce<readonly Turn[]>(
         (turns, id) => turnsRead(turns, id, now),
         before?.governed ?? [],
       ),
-      given: given.at(-1)?.act === status.act ? given : [...given, status],
+      given: isNew ? [...given, { offs, since: now }] : given,
     };
   }
   const said = saidBy(state, ctx, event, saying);
@@ -194,16 +227,24 @@ export function waysRead(
   now: Instant,
   pass: number,
 ): readonly Way[] {
-  const keyOf = (says: readonly Saying[]) => canonicalJson(says as unknown as JsonValue);
-  const ways = new Map(held.map((way) => [keyOf(way.says.map((one) => one.saying)), way]));
-  for (const { says, before: others } of found) {
-    const key = keyOf(says);
+  const keyOf = (says: readonly Saying[], leading: number) => canonicalJson({ says, leading } as unknown as JsonValue);
+  const ways = new Map(
+    held.map((way) => [
+      keyOf(
+        way.says.map((one) => one.saying),
+        way.leading,
+      ),
+      way,
+    ]),
+  );
+  for (const { says, before: others, leading } of found) {
+    const key = keyOf(says, leading);
     const before = ways.get(key);
     const read = says.map((saying, i) => ({
       saying,
       read: readNow(state, ctx, saying, before?.says[i]?.read ?? null, now),
     }));
-    ways.set(key, { says: read, before: others, pass });
+    ways.set(key, { says: read, before: others, leading, pass });
   }
   return [...ways.values()];
 }
@@ -269,9 +310,8 @@ function saidSince(
   const seen = new Set(event.value.attestations.map((one) => one.id as string));
   if ("at" in saying) {
     const governed = turnSince(read.governed ?? [], (id) => seen.has(id));
-    const given = actsSince(read.given ?? [], (id) => seen.has(id));
-    if (governed === null || given === null) return now;
-    return given === "none" ? governed : latest([governed, given]);
+    const given = stoodSince(read.given ?? [], (offs) => offReadBy(offs, (by) => attestationSeen(state.time, ctx, by)));
+    return governed === null || given === null ? now : latest([governed, given]);
   }
   const known = said.by.flatMap((id) => read.by?.[id] ?? []);
   if (said.concerned) known.push(...concernSince(read.concerned ?? [], event.value, seen));
@@ -294,7 +334,7 @@ export function foundFor(
   const least = [result.raised];
   for (const { acts } of result.rests) {
     const since = actsSince(acts, (document) => state.sees(ctx, document));
-    if (since === null || since === "none") return null;
+    if (since === null) return null;
     least.push(since);
   }
   const ways: Instant[] = [];

@@ -1,12 +1,14 @@
-// The checks' periodic run: a pass over units of work in a fixed order, resumed where the last firing stopped. A firing works within its budget and leaves the pass due where it stops; what a pass raises is stamped with
-// its number, and what no unit of it raised again is removed when it ends, so a firing repeated changes nothing.
+// The checks' periodic run: a pass over units of work in a fixed order, each in one segment or more, resumed where the
+// last firing stopped, within a unit too. A firing works within its budget and leaves the pass due where it stops; what
+// a pass raises is stamped with its number, and what no unit of it raised again is removed when it ends, so a firing
+// repeated changes nothing.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { inTransaction } from "./acts.ts";
 import { accept, must } from "./outcome.ts";
-import { text } from "./shapes.ts";
+import { json, text } from "./shapes.ts";
 import { type ChecksState, runIn } from "./state.ts";
 import { RUN } from "./tables.ts";
 
@@ -15,25 +17,38 @@ import { RUN } from "./tables.ts";
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
 export const BUDGET_MS = 1000;
 
+/** The most segments one firing does, whatever the clock says: it stands still while a run waits on nothing. */
+// canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
+const SEGMENTS_MAX = 500;
+
+/** One segment of a unit, evaluated outside any transaction: what it writes, and where in the unit it stopped, or `null`
+ *  where the unit is done. */
+export type Segment = { readonly write: (tx: Transaction) => void; readonly after: string | null };
+
 /** One periodic run: its name, the mark of what it reads as it stands now, the number of the last pass that raised
  *  anything held, and its work: as a pass begins; the keys of its units, in the order taken, asked at each firing once
- *  the pass has begun; on each unit (evaluated outside any transaction, answering what it writes) and as the pass ends with every unit done. */
+ *  the pass has begun; on each unit, segment by segment, each evaluated as it is asked for, from its start or from where
+ *  a firing before stopped (`after`); and as the pass ends with every unit done. */
 export type PassWork = {
   readonly name: string;
   readonly mark: () => string;
   readonly raised: () => number;
   readonly begin: (tx: Transaction, pass: number) => void;
   readonly units: () => readonly string[];
-  readonly unit: (key: string, pass: number) => Promise<(tx: Transaction) => void>;
+  readonly unit: (key: string, pass: number, after: string | null) => Iterable<Segment>;
   readonly end: (tx: Transaction, pass: number) => void;
 };
 
-/** Runs a pass from where it stopped, one unit per transaction, until every unit is done or the budget is spent before
- *  the next (at least one unit a firing); answers whether the pass ended. A unit whose key sorts before the last one done is left to the next pass. */
+/** The unit that a firing stopped within, and where in it. */
+type Stopped = { readonly unit: string; readonly after: string };
+
+/** Runs a pass from where it stopped, one segment per transaction, until every unit is done or the firing has done what
+ *  it may before the next (at least one segment a firing); answers whether the pass ended. A unit whose key sorts before
+ *  the last one done is left to the next pass. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export async function runPass(state: ChecksState, ctx: CallContext, began: number, work: PassWork): Promise<boolean> {
-  const [row] = state.rows(sql`SELECT pass, cursor FROM ${RUN} WHERE name = ${work.name}`);
+  const [row] = state.rows(sql`SELECT pass, cursor, within FROM ${RUN} WHERE name = ${work.name}`);
   let pass = row === undefined ? 0 : Number(row.pass);
   let cursor = row === undefined || row.cursor === null ? null : text(row.cursor);
   if (cursor === null) {
@@ -44,25 +59,38 @@ export async function runPass(state: ChecksState, ctx: CallContext, began: numbe
     inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${RUN} (name, last_ms, mark, pass, cursor, checks) VALUES (${work.name}, 0, ${work.mark()}, ${begun}, '', '{}') ON CONFLICT (name) DO UPDATE SET mark = excluded.mark, pass = excluded.pass, cursor = ''`,
+        sql`INSERT INTO ${RUN} (name, last_ms, mark, pass, cursor, within, checks) VALUES (${work.name}, 0, ${work.mark()}, ${begun}, '', NULL, '{}') ON CONFLICT (name) DO UPDATE SET mark = excluded.mark, pass = excluded.pass, cursor = '', within = NULL`,
       );
       work.begin(tx, begun);
       return accept(true);
     });
     cursor = "";
   }
+  const stopped = row === undefined || row.within === null ? null : json<Stopped>(row.within);
   let done = 0;
   for (const key of [...work.units()].sort()) {
     if (key <= cursor) continue;
-    // At least one unit a firing, so a pass always moves on.
-    if (done > 0 && state.nowMs() - began > BUDGET_MS) return false;
-    done += 1;
-    const write = await work.unit(key, pass);
-    inTransaction(state, ctx, (tx) => {
-      write(tx);
-      runIn(tx, sql`UPDATE ${RUN} SET cursor = ${key} WHERE name = ${work.name}`);
-      return accept(true);
-    });
+    const segments = work.unit(key, pass, stopped?.unit === key ? stopped.after : null)[Symbol.iterator]();
+    for (let isDone = false; !isDone; ) {
+      // At least one segment a firing, so a pass always moves on.
+      if (done > 0 && (done >= SEGMENTS_MAX || state.nowMs() - began > BUDGET_MS)) return false;
+      const { value } = segments.next();
+      if (value === undefined) break;
+      const { write, after }: Segment = value;
+      done += 1;
+      isDone = after === null;
+      const at = after === null ? null : JSON.stringify({ unit: key, after } satisfies Stopped);
+      inTransaction(state, ctx, (tx) => {
+        write(tx);
+        runIn(
+          tx,
+          after === null
+            ? sql`UPDATE ${RUN} SET cursor = ${key}, within = NULL WHERE name = ${work.name}`
+            : sql`UPDATE ${RUN} SET within = ${at} WHERE name = ${work.name}`,
+        );
+        return accept(true);
+      });
+    }
   }
   const ended = pass;
   inTransaction(state, ctx, (tx) => {

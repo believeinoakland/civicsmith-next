@@ -274,7 +274,7 @@ export function factOfRun(
   return row === null ? refuse("fact_unknown") : accept(factView(state, ctx, row));
 }
 
-/** The standing facts naming an entity on a side, oldest period first, for the packages above. */
+/** The standing facts naming an entity on a side, oldest period first, after the one named, for the packages above. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
 export function factsOfPartyRun(
   state: MoneyState,
@@ -283,6 +283,7 @@ export function factsOfPartyRun(
   side: "payer" | "payee" | "either",
   period: AccountingPeriod | null,
   limit: number,
+  after: MoneyFactId | null,
 ): Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, "arguments_malformed" | "entity_unknown"> {
   const bound = pageLimit(limit);
   if (bound === null || !["payer", "payee", "either"].includes(side)) return refuse("arguments_malformed");
@@ -304,5 +305,8 @@ export function factsOfPartyRun(
     .filter((row) => span === null || within(row, span))
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
     .sort(byPeriod);
-  return accept({ facts: rows.slice(0, bound).map((row) => factView(state, ctx, row)), more: rows.length > bound });
+  const from = after === null ? 0 : rows.findIndex((row) => text(row.id) === after) + 1;
+  if (after !== null && from === 0) return refuse("arguments_malformed");
+  const page = rows.slice(from, from + bound);
+  return accept({ facts: page.map((row) => factView(state, ctx, row)), more: rows.length > from + bound });
 }

@@ -372,6 +372,9 @@ export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "tie
   } as Line;
 }
 
+/** How many rows of an entity's lines are read from storage at a time, so that a page reads little past its end. */
+const ROWS_BATCH = 1000;
+
 /** The lines at an entity of the kinds given (never a declared tie), standing or every one, in the order recorded, as
  *  the call sees them: at most `limit`, with whether more were held. */
 export function linesAt(
@@ -384,23 +387,31 @@ export function linesAt(
   limit: number,
   afterSeq = 0,
 ): { readonly lines: readonly (Line & { readonly seq: number })[]; readonly more: boolean } {
-  const rows =
-    direction === "from"
-      ? state.rows(sql`SELECT * FROM ${LINE} WHERE from_entity = ${entity} AND seq > ${afterSeq} ORDER BY seq`)
-      : direction === "to"
-        ? state.rows(sql`SELECT * FROM ${LINE} WHERE to_entity = ${entity} AND seq > ${afterSeq} ORDER BY seq`)
-        : state.rows(
-            sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND seq > ${afterSeq} ORDER BY seq`,
-          );
   const out: (Line & { readonly seq: number })[] = [];
-  for (const row of rows) {
-    if (!(kinds as readonly string[]).includes(text(row.kind))) continue;
-    const line = lineView(state, ctx, row, "no ties");
-    if (line === null || (!withdrawn && line.withdrawn !== null)) continue;
-    if (out.length === limit) return { lines: out, more: true };
-    out.push({ ...line, seq: Number(row.seq) });
+  let last = afterSeq;
+  for (;;) {
+    const rows =
+      direction === "from"
+        ? state.rows(
+            sql`SELECT * FROM ${LINE} WHERE from_entity = ${entity} AND seq > ${last} ORDER BY seq LIMIT ${ROWS_BATCH}`,
+          )
+        : direction === "to"
+          ? state.rows(
+              sql`SELECT * FROM ${LINE} WHERE to_entity = ${entity} AND seq > ${last} ORDER BY seq LIMIT ${ROWS_BATCH}`,
+            )
+          : state.rows(
+              sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND seq > ${last} ORDER BY seq LIMIT ${ROWS_BATCH}`,
+            );
+    for (const row of rows) {
+      last = Number(row.seq);
+      if (!(kinds as readonly string[]).includes(text(row.kind))) continue;
+      const line = lineView(state, ctx, row, "no ties");
+      if (line === null || (!withdrawn && line.withdrawn !== null)) continue;
+      if (out.length === limit) return { lines: out, more: true };
+      out.push({ ...line, seq: last });
+    }
+    if (rows.length < ROWS_BATCH) return { lines: out, more: false };
   }
-  return { lines: out, more: false };
 }
 
 /** A line without the position a page reads after. */

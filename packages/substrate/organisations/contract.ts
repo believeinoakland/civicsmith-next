@@ -974,7 +974,8 @@ export const staffingAt: Op<
 /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */
 export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
 
-/** Takes the handle, the call's context, an entity, line kinds, the direction (from it, to it, or both) and a limit
+/** Takes the handle, the call's context, an entity, line kinds, the direction (from it, to it, or both), the id of the
+ *  line to read after (or `null` for the start; one that the call may not see is refused as one never made) and a limit
  *  (1 to 1,000), and answers the entity's standing lines of those kinds that the call may see; none for an entity no
  *  line names. Never a member's declared tie. For the packages above that read in the middle of their own work, where
  *  an op can't be waited for, a scheduled run's among them. */
@@ -984,8 +985,9 @@ export const linesConcerning: (
   entity: Id<string>,
   kinds: readonly LineKind[],
   direction: "from" | "to" | "both",
+  after: string | null,
   limit: number,
-) => Outcome<LinesConcerning, ArgumentsMalformed> = linesConcerningImpl;
+) => Outcome<LinesConcerning, ArgumentsMalformed | PositionMalformed> = linesConcerningImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the people from whom a standing line leads that the call may see, in the order of their ids as

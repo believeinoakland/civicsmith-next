@@ -1,5 +1,5 @@
 // The checks' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. What a
-// check raises, whom it counted and whom it did not read whole stand here alone, never on the person.
+// check raises and whom it counted stand here alone, never on the person.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -80,7 +80,8 @@ export const CHECK_RESULT = table(
 
 /** Each person a check version's denominator counts, with the facts that put them in it (as JSON): `facts` as the last
  *  completed pass held them (`null` for one no completed pass counted) and `found` as the pass under way did (`null`
- *  for one it has not reached). A reader's count is of the people it may see so counted, so no number is held. */
+ *  for one it has not reached). They stand in as many rows as `COUNT_PART` asks (`part`), since a row holds only so
+ *  much. A reader's count is of the people it may see so counted, so no number is held. */
 // canon:m3nb22 — A count is a disclosure
 export const CHECK_COUNT = table(
   "check_count",
@@ -88,36 +89,21 @@ export const CHECK_COUNT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, person TEXT NOT NULL, facts TEXT, found TEXT, PRIMARY KEY (check_id, version, person))`,
-  ]),
-);
-
-/** Each read of an entity's facts that a check version's pass cut at the most it reads, as JSON (whose, and which
- *  facts), with the person whose unit of the pass made it: what led there is walked again in a reader's own sight.
- *  `held` says that the last completed pass found it so, and `found` that the one under way has, apart until it
- *  ends. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export const CHECK_CUT = table(
-  "check_cut",
-  "administrators_only",
-  "mutable",
-  [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, cut TEXT NOT NULL, person TEXT NOT NULL, held INTEGER NOT NULL, found INTEGER NOT NULL, PRIMARY KEY (check_id, version, cut, person))`,
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, person TEXT NOT NULL, part INTEGER NOT NULL, facts TEXT, found TEXT, PRIMARY KEY (check_id, version, person, part))`,
   ]),
 );
 
 /** When the checks' run last finished a pass, the mark of the lines and sectors as that pass began (`mark`), and the pass
- *  under way (its number, the last unit it finished, `null` between passes, and the version each check stood at as it
- *  began, as JSON). It never leaves: a copy holding no row
- *  runs at once. */
+ *  under way (its number; the last unit it finished, `null` between passes; the unit it stopped within and the last fact
+ *  done there, as JSON, or `null`; and the version each check stood at as it began, as JSON). It never leaves: a copy
+ *  holding no row runs at once. */
 export const RUN = table(
   "run",
   "never",
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, mark TEXT NOT NULL, pass INTEGER NOT NULL, cursor TEXT, checks TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, mark TEXT NOT NULL, pass INTEGER NOT NULL, cursor TEXT, within TEXT, checks TEXT NOT NULL)`,
   ]),
 );
 
@@ -127,6 +113,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHECK_GATE,
   CHECK_RESULT,
   CHECK_COUNT,
-  CHECK_CUT,
   RUN,
 ]);
