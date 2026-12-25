@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { PdfImage } from "@civicsmith/found-formats-pdf";
+import type { PdfImage, PdfRangeReading } from "@civicsmith/found-formats-pdf";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import { tiersEvidenced } from "@civicsmith/found-text-chain";
-import { nextStep } from "../contract.ts";
+import { nextStep, stateJson } from "../contract.ts";
 import {
   answered,
   begun,
@@ -704,4 +704,78 @@ test("a scan among typed pages waits until every range is landed, a page number 
     [100, "101\nscan 100"],
     [101, "scan 101"],
   ]);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a PDF's links and active parts are all given, each once, however many a range holds, and the state keeps none", async () => {
+  const counts = [readBounds.reading.piece_units.standard + 900, 300, 5000];
+  const url = (page: number, i: number): string => `https://port-ellery.example/${page}/${i}`;
+  const made = counts.flatMap((count, page) =>
+    Array.from({ length: count }, (_, i): PdfRangeReading["links"][number] => ({
+      partition: "deferred",
+      target: { url: url(page, i) },
+      source: { page, rect: null },
+      anchor: { text: null, why: "no-rect", tier: 1 },
+    })),
+  );
+  const file: PdfRangeReading["links"][number] = {
+    partition: "undetermined",
+    target: { why: "embedded-stream-absent", name: "a.txt" },
+    source: null,
+    anchor: { text: null, why: "no-rect", tier: 1 },
+  };
+  const active = Array.from(
+    { length: 5000 },
+    (_, object) => ({ kind: "javascript", where: { object, page: null, key: "JS" }, detail: null }) as const,
+  );
+  // The PDF worker ends on more than a page at once, so that every range is asked for again by halves too.
+  const pages = pagesOf(3).map((page, i) => ({ ...page, marks: missing(i, 9) }));
+  const read = async (again: boolean) => {
+    let state = begun(told({ workers: { pdf: again, ocr: true } }));
+    let ranges = 0;
+    const lists = [];
+    for (let step = nextStep(state); step.ask !== "nothing"; step = nextStep(state)) {
+      if (step.ask === "land") {
+        if (step.piece.structure !== null)
+          lists.push(step.piece.structure.ok ? step.piece.structure : assert.fail(step.piece.structure.code));
+        state = await answered(state, { to: "land", n: step.piece.n });
+        assert.ok(!JSON.stringify(stateJson(state)).includes("https"));
+      } else if (step.ask === "pages") {
+        const { from, count } = step;
+        const links = made.filter(({ source }) => source && source.page >= from && source.page < from + count);
+        const more = from === 0 ? { links: [...links, file], active } : { links, active: null };
+        const isLost = ranges++ > 0 && !again;
+        state = await answered(state, {
+          to: "pages",
+          answer: isLost ? failed({ ended: true }) : { ok: true, range: rangeOf(pages, step, more) },
+        });
+      } else if (step.ask === "pdf-worker") {
+        const answer = step.count > 1 ? failed({ ended: true }) : workerRead(step);
+        state = await answered(state, { to: "pdf-worker", answer });
+      } else state = await answered(state, { to: "format", answer: detected("pdf") });
+    }
+    return {
+      links: lists.flatMap((of) => of.lists.links.map((link) => ("url" in link ? link.url : link.partition))),
+      active: lists.flatMap((of) => of.lists.active.map((one) => ("part" in one ? one.part : one.kind))),
+      unread: lists.flatMap((of) => of.lists.unread.map(({ misses }) => misses)),
+      unestablished: lists.at(-1)?.end?.unestablished,
+    };
+  };
+  const never = ["tables", "named", "images", "envelope"];
+  assert.deepEqual(await read(true), {
+    links: [...counts.flatMap((count, page) => Array.from({ length: count }, (_, i) => url(page, i))), "undetermined"],
+    active: active.map(({ where }) => `${where.object}/JS`),
+    unread: [],
+    unestablished: never,
+  });
+  // The rest that can't be read again is stated.
+  const lost = await read(false);
+  assert.deepEqual([lost.links.length, lost.active.length], [readBounds.reading.piece_units.standard, 0]);
+  assert.deepEqual(
+    [lost.unread, lost.unestablished],
+    [
+      [["links"], ["links", "active"]],
+      [...never, "links", "active"],
+    ],
+  );
 });
