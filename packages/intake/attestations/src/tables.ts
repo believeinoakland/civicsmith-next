@@ -40,32 +40,21 @@ export const SAVING = table(
   ]),
 );
 
-/** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, `left` once the
- *  last try failed or while only a member's own act asks for it, or `ended` by the team's setting. `kind` tells three
- *  timestamps apart: `given_timestamp` for the coming in of material a person gave, `day_end_timestamp` for the end of
- *  that day, and `timestamp` for every other arrival and for a member's own later act. `because` is `always` for a
- *  timestamp, `asked` where a member asked for the save, `setting` where the setting alone did. `since` orders what
- *  waits, and `due` says when it may next be asked for. */
+/** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, or `left` once the
+ *  last try failed or while only a member's own act asks for it. `kind` tells three timestamps apart: `given_timestamp`
+ *  for the coming in of material a person gave, `day_end_timestamp` for the end of that day, and `timestamp` for every
+ *  other arrival and for a member's own later act. Each is one a document, its `arrival` empty and its `because`
+ *  `always`. An `archive_save` has a row for each arrival that could be saved, with what its own act answered as
+ *  `because`, and `ended` where the team's setting ended it; `saves.ts` has its states. `since` orders what waits, and
+ *  `due` says when it may next be asked for. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export const WANTED = table(
   "wanted",
-  { key: ["capture", "kind", "document"], exportClass: "exported", bundleColumn: "document" },
+  { key: ["capture", "kind", "document", "arrival"], exportClass: "exported", bundleColumn: "document" },
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind, document))`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, arrival TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind, document, arrival))`,
     sql`CREATE INDEX ${t}_by_due ON ${t} (state, due)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
-);
-
-/** Why no save was asked at the acts that captured something one could have been asked of: a member declined at one, or
- *  one that left it to the team's setting found it off. `at` tells the arrival, by its receipt, so that its address is
- *  asked for neither on another arrival's behalf. */
-export const UNSAVED = table(
-  "unsaved",
-  { key: ["capture", "document", "at"], exportClass: "exported", bundleColumn: "document" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, setting_off INTEGER NOT NULL, PRIMARY KEY (capture, document, at))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ]),
 );
@@ -116,7 +105,6 @@ export const LAST_NUMBER = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SAVING,
   WANTED,
-  UNSAVED,
   ATTESTATION,
   TEAM_RECEIPT,
   TEAM_KEY,
