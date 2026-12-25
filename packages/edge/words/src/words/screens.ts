@@ -2983,6 +2983,10 @@ export const SCREEN_WORDS = {
   "screen.document.parts-held": { en: "Parts that are held" },
   "screen.document.parts-missing": { en: "Parts that are not held:" },
   "screen.document.parts-to-come": { en: "Parts still to come" },
+  "screen.document.passage-picture": { en: "The picture that is cited" },
+  "screen.document.passage-unread": {
+    en: "because what stands at this place was not read, or could not be made out, when the passage was marked",
+  },
   "screen.document.passages": { en: "Passages marked to be cited" },
   "screen.document.passages-none": { en: "No passage of it is marked yet." },
   "screen.document.passages-say": {
