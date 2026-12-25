@@ -56,7 +56,7 @@ export const gatheredCitation = (facts: readonly PersonFact[], lines: readonly L
 
 /** A line's title, in its document's words; one holding a digit is withheld, since it may be a street address or a phone
  *  number. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function titleOf(source: Source, line: Line): string | null {
   if (line.title === null || !/\p{Nd}/u.test(line.title)) return line.title;
   source.withhold(line.id, "title_in_words");

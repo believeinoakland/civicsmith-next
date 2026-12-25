@@ -2089,7 +2089,7 @@ export const SCREEN_WORDS = {
   "screen.source.genuine-which": { en: "Which document" },
   "screen.source.genuine-who": { en: "Which office or public copy, by name or address" },
   "screen.source.genuine-words-stayed": {
-    en: "The words that say how stayed behind when your team's record was put back from a copy. A member has to say it again before a published case relies on it.",
+    en: "The words that say how aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened. Until they are back, a member has to say it again before a published case relies on it.",
   },
   "screen.source.how": { en: "How it became known" },
   "screen.source.how-needed": { en: "Say how it became known first." },
@@ -2501,7 +2501,7 @@ export const SCREEN_WORDS = {
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
   "screen.document.account-stayed-behind": {
-    en: "The words and the signature of this account were left out of the copy that your team's record was put back from.",
+    en: "The words and the signature of this account aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened.",
   },
   "screen.document.about-arrival": { en: "Say more about this" },
   "screen.document.about-arrival-means": { en: "Opens a form for who gave it, and for a result from a paid service." },
