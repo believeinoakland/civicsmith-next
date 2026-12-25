@@ -1,0 +1,277 @@
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
+import { askForDate } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptReading,
+  type DataState,
+  type DataStated,
+  openReadingProposals,
+  proposeReading,
+  standingOfData,
+  statedReadings,
+  stateReading,
+  statesOfData,
+  withdrawStated,
+} from "../../contract.ts";
+import { MINUTE, TIPS, value, type Who, type World, world } from "./world.ts";
+
+const line = (n: number) => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
+const CITY = "City of Harborview";
+const DAY = { unit: "day", start: "2026-11-03", end: "2026-11-03" } as const;
+/** A report of an election's count: its heading says how settled the count is. */
+const report = (heading: string) => [CITY, heading, "Election of November 3, 2026", "Votes cast: 151,220"].join("\n");
+const told = (heading: string, is: "partial" | "preliminary" | "final" | "amended" | null): DataStated => ({
+  part: null,
+  measures: { what: "votes cast", of: [{ name: CITY }], place: line(3), quote: "Votes cast" },
+  period: { ...DAY, place: line(2), quote: "November 3, 2026" },
+  standing: is === null ? null : { is, place: line(1), quote: heading },
+});
+const described = (is: "preliminary" | "final" | "undetermined") => ({
+  described: { measures: { what: "Votes  Cast", of: [{ name: "city of harborview" }] }, period: DAY, standing: is },
+});
+
+const read = async (w: World, heading: string, limitedTo: readonly Id<string>[] | null = null) => {
+  // No two enter the record at one instant.
+  w.clock.advance(MINUTE);
+  const document = await w.bring(`${report(heading)}\n`, { limitedTo });
+  await w.read(document, "text", report(heading));
+  return document;
+};
+const state = (w: World, document: Id<string>, data: DataStated, who: Who = "ann") =>
+  w.done(who, stateReading, { document, data: [data], justification: "I read it." });
+const held = async (
+  w: World,
+  heading: string,
+  is: Parameters<typeof told>[1],
+  limitedTo: readonly Id<string>[] | null = null,
+) => {
+  const document = await read(w, heading, limitedTo);
+  await state(w, document, told(heading, is));
+  return document;
+};
+const dated = (w: World, document: Id<string>, day: string) =>
+  w.done("ann", askForDate, {
+    passage: { document, extent: line(1) },
+    kind: "issued",
+    value: day,
+    method: "read by a member",
+  });
+/** The states of the same data, as a call is told of them. */
+const states = async (w: World, who: Who, asked: Parameters<typeof statesOfData>[2]) =>
+  value(statesOfData(w.interpreting, await w.as(who), asked)).flatMap((one) => one.states);
+const brief = (found: readonly DataState[]) => found.map(({ document, state: is, dated: by }) => [document, is, by]);
+
+export const Cases = casesObject({
+  // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+  "what a member states of a document's data is held to its words, until those go or it is withdrawn": async (
+    durable,
+    env,
+  ) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    const heading = "Certified Statement of the Vote";
+    const document = await read(w, heading);
+    const asked = async () => value(standingOfData(w.interpreting, await w.as("ann"), document));
+    assert.equal(await asked(), "not_read");
+    const wrong = async (data: DataStated) => {
+      const answer = await w.ask("ann", stateReading, { document, data: [data], justification: "I read it." });
+      if (answer.ok) return assert.fail("it was taken");
+      const facts = (answer.facts ?? []).map((fact) => ("value" in fact ? fact.value : fact.code));
+      return [answer.code, ...facts];
+    };
+    const good = told(heading, "final");
+    const { standing, period, measures } = good;
+    assert.ok(standing !== null && period !== null && measures !== null);
+    assert.deepEqual(await wrong({ ...good, standing: { ...standing, quote: "Final results" } }), [
+      "quote_not_there",
+      1,
+      "standing",
+    ]);
+    assert.deepEqual(await wrong({ ...good, period: { ...period, unit: "month" } }), ["data_malformed", 1, "period"]);
+    for (const [unit, end] of [
+      ["week", "2026-11-10"],
+      ["fiscal_year", "2026-11-04"],
+    ] as const)
+      assert.deepEqual(await wrong({ ...good, period: { ...period, unit, end } }), ["data_malformed", 1, "period"]);
+    assert.deepEqual(await wrong({ ...good, measures: { ...measures, of: [{ entity: "ENT-9" }] } }), [
+      "entity_unknown",
+      1,
+      "measures",
+      "of",
+    ]);
+    // Who found nothing said gives way to who found the words.
+    await state(w, document, told(heading, null));
+    assert.equal(await asked(), "not_stated");
+    const stated = await state(w, document, good);
+    assert.deepEqual(stated.holds, { of: "data", data: [{ ...good, stands: { on: "member" }, still: true }] });
+    const words = { is: "final", place: line(1), quote: heading, reading: stated.stated };
+    assert.deepEqual(await asked(), words);
+    await w.read(document, "text", report("Statement of the Vote"), { build: "b2" });
+    // What found nothing said has all its words still.
+    assert.equal(await asked(), "not_stated");
+    const [now] = (await w.done("ann", statedReadings, { document, after: null, limit: 1 })).items;
+    assert.ok(now?.holds.of === "data" && now.holds.data[0]?.still === false);
+    await w.read(document, "text", report(heading), { build: "b3" });
+    assert.deepEqual(await asked(), words);
+    // Of other data nobody found it said, so the document isn't as settled as this count is.
+    const other = await state(w, document, { ...good, measures: { ...measures, what: "turnout" }, standing: null });
+    assert.equal(await asked(), "several");
+    await w.done("ann", withdrawStated, { stated: other.stated, reason: "It is no turnout." });
+    assert.deepEqual(await asked(), words);
+    await w.done("ann", withdrawStated, { stated: stated.stated, reason: "It is another count." });
+    assert.equal(await asked(), "not_stated");
+  },
+  // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+  // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+  "what a machine proposes of a document's data counts for nothing until a member takes it up": async (
+    durable,
+    env,
+  ) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    const heading = "Certified Statement of the Vote";
+    const document = await read(w, heading);
+    const machine = { function: "a-model", version: "4" };
+    const { proposal } = await w.done("assistant", proposeReading, {
+      request: null,
+      proposal: { document, machine, proposes: { of: "data", data: [told(heading, "final")] } },
+    });
+    assert.equal(
+      (await w.done("ann", openReadingProposals, { request: null, document, after: null, limit: 9 })).items.length,
+      1,
+    );
+    assert.deepEqual(await states(w, "ann", described("preliminary")), []);
+    assert.equal(value(standingOfData(w.interpreting, await w.as("ann"), document)), "not_read");
+    const taken = await w.done("bo", acceptReading, {
+      proposal: proposal as WorkProposalId,
+      taken: { uptake: "as_proposed" },
+    });
+    assert.ok(taken.taken === "stated" && taken.reading.holds.of === "data");
+    assert.deepEqual(
+      taken.reading.holds.data.map(({ stands }) => stands),
+      [{ on: "text", cap: { letter: null, undetermined: "unmeasured_step", step: "layer" } }],
+    );
+    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), [[document, "later", "undetermined"]]);
+  },
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "two states of the same data are told apart by their documents' dates and by how settled each is": async (
+    durable,
+    env,
+  ) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    // Brought in the other way round than they were given out.
+    const certified = await held(w, "Certified Statement of the Vote", "final");
+    const first = await held(w, "Unofficial results", "preliminary");
+    // By how settled each is alone, where no date is told.
+    assert.deepEqual(brief(await states(w, "ann", { document: first })), [[certified, "later", "undetermined"]]);
+    await dated(w, certified, "2026-12-01");
+    await dated(w, first, "2026-11-04");
+    const [one, ...more] = await states(w, "ann", { document: first });
+    assert.ok(one !== undefined && more.length === 0 && typeof one.standing === "object");
+    assert.deepEqual(
+      [one.document, one.state, one.dated, one.standing.quote],
+      [certified, "later", "later", "Certified Statement of the Vote"],
+    );
+    assert.deepEqual(brief(await states(w, "ann", { document: certified })), [[first, "earlier", "earlier"]]);
+    // The later state leads, though the other entered the record last; and so in a copy put back.
+    const both = [
+      [certified, "later", "undetermined"],
+      [first, "undetermined", "undetermined"],
+    ];
+    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), both);
+    w.putBack();
+    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), both);
+  },
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  "the more final of two is the later whatever their dates, which isn't told where a standing is lacking, nor that two measure the same":
+    async (durable, env) => {
+      const w = await world(durable, env, { text: true });
+      await w.entity("institution", CITY);
+      const certified = await held(w, "Certified Statement of the Vote", "final");
+      const partial = await held(w, "First precincts", "partial");
+      const silent = await held(w, "Statement of the Vote", null);
+      await dated(w, certified, "2026-12-01");
+      await dated(w, silent, "2026-12-02");
+      const undated = brief(await states(w, "ann", { document: certified }));
+      assert.deepEqual(undated, [
+        [silent, "undetermined", "later"],
+        [partial, "earlier", "undetermined"],
+      ]);
+      await dated(w, partial, "2026-12-03");
+      assert.deepEqual(brief(await states(w, "ann", { document: certified })), [
+        [silent, "undetermined", "later"],
+        [partial, "earlier", "later"],
+      ]);
+      assert.deepEqual(brief(await states(w, "ann", { document: partial })), [
+        [certified, "later", "earlier"],
+        [silent, "undetermined", "earlier"],
+      ]);
+      const { measures, period, standing } = described("preliminary").described;
+      const none = async (other: object) => states(w, "ann", { described: { measures, period, standing, ...other } });
+      assert.deepEqual(await none({ measures: { ...measures, what: "votes cast (%)" } }), []);
+      assert.deepEqual(await none({ measures: { ...measures, what: "ᵛotes cast" } }), []);
+      assert.deepEqual(await none({ measures: { ...measures, of: [{ name: "Harborview Port" }] } }), []);
+      assert.deepEqual(await none({ period: { unit: "month", start: "2026-11-01", end: "2026-11-30" } }), []);
+      assert.deepEqual(await none({ period: null }), []);
+      // A name that two go by stands for neither.
+      await w.entity("body", CITY);
+      assert.deepEqual(await none({}), []);
+    },
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "of two settled states, and of two unsettled ones, the later is told by the documents' dates alone": async (
+    durable,
+    env,
+  ) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    const preliminary = await held(w, "Unofficial results", "preliminary");
+    const partial = await held(w, "First precincts", "partial");
+    const amended = await held(w, "Amended Statement of the Vote", "amended");
+    const certified = await held(w, "Certified Statement of the Vote", "final");
+    const told = async () => {
+      const [ofAmended, ofPreliminary] = [
+        brief(await states(w, "ann", { document: amended })),
+        brief(await states(w, "ann", { document: preliminary })),
+      ];
+      const about = (list: typeof ofAmended, one: string) => list.find(([document]) => document === one)?.[1];
+      return [about(ofAmended, certified), about(ofPreliminary, partial)];
+    };
+    assert.deepEqual(await told(), ["undetermined", "undetermined"]);
+    await dated(w, preliminary, "2026-11-04");
+    await dated(w, partial, "2026-11-10");
+    await dated(w, amended, "2026-11-20");
+    await dated(w, certified, "2026-12-01");
+    assert.deepEqual(await told(), ["later", "later"]);
+  },
+  // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
+  // canon:m3nb22 — A count is a disclosure
+  "a later state that the call may not see changes nothing in what it is told": async (durable, env) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    const first = await held(w, "Unofficial results", "preliminary");
+    await dated(w, first, "2026-11-04");
+    const cy = await w.as("cy");
+    const asked = [{ document: first }, described("preliminary")] as const;
+    const before = asked.map((one) => statesOfData(w.interpreting, cy, one));
+    const hidden = await held(w, "Certified Statement of the Vote", "final", [TIPS]);
+    await dated(w, hidden, "2026-12-01");
+    assert.deepEqual(brief(await states(w, "bo", { document: first })), [[hidden, "later", "later"]]);
+    assert.deepEqual(
+      asked.map((one) => statesOfData(w.interpreting, cy, one)),
+      before,
+    );
+    const unseen = { ok: false, code: "document_unknown" };
+    assert.deepEqual(statesOfData(w.interpreting, cy, { document: hidden }), unseen);
+    assert.deepEqual(standingOfData(w.interpreting, cy, hidden), unseen);
+    assert.throws(() => statesOfData(w.interpreting, w.whole, { document: first }), /every project/);
+  },
+});

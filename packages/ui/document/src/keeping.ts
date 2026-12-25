@@ -37,7 +37,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
   alsoLeftOut,
@@ -51,6 +50,7 @@ import {
   sentences,
   sizeOf,
   space,
+  WHOLE_DOCUMENT,
 } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import type { Cover, DocumentView, Memory, Reads } from "./seen.ts";

@@ -244,7 +244,7 @@ const TEAM = "harbor-team" as never;
 const actor = (name: string): Actor => value(parseActor(name));
 
 /** The packages whose tables are bound here and that are not started. They keep nothing rebuilt from another table, but
- *  for `NAME_WORDS`. */
+ *  for `FOUND_BY`. */
 const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [INSTANCE_PACKAGE, INSTANCE_READINGS],
   [AI_CATALOG_PACKAGE, AI_CATALOG_READINGS],
@@ -266,10 +266,10 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [PEOPLE_PACKAGE, PEOPLE_READINGS],
   [TIES_PACKAGE, TIES_READINGS],
 ];
-/** The one table of theirs that is made again from others, by the words of what documents name, which is empty here. */
-const NAME_WORDS: OwnerRebuild = {
+/** The tables of theirs that are made again from others, by which names and data are found, which are empty here. */
+const FOUND_BY: OwnerRebuild = {
   owner: pkg("intake-interpretation"),
-  tables: ["name_words"],
+  tables: ["name_words", "data_said"],
   rebuild: () => null,
 };
 
@@ -718,7 +718,7 @@ export async function whole(
     value(registerRestoredReadings(restoring, readings));
   }
   value(registerLeftOut(exporting, leadsLeftOut(looks)));
-  for (const rebuild of [...rebuilds, NAME_WORDS]) value(registerOwnerRebuild(restoring, rebuild));
+  for (const rebuild of [...rebuilds, FOUND_BY]) value(registerOwnerRebuild(restoring, rebuild));
 
   const caller = value(
     bindOpsPackage(ops, {
