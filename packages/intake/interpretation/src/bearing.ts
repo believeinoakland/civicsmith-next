@@ -19,32 +19,20 @@ export const registerPurposeWords: typeof C.registerPurposeWords = (interpreting
   return accept(true);
 };
 
-/** Of how many parts a document must be before a word that most of them hold says nothing of any. */
-const TELLS_FROM = 5;
-/** A word that may bear on anything: one of two letters or fewer rarely does, and one with a digit always may. */
-const mayTell = (word: string): boolean => [...word].length > 2 || /\p{N}/u.test(word);
-
 type Holding = { readonly n: number; readonly place: Extent; readonly words: readonly string[] };
-/** The parts that hold any of those words, those that hold the most first. No language's list of common words is used:
- *  a word that more than half of the document's parts hold, the commonest of any language among them, tells none from
- *  the rest, and is passed over. */
+/** The parts that hold any of those words, those that hold the most first. A language's common words count like any
+ *  other: what nearly every part holds puts none of them before the rest. */
 function holding(units: Iterable<UnitGiven>, words: ReadonlySet<string>): readonly Holding[] {
   const found: Holding[] = [];
-  const held = new Map<string, number>();
   let n = 0;
   for (const unit of units) {
     if (!isOwnText(unit)) continue;
     const { place, text } = unit;
     const here = wordsOf(text).filter((word) => words.has(word));
-    for (const word of here) held.set(word, (held.get(word) ?? 0) + 1);
     if (here.length > 0) found.push({ n, place, words: here });
     n += 1;
   }
-  const tells = (word: string): boolean => n < TELLS_FROM || (held.get(word) ?? 0) * 2 <= n;
-  return found
-    .map((one) => ({ ...one, words: one.words.filter(tells) }))
-    .filter(({ words: here }) => here.length > 0)
-    .sort((a, b) => b.words.length - a.words.length || a.n - b.n);
+  return found.sort((a, b) => b.words.length - a.words.length || a.n - b.n);
 }
 
 type Asked = {
@@ -61,7 +49,7 @@ export function proposedRun(state: State, ctx: CallContext, { document, for: pur
   if (!seesPurpose(state, ctx, purpose)) return refuse("purpose_unknown");
   const said = state.purposeWords?.(ctx, purpose) ?? null;
   if (said === null) return refuse("words_unreadable");
-  const words = new Set(said.flatMap(wordsOf).filter(mayTell));
+  const words = new Set(said.flatMap(wordsOf));
   // Another reading, or other words, make another list, and a place in the one before is none in it.
   const list = `proposed\n${document}\n${text.value.reading.reading}\n${sha256([...words].sort().join(" "))}`;
   const from = placeAfter(state, list, after);

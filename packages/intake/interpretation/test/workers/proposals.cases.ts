@@ -172,6 +172,7 @@ export const Cases = casesObject({
       // A piece of an identifier is none that the document states.
       [[{ ...contract, key: "C-22" }], "key_not_in_quote", { position: 1 }],
       [[{ ...trust, facts: { call: "510-555-1234" } }], "phone_in_text", { position: 1, field: "facts" }],
+      [[{ ...trust, facts: { call: 5105551234 } }], "phone_in_text", { position: 1, field: "facts" }],
       [
         [{ ...trust, kind: "person", label: "Jane Doe, 12 Elm Street" }],
         "street_address_in_text",
@@ -195,6 +196,8 @@ export const Cases = casesObject({
       request: null,
       proposal: { ...sent(document, names(trust)), machine: null },
     });
+    const bare = { request: null, proposal: sent(document, names({ ...trust, key: "Harbor Trust" })) };
+    assert.deepEqual((await w.done("assistant", proposeReading, bare)).grades, ["C"], "a name sent as a key is a name");
     assert.deepEqual([ok, "code" in unnamed && unnamed.code], [false, "program_misstated"]);
     const claimed = await w.ask("ann", proposeReading, { request: null, proposal: sent(document, names(trust)) });
     assert.deepEqual(told(claimed), ["program_misstated", {}]);

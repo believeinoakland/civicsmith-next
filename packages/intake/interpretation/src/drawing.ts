@@ -7,12 +7,21 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook } from "@civicsmith/slice-looks";
 import { markReferencesStale, type Resolution, resolve, type Unresolved } from "@civicsmith/substrate-entities";
-import { type DatedFactKind, markDatedFactsStale, recordDatedFacts } from "@civicsmith/substrate-time";
+import { type DatedFact, type DatedFactKind, markDatedFactsStale, recordDatedFacts } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { factsHeld, type Thing, thingsHeld } from "./found.ts";
 import { TextGiven } from "./given.ts";
 import { referenceOf } from "./looking.ts";
-import { type Drawn, type Ended, markGone, type PartRead, partRead, type Run, writeDrawn } from "./running.ts";
+import {
+  type Drawn,
+  type Ended,
+  markGone,
+  type PartRead,
+  partRead,
+  type Run,
+  Unanswered,
+  writeDrawn,
+} from "./running.ts";
 import { runIn, type State, unitsAt, WHOLE } from "./state.ts";
 import { DRAWN, PART_REASON } from "./tables.ts";
 import { isObject, must } from "./values.ts";
@@ -149,7 +158,7 @@ export function renumber(tx: Transaction, document: string, things: readonly Thi
     if (thing !== undefined) runIn(tx, sql`UPDATE ${DRAWN} SET thing = ${thing} WHERE n = ${Number(row.n)}`);
   }
 }
-const isNumbered = (_mark: string, thing: number | null): boolean => thing !== null;
+const isNumbered = ({ thing }: Pick<Drawn, "thing">): boolean => thing !== null;
 
 export async function drawNames(run: Run): Promise<boolean> {
   const read = partRead(run);
@@ -258,8 +267,17 @@ export async function drawDates(run: Run): Promise<boolean> {
   }));
   const isDrawn = read.why === null && typeof own !== "string";
   // Where nothing can be told, each is owed its dates still: other profiles, or another reading, may tell them.
+  let refused: Unanswered | null = null;
   for (const requestedBy of isDrawn ? owedFor(state.rows(owed(part))) : []) {
-    const held = facts.length === 0 ? [] : await run.give(recordDatedFacts, { document, requestedBy, facts });
+    let held: readonly DatedFact[] = [];
+    try {
+      if (facts.length > 0) held = await run.give(recordDatedFacts, { document, requestedBy, facts });
+    } catch (failure) {
+      // One reason that is refused keeps none of the others from its dates.
+      if (!(failure instanceof Unanswered)) throw failure;
+      refused = failure;
+      continue;
+    }
     run.write((tx) => {
       const drawn = dates.flatMap((date, n) => {
         const given = facts[n] as unknown as JsonValue;
@@ -278,9 +296,10 @@ export async function drawDates(run: Run): Promise<boolean> {
     await markGone(
       run,
       read,
-      (mark) => still.has(mark),
+      ({ mark }) => still.has(mark),
       (rows) => run.give(markDatedFactsStale, { document, facts: rows.map(({ held }) => held) }),
     );
+  if (refused !== null) throw refused;
   const ended: Ended =
     read.why !== null
       ? { why: read.why }

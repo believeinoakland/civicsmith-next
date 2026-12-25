@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
+import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
 import { datedFactsFor } from "@civicsmith/substrate-time";
@@ -15,7 +16,7 @@ import {
   registerAbove,
   registerPurposeWords,
 } from "../../contract.ts";
-import { DUES, MINUTE, TIPS, world } from "./world.ts";
+import { DAY, DUES, MINUTE, TIPS, world } from "./world.ts";
 
 const agenda = (...items: readonly (readonly [string, string])[]) =>
   [
@@ -106,6 +107,49 @@ export const Cases = casesObject({
     assert.equal((await w.done("ann", datedFactsFor, { document }))[0]?.drawnFor.length, 2);
     assert.equal((await listed(w, document))[0]?.for.length, 2);
     assert.equal((await listed(w, document, "cy"))[0]?.for.length, 1);
+    // What one reason is refused keeps no other from its dates, and the part from being done.
+    const finding = "FIND-2026-aaaaaaaaaaaaaaaa" as Id<string>;
+    await interpretCited(w.interpreting, w.whole, { document, part: WHOLE as never, finding });
+    await w.pass(DAY);
+    assert.deepEqual(stands((await listed(w, document))[0]).dates, { stands: "done", found: 1, resolved: null });
+    await w.done("ann", interpretPart, { document, part: WHOLE, for: NOTHING });
+    await w.settle();
+    assert.equal((await w.done("ann", datedFactsFor, { document }))[0]?.drawnFor.length, 3);
+    assert.deepEqual(stands((await listed(w, document))[0]).dates, { stands: "done", found: 1, resolved: null });
+  },
+  // canon:9h9mg8 — From readings to entities
+  "a name that stands twice at one place is told as resolved wherever it is found": async (state, env) => {
+    const w = await world(state, env, { text: true });
+    await w.entity("person", "Jane Doe");
+    const roster = ["Staff Roster", ..."Doe Lee Young Marsh Doe".split(" ").map((one) => `Jane ${one}, City Clerk`)];
+    const document = await w.bring("a roster");
+    await w.read(document, "pdf", [roster.join("\n")]);
+    await w.done("ann", openPart, { document, part: page(0) });
+    await w.settle();
+    const { items } = await w.done("ann", documentsNaming, { names: { label: "jane doe" }, after: null, limit: 9 });
+    assert.deepEqual(
+      items.map(({ resolved }) => resolved),
+      [true],
+    );
+  },
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "a part cited while its document is held has every kind that an agenda's parts have, once it is released": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { text: true });
+    const document = await read(w, TWO);
+    w.threats.set(w.digests.get(document) ?? "", ["Eicar"]);
+    await w.pass(9 * DAY);
+    assert.equal((await w.ask("ann", openPart, { document, part: WHOLE })).ok, false);
+    const finding = "FIND-2026-aaaaaaaaaaaaaaaa" as Id<string>;
+    await interpretCited(w.interpreting, w.whole, { document, part: WHOLE as never, finding });
+    const [hold] = (await w.done("ann", standingHolds, { after: null, limit: 9 })).items;
+    const releasing = { hold: hold?.hold ?? "", reason: "It is the clerk's own file." };
+    for (const who of ["ann", "bo"] as const) await w.done(who, releaseHold, releasing);
+    await w.settle();
+    const { names, agenda_files: files } = stands((await listed(w, document))[0]);
+    assert.deepEqual([names?.stands, files], ["done", { stands: "done", found: 0, resolved: null }]);
   },
   // canon:gfac3f — A dated fact is one of a closed list of kinds
   "a document's own date is drawn at the place that states it, and for a part that holds it alone": async (
@@ -231,18 +275,15 @@ export const Cases = casesObject({
           reference.key,
           stale !== undefined,
         ]);
-      await w.read(file, "pdf", [first, second]);
+      await w.read(file, "pdf", [first, second], { partly: [1] });
       await w.done("ann", openPart, { document: file, part: WHOLE });
       await w.settle();
       assert.deepEqual(await stale(), [
         ["25-0457", false],
         ["25-0458", false],
       ]);
-      await w.read(file, "pdf", [agenda(["Parking", "25-0999"]), second], {
-        missing: [1],
-        lost: "nothing-read",
-        build: "b2",
-      });
+      const others = [agenda(["Parking", "25-0999"]), agenda(["Nothing about trees", "25-0777"])];
+      await w.read(file, "pdf", others, { partly: [1], build: "b2" });
       assert.deepEqual(stands((await listed(w, file))[0]).names, WAITING);
       await w.settle();
       assert.deepEqual(stands((await listed(w, file))[0]).names, {
@@ -255,6 +296,7 @@ export const Cases = casesObject({
           ["25-0457", true],
           ["25-0458", false],
           ["25-0999", false],
+          ["25-0777", false],
         ]),
       );
     },
@@ -278,6 +320,15 @@ export const Cases = casesObject({
       assert.deepEqual(await whys(scanned, picture), ["no_text", "no_text", "no_text"]);
       w.picture(scanned, 0, "words of the picture");
       await w.settle();
+      // A rectangle of a page that an engine read holds what its page names, whose things stand at the page.
+      const whole = page(0);
+      const rect = [72, 100, 200, 112] as const;
+      const engine = await w.bring("another scan");
+      const line = { text: "25-0457", confidence: { basis: "engine", value: 0.95 }, source: { ...whole, rect } };
+      await w.read(engine, "pdf", [TWO], { machine: [0], lines: [line] as never });
+      assert.deepEqual((await whys(engine, { ...whole, rect: [70, 98, 202, 114] })).slice(0, 2), ["done", "done"]);
+      const [table] = await listed(w, engine);
+      assert.deepEqual(stands(table).names, { stands: "done", found: 2, resolved: 0 });
       const [shown] = await listed(w, scanned);
       assert.deepEqual(shown?.part, picture, "the parts stand in the document's order");
       assert.deepEqual(stands(shown).names, { stands: "not_done", why: "text_given_in_part" });
@@ -317,6 +368,10 @@ export const Cases = casesObject({
         ],
       );
       assert.deepEqual(await listed(w, document), []);
+      // A word that every part holds is found in each, and so are short ones.
+      const budget = await read(w, Array.from({ length: 6 }, (_, n) => `Receive it, part ${n}`).join("\n"));
+      const every = await w.done("bo", proposedParts, { ...asked, document: budget });
+      assert.equal(every.items.length, 6);
       const hidden = await w.ask("bo", proposedParts, { ...asked, for: forProject(DUES) });
       assert.equal(!hidden.ok && hidden.code, "purpose_unknown");
     },

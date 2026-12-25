@@ -47,6 +47,8 @@
 //   done, not_done                        `Run.end`, in the commit that finds all it rests on as it was
 //   the run finds something else held     `interpret`: free again, the try taken back
 //   the run died, or a package refused    nobody: its claim runs out; at the third try `interpret` or `taken`: not_done
+//   its dates were owed alone             it stays `done`: tried again as the claim runs out, and once a day after
+//                                         three tries, or as somebody asks once more
 //   the text is another, or was cleared   `landKind`, `voidKind`: done and not_done to waiting, the turn `again`; its
 //                                         dates are owed anew to each reason; none is `parked`
 //   a picture's words land                `followPicture`: likewise, of `agenda_files`, and of `no_text` at its place
@@ -69,6 +71,9 @@
 //   any       a team's copy is put back                                        no proposal; a stated reading as it was, and
 //                                                                              its names, where it wasn't withdrawn, owed
 //
+// Neither is told while the document is out of use, nor, once its altered bytes are sound again, before it is read anew
+// (`isTold`).
+//
 // The names of a stated reading (STATED_OWED), which `resolveStated` alone moves on once they are owed:
 //
 //   owed      the document is out of use or not read as their turn comes       owed, `parked` until one of the two changes
@@ -78,6 +83,8 @@
 //   owed      the document goes out of use meanwhile                           owed, the try taken back
 //   owed      they were given to `substrate/entities`, in the commit that
 //             keeps what each was resolved to                                  no row
+//   owed      the same, but some stand at a place without words now            owed for those alone, `parked` until the
+//                                                                              text, a picture's words or its use changes
 import type { Extent } from "@civicsmith/found-passages";
 import { type DocumentNotInUse, type DocumentUnknown, documentFacts, type Purpose } from "@civicsmith/intake-capture";
 import { soundSince, useOf } from "@civicsmith/intake-file-safety";
@@ -199,6 +206,15 @@ export const seesPurpose = (state: State, ctx: CallContext, { question, project 
 export function soundAt(state: State, document: string, drawn: string): boolean {
   const sound = soundSince(state.given.safety, document as Id<string>, null);
   return sound === null || Date.parse(drawn) > Date.parse(sound);
+}
+
+/** Whether something said of a document at an instant, a proposal or a stated reading, may be told in a call: not while
+ *  the document is out of use; nor, where its bytes were altered and are sound again since, before it is read anew,
+ *  since its words are quoted from nobody knows which bytes. */
+export function isTold(state: State, ctx: CallContext, document: string, said: string): boolean {
+  const text = textStands(state, ctx, document);
+  if (text.ok) return true;
+  return text.code !== "document_unknown" && text.code !== "document_not_in_use" && soundAt(state, document, said);
 }
 
 type TextRefused = DocumentUnknown | DocumentNotInUse | NoText;

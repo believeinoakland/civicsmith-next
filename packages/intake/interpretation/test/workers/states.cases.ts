@@ -152,7 +152,14 @@ export const Cases = casesObject({
     await w.alter(document);
     await w.settle();
     await w.mend(document);
+    // Its quote is of nobody knows which bytes, until the document is read anew.
+    const list = async () => (await w.done("ann", statedReadings, { document, after: null, limit: 9 })).items.length;
+    assert.deepEqual([await found(w), await list()], [[], 0]);
+    await read(w, document, TEXT.split("\n").slice(0, 6).join("\n"));
+    await w.settle();
+    // Where it stood are no words now, so that nobody can be asked who it is, and it is owed still.
     assert.deepEqual([(await found(w))[0]?.resolved, (await found(w))[0]?.stated?.still], [false, null]);
+    w.clock.advance(MINUTE);
     await read(w, document);
     await w.settle();
     assert.deepEqual([(await found(w))[0]?.resolved, await entitiesOf(w, document)], [true, [entity]]);

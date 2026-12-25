@@ -22,17 +22,30 @@ import { aboutDocument, budgetSheets, contextOf, FileNotHad, kindsFor, readsMark
 import { Landing, type State } from "./state.ts";
 import { asJson, isObject } from "./values.ts";
 
-/** Every text a thing found holds. */
-const textsIn = (value: unknown): readonly string[] => {
-  if (typeof value === "string") return [value];
-  return typeof value === "object" && value !== null ? Object.values(value).flatMap(textsIn) : [];
-};
+const sourcesOf = ({ occurrences, source }: Entity): readonly (SourceRef | null)[] => occurrences ?? [source ?? null];
+/** A thing as one reading of a text has it at one place, by which it is known in another reading. */
+const thingAt = ({ kind, key, label, facts }: Entity, source: SourceRef | null): string =>
+  JSON.stringify([kind, key, label, facts, source]);
+/** Whether a thing found at a place rests on no words that a machine read. */
+type IsOwn = (entity: Entity, source: SourceRef) => boolean;
+/** Told by running the reader once more over the text without those words: what it finds there all the same, at that place
+ *  and in every word and fact, came from the publisher's own. No comparing of words would tell, since a key and many a
+ *  fact is written otherwise than the text has it. */
+function ownOf(given: TextGiven, { over }: NonNullable<Ran["of"]>): IsOwn {
+  const without = given.withoutMachines();
+  const reading = without === null ? null : over(without);
+  const found = new Set(reading?.entities.flatMap((one) => sourcesOf(one).map((source) => thingAt(one, source))));
+  return (entity, source) => found.has(thingAt(entity, source));
+}
 /** The places a thing was read at, each once: of a line of a budget, its cell; of any other, the units its reader read
  *  it in. */
-function placesOf(entity: Entity, given: TextGiven): readonly { place: Extent; machineRead: boolean }[] {
+function placesOf(
+  entity: Entity,
+  given: TextGiven,
+  isOwn: IsOwn | null,
+): readonly { place: Extent; machineRead: boolean }[] {
   const places = new Map<string, { place: Extent; machineRead: boolean }>();
-  const words = [entity.key, ...textsIn(entity.label), ...textsIn(entity.facts)];
-  for (const source of entity.occurrences ?? [entity.source ?? null]) {
+  for (const source of sourcesOf(entity)) {
     if (source === null) continue;
     const cell = source as unknown as { readonly cell?: string; readonly sheet?: string | null };
     if (cell.cell !== undefined) {
@@ -44,7 +57,7 @@ function placesOf(entity: Entity, given: TextGiven): readonly { place: Extent; m
     if (piece !== undefined)
       places.set(canonicalExtent(piece.place), {
         place: piece.place,
-        machineRead: given.mayBeMachines(piece, words),
+        machineRead: piece.machineRead || (isOwn !== null && !isOwn(entity, source)),
       });
   }
   return [...places.values()];
@@ -59,11 +72,12 @@ function stretchOf(stretch: Stretch, given: TextGiven): StretchKept | null {
 }
 
 /** One thing found as it is kept, without what is left out of it. */
-function thingOf(entity: Entity, given: TextGiven, leaving: Leaving, machineRead: boolean): Thing {
+function thingOf(entity: Entity, given: TextGiven, leaving: Leaving, machineRead: boolean, isOwn: IsOwn | null): Thing {
+  for (const source of sourcesOf(entity)) leaving.read((source && given.lineOf(source)) ?? "");
   const label = entity.label === null ? null : leaving.text(entity.label);
   const key = entity.key === "" ? null : leaving.key(entity.key);
   const facts = leaving.facts(asJson(entity.facts) as Thing["facts"]);
-  const places = placesOf(entity, given);
+  const places = placesOf(entity, given, isOwn);
   const stretches = (entity.stretch === undefined ? [] : [entity.stretch, ...(entity.stretchesAgain ?? [])]).flatMap(
     (stretch) => stretchOf(stretch, given) ?? [],
   );
@@ -110,14 +124,20 @@ const isUndetermined = (text: string): boolean => {
  *  missing. */
 export type TextRead = Pick<BodyText, "profile" | "whole"> & { readonly units: Iterable<UnitGiven> };
 /** What running a kind's reader gave, before anything is left out of it: the reader and its whole reading, or why there
- *  is none; and the text it was given, `null` where the kind has no reader. */
+ *  is none, with what runs it over another text of the document's; and the text it was given, `null` where the kind has
+ *  no reader. */
 export type Ran = {
   readonly type: string | null;
   readonly version: string | null;
   readonly why: C.ContentUnread | null;
   readonly ofPart: boolean;
   readonly given: TextGiven | null;
-  readonly of: { readonly reader: ContentType; readonly reading: Reading } | null;
+  readonly of: {
+    readonly reader: ContentType;
+    readonly reading: Reading;
+    /** `null` where the reader fails over it. */
+    readonly over: (given: TextGiven) => Reading | null;
+  } | null;
 };
 
 /** Runs the reader of a document's kind over a text. The units are walked before anything is waited for, unless the text
@@ -158,24 +178,35 @@ export async function runReader(
     .find((one) => one.key === type);
   if (reader?.parse === undefined) return nothing("no_reader", given);
   const ofPart = !text.whole || given.cutAt !== null || (goesByMarkup && known.markupCut);
-  const pages = given.pages();
-  const context: ReadContext = {
-    text: given.text,
-    ...contextOf(view, known, stack),
-    pages: pages.length === 0 ? [given.text] : pages,
-    at: known.at,
-    locate: given.locate,
-    alsoSatisfies: () => kind.also,
-    supplied: { document: given.text, ...(pages.length === 0 ? {} : { pages }) },
+  const parse = reader.parse;
+  const read = (from: TextGiven): Reading => {
+    const pages = from.pages();
+    const context: ReadContext = {
+      text: from.text,
+      ...contextOf(view, known, stack),
+      pages: pages.length === 0 ? [from.text] : pages,
+      at: known.at,
+      locate: from.locate,
+      alsoSatisfies: () => kind.also,
+      supplied: { document: from.text, ...(pages.length === 0 ? {} : { pages }) },
+    };
+    return parse.call(reader, context);
+  };
+  const over = (from: TextGiven): Reading | null => {
+    try {
+      return read(from);
+    } catch {
+      return null;
+    }
   };
   let reading: Reading;
   try {
-    reading = reader.parse(context);
+    reading = read(given);
   } catch (failure) {
     return nothing(failure instanceof WordsLacking ? "words_lacking" : "reader_failed", given, reader.version, ofPart);
   }
   if (reading.why !== undefined) return nothing("words_lacking", given, reader.version, ofPart);
-  return { type, version: String(reader.version), why: null, ofPart, given, of: { reader, reading } };
+  return { type, version: String(reader.version), why: null, ofPart, given, of: { reader, reading, over } };
 }
 
 async function foundIn(state: State, ctx: CallContext, document: string, text: BodyText): Promise<Found> {
@@ -184,12 +215,15 @@ async function foundIn(state: State, ctx: CallContext, document: string, text: B
   if (of === null || given === null) return new Found(document, ran);
   const contacts = new Contacts(view);
   const machineRead = given.pieces.some((piece) => piece.machineRead);
+  const isOwn = machineRead ? ownOf(given, of) : null;
+  const whole = contacts.leaving(ran.type);
+  whole.read(given.text);
   return new Found(document, {
     ...ran,
     cutAt: given.cutAt,
     machineRead,
-    facts: contacts.leaving(ran.type).facts(factsOf(of.reading, given)),
-    things: of.reading.entities.map((entity) => thingOf(entity, given, contacts.leaving(ran.type), machineRead)),
+    facts: whole.facts(factsOf(of.reading, given)),
+    things: of.reading.entities.map((entity) => thingOf(entity, given, contacts.leaving(ran.type), machineRead, isOwn)),
   });
 }
 

@@ -20,9 +20,11 @@ export type How = {
   /** Whether that engine was measured, so that its step carries a letter. */
   readonly measured?: boolean;
   readonly missing?: readonly number[];
-  /** Why those gave none, where it isn't that their reader failed, for which no reading is taken in place of another. */
-  readonly lost?: PageRecord["unread"];
+  /** Which pages gave some of their text alone, the rest being undecoded. */
+  readonly partly?: readonly number[];
   readonly pictures?: readonly number[];
+  /** The lines that engine read, each with where it stands on its page. */
+  readonly lines?: ReadingPiece["lines"];
   readonly build?: string;
   readonly refused?: FinishedReading["stated"];
   /** The units as a reader of the file gave them, in place of those made here of each text. */
@@ -86,7 +88,7 @@ const NO_GRID = { formatRows: null, formatColumns: null, usedRange: null } as co
 const isSheet = (format: Format): boolean => format === "delimited" || format === "xlsx";
 
 export function readingOf(format: Format, texts: readonly string[], how: How = {}) {
-  const { machine = [], missing = [], pictures = [], build = "b1", refused = null, lost = "page-unreadable" } = how;
+  const { machine = [], missing = [], pictures = [], build = "b1", refused = null, partly = [] } = how;
   const isPaged = format === "pdf";
   const given = texts.map((text, n) => ({ n, text, isRead: text.trim() !== "" && !missing.includes(n) }));
   const read = given.filter(({ isRead }) => isRead);
@@ -122,7 +124,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
             rect,
             areaShare: null,
           })),
-          unread: missing.includes(n) ? lost : null,
+          unread: missing.includes(n) ? "page-unreadable" : partly.includes(n) ? "undecoded" : null,
           refusal: null,
           pictures: pictures.includes(n) ? [PICTURED] : [],
           unreadPictures: pictures.includes(n) ? 1 : 0,
@@ -153,7 +155,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
     units,
     pages,
     kept: [],
-    lines: [],
+    lines: how.lines ?? [],
     chain: composed.chain,
     unread: [],
     notes: [],
@@ -170,7 +172,8 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
     classify: null,
   };
   const finished: FinishedReading = {
-    completeness: refused !== null ? "stated" : missing.length + pictures.length > 0 ? "partial" : "whole",
+    completeness:
+      refused !== null ? "stated" : missing.length + partly.length + pictures.length > 0 ? "partial" : "whole",
     stated: refused,
     chain: refused === null ? composed.chain : null,
     tier: isPaged && refused === null && read.length > 0 ? 1 : null,

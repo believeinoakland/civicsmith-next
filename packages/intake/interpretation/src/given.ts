@@ -44,15 +44,13 @@ export function wordsOfUnits(units: Iterable<Pick<UnitGiven, "place" | "text">>)
   return texts.join("");
 }
 
-/** How many pieces to either side of a thing's own its words are looked for in. */
-const NEAR = 50;
-const flat = (words: string): string => words.replace(/\s+/g, " ").trim();
-
 export class TextGiven {
   readonly text: string;
   readonly pieces: readonly Piece[];
   /** The place of the first unit not given whole, `null` where all of them were. */
   readonly cutAt: Extent | null;
+  /** The offset each answer of `locate` was of. */
+  readonly #offsets = new WeakMap<SourceRef, number>();
 
   constructor(units: Iterable<UnitGiven>) {
     const texts: string[] = [];
@@ -97,23 +95,41 @@ export class TextGiven {
     const at = this.#at(offset);
     const place = at === null ? undefined : this.pieces[at]?.place;
     if (at === null || place === undefined) return null;
-    return place.kind === "pdf-page"
-      ? { kind: "pdf-page", ref: String(at), page: place.page, rect: null }
-      : { kind: "doc-para", ref: null, para: at, run: null };
+    const source: SourceRef =
+      place.kind === "pdf-page"
+        ? { kind: "pdf-page", ref: String(at), page: place.page, rect: null }
+        : { kind: "doc-para", ref: null, para: at, run: null };
+    this.#offsets.set(source, offset);
+    return source;
   };
   /** The piece that something `locate` answered stands for. */
   pieceOf(source: SourceRef): Piece | undefined {
     return this.pieces[source.kind === "pdf-page" ? Number(source.ref) : source.para];
   }
-  /** Whether words found at a piece may be a machine's: where that piece is, or where one of them stands in no piece near
-   *  it that is the publisher's own, since a reader takes a thing's words from the lines about it too. */
-  mayBeMachines(at: Piece, words: readonly string[]): boolean {
-    if (at.machineRead) return true;
-    const n = this.pieces.indexOf(at);
-    const near = this.pieces.slice(Math.max(0, n - NEAR), n + NEAR + 1);
-    if (!near.some((piece) => piece.machineRead)) return false;
-    const own = flat(near.map((piece) => (piece.machineRead ? "\n" : this.text.slice(piece.from, piece.to))).join(" "));
-    return words.some((word) => !own.includes(flat(word)));
+  /** The line that something `locate` answered stands on, `null` for what is none of its answers. */
+  lineOf(source: SourceRef): string | null {
+    const offset = this.#offsets.get(source);
+    if (offset === undefined) return null;
+    const end = this.text.indexOf("\n", offset);
+    return this.text.slice(this.text.lastIndexOf("\n", offset - 1) + 1, end === -1 ? undefined : end);
+  }
+  /** The same text with nothing in it but spaces where a machine read it, each offset standing where it did; `null` where
+   *  a machine read all of it, or none. */
+  withoutMachines(): TextGiven | null {
+    const own = this.pieces.filter(({ machineRead }) => !machineRead).length;
+    if (own === 0 || own === this.pieces.length) return null;
+    return new TextGiven(
+      this.pieces.map(({ place, from, to, machineRead }) => {
+        const text = this.text.slice(from, to);
+        return {
+          kind: "body",
+          says: "document",
+          place,
+          text: machineRead ? text.replace(/\S/g, " ") : text,
+          machineRead,
+        } as const;
+      }),
+    );
   }
   point(offset: number): Point | null {
     const at = this.#at(offset);

@@ -4,7 +4,7 @@ import { asserted } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { interpretedParts, openPart } from "../../contract.ts";
 import { docxOf, pdfOf } from "./files.ts";
-import { type World, world } from "./world.ts";
+import { MINUTE, type World, world } from "./world.ts";
 
 const AT = "https://city.example.org";
 const WHOLE = { kind: "document", ref: "the document" };
@@ -52,27 +52,51 @@ export const Cases = casesObject({
       await w.read(document, "pdf", [first.join("\n"), second.join("\n")]);
       const page = { kind: "pdf-page", ref: "p. 1", page: 0 };
       assert.deepEqual(await filesOf(w, document, page), { stands: "done", found: 2, resolved: null });
-      const on = (pageOf: number, line: number, words: string) => {
+      const on = (pageOf: number, line: number, words: string, number: string) => {
         const y = 720 - 14 * line;
         return {
           kind: "pdf-page",
-          ref: `p. ${pageOf + 1}`,
+          ref: `p. ${pageOf + 1} \u00b7 ${number}`,
           page: pageOf,
           rect: [72, y - 2, 72 + words.length * 6, y + 10],
         };
       };
-      assert.deepEqual(await members(w, document), [[paving, on(0, 5, "View Report")]]);
+      assert.deepEqual(await members(w, document), [[paving, on(0, 5, "View Report", "25-0457")]]);
+      // A rectangle of the page has the file whose link stands in it, and not the page's other.
+      const { rect } = on(0, 9, "View Report", "");
+      const table = { ...page, rect: [60, (rect[1] ?? 0) - 4, 300, (rect[3] ?? 0) + 4] };
+      const ofTable = async () =>
+        (await w.done("ann", interpretedParts, { document, after: null, limit: 9 })).items
+          .find(({ part }) => (part as { rect?: unknown }).rect !== undefined)
+          ?.kinds.find(({ kind }) => kind === "agenda_files")?.state;
+      await w.done("ann", openPart, { document, part: table });
+      await w.settle();
+      assert.deepEqual(await ofTable(), { stands: "done", found: 1, resolved: null });
       const trees = await fileAt(w, "/trees.pdf");
       await w.settle();
       const both = [
-        [paving, on(0, 5, "View Report")],
-        [trees, on(0, 9, "View Report")],
+        [paving, on(0, 5, "View Report", "25-0457")],
+        [trees, on(0, 9, "View Report", "25-0458")],
       ];
       assert.deepEqual(new Set(await members(w, document)), new Set(both));
       const drawings = await fileAt(w, "/drawings.pdf");
       await fileAt(w, "/map.pdf");
       assert.deepEqual(await filesOf(w, document), { stands: "not_done", why: "links-unread" });
-      assert.deepEqual(new Set(await members(w, document)), new Set([...both, [drawings, on(1, 5, "Drawings")]]));
+      assert.deepEqual(
+        new Set(await members(w, document)),
+        new Set([...both, [drawings, on(1, 5, "Drawings", "25-0460")]]),
+      );
+      // Read again without the second subject, the first report may be of either item, and so is given for neither.
+      const again = first.filter((words) => !words.includes("Tree planting"));
+      w.clock.advance(MINUTE);
+      await w.read(document, "pdf", [again.join("\n"), second.join("\n")], { build: "b2" });
+      await w.settle();
+      const { containment } = await w.done("ann", asserted, { document, limit: 99 });
+      const isStale = new Map(containment.map((one) => [one.to as string, "stale" in one && one.stale !== undefined]));
+      assert.deepEqual(
+        [paving, trees, drawings].map((file) => isStale.get(file)),
+        [true, false, false],
+      );
     },
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion
   "a web page's files are those linked from its items, and neither its menus nor what stands after its last number":

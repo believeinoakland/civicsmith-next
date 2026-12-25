@@ -133,8 +133,10 @@ const tables = (kind: V.FinancialKind, about: About): ContentType => {
       return matched(found, found.match ? found.title : null);
     },
     (ctx) => read(V.readFinancialTables(kind, documentOf(ctx, ctx.locate as V.Locate), placeOf(ctx.view))),
-    ({ tables, unread, skipped, pagesRead, pagesUnread }) => ({
-      entities: tables.map(({ title, rows, page, ...table }) =>
+    // Which pages it could read, and whether from a picture, it judges by what its caller supplies, and is given the text
+    // alone: `intake/text` says what is missing, and `machineRead` of the thing what a machine read.
+    ({ tables, skipped }) => ({
+      entities: tables.map(({ title, rows, page, method: _, engine: _e, ...table }) =>
         thing(
           "financial_table",
           null,
@@ -146,10 +148,7 @@ const tables = (kind: V.FinancialKind, about: About): ContentType => {
           rows.find((row) => row.source !== null)?.source,
         ),
       ),
-      imageTablesUnread: unread.length,
       chartsSetAside: skipped.length,
-      pagesRead: pagesRead.length,
-      pagesUnread,
     }),
     V.compareFinancialTables,
   );

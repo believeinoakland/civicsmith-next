@@ -12,7 +12,7 @@ import { orNull, rowsOf } from "./found.ts";
 import { type UnitGiven, wordsBetween } from "./given.ts";
 import { dropWords, writeWords } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
-import { enteredAt, runIn, type State, seesDocument, textStands, unitsAt } from "./state.ts";
+import { enteredAt, isTold, runIn, type State, seesDocument, textStands, unitsAt } from "./state.ts";
 import { STATED, STATED_OWED, STATED_TEXT } from "./tables.ts";
 import { accept, limitOf, must, refuse, writtenOf } from "./values.ts";
 
@@ -118,12 +118,14 @@ export const holdsOf = (state: State, stated: string): C.ReadingContent =>
       .join(""),
   );
 
-/** One name of a stated reading, by its number there, as a search of what documents name shows it. */
+/** One name of a stated reading, by its number there, as a search of what documents name shows it; `null` where the call
+ *  may not be told of it now. */
 export function statedName(state: State, ctx: CallContext, stated: string, n: number) {
   const [row] = state.rows(
     sql`SELECT document, by_actor, at, machine_function FROM ${STATED} WHERE stated = ${stated}`,
   );
-  const holds = row === undefined ? null : holdsOf(state, stated);
+  const isShown = row !== undefined && isTold(state, ctx, String(row.document), String(row.at));
+  const holds = isShown ? holdsOf(state, stated) : null;
   const name = holds?.of === "names" ? holds.names[n] : undefined;
   if (row === undefined || name === undefined) return null;
   const place = placeHeld(name.place);
@@ -234,7 +236,7 @@ export function statedShown(state: State, ctx: CallContext, stated: string): C.S
 }
 
 /** Whether the document is seen and in use, whether or not it has a text now; or why not. */
-export function inUse(state: State, ctx: CallContext, document: string) {
+function inUse(state: State, ctx: CallContext, document: string) {
   const text = textStands(state, ctx, document);
   if (text.ok || (text.code !== "document_unknown" && text.code !== "document_not_in_use")) return accept(true);
   const { code, ok, ...detail } = text;
@@ -257,6 +259,7 @@ export function statedRun(state: State, ctx: CallContext, { document, after, lim
   const items: C.StatedReading[] = [];
   let last = "";
   for (const row of rows) {
+    if (!isTold(state, ctx, document, String(row.at))) continue;
     if (items.length === most) return accept({ items, next: positionAt(state, list, last) });
     const shown = { ...shownOf(row), holds: holdsShown(state, ctx, row) };
     left -= JSON.stringify(shown).length;
@@ -294,5 +297,8 @@ export async function withdrawRun(state: State, ctx: CallContext, asked: { state
     await arm(state.given.scheduler);
   }
   const now = rowAt(state, asked.stated) ?? row;
-  return accept({ ...shownOf(now), holds: inUse(state, ctx, document).ok ? holdsShown(state, ctx, now) : null });
+  return accept({
+    ...shownOf(now),
+    holds: isTold(state, ctx, document, String(now.at)) ? holdsShown(state, ctx, now) : null,
+  });
 }

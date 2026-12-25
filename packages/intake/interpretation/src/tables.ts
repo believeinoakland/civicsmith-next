@@ -114,9 +114,9 @@ export const PART_REASON = table(
 /** What was drawn from a part and given to the package that holds it: the kind; what tells the same thing in another
  *  reading (`mark`, a digest); what was given there, as JSON, by which it is told of again, and the place it was drawn
  *  from; and the id it is held by: a name's entity, empty for one that matched none, a date's own id, or the document
- *  that a file is. `thing` is the number of the name it was drawn from in the reading held, `null` where that reading no
- *  longer gives it, and for the other kinds; `gone` whether the package that holds it was told that. `stated` is the
- *  stated reading a name was resolved from, empty for a part. */
+ *  that a file is. `thing` is the number of a name of those words at that place in the reading held, `null` where that
+ *  reading no longer gives it, and for the other kinds; `gone` whether the package that holds it was told that. `stated`
+ *  is the stated reading a name was resolved from, empty for a part. */
 export const DRAWN = table(
   "drawn",
   (t) => [

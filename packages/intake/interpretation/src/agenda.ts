@@ -20,13 +20,15 @@ export function spotOf(place: Extent | null, offset: number): Spot | null {
 }
 
 /** Where a number of an agenda gives an item: where the line of its subject begins, `null` where nothing says; where
- *  the line of its number begins, and ends; and, of the last alone, where another item's subject begins after it. */
+ *  the line of its number begins, and ends; and, of the last alone, where another item's subject begins after it.
+ *  `subject` is whether any subject line stands before the number: one does and `opens` is `null` where two do. */
 export type Stretch = {
   readonly item: number;
   readonly opens: Spot | null;
   readonly keyed: Spot;
   readonly lineEnds: Spot;
   readonly ends: Spot | null;
+  readonly subject: boolean;
 };
 /** What is known of the text besides: whether the document is a web page, and whether text of a page or paragraph is
  *  missing, or may be. */
@@ -47,12 +49,14 @@ function gapWithin(isGap: Around["isGap"], from: Spot, to: Spot): boolean {
 export function itemsOf(stretches: readonly Stretch[], { isWeb, isGap }: Around) {
   const sorted = [...stretches].sort((a, b) => compare(a.keyed, b.keyed));
   const regions: Region[] = [{ from: START, item: null }];
-  for (const [n, { item, opens, keyed }] of sorted.entries()) {
+  for (const [n, { item, opens, keyed, subject }] of sorted.entries()) {
     // Text missing between a subject and a number may have held another item's number, whose subject it then is.
     const begins = opens !== null && !gapWithin(isGap, opens, keyed) ? opens : null;
     const before = sorted[n - 1];
     // With no one subject line between two numbers, what stands there may be the files of the first or of the second.
     if (begins === null && before !== undefined) regions.push({ from: before.lineEnds, item: undefined });
+    // Nor, before the first number, do two such lines, or one with a gap after it, tell whose it is.
+    else if (begins === null && subject) regions.push({ from: opens ?? START, item: undefined });
     regions.push({ from: begins ?? keyed, item });
   }
   const last = sorted.at(-1);

@@ -100,9 +100,13 @@ export function proposalForm(value: unknown): Form {
 
 // ---- what it earns ----
 
+/** Words alone, as a name is written, whoever sent them as a key: they identify nothing, as a number, a code or an
+ *  address does. */
+const IS_WORDS = /^[\p{L}\p{M}\s.,'\u2019&()/-]*$/u;
 /** What a name earns: its key was found in the document's words as it was judged. */
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
-export const gradeOf = ({ key }: Pick<C.NameStated, "key">): C.NameGrade => (key === null ? "C" : "B");
+export const gradeOf = ({ key }: Pick<C.NameStated, "key">): C.NameGrade =>
+  key === null || IS_WORDS.test(key) ? "C" : "B";
 export const gradesOf = (proposes: Proposes): readonly C.NameGrade[] =>
   proposes.of === "names" ? proposes.names.map(gradeOf) : [];
 
@@ -174,7 +178,7 @@ function* textsOf({ kind, key, label, facts: said }: C.NameStated): Iterable<rea
   yield ["kind", kind];
   if (key !== null) yield ["key", key];
   if (label !== null) yield ["label", label];
-  for (const one of textsIn(said)) yield ["facts", one];
+  for (const one of textsIn(said, true)) yield ["facts", one];
 }
 /** Judges what names a document is proposed or stated to give. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
