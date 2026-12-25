@@ -14,7 +14,6 @@ The second landing of "In which order", 4, in [`w5-publication-contracts.md`](w5
 
 - `slice/docket-signing` (wave 10): its paper has what `slice/docket` does here, an archive the record learns of later among it, and besides `ownWords`, whether the edition's own signed words still say what the document held, and the acts by which a document is let in again.
 - `slice/docket-signing`, its paper: `AsData` of `intake/file-safety` makes of a branded text (a digest, an id) an object that no text fits, so `AsData<DeletionGround>` as an argument can't be given without a cast. `slice/docket` states the ground's shape itself for that.
-- `slice/public-read`: the unit `w5-removed-shown` shows `removedFrom`; `CasePage` gives no paths of deleted files (`CaseFile.deleted`), since a page's stamps say which document went.
 - `slice/import`: until it reads `document_deletion` (below) it lists one on a watched docket as an entry it can't read, and marks no edition by it.
 
 - The plan of the splits, for the coordinator: the contract of `slice/public-docket` is 92,497 bytes, past the 90,000 its paper kept to, and the unit `w5-removed-shown` adds some 1,300 more; it stays under 100 KB.
