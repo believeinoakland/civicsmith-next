@@ -1,6 +1,6 @@
 # Civicsmith re-architecture: handoff
 
-As of 25 December 2026 (01:05 UTC), written by Port #14 for Port #15. **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
+As of 25 December 2026 (01:15 UTC), written by Port #14 for Port #15. **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
 **Bob starts Port #15 himself, at depth 9, on another account.** Port #15 sees nothing but this repository: no earlier session, memory, transcript or container. All that it needs is on `main` or on a branch named here.
 
@@ -8,41 +8,33 @@ As of 25 December 2026 (01:05 UTC), written by Port #14 for Port #15. **This is 
 
 - **Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves. The drawings, the waves and what becomes of each held pull request are in [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Capture, acquisition and the docket are written anew, `intake/sources` is moved (530).
 - **Wave 1 is complete** (469 was its last).
-- **Wave 2:** Bob gave his word: "Start wave 2 when ready". All its contracts are on paper (470, 472, 473) and folded; `kernel/record-declared` has landed (482).
+- **Wave 2:** Bob gave his word: "Start wave 2 when ready". All its contracts are on paper (470, 472, 473) and folded; `kernel/record-declared` (482) and `kernel/record` (495) have landed.
 - **Wave 3:** all its contracts are on paper (483, 484, 485) and folded; `intake/addresses` has landed (490).
-- **Beside the waves, landed:** money, obligations and steps (468, 474, 479); the directory of people, and its accented order (475, 486); what the feed reads of the kernel (477); the published case's screens (488); the installer's contract (466); units wait only for pull requests that touch the same packages (476, 487).
+- **Beside the waves, landed:** money, obligations and steps (468, 474, 479); the directory of people, and its accented order (475, 486); what the feed reads of the kernel (477); the published case's screens (488), and a stranger's page that loads only its own screens and words (497); the screens People and Person (496); the installer's contract (466); units wait only for pull requests that touch the same packages (476, 487).
 - **Known faults of `main`** are in [`faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531). What can be mended at once is, in the open job or one beside it (533).
 
 ## Running
 
-**When this was written, five jobs were still running** in Port #14's container. Port #15 sends that session no message. How each ended is read once from GitHub: `gh api 'repos/believeinoakland/civicsmith-next/pulls?state=all&head=believeinoakland:claude/<branch>'`. **Merged:** nothing to do. **Open:** `merged.sh` with its number, after reading its description for "WAITS TO LAND". **No pull request:** take it up from its branch as the table says.
-
-| Branch (`claude/`) | State when written | If it has no pull request |
-|---|---|---|
-| `w2-record` | Running: checked by two, corrected, landing | `from: 'land'` |
-| `w2-members` | Running: still being written | `from: 'build'`, or, if its `account.md` says it is whole, `from: 'check'` |
-| `p14-subjects-1` (People, Person) | Running: landing | `from: 'land'` |
-| `p14-feed` (the code of `ui/feed`) | Running: corrected, landing | `from: 'land'` |
-| `p14-published-light` | Running: corrected, landing | `from: 'land'` |
+**Nothing runs.** Every job was stopped at a clean point, and no worker's container is needed. No pull request is open but the held ones below.
 
 **Stopped, each to be taken up again** (each chain in the order written):
 
 | Run | Where it stands |
 |---|---|
-| `wave2-2-record` | after `w2-record`: `w2-passages`, not begun |
-| `wave2-3-authority` | after `w2-members`: `w2-authority`, not begun. Once members is on `main`: a member sees their own cover (543; `memberFacts`, `ownFacts`; two notices on `ui/settings`) |
+| `wave2-2-record` | `w2-passages`, not begun. **It comes first:** it is small, and two finished pieces wait for it |
+| `wave2-3-authority` | `w2-members`: written whole, its writer not compacted (652,000 tokens), a member's sight of their own cover (543) included; NOT checked: `from: 'check'` (two checkers). Most of wave 3 waits for it. Then `w2-authority`, not begun. `ui/settings` has two notices, to show the cover |
 | `wave2-4-case` | `w2-case-facts` and `w2-case-document`: finished, checked and corrected on their branches, no pull request; `from: 'land'` once `w2-passages` is on `main`. Then `w2-case-judging`, not begun |
 | `wave3-2-time` | `w3-time-reads`: written, NOT checked; `from: 'check'`. Then `w3-time-acts`, `w3-calendar-users`, `w3-calendar-move`, `w3-calendar`, which must meet the notices `ncq3q58xk` and `npxntfkp0` (norms no longer registers its in-force read) and `nm473151q` (obligations takes calendar's handle) |
 | `wave3-3-fetch` | `w3-fetch-users`: its branch ends in one UNFINISHED commit of a stopped worker. Start it anew from `main`, on a new branch. Then `w3-attestations`, `w3-member-sign-ins`, `w3-fetch-rest` |
 | `wave3-4-ai` | nothing kept: `w3-keyholder`, `w3-ai-catalog`, `w3-own-ai-gateway` (534), `w3-ai-accounts`, `w3-ai-use-cut`, `w3-ai-use`. The code is moved, on the conditions of item 557, which stand in the arguments |
-| screens (`args.json`) | `p14-subjects-2` and `p14-subjects-3`, not begun |
+| screens (`args.json`) | `p14-feed` (the code of `ui/feed`): written, checked and corrected on its branch, but three known faults hold it. Its `left.md` says what they are and what is decided; one is mended only once `w2-members` is on `main`. Then `from: 'build'`, a blind check of what changed, and land. `p14-subjects-2` and `p14-subjects-3`: not begun |
 
 **What the runs were made from** is on the branch `claude/p14-scratch`, never merged, under `scratch/p14/`: the arguments (`runs/<run>.json`, `args.json`), the scripts that build them (`wave2-build.py`, `wave3-build.py`, `again.py`), the workflows as run (`*-units.js`), and each unit's `account.md` and `left.md`. Copy them to your scratchpad. The paths in them name Port #14's scratchpad and worktrees, and their trailer its session: replace all of these with `sed`. How a job is taken up again (`from`): [`workflows/README.md`](../engineering/substrate/workflows/README.md), "Waiting".
 
 ## Queued, in this order
 
-1. **The jobs above.** Most of wave 3's code lands only after `w2-members`.
-2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export` and `slice/restore`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The description of 488 recommends a canon entry under `wx0txe` for the list of published cases.
+1. **The jobs above:** `w2-passages` and the check of `w2-members` first, side by side; then what waits for each. Eight workers at once are the most this machine takes.
+2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export` and `slice/restore`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The decisions in the descriptions of 486, 488, 490, 495, 496 and 497 have no number yet, unless the discussion session says otherwise. The description of 488 recommends a canon entry under `wx0txe` for the list of published cases.
 3. **Wave 4 onward,** by `ORDER.md`. Contracts may be prepared a wave ahead: on paper first, checked blind, folded, then the pieces, which worked well for waves 2 and 3. A family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it. Ruling 546's words in `ui/published` go with the docket, wave 10.
 4. **Not in the waves:** each tie of a product to a step (555, in `slice/steps`), before `slice/action` and `slice/assistant` are written; what the designs ask of `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
 5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). `ui/question` waits for `slice/inquiry` (wave 8); the others for their packages.
