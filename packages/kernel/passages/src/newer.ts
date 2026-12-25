@@ -1,8 +1,15 @@
 // The newer documents of a document's address: asked of the one reader the package that keeps each address's captures
 // registers, at each use and never kept.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { keepAt, keptAt, recordPlace, startingAt } from "@civicsmith/kernel-record-declared";
-import type { NewerDocumentsReader, NewerDocumentsReaderRegistered, RecordHold, RecordKernel } from "../contract.ts";
+import {
+  keepAt,
+  keptAt,
+  type RecordHold,
+  type RecordKernel,
+  recordPlace,
+  startingAt,
+} from "@civicsmith/kernel-record-declared";
+import type { NewerDocumentsReader, NewerDocumentsReaderRegistered } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** Where a record keeps the reader registered with it. */
@@ -14,7 +21,7 @@ export function registerNewerDocumentsReader(
   reader: NewerDocumentsReader,
 ): Outcome<true, NewerDocumentsReaderRegistered> {
   if (startingAt(record, READER) !== null) return refuse("newer_documents_reader_registered");
-  if (typeof reader !== "function") throw new TypeError("record: a reader of newer documents is a function");
+  if (typeof reader !== "function") throw new TypeError("passages: a reader of newer documents is a function");
   keepAt(record, READER, reader);
   return accept(true);
 }
