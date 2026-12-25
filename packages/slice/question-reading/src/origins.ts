@@ -129,8 +129,10 @@ function accountOf(state: State, observation: Id<string>): Taken {
   };
 }
 
-/** A calculation's inputs, down through those that are calculations, and the documents they were taken from. Where
- *  those are not all told, nobody can say whose word it is, and `spoken` is `false`. */
+/** A calculation's inputs, down through those that are calculations, and the documents they were taken from. An input
+ *  that was left out whole, another state of the same being counted, is in no result, and nothing comes of it: the grade
+ *  facts name those that count. Where the documents are not all told, nobody can say whose word it is, and `spoken` is
+ *  `false`. */
 export function calculationFrom(state: State, calculation: Id<string>): Pick<Taken, "from" | "documents" | "spoken"> {
   const origins: From[] = [];
   const documents = new Set<Id<string>>();
@@ -149,7 +151,9 @@ export function calculationFrom(state: State, calculation: Id<string>): Pick<Tak
       continue;
     }
     const { inputs, threshold } = read.calculation;
-    for (const { ref } of inputs) {
+    const counting = new Set(graded.grade.inputs.map(({ name }) => name));
+    for (const { name, ref } of inputs) {
+      if (!counting.has(name)) continue;
       if ("calculation" in ref) seen.add(ref.calculation);
       else if ("table" in ref) origins.push(from("table", ref.table));
       else if ("set" in ref) origins.push(from("table", ref.set));

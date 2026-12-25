@@ -1151,6 +1151,20 @@ export function forgetRead(state: DurableObjectState): void {
   db.exec(`DELETE FROM "${table.name}" WHERE holder LIKE '% read'`);
 }
 
+/** Takes from every calculation held what was chosen of its figures and told of them, as one made before that has it. */
+export function forgetFigures(state: DurableObjectState): void {
+  const db = state.storage.sql;
+  const named = (like: string) => {
+    const [table] = db.exec(`SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '${like}'`).toArray();
+    if (table === undefined) assert.fail(`no table like ${like} is held`);
+    return `"${table.name}"`;
+  };
+  db.exec(`UPDATE ${named("%analysis%calculation")} SET terms = json_remove(terms, '$.figures')`);
+  const held = named("%analysis%held_json");
+  db.exec(`UPDATE ${held} SET run = json_remove(run, '$.figures') WHERE holder LIKE '% results'`);
+  db.exec(`UPDATE ${held} SET run = json_remove(run, '$.judged') WHERE holder LIKE '% read'`);
+}
+
 /** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and
  *  the part's checksum with it. */
 export function remade(bytes: Uint8Array, part: string, root: string, change: (text: string) => string): Uint8Array {
