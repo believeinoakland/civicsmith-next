@@ -48,7 +48,7 @@ What `ORDER.md` says of 396, 401 and 403 is still a proposal, the session's or B
 
 He can't look a question up by its key: name it by what it asks. All were decided under 494, and ask whether he agrees. He is answering them now (534 is one): `canon questions` has those still open.
 
-- **Built, or being built, so:** which AI account packages are written anew (`qfaxh2a1r`; best answered before `ai-accounts` is split, in wave 3); the address a document came from stays in the log of looks after it is expunged (`q2dh28qmq`).
+- **Built, or being built, so:** the address a document came from stays in the log of looks after it is expunged (`q2dh28qmq`).
 - **For the packages written anew or split:** which arrival a response belongs to (`qqq4wz4tw`); a response whose sender nobody recorded (`qjmn2740s`); a court's order judged by document (`qw3xp18ne`); streets left out of what agendas name (`q7d14h1n7`); an older file of a register refused (`q85w3kpdt`); who may remove all of a follow (`qny0exanm`).
 - **For the screens:** which notes about a document's text a member sees when nothing is missing from it (`q3nxh09s0`).
 - **Nothing built:** how near in time an archive's copy must be (`q9hz3kaad`); a sheet's name in a place looked at (`q7n0rvg5d`); a judgment whose rule didn't apply (`q6nvarze9`); a hold keeps the threat that prompted it (`qnyhe57s7`); an escalation that ends for no breach (`qtf3kk4sw`); when a plan's phase starts (`qc5c2wp2h`); the assistant's work of a member who left the project (`qwxyq8vv6`).
@@ -64,7 +64,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 557, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 558, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
