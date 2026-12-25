@@ -1,6 +1,6 @@
 # How `intake/file-safety` is split
 
-*Bob approved this on 25 December 2026 (`qy191a3bt`, item 762). The three contracts are written, in [`contracts/`](contracts/): [`fs-contracts.md`](../port/owed/fs-contracts.md) has what was decided in them, their sizes as measured, and the plan of the two jobs that build them; where it differs from this drawing, it holds. `intake/safe-views` is built ([`fs-safe-views.md`](../port/owed/fs-safe-views.md)); `intake/file-tools` is still to come.*
+*Bob approved this on 25 December 2026 (`qy191a3bt`, item 762). Its three contracts are on `main`, bound to their code: [`fs-contracts.md`](../port/owed/fs-contracts.md) has what was decided in them, their sizes as measured, and the plan of the two jobs that build them; where it differs from this drawing, it holds. Both pieces are built: `intake/safe-views` ([`fs-safe-views.md`](../port/owed/fs-safe-views.md)) and `intake/file-tools` ([`fs-file-tools.md`](../port/owed/fs-file-tools.md)).*
 
 *Paper only, 25 December 2026, under ruling 528. Measured from `contract.ts` on `main` (99,472 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. The new promises were written out in full to be measured. "In short" and the column "Bound" have the sizes of the contracts as written since; every other figure is of the drafts.*
 
