@@ -25,7 +25,7 @@ Looked at on `main`, and as the papers have them: `requestsEnded`; `textStatesOf
 - `slice/follow-readings`, by the job that builds item 715 there (`rulings-figures.md`), once a package can tell that two documents hold the same data: `PortalEntry` names the more final document. Nothing waits for it: a portal's reading brings in its listing pages alone, and never what they link to.
 - `edge/words`, in the landing: `WhyNothingRead` reaches a member by `Follow` and `PolicyWatch` too; `whole` of `words_expunged` isn't added.
 - `ui/intake`, `ui/find`, `ui/subjects`, after the landing: say why beside the count (`failingTold`), as [`fb-follows.md`](fb-follows.md) has it.
-- `slice/operations`, `substrate/time`: the comments of `watchedReader` and `FollowReader`'s slot name `slice/following`; the first is `slice/follow-readings`' reader. At `slice/operations`' next change.
+- `slice/operations`, at its next change: the comment of `watchedReader` names `slice/following`, and the reader it is joined with is `slice/follow-readings`'.
 
 ## Must act
 
