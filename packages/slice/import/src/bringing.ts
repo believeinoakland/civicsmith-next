@@ -12,7 +12,7 @@ import {
   readManifest,
   writeManifest,
 } from "@civicsmith/slice-case-judging";
-import type { CasePage } from "@civicsmith/slice-public-read";
+import type { PulledPage } from "@civicsmith/slice-public-read";
 import type { OpenCaseFile, OpenRefused } from "@civicsmith/tool-case-checker";
 import type { BringingFailure, BringingWaits, NotCome } from "../contract.ts";
 import { copyOf, fileAddress } from "./addresses.ts";
@@ -174,7 +174,11 @@ async function takePage(at: At): Promise<void> {
     [edition.sha256],
   );
 }
-const saidOn = ({ identity, matterStake, editions }: CasePage, address: string, at: string): PageSaid => ({
+const saidOn = (
+  { identity, matterStake, editions }: Extract<PulledPage, { readonly at: "case" }>,
+  address: string,
+  at: string,
+): PageSaid => ({
   identity,
   stake: matterStake,
   address,

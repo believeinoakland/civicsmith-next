@@ -20,7 +20,7 @@ import {
 } from "../codes/slice-case-facts.ts";
 import { caseJudging } from "../codes/slice-case-judging.ts";
 import { docket, docketHomeDetails, docketPressureKind } from "../codes/slice-docket.ts";
-import { publicDocket, publicDocketEntryBodyKind } from "../codes/slice-public-docket.ts";
+import { publicDocket, publicDocketEntryBodyKind, publicDocketStampEffect } from "../codes/slice-public-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication } from "../codes/slice-publication.ts";
 import { browserCapture } from "../codes/tool-browser-capture.ts";
@@ -50,5 +50,6 @@ export const OUTSIDE_VOCABULARIES = {
   "public-read": publicRead,
   "public-docket": publicDocket,
   "public-docket.entry-body.kind": publicDocketEntryBodyKind,
+  "public-docket.stamp.effect": publicDocketStampEffect,
   publication,
 } as const;

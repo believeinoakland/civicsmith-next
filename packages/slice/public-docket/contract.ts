@@ -82,6 +82,7 @@ import {
   DOCKET_ENTRY_MAX as DOCKET_ENTRY_MAXImpl,
   DOCKET_FORMAT as DOCKET_FORMATImpl,
   readDocketEntry as readDocketEntryImpl,
+  WITHDRAWN_RESPONSE as WITHDRAWN_RESPONSEImpl,
   writeDocketEntry as writeDocketEntryImpl,
 } from "./src/entry-format.ts";
 import {
@@ -685,6 +686,12 @@ export type CourtOrder =
 export type DeletionGround =
   { readonly is: "court_order"; readonly order: OrderRef } | { readonly is: "unlawful_to_hold" };
 
+/** The format's own words for a response withdrawn before it was listed. They draw no conclusion, and are part of
+ *  what is signed. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+export const WITHDRAWN_RESPONSE: "A response to this case was sent to its docket and was withdrawn before it was listed." =
+  WITHDRAWN_RESPONSEImpl;
+
 /** What an entry says, by its kind. Every kind but a reaction is on the shelf the team stands behind as accurately
  *  listed. What stays in the team's own record only is `slice/docket`'s, and has no form here. */
 // canon:cn9keg — The docket has three shelves
@@ -734,6 +741,17 @@ export type EntryBody =
       readonly from: EntryFrom;
       readonly received: EntryDay;
       readonly reason: string;
+    }
+  /** That a response came and was withdrawn by whoever sent it before it was listed, and the day it was withdrawn.
+   *  It says nothing by which the sender or the text could be known: no name, whose response it was, day it came,
+   *  reason, copy or fingerprint. What makes one owed is the team's own docket's to say (`slice/docket`); until that
+   *  does, nobody places one. */
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  | {
+      readonly kind: "response_withdrawn";
+      readonly shelf: "listed";
+      readonly withdrawn: EntryDay;
+      readonly says: typeof WITHDRAWN_RESPONSE;
     }
   /** A newer edition, with its statement of what changed, sentence for sentence; in place of a sentence an order
    *  withholds stand the format's own words for that order, `slice/case-document`'s `orderedWords`. */
@@ -1132,8 +1150,10 @@ export type Withholding = {
 /** What an entry stamped on an edition, linked to it. A withdrawal's is on the case's own docket, and gives its
  *  reason, or the order that withholds that entry. An order's may be on another case's, since an order stamps every
  *  edition it withholds something from; `endedBy` numbers the entries of the order's own docket that ended its hold,
- *  wholly or for some parts. A deletion's says that the edition was deleted, on what ground and why, or, in the
- *  reason's place, the order that withholds that entry. That of a document deleted from the edition says which, by
+ *  wholly or for some parts. It says what was done, by its effect and its parts, and `why`, in the words by which
+ *  the order's own entry says it (`says`), or, in their place, the order that withholds that entry. A deletion's says
+ *  that the edition was deleted, on what ground and why, or, in the reason's place, the order that withholds that
+ *  entry. That of a document deleted from the edition says which, by
  *  the fingerprint the edition states of it, or by the digest of a file that held it and went as another thing's, an
  *  archive that came with another document above all; on what ground; and why, or, in the reason's place, the order
  *  that withholds that entry. None changes what the edition concludes, even where what went or is withheld supported
@@ -1169,6 +1189,7 @@ export type Stamp = { readonly at: Instant } & (
       readonly by: OrderRef;
       readonly effect: Withholding["effect"];
       readonly parts: readonly [OrderedPart, ...OrderedPart[]];
+      readonly why: string | { readonly withheld: OrderRef };
       readonly endedBy: readonly number[];
     }
 );

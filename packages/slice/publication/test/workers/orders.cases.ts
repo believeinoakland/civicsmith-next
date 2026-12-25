@@ -247,7 +247,8 @@ export const Cases = casesObject({
       at: "previous.findings[0].claim",
     });
     assert.deepEqual(facts(w, two).chain[0]?.claim, withholding);
-    const stamp = { at: now(w), is: "ordered", by, effect: "redact", parts: [part], endedBy: [] };
+    const why = "A judge ordered that part of this case be withheld.";
+    const stamp = { at: now(w), is: "ordered", by, effect: "redact", parts: [part], why, endedBy: [] };
     for (const ref of editions)
       assert.deepEqual(value(publishedEdition(w.publication, ref)).standing.stamps, [stamp], JSON.stringify(ref));
     assert.equal(value(publishedEdition(w.publication, at(none))).document.shown, "whole");
@@ -502,7 +503,8 @@ export const Cases = casesObject({
       const its = value(publishedEdition(w.publication, at(sharer)));
       assert.equal(its.document.shown, "whole");
       assert.deepEqual(its.standing.withheld, [{ part, at: null, effect: "seal", by }]);
-      const stamp = { at: now(w), is: "ordered", by, effect: "seal", parts: [part] };
+      const why = "A judge ordered that part of this case be withheld.";
+      const stamp = { at: now(w), is: "ordered", by, effect: "seal", parts: [part], why };
       assert.deepEqual(its.standing.stamps, [{ ...stamp, endedBy: [] }]);
       assert.deepEqual(told().slice(before), [
         [one, "seal"],

@@ -161,17 +161,18 @@ export const placesStamped = (kernel: Kernel, stamp: Row): readonly number[] => 
 function stampOf(kernel: Kernel, row: Row): Stamp {
   const at = text(row, "at") as Instant;
   const by: OrderRef = { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
+  const { body } = entryAt(kernel, by);
+  const order = entryWithheldBy(kernel, by.case, by.entry);
   if (row["stamp"] !== "ordered") {
-    const { body } = entryAt(kernel, by);
     if (body.kind !== "withdrawal" && body.kind !== "deletion" && body.kind !== "document_deletion")
       throw new Error("public-docket: a stamp's entry is of another kind");
-    const withheld = entryWithheldBy(kernel, by.case, by.entry);
-    const said = { at, entry: by.entry, reason: withheld === null ? body.reason : { withheld } };
+    const said = { at, entry: by.entry, reason: order === null ? body.reason : { withheld: order } };
     if (body.kind === "withdrawal") return { ...said, is: "withdrawn" };
     if (body.kind === "deletion") return { ...said, is: "deleted", ground: body.ground.is };
     const material = text(row, "material") as Sha256Hex;
     return { ...said, is: "document_deleted", ground: body.ground.is, material };
   }
+  if (body.kind !== "court_order") throw new Error("public-docket: a stamp's entry is of another kind");
   const held = kernel.rows(
     sql`SELECT h.effect, h.part, e.by_entry FROM ${HOLDS} h LEFT JOIN ${ENDS} e ON e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place WHERE h.order_case = ${by.case} AND h.order_entry = ${by.entry} AND h.place IN (SELECT value FROM json_each(${canonicalJson(placesStamped(kernel, row))})) ORDER BY h.place`,
   );
@@ -184,6 +185,7 @@ function stampOf(kernel: Kernel, row: Row): Stamp {
     by,
     effect: text(held[0], "effect") as Withholding["effect"],
     parts: [first, ...rest],
+    why: order === null ? body.says : { withheld: order },
     endedBy: [...new Set(ended)].sort((a, b) => a - b),
   };
 }
