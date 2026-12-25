@@ -10,6 +10,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { conversionOf } from "./beginning.ts";
 import { logReading } from "./log.ts";
+import { notePace } from "./pace.ts";
 import type { Waited } from "./saved.ts";
 import { runIn, type State } from "./state.ts";
 import { WORK } from "./tables.ts";
@@ -73,6 +74,7 @@ export async function readPicturesOf(state: State, ctx: CallContext, run: Run, c
     const read = { ok: false, unread: "no-ocr-worker", refusal: null, producer: null } as const;
     return move(state, ctx, run, capture, left, { ...gave, read, digestChecked: false });
   }
+  const began = state.given.clock.now();
   const gone = over(run, "ocr-worker", wanted.silent);
   let came: OcrRead | { readonly failed: StepFailed };
   if (gone !== null) came = { failed: gone };
@@ -100,14 +102,15 @@ export async function readPicturesOf(state: State, ctx: CallContext, run: Run, c
     spent: wanted.spent || failed?.again === true || gone !== null,
     silent: silentAfter(wanted.silent, "ocr-worker", failed),
   };
-  return move(state, ctx, run, capture, next, { ...gave, read, digestChecked: "read" in came && came.checked });
+  const took = "read" in came ? state.given.clock.now() - began : null;
+  return move(state, ctx, run, capture, next, { ...gave, read, digestChecked: "read" in came && came.checked }, took);
 }
 const asked = ({ work }: Run) => {
   if (work.asked === null) throw new Error("acquisition: nobody asked for pictures");
   return work.asked;
 };
 
-/** Lands what a picture gave, `null` for one that the text shows no more, and moves the request on, or ends it with its
+/** Lands what a picture gave, `null` for one that the text shows no more, with how long the worker took, and moves the request on, or ends it with its
  *  last, in one commit. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function move(
@@ -117,6 +120,7 @@ function move(
   capture: Sha256Hex,
   wanted: PicturesWanted,
   gave: PictureGave | null,
+  took: number | null = null,
 ): Came {
   const { document, work } = run;
   const { kinds, landing } = state.given;
@@ -126,6 +130,7 @@ function move(
       if (!landed.ok) return landed;
       if (gave.read.ok) followPicture(kinds, tx, document, gave.picture);
     }
+    if (took !== null) notePace(tx, "picture", 1, took);
     const { left, total } = wanted;
     if (left.length > 0) {
       runIn(

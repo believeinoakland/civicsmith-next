@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { picturesOf, textsHeld } from "@civicsmith/intake-text";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { readFrontier } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type PdfPage, pdfOf, zipOf } from "./files.ts";
@@ -17,7 +17,12 @@ const shown = async (w: World, document: Id<string>) =>
   (await w.done("ann", picturesOf, { document, after: null, limit: 20 })).items;
 /** The pictures beside a document's text, as a member asks for them. */
 const placesOf = async (w: World, document: Id<string>) =>
-  (await shown(w, document)).map(({ picture }) => picture) as unknown as Parameters<World["askPictures"]>[2];
+  (await shown(w, document)).map(({ picture }) => picture) as unknown as readonly JsonValue[];
+const askPictures = async (w: World, who: "ann" | "bo", document: Id<string>): Promise<void> => {
+  const pictures = await placesOf(w, document);
+  const [asked] = await w.askAgain(who, [{ document, what: { again: "pictures", pictures } }]);
+  if (asked?.ok !== true) assert.fail(`not asked for: ${JSON.stringify(asked)}`);
+};
 const readingOf = (w: World, document: Id<string>) => {
   const [held] = textsHeld(w.text, w.whole, [document]);
   return typeof held === "object" && held !== null ? held.reading.reading : assert.fail("nothing is read");
@@ -39,8 +44,8 @@ export const Cases = casesObject({
     const [one, other] = [await w.bring(pdfOf([CHARTS])), await w.bring(pdfOf([CHARTS, CHARTS]))];
     const before = readingOf(w, one);
     const digest = (document: Id<string>) => w.digests.get(document);
-    await w.askPictures("ann", one, await placesOf(w, one));
-    await w.askPictures("bo", other, await placesOf(w, other));
+    await askPictures(w, "ann", one);
+    await askPictures(w, "bo", other);
     await w.settle();
     assert.deepEqual(
       ocr.asked.map((ask) => [ask.digest === digest(one), ask.page, ask.picture]),
@@ -91,7 +96,7 @@ export const Cases = casesObject({
       const w = await world(state, env, ocr);
       const document = await w.bring(pdfOf([CHARTS, CHARTS, CHARTS]));
       ocr.isThere = false;
-      await w.askPictures("ann", document, await placesOf(w, document));
+      await askPictures(w, "ann", document);
       await w.settle();
       await w.pass(HOUR);
       assert.equal(ocr.asked.length, 8);
@@ -110,7 +115,7 @@ export const Cases = casesObject({
     const w = await world(state, env, ocr);
     const picture = "a picture, as its bytes stand in the file";
     const document = await w.bring(docxOf("The park is planned.", picture));
-    await w.askPictures("ann", document, await placesOf(w, document));
+    await askPictures(w, "ann", document);
     await w.settle();
     assert.deepEqual(
       ocr.asked.map(({ page, picture: named }) => [page, named]),
@@ -129,7 +134,7 @@ export const Cases = casesObject({
     });
     const w = await world(state, env, ocr);
     const document = await w.bring(pdfOf([CHARTS]));
-    await w.askPictures("ann", document, await placesOf(w, document));
+    await askPictures(w, "ann", document);
     await w.settle();
     assert.deepEqual([textsHeld(w.text, w.whole, [document])[0], w.index.units.size], ["held", 0]);
     assert.deepEqual(

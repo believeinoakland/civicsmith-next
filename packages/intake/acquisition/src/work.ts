@@ -24,6 +24,11 @@ export type Work = {
   readonly stalled: string | null;
   readonly judged: Instant | null;
   readonly claim: string | null;
+  /** Whether what a model was asked for may have gone to it, with no answer kept. */
+  readonly isSent: boolean;
+  /** A transcription's own: what it is for, and who pays. */
+  readonly project: Id<string> | null;
+  readonly account: string | null;
 };
 const orNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 const workOf = (row: Row): Work =>
@@ -42,11 +47,48 @@ const workOf = (row: Row): Work =>
     stalled: orNull(row.stalled),
     judged: orNull(row.judged_since),
     claim: orNull(row.claim),
+    isSent: Number(row.sent) === 1,
+    project: orNull(row.project),
+    account: orNull(row.account),
   }) as unknown as Work;
+
+/** How many pages or pictures a request is for, `null` for the whole of a document. */
+const countOf = (wants: JsonValue): readonly ["pages" | "pictures" | null, number | null] => {
+  if (wants === null) return [null, null];
+  return Array.isArray(wants) ? ["pages", wants.length] : ["pictures", (wants as { readonly total: number }).total];
+};
+/** Has what a member asked for wait. That the document has no work yet was judged in the same transaction. */
+export function askWork(
+  state: State,
+  tx: Transaction,
+  given: {
+    readonly document: Id<string>;
+    readonly what: Exclude<What, "first">;
+    readonly wants: JsonValue;
+    readonly asked: ReadingAsked;
+    readonly reading: ReadingId | null;
+    readonly project: Id<string> | null;
+    readonly account: string | null;
+  },
+): void {
+  const { account, asked, document, project, reading, wants, what } = given;
+  const { at, by, reason } = asked;
+  const [of, total] = countOf(wants);
+  runIn(
+    tx,
+    sql`INSERT INTO ${WORK} (document, what, wants, since, asked_by, asked_at, asked_why, project, account, reading, progress_of, progress_total, next_at) VALUES (${document}, ${what}, ${wants === null ? null : JSON.stringify(wants)}, ${at}, ${by}, ${at}, ${reason}, ${project}, ${account}, ${reading}, ${of}, ${total}, ${state.now()})`,
+  );
+}
 
 export function workOn(state: State, document: Id<string>): Work | null {
   const [row] = state.rows(sql`SELECT * FROM ${WORK} WHERE document = ${document}`);
   return row === undefined ? null : workOf(row);
+}
+
+/** Of what, and how much of it, a document's work has read. */
+export function progressIn(tx: Transaction, document: Id<string>): { readonly of: unknown; readonly read: number } {
+  const [row] = runIn(tx, sql`SELECT progress_of, progress_read FROM ${WORK} WHERE document = ${document}`);
+  return { of: row?.progress_of ?? null, read: Number(row?.progress_read ?? 0) };
 }
 
 /** A run's hold on one document's work: the row as it was taken, the claim, and what it moves on as it goes. */
@@ -113,14 +155,25 @@ export const inWork = <T, K extends string = never>(
   });
 
 /** Moves the row on after a step gave: a try of the next one is begun with it, or, where the run stops here, its claim
- *  goes. */
+ *  goes. What a model answered is kept with it, or was refused. */
 export function goOn(state: State, tx: Transaction, run: Run, goes: boolean): void {
   const now = state.now();
   const [claim, until, tries] = goes ? [run.claim, after(now, CLAIM), 1] : [null, null, 0];
   runIn(
     tx,
-    sql`UPDATE ${WORK} SET tries = ${tries}, stalled = NULL, judged_since = NULL, next_at = ${now}, claim = ${claim}, claimed_until = ${until} WHERE document = ${run.document}`,
+    sql`UPDATE ${WORK} SET tries = ${tries}, stalled = NULL, judged_since = NULL, sent = 0, next_at = ${now}, claim = ${claim}, claimed_until = ${until} WHERE document = ${run.document}`,
   );
+}
+/** Has the other requests go before what is left of this one, of which a page was read. */
+export const countTurn = (tx: Transaction, run: Run): void =>
+  void runIn(tx, sql`UPDATE ${WORK} SET turned = turned + 1 WHERE document = ${run.document}`);
+/** Whether another request waits for a run now. */
+export function othersWait(state: State, document: Id<string>): boolean {
+  const now = state.now();
+  const [row] = state.rows(
+    sql`SELECT 1 AS waits FROM ${WORK} WHERE asked_by IS NOT NULL AND document <> ${document} AND out = 0 AND next_at <= ${now} AND (claim IS NULL OR claimed_until <= ${now}) LIMIT 1`,
+  );
+  return row !== undefined;
 }
 /** Has the work stand still until an instant, for a failure by its code. */
 export const standStill = (tx: Transaction, run: Run, tries: number, stalled: string, next: Instant): void =>

@@ -54,6 +54,9 @@ The head of `src/state.ts` says which one place answers each fact, and has the t
 - `trying.ts`: every figure of time: a claim, the waits between tries, a run. `work.ts`: the rows, and `inWork`, the one way a run commits. `saved.ts`: the state cut into parts.
 - `turns.ts`: which work is next, and the consumers. `drive.ts`: a run on one document, step by step. `stepping.ts`: one step answered, `source.ts` the file by ranges, `pdf.ts` a PDF whole, without its pictures, or a page at a time, `workers.ts` what a worker or a model does. `beginning.ts`: what a reading starts from. `waiting.ts`: what a run does about a step that gave nothing.
 - `pictures.ts`: the pictures a member asked for, one a run, without a ladder; `PicturesWanted` is what their row keeps in `wants`.
+- `planning.ts`: what a request to read again would do to each document, or why not; `asking.ts` tells its cost by it, and asks by it again in the act. `transcribing.ts` does both for a model's transcription. A cost shown is given back as a digest of what was judged, for the member who saw it, without how long it takes.
+- `transcriber.ts`: a model asked for pages, `sent` written before; `page-pictures.ts`: a page's picture. `pace.ts`: how long this copy takes over a page, a byte or a picture.
+- `standing.ts`: where a text stands, for every answer; `repairs.ts`: why it could be read better. `drift.ts`: which calibration was found worse. `items.ts`: what members are told, from `TOLD` and `drift.ts`. `positions.ts`: a page's position, sealed.
 - `landing.ts`: a piece, batch by batch. `ending.ts`: the end of a reading, in one commit. `log.ts`: the looks, and the frontier's channel. `telling.ts`: whom to tell.
 - `following.ts`: the two feeds; what goes as a document goes out of use, is altered, or is a register's file.
 - `calibrations.ts`: which is live, and what pages rest on.

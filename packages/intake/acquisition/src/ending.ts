@@ -4,19 +4,20 @@ import type { FormatKey } from "@civicsmith/found-formats";
 import type { FinishedReading } from "@civicsmith/found-reading";
 import { type ContentHash, stateContentHash } from "@civicsmith/intake-capture";
 import { judgeKind, landKind, readAsKind } from "@civicsmith/intake-interpretation";
-import { type BodyText, bodyText, endBody, giveUpBody } from "@civicsmith/intake-text";
+import { type BodyEnded, type BodyText, bodyText, endBody, giveUpBody } from "@civicsmith/intake-text";
 import { canonicalJson, type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { settleRests } from "./calibrations.ts";
 import { STEP_TRIES } from "./declare.ts";
 import { logReading } from "./log.ts";
+import { notePace } from "./pace.ts";
 import { encoded } from "./platform.ts";
 import type { Beside } from "./saved.ts";
 import type { State } from "./state.ts";
 import { tellEnded } from "./telling.ts";
 import { ENDED, isGivenUp } from "./trying.ts";
 import { accept } from "./values.ts";
-import { dropWork, inWork, type Run } from "./work.ts";
+import { dropWork, inWork, progressIn, type Run, type Work } from "./work.ts";
 
 /** The formats whose content is a table: what they yield is a dataset. */
 const TABLES: readonly (FormatKey | null)[] = ["delimited", "xlsx", "xls", "ods"];
@@ -57,9 +58,12 @@ export function contentHash({ profile, units }: BodyText): ContentHash | null {
 }
 
 /** Whether a reading stopped short of what it was for: refused whole, but for an archive, whose files are documents of
- *  their own; or ended with pages owed, or with its rest lost; or, asked for, not what is read now. */
-const isShort = (finished: FinishedReading | null, took: boolean, isAsked: boolean): boolean => {
-  if (finished === null || (isAsked && !took)) return true;
+ *  their own; or ended with pages owed, or with its rest lost; or, asked for, not what is read now; or, asked for some
+ *  pages, one of them was given no words. */
+const isShort = (finished: FinishedReading | null, { pages, took }: BodyEnded, { asked, wants, what }: Work) => {
+  if (finished === null || (asked !== null && !took)) return true;
+  if (what === "pages" || what === "transcription")
+    return pages !== null && (wants as readonly number[]).some((page) => !pages.includes(page));
   if (finished.stated !== null) return finished.stated.why !== "archive";
   return finished.owed.length > 0 || finished.cut !== null;
 };
@@ -110,9 +114,13 @@ export async function end(
       if (!stated.ok) return stated;
     }
     settleRests(tx, document, held);
+    if (finished !== null && finished.stated === null && beside.reads !== "pages") {
+      const { of, read } = progressIn(tx, document);
+      notePace(tx, of === "bytes" ? "byte" : "page", read, beside.took);
+    }
     const spent = beside.spent || finished === null || isGivenUp(run.tries);
     logReading(state, tx, ctx, document, capture, { spent, took, pictures: null });
-    tellEnded(state, tx, work, isShort(finished, took, work.asked !== null));
+    tellEnded(state, tx, work, isShort(finished, came.value, work));
     dropWork(tx, document);
     return accept("ended" as const);
   });

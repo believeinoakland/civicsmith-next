@@ -7,6 +7,7 @@ import {
   type ReadingAnswer,
   type ReadingStep,
   type StepFailed,
+  type TranscriberStep,
 } from "@civicsmith/found-reading";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -16,6 +17,7 @@ import { giveWay } from "./platform.ts";
 import { type Beside, saveBeside } from "./saved.ts";
 import { FileSource, notGiven } from "./source.ts";
 import { done, type State } from "./state.ts";
+import { askTranscriber } from "./transcriber.ts";
 import { inWork, type Run } from "./work.ts";
 import { askWorker } from "./workers.ts";
 
@@ -88,6 +90,11 @@ export class OpenFile {
     const { answer } = gave as { readonly answer: { readonly ok: boolean } };
     return !answer.ok && "again" in answer && "ended" in answer ? { failed: answer as StepFailed } : { gave };
   }
+  /** Has a model read the pages' pictures. */
+  transcribe(state: State, ctx: CallContext, run: Run, step: TranscriberStep): Promise<Given> {
+    this.#source.kept = null;
+    return askTranscriber(state, ctx, run, this.#source, step);
+  }
   release(): void {
     this.#pdf = null;
     this.#reader.release();
@@ -104,6 +111,8 @@ export async function answerOf(state: State, ctx: CallContext, run: Run, file: O
       return file.pages(state, ctx, run, step);
     case "calibration":
       return { gave: { to: "calibration", answer: calibrationFor(state, step.engine, step.version) } };
+    case "transcriber":
+      return file.transcribe(state, ctx, run, step);
     default:
       return askWorker(state, ctx, run, step);
   }

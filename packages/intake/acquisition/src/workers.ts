@@ -1,19 +1,12 @@
-// What the PDF worker, the OCR worker and a model are asked for as a reading comes to them, and what is made of each
+// What the PDF worker and the OCR worker are asked for as a reading comes to them, and what is made of each
 // answer: text; that nothing there can be read; that it failed, and whether another try may do better; or that the file
 // isn't the one captured, which only file safety can judge.
 import type { OcrClient, PageReading, PageRequest } from "@civicsmith/fleet-ocr-worker";
 import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
-import type {
-  OcrWorkerAnswer,
-  OcrWorkerRefused,
-  OcrWorkerStep,
-  PdfWorkerStep,
-  TranscriberStep,
-} from "@civicsmith/found-reading";
+import type { OcrWorkerAnswer, OcrWorkerRefused, OcrWorkerStep, PdfWorkerStep } from "@civicsmith/found-reading";
 import { judgeBytes, objectForUse } from "@civicsmith/intake-file-safety";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { later } from "./later.ts";
 import { keptBy, notGiven } from "./source.ts";
 import type { State } from "./state.ts";
 import type { Given } from "./stepping.ts";
@@ -151,17 +144,13 @@ export async function askOcr(
   }
 }
 
-const askTranscriber: (state: State, ctx: CallContext, run: Run, step: TranscriberStep) => Promise<Given> =
-  later("what a model reads");
-
-/** Answers a step that a worker or a model does. */
+/** Answers a step that a worker does. */
 export async function askWorker(
   state: State,
   ctx: CallContext,
   run: Run,
-  step: PdfWorkerStep | OcrWorkerStep | TranscriberStep,
+  step: PdfWorkerStep | OcrWorkerStep,
 ): Promise<Given> {
-  if (step.ask === "transcriber") return askTranscriber(state, ctx, run, step);
   if (step.ask === "pdf-worker") return askPdf(state, ctx, run.document, step);
   const came = await askOcr(state, ctx, run.document, { page: step.page });
   if (!("read" in came)) return came;

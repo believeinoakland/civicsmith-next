@@ -9,7 +9,6 @@ import {
   type PageSourceWhy,
   type PdfImage,
   type PdfRangeReading,
-  type PdfRangeSource,
   type PdfUnreadable,
   type Producer,
   pageSource,
@@ -19,16 +18,11 @@ import {
 import type { PagesStep, StepFailed } from "@civicsmith/found-reading";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { giveWay } from "./platform.ts";
-import type { FileSource } from "./source.ts";
+import { type FileSource, rangesOf } from "./source.ts";
 
 type Range = Pick<PagesStep, "from" | "count" | "maxBytes">;
 type Unopened = NotAPdf | PdfUnreadable;
 export type PagesRead = { readonly ok: true; readonly range: PdfRangeReading } | Unopened | StepFailed;
-
-const rangesOf = (source: FileSource): PdfRangeSource => ({
-  size: source.size,
-  readRange: (offset, length) => source.read(offset, length),
-});
 
 /** Opens a PDF, whole or as a copy without its pictures; or answers why it is none, or `null` where it can only be read a
  *  page at a time, or was not given (`FileSource.kept`). */

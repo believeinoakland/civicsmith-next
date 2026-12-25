@@ -1,5 +1,6 @@
-// Makers of the shared result shapes, and readers of what a foundation or the kernel makes. Pure.
-import { type Accepted, type Instant, instantAt, type Refused } from "@civicsmith/kernel-grammar";
+// Makers of the shared result shapes, and readers of what a foundation or the kernel makes, and of values from outside.
+// Pure.
+import { type Accepted, type Instant, instantAt, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -20,3 +21,37 @@ export const instantOf = (milliseconds: number): Instant => instantAt(millisecon
 export const ordered = (at: Instant): Instant => instantOf(Date.parse(at));
 /** The instant so many milliseconds after another. */
 export const after = (at: Instant, milliseconds: number): Instant => instantOf(Date.parse(at) + milliseconds);
+
+export type Check = (value: unknown) => boolean;
+/** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+/** A list of at least one. */
+export const someOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.length > 0 && value.every(check);
+export const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+/** An object of exactly the fields named, each by its check. */
+export const object =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries(fields).every(
+      ([key, check]) => Object.hasOwn(value, key) && check((value as Readonly<Record<string, unknown>>)[key]),
+    );
+/** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
+export const parser =
+  <A>(fields: Readonly<Record<string, Check>>) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> =>
+    object(fields)(input) ? accept(input as A) : refuse("arguments_malformed");

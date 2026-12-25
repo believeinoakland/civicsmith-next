@@ -23,6 +23,7 @@ export const besideOf = (reads: Beside["reads"]): Beside => ({
   spent: false,
   pdf: "unopened",
   silent: [],
+  took: 0,
 });
 
 /** Begins the reading that the work is for, in one commit with its row and the ladder's first state. One whose saved
@@ -66,7 +67,7 @@ export function begin(state: State, ctx: CallContext, run: Run, facts: HeldFile)
     const now = state.now();
     runIn(
       tx,
-      sql`UPDATE ${WORK} SET reading = ${body.value}, began = COALESCE(began, ${now}), paced_at = ${now}, paced_read = 0, progress_of = NULL, progress_read = 0, progress_total = NULL WHERE document = ${document}`,
+      sql`UPDATE ${WORK} SET reading = ${body.value}, began = COALESCE(began, ${now}), paced_at = ${now}, paced_read = 0, progress_of = ${pages === null ? null : "pages"}, progress_read = 0, progress_total = ${pages?.length ?? null} WHERE document = ${document}`,
     );
     saveLadder(tx, document, began.state, beside);
     return accept(body.value);

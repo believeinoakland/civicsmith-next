@@ -10,7 +10,7 @@ import { type Beside, saveBeside, saveLadder } from "./saved.ts";
 import { runIn, type State } from "./state.ts";
 import { WORK } from "./tables.ts";
 import { accept } from "./values.ts";
-import { goOn, inWork, type Run } from "./work.ts";
+import { countTurn, goOn, inWork, othersWait, type Run } from "./work.ts";
 
 /** What the document is judged to be by a piece, whole, `null` where the piece changes nothing of that. It is judged
  *  once for each piece, and kept with it, however often the piece is given. */
@@ -40,12 +40,16 @@ export async function land(
   const { piece } = step;
   const { document, reading } = run;
   if (reading === null) throw new Error("acquisition: a piece is landed of a reading that has not begun");
+  const began = state.given.clock.now();
   const next = await answerStep(at.ladder, { to: "land", n: piece.n });
   if (!next.ok) throw new Error(`acquisition: the ladder does not know the piece it gave (${next.code})`);
   const beside = await judged(state, ctx, run, at.beside, step);
   const profile = beside.judged?.n === piece.n ? beside.judged.profile : null;
+  // Pages read again in place had their turn as each was read.
+  const isTurn = run.work.asked !== null && beside.reads !== "pages";
   for (;;) {
-    const isOn = goes();
+    const isOn = goes() && !(isTurn && othersWait(state, document));
+    const left = { ...beside, checked: false, took: beside.took + state.given.clock.now() - began };
     const landed = inWork(state, ctx, run, (tx) => {
       const given = { piece, profile, digestChecked: beside.checked };
       const batch = landPiece(state.given.landing, tx, ctx, document, reading, given);
@@ -63,13 +67,14 @@ export async function land(
         tx,
         sql`UPDATE ${WORK} SET progress_of = ${of}, progress_read = ${read}, progress_total = ${total}, moved = ${now} WHERE document = ${document}`,
       );
-      saveLadder(tx, document, next.state, { ...beside, checked: false });
+      saveLadder(tx, document, next.state, left);
+      if (isTurn) countTurn(tx, run);
       goOn(state, tx, run, isOn);
       return accept(true);
     });
     if (!landed.ok) return landed.code;
     if (landed.value) {
-      run.at = { ladder: next.state, beside: { ...beside, checked: false } };
+      run.at = { ladder: next.state, beside: left };
       run.tries = 1;
       return isOn ? "goes" : "stops";
     }

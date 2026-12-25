@@ -5,20 +5,35 @@ import { heldDocuments } from "@civicsmith/intake-review";
 import { mayLand } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Transaction } from "@civicsmith/kernel-store";
 import { begin, besideOf } from "./beginning.ts";
 import { end } from "./ending.ts";
 import { clearAltered, clearRegister, howHeld, isInUse, isOfOtherBytes } from "./following.ts";
 import { land } from "./landing.ts";
+import { notePace } from "./pace.ts";
 import { readPicturesOf } from "./pictures.ts";
 import { type Beside, readSaved, saveLadder } from "./saved.ts";
 import type { HeldFile } from "./source.ts";
 import { done, type State } from "./state.ts";
 import { type Asking, answerOf, type Given, OpenFile } from "./stepping.ts";
 import { tellStopped } from "./telling.ts";
-import { DAY, isGivenUp, THREW, waitAfter } from "./trying.ts";
+import { DAY, ENDED, isGivenUp, THREW, waitAfter } from "./trying.ts";
 import { after } from "./values.ts";
 import { isWaitedOut, over, silentAfter, stand, tryLater } from "./waiting.ts";
-import { beginAnew, type Came, comeBack, dropWork, goOn, inWork, type Run, standStill, take, waitOut } from "./work.ts";
+import {
+  beginAnew,
+  type Came,
+  comeBack,
+  countTurn,
+  dropWork,
+  goOn,
+  inWork,
+  othersWait,
+  type Run,
+  standStill,
+  take,
+  waitOut,
+} from "./work.ts";
 import { judge } from "./workers.ts";
 
 /** Goes on with one document's work until it ends, stands still, or the run's time is over; and answers whether it
@@ -64,10 +79,13 @@ async function drive(
 ): Promise<Came> {
   const { document } = run;
   run.at = run.reading === null ? null : readSaved(state, document, facts.capture);
+  // What a model was asked for may have been paid for, and its answer never came, or went with the state.
+  // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+  if (run.work.what === "transcription" && run.reading !== null && (run.at === null || run.work.isSent)) {
+    const cut = { ...run, work: { ...run.work, stalled: ENDED } };
+    return end(state, ctx, cut, run.at?.beside ?? besideOf("pages"), facts.capture, null);
+  }
   if (run.at === null) {
-    // What a model was asked for may have been paid for, and its answer went with the state.
-    if (run.reading !== null && run.work.what === "transcription")
-      return end(state, ctx, run, besideOf("pages"), facts.capture, null);
     const began = begin(state, ctx, run, facts);
     if (began !== "goes") return began;
   }
@@ -101,11 +119,14 @@ async function pass(
   const { ask } = step;
   const gone = over(run, ask, besideIn(run).silent);
   if (gone?.ended === true && ask === "pages" && besideIn(run).pdf === "unopened") return byPage(state, ctx, run);
+  const began = state.given.clock.now();
   const given =
     gone === null ? await sound(state, ctx, run, () => answerOf(state, ctx, run, file, step)) : { failed: gone };
   if ("stands" in given) return stand(state, ctx, run, given.stands);
   const before = besideIn(run);
   const failed = "failed" in given ? given.failed : null;
+  const took = state.given.clock.now() - began;
+  const isPicture = ask === "ocr-worker" || ask === "transcriber";
   if (failed !== null && isWaitedOut(run, ask, failed, before.silent)) return tryLater(state, ctx, run, failed);
   const answer =
     "gave" in given
@@ -119,8 +140,14 @@ async function pass(
     checked: ("gave" in given ? given.checked : undefined) ?? before.checked,
     spent: before.spent || failed?.again === true || gone !== null,
     silent: silentAfter(before.silent, ask, failed),
+    took: before.took + (isPicture ? 0 : took),
   };
-  return keepOn(state, ctx, run, { ladder: moved.state, beside }, hasTime());
+  // Of what a member asked for one page is read, and then the others go first.
+  const isOn = hasTime() && !(isPicture && run.work.asked !== null && othersWait(state, run.document));
+  return keepOn(state, ctx, run, { ladder: moved.state, beside }, isOn, (tx) => {
+    if (isPicture) countTurn(tx, run);
+    if (ask === "ocr-worker" && gone === null && failed === null) notePace(tx, "ocr_page", 1, took);
+  });
 }
 /** What a step gives, once no worker's word stands against the file's bytes. */
 async function sound(state: State, ctx: CallContext, run: Run, ask: () => Promise<Given>) {
@@ -133,8 +160,16 @@ const byPage = (state: State, ctx: CallContext, run: Run): Came | "goes" =>
   keepOn(state, ctx, run, { ladder: ladderIn(run), beside: { ...besideIn(run), pdf: "by-page" } }, true);
 
 /** Keeps where the ladder stands now, and has the run go on with its next step, or stop. */
-function keepOn(state: State, ctx: CallContext, run: Run, at: NonNullable<Run["at"]>, isOn: boolean): Came | "goes" {
+function keepOn(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  at: NonNullable<Run["at"]>,
+  isOn: boolean,
+  also: (tx: Transaction) => void = () => undefined,
+): Came | "goes" {
   const kept = inWork(state, ctx, run, (tx) => {
+    also(tx);
     saveLadder(tx, run.document, at.ladder, at.beside);
     goOn(state, tx, run, isOn);
     return done;

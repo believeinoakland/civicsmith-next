@@ -20,6 +20,10 @@
 //   which calibration is live                             `CALIBRATION`, by the last recorded of an engine
 //   which readings rest on which calibration              `RESTS`, counted for the reading that is told
 //   whom to tell of a reading that ended, and why         `TOLD`; how the document stands is asked as it is read
+//   where a document's text stands                        `standing.ts`, worked out of the above as it is asked
+//   what a request would read, and why it is refused      `planning.ts`, `transcribing.ts`: for its cost, and again in
+//                                                         the act
+//   how long a step takes in this copy                    `PACE`, by `pace.ts`
 //
 // The states of a document's work, by its row in `WORK`. The contract's two tables say what is told of them; this one
 // says what is written. "tries" is of the step that is next, and is set as that step is begun, so that a run which dies
@@ -36,6 +40,8 @@
 //   goes                        the run's time is over              the claim goes; tries = 0
 //   goes                        a batch lands, more of the piece    tries = 1; the ladder stands at the same piece
 //   goes                        a piece has landed                  the ladder saved, progress, moved; tries = 1
+//   goes, asked by a member     a page was asked of an engine, or   turned + 1; the claim goes where another request waits
+//                               a piece of the whole has landed
 //   goes                        a step fails and may pass           stalled, next_at; the claim goes
 //   goes                        and that was the last try, or       the ladder is told that it is given up; tries = 1
 //                               tries has passed `STEP_TRIES`
@@ -125,6 +131,7 @@ const ITSELF = must(parseActor("acquisition"), "the package's own name as an act
 export class State {
   readonly given: C.AcquisitionStart;
   order: C.WorkOrder | null = null;
+  transcriber: C.Transcriber | null = null;
   constructor(given: C.AcquisitionStart) {
     this.given = given;
   }
@@ -153,6 +160,18 @@ export class State {
     const bytes = new Uint8Array(16);
     this.given.randomness.fill(bytes);
     return sha256(bytes).slice(0, 32);
+  }
+  /** The secret that positions and costs shown are sealed under, drawn where none is held: at first, and in a copy put
+   *  back. It is asked for outside any transaction. */
+  secret(): string {
+    const held = this.kept("secret");
+    if (held !== null) return held;
+    const made = this.drawn() + this.drawn();
+    this.transact(null, (tx) => {
+      keep(tx, "secret", made);
+      return done;
+    });
+    return made;
   }
   serves(document: Id<string>): C.Serves {
     return this.order === null ? null : this.order(document);

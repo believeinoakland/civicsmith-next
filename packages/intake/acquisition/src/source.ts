@@ -1,6 +1,7 @@
 // A captured file as this program's own readers read it: by ranges, each asked of file safety anew, so that a file that
 // goes out of use gives no byte more.
 import type { RangeSource } from "@civicsmith/found-formats-container";
+import type { PdfRangeSource } from "@civicsmith/found-formats-pdf";
 import type { StepFailed } from "@civicsmith/found-reading";
 import { type objectForUse, readForUse } from "@civicsmith/intake-file-safety";
 import type { HeldDocument } from "@civicsmith/intake-review";
@@ -35,6 +36,18 @@ export function keptBy(code: Refusal<typeof readForUse> | Refusal<typeof objectF
   return code === "file_absent" || code === "files_unavailable" ? notGiven(code) : null;
 }
 
+/** Whether a code a reading was refused with says that the file was not given, and nothing of the file: this program's
+ *  storage's, or a worker's. */
+export const isFileNotGiven = (code: string): boolean => NOT_GIVEN.has(code);
+const NOT_GIVEN: ReadonlySet<string> = new Set([
+  "file_absent",
+  "files_unavailable",
+  "file-not-found",
+  "part-not-found",
+  "file-unreadable",
+  "store-not-bound",
+]);
+
 /** Many small reads of one place, as of an archive's directory, are one read of the storage. */
 const WINDOW = 1024 * 1024;
 
@@ -66,3 +79,8 @@ export class FileSource implements RangeSource {
     throw new Error(`acquisition: the file was not given (${got.code})`);
   }
 }
+/** The file as the reader of PDFs takes it. */
+export const rangesOf = (source: FileSource): PdfRangeSource => ({
+  size: source.size,
+  readRange: (offset, length) => source.read(offset, length),
+});

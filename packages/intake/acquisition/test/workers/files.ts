@@ -12,8 +12,14 @@ export type PdfPage = {
 };
 /** The whole of a page, which a scan of it covers. */
 export const SCAN: PdfPage = { lines: [], pictures: [[0, 0, 612, 792]] };
-/** What of a file is not its pages: that it is encrypted, how many bytes its pictures have, and how many nothing shows. */
-type More = { readonly isEncrypted?: boolean; readonly pictureBytes?: number; readonly idleBytes?: number };
+/** What of a file is not its pages: that it is encrypted; that its pictures are ten grey pixels square, as they stand,
+ *  and not only called a JPEG; how many bytes its pictures have, and how many nothing shows. */
+type More = {
+  readonly isEncrypted?: boolean;
+  readonly isPlain?: boolean;
+  readonly pictureBytes?: number;
+  readonly idleBytes?: number;
+};
 const TOP = 720;
 const LEADING = 14;
 /** Every character is half as wide as the type is high, so a line's rectangle is known. */
@@ -34,9 +40,9 @@ export function pdfOf(pages: readonly PdfPage[], more: More = {}): Uint8Array {
   const undecoded = add(
     `<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Odd /FirstChar 32 /LastChar 126 /Widths [${Array(95).fill(500).join(" ")}] /ToUnicode ${none} 0 R >>`,
   );
-  const data = "x".repeat(more.pictureBytes ?? 10);
+  const data = "x".repeat(more.pictureBytes ?? (more.isPlain ? 100 : 10));
   const picture = add(
-    `<< /Type /XObject /Subtype /Image /Width 10 /Height 10 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n${data}\nendstream`,
+    `<< /Type /XObject /Subtype /Image /Width 10 /Height 10 /ColorSpace /DeviceGray /BitsPerComponent 8 ${more.isPlain ? "" : "/Filter /DCTDecode "}/Length ${data.length} >>\nstream\n${data}\nendstream`,
   );
   if (more.idleBytes !== undefined) stream(" ".repeat(more.idleBytes));
   const kids = pages.map(({ lines, links = {}, isUndecoded = false, pictures = [] }) => {

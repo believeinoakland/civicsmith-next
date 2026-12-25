@@ -12,7 +12,8 @@ import { SAVED } from "./tables.ts";
  *  held to its digest, by the worker that gave the pages of the piece in hand. `spent` says that a step was tried as
  *  often as one is, for the look at the end. `pdf` is how a PDF is read here: nothing is known of its opening yet, it
  *  opened, or its pages are cut out one by one, since it can't be opened. `silent` names what was waited for through
- *  every try of a step, a worker or what keeps the files, and has given nothing since. */
+ *  every try of a step, a worker or what keeps the files, and has given nothing since. `took` is the milliseconds that
+ *  the reading's steps took so far, but for what the OCR worker and a model did, whose pages are measured by themselves. */
 export type Beside = {
   readonly reads: "first" | "whole" | "pages";
   readonly detected: Detection | null;
@@ -21,6 +22,7 @@ export type Beside = {
   readonly spent: boolean;
   readonly pdf: "unopened" | "opens" | "by-page";
   readonly silent: readonly Waited[];
+  readonly took: number;
 };
 export type Waited = "file" | "pdf-worker" | "ocr-worker" | "transcriber";
 

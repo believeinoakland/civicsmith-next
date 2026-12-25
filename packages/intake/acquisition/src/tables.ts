@@ -67,8 +67,9 @@ export const TOLD = table(
   ],
   { key: ["n"], bundleColumn: "document" },
 );
-/** How long this copy took over one `page`, one page of the OCR worker's (`ocr_page`) and one `picture`: how many were
- *  measured, and the milliseconds they took together. */
+/** How long this copy took over a `page` as its own readers and the PDF worker read it, a `byte` of a document without
+ *  pages, one page of the OCR worker's (`ocr_page`) and one `picture`: how many were measured, and the milliseconds they
+ *  took together. */
 export const PACE = table(
   "pace",
   (t) => [sql`CREATE TABLE ${t} (of TEXT PRIMARY KEY, n INTEGER NOT NULL, took INTEGER NOT NULL)`],

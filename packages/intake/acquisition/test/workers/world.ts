@@ -29,7 +29,6 @@ import {
 import { INTERPRETATION_PACKAGE, READING_WORK, startInterpretation } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
-  type PictureGave,
   type ReadingId,
   registerReadingListener,
   registerRegisterFiles,
@@ -39,7 +38,14 @@ import {
 } from "@civicsmith/intake-text";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import {
+  bindItemPackage,
+  createItemCatalog,
+  itemProducers,
+  itemReader,
+  type ReadItem,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -70,7 +76,6 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
-  arm,
   bindSchedulerPackage,
   createScheduler,
   fire,
@@ -78,6 +83,7 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  append,
   bindEveryScope,
   bindPackage,
   fileKey,
@@ -93,8 +99,17 @@ import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@c
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startCaptureFamily } from "@civicsmith/world-capture";
-import { ACQUISITION_PACKAGE, startAcquisition } from "../../contract.ts";
-import { picturesWanted } from "../../src/pictures.ts";
+import {
+  ACQUISITION_ITEMS,
+  ACQUISITION_PACKAGE,
+  type RereadAsked,
+  readAgain,
+  rereadCost,
+  startAcquisition,
+} from "../../contract.ts";
+import { standingOf } from "../../src/standing.ts";
+import { State } from "../../src/state.ts";
+import { CALIBRATION } from "../../src/tables.ts";
 
 export * from "@civicsmith/clock";
 
@@ -466,7 +481,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
       ocr: given.ocr ?? null,
       build: "program-1",
       record: recordOf(ACQUISITION_PACKAGE),
-      items: itemsOf(ACQUISITION_PACKAGE, []),
+      items: itemsOf(ACQUISITION_PACKAGE, ACQUISITION_ITEMS),
       position: (ctx, project) =>
         ctx.sight.projects !== "all" && ctx.sight.projects.includes(project) ? "joined" : null,
     }),
@@ -564,15 +579,46 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
   const spoil = (): void =>
     void state.storage.sql.exec(`UPDATE "${tableOf("saved")}" SET held = '{"form":"another"}' WHERE part = 0`);
 
-  /** Has a member ask for pictures beside a document's text, by the row of work that asking writes. */
-  async function askPictures(who: Who, document: Id<string>, pictures: readonly PictureGave["picture"][]) {
-    const wants = JSON.stringify(picturesWanted(pictures));
-    state.storage.sql.exec(
-      `INSERT INTO "${tableOf("work")}" (document, what, wants, since, asked_by, asked_at, asked_why, next_at) VALUES (?, 'pictures', ?, ?, ?, ?, 'The chart is needed.', ?)`,
-      ...[document, wants, when(), who, when(), when()],
-    );
-    await arm(own.scheduler);
+  /** Has a member ask for a reading again, as they do: shown what it takes, and then asking. */
+  async function askAgain(who: Who, documents: readonly RereadAsked[], reason = "The chart is needed.") {
+    const { seen } = await done(who, rereadCost, { documents });
+    const answers = await done(who, readAgain, { documents, seen, reason });
+    return answers.map(({ outcome }) => outcome);
   }
+  /** The items a member is told of by this package, as the feed reads them. */
+  async function itemsFor(who: Who): Promise<readonly ReadItem[]> {
+    const reader = itemReader(catalog);
+    const ctx = await as(who);
+    const all: ReadItem[] = [];
+    for (const { name: producer } of itemProducers(reader).filter(({ owner }) => owner === ACQUISITION_PACKAGE.name)) {
+      const read = value(await readItemsAfter(reader, ctx, producer, null, 100, new Promise(() => {})));
+      all.push(...(read.answered ? read.items : assert.fail(`${producer} did not answer: ${read.failure}`)));
+    }
+    return all;
+  }
+
+  /** Where a document's text stands, as the call for the system is told. */
+  const standing = (document: Id<string>) => standingOf(State.of(acquiring), whole, [document])[0] ?? null;
+  /** Has a measurement of the OCR worker's engine be recorded: its id, its letter, and the one it took the place of. */
+  const calibrate = (id: string, letter: string | null, supersedes: string | null, probe = "ten pages"): void =>
+    void value(
+      State.of(acquiring).transact(null, (tx) =>
+        append(tx, CALIBRATION, {
+          ...{
+            calibration: id,
+            engine: "tesseract",
+            version: "5.5",
+            at: when(),
+            letter,
+            probe,
+            supersedes,
+            drift: null,
+          },
+          ...{ inputs: "{}", scores: "{}", figures: "accuracy", decision: "whether to rest on it", by_actor: "ann" },
+          recorded: when(),
+        }),
+      ),
+    );
 
   /** One firing of the scheduler, and no more. */
   const once = async (): Promise<void> => assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
@@ -650,7 +696,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     pass,
     rowsOf,
     spoil,
-    askPictures,
+    askAgain,
+    itemsFor,
+    standing,
+    calibrate,
     digestsOf,
     when,
     as,

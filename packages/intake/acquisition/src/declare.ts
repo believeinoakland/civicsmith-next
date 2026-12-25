@@ -1,9 +1,19 @@
-// What the package declares: itself, and the fixed values of its contract.
-import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+// What the package declares: itself, the fixed values of its contract, and its ops with the parsers their arguments
+// enter by.
+import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type AnswerFor,
+  type Applies,
+  type AuthoredNature,
+  declareOp,
+  type LookNature,
+  type Op,
+  type Weight,
+} from "@civicsmith/kernel-ops";
 import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { must } from "./values.ts";
+import { type Check, listOf, must, number, object, orNull, parser, someOf, text } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("intake-acquisition");
@@ -42,3 +52,71 @@ export const ACQUISITION_PACKAGE: PackageDeclaration<CorpusScope> = Object.freez
 export const STEP_TRIES: typeof C.STEP_TRIES = 3;
 export const REREAD_DOCUMENTS_MAX: typeof C.REREAD_DOCUMENTS_MAX = 200;
 export const PROBE_CADENCE_DAYS: typeof C.PROBE_CADENCE_DAYS = 30;
+
+type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
+const base = { owner: PACKAGE_NAME, classes: ["interface"], target: null, dryRun: false } as const;
+
+/** An act of a member's own session. */
+const act = <A, M extends Applies, T extends AnswerFor<M>, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  applies: M,
+  weight: Weight,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, M, T, K, AuthoredNature>({
+      ...base,
+      name,
+      applies,
+      nature: "authored",
+      weight,
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
+/** A read of a member's session. */
+const look = <A, T extends JsonValue, K extends string>(name: string, parse: Parser<A>): Op<A, T, K, LookNature> =>
+  must(
+    declareOp<A, "one", T, K, LookNature>({
+      ...base,
+      name,
+      applies: "one",
+      nature: "look",
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
+
+const any: Check = () => true;
+const is =
+  (word: string): Check =>
+  (value) =>
+    value === word;
+const shapes: readonly Check[] = [
+  object({ again: is("unread") }),
+  object({ again: is("whole") }),
+  object({ again: is("pages"), pages: someOf(number) }),
+  object({ again: is("pictures"), pictures: is("unread") }),
+  object({ again: is("pictures"), pictures: listOf(any) }),
+];
+const documents = listOf(object({ document: text, what: (value) => shapes.some((shape) => shape(value)) }));
+const transcription = { document: text, pages: someOf(number), project: orNull(text), account: text };
+/** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
+export const PARSE = {
+  rereadCost: parser<ArgsOf<typeof C.rereadCost>>({ documents }),
+  readAgain: parser<ArgsOf<typeof C.readAgain>>({ documents, seen: text, reason: text }),
+  transcriptionCost: parser<ArgsOf<typeof C.transcriptionCost>>(transcription),
+  transcribePages: parser<ArgsOf<typeof C.transcribePages>>({ ...transcription, seen: text, reason: text }),
+};
+
+const reasoned = { rung: "reasoned", neverUndone: false, effectOutside: false } as const;
+export const rereadCost: typeof C.rereadCost = look("reread_cost", PARSE.rereadCost);
+export const readAgain: typeof C.readAgain = act("read_again", PARSE.readAgain, "proceed_and_report", reasoned);
+export const transcriptionCost: typeof C.transcriptionCost = look("transcription_cost", PARSE.transcriptionCost);
+/** The pictures of the pages leave the team, which nothing takes back. */
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+export const transcribePages: typeof C.transcribePages = act("transcribe_pages", PARSE.transcribePages, "one", {
+  ...reasoned,
+  effectOutside: true,
+});

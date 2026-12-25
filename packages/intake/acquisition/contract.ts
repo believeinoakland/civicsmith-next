@@ -94,11 +94,17 @@ import {
   CALIBRATION_ID as CALIBRATION_IDImpl,
   PROBE_CADENCE_DAYS as PROBE_CADENCE_DAYSImpl,
   REREAD_DOCUMENTS_MAX as REREAD_DOCUMENTS_MAXImpl,
+  readAgain as readAgainImpl,
+  rereadCost as rereadCostImpl,
   STEP_TRIES as STEP_TRIESImpl,
+  transcribePages as transcribePagesImpl,
+  transcriptionCost as transcriptionCostImpl,
 } from "./src/declare.ts";
+import { ACQUISITION_ITEMS as ACQUISITION_ITEMSImpl } from "./src/items.ts";
 import { later } from "./src/later.ts";
 import { ACQUISITION_READINGS as ACQUISITION_READINGSImpl } from "./src/readings.ts";
 import { registerWorkOrder as registerWorkOrderImpl, startAcquisition as startAcquisitionImpl } from "./src/start.ts";
+import { registerTranscriber as registerTranscriberImpl } from "./src/transcribing.ts";
 
 // ---- binding ----
 
@@ -574,7 +580,7 @@ export const rereadCost: Op<
   },
   ArgumentsMalformed | NotASession | DocumentsMalformed,
   "look"
-> = later("rereadCost");
+> = rereadCostImpl;
 
 /** Takes documents and what of each to read again, as `rereadCost` was given them, the value it answered and one
  *  reason, and asks for the readings, answering of each where its text then stands, or why it was refused, as the cost
@@ -627,7 +633,7 @@ export const readAgain: Op<
   >[],
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentsMalformed | CostChanged | WordsMalformed,
   "authored"
-> = later("readAgain");
+> = readAgainImpl;
 
 // ---- a page transcribed by a model ----
 
@@ -694,7 +700,7 @@ export type TranscriberRegistered = "transcriber_registered";
 export const registerTranscriber: (
   acquiring: Acquiring,
   transcriber: Transcriber,
-) => Outcome<true, TranscriberRegistered> = later("registerTranscriber");
+) => Outcome<true, TranscriberRegistered> = registerTranscriberImpl;
 
 /** No transcriber is registered: this copy has no assistant. */
 export type NoTranscriber = "no_transcriber";
@@ -732,7 +738,7 @@ export const transcriptionCost: Op<
   | ReadingUnderWay
   | ForeignCode,
   "look"
-> = later("transcriptionCost");
+> = transcriptionCostImpl;
 
 /** Takes the same with the value that says its cost was shown, and has a model transcribe the pages, answering where
  *  the text then stands. The pictures of those pages leave the team for the account's provider, which cannot be taken
@@ -781,7 +787,7 @@ export const transcribePages: Op<
   | WordsMalformed
   | ForeignCode,
   "authored"
-> = later("transcribePages");
+> = transcribePagesImpl;
 
 // ---- the order of work ----
 
@@ -1044,4 +1050,4 @@ export type CalibrationItemCode = "engine_measures_worse" | "by_measurement";
 // canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const ACQUISITION_ITEMS: readonly [ItemKind<ReadingItemCode>, ItemKind<CalibrationItemCode>] =
-  later("ACQUISITION_ITEMS");
+  ACQUISITION_ITEMSImpl;
