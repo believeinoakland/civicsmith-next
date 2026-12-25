@@ -955,7 +955,8 @@ export const registerAlsoWatched: (operating: Operating, reader: AlsoWatchedRead
 /** The project's members stopped its watch of the document, which stays stopped until one of them asks again. */
 export type StoppedByMember = "stopped_by_member";
 
-/** What became of one source of a watched investigation: the watch that stands for it, or why none does. */
+/** What became of one source of a watched investigation: the watch that stands for it, or why none does; but
+ *  `document_unknown` never says whether one stands. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 export type InvestigationSource = { readonly document: Id<string> } & (
   | { readonly watch: WatchId }
@@ -975,6 +976,17 @@ export type InvestigationSource = { readonly document: Id<string> } & (
  *  The member must take part in the project. Contribute is asked only where a watch would have to be stood up, and then
  *  a refusal writes nothing; a call that stops watches and stands none up, as with no document, is never refused for
  *  want of it.
+ *
+ *  A document named that the caller may not see keeps the watch that stands for it, and gets none where none does; it is
+ *  answered `document_unknown` either way, as one not held is, and nothing is refused on its account. One limited to
+ *  other projects than this has no watch to keep, whoever calls (`DocumentLimited`). One named no longer has its watch
+ *  stopped, seen or not.
+ *
+ *  What is answered for a document they may not see says nothing of the watch it keeps, which goes on as any does:
+ *  `watches`, its looks and its items show it to whoever may see the document it is judged against, and `newsAfter` tells
+ *  what it finds. A project has one watch of an address, so where that watch is judged against another document there,
+ *  which the caller does see, they see it go on, and can tell from it that something they may not see is still named at
+ *  that address.
  *
  *  With `null`, it keeps what the member's browser presents (`intake/fetch`'s `keepBrowser`), without which their watches
  *  don't run (`browser_unread`). That cannot be done inside a transaction, so whoever gives one does it before.
