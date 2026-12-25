@@ -57,6 +57,7 @@ import {
   STALE,
   STATED,
   WHEN,
+  WITHIN,
 } from "./tables.ts";
 
 // ---- ids and lookups ----
@@ -261,7 +262,9 @@ export function givenAttestation(
 }
 
 /** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` is
- *  the bound at which the record could not tell whether its passage lies in its document, or `null`. */
+ *  the bound at which the record could not tell whether its passage lies in its document, or `null`. It attests an event
+ *  of the kind the caller reads, and is numbered before what others state of that, which stands for whoever sees it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function holdAttestation(
   state: TimeState,
   tx: Transaction,
@@ -276,6 +279,11 @@ export function holdAttestation(
     tx,
     sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
   );
+  if (event !== null)
+    runIn(
+      tx,
+      sql`INSERT INTO ${STATED} (seq, event, part, value, attestation, author, made_at) VALUES ((SELECT coalesce(min(seq), 1) - 1 FROM ${STATED}), ${event}, ${"kind"}, ${canonicalJson(kindSeen(state, ctx, event, tx))}, ${id}, ${ctx.caller}, ${state.now()})`,
+    );
   return id;
 }
 
@@ -371,46 +379,82 @@ export function datedInOrder(state: TimeState, tx: Transaction | null, event: Ev
   return [...ordered, ...dated.filter((one) => !ordered.has(one))];
 }
 
-/** The governing attestation's id and the when it gives (`datedInOrder`); both `null` where none states a date. Where
- *  `among` names attestations, as though the event held those alone. */
+/** The attestation that governs among those named, or among all, and the when it gives (`datedInOrder`); both `null` where
+ *  none of them states a date. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function deriveWhen(
-  state: TimeState,
-  tx: Transaction | null,
-  event: EventId,
+  dated: readonly DatedAttestation[],
   among: ReadonlySet<string> | null = null,
 ): { readonly governing: AttestationId | null; readonly when: DateTime | null } {
-  const governing = datedInOrder(state, tx, event).find(({ id }) => among === null || among.has(id));
+  const governing = dated.find(({ id }) => among === null || among.has(id));
   return governing === undefined ? { governing: null, when: null } : { governing: governing.id, when: governing.when };
 }
 
-const whenJson = (derived: ReturnType<typeof deriveWhen>): string =>
-  canonicalJson(derived.when === null ? null : (plain(derived.when) as unknown as JsonValue));
+/** A day an attestation gave an event, as its held when keeps it. */
+type DayHeld = { readonly by: AttestationId; readonly when: DateTime };
 
-/** Rebuilds the event's held when in the transaction, and answers whether its date moved: it moved when the event had
- *  a when held before and the date it gives now differs. */
-// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): { readonly moved: boolean } {
-  const [before] = runIn(tx, sql`SELECT value FROM ${WHEN} WHERE event = ${event}`);
-  const derived = deriveWhen(state, tx, event);
-  const value = whenJson(derived);
-  runIn(
-    tx,
-    sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${event}, ${derived.governing}, ${value}) ON CONFLICT (event) DO UPDATE SET governing = excluded.governing, value = excluded.value`,
-  );
-  return { moved: before !== undefined && before.value !== "null" && before.value !== value };
+const daysJson = (dated: readonly DatedAttestation[]): string =>
+  canonicalJson(dated.map(({ id, when }) => ({ by: id, when: plain(when) })) as unknown as JsonValue);
+
+/** Every day the event's held when keeps, in the order in which they govern, read through the transaction. */
+export function daysHeld(tx: Transaction, event: EventId): readonly DayHeld[] {
+  const [row] = runIn(tx, sql`SELECT governing, value, days FROM ${WHEN} WHERE event = ${event}`);
+  if (row === undefined) return [];
+  if (row.days !== null) return json<readonly DayHeld[]>(row.days);
+  // One held before every day was kept has the governing one's alone.
+  return row.governing === null || row.value === "null"
+    ? []
+    : [{ by: text(row.governing) as AttestationId, when: json<DateTime>(row.value) }];
 }
 
-/** The event's when as held, or `when_stale` where what is held differs from what its attestations give now. */
-// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-export function heldWhen(
+/** Whether what somebody reads as an event's date is another than it was: each call reads the first day given by an
+ *  attestation it may see, so all are compared down to the first that every member sees. A day given where there was none
+ *  is no move. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function daysMoved(
   state: TimeState,
-  event: EventId,
-): { readonly governing: AttestationId | null; readonly when: DateTime | null } | "when_stale" {
-  const [row] = state.rows(sql`SELECT governing, value FROM ${WHEN} WHERE event = ${event}`);
-  const derived = deriveWhen(state, null, event);
-  if (row === undefined || row.value !== whenJson(derived) || row.governing !== derived.governing) return "when_stale";
-  return derived;
+  tx: Transaction,
+  was: readonly DayHeld[],
+  now: readonly DayHeld[],
+): boolean {
+  const read = (days: readonly DayHeld[]): readonly string[] => {
+    const out: string[] = [];
+    for (const { by, when } of days) {
+      const day = canonicalJson(plain(when) as unknown as JsonValue);
+      if (out.at(-1) !== day) out.push(day);
+      if (limitedToOf(state, by, tx).length === 0) break;
+    }
+    return out;
+  };
+  const after = read(now);
+  return read(was).some((day, at) => day !== after[at]);
+}
+
+/** Rebuilds the event's held when in the transaction, and answers whether its date moved, for whoever sees all of its
+ *  attestations or for whoever sees fewer (`daysMoved`). */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): { readonly moved: boolean } {
+  const was = daysHeld(tx, event);
+  const dated = datedInOrder(state, tx, event);
+  const { governing, when } = deriveWhen(dated);
+  const value = canonicalJson(when === null ? null : (plain(when) as unknown as JsonValue));
+  runIn(
+    tx,
+    sql`INSERT INTO ${WHEN} (event, governing, value, days) VALUES (${event}, ${governing}, ${value}, ${daysJson(dated)}) ON CONFLICT (event) DO UPDATE SET governing = excluded.governing, value = excluded.value, days = excluded.days`,
+  );
+  return { moved: daysMoved(state, tx, was, daysHeld(tx, event)) };
+}
+
+/** The event's dated attestations, in the order in which they govern, or `when_stale` where what is held differs from what
+ *  they give now. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function heldWhen(state: TimeState, event: EventId): readonly DatedAttestation[] | "when_stale" {
+  const [row] = state.rows(sql`SELECT governing, days FROM ${WHEN} WHERE event = ${event}`);
+  const dated = datedInOrder(state, null, event);
+  if (row === undefined) return "when_stale";
+  const same = row.days === null ? row.governing === deriveWhen(dated).governing : row.days === daysJson(dated);
+  return same ? dated : "when_stale";
 }
 
 // ---- being put off ----
@@ -579,10 +623,12 @@ export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonl
   return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
 }
 
-/** What the call may see of an event's place in time: its attestations the call sees, their ids, the governing one
- *  where seen, and its when through it (`null` where the governing attestation is unseen or states none); or why the
- *  event is answered as unknown, or its when as stale (a lenient read derives it afresh). */
+/** What the call may see of an event's place in time: its attestations the call sees, their ids, the one that governs
+ *  among them, as though the event held no other, and its when through it (`null` where none of them states a date); or
+ *  why the event is answered as unknown, or its when as stale (a lenient read derives it afresh). */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function placeOf(
   state: TimeState,
   ctx: CallContext,
@@ -601,10 +647,9 @@ export function placeOf(
   if (rows.length === 0) return "event_unknown";
   const held = heldWhen(state, id);
   if (held === "when_stale" && !lenient) return "when_stale";
-  const when = held === "when_stale" ? deriveWhen(state, null, id) : held;
   const seen = new Set(rows.map((att) => text(att.id)));
-  const governing = when.governing !== null && seen.has(when.governing) ? when.governing : null;
-  return { rows, seen, governing, when: governing === null || when.when === null ? null : plain(when.when) };
+  const { governing, when } = deriveWhen(held === "when_stale" ? datedInOrder(state, null, id) : held, seen);
+  return { rows, seen, governing, when: when === null ? null : plain(when) };
 }
 
 /** Whether the call may see the attestation of that id, whichever event it is held on now and whatever day it states. */
@@ -622,15 +667,17 @@ export function attestationIdSeen(
   ).some((row) => attestationSeen(state, ctx, row));
 }
 
-/** What an event concerns, as the call may see it: each target whose stating attestation it sees, in target order. */
+/** What an event concerns, as the call may see it: each target that an attestation it sees states, once, in target
+ *  order. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
-  return state
+  const targets = state
     .rows(
-      sql`SELECT c.target, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c LEFT JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
+      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
     )
-    .filter((row) => row.attestation !== null && attestationSeen(state, ctx, row))
+    .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.target));
+  return [...new Set(targets)];
 }
 
 /** A statement of an event's status or where: its value, as JSON; the attestation stating it; and, for a status that
@@ -645,17 +692,35 @@ type Stated = {
  *  attestation stating it; none where one is stated only by a document it may not see, or by a purged one, which tells
  *  it nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): readonly Stated[] {
-  return state
-    .rows(
-      sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
-    )
+function statedSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  part: "kind" | "status" | "place",
+  tx: Transaction | null = null,
+): readonly Stated[] {
+  return rowsIn(
+    state,
+    tx,
+    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+  )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => ({
       value: text(row.value),
       by: text(row.attestation) as AttestationId,
       from: textOrNull(row.put_off_from),
     }));
+}
+
+/** An event's kind, as the latest attestation the call may see states it: the one it was held with where that states it
+ *  too. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export function kindSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null): EventKind {
+  const [stated] = statedSeen(state, ctx, id, "kind", tx);
+  if (stated !== undefined) return json<EventKind>(stated.value);
+  const [row] = rowsIn(state, tx, sql`SELECT kind FROM ${EVENT} WHERE id = ${id}`);
+  return text(row?.kind) as EventKind;
 }
 
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
@@ -675,56 +740,112 @@ export function linkedEvents(
   // event's after a split, as `concernsSeen` reads it.
   const parts = state
     .rows(
-      sql`SELECT p.event, p.role, e.kind, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
+      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
     )
     .filter((row) => roles === null || roles.includes(text(row.role)));
   const concerns =
     roles === null
       ? state.rows(
-          sql`SELECT c.event, e.kind, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
+          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
         )
       : [];
   const linked = [...parts, ...concerns]
-    .filter((row) => kinds === null || kinds.includes(text(row.kind)))
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.event) as EventId);
-  return [...new Set(linked)].sort();
+  return [...new Set(linked)].filter((id) => kinds === null || kinds.includes(kindSeen(state, ctx, id))).sort();
 }
 
-/** The larger event an event is within, as the call may see it: the one held with the event, where the call may see
- *  both that event and the attestation stating that this one lies in it; else the latest standing `within` relation
- *  whose attestation the call may see; `null` where neither is. */
+/** A larger event an event is said to lie within: by a `within` relation or held with it, and the number of the
+ *  attestation saying so. */
+type Larger = { readonly larger: EventId; readonly related: boolean; readonly by: number };
+
+/** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
+ *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
+ *  standing `within` relations, the latest first. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function largerSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null): readonly Larger[] {
+  return rowsIn(
+    state,
+    tx,
+    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY held DESC, place`,
+  )
+    .filter((row) => attestationSeen(state, ctx, row))
+    .filter((row) => Number(row.held) === 0 || seenStanding(state, ctx, row.larger, tx) !== null)
+    .map((row) => ({ larger: text(row.larger) as EventId, related: Number(row.held) === 0, by: Number(row.said) }));
+}
+
+/** Whether one event is reached from another, or is it, going up from each to the larger ones. */
+function reached(up: ReadonlyMap<EventId, readonly Larger[]>, from: EventId, to: EventId): boolean {
+  const met = new Set([from]);
+  for (const id of met) {
+    if (id === to) return true;
+    for (const { larger } of up.get(id) ?? []) met.add(larger);
+  }
+  return false;
+}
+
+/** What each event from the one given upward lies within, for the call: every statement it may see but one that, with those
+ *  attested before it, would have an event lie within itself. A statement it may not see takes none away. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function upwardFrom(
+  state: TimeState,
+  ctx: CallContext,
+  from: EventId,
+  tx: Transaction | null,
+): ReadonlyMap<EventId, readonly Larger[]> {
+  const stated = new Map<EventId, readonly Larger[]>();
+  const met = new Set([from]);
+  for (const id of met) {
+    const own = largerSeen(state, ctx, id, tx);
+    stated.set(id, own);
+    for (const { larger } of own) met.add(larger);
+  }
+  const standing = new Map<EventId, readonly Larger[]>();
+  const all = [...stated].flatMap(([event, own]) => own.map((one) => ({ event, one })));
+  all.sort((x, y) => x.one.by - y.one.by || (x.event < y.event ? -1 : 1));
+  const kept = new Set<Larger>();
+  for (const { event, one } of all) {
+    if (reached(standing, one.larger, event)) continue;
+    kept.add(one);
+    standing.set(event, [...(standing.get(event) ?? []), one]);
+  }
+  return new Map([...stated].map(([event, own]) => [event, own.filter((one) => kept.has(one))]));
+}
+
+/** Whether `from within to` would have an event lie within itself, by what the call may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function withinLoops(
+  state: TimeState,
+  ctx: CallContext,
+  tx: Transaction | null,
+  from: EventId,
+  to: EventId,
+): boolean {
+  return reached(upwardFrom(state, ctx, to, tx), to, from);
+}
+
+/** The larger event an event is within, as the call may see it: the first of what it reads (`largerSeen`) that stands;
+ *  `null` where none does. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
-  const [own] = state
-    .rows(
-      sql`SELECT e.within, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.id = ${id} AND e.within IS NOT NULL`,
-    )
-    .filter((row) => attestationSeen(state, ctx, row) && seenStanding(state, ctx, row.within) !== null);
-  if (own !== undefined) return text(own.within) as EventId;
-  const [inside] = state
-    .rows(
-      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY r.seq DESC`,
-    )
-    .filter((rel) => attestationSeen(state, ctx, rel));
-  return inside === undefined ? null : (text(inside.to_event) as EventId);
+  return upwardFrom(state, ctx, id, null).get(id)?.[0]?.larger ?? null;
 }
 
-/** The standing events said to be within an event through an attestation the call may see: those held within it, and
- *  those a standing `within` relation places in it; each once, in id order. */
+/** The standing events said to be within an event through an attestation the call may see: those that read it as the one
+ *  they are within, and those a standing `within` relation places in it; each once, in id order. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId): readonly EventId[] {
-  const held = state
-    .rows(
-      sql`SELECT e.id AS event, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.within = ${event} AND e.absorbed_into IS NULL`,
-    )
-    .filter((row) => attestationSeen(state, ctx, row));
-  const related = state
-    .rows(
-      sql`SELECT r.from_event AS event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.to_event = ${event} AND r.kind = 'within' AND r.withdrawn_at IS NULL`,
-    )
-    .filter((rel) => attestationSeen(state, ctx, rel));
-  return [...new Set([...held, ...related].map((row) => text(row.event) as EventId))].sort();
+  const named = state.rows(
+    sql`SELECT event FROM ${WITHIN} WHERE larger = ${event} UNION SELECT from_event FROM ${RELATION} WHERE to_event = ${event} AND kind = 'within' AND withdrawn_at IS NULL`,
+  );
+  return named
+    .map((row) => text(row.event) as EventId)
+    .filter((id) => {
+      const [first, ...rest] = upwardFrom(state, ctx, id, null).get(id) ?? [];
+      return first?.larger === event || rest.some((one) => one.larger === event && one.related);
+    })
+    .sort();
 }
 
 /** An attestation row as the contract's `Attestation`. */
@@ -838,8 +959,10 @@ export function offReadBy(
 
 /** The documents an attestation rests on, each `null` where its dated fact was purged; none for a testimony or a
  *  source's row; and the id itself where no attestation has it. */
-function documentsOf(state: TimeState, id: string): readonly (string | null)[] {
-  const [row] = state.rows(
+function documentsOf(state: TimeState, id: string, tx: Transaction | null = null): readonly (string | null)[] {
+  const [row] = rowsIn(
+    state,
+    tx,
     sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
   );
   if (row === undefined) return [id];
@@ -848,8 +971,8 @@ function documentsOf(state: TimeState, id: string): readonly (string | null)[] {
   return [...new Set([textOrNull(row.fact_document), ...passage])];
 }
 
-export const limitedToOf = (state: TimeState, id: string): LimitedTo =>
-  documentsOf(state, id).flatMap((document) => {
+export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null = null): LimitedTo =>
+  documentsOf(state, id, tx).flatMap((document) => {
     const to = document === null ? null : wholeRestriction(state.record, document as Id<string>);
     return to === null ? [] : [to];
   });
@@ -873,7 +996,7 @@ export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to:
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
  *  where its held when is stale; a list, which refuses no one item, asks it `lenient`, and is given the when derived
- *  afresh, never the stale one held. Its when is shown only where the call may see the governing attestation. */
+ *  afresh, never the stale one held. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function eventView(
@@ -882,8 +1005,6 @@ export function eventView(
   id: EventId,
   lenient = false,
 ): Event | "event_unknown" | "when_stale" {
-  const [row] = state.rows(sql`SELECT * FROM ${EVENT} WHERE id = ${id}`);
-  if (row === undefined) return "event_unknown";
   const place = placeOf(state, ctx, id, lenient);
   if (typeof place === "string") return place;
   const { rows, seen, governing } = place;
@@ -904,7 +1025,7 @@ export function eventView(
   ];
   return {
     id,
-    kind: text(row.kind) as EventKind,
+    kind: kindSeen(state, ctx, id),
     ...statusSeen(state, ctx, id, place.when),
     when: place.when,
     where: where === undefined ? null : json<Where>(where.value),
@@ -942,10 +1063,14 @@ export function holdEventRow(state: TimeState, tx: Transaction, ctx: CallContext
   );
 }
 
-/** Holds the larger event an event is within, as the attestation states it, in place of the one held before. */
+/** Holds the larger event an event is within, as the attestation states it: in place of the one it stated before, else
+ *  behind what others state. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function holdWithin(tx: Transaction, event: EventId, larger: EventId, attestation: string): void {
-  runIn(tx, sql`UPDATE ${EVENT} SET within = ${larger}, within_by = ${attestation} WHERE id = ${event}`);
+  runIn(
+    tx,
+    sql`INSERT INTO ${WITHIN} (event, larger, attestation) VALUES (${event}, ${larger}, ${attestation}) ON CONFLICT (event, attestation) DO UPDATE SET larger = excluded.larger`,
+  );
 }
 
 /** Records what an attestation states of an event, its status, its where or both, as the latest statement of each;
@@ -973,7 +1098,7 @@ export function holdStated(
   }
 }
 
-/** Adds what the event concerns, each once, citing the attestation that states it. */
+/** Adds what the attestation states that the event concerns, each once. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function addConcerns(
   tx: Transaction,
