@@ -10,7 +10,7 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -25,7 +25,7 @@ import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-
 import { newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -144,6 +144,7 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   DOCKET_ITEMS,
@@ -186,7 +187,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
     ACQUISITION_PACKAGE,
-    CAPTURE_PACKAGE,
+    ...CAPTURE_FAMILY,
     FILE_SAFETY_PACKAGE,
     ENTITIES_PACKAGE,
     TIES_PACKAGE,
@@ -646,38 +647,40 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+  // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const capturing = value(
-    startCapture({
-      store: captureStore,
-      files: value(openFiles(bucket, filesOf, "captured")),
-      derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holdOf(CAPTURE_PACKAGE),
-      record: captureRecord,
-      scheduler: schedulerOf(CAPTURE_PACKAGE),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      contribute,
-      activeMember,
-      joined,
-      owners,
-      everyProject: () => PROJECTS as unknown as readonly never[],
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => true,
-      redactor: null,
-      forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
-      resting: [INQUIRY_PACKAGE.name, CONTRADICTION_PACKAGE.name, PUBLICATION_PACKAGE.name, DOCKET_PACKAGE.name],
-      clock,
-      randomness,
+  const { capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
+    holds: (of) => ({
+      store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
+      ops: holdOf(of),
+      scheduler: schedulerOf(of),
     }),
-  );
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+    recordOf: (of, types) => (of === CAPTURE_PACKAGE ? captureRecord : corpus(of, types)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
+    captured: value(openFiles(bucket, filesOf, "captured")),
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: linksTo(ties),
+    contribute,
+    activeMember,
+    joined,
+    owners,
+    everyProject: () => PROJECTS as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => true,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
+    resting: [INQUIRY_PACKAGE.name, CONTRADICTION_PACKAGE.name, PUBLICATION_PACKAGE.name, DOCKET_PACKAGE.name],
+    clock,
+    randomness,
+  });
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
   const verdicts = new Map<string, readonly string[]>();
@@ -707,8 +710,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
-      withholding: capturing,
-      raw: rawFiles(capturing),
+      withholding,
+      raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
         files === "derived"
@@ -736,8 +739,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const acquisition: AcquisitionStart = {
     store: bound(ACQUISITION_PACKAGE),
     capturing,
-    reviewing: capturing,
-    withholding: capturing,
+    reviewing,
+    withholding,
     safety,
     looks,
     pdf: null,
@@ -765,8 +768,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(CONTENT_PACKAGE),
       derived: value(openFiles(bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
       capturing,
-      reviewing: capturing,
-      withholding: capturing,
+      reviewing,
+      withholding,
       safety,
       acquiring,
       provenance,
@@ -788,7 +791,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const sources = value(
     startSources({
       store: bound(SOURCES_PACKAGE),
-      waiting: waitingFiles(capturing),
+      waiting: waitingFiles,
       forgetWaiting: () => undefined,
       ops: holdOf(SOURCES_PACKAGE),
       record: corpus(SOURCES_PACKAGE),
@@ -796,8 +799,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...SOURCES_ITEMS])),
       provenance,
       capturing,
-      gathering: capturing,
-      withholding: capturing,
+      gathering,
+      withholding,
       secretKey: "a key for knockers' secrets, of these cases alone",
       contribute,
       activeMember,
@@ -985,6 +988,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       dimensions: dimensionsReader(dimensions),
       contents,
       capturing,
+      reviewing,
       acquiring,
       sources,
       bias,
@@ -1010,7 +1014,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       },
     }),
   );
-  value(registerRestingReader(capturing, INQUIRY_PACKAGE.name, restingReader(inquiries)));
+  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(inquiries)));
   value(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
   value(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
   value(registerCited(contents, citedReader(inquiries)));
@@ -1038,7 +1042,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     opener: value(bindQuestionOpener(inquiries, CONTRADICTION_PACKAGE.name)),
     inquiries,
     contents,
-    capturing,
+    withholding,
     acquiring,
     entities,
     money,
@@ -1054,11 +1058,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     randomness,
   };
   const contradictions = value(startContradiction(contradictionStart));
-  value(registerRestingReader(capturing, CONTRADICTION_PACKAGE.name, contradictionsResting(contradictions)));
-  value(registerContested(capturing, contestedReader(contradictions)));
+  value(registerRestingReader(withholding, CONTRADICTION_PACKAGE.name, contradictionsResting(contradictions)));
+  value(registerContested(reviewing, contestedReader(contradictions)));
   value(
     registerRestingReader(
-      capturing,
+      withholding,
       PUBLICATION_PACKAGE.name,
       casesResting(publication, () => []),
     ),
@@ -1071,6 +1075,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items: value(bindItemPackage(catalog, DOCKET_PACKAGE.name, [...DOCKET_ITEMS])),
     sources,
     capturing,
+    reviewing,
+    withholding,
     attesting,
     safety,
     contents,
@@ -1091,7 +1097,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   options.first?.(start);
   const docket = value(startDocket(start));
-  value(registerRestingReader(capturing, DOCKET_PACKAGE.name, docketResting(docket)));
+  value(registerRestingReader(withholding, DOCKET_PACKAGE.name, docketResting(docket)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 

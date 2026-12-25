@@ -80,6 +80,9 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
       "path": "../../../../../tools/world-norms"
     }
   ]

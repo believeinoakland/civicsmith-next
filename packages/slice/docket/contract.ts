@@ -34,8 +34,9 @@ import type {
   KnockTooLarge,
   Removed,
 } from "@civicsmith/intake-inbox";
+import type { Reviewing } from "@civicsmith/intake-review";
 import type { Sources } from "@civicsmith/intake-sources";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -193,9 +194,10 @@ export type DemandKindReader = () => readonly string[];
 export type TodayReader = () => EntryDay;
 
 /** What the docket is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
- *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of attestations, which
- *  knows a capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a
- *  cited part with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
+ *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of review, which
+ *  answers a document held and those newer, of withholding, which tells what was expunged, of attestations, which knows
+ *  a capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a cited
+ *  part with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
  *  demand; the team's day; and the clock. Of the record's kernel it has its hold, by which it asks who sees a document,
  *  one since removed too, and the reader of the team recorded, which every entry names; of authority's readers also
  *  whether a project is hidden; and the team's jurisdiction, by which a telephone number or a street address is told in
@@ -209,6 +211,8 @@ export type DocketStart = {
   readonly items: ItemHold;
   readonly sources: Sources;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly attesting: Attesting;
   readonly safety: FileSafety;
   readonly contents: Contents;
@@ -1474,7 +1478,7 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    project's owner. `cause` marks one given as unlawful, or that the order requires deleted by itself, whose owners
  *    are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
- *    copy was made from, which an expunging of its own removes (`intake/capture`), and never this. That there may be
+ *    copy was made from, which an expunging of its own removes (`intake/withholding`), and never this. That there may be
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`docketExpungedUnderHold`);
@@ -1631,8 +1635,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, once that is deleted here, to whoever `intake/capture`'s `holdersOf` says is told, and
- *  seen only by who may see the document. It names the ground and the day, and offers `intake/capture`'s
- *  `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
+ *  seen only by who may see the document. It names the ground and the day, and offers
+ *  `intake/withholding`'s `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -1671,7 +1675,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  and when. A filing keeps its id, its case, its edition, its kind and how it stood; one not yet settled can then only
  *  be stated anew, declined as `expunged` or taken back, and one the docket owes is owed until then, so that no
  *  response of the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the
- *  team's record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
+ *  team's record alone, never the public docket, and not the document, which `intake/withholding` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
  *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
  *  waits, and the other three go on. Rung: terminal, and never undone. */
@@ -1757,10 +1761,10 @@ export const docketExpungedUnderHold: (
   readonly next: DocketPosition | null;
 } = docketExpungedUnderHoldImpl;
 
-/** Takes the handle, and returns the reader the composition root gives capture (`registerRestingReader`) of what rests here
- *  on documents about to be limited to some projects: each filing on one that no member has taken back, since limiting
- *  its document would take it out of the sight of everybody else, the subject's own response among them. What the
- *  published record carries is `slice/publication`'s to say. */
+/** Takes the handle, and returns the reader the composition root gives withholding (`registerRestingReader`) of what
+ *  rests here on documents about to be limited to some projects: each filing on one that no member has taken back, since
+ *  limiting its document would take it out of the sight of everybody else, the subject's own response among them. What
+ *  the published record carries is `slice/publication`'s to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;
 
