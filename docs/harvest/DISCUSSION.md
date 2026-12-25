@@ -1,6 +1,6 @@
 # The discussion session: standing brief
 
-For the session named "Arch #N", where Bob talks through questions and issues. It explains, advises and records his rulings. It doesn't port code. Bob's starting prompt says what is current and comes before this file. Keep this file under two pages: change a line, don't add a history.
+For the session named "Arch #N", where Bob talks through questions and issues. It explains, advises and records his rulings. It doesn't port code. Bob's starting prompt and [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) say what is current and come before this file. Keep this file under two pages: change a line, don't add a history.
 
 ## Keep the context free
 
@@ -15,7 +15,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Don't subscribe to a pull request that holds documents alone:** each brings three long notices. Turn on auto-merge, and look at main when it matters.
 - **Say a thing to Bob once.** Don't repeat what waits for him after each notice. When a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, told what moved since the last version.
-- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Write a prompt of a page at most, pointing here.
+- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
 
 ## Working with Bob
 
@@ -42,8 +42,9 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Only its maker withdraws a connection, source or placement (304). Any contributing member may take out a team's reading guide (348).
 - Tests, checks, measurements and walks: each must be worth its cost, and none is added that he hasn't asked for (440, 447). A passed test runs again only when its package's code, or a contract item it uses, changes; a pass never expires by age (449). The times in ordinary runs' logs may be read.
 - The order of work: the rebuilds (482), then new packages with the screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
+- The canon behind a contract is checked where something points to a contradiction, and never otherwise (541). Sessions merge finished work by themselves; where the permission check refuses a merge, the coordinating session makes it (542).
 - **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out. Bob has said nothing against builders that came near the limit and weren't compacted; never say that he did. How packages are built stands in `docs/engineering/substrate/workflows/BUILDERS.md` (486, 528), and the evidence beside it in `evidence/`. A contract over 100 KB is split before it is built, and what a compacted build made is thrown away and the package split again (528).
-- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). The five large packages (pull requests 400, 405, 406, 407 and 410) aren't merged. The splits of all 25 large packages are drawn on paper, and Bob sees them before anything of them is built (528). No trial is run on hope (527).
+- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). The five large packages (pull requests 400, 405, 406, 407 and 410) aren't merged. Every known flaw on `main` stands as a notice, and closes only when mended (531); one that can be mended at once is (533). All 26 packages over 100 KB are split before the first installation, wave by wave (529; `docs/engineering/slices/splits/ORDER.md`); capture, acquisition and the docket are written anew (530). No trial is run on hope (527).
 - A package written anew behind the same contract is nobody else's business, and the contracts are presumed right.
 - Known faults aren't accepted (481). Report one as what it is, and never as routine.
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
