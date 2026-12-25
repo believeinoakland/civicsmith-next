@@ -1,8 +1,8 @@
-// What operations hangs on the alarm: the turns of watches, requests and sweeps, the archive fallback, and the settling
+// What operations hangs on the alarm: the turns of watches and requests, the archive fallback, and the settling
 // of what waited, which fetches nothing. Each asks its own rows when it is next wanted, and wants no wake for an act
 // that does not run, so that none can hold the alarm open.
 
-import { type CaptureFeedPosition } from "@civicsmith/intake-capture";
+import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
 import { requestsEnded } from "@civicsmith/intake-gathering";
 import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-text";
@@ -11,17 +11,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, type Row, releaseClaim, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ActKind, actRunning, dueActs, noteTurn, type StandingAct } from "@civicsmith/slice-standing-acts";
-import type { OperationsConsumer, SweepFields } from "../contract.ts";
-import { backlogOf } from "./backlog.ts";
+import type { OperationsConsumer } from "../contract.ts";
 import { noteServed } from "./fetching.ts";
 import { noteKind } from "./judging.ts";
 import { judgeAgain, takeTurn, takeUp } from "./looking.ts";
 import { ITSELF } from "./names.ts";
 import { must } from "./outcome.ts";
-import { beginRun, endRun, goOn, goOnWaiting, noteHeld, openRun, takeUpForRun } from "./running.ts";
-import { fieldsOf, heldAct, stands } from "./sight.ts";
+import { heldAct, stands } from "./sight.ts";
 import { type OperationsState, pauseNow, plan, runIn, setReached } from "./state.ts";
-import { ADDRESS, LOOK, OPEN, RUN, SOURCE, SWEEP } from "./tables.ts";
+import { ADDRESS, LOOK, OPEN, SOURCE } from "./tables.ts";
 import { at, DAY, MINUTE, msOf, numberOrNull } from "./values.ts";
 
 const PHASE: Phase = must(parsePhase(4), "the phase of operations' consumers");
@@ -101,46 +99,6 @@ const turnsOf = (state: OperationsState, name: OperationsConsumer, kind: ActKind
   run: async (ctx) => ({ endedRows: await lookAtDue(state, ctx, kind) }),
 });
 
-// ---- sweeps ----
-
-/** When a run that is under way has something to fetch. */
-const runsReady = (state: OperationsState): number | null =>
-  pauseNow(state) !== null
-    ? null
-    : numberOrNull(
-        state.row(sql`SELECT MIN(fetch_ms) AS ready FROM ${RUN} WHERE ended IS NULL AND fetch_ms IS NOT NULL`)?.ready,
-      );
-
-const sweepsNext = (state: OperationsState): number | null => sooner(dueNext(state, "sweep"), runsReady(state));
-
-async function runSweeps(state: OperationsState, ctx: CallContext): Promise<boolean> {
-  const until = state.now() + RUN_MS;
-  let did = false;
-  for (const { sweep, n } of state.rows(
-    sql`SELECT sweep, n FROM ${RUN} WHERE ended IS NULL AND fetch_ms <= ${state.now()} ORDER BY fetch_ms LIMIT ${BATCH}`,
-  )) {
-    if (state.now() >= until) return did;
-    const work = () => goOn(state, ctx, String(sweep), Number(n), until);
-    did = await claimed(state, `run:${String(sweep)}`, work, (tx, later) => {
-      runIn(tx, sql`UPDATE ${RUN} SET fetch_ms = ${later} WHERE sweep = ${sweep ?? null} AND n = ${n ?? null}`);
-    });
-  }
-  for (const act of dueActs(state.hold("sweep"), BATCH).due) {
-    if (state.now() >= until) return did;
-    const sweep = act.act;
-    const work = async () => {
-      const now = dueStill(state, sweep);
-      if (now === null) return;
-      // The next turn never waits behind a run that still does.
-      const open = openRun(state, sweep);
-      if (open !== null) endRun(state, open, "next_turn_came");
-      await goOn(state, ctx, sweep, beginRun(state, now), until);
-    };
-    did = await claimed(state, `run:${sweep}`, work, putOff(state, act));
-  }
-  return did;
-}
-
 // ---- the archive fallback ----
 
 /** The addresses whose archive fallback falls due by their act's own looks and was not asked for since, soonest first,
@@ -199,12 +157,9 @@ async function askArchives(state: OperationsState, ctx: CallContext): Promise<bo
 const FEEDS = { ended: "ended", uses: "uses", readings: "readings" } as const;
 const FEED_PAGE = 200;
 
-/** What waits on another package: a look or a listing page on a safety check or a reading, or either on a capture. */
+/** What waits on another package: a look on a safety check or a reading, or on a capture. */
 const waitsOn = (state: OperationsState): { readonly judged: boolean; readonly captured: boolean } => ({
-  judged:
-    state.row(
-      sql`SELECT 1 AS waits FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL UNION ALL SELECT 1 FROM ${RUN} WHERE ended IS NULL AND check_ms IS NOT NULL LIMIT 1`,
-    ) !== null,
+  judged: state.row(sql`SELECT 1 AS waits FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL LIMIT 1`) !== null,
   captured: state.row(sql`SELECT 1 AS waits FROM ${OPEN} LIMIT 1`) !== null,
 });
 
@@ -258,8 +213,8 @@ function drain(state: OperationsState, ...names: readonly (keyof typeof FEEDS)[]
     }
 }
 
-/** When the watches and the sweeps were last gone over for what nothing tells of: what a watch's document is once it can
- *  be told, when its body next meets, and that a sweep is held. */
+/** When the watches were last gone over for what nothing tells of: what a watch's document is once it can be told, and
+ *  when its body next meets. */
 const GONE_OVER = "gone_over";
 
 /** The acts of a table here that stand, in the order made. */
@@ -271,14 +226,13 @@ function* standing(state: OperationsState, rows: Statement): Generator<StandingA
 }
 
 const WATCHES = sql`SELECT act FROM ${SOURCE} WHERE kind = 'watch' ORDER BY seq`;
-const SWEEPS = sql`SELECT sweep AS act FROM ${SWEEP} ORDER BY seq`;
 /** The watches and requests of whose document nothing could be told yet. */
 const UNTOLD = sql`SELECT act FROM ${SOURCE} WHERE against IS NOT NULL AND watching IS NULL ORDER BY seq`;
 
 const some = (state: OperationsState, rows: Statement): boolean => standing(state, rows).next().done !== true;
 
 const goneOverNext = (state: OperationsState): number | null =>
-  some(state, WATCHES) || some(state, SWEEPS) ? state.reached(GONE_OVER) + DAY : null;
+  some(state, WATCHES) ? state.reached(GONE_OVER) + DAY : null;
 
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 function findingsNext(state: OperationsState): number | null {
@@ -290,13 +244,11 @@ function findingsNext(state: OperationsState): number | null {
   return sooner(
     least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${LOOK} WHERE settled = 0 AND document IS NOT NULL`)),
     least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${OPEN}`)),
-    least(state.row(sql`SELECT MIN(check_ms) AS next FROM ${RUN} WHERE ended IS NULL`)),
     goneOverNext(state),
   );
 }
 
-/** Goes over every watch and sweep that stands: asks anew what a watch's document is, and since when a sweep is held, and
- *  has the next turn of the first worked out by it. */
+/** Goes over every watch that stands: asks anew what its document is, and has its next turn worked out by it. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 function goOver(state: OperationsState, ctx: CallContext): void {
   for (const act of standing(state, WATCHES))
@@ -304,12 +256,6 @@ function goOver(state: OperationsState, ctx: CallContext): void {
       noteKind(state, tx, ctx, act.act);
       plan(state, tx, act);
     });
-  for (const act of standing(state, SWEEPS)) {
-    const waiting = backlogOf(state, act.act);
-    state.write(null, (tx) =>
-      noteHeld(tx, act.act, waiting, fieldsOf<SweepFields>(act).budget.backlog, state.instant()),
-    );
-  }
   state.write(null, (tx) => setReached(tx, GONE_OVER, state.now()));
 }
 
@@ -324,9 +270,8 @@ async function settleWaiting(state: OperationsState, ctx: CallContext): Promise<
   )) {
     if (state.now() >= until) return true;
     did = true;
-    const [name, isLook] = [String(open.act), open.n === null];
-    const work = async () => (isLook ? await takeUp(state, ctx, open) : takeUpForRun(state, ctx, open));
-    await claimed(state, `${isLook ? "look" : "run"}:${name}`, work, (tx, later) => {
+    const work = () => takeUp(state, ctx, open);
+    await claimed(state, `look:${String(open.act)}`, work, (tx, later) => {
       runIn(tx, sql`UPDATE ${OPEN} SET check_ms = ${later} WHERE request = ${String(open.request)}`);
     });
   }
@@ -350,17 +295,6 @@ async function settleWaiting(state: OperationsState, ctx: CallContext): Promise<
       runIn(tx, sql`UPDATE ${LOOK} SET check_ms = ${later} WHERE look = ${number}`);
     });
   }
-  for (const run of state.rows(
-    sql`SELECT * FROM ${RUN} WHERE ended IS NULL AND check_ms IS NOT NULL AND (${anew} = 1 OR check_ms <= ${now}) ORDER BY check_ms LIMIT 100`,
-  )) {
-    if (state.now() >= until) return true;
-    did = true;
-    const [sweep, n] = [String(run.sweep), Number(run.n)];
-    const work = () => goOnWaiting(state, ctx, run);
-    await claimed(state, `run:${sweep}`, work, (tx, later) => {
-      runIn(tx, sql`UPDATE ${RUN} SET check_ms = ${later} WHERE sweep = ${sweep} AND n = ${n}`);
-    });
-  }
   const over = goneOverNext(state);
   if (over !== null && over <= state.now()) goOver(state, ctx);
   return did;
@@ -373,14 +307,6 @@ export const consumersOf = (state: OperationsState): readonly ConsumerSpec[] => 
   turnsOf(state, "monitoring-cadence", "watch"),
   // canon:39a4cx — Keep named requests and ratified sweeps running
   turnsOf(state, "named-requests", "request"),
-  {
-    name: "gathering-sweep" satisfies OperationsConsumer,
-    phase: PHASE,
-    holdsItself: false,
-    wake: () => instant(sweepsNext(state)),
-    due: () => instant(sweepsNext(state)),
-    run: async (ctx) => ({ endedRows: await runSweeps(state, ctx) }),
-  },
   {
     name: "archive-fallback" satisfies OperationsConsumer,
     phase: PHASE,

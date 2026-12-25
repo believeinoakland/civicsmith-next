@@ -205,6 +205,8 @@ export const KEY = "a key of knockers' secrets, of these cases only";
 export type Options = {
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
+  /** The key senders' secrets are digested under, where it is another installation's. */
+  readonly secretKey?: string;
 };
 
 /** A member's part of a copy: what each owner answers for them. */
@@ -436,7 +438,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       scheduler: value(bindSchedulerPackage(scheduler, INBOX_PACKAGE)),
       items: value(bindItemPackage(catalog, INBOX_PACKAGE.name, [...SOURCES_ITEMS])),
       gathering,
-      secretKey: KEY,
+      secretKey: options.secretKey ?? KEY,
       owners,
     }),
   );
@@ -673,9 +675,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 /** Takes a team's copy and puts it back in a new store over the emptied object, a day later, where nothing of the inbox
  *  nor of sources is. */
-export async function moved(w: World, copy = w.copy()): Promise<World> {
+export async function moved(w: World, copy = w.copy(), options: Options = {}): Promise<World> {
   await w.state.storage.deleteAll();
-  const again = await world(w.state, w.env, { startedAt: w.clock.now() + DAY });
+  const again = await world(w.state, w.env, { startedAt: w.clock.now() + DAY, ...options });
   putBack(storeContract, again.store, "@civicsmith/slice-restore", copy);
   return again;
 }

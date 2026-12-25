@@ -111,7 +111,8 @@ const UNDETERMINED_CAPTURE: Grade = { scale: "capture", letter: null };
 const CANONICAL_LOCALE = "en";
 
 /** A held table's fields as the evaluator takes them, from its columns: a unit of three capitals read as a currency,
- *  and a column that states a locale read in the canonical form its cells are held in. */
+ *  a column that states a locale read in the canonical form its cells are held in, and the column that holds each row's
+ *  period said by its role, whatever its name. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
   cols.map((column) => ({
@@ -122,6 +123,7 @@ export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
     ...((column.locale ?? null) !== null && (column.type === "number" || column.type === "integer")
       ? { locale: CANONICAL_LOCALE }
       : {}),
+    ...(column.role === "period" ? { role: "period" as const } : {}),
   }));
 
 /** A held table as the evaluator takes it: its fields, and its rows as objects of their cells as written, an empty
@@ -273,6 +275,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
     ...["kind", "phase", "stage", "basis", "period", "payer", "payee", "payer_fund", "payee_fund"].map((name) => ({
       name,
       type: "string" as const,
+      ...(name === "period" ? { role: "period" as const } : {}),
     })),
   ];
   return {

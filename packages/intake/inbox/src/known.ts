@@ -1,13 +1,13 @@
 // The items as `intake/sources` asks after them: whoever may see each, by what it is one of, and whether a call may.
 import type { ArrivalId } from "@civicsmith/intake-capture";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, type SqlValue, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Inbox, InboxKindName, ItemKnown, SourceId } from "../contract.ts";
 import { withSame } from "./senders.ts";
 import { InboxState, idOf, runIn } from "./state.ts";
-import { CUT, ITEM, REMOVED } from "./tables.ts";
+import { CLEARED, CUT, GONE, ITEM, REMOVED } from "./tables.ts";
 import { isSet, textOrNull } from "./values.ts";
 import { itemRow, View } from "./view.ts";
 
@@ -60,6 +60,16 @@ export function itemSeen(inbox: Inbox, ctx: CallContext, item: Id<string>): bool
   const state = InboxState.of(inbox);
   const row = itemRow(state, item);
   return row !== null && new View(state, ctx).item(row);
+}
+
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function itemLetGo(inbox: Inbox, item: Id<string>): "cleared" | "expunged" | null {
+  const state = InboxState.of(inbox);
+  if (itemRow(state, item) !== null) return null;
+  if (state.rows(sql`SELECT 1 AS cleared FROM ${CLEARED} WHERE item = ${item}`).length > 0) return "cleared";
+  const marked = state.rows(sql`SELECT 1 AS marked FROM ${GONE} WHERE mark = ${sha256(item)}`);
+  return marked.length > 0 ? "expunged" : null;
 }
 
 // ---- addresses cut back ----

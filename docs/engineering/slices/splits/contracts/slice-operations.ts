@@ -14,6 +14,7 @@
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
 import type {
   Capturing,
+  CopyServed,
   DocumentUnknown,
   FilesUnavailable,
   InformationId,
@@ -966,15 +967,15 @@ export type WatchOrRequest =
 export type StandingRefused =
   FieldsRefused | DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited | ProjectUnknown | DayRefused;
 
-/** Takes the handle, the call's context and what is asked for, and answers why it can't be had, by the judgment of
- *  `watchDocument` and `plantRequest` themselves, or `null`. That the caller hasn't joined the project is not said,
- *  since whoever takes a proposal up is asked that. It writes nothing. */
+/** Takes the handle, the call's context and what is asked for, and refuses what can't be had, by the judgment of
+ *  `watchDocument` and `plantRequest` themselves and with what they tell beside the code. That the caller hasn't joined
+ *  the project is not said, since whoever takes a proposal up is asked that. It writes nothing. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export declare const judgeStanding: (
   operating: Operating,
   ctx: CallContext,
   asked: WatchOrRequest,
-) => StandingRefused | null;
+) => Outcome<true, StandingRefused>;
 
 /** Takes the handle, the open transaction of the package that keeps the proposal, which it joins, the member's own
  *  call's context, what is asked for and how it was taken up, and does what `watchDocument` or `plantRequest` would,
@@ -1017,13 +1018,15 @@ export type AddressCame =
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
 export declare const askAddress: (operating: Operating, ctx: CallContext, order: StandingOrder) => Promise<AddressCame>;
 
-/** Takes the handle, the call's context and a request that an act's order made, and answers what its capture came to,
- *  in the same words, or `null` while it goes on. */
+/** Takes the handle, the call's context, a request that an act's order made, and how its copy came as its end told it
+ *  (`requestsEnded` of `intake/gathering`), `null` where that was not read; and answers what its capture came to, in the
+ *  same words, or `null` while it goes on. With `null` the last fetch noted of the document tells how it came. */
 export declare const captureCame: (
   operating: Operating,
   ctx: CallContext,
   request: CaptureRequest,
-) => AddressCame | null;
+  served: CopyServed | null,
+) => Exclude<AddressCame, { readonly came: "refused" }> | null;
 
 /** Takes the handle, the call's context and a document, and answers what a look that met it says until it may be read:
  *  that it waits for its safety check, or can't be told, held out of use or removed; or `null` where it may be read. */

@@ -12,13 +12,14 @@ import {
   type Figure,
   figureReading,
   type Hashing,
-  methodVersion,
+  type MethodVersion,
   parseDecimal,
   type Ratio,
   type Recipe,
   relate,
   resultKey,
   type Step,
+  type TableField,
   type TableInput,
   type TraceStep,
   type Undetermined,
@@ -88,6 +89,8 @@ export type Asked = {
   readonly inputs: readonly InputGiven[];
   readonly recipe: unknown;
   readonly threshold: Threshold | null;
+  /** Whether it is a calculation held, worked out again as it was: its recipe keeps the version it was made in. */
+  readonly again?: true;
 };
 
 /** What a computation answers: what creation stores, with what a target's reading rests on (`null` for no reading),
@@ -268,8 +271,38 @@ function judgeThreshold(
 
 // ---- the recipe ----
 
+/** The method version of the recipes composed here, whatever newer one there is: it has every step they take. A total of
+ *  a table whose column of periods has another name than `period` alone needs the later one, which finds it by its role. */
+const COMPOSED_IN: MethodVersion = "bio-calc/1";
+
 /** A step of the closed grammar, named. */
 const step = (one: Step): Step => one;
+
+/** Whether a column holds the rows' periods under another name than `period`, by which alone the older version finds it. */
+const isPeriodByRole = ({ name, role }: TableField): boolean => role === "period" && name !== "period";
+
+/** A recipe given, in the version that keeps it from adding rows of different periods: the older one can't tell them where
+ *  their column has another name than `period`, nor past a grouping or a join. The later one has all its steps. */
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+function heldToPeriods(recipe: Recipe, bound: ReadonlyMap<string, Bound>): Recipe {
+  const columns = [...bound.values()].flatMap((one) => ("fields" in one.bound ? one.bound.fields : []));
+  const isPast = (name: string): boolean => {
+    const from = recipe.steps.find((one) => one.as === name);
+    if (from === undefined) return false;
+    return from.op === "group" || from.op === "join" || ("from" in from && isPast(from.from));
+  };
+  const added = recipe.steps.flatMap((one) =>
+    one.op === "sum" || (one.op === "group" && one.measure.op === "sum")
+      ? [one.from]
+      : one.op === "share" && one.field !== undefined
+        ? [one.whole]
+        : [],
+  );
+  const isMissed =
+    (added.length > 0 && columns.some(isPeriodByRole)) ||
+    (added.some(isPast) && columns.some(({ role }) => role === "period"));
+  return isMissed ? { ...recipe, method: "bio-calc/2" } : recipe;
+}
 
 /** The recipe a built-in kind composes over its inputs when none is given: a count of one table's rows; the total of
  *  one table's amount column, or its one number column; and the share (the ratio of the counts), ratio or difference
@@ -282,8 +315,8 @@ function defaultRecipe(
 ): Recipe | null {
   const isTable = (name: string) => "fields" in (bound.get(name)?.bound ?? {});
   const declared = inputs.map(({ name }) => ({ name, kind: isTable(name) ? ("table" as const) : ("figure" as const) }));
-  const recipe = (steps: readonly Step[], output: string): Recipe => ({
-    method: methodVersion,
+  const recipe = (steps: readonly Step[], output: string, method = COMPOSED_IN): Recipe => ({
+    method,
     inputs: declared,
     steps,
     output,
@@ -297,7 +330,13 @@ function defaultRecipe(
     const numbers = table.fields.filter((field) => field.type === "number");
     const field = table.fields.find((one) => one.name === "amount") ?? (numbers.length === 1 ? numbers[0] : undefined);
     if (field === undefined) return null;
-    return recipe([step({ as: "total", op: "sum", from: first.name, field: field.name })], "total");
+    // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+    const byRole = table.fields.some(isPeriodByRole);
+    return recipe(
+      [step({ as: "total", op: "sum", from: first.name, field: field.name })],
+      "total",
+      byRole ? "bio-calc/2" : COMPOSED_IN,
+    );
   }
   if (second === undefined || inputs.length !== 2) return null;
   const value = (name: string, as: string): readonly Step[] =>
@@ -364,7 +403,7 @@ function budgetRecipe(
     return typeof first?.basis === "string" ? first.basis : "";
   };
   return {
-    method: methodVersion,
+    method: COMPOSED_IN,
     inputs: [
       { name: "adopted", kind: "table" },
       { name: "actual", kind: "table" },
@@ -412,6 +451,15 @@ function valueOf(result: unknown): Value {
     return { rows: count };
   }
   return { figure: result as AsJson<Figure> };
+}
+
+/** The digest of a table answered, of which the results hold the count of rows alone; nothing for any other answer. */
+function answeredOf(result: unknown): Pick<EvaluationRead, "answered"> {
+  if (!isObject(result) || !("fields" in result)) return {};
+  const { fields, rows } = result as unknown as TableInput;
+  const digest = (value: unknown) => sha256(canonicalJson(value as JsonValue));
+  // Row by row, so that a large table is never one text.
+  return { answered: digest([fields, ...(rows as readonly unknown[]).map(digest)]) };
 }
 
 /** Whether a figure meets a target that is a range: met where all it may stand for lies in the range, whatever a bound
@@ -546,7 +594,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   } else {
     const checked = checkRecipe(asked.recipe);
     if (!checked.ok) return no("recipe_refused", faultsOf(checked.errors));
-    recipe = checked.recipe;
+    recipe = asked.again ? checked.recipe : heldToPeriods(checked.recipe, bound);
   }
   const out = outputStep(recipe);
   const ratioOut = out?.op === "ratio" || out?.op === "share";
@@ -627,7 +675,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       grade: weakest(graded.map((one) => one.grade)),
       parties: weakestParties(graded.map((one) => one.parties)),
       inputs: graded,
-      method: methodVersion,
+      method: recipe.method,
     },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
@@ -635,6 +683,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       settings: settingsOf(recipe, tables, people, jurisdiction),
       threshold: threshold?.figure ?? null,
       normText: threshold?.normText ?? [],
+      ...answeredOf(evaluation.result),
       fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
     },
     bound: read?.bound ?? null,

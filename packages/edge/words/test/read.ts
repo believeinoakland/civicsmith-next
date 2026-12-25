@@ -27,6 +27,7 @@ export const READ_AS: Readonly<
   },
   "found/calc": {
     calc: ["Evaluation", "Precision", "UnitMismatch"],
+    "civil-time.period-unit": ["PeriodOver"],
   },
   "found/civil-time": {
     "civil-time": ["DueQuery"],
@@ -526,9 +527,9 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/bias",
     "slice/following",
     "slice/guides",
-    "slice/operations",
     "slice/registers",
     "slice/steps",
+    "slice/sweeps",
     "substrate/analysis",
     "substrate/money",
     "substrate/norm-binding",

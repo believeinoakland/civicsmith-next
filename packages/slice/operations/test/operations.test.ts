@@ -4,7 +4,6 @@ import { workersSuite } from "@civicsmith/workers-test";
 for (const cases of [
   "requesting",
   "standing",
-  "proposing",
   "closing",
   "expunging",
   "resting",

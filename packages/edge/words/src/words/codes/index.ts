@@ -9,7 +9,7 @@ import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-fi
 import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
-import { calc, calcUnmet } from "./found-calc.ts";
+import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
 import { formatsContainer, formatsContainerUnmet } from "./found-formats-container.ts";
@@ -192,6 +192,7 @@ import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
+import { sweeps } from "./slice-sweeps.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
@@ -225,6 +226,7 @@ export const VOCABULARIES = {
   "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
+  "calc.standing": calcStanding,
   "civil-time": civilTime,
   "civil-time.period-unit": civilTimePeriodUnit,
   formats,
@@ -400,6 +402,7 @@ export const VOCABULARIES = {
   "standing-acts.act-entry.did": standingActsActEntryDid,
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
+  sweeps,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,

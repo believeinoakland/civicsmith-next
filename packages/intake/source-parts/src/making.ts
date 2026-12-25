@@ -157,7 +157,7 @@ const dueAt = (copy: Copy, now: Instant): Instant | null => {
 
 /** The earliest instant at which something is to be made or forgotten. */
 const next = (state: State, now: Instant): Instant | null => {
-  if (partsToForget(state).length > 0) return now;
+  if (state.waking > 0 || partsToForget(state).length > 0) return now;
   const due = copiesTaken(state).flatMap((copy) => dueAt(copy, now) ?? []);
   return due.reduce<Instant | null>(
     (first, one) => (first === null || compareInstants(one, first) < 0 ? one : first),

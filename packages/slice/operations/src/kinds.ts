@@ -1,4 +1,4 @@
-// What a watch, a named request and a sweep each supply to `slice/standing-acts`, by which their acts are judged, take
+// What a watch and a named request each supply to `slice/standing-acts`, by which their acts are judged, take
 // their turns and are told; and the words held here that an expunging may name beside an act's own.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -26,18 +26,16 @@ import {
   stopAct,
   type WordsHeld,
 } from "@civicsmith/slice-standing-acts";
-import type { RequestFields, SweepFields, WatchBasis } from "../contract.ts";
+import type { RequestFields, WatchBasis } from "../contract.ts";
 import { askingMoved, forgetReason } from "./asking.ts";
-import { backlogOf } from "./backlog.ts";
-import { checkNow, setWatchEnd, sweepRuns } from "./declare.ts";
-import { ARCHIVE_SAVES, isObject, PAGES_AS, requestFaults, sweepFaults } from "./fields.ts";
+import { checkNow, setWatchEnd } from "./declare.ts";
+import { ARCHIVE_SAVES, isObject, PAGES_AS, requestFaults } from "./fields.ts";
 import type { WatchFields } from "./looking.ts";
 import { accept } from "./outcome.ts";
-import { seesProposal } from "./proposing.ts";
-import { paceOf, sweepPace } from "./schedule.ts";
+import { paceOf } from "./schedule.ts";
 import { fieldsOf, seesDocument, seesHeldProject } from "./sight.ts";
 import { add, type OperationsState } from "./state.ts";
-import { DECLINED, PROPOSAL, SOURCE } from "./tables.ts";
+import { DECLINED, SOURCE } from "./tables.ts";
 import { idOf, textOrNull } from "./values.ts";
 
 type Barred = GroundIncomplete | HoldInPlace | HoldUnknown;
@@ -74,9 +72,9 @@ function watchFaults(fields: unknown): readonly FieldFinding[] {
   return faults;
 }
 
-// ---- the three kinds ----
+// ---- the two kinds ----
 
-/** A request's or a sweep's fields without what a member calls it, on which nothing that is fetched rests. */
+/** A request's fields without what a member calls it, on which nothing that is fetched rests. */
 function withoutName(fields: JsonValue): JsonValue {
   const { title: _title, description: _description, ...fetched } = fields as Readonly<Record<string, JsonValue>>;
   return fetched;
@@ -87,7 +85,7 @@ const against = (state: OperationsState, act: ActId) =>
 
 function specsOf(state: OperationsState): readonly ActKindSpec[] {
   const arm = () => state.armOwn();
-  // The consumers of all three are one package's, so one arms for them.
+  // The consumers of both are one package's, so one arms for them.
   const armed = async (): Promise<void> => {};
   const asks = {
     over: (act: ActId) => against(state, act),
@@ -129,40 +127,10 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
       withProject: () => false,
       arm: armed,
     },
-    {
-      kind: "sweep",
-      words: ["title"],
-      offers: [sweepRuns, stopAct],
-      faults: sweepFaults,
-      // It passes a closed one over.
-      addresses: () => [],
-      fetched: withoutName,
-      over: () => null,
-      pace: sweepPace,
-      withProject: () => true,
-      // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
-      holds: (act) => {
-        const waiting = backlogOf(state, act.act);
-        if (waiting === null) return "backlog_unread";
-        return waiting >= fieldsOf<SweepFields>(act).budget.backlog ? "backlog_full" : null;
-      },
-      // A run under way is cut by the version it was begun with.
-      moved: () => {},
-      // It keeps no reason: that of its stop is its act's own.
-      forget: () => null,
-      arm: armed,
-    },
   ];
 }
 
 // ---- words of others ----
-
-/** A proposal's words, which are all of it. */
-const proposalHeld = (state: OperationsState, row: Row): WordsHeld => ({
-  project: textOrNull(row.project),
-  act: textOrNull<ActId>(row.act),
-  take: (open, ground, by, hold) => removeRow(state.join(open), PROPOSAL, { id: String(row.id) }, ground, by, hold),
-});
 
 /** Why an owner declined to have a document watched. That they did stays, so it is not proposed again. */
 const declinedHeld = (
@@ -179,7 +147,7 @@ const declinedHeld = (
   },
 });
 
-/** Registers the three kinds of act, and the words held here, or refuses. */
+/** Registers the two kinds of act, and the words held here, or refuses. */
 export function registerKinds(state: OperationsState): Outcome<true, SlotFilled> {
   for (const spec of specsOf(state)) {
     const hold = registerActKind(state.given.acts, spec);
@@ -187,16 +155,6 @@ export function registerKinds(state: OperationsState): Outcome<true, SlotFilled>
     state.holds.set(spec.kind, hold.value);
   }
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  const proposals = registerWords(state.hold("sweep"), {
-    of: "proposal",
-    find: (ctx, { proposal }) => {
-      const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
-      return row === null || !seesProposal(state, ctx, row) ? null : proposalHeld(state, row);
-    },
-    under: (act) =>
-      state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE act = ${act} ORDER BY seq`).map((row) => proposalHeld(state, row)),
-  });
-  if (!proposals.ok) return proposals;
   const declined = registerWords(state.hold("watch"), {
     of: "declined",
     find: (ctx, { declined: document, project }) => {

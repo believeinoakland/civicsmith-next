@@ -1,6 +1,7 @@
 // The slate: what is due now, with all a member needs to do it by hand.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RequestFields } from "@civicsmith/slice-operations";
 import {
   actRunning,
   actsInOrder,
@@ -11,18 +12,17 @@ import {
   type SweepId,
   type WatchId,
 } from "@civicsmith/slice-standing-acts";
-import type { DueAct, RequestFields, SweepFields } from "../contract.ts";
-import type { WatchFields } from "./looking.ts";
+import type { DueAct, SweepFields } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import { fieldsOf } from "./sight.ts";
-import type { OperationsState } from "./state.ts";
+import type { SweepsState } from "./state.ts";
 
 const PAUSES: readonly NotRunning[] = ["fetching_paused", "pause_unread"];
 
 // canon:t39epn — Due slate
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 export async function dueSlate(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { after, limit }: { readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<DueAct>, PositionMalformed>> {
@@ -44,8 +44,7 @@ export async function dueSlate(
       return { ...common, of: "request", act: act.act as NamedRequestId, fields: fieldsOf<RequestFields>(act) };
     if (act.kind === "sweep")
       return { ...common, of: "sweep", act: act.act as SweepId, fields: fieldsOf<SweepFields>(act) };
-    const { address } = fieldsOf<WatchFields>(act);
-    return { ...common, of: "watch", act: act.act as WatchId, address, against: act.over };
+    return { ...common, of: "watch", act: act.act as WatchId, address: act.called, against: act.over };
   });
   return page.ok ? page : refuse("position_malformed");
 }

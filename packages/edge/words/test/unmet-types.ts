@@ -1253,7 +1253,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/operations": {
     starting: ["RegistrationRefused"],
     names: ["OperationsConsumer"],
-    between_packages: ["StoppedByMember"],
+    between_packages: ["AddressCame", "FoundCounts", "StoppedByMember", "WatchOrRequest"],
+  },
+  "slice/sweeps": {
+    starting: ["RegistrationRefused"],
+    names: ["SweepsConsumer"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1384,7 +1388,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "EngineCell"],
+    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

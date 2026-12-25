@@ -6,7 +6,6 @@ import {
   type CellSource,
   compareDecimals,
   type Figure,
-  methodVersion,
   parseDecimal,
   parseFigure,
   sameCell,
@@ -64,6 +63,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** How many differing cells a comparison lists; the count is always whole. */
 const DIFFERING_LISTED = 20;
+/** The method version a workbook's calculation is kept and keyed under: no recipe of it names one. */
+const WORKBOOK_METHOD: GradeFacts["method"] = "bio-calc/1";
 /** The relative difference within which two numbers agree. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
@@ -591,7 +592,7 @@ function gradeOf(
       why: "engine_unmeasured",
       parties: null,
     });
-  return { grade: weakest(inputs.map((one) => one.grade)), parties: null, inputs, method: methodVersion };
+  return { grade: weakest(inputs.map((one) => one.grade)), parties: null, inputs, method: WORKBOOK_METHOD };
 }
 
 /** Writes a workbook's grade facts afresh beside its calculation, after its bindings changed. */
@@ -712,7 +713,7 @@ export async function addWorkbookRun(
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, question, terms, period, workbook, method, result_key, computed_at, status, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${capture}, ${methodVersion}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${now}, ${"unchecked"}, ${focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, question, terms, period, workbook, method, result_key, computed_at, status, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${capture}, ${WORKBOOK_METHOD}, ${sha256(canonicalJson({ workbook: capture, method: WORKBOOK_METHOD }))}, ${now}, ${"unchecked"}, ${focus}, ${ctx.caller}, ${now})`,
     );
     must(
       append(tx, WORKBOOK, {

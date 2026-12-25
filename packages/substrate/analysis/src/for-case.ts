@@ -14,7 +14,7 @@ import type { AnalysisState } from "./state.ts";
 import { workbookForCase } from "./workbooks.ts";
 
 /** A workbook's formulas are read by its own engine, never by a recipe's steps, so nothing here read anything else. */
-const NOTHING_READ: EvaluationSettings = { people: [], businessDays: null, spaces: [] };
+const NOTHING_READ: EvaluationSettings = { people: [], businessDays: null, week: null, fiscalYears: [], spaces: [] };
 
 /** A bound input as a case carries it. */
 const computedOver = (name: string, bound: TableInput | object): ComputedOver =>
@@ -49,5 +49,6 @@ export function calculationForCaseRun(
     return computedOver(name, one.bound);
   });
   if (threshold !== null) inputs.push(computedOver(THRESHOLD_NAME, threshold));
-  return accept({ calculation, inputs, settings, workbook: null });
+  // One made before weeks and fiscal years were kept read neither.
+  return accept({ calculation, inputs, settings: { ...NOTHING_READ, ...settings }, workbook: null });
 }

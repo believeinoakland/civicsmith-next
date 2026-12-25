@@ -64,9 +64,14 @@ export const lineOf = (owner: PackageName, { table, key, row }: LockedRow): stri
 /** The bytes a line takes in a part, its end among them. */
 export const sizeOf = (line: string): number => utf8(line).length + 1;
 
-/** The first line of a part: its form, its copy, the member it is for, and how many rows follow. */
+/** The form that parts are made in, and the only one read here. */
+const FORM = 1;
+
+/** The first line of a part: its form, its copy, the member it is for, and how many rows follow. Every later form keeps
+ *  `form`, `copy`, `member` and `rows` in its first line, by which a release that can't read the rest still tells the
+ *  member that their part is there. */
 export const headOf = (copy: string, member: string, rows: number): string =>
-  JSON.stringify({ form: 1, copy, member, rows });
+  JSON.stringify({ form: FORM, copy, member, rows });
 
 /** Writes lines into the pages of a part, one page after another, over the chance that fills them. */
 export class PartWriter {
@@ -97,11 +102,19 @@ export class PartWriter {
 }
 
 /** What a part holds, once it is opened: the member it is for, and its rows by the package whose they are. `unread`
- *  counts the rows that aren't written as any here is. */
+ *  counts the rows that aren't written as any here is: all of them, where the part is of a later form. */
 export type Opened = {
   readonly member: string;
   readonly rows: ReadonlyMap<string, readonly LockedRow[]>;
   readonly unread: number;
+};
+
+/** What a part's first line says, of any form. */
+type Head = {
+  readonly isKnown: boolean;
+  readonly copy: string;
+  readonly member: string;
+  readonly rows: number;
 };
 
 const parsed = (line: string): unknown => {
@@ -125,12 +138,20 @@ export function rowOf(line: string): readonly [string, LockedRow] | null {
   }
 }
 
-/** Reads the pages of a part in their order. Chance follows the last row, and is never read. */
+/** The first line read, or `null` where it is no part's. */
+function headFrom(line: string): Head | null {
+  const head = parsed(line);
+  if (!isObject(head) || typeof head.form !== "number" || typeof head.member !== "string") return null;
+  return { isKnown: head.form === FORM, copy: String(head.copy), member: head.member, rows: Number(head.rows) };
+}
+
+/** Reads the pages of a part in their order. Chance follows the last row, and is never read; nor is anything after the
+ *  first line of a part in a form that isn't known here. */
 export class PartReader {
   readonly #text = textReader();
   readonly #lines: string[] = [];
   #rest = "";
-  #head: { readonly copy: string; readonly member: string; readonly rows: number } | null = null;
+  #head: Head | null = null;
 
   /** Takes the next page, and answers whether more are needed. */
   take(page: Uint8Array): boolean {
@@ -138,9 +159,8 @@ export class PartReader {
     this.#rest = lines.pop() ?? "";
     for (const line of lines) {
       if (this.#head === null) {
-        const head = parsed(line);
-        if (!isObject(head) || head.form !== 1 || typeof head.member !== "string") return false;
-        this.#head = { copy: String(head.copy), member: head.member, rows: Number(head.rows) };
+        this.#head = headFrom(line);
+        if (this.#head?.isKnown !== true) return false;
       } else if (this.#lines.length < this.#head.rows) this.#lines.push(line);
     }
     return this.#head === null || this.#lines.length < this.#head.rows;
@@ -149,7 +169,12 @@ export class PartReader {
   /** What was read, or `null` where it is no part of that copy, or not whole. */
   opened(copy: Id<string>): Opened | null {
     const head = this.#head;
-    if (head === null || head.copy !== copy || this.#lines.length !== head.rows) return null;
+    if (head === null || head.copy !== copy) return null;
+    if (!head.isKnown) {
+      const unread = Number.isSafeInteger(head.rows) ? Math.max(1, head.rows) : 1;
+      return { member: head.member, rows: new Map(), unread };
+    }
+    if (this.#lines.length !== head.rows) return null;
     const rows = new Map<string, LockedRow[]>();
     let unread = 0;
     for (const line of this.#lines) {
