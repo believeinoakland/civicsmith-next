@@ -7,12 +7,6 @@ import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { dateHeld, type Holding, keysHeld, numberHeld } from "@civicsmith/found-query";
-import {
-  ACQUISITION_ITEMS,
-  ACQUISITION_PACKAGE,
-  type AcquisitionStart,
-  startAcquisition,
-} from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -32,7 +26,6 @@ import {
   recordUncaptured,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
-import { READING_WORK } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { textReader } from "@civicsmith/intake-text";
@@ -173,6 +166,11 @@ import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACK
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  ACQUISITION_FAMILY,
+  ACQUISITION_FAMILY_FORGETTERS,
+  startAcquisitionFamily,
+} from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   registerStandingReader,
@@ -232,7 +230,7 @@ const LOOSE_NOTES = typeOf("loose_note", LOOSE);
 const JOTS = typeOf("jot", JOT);
 
 const BELOW = [
-  ...[STANDING_PACKAGE, FIND_PACKAGE, CONTENT_PACKAGE, ACQUISITION_PACKAGE, FILE_SAFETY_PACKAGE, ...CAPTURE_FAMILY],
+  ...[STANDING_PACKAGE, FIND_PACKAGE, CONTENT_PACKAGE, ...ACQUISITION_FAMILY, FILE_SAFETY_PACKAGE, ...CAPTURE_FAMILY],
   ...[ENTITIES_PACKAGE, TIES_PACKAGE, TIME_PACKAGE, LOOKS_PACKAGE, PROVENANCE_PACKAGE],
 ].map(({ name }) => name);
 
@@ -644,7 +642,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     largeArchives: null,
     forgetters: [
       FILE_SAFETY_PACKAGE.name,
-      ACQUISITION_PACKAGE.name,
+      ...ACQUISITION_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
       FIND_PACKAGE.name,
       STANDING_PACKAGE.name,
@@ -709,43 +707,35 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
-  const acquisition: AcquisitionStart = {
-    store: bound(ACQUISITION_PACKAGE),
-    capturing,
-    reviewing,
-    withholding,
+  const { text, interpreting, acquiring } = startAcquisitionFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, reviewing, withholding },
     safety,
     looks,
     pdf: null,
     ocr: null,
     build: "build-1",
-    ops: holdOf(ACQUISITION_PACKAGE),
-    record: corpus(ACQUISITION_PACKAGE),
-    scheduler: schedulerOf(ACQUISITION_PACKAGE),
-    work: value(bindWorkPackage(work, ACQUISITION_PACKAGE.name, [READING_WORK as never])),
-    items: value(bindItemPackage(catalog, ACQUISITION_PACKAGE.name, [...ACQUISITION_ITEMS])),
     view: () => view,
     contribute,
     position,
     clock,
     randomness,
-  };
-  const acquiring = value(startAcquisition(acquisition));
-  value(registerTextReader(ties, textReader(acquiring)));
+  });
+  value(registerTextReader(ties, textReader(text)));
 
   const contentStart: ContentStart = {
     store: bound(CONTENT_PACKAGE),
-    derived: value(openFiles(files.bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
-    capturing,
     reviewing,
     withholding,
     safety,
-    text: acquiring,
+    text,
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
-    scheduler: schedulerOf(CONTENT_PACKAGE),
     contribute,
     position,
     activeMember,
@@ -784,8 +774,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     reviewing,
     withholding,
     provenance,
-    text: acquiring,
-    interpreting: acquiring,
+    text,
+    interpreting,
     acquiring,
     contents,
     entities,
@@ -957,7 +947,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     record,
     dimensions,
     contents,
-    acquiring,
     provenance,
     ties,
     capturing,
