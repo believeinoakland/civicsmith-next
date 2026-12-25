@@ -1,7 +1,8 @@
 // What a document's file is, as far as how it travels turns on it, and where its bytes came from.
 import { detectFormat, type FormatKey, type UnreadFormat } from "@civicsmith/found-formats";
 import { type Arrived, arrivalsOf } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { useReader } from "@civicsmith/intake-file-safety";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { FileSource } from "./bytes.ts";
@@ -39,6 +40,16 @@ const ARCHIVES: readonly (FormatKey | UnreadFormat)[] = [
 /** What a document's file is, as it was found when it came into use, or `null` where nobody looked yet. */
 export const fileIs = (state: RenditionsState, document: string): FileIs | null =>
   textOrNull<FileIs>(state.row(sql`SELECT is_a FROM ${COPY} WHERE document = ${document}`)?.is_a);
+
+/** The capture of a document that ever came into use, whoever asks. */
+export const captureOf = (state: RenditionsState, document: string): Sha256Hex | null =>
+  textOrNull<Sha256Hex>(state.row(sql`SELECT capture FROM ${COPY} WHERE document = ${document}`)?.capture);
+
+/** Whether a document's own file is in use, whoever asks. */
+export function isUsed(state: RenditionsState, document: Id<string>): boolean {
+  const capture = captureOf(state, document);
+  return capture !== null && useReader(state.given.safety)(document, [capture]).use === "released";
+}
 
 /** Tells what a document's file is from its bytes, or `null` where they are not to be had now. */
 export async function lookAt(

@@ -22,12 +22,12 @@ import type {
 import { contentOf, wordsKept } from "./content.ts";
 import { named } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
-import { addressOf, type Making, makePiece, type Piece, pieceAt } from "./pieces.ts";
+import { addressOf, keptWith, type Making, makePiece, type PagesRead, type Piece, pieceAt } from "./pieces.ts";
 import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
 import { rowsAt } from "./registers.ts";
 import { shownPiece } from "./standing.ts";
 import { ContentState } from "./state.ts";
-import { idOf } from "./values.ts";
+import { idOf, KEPT_WORDS_MAX } from "./values.ts";
 import { currentOf, type Holder, ownSession, Viewer } from "./viewer.ts";
 import { type Gathered, Gatherer, gather, type Part, QuoteFinder } from "./words.ts";
 
@@ -49,7 +49,7 @@ function placeNow(
   const current = currentOf(state, document);
   if (!current.ok) return refuse(current.code);
   const { facts, chain, pictures, rows, reading } = current.value;
-  const parsed = parsePlace(value);
+  const parsed = parsePlace(value, facts);
   if (!parsed.ok) return parsed;
   const place = parsed.value;
   const bounds = held(place, facts);
@@ -112,6 +112,25 @@ const withoutText = (read: PartsRead["read"] | undefined): Refused<"place_withou
 const isUnreadPage = ({ place }: Making, parts: PartsRead | null): boolean =>
   place.kind === "pdf-page" && parts?.read === "not_read";
 
+/** The pages the text at a place is of, each with the digest of all its words as they are now. */
+function pagesAt(
+  { state, ctx }: Viewer,
+  { document, place }: Making,
+  parts: Iterable<Part>,
+  { characters }: Gathered,
+): PagesRead {
+  if (place.kind !== "pdf-page" && (place.kind !== "document" || characters > KEPT_WORDS_MAX)) return null;
+  const pages = new Set<number>();
+  if (place.kind === "pdf-page") pages.add(place.page);
+  else for (const part of parts) if (part.place.kind === "pdf-page") pages.add(part.place.page);
+  const read = [...pages].flatMap((page) => {
+    const at: Extent = { kind: "pdf-page", ref: `page ${page + 1}`, page };
+    const { digest } = gather(partsAt(state, ctx, document, at) ?? [], at, 0);
+    return digest === null ? [] : [[page, digest] as const];
+  });
+  return read.length === 0 ? null : read;
+}
+
 /** The words at a place of a document, put together, and whether the words given for its own stand there. */
 type Read = {
   readonly making: Making;
@@ -148,6 +167,9 @@ async function readPlace(
     if (isUnreadPage(making, parts)) return withoutText("not_read");
     readInPart = parts?.read !== "whole";
     for (const part of parts ?? []) take(part);
+    const gathered = gatherer.all();
+    const pages = making.rests === "reading" ? pagesAt(viewer, making, parts ?? [], gathered) : null;
+    return accept({ making: { ...making, pages }, gathered, readInPart, isQuoted: finder.isFound });
   }
   return accept({ making, gathered: gatherer.all(), readInPart, isQuoted: finder.isFound });
 }
@@ -184,7 +206,26 @@ type Asked = { readonly document: string; readonly place: JsonValue; readonly qu
 type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent;
 type Marking = { readonly viewer: Viewer; readonly read: Read };
 
-/** Reads the place to be marked, and holds the words given for it to it. */
+/** Whether words given for a place stand in the piece that is there already, which keeps the words it was made with
+ *  though the place reads otherwise now; `true` where none is there, or it has the words that were read. */
+// canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
+function isInPiece(state: ContentState, piece: Piece | null, gathered: Gathered, quote: string): boolean {
+  if (piece === null || piece.digest === gathered.digest) return true;
+  const finder = new QuoteFinder(quote);
+  const kept = keptWith(state, piece);
+  if (kept !== null)
+    finder.add({
+      kind: null,
+      says: "document",
+      place: piece.place,
+      text: kept.words,
+      hidden: false,
+      machineRead: false,
+    });
+  return finder.isFound;
+}
+
+/** Reads the place to be marked, and holds the words given for it to it, and to the piece that is there already. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
 async function toMark(
   state: ContentState,
@@ -196,8 +237,13 @@ async function toMark(
   if (holder === null) return refuse("document_unknown");
   const read = await readPlace(viewer, holder, place, quote);
   if (!read.ok) return read;
-  if (quote !== null && !read.value.isQuoted)
-    return read.value.readInPart ? because("quote_absent", "read_in_part") : refuse("quote_absent");
+  if (quote === null) return accept({ viewer, read: read.value });
+  const { making, gathered, isQuoted, readInPart } = read.value;
+  const there = pieceAt(state, making.document, addressOf(making));
+  if (!isQuoted || !isInPiece(state, there, gathered, quote))
+    return (isQuoted ? there?.readInPart : readInPart) === true
+      ? because("quote_absent", "read_in_part")
+      : refuse("quote_absent");
   return accept({ viewer, read: read.value });
 }
 
@@ -246,7 +292,7 @@ function placeInAccount(
   if (withdrawn) return refuse("observation_withdrawn");
   const words = wordsKept(state, document, String(row.address));
   const facts = accountFacts(words);
-  const parsed = parsePlace(value);
+  const parsed = parsePlace(value, facts);
   if (!parsed.ok) return parsed;
   const place = parsed.value;
   const bounds = held(place, facts);

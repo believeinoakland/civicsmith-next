@@ -234,6 +234,12 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("bo", readContent, named(plain))).useLimit, LIMIT);
     const past = await cite(w.contents, ctx, kept, { ...RANGE, range: "A9:B9" });
     assert.equal(!past.ok && past.code, "place_outside");
+    // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+    const part = { kind: "doc-part", ref: "x", part: "a", element: "b" };
+    for (const beside of [{ kind: "image", ref: "x", part: "a.png" }, part]) {
+      const refused = await cite(w.contents, ctx, kept, beside);
+      assert.equal(!refused.ok && refused.code, "place_outside");
+    }
     const quoted = { document: kept, place: { ...RANGE, range: "A2:B2" }, quote: "Ada Marsh 250" };
     assert.equal(await w.refused("run", proposeCitable, quoted), "accepted");
     assert.equal(await w.refused("run", proposeCitable, { ...quoted, quote: "Bo Reed" }), "quote_absent");
@@ -286,6 +292,12 @@ export const Cases = casesObject({
     meanwhile = async () => void (await w.done("ann", limitToProjects, asked as never));
     assert.equal(await w.refused("bo", markCitable, { document: limited, place, quote: null }), "document_unknown");
     assert.ok(!everyRow(w).includes("quibble"));
+
+    // canon:xcncd6 — "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
+    const piece = await mark(w, await w.read("Words of another file.\n"), null);
+    meanwhile = async () => void (await w.expunge(limited));
+    const survives = await survivesIn(w.contents, await w.as("ann"), named(piece), limited);
+    assert.equal(!survives.ok && survives.code, "document_unknown");
   },
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   "a register's rows are cited whole or not at all, and of more than are kept the first are given": async (
@@ -310,6 +322,11 @@ export const Cases = casesObject({
     value(registerRowPlaces(w.contents, places));
     const whole = { document: kept, place: { kind: "document", ref: "x" }, quote: null };
     assert.equal(await w.refused("ann", markCitable, whole), "text_waiting");
+    const image = { ...whole, place: { kind: "image", ref: "x", part: "a.png" } };
+    assert.equal(await w.refused("ann", markCitable, image), "text_waiting");
+    const cell = { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "Z9999" };
+    const judged = await readPassage(w.aboveRecord, await w.as("ann"), { document: kept, extent: cell }, null);
+    assert.equal(!judged.ok && "heldFor" in judged && judged.heldFor, "not_citable_yet");
     size = { rows: COUNT, columns: 1 };
     await assert.rejects(w.ask("ann", markCitable, whole));
     assert.ok(!everyRow(w).includes("xxx"));

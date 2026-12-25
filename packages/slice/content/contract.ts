@@ -421,8 +421,9 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
  *  place, with the form a person reads, which is never the words of whoever named it; what it is cited as; what kind
  *  of part it is, such as a footnote, a comment or a header, `null` where it is several, which its words then tell
  *  apart (`WordStretch`), or its reader did not say; whether the file is known to hide any of it, `false` never saying
- *  that all of it shows; whether more stands at its place than was read, or may (`readInPart`): of a piece of the
- *  current reading as it is now, of any other as it was when the piece was made; whether its words are of more than
+ *  that all of it shows; whether more stands at its place than was read, or may (`readInPart`): of a piece whose
+ *  words the current reading gives, as it is now, of any other as it was when the piece was made, though what was
+ *  missing was read since; whether its words are of more than
  *  its place (`wordsWider`), as those of a region of a page are the whole page's where no reading tells which of them
  *  stand in it, so that whoever quotes or attests them is told that some may stand outside; its chain, `null` where
  *  there is none, and how its place was read, `null` where that cannot be told; whether a machine read or wrote any of
@@ -543,9 +544,10 @@ export const contentOfDocument: Op<
 
 // ---- marking a passage ----
 
-/** The words given as the passage's own are not there, letter for letter but for its spacing. Where the place was read
- *  only in part the refusal tells so as a fact (`reason`, `read_in_part`), since they may stand in what was not read.
- */
+/** The words given as the passage's own are not there, letter for letter but for its spacing; or not in the piece made
+ *  of that place before, which keeps the words it was made with though the place reads otherwise now. Where the place,
+ *  or that piece, was read only in part the refusal tells so as a fact (`reason`, `read_in_part`), since they may stand
+ *  in what was not read. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
 export type QuoteAbsent = "quote_absent";
 
@@ -692,12 +694,12 @@ export type AttestingOver = "attesting_over";
 
 /** Takes a piece, the digest of the words the member was shown, and what they compared them with, in their words, and
  *  records that the text matches the page over that place, answering the piece with its standing now. Of a machine's
- *  text it covers every piece of the same reading that lies within the place, and no typing; of a typing it covers that
- *  typing alone. It raises what a leg may claim to B and no further, changes no text and no cap, and approves nothing.
- *  Where its words are of more than its place (`wordsWider`) it speaks for the words that stand in the place alone, and
- *  raises no piece outside it; and where the place was read only in part, for the words given and never that they are
- *  all. Admitted to a session of a member who holds contribute, at the reasoned rung, what they
- *  compared being the reason; a machine never attests. */
+ *  text it covers every piece of the same reading that lies within the place, the pieces of a page being that as long
+ *  as the page has the words it had, and no typing; of a typing it covers that typing alone. It raises what a leg may
+ *  claim to B and no further, changes no text and no cap, and approves nothing. Where its words are of more than its
+ *  place (`wordsWider`) it speaks for the words that stand in the place alone, and raises no piece outside it; and
+ *  where the place was read only in part, for the words given and never that they are all. Admitted to a session of a
+ *  member who holds contribute, at the reasoned rung, what they compared being the reason; a machine never attests. */
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
 // canon:zzyyeh — An attestation needs an extent, and a machine credential cannot attest
 // canon:j7dqx8 — A second member's attestation raises a typing; the typist's own attestation is refused

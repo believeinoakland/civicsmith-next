@@ -1,9 +1,37 @@
 // What becomes of a call whose document is lost to it while it waits.
 import assert from "node:assert/strict";
-import { markCitable } from "@civicsmith/slice-content";
+import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { markCitable, type RowPlaces, registerRowPlaces } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { coverDocument, printedDetails, registerTranslator, translateContent } from "../../contract.ts";
-import { DAY, DUES, everyRow, id, value, world } from "./support.ts";
+import {
+  carry,
+  coverDocument,
+  markPhoto,
+  photoMarks,
+  printedDetails,
+  registerTranslator,
+  type ToCover,
+  translateContent,
+  withdrawMark,
+} from "../../contract.ts";
+import { photo } from "./images.ts";
+import { container } from "./made.ts";
+import { DAY, DUES, everyRow, id, value, type World, world } from "./support.ts";
+
+/** Lifts every hold that stands on a file. */
+async function release(w: World): Promise<void> {
+  w.verdicts.clear();
+  for (const { hold } of (await w.done("ann", standingHolds, { after: null, limit: 5 })).items)
+    for (const who of ["ann", "bo"] as const)
+      await w.done(who, releaseHold, { hold, reason: "a false alarm" } as never);
+  await w.settle();
+}
+/** The places of what reads as somebody's address or number in a document. */
+const found = async (w: World, document: Id<string>): Promise<readonly ToCover[]> =>
+  value(await printedDetails(w.renditions, await w.as("ann"), document)).details.flatMap(({ what, stands }) =>
+    stands.flatMap(({ places }) => places.map((place) => ({ what, place }))),
+  );
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -43,4 +71,66 @@ export const Cases = casesObject({
         ["content_unknown", false],
       );
     },
+  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+  // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  "a photo whose marker lost sight of it while its copy was made has it made by the consumer": async (state, env) => {
+    const w = await world(state, env);
+    const taken = await photo(12, 12);
+    const document = await w.read(taken);
+    const areas = [{ box: [0, 0, 4, 4], shows: "person", reason: null }] as const;
+    w.files.meanwhile = () => w.limit("ann", document, [DUES]);
+    assert.equal(await w.refused("bo", markPhoto, { document, areas }), "document_unknown");
+    await w.settle();
+    const shown = await w.done("ann", photoMarks, { document });
+    assert.equal(shown.copy.is, "made");
+
+    await w.hold(sha256(taken));
+    const refused = await w.ask("ann", withdrawMark, { mark: shown.marks[0]?.mark ?? "", reason: "nobody is there" });
+    const { copy } = await w.done("ann", photoMarks, { document });
+    assert.ok(!refused.ok && refused.code === "document_not_in_use" && copy.is === "held");
+    assert.equal(refused.heldFor, copy.heldFrom);
+  },
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  "documents that come into use while another of the same call is waited for are answered as they would be asked alone":
+    async (state, env) => {
+      const w = await world(state, env);
+      const ctx = await w.as("ann");
+      const given = "She lives at 14 Quay Street.\n";
+      const mine = await w.read(given);
+      const files = container({ "a.txt": "The first file.\n", "b.txt": "The second file.\n" });
+      const archive = await w.fetched("ann", "two.zip", files, "application/zip");
+      const [cut = ""] = await w.entries(archive);
+      const other = id(await w.fetched("ann", "a.txt", "She lives at 12 Quay Street.\n"));
+      const toCover = await found(w, other);
+      const covers = (document: Id<string>) => (document === other ? toCover : document === mine ? null : []);
+      for (const file of [new TextEncoder().encode(given), files]) await w.hold(sha256(file));
+      w.files.meanwhile = () => release(w);
+      const [first, second, third] = await carry(w.renditions, ctx, [id(mine), id(cut), other], covers);
+      assert.deepEqual(first, { as: "unchecked", is: "document" });
+      assert.deepEqual(second, { as: "whole", is: "document", container: { travels: true, capture: sha256(files) } });
+      assert.equal(third?.as, "covered_copy");
+    },
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "a document filed as a register's kept file while its covered copy is made travels as an extract": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    let isKept = false;
+    const places: RowPlaces = {
+      holds: () => isKept,
+      size: () => null,
+      cells: async () => ({ ok: false, code: "not_a_row" }),
+      limitOn: () => null,
+    };
+    value(registerRowPlaces(w.contents, places));
+    const document = id(await w.fetched("ann", "a.txt", "She lives at 12 Quay Street.\n"));
+    const toCover = await found(w, document);
+    w.files.meanwhile = async () => {
+      isKept = true;
+    };
+    const carried = await carry(w.renditions, await w.as("ann"), [document], () => toCover);
+    assert.deepEqual(carried, [{ as: "register_extract", useLimit: null }]);
+    assert.ok(!everyRow(w).includes("12quaystreet"));
+  },
 });

@@ -12,6 +12,7 @@ import {
   printedDetails,
   readCopy,
   type ToCover,
+  tellsCovered,
   withdrawMark,
 } from "../../contract.ts";
 import { authored, gif, latin, photo } from "./images.ts";
@@ -116,7 +117,11 @@ export const Cases = casesObject({
       await w.expunge(archive);
       assert.equal(isLapsed(w, cut, whole), true);
       assert.equal(await read(w, cut, whole), "copy_unknown");
+      const tells = (copy: Sha256Hex) =>
+        tellsCovered(w.renditions, [{ document: id(cut), copy }], ["She lives at 12 Quay Street"]);
+      assert.deepEqual(tells(whole), [true]);
       const cleaned = await cover(w, cut, asked);
+      assert.deepEqual([tells(whole), tells(cleaned)], [[true], [true]], "a case still states the one before");
       assert.ok(!/Ada Marsh|Quay/.test(await read(w, cut, cleaned)));
 
       const given = await w.read(lives("14"));
@@ -138,7 +143,11 @@ export const Cases = casesObject({
       assert.equal(isLapsed(w, late, latest), true);
       await release(w);
       assert.equal(isLapsed(w, late, latest), false);
+      const files = w.files.derived().length;
+      await cover(w, late, [...covers, more]);
       await w.expunge(late);
       assert.equal(await read(w, late, latest), "document_unknown");
+      await w.pass(MINUTE);
+      assert.equal(w.files.derived().length, files - 1, "neither file is held any longer");
     },
 });

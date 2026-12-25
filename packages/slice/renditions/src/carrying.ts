@@ -1,7 +1,7 @@
 // How a document would travel in a published case now, and whether what a prepared case states of it still holds.
 
 import type { DocumentUnknown, NothingCaptured } from "@civicsmith/intake-capture";
-import { useOf, useReader } from "@civicsmith/intake-file-safety";
+import { useOf } from "@civicsmith/intake-file-safety";
 import { archiveEntries } from "@civicsmith/intake-gathering";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
@@ -9,24 +9,30 @@ import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
 import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
 import { copyOf } from "./copies.ts";
-import { coverDocument, placesKey } from "./covering.ts";
-import { archivesOf, type FileIs, fileIs, isSupplied, lookAt } from "./kinds.ts";
+import { coverUnlessRegister, placesKey } from "./covering.ts";
+import { archivesOf, captureOf, type FileIs, fileIs, isSupplied, isUsed, lookAt } from "./kinds.ts";
 import { isMarkedSince, standsAt } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
-import { ARCHIVE, COPY } from "./tables.ts";
-import { json, textOrNull, written } from "./values.ts";
+import { ARCHIVE } from "./tables.ts";
+import { json, written } from "./values.ts";
 import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, seenNow } from "./viewer.ts";
 
 // Whatever is asked for has two steps. What takes a wait is done first, for every document of the call: each file is
-// looked at, each archive's files are read, and each covered copy is made (`prepare`). Then all is answered in one turn,
+// looked at, each archive's files are read, and each covered copy is made (`prepare`). While one document is waited for
+// another may come into use, or into sight, and is then prepared too. Once none is left, all is answered in that turn,
 // from what the call may see and what stands by then (`carriedNow`).
 
 /** What a case covers in a document: `null` where nobody looked through it for that case. */
 type Covers = (document: Id<string>) => readonly ToCover[] | null;
 type WhyNot = Extract<ContainerCarried, { travels: false }>["why"];
-/** The documents an archive's files are, at any depth, as far as they are known, and whether they are all known. */
-type Inside = { readonly files: readonly Id<string>[]; readonly isAll: boolean };
+/** The documents an archive's files are, at any depth, as far as they are known; whether they are all known; and those
+ *  that could not be looked into, being out of use or not seen, so that they may be once they are. */
+type Inside = {
+  readonly files: readonly Id<string>[];
+  readonly isAll: boolean;
+  readonly closed: readonly Id<string>[];
+};
 
 /** A call, with what its waits found that no row keeps. */
 class Asked {
@@ -60,14 +66,16 @@ const heldInside = (state: RenditionsState, archive: string): readonly Id<string
 async function insideOf(asked: Asked, archive: Id<string>, above: readonly string[] = []): Promise<Inside> {
   const { state, ctx } = asked;
   const known = heldInside(state, archive);
-  if (known !== null) return { files: known, isAll: true };
-  if (above.includes(archive)) return { files: [], isAll: false };
+  if (known !== null) return { files: known, isAll: true, closed: [] };
+  if (above.includes(archive)) return { files: [], isAll: false, closed: [] };
   const files: Id<string>[] = [];
+  const closed: Id<string>[] = [];
   let isAll = true;
   const pageAfter = (after: string | null) =>
     call(state.given.ops, ctx, archiveEntries, { document: archive, state: null, after, limit: 200 });
   for (let read = await pageAfter(null); ; ) {
-    if (!read.ok || read.value.refused !== null || read.value.waits !== null) return { files, isAll: false };
+    if (!read.ok || read.value.refused !== null || read.value.waits !== null)
+      return { files, isAll: false, closed: inUse(state, ctx, archive).ok ? closed : [...closed, archive] };
     const { items, next } = read.value.entries;
     for (const { state: stands } of items) {
       if (stands.entry === "no_file") continue;
@@ -79,19 +87,22 @@ async function insideOf(asked: Asked, archive: Id<string>, above: readonly strin
       const seen = seenNow(state, ctx, stands.document);
       const is = seen === null ? null : await kindOf(asked, seen);
       if (is === null) isAll = false;
+      if (is === null && !inUse(state, ctx, stands.document).ok) closed.push(stands.document);
       if (is !== "archive") continue;
       const within = await insideOf(asked, stands.document, [...above, archive]);
       files.push(...within.files);
+      closed.push(...within.closed);
       isAll &&= within.isAll;
     }
     if (next === null) break;
     read = await pageAfter(next);
   }
-  if (!isAll || !inUse(state, ctx, archive).ok) return { files, isAll: false };
+  if (!inUse(state, ctx, archive).ok) return { files, isAll: false, closed: [...closed, archive] };
+  if (!isAll) return { files, isAll, closed };
   state.write(null, (tx) =>
     runIn(tx, sql`INSERT OR REPLACE INTO ${ARCHIVE} (document, files) VALUES (${archive}, ${written(files)})`),
   );
-  return { files, isAll };
+  return { files, isAll, closed };
 }
 
 async function kindOf({ state, ctx, kinds }: Asked, { document, held }: Seen): Promise<FileIs | null> {
@@ -110,15 +121,6 @@ function filesRefused(state: RenditionsState, archive: Id<string>, files: readon
   if (kinds.includes("photo")) return "holds_a_picture";
   return kinds.includes(null) ? "contents_unknown" : null;
 }
-
-/** Whether a document's own file is in use, whoever asks. */
-function isUsed(state: RenditionsState, document: Id<string>): boolean {
-  const capture = captureOf(state, document);
-  return capture !== null && useReader(state.given.safety)(document, [capture]).use === "released";
-}
-
-const captureOf = (state: RenditionsState, document: string): Sha256Hex | null =>
-  textOrNull<Sha256Hex>(state.row(sql`SELECT capture FROM ${COPY} WHERE document = ${document}`)?.capture);
 
 /** The archive a document was cut from, and whether it travels with it; `null` where it was cut from none. */
 function containerOf(asked: Asked, document: Id<string>): ContainerCarried | null {
@@ -162,8 +164,47 @@ async function prepare(asked: Asked, document: Id<string>): Promise<void> {
   if (cover === null) return;
   if (cover.length > 0) return coverNow(asked, document, cover);
   if (isSupplied(state, document)) return;
-  if (covers !== null && is === "archive") await readInside(asked, document);
-  for (const archive of archivesOf(state, document)) await readInside(asked, archive);
+  for (const archive of archivesAbout(asked, document, is)) await readInside(asked, archive);
+}
+
+/** The archives whose files an answer of a document turns on: those it was cut from, and itself where it is one and a
+ *  case covers. */
+const archivesAbout = ({ state, covers }: Asked, document: Id<string>, is: FileIs): readonly Id<string>[] => [
+  ...(covers !== null && is === "archive" ? [document] : []),
+  ...archivesOf(state, document),
+];
+
+/** What a document's file is, by its row, or else as this call found it; `undefined` where it did not look. */
+const kindIn = ({ state, kinds }: Asked, document: Id<string>): FileIs | null | undefined =>
+  fileIs(state, document) ?? kinds.get(document);
+
+/** Whether an answer of a document waits for nothing more, as the call sees it now. */
+function isPrepared(asked: Asked, document: Id<string>): boolean {
+  const { state, ctx, covers, insides, uncovered } = asked;
+  if (!inUse(state, ctx, document).ok || isRegisterFile(state, document)) return true;
+  const is = kindIn(asked, document);
+  if (is === undefined) return false;
+  if (is === null || is === "photo") return true;
+  const cover = covers === null ? [] : covers(document);
+  if (cover === null) return true;
+  if (cover.length > 0)
+    return uncovered.has(document) || copyOf(state, document, { covering: placesKey(cover) }) !== null;
+  if (isSupplied(state, document)) return true;
+  return archivesAbout(asked, document, is).every((archive) => {
+    if (isSupplied(state, archive) || !inUse(state, ctx, archive).ok || heldInside(state, archive) !== null)
+      return true;
+    const inside = insides.get(archive);
+    return inside !== undefined && !inside.closed.some((one) => inUse(state, ctx, one).ok);
+  });
+}
+
+/** Does what the answers of some documents wait for, until none waits for more, and answers in that very turn. */
+async function oncePrepared<T>(asked: Asked, documents: readonly Id<string>[], answer: () => T): Promise<T> {
+  for (;;) {
+    const left = documents.filter((document) => !isPrepared(asked, document));
+    if (left.length === 0) return answer();
+    for (const document of left) await prepare(asked, document);
+  }
 }
 
 async function readInside(asked: Asked, archive: Id<string>): Promise<void> {
@@ -174,22 +215,21 @@ async function readInside(asked: Asked, archive: Id<string>): Promise<void> {
 
 /** Makes a document's covered copy where none stands yet; one that can't be made now is waited for. */
 async function coverNow({ state, ctx, uncovered }: Asked, document: Id<string>, cover: readonly ToCover[]) {
-  const handle: object = state;
-  const copy = await coverDocument(handle as Renditions, ctx, document, cover);
-  if (!copy.ok) uncovered.set(document, copy.code === "cover_refused" ? (copy.why ?? null) : null);
+  const copy = await coverUnlessRegister(state, ctx, document, cover);
+  if (copy !== null && !copy.ok) uncovered.set(document, copy.code === "cover_refused" ? (copy.why ?? null) : null);
 }
 
 /** How a document travels as all stands now, asked without waiting; `null` where nothing was captured, or its use is
  *  not known. */
 function carriedNow(asked: Asked, seen: Seen): Carried | null {
-  const { state, ctx, covers, kinds, uncovered } = asked;
+  const { state, ctx, covers, uncovered } = asked;
   const { document, capture, heldFrom } = seen;
   if (capture === null) return null;
   if (heldFrom !== null) return { as: "held", heldFrom };
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   const material = materialHeld(state.given.contents, document);
   if (material?.is === "register_file") return { as: "register_extract", useLimit: material.useLimit };
-  const is = kinds.get(document) ?? null;
+  const is = kindIn(asked, document) ?? null;
   if (is === "photo") return carriedPhoto(state, seen);
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   if (is !== null && covers !== null) {
@@ -245,11 +285,12 @@ export async function howItTravels(
       ? accept({ as: "whole", is: "observation" })
       : refuse("document_unknown");
   const asked = new Asked(state, ctx, null);
-  await prepare(asked, document as Id<string>);
-  const seen = seenNow(state, ctx, document);
-  if (seen === null) return refuse("document_unknown");
-  const carried = carriedNow(asked, seen);
-  return carried === null ? refuse("nothing_captured") : accept(carried);
+  return oncePrepared(asked, [document as Id<string>], () => {
+    const seen = seenNow(state, ctx, document);
+    if (seen === null) return refuse("document_unknown");
+    const carried = carriedNow(asked, seen);
+    return carried === null ? refuse("nothing_captured") : accept(carried);
+  });
 }
 
 export async function carry(
@@ -262,13 +303,14 @@ export async function carry(
     throw new TypeError(`renditions: ${documents.length} documents were asked for at once, over ${CONTENT_PAGE_MAX}`);
   const state = RenditionsState.of(renditions);
   const asked = new Asked(state, ctx, covers);
-  for (const document of documents) await prepare(asked, document);
-  return documents.map((document) => {
-    if (isObservationId(document))
-      return isObservationSeen(state, ctx, document) ? { as: "whole", is: "observation" } : null;
-    const seen = seenNow(state, ctx, document);
-    return seen === null ? null : carriedNow(asked, seen);
-  });
+  return oncePrepared(asked, documents, () =>
+    documents.map((document) => {
+      if (isObservationId(document))
+        return isObservationSeen(state, ctx, document) ? { as: "whole", is: "observation" } : null;
+      const seen = seenNow(state, ctx, document);
+      return seen === null ? null : carriedNow(asked, seen);
+    }),
+  );
 }
 
 // ---- what a prepared case states ----

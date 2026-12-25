@@ -4,7 +4,7 @@ import { officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
 import { type ContactFinder, contactFinder } from "@civicsmith/found-jurisdictions";
-import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import {
   findPlaces,
   type LookedAt,
@@ -24,7 +24,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
-import { copyOf, keepFile } from "./copies.ts";
+import { copyOf, keepFile, nameFile } from "./copies.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
 import { bare, type Letters, mayHold } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -171,13 +171,21 @@ export const printedDetails: typeof C.printedDetails = async (renditions, ctx, d
 
 // ---- covering ----
 
-/** The places a copy is made of, each once, in an order of their own. */
-const askedOf = (cover: readonly C.ToCover[]): readonly C.ToCover[] =>
-  [...new Map(cover.map((one) => [written(one), one])).entries()]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([, one]) => one);
+/** A place as it is compared with another: by its fields, in whatever order they are given, and an extent among them by
+ *  its canonical form. */
+function placeKey(place: RemovalPlace): string {
+  const fields =
+    place.at === "extent" ? { ...place, extent: canonicalExtent(place.extent as unknown as Extent) } : place;
+  return written(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/** The places a copy is made of, each once, in an order of their own, by what each is found by. */
+const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, one: C.ToCover])[] =>
+  [...new Map(cover.map((one) => [`${one.what} ${placeKey(one.place)}`, one] as const))].sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  );
 /** What a covered copy is found by: the places it was made of. */
-export const placesKey = (cover: readonly C.ToCover[]): string => sha256(written(askedOf(cover)));
+export const placesKey = (cover: readonly C.ToCover[]): string => sha256(written(askedBy(cover).map(([key]) => key)));
 
 type Unmade = { readonly why: C.CoverUnmade };
 type Made = Omit<C.CoveredCopy, "digest" | "bytes"> & { readonly file: Uint8Array };
@@ -226,16 +234,16 @@ function standingAt(
   details: ReadonlyMap<string, Detail>,
   asked: readonly C.ToCover[],
 ): { readonly letters: readonly Letters[]; readonly byHand: readonly RemovalPlace[] } {
-  const isAsked = new Set(asked.map(({ place }) => written(place)));
+  const isAsked = new Set(asked.map(({ place }) => placeKey(place)));
   const taken = new Map<string, { at: Extent; places: readonly string[] }[]>();
   for (const { words, stands } of details.values())
     for (const { at, places } of stands) {
-      const named = places.map(written);
+      const named = places.map(placeKey);
       if (named.some((place) => isAsked.has(place)))
         taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
     }
   const known = new Set([...taken.values()].flatMap((stands) => stands.flatMap(({ places }) => places)));
-  const byHand = asked.map(({ place }) => place).filter((place) => !known.has(written(place)) || isPicture(place));
+  const byHand = asked.map(({ place }) => place).filter((place) => !known.has(placeKey(place)) || isPicture(place));
   // What a machine read in a picture has no place of its own there, and goes with the area a member marked on it.
   for (const { words, stands } of details.values())
     if (stands.some(({ at, places }) => places.length === 0 && byHand.some((place) => mayHold(at, place))))
@@ -263,7 +271,8 @@ const isPicture = (place: RemovalPlace): boolean =>
 type Uncovered = Exclude<Awaited<ReturnType<typeof C.coverDocument>>, { readonly ok: true }>;
 
 /** Makes the copy of the places asked and keeps it, unless one stands by then; or answers why there is none. One whose
- *  document came to count as a member's meanwhile, or as fetched, is not kept, and is to be made again. */
+ *  document came to count as a member's meanwhile, or as fetched, is not kept, and is to be made again; nor is one of a
+ *  document filed as a register's meanwhile. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 async function coverOnce(
@@ -282,7 +291,7 @@ async function coverOnce(
   if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
   const { letters, byHand } = standingAt(gathered(state, ctx, document, finder, found).details, asked);
   const isCleaned = isSupplied(state, document);
-  const isChanged = (): boolean => isSupplied(state, document) !== isCleaned;
+  const isChanged = (): boolean => isRegisterFile(state, document) || isSupplied(state, document) !== isCleaned;
   const toClean = isCleaned ? { finder, letters: letters.map((one) => one.letters) } : null;
   const made = await makeCover(file, usable, asked, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
@@ -292,26 +301,46 @@ async function coverOnce(
   if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
   const of = placesKey(asked);
   if (!inUse(state, ctx, document).ok || isChanged() || copyOf(state, document, { covering: of }) !== null) return null;
-  state.write(null, (tx) =>
+  state.write(null, (tx) => {
+    // A file that was removed since it was put is put again.
+    if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
       sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters, by_hand) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters)}, ${written(byHand)})`,
-    ),
-  );
+    );
+  });
   return null;
 }
 
 export const coverDocument: typeof C.coverDocument = async (renditions, ctx, document, cover) => {
   if (cover.length === 0) throw new TypeError("renditions: a covered copy covers something");
-  const state = RenditionsState.of(renditions);
+  const copy = await coverUnlessRegister(RenditionsState.of(renditions), ctx, document, cover);
+  if (copy === null) throw new TypeError("renditions: a register's kept file has no copy");
+  return copy;
+};
+
+/** Finds or makes the copy of some places; `null` of a register's kept file, which a document may be filed as while its
+ *  copy is made. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export async function coverUnlessRegister(
+  state: RenditionsState,
+  ctx: CallContext,
+  document: Id<string>,
+  cover: readonly C.ToCover[],
+): Promise<Awaited<ReturnType<typeof C.coverDocument>> | null> {
   const covering = placesKey(cover);
   for (;;) {
     const usable = inUse(state, ctx, document);
     if (!usable.ok) return usable;
-    if (isRegisterFile(state, document)) throw new TypeError("renditions: a register's kept file has no copy");
+    if (isRegisterFile(state, document)) return null;
     const stands = copyOf(state, document, { covering });
     if (stands !== null) return accept(stands.copy);
-    const refused = await coverOnce(state, ctx, usable.value, askedOf(cover));
+    const refused = await coverOnce(
+      state,
+      ctx,
+      usable.value,
+      askedBy(cover).map(([, one]) => one),
+    );
     // A file that was put and then not named, or that the copy it stands in place of named, is the consumer's to clear.
     await state.arm();
     if (refused !== null) {
@@ -319,7 +348,7 @@ export const coverDocument: typeof C.coverDocument = async (renditions, ctx, doc
       return still.ok ? refused : still;
     }
   }
-};
+}
 
 const refusedAs = ({ code, detail, shownAt }: RedactRefusal): C.CoverUnmade => ({
   by: "redaction",

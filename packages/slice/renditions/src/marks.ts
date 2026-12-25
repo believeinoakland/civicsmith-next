@@ -68,6 +68,10 @@ const markNamed = (state: RenditionsState, mark: string): Marked | null => {
   return row === null ? null : markedOf(row);
 };
 
+/** The photo a mark is on, whoever asks, `null` where there is no such mark. */
+export const photoOf = (state: RenditionsState, mark: string): Id<string> | null =>
+  markNamed(state, mark)?.document ?? null;
+
 export const marksStanding = (state: RenditionsState, document: string): readonly Marked[] =>
   marksOn(state, document).filter(({ withdrawn }) => withdrawn === null);
 

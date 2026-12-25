@@ -121,7 +121,7 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, cop
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const tellsCovered: typeof C.tellsCovered = (renditions, stated, texts) => {
   const state = RenditionsState.of(renditions);
-  // What was covered is known by its row, also where the copy stands no more.
+  // What was covered is known by its row, also where the copy stands no more, or another was made in its place.
   const letters = stated.flatMap(({ document, copy }) =>
     state
       .rows(sql`SELECT letters FROM ${COVERED} WHERE document = ${document} AND digest = ${copy}`)

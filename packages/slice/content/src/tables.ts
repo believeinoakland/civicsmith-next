@@ -46,12 +46,13 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
  *  unchecked; and its words: how many characters, their digest, `NULL` where it has none, and themselves with what each
  *  stretch is, both `NULL` where there are more than are kept, but that a register's rows are then kept as far as that;
  *  the reading they were taken from (`reading`), `NULL` where they are of none; and whether they are of a part wider
- *  than the place (`wider`), and whether more stood there than was read, or may have, when it was made (`in_part`). */
+ *  than the place (`wider`), and whether more stood there than was read, or may have, when it was made (`in_part`); and
+ *  the pages its text is of, each with the digest of its words then, as JSON (`pages`), `NULL` where it is of none. */
 // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const PIECE = table("piece", { key: ["document", "address"] }, (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, capture TEXT NOT NULL, place TEXT NOT NULL, place_kind TEXT NOT NULL, canon TEXT NOT NULL, place_order TEXT NOT NULL, rests TEXT NOT NULL, chain TEXT, how TEXT, cap TEXT NOT NULL, part TEXT, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, made_by TEXT NOT NULL, unchecked TEXT, characters INTEGER NOT NULL, digest TEXT, words TEXT, stretches TEXT, reading TEXT, wider INTEGER NOT NULL, in_part INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, capture TEXT NOT NULL, place TEXT NOT NULL, place_kind TEXT NOT NULL, canon TEXT NOT NULL, place_order TEXT NOT NULL, rests TEXT NOT NULL, chain TEXT, how TEXT, cap TEXT NOT NULL, part TEXT, hidden INTEGER NOT NULL, machine INTEGER NOT NULL, made_by TEXT NOT NULL, unchecked TEXT, characters INTEGER NOT NULL, digest TEXT, words TEXT, stretches TEXT, reading TEXT, wider INTEGER NOT NULL, in_part INTEGER NOT NULL, pages TEXT)`,
   sql`CREATE INDEX ${t}_by_place ON ${t} (document, place_order, address)`,
   sql`CREATE INDEX ${t}_by_rests ON ${t} (document, rests)`,
 ]);

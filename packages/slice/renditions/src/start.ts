@@ -60,11 +60,12 @@ type Ran<T, C extends string> =
 function provide(state: RenditionsState): ProvisionCode | null {
   const refusals: ProvisionCode[] = [];
 
-  /** What of a refusal goes past an op: the thing acted on; what the act told of it; and of a document why it is out of
-   *  use. */
+  /** What of a refusal goes past an op: the thing acted on; what the act told of it; and of a document, or of the photo a
+   *  mark is on, why it is out of use. */
   // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
   const told = (ctx: CallContext, code: string, facts: OffendingItems["facts"], on: string): OffendingItems => {
-    const heldFor = code === "document_not_in_use" ? (seenNow(state, ctx, on)?.heldFrom ?? null) : null;
+    const document = marks.photoOf(state, on) ?? on;
+    const heldFor = code === "document_not_in_use" ? (seenNow(state, ctx, document)?.heldFrom ?? null) : null;
     return {
       ...(heldFor === null ? {} : { heldFor }),
       ...(on === "" ? {} : { items: [on as Id<string>] }),

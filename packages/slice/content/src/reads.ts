@@ -26,10 +26,11 @@ import { aroundMatch } from "./around.ts";
 import { contentOf, wordsKept, wordsOf } from "./content.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Piece, pieceAt, pieceOf } from "./pieces.ts";
+import { orderOf, UNPLACED } from "./places.ts";
 import { type Attested, attestationsOf, bearing, boundsOf, shownPiece } from "./standing.ts";
 import { ContentState } from "./state.ts";
 import { PIECE, STALE, TYPING } from "./tables.ts";
-import { ASSISTANT_CHARS, CONTENT_PAGE_MAX, json, KEPT_WORDS_MAX, limitOf, pageOf, plain } from "./values.ts";
+import { ASSISTANT_CHARS, CONTENT_PAGE_MAX, idOf, json, KEPT_WORDS_MAX, limitOf, pageOf, plain } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
 
 /** A piece the call may see, with what holds it, or `null`. */
@@ -72,30 +73,71 @@ const ROWS_AT_ONCE = 200;
 type From = { readonly document: string; readonly order: string; readonly address: string };
 const START: From = { document: "", order: "", address: "" };
 
-const fromPiece = (state: ContentState, document: string, address: string): From | null => {
-  const row = state.row(sql`SELECT place_order FROM ${PIECE} WHERE document = ${document} AND address = ${address}`);
-  return row === null ? null : { document, order: String(row.place_order), address };
+/** What a walk asks of pieces. A `null` asks nothing of what it stands for. */
+type Asked = Omit<ContentSought, "document" | "cited" | "words" | "cap"> & {
+  readonly document: string | null;
+  readonly caps: readonly string[] | null;
+  readonly typed: boolean;
+};
+/** A piece with its place in its document's order. */
+type Placed = From & { readonly piece: Piece };
+
+const isUnplaced = ({ order }: From): boolean => order >= UNPLACED.from && order < UNPLACED.to;
+const isPast = (one: From, other: From): boolean =>
+  one.order === other.order ? one.address > other.address : one.order > other.order;
+
+/** Where a piece stands in its document's order as that is known now: a cell typed before the document was read has the
+ *  place of its sheet since that was, though its row is never written again. */
+const placedOf = (viewer: Viewer, row: Row): Placed => {
+  const [document, address, order] = [String(row.document), String(row.address), String(row.place_order)];
+  const piece = pieceOf(row);
+  const facts = isUnplaced({ document, address, order }) ? viewer.current(piece.document)?.facts : undefined;
+  return { document, address, piece, order: facts === undefined ? order : orderOf(piece.place, facts) };
 };
 
-/** The pieces that meet what is asked, by document, by place and then by address, without their words. A `null` asks
- *  nothing of what it stands for. */
-function* walk(
-  state: ContentState,
-  after: From,
-  asked: Omit<ContentSought, "document" | "cited" | "words" | "cap"> & {
-    readonly document: string | null;
-    readonly caps: readonly string[] | null;
-    readonly typed: boolean;
-  },
-): Generator<Piece> {
+const fromPiece = (viewer: Viewer, document: string, address: string): From | null => {
+  const row = viewer.state.row(
+    sql`SELECT p.*, NULL AS stale_at FROM ${PIECE} p WHERE p.document = ${document} AND p.address = ${address}`,
+  );
+  return row === null ? null : placedOf(viewer, row);
+};
+
+/** The pieces that meet what is asked, by document, by place and then by address, without their words. */
+function* walk(viewer: Viewer, after: From, asked: Asked): Generator<Piece> {
+  let document = "";
+  let late: readonly Placed[] = [];
+  for (const row of rowsFrom(viewer.state, after, null, asked)) {
+    if (row.document !== document) {
+      for (const { piece } of late) yield piece;
+      document = String(row.document);
+      const from = { document, order: UNPLACED.from, address: "" };
+      late = [...rowsFrom(viewer.state, from, UNPLACED.to, { ...asked, document: idOf(document) })]
+        .map((one) => placedOf(viewer, one))
+        .filter((one) => after.document !== document || isPast(one, after))
+        .sort((one, other) => (isPast(one, other) ? 1 : -1));
+    }
+    const here = { document, order: String(row.place_order), address: String(row.address) };
+    if (isUnplaced(here)) continue;
+    const next = late.findIndex((one) => isPast(one, here));
+    const before = next < 0 ? late : late.slice(0, next);
+    for (const { piece } of before) yield piece;
+    late = late.slice(before.length);
+    yield pieceOf(row);
+  }
+  for (const { piece } of late) yield piece;
+}
+
+/** The rows of pieces that meet what is asked, by document and by the place their row has in its order, after one place
+ *  and, where it is given, before another in that order. */
+function* rowsFrom(state: ContentState, after: From, until: string | null, asked: Asked): Generator<Row> {
   const { document, place, madeBy, how, typed } = asked;
   const caps = asked.caps === null ? null : JSON.stringify(asked.caps);
   const stale = asked.stale === null ? null : asked.stale ? 1 : 0;
   for (let from = after; ; ) {
     const rows = state.rows(
-      sql`SELECT p.document, p.address, p.capture, p.place, p.place_order, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, s.at AS stale_at FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE (p.document, p.place_order, p.address) > (${from.document}, ${from.order}, ${from.address}) AND (${document} IS NULL OR p.document = ${document}) AND (${place} IS NULL OR p.place_kind = ${place}) AND (${madeBy} IS NULL OR p.made_by = ${madeBy}) AND (${how} IS NULL OR p.how = ${how}) AND (${stale} IS NULL OR (s.at IS NOT NULL) = ${stale}) AND (${caps} IS NULL OR p.cap IN (SELECT value FROM json_each(${caps}))) AND (${typed ? 1 : 0} = 0 OR p.rests = 'typed') ORDER BY p.document, p.place_order, p.address LIMIT ${ROWS_AT_ONCE}`,
+      sql`SELECT p.document, p.address, p.capture, p.place, p.place_order, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, p.pages, s.at AS stale_at FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE (p.document, p.place_order, p.address) > (${from.document}, ${from.order}, ${from.address}) AND (${document} IS NULL OR p.document = ${document}) AND (${until} IS NULL OR p.place_order < ${until}) AND (${place} IS NULL OR p.place_kind = ${place}) AND (${madeBy} IS NULL OR p.made_by = ${madeBy}) AND (${how} IS NULL OR p.how = ${how}) AND (${stale} IS NULL OR (s.at IS NOT NULL) = ${stale}) AND (${caps} IS NULL OR p.cap IN (SELECT value FROM json_each(${caps}))) AND (${typed ? 1 : 0} = 0 OR p.rests = 'typed') ORDER BY p.document, p.place_order, p.address LIMIT ${ROWS_AT_ONCE}`,
     );
-    for (const row of rows) yield pieceOf(row);
+    yield* rows;
     const last = rows.at(-1);
     if (last === undefined || rows.length < ROWS_AT_ONCE) return;
     from = { document: String(last.document), order: String(last.place_order), address: String(last.address) };
@@ -116,12 +158,12 @@ export function contentOfDocument(
   const { document, after, limit } = asked;
   const holder = viewer.holder(document);
   if (holder === null) return refuse("document_unknown");
-  const from = after === null ? START : fromPiece(state, document, after);
+  const from = after === null ? START : fromPiece(viewer, document, after);
   if (from === null) return refuse("position_malformed");
   const attestations = attestationsOf(state, document);
   return accept(
     pageOf(
-      walk(state, from, { ...ANY, document }),
+      walk(viewer, from, { ...ANY, document }),
       limit,
       (piece) => shownPiece(viewer, piece, holder, attestations),
       ({ address }) => address,
@@ -229,7 +271,7 @@ export function contentWhere(
   const state = ContentState.of(contents);
   const viewer = new Viewer(state, ctx);
   const [document = "", address = ""] = after?.split(" ") ?? [];
-  const from = after === null ? START : fromPiece(state, document, address);
+  const from = after === null ? START : fromPiece(viewer, document, address);
   if (from === null || (after !== null && viewer.holder(document) === null)) return refuse("position_malformed");
   if (sought.cited !== null && state.slots.cited === null) return refuse("cited_unreadable");
   const { place, stale, madeBy, how, words } = sought;
@@ -238,7 +280,7 @@ export function contentWhere(
   const most = limitOf(limit);
   const items: ContentFound[] = [];
   let last: string | null = null;
-  for (const group of inGroups(walk(state, from, asked), CONTENT_PAGE_MAX)) {
+  for (const group of inGroups(walk(viewer, from, asked), CONTENT_PAGE_MAX)) {
     const seen = group.flatMap((piece) => {
       const holder = viewer.holder(piece.document);
       return holder === null ? [] : [{ piece, holder }];

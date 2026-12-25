@@ -1,6 +1,6 @@
 # `w7-content`: `slice/content` and `slice/renditions` with their own contracts and code
 
-The papers are the packages' contracts now, and left `splits/contracts/`. Bound to their code they measure 88,699 bytes (`content`) and 51,667 (`renditions`); `slice/content` stands 1,300 under the 90,000 past which a contract is cut again. No rows go from one to the other: each table has one migration, to its shape of today.
+The papers are the packages' contracts now, and left `splits/contracts/`. Bound to their code they measure 88,980 bytes (`content`) and 51,666 (`renditions`); `slice/content` stands 1,000 under the 90,000 past which a contract is cut again. No rows go from one to the other: each table has one migration, to its shape of today.
 
 ## Met
 
@@ -20,13 +20,16 @@ The papers are the packages' contracts now, and left `splits/contracts/`. Bound 
 - `slice/content` `PlaceMalformed`, `PlaceWithoutText`, `ContentShown`, `AttestationShown`: the words of `main` stay, later than the paper and more exact.
 - `slice/content`: an unread page is still judged by content itself (`isUnreadPage`), since `passageParts` says `not_read` also of an empty cell beside a picture that nobody read, and such a cell is accepted.
 - `slice/renditions`, "one letter of its covered address different": a page with a text layer is read alike each time, so the case changes the letters its row keeps, as a copy has them that was made under an earlier reader.
+- `slice/content`, one chain and other words: pages are read again one by one, and a page read later by the same steps leaves the chain, and so the address, as it was. A piece keeps the words it was made with (`ymz66d`), so what is told of it goes by its words and not by its chain alone. `readInPart` is as when the piece was made, once the place reads otherwise; words longer than are kept are given only while the piece's digest holds; a quote must stand in the piece that is answered (`QuoteAbsent`); and an attestation covers a piece of a page only where the page had the same words for both. For that each piece keeps the digests of its pages' words. The later words of such a place are cited by a place within it, as the page that was read later.
+- `slice/content`: a place's form for a reader names a sheet or a part of the file only where the document is known to hold it. A cell typed before its workbook was read is listed in its sheet's place once it was.
+- `slice/renditions`, `tellsCovered`: a covered copy made for a member's document and one made for a fetched document stand in two rows, so that the one a case still states tells what it covers after the other was made.
 - `slice/renditions`, `machineRead` asks as well that a machine read some of the place: a picture in which the engine found no words still asks a member to look.
 
 ## Owed by others
 
 - `slice/contradiction`, in wave 9: what was said of a side whose observation is expunged goes by `observationsChangedAfter` (`np4yqcjs2`).
-- `slice/case-preparation`, at its job: `readonly renditions: Renditions` in its start.
-- `slice/assistant`, at its job: `registerTranslator` takes `renditions`; its paper says so already. Until then the composition root registers no translator, and `translate_content` answers `no_translator`.
+- `slice/case-preparation`, at its job: `readonly renditions: Renditions` in its start; and the comments on `readyEvidence`, `homeDetails` and `readOwedFile` name `slice/renditions` for `originalSeal`, `photoMarks` and `coveredText`, which they still call `slice/content`'s. Each of the four comments has its flaw notice: `ny1ws3e3g` and `n2vew06pb`, `ng0jzntfn`, `n6x14482q`.
+- `slice/assistant`, at its job: `registerTranslator` takes `renditions`, and the comment on `translator` names `slice/renditions`; on `main` it still says `slice/content`. Until then the composition root registers no translator, and `translate_content` answers `no_translator`.
 - `ui/document`: the words of `useLimit` beside a translation and beside a picture.
 
 ## Must act

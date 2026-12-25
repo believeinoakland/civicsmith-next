@@ -1,12 +1,15 @@
 // Marking passages, what each says of itself and of its words, the pieces of a document, and citing one.
 import assert from "node:assert/strict";
 import { contentAddress } from "@civicsmith/found-passages";
+import { registerTextIndex } from "@civicsmith/intake-text";
 import { openToTeam } from "@civicsmith/intake-withholding";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type ContentShown,
+  type ContentWords,
   cite,
   contentNamed,
   contentOfDocument,
@@ -22,7 +25,7 @@ import {
   typePart,
 } from "../../contract.ts";
 import { DOT, docx, pdf, SCAN, tracked, workbook } from "./made.ts";
-import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
+import { bytesOf, fakeOcr, id, MINUTE, TIPS, value, type World, world } from "./support.ts";
 
 export const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
@@ -324,6 +327,41 @@ export const Cases = casesObject({
     const unknown = { document, after: "nowhere", limit: 3 };
     assert.equal(await w.refused("ann", contentOfDocument, unknown), "position_malformed");
   },
+  "a cell typed before its workbook was read names no sheet, and is listed in the place of its sheet once it was":
+    async (state, env) => {
+      const w = await world(state, env, { unread: true });
+      const document = await w.read(workbook());
+      const cell = (sheet: string, name: string) => ({ kind: "sheet-cell", ref: "x", sheet, cell: name });
+      for (const [sheet, name] of [
+        ["Notes", "A1"],
+        ["Fees", "B2"],
+        ["Fees", "B1"],
+      ] as const) {
+        const typed = await w.done("ann", typePart, { document, place: cell(sheet, name), typed: `${sheet} ${name}` });
+        assert.equal(typed.place.ref, name);
+      }
+      const nothing = (): void => undefined;
+      value(registerTextIndex(w.start.text, { take: nothing, drop: nothing, current: nothing }));
+      await w.pass(2 * 24 * 60 * MINUTE);
+      for (const [sheet, name] of [
+        ["Fees", "A1"],
+        ["Notes", "A1"],
+      ] as const)
+        await mark(w, document, cell(sheet, name));
+      const listed: string[] = [];
+      for (let after: string | null = null, more = true; more; more = after !== null) {
+        const { items, next }: { items: readonly ContentShown[]; next: string | null } = await w.done(
+          "ann",
+          contentOfDocument,
+          { document, after, limit: 1 },
+        );
+        listed.push(
+          ...items.map(({ place }) => ("sheet" in place && "cell" in place ? `${place.sheet} ${place.cell}` : "")),
+        );
+        after = next;
+      }
+      assert.deepEqual(listed, ["Fees A1", "Fees B1", "Fees B2", "Notes A1", "Notes A1"]);
+    },
   // canon:1zq178 — A retired object is not citable by any path
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
   "the record judges a passage by what the reading gave: inside, outside, or not citable yet": async (state, env) => {
@@ -386,6 +424,11 @@ export const Cases = casesObject({
     assert.equal(await reads(letter, { kind: "doc-table", ref: "x", table: 0, cell: "B2" }), "table 1, B2");
     const page = await w.read(pdf([{ text: ["Top line"], pictures: [[100, 100, 500, 500]] }]));
     assert.equal(await reads(page, { ...PAGE(0), ref: "x", rect: [30, 730, 300, 760] }), "page 1, region");
+    const said = "the mayor confessed";
+    assert.equal(
+      await reads(letter, { kind: "doc-part", ref: "x", part: "word/document.xml", element: said }),
+      "part word/document.xml",
+    );
     const image = { kind: "image", ref: "x", page: 0, rect: [100, 100, 500, 500] };
     assert.equal(await reads(page, image), "page 1, image");
     const typed = { document: page, place: { ...PAGE(0), ref: "page 99, signed by the mayor" }, typed: "Top" };
@@ -445,6 +488,45 @@ export const Cases = casesObject({
     const survives = await survivesIn(w.contents, await w.as("ann"), { document: id(document), address }, id(other));
     assert.deepEqual(value(survives), { grade: "undetermined", why: "words_not_kept" });
   },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a passage longer than is kept, marked while its document is read again, never gives the words of a page read after":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      let meanwhile = async (_page: number): Promise<void> => undefined;
+      const client: typeof ocr.client = {
+        ...ocr.client,
+        readPage: async (asked) => {
+          await meanwhile(asked.page);
+          return ocr.client.readPage(asked);
+        },
+      };
+      const w = await world(state, env, { ocr: { ...ocr, client } });
+      const PAGES = 20;
+      const say = (word: string) => {
+        for (let page = 0; page < PAGES; page += 1)
+          ocr.say(`page ${page}`, [`${word}${page}.`, ...Array.from({ length: 70 }, () => "x".repeat(100))]);
+      };
+      say("old");
+      const document = await w.read(pdf(Array.from({ length: PAGES }, () => SCAN)));
+      say("new");
+      const pages = Array.from({ length: PAGES }, (_, page) => page);
+      const says = async (page: number, word: string) =>
+        (await w.refused("ann", markCitable, { document, place: PAGE(page), quote: `${word}${page}.` })) === "accepted";
+      const was: ContentWords[] = [];
+      const read = async (address: string) => (await w.done("ann", readContent, { document, address })).text;
+      let address = "";
+      meanwhile = async (page) => {
+        if (page !== PAGES - 1) return;
+        address = (await mark(w, document, null)).address;
+        was.push(await read(address));
+        assert.deepEqual([await says(0, "new"), await says(page, "old")], [true, true], "it is still being read again");
+      };
+      await w.again(document, pages);
+      const [first] = was;
+      assert.equal(first?.words?.slice(0, 5), "new0.");
+      const digest = first !== undefined && "digest" in first && first.digest;
+      assert.deepEqual(await read(address), { words: null, why: "not_kept", digest });
+    },
   "content is started once over the packages it registers with, and says which of them refused": async (state, env) => {
     const w = await world(state, env);
     const again = startContent(w.start);

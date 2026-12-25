@@ -64,8 +64,8 @@ export const COPY = table("copy", { key: ["document"], ...working }, (t) => [
   sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
 ]);
-/** Each file put among the derived ones, written before the file is: until when an act may be about to name it, and
- *  while one that nothing names is being removed, until when that run has it. */
+/** Each file put among the derived ones, written before the file is: until when an act may be about to name it, which
+ *  ends as one does, and while one that nothing names is being removed, until when that run has it. */
 export const COPY_FILE = table("copy_file", { key: ["digest"], ofNone: true, ...working }, (t) => [
   sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, held_until INTEGER NOT NULL, going_until INTEGER)`,
 ]);
@@ -73,14 +73,15 @@ export const COPY_FILE = table("copy_file", { key: ["digest"], ofNone: true, ...
 export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, files TEXT NOT NULL)`,
 ]);
-/** Each copy of a document in which something is covered: the places it was made of, as JSON (`of`, by which it is found
- *  again); its file; whether it was made for a member's document (`cleaned`), and it stands only while the document is
- *  one still; what is covered and what it leaves out besides; and, for its text and for whoever asks whether another text
- *  tells the same, the letters and digits of what is covered, each with the places it stands at (`letters`), and the
- *  places covered whose words are not known (`by_hand`). */
+/** Each copy of a document in which something is covered: the places it was made of, by their digest (`of`, by which it
+ *  is found again); its file; whether it was made for a member's document (`cleaned`), and it stands only while the
+ *  document is one still, the other of the same places being kept beside it, since a case may state it; what is covered
+ *  and what it leaves out besides; and, for its text and for whoever asks whether another text tells the same, the
+ *  letters and digits of what is covered, each with the places it stands at (`letters`), and the places covered whose
+ *  words are not known (`by_hand`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export const COVERED = table("covered", { key: ["document", "of"], ...working }, (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of))`,
+export const COVERED = table("covered", { key: ["document", "of", "cleaned"], ...working }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,
   sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
 ]);
 /** The secret that seals the fingerprint of each original a copy was ever stated of. */

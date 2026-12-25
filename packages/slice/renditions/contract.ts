@@ -760,7 +760,7 @@ export type CoverRefused = "cover_refused";
  *  the copy in which they are covered, or finds the one that stands of the same places, and returns it; or refuses. One
  *  made before the document came to count as a member's, or as fetched, stands no more, and is made anew, cleaned or
  *  not as the document now asks. What is covered is gone from the copy, not laid over: it is made by `found/redaction`
- *  and read back before it is kept, and kept as **After waiting** at the head has it; one is ever kept of the same
+ *  and read back before it is kept, and kept as **After waiting** at the head has it; one ever stands of the same
  *  places, and where another call made it meanwhile that one is answered. The document is not changed. No place, a
  *  photo, or a register's kept file is a defect and throws. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address

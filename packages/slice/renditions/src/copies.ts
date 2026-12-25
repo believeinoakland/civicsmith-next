@@ -18,7 +18,7 @@ import type {
   Renditions,
 } from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
-import { type FileIs, isSupplied, lookAt, originsOf } from "./kinds.ts";
+import { type FileIs, isSupplied, isUsed, lookAt, originsOf } from "./kinds.ts";
 import { marksStanding } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
@@ -217,7 +217,7 @@ function endClaim(
   { claim }: Claimed,
   end: {
     readonly is: FileIs | null;
-    readonly made: { readonly of: string; readonly row: Kept } | null;
+    readonly made: { readonly of: string; readonly row: Kept; readonly isPut: boolean } | null;
     readonly due: number | null;
     readonly via?: readonly string[];
   },
@@ -225,11 +225,14 @@ function endClaim(
   state.write(null, (tx) => {
     const [mine] = runIn(tx, sql`SELECT claim FROM ${COPY} WHERE document = ${document} AND claim = ${claim}`);
     if (mine === undefined) return;
+    // A file that was removed since it was put is put again.
+    const isThere = end.made === null || !end.made.isPut || nameFile(state, tx, String(end.made.row.digest));
+    const due = isThere ? end.due : state.now();
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET claim = NULL, claimed_until = NULL, via = ${writtenOrNull(end.via)}, due = ${end.due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
+      sql`UPDATE ${COPY} SET claim = NULL, claimed_until = NULL, via = ${writtenOrNull(end.via)}, due = ${due}, is_a = coalesce(${end.is}, is_a) WHERE document = ${document}`,
     );
-    if (end.made === null) return;
+    if (end.made === null || !isThere) return;
     const { of, row } = end.made;
     runIn(
       tx,
@@ -239,8 +242,9 @@ function endClaim(
 }
 
 /** Makes what a document's copy is to be made from now, where that is not made: the photo's covered copy or the
- *  document's cleaned one; or answers `false` where the document is not in use, and writes nothing. What another run has claimed it leaves to that one, which looks at the end whether what it
- *  made the copy from still holds; and what cannot be made now it leaves to the consumer. */
+ *  document's cleaned one; or answers `false` where the document is not in use, and writes nothing. What another run has
+ *  claimed it leaves to that one, which looks at the end whether what it made the copy from still holds; and what cannot
+ *  be made now, or only not by this call, which lost sight of the document, it leaves to the consumer. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export async function makeCopy(
   state: RenditionsState,
@@ -261,7 +265,14 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   const again = state.now() + retryAfter(claimed.tries);
   const isUsable = (): boolean => inUse(state, ctx, document).ok;
   const leave = (is: FileIs | null, due: number | null): void =>
-    endClaim(state, document, claimed, isUsable() ? { is, made: null, due } : { is: null, made: null, due: null });
+    endClaim(
+      state,
+      document,
+      claimed,
+      isUsable()
+        ? { is, made: null, due }
+        : { is: null, made: null, due: isUsed(state, document) ? state.now() : null },
+    );
   const bytes = held.bytes ?? 0;
   const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   if (is === null || !isUsable()) return leave(null, again);
@@ -278,7 +289,11 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   if (!isUsable()) return leave(is, null);
   if (madeOf(state, document, is) !== of) return leave(is, state.now());
   if ("why" in made) {
-    endClaim(state, document, claimed, { is, made: { of, row: { ...NO_COPY, why: made.why } }, due: null });
+    endClaim(state, document, claimed, {
+      is,
+      made: { of, row: { ...NO_COPY, why: made.why }, isPut: false },
+      due: null,
+    });
     return;
   }
   if (made.file !== null && !(await keepFile(state, String(made.row.digest) as Sha256Hex, made.file)))
@@ -286,7 +301,7 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   if (!isUsable()) return leave(is, null);
   // Marks may have been made or withdrawn while the file was put.
   const due = madeOf(state, document, is) === of ? null : state.now();
-  endClaim(state, document, claimed, { is, made: { of, row: made.row }, due });
+  endClaim(state, document, claimed, { is, made: { of, row: made.row, isPut: made.file !== null }, due });
 }
 
 // ---- the files ----
@@ -307,6 +322,15 @@ export async function keepFile(state: RenditionsState, digest: Sha256Hex, bytes:
   if (put.ok) return true;
   if (put.code === "files_unavailable") return false;
   throw new TypeError(`renditions: a copy's file was refused (${put.code})`);
+}
+
+/** Has a file that was put be named in this transaction by a copy's row, and so held no longer for an act that is about
+ *  to name it; or answers `false` where it is gone or going, as when another copy that named the same bytes went. */
+export function nameFile(state: RenditionsState, tx: Transaction, digest: string): boolean {
+  const [row] = runIn(tx, sql`SELECT going_until FROM ${COPY_FILE} WHERE digest = ${digest}`);
+  if (row === undefined || row.going_until !== null) return false;
+  runIn(tx, sql`UPDATE ${COPY_FILE} SET held_until = ${state.now()} WHERE digest = ${digest}`);
+  return true;
 }
 
 const FILES_AT_ONCE = 50;

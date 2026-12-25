@@ -67,7 +67,23 @@ export const Cases = casesObject({
       // Looked through again, each has the same key.
       assert.deepEqual(await look(w, document), found);
       const places = [...allOf(found, "12 Quay"), ...allOf(found, "555")];
-      const copy = value(await cover(w, document, places));
+      // The same places, whatever the order in which their fields are given.
+      const turned = (value: unknown): unknown =>
+        typeof value !== "object" || value === null || Array.isArray(value)
+          ? value
+          : Object.fromEntries(
+              Object.entries(value)
+                .reverse()
+                .map(([key, one]) => [key, turned(one)]),
+            );
+      const copy = value(
+        await cover(
+          w,
+          document,
+          places.map((one) => turned(one) as ToCover),
+        ),
+      );
+      assert.equal(value(await cover(w, document, places)).digest, copy.digest);
       assert.deepEqual([copy.covered, copy.format], [["home_address", "phone_number"], "text"]);
       const file = await bytes(w, document, copy);
       assert.equal(sha256(file), copy.digest);

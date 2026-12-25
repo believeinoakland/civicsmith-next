@@ -55,20 +55,24 @@ export interface Current {
 
 const NO_READING = { pictures: new Map<string, CanonicalChain>(), pictured: [], reading: null } as const;
 
-/** What a document's own facts are now, or why it has none yet. It applies no sight and asks nothing of use. */
+/** What a document's own facts are now, or why it has none yet, as a register's kept file has none until its size is
+ *  known. It applies no sight and asks nothing of use. */
 export function currentOf(
   state: ContentState,
   document: Id<string>,
 ): Outcome<Current, "text_waiting" | "reading_under_way" | "nothing_captured"> {
   const { rows } = state.slots;
-  if (rows?.holds(document))
+  if (rows?.holds(document)) {
+    const size = rows.size(document);
+    if (size === null) return refuse("text_waiting");
     return accept({
       rows: true,
       refused: false,
-      facts: registerFacts(rows.size(document)),
+      facts: registerFacts(size),
       chain: ROWS_CHAIN,
       ...NO_READING,
     });
+  }
   const cited = citedFacts(state.given.text, document);
   if (cited.ok) {
     const { facts, chain, pictures, reading } = cited.value;
