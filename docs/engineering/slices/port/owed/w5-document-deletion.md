@@ -20,7 +20,7 @@ The second landing of "In which order", 4, in [`w5-publication-contracts.md`](w5
 
 ## For the canon
 
-- `399deg` is built, the owner's act in `slice/docket` among it, and can go. `7jqj2r`, `693q64` and `mtb4xp` say what the code does.
+- `399deg` is built, the owner's act in `slice/docket` among it, and can go. `7jqj2r`, `693q64` and `mtb4xp` say what the code does. Of `wp95fe`'s three things the first is built for a document deleted, and not yet for one that an order withholds.
 
 ## Must act
 
