@@ -11,7 +11,7 @@
 
 - `ui/subjects`: no screen offers the choice, shows the figures behind a result, says what a cited figure measures, or shows a suggestion with its "accept". A form that is refused `figures_wait` shows the figures in the refusal's sentences alone. `main` has the ops and the words.
 - `slice/case-facts`, `slice/case-document`, `tool/case-checker`: a case has no place yet for what was chosen of a calculation's figures, nor for the figures behind its result, those left out among them. A calculation can be made again without them, over the inputs that `calculationForCase` answers.
-- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` is to be its one holder (flaw notice NOTICE).
+- `substrate/money-sums` and `substrate/analysis` both hold the rule that an adjustment counts only while the amount it adjusts does. A function of `substrate/money` beside `statesOf` is to be its one holder (flaw notice `nhxxe6ccj`).
 
 ## For the canon
 
@@ -25,6 +25,6 @@
 ## Must act
 
 - `substrate/analysis` `Terms`, `Results`, `InputRef`, `createCalculation`, `trialEvaluation` -> `ui/subjects`: offer the resolution, the way and which state counts; show them and the figures behind a result, with those left out and why; and offer what `suggestResolution` answers with its "accept".
-- `substrate/analysis` `Results`, `ComputedOver` -> `slice/case-preparation`: a case carries what was chosen of a calculation's figures and the figures behind its result; an input left out whole is among the calculation's inputs and not among those it was computed over.
+- `substrate/analysis` `Results`, `ComputedOver` -> `slice/case-preparation`: a case carries what was chosen of a calculation's figures and the figures behind its result; an input left out whole is among the calculation's inputs and not among those it was computed over; and a table whose rows' periods a member said has a last column more than its file, with each row's first and last day.
 - `substrate/analysis` `Results` -> `slice/inquiry`: pass over an input that was left out whole (`leftOut` of `Results.figures` names it by `null`) where the origins of a leg on a calculation are listed, since its result doesn't rest on it.
 - `substrate/analysis` * -> none: what is given may leave out all that is new, and a calculation made before reads as one of which nothing was chosen; `edge/words` and what `ui/subjects` sends are brought into step here, and `slice/determinations` reads nothing that changed.
