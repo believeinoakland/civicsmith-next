@@ -75,8 +75,15 @@ export const READ_AS: Readonly<
     refusal: ["AddressMalformed", "AddressNotHttps", "AddressNotPublic", "HostMalformed"],
   },
   "intake/capture": {
-    capture: ["reviewForRelease"],
-    refusal: ["AddressNotCut", "FileNotWaiting"],
+    refusal: [
+      "DocumentNotInUse",
+      "HeldOpenly",
+      "LetterMalformed",
+      "NotTheCapturer",
+      "NothingCaptured",
+      "PublicNotLimited",
+      "PurposeUnknown",
+    ],
   },
   "intake/captured-files": {
     refusal: ["DigestMismatch", "FilesUnavailable"],
@@ -84,8 +91,17 @@ export const READ_AS: Readonly<
   "intake/fetch": {
     fetch: ["Unanswered"],
   },
+  "intake/gathering": {
+    refusal: ["FileNotWaiting"],
+  },
   "intake/member-sign-ins": {
     refusal: ["HandOverAbsent"],
+  },
+  "intake/review": {
+    capture: ["reviewForRelease"],
+  },
+  "intake/withholding": {
+    refusal: ["AddressNotCut"],
   },
   "kernel/credentials": {
     refusal: ["AdministratorAbsent", "AlreadyEntered", "SealKeyMissing", "SecretUnreadable"],
@@ -297,7 +313,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   day_malformed: ["slice/case-drafts", "slice/inquiry", "slice/steps"],
   demand_kind_unlisted: [
-    "intake/capture",
+    "intake/withholding",
     "kernel/members",
     "slice/case-drafts",
     "slice/content",
@@ -311,7 +327,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   document_limited: ["slice/following", "slice/operations"],
   document_not_in_use: [
-    "intake/capture",
     "substrate/calendar",
     "substrate/contracts",
     "substrate/datasets",
@@ -378,7 +393,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
   language_malformed: ["kernel/instance", "kernel/members", "slice/content"],
-  letter_malformed: ["intake/acquisition"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
@@ -500,7 +514,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
-  suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],
+  suggestion_unknown: ["intake/review", "slice/docket", "slice/inquiry"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
@@ -530,6 +544,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/time",
   ],
-  words_malformed: ["intake/capture", "intake/file-safety"],
+  words_malformed: ["intake/file-safety"],
   words_missing: ["slice/ai-catalog"],
 };

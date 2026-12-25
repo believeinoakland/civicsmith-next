@@ -1000,8 +1000,8 @@ export const overlaps: Op<
  *  not told, a member's choice of mention on it with it, since it says nothing but what the two show together; nor is a
  *  hunch, a rejected membership, or what was withdrawn. A link a source made is an edge, which the record reads for
  *  itself. It answers `null` where how an end of an asserted connection stands can't be told. The composition root gives
- *  it `kernel/record`'s `standsOutside` over the packages whose rows an end may be, gives the reader to
- *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  it `kernel/passages`' `standsOutside` over the packages whose rows an end may be, gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const connectionsResting: (ties: Ties, stands: OutsideReader) => RestingReader = connectionsRestingImpl;

@@ -15,7 +15,7 @@ import { plan } from "./schedule.ts";
 import { actRow } from "./sight.ts";
 import { type OperationsState, runIn, setReached } from "./state.ts";
 import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
-import { bit, isSet, msOf, nextCheck, textOrNull, written } from "./values.ts";
+import { bit, isSet, msOf, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** A judgment of a document a look met: what was found, and whether either version was drawn by a browser. */
 export type Judged = { readonly found: Found; readonly rendered: boolean };
@@ -226,7 +226,7 @@ function lastServed(state: OperationsState, ctx: CallContext, look: Row): number
     ? fetches.value.map(({ through, at }) => msOf(through.route === "archive" ? through.archivedAt : at))
     : [];
   const found = state.row(
-    sql`SELECT MAX(at_ms) AS last FROM ${LOOK} WHERE act = ${String(look.act)} AND address_key = ${String(look.address_key)} AND against = ${String(look.against)} AND word = 'unchanged' AND route IS NOT 'archive'`,
+    sql`SELECT MAX(CASE WHEN route IS 'archive' THEN served_ms ELSE at_ms END) AS last FROM ${LOOK} WHERE act = ${String(look.act)} AND address_key = ${String(look.address_key)} AND against = ${String(look.against)} AND word = 'unchanged'`,
   )?.last;
   if (found != null) times.push(Number(found));
   return times.length === 0 ? null : Math.max(...times);
@@ -238,26 +238,24 @@ function lastServed(state: OperationsState, ctx: CallContext, look: Row): number
 // canon:vv9nz7 — When uncertain, monitoring is noisy
 function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boolean {
   if (look.route !== "archive" || look.document === null || look.against === null) return false;
-  const fetches = transportOf(state.given.capturing, ctx, String(look.document) as Id<string>);
-  const copies = (fetches.ok ? fetches.value : []).flatMap(({ through }) =>
-    through.route === "archive" ? [msOf(through.archivedAt)] : [],
-  );
-  const served = lastServed(state, ctx, look);
-  return copies.length > 0 && served !== null && Math.max(...copies) <= served;
+  const [taken, served] = [numberOrNull(look.served_ms), lastServed(state, ctx, look)];
+  return taken !== null && served !== null && taken <= served;
 }
 
 /** Whether an earlier look flagged this same version since the one judged against was taken for that, and none between
- *  found the source serving that one again. */
+ *  found that the source served that one again since: at that look, or as an archive's copy taken after it was flagged
+ *  shows. An archive's copy that nothing dates shows no such thing. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 function isTold(state: OperationsState, act: Row, look: Row): boolean {
   const [name, number, against] = [String(look.act), Number(look.look), textOrNull(look.against)];
   const told = state.row(
-    sql`SELECT MAX(look) AS last FROM ${LOOK} WHERE act = ${name} AND document = ${textOrNull(look.document)} AND against = ${against} AND flagged = 1 AND look > ${Number(act.against_from)} AND look <> ${number}`,
-  )?.last;
-  if (told == null) return false;
+    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND document = ${textOrNull(look.document)} AND against = ${against} AND flagged = 1 AND look > ${Number(act.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
+  );
+  if (told === null) return false;
   return (
     state.row(
-      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND word = 'unchanged' AND route IS NOT 'archive' AND look > ${told} AND look < ${number} LIMIT 1`,
+      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)}) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
     ) === null
   );
 }

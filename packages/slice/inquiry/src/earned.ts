@@ -3,7 +3,7 @@
 // nothing here says what a caller may see, only which thing each part would tell of (`tells`), for whoever answers one.
 import { extentRelation, readExtent } from "@civicsmith/found-passages";
 import { derivationCap } from "@civicsmith/found-text-chain";
-import { gradeOf } from "@civicsmith/intake-capture";
+import { gradeOf, outOfUseSince } from "@civicsmith/intake-capture";
 import { isShownGenuine, restsOf } from "@civicsmith/intake-sources";
 import { citedFacts } from "@civicsmith/intake-text";
 import { type CitedPassage, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
@@ -208,10 +208,12 @@ export class Reading {
     const conditions: Condition[] = [];
     const held = heldAndVisible(record, this.ctx, document);
     const isOut = held.ok && held.value.held === "bundle" && !held.value.inUse;
-    if (isOut)
-      conditions.push(
-        condition("out_of_use", null, [document, held.value.held === "bundle" ? held.value.heldFor : ""]),
-      );
+    if (isOut) {
+      const out = outOfUseSince(this.state.given.capturing, this.ctx, document);
+      const since = out.ok ? out.value : null;
+      const heldFor = held.value.held === "bundle" ? held.value.heldFor : "";
+      conditions.push(condition("out_of_use", since, [document, heldFor, since]));
+    }
     if (piece.stale && !piece.current) {
       const read = citedFacts(text, document);
       conditions.push(

@@ -13,7 +13,7 @@ import type { Found, FoundRemoved, LinkSkipped, ListingRead, RunEnded, SweepFiel
 import { fieldsOf } from "./acting.ts";
 import { bothSchemes, isClosed, isUnder, keyOf } from "./address.ts";
 import { backlogOf } from "./backlog.ts";
-import { askUnder, type Came, endOf, requestOf, requestSince } from "./fetching.ts";
+import { askUnder, type Came, endOf, requestOf, requestSince, servedOf } from "./fetching.ts";
 import { readable } from "./judging.ts";
 import { dueAfter, isOwnStop } from "./looks.ts";
 import { anomalyOf } from "./runs.ts";
@@ -545,7 +545,7 @@ async function adopted(
   if (since !== null && of.state !== "todo") {
     const request = requestSince(state, directing(sweep), String(of.address), since);
     if (request !== null) {
-      const ended = endOf(state, ctx, request, since);
+      const ended = endOf(state, ctx, request, since, null);
       if (ended !== null) return ended;
       return {
         came: "open",
@@ -658,7 +658,7 @@ export function takeUpForRun(state: OperationsState, ctx: CallContext, open: Row
   const ended: Came | null =
     request === null
       ? { came: "found", found: { found: "not_sent", why: "act_not_in_force" }, movedTo: null, route: null }
-      : endOf(state, ctx, request, Number(open.asked_ms));
+      : endOf(state, ctx, request, Number(open.asked_ms), servedOf(open));
   const now = state.now();
   if (ended === null)
     return void state.write(null, (tx) =>

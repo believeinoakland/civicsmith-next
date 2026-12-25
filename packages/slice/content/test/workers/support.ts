@@ -513,7 +513,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const { keeping, capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -576,6 +576,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
@@ -701,12 +702,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (clock.now() < until) clock.advance(until - clock.now());
   }
 
-  /** Brings a file in as a member, unscanned yet, answering its document. */
-  async function bring(
-    who: CallerName,
-    bytes: Uint8Array | string,
-    given: Partial<FileStated> = {},
-  ): Promise<Id<string>> {
+  /** An upload whose parts are all given, and which is not finished. */
+  async function begun(who: CallerName, bytes: Uint8Array | string, given: Partial<FileStated> = {}): Promise<string> {
     const body = typeof bytes === "string" ? bytesOf(bytes) : bytes;
     const { upload } = await done(who, beginUpload, stated(body, given));
     for (let index = 0; index * UPLOAD_PART_BYTES < body.length; index += 1)
@@ -715,7 +712,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         index,
         bytes: body.slice(index * UPLOAD_PART_BYTES, (index + 1) * UPLOAD_PART_BYTES),
       });
-    return (await done(who, finishUpload, { upload })).document;
+    return upload;
+  }
+  /** Brings a file in as a member, unscanned yet, answering its document. */
+  async function bring(
+    who: CallerName,
+    bytes: Uint8Array | string,
+    given: Partial<FileStated> = {},
+  ): Promise<Id<string>> {
+    return (await done(who, finishUpload, { upload: await begun(who, bytes, given) })).document;
   }
 
   /** Has a member capture an address, which answers so, and answers the document. */
@@ -768,6 +773,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     settle,
     pass,
     bring,
+    begun,
     /** A file brought in, scanned and read. */
     read: async (bytes: Uint8Array | string, given: Partial<FileStated> = {}, who: CallerName = "ann") => {
       const document = await bring(who, bytes, given);

@@ -1520,8 +1520,8 @@ export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
  *  something that does not; each standing money fact from elsewhere that concerns a line that goes; and what cites,
  *  outside those projects, a line that goes. It answers `null` where such a money fact is from a table whose binding
  *  names no document, for which alone the context is asked. A member's declared tie names no document, and is never
- *  told. The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package
- *  among `CaptureStart.resting`. */
+ *  told. The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
+ *  among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;

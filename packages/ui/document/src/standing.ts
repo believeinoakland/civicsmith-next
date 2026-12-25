@@ -350,7 +350,7 @@ function vouching({ readings: { review } }: DocumentView, { document }: HeldDocu
   if (review.is !== "read") return {};
   const { cautions, seen } = review.value;
   return {
-    ...(cautions.length > 0 && { says: list(cautions.map((one) => said(codeWord("capture", one)))) }),
+    ...(cautions.length > 0 && { says: list(cautions.map((one) => said(codeWord("review", one)))) }),
     end: act(OPS.releaseDocuments, {
       on: document,
       label: "screen.document.vouch",

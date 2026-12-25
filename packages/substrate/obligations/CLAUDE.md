@@ -36,7 +36,7 @@ A project is named as an obligation's focus, in a declaration, a revision or a p
 
 **An event is known by the id it stands under** wherever uses and matches are read (`usesSeen` in `src/held.ts`, `src/neighbours.ts`), though acts were made on others merged into it since.
 
-**Limiting a document afterward** (`src/resting.ts`): `dutiesResting` tells `intake/capture` which obligations rest on it outside the projects it is to be limited to, or are cited there though they go with it, and `dutiesOutside` how one would stand. An obligation is seen only with all its versions name (`Outside.seenBy`, which names what `restsOnSeen` in `src/held.ts` judges, a matter's proceeding aside: a thing added there is added here), so it goes with the first of these to go; what a member matched or linked, what set a recorded occurrence off, and the passage its proposal was read from, only leave it behind.
+**Limiting a document afterward** (`src/resting.ts`): `dutiesResting` tells `intake/withholding` which obligations rest on it outside the projects it is to be limited to, or are cited there though they go with it, and `dutiesOutside` how one would stand. An obligation is seen only with all its versions name (`Outside.seenBy`, which names what `restsOnSeen` in `src/held.ts` judges, a matter's proceeding aside: a thing added there is added here), so it goes with the first of these to go; what a member matched or linked, what set a recorded occurrence off, and the passage its proposal was read from, only leave it behind.
 
 Export classes: every table is exported. `OBLIGATIONS_READINGS` (`src/readings.ts`) states what the rows name: each obligation's versions, as its history, and the one it stands at. A table added is stated there.
 

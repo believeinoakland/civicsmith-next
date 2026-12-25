@@ -12,7 +12,6 @@ export const REMEDIES = {
     document_not_in_use: "Compare it once the document has been released.",
     content_stale: "Open the document as it now reads, and vouch for the passage there.",
   },
-  begin_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   cite_leg: { document_not_in_use: "Cite it once it has been released, or cite another copy." },
   comment_on_case_draft: {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
@@ -37,6 +36,7 @@ export const REMEDIES = {
     hold_in_place: "Limit the document to fewer projects meanwhile, or wait until the hold is released.",
   },
   expunge_guide_words: { guide_is_civicsmiths: "There is nothing here for your team to remove." },
+  finish_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   forget_saved_password: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
   grant_review: {
     draft_published: "The case can be read by everyone now. Give them its address.",
@@ -51,6 +51,7 @@ export const REMEDIES = {
     parts_malformed: "Propose it again without the parts.",
     table_malformed: "Propose it again without the table.",
   },
+  put_upload_part: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   redact_document: { digest_mismatch: "Send the covered copy again." },
   release_selection: { selection_unknown: "There is nothing more to do." },
   request_to_join: { already_participant: "Open the project from your list; if you were invited, join it there." },

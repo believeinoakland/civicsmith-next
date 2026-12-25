@@ -37,7 +37,7 @@ Every act that cites asks first `kernel/record` whether the document is in use a
 
 A search (`src/searched.ts`; `CalendarRecordType`, `CalendarField` and `CalendarPart` in the contract) is answered with the recurrences and progressions the call may see, and with which of them cite a passage. `found/query`'s one judge judges conditions, pages and counts over them, through `kernel/dimension`'s `searchOver`.
 
-**Limiting a document afterward** (`src/resting.ts`): `stagesResting` tells `intake/capture` what a member placed, excused or based a definition on that rests on it, by the entity followed or the progression's key, since neither a placement nor a definition has an id. What was taken out of a stage rests there no more. A table that comes to name a document or an event is added there.
+**Limiting a document afterward** (`src/resting.ts`): `stagesResting` tells `intake/withholding` what a member placed, excused or based a definition on that rests on it, by the entity followed or the progression's key, since neither a placement nor a definition has an id. What was taken out of a stage rests there no more. A table that comes to name a document or an event is added there.
 
 Export classes: every table is exported. `settled_stage` is derivable from the progressions and travels as that rule: `calendarRebuild` (`src/put-back.ts`) does nothing at once, and the next scan judges the stages. `CALENDAR_READINGS` (`src/readings.ts`) states what the other rows name: each progression's versions, as its history. A table added is stated there.
 

@@ -1543,8 +1543,8 @@ export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha2
  *  whoever had it placed knows, and tells of it by a reader of their own. What is published is read by
  *  everybody, so whichever projects are named, such a case is outside them; an edition deleted names nothing any more,
  *  and an order that withholds a naming changes nothing here. The composition root fills the reader from
- *  `intake/capture`, gives what this returns to its `registerRestingReader`, and names this package among
- *  `CaptureStart.resting`. */
+ *  `heldDocuments` of `intake/review`, gives what this returns to `registerRestingReader` of `intake/withholding`, and
+ *  names this package among that one's `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 

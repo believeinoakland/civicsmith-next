@@ -1,6 +1,6 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
-import type * as capture from "@civicsmith/intake-capture";
+import type * as review from "@civicsmith/intake-review";
 import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
@@ -161,7 +161,7 @@ type Owned = Pick<
     "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation" | "reviseObligation"
   > &
   Pick<typeof traverse, "explore"> &
-  Pick<typeof capture, "heldAt" | "heldDocument"> &
+  Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
   Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
   Pick<typeof readings, "followLooks"> &
