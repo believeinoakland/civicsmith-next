@@ -8,7 +8,8 @@ import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/k
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { MeetingClock } from "@civicsmith/slice-operations";
+import { type MeetingClock, meetingsChanged } from "@civicsmith/slice-operations";
+import { armActs } from "@civicsmith/slice-standing-acts";
 import { dueDate, expectedMeetings } from "@civicsmith/substrate-calendar";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { dateGiven, teamTime } from "@civicsmith/substrate-time";
@@ -121,11 +122,14 @@ async function workOut(state: State, ctx: CallContext, pair: Pair): Promise<read
   }
   for (const { instance } of read.value.expected) {
     const { value, precision, zone } = instance;
-    // An event of that day stands in for the one expected, one canceled or put off among them.
-    const isHeld = events.some(({ when }) => {
-      const at = when === null ? null : firstOf(when);
-      return at !== null && localDay(instantAt(Date.parse(at), "second"), zone) === value.slice(0, 10);
-    });
+    // An event of that day stands in for the one expected, one canceled or put off among them, and one that stood on it
+    // and was moved to another.
+    const isHeld = events.some(({ when, putOffFrom }) =>
+      [when, ...putOffFrom].some((day) => {
+        const at = day === null ? null : firstOf(day);
+        return at !== null && localDay(instantAt(Date.parse(at), "second"), zone) === value.slice(0, 10);
+      }),
+    );
     if (!isHeld) take({ value, precision, zone }, false);
   }
   const coming: Coming[] = [];
@@ -140,7 +144,15 @@ async function workOut(state: State, ctx: CallContext, pair: Pair): Promise<read
   return coming.length === 0 ? none("no_meeting") : coming;
 }
 
-function keepComing(tx: Transaction, { body, notice }: Pair, day: string, coming: readonly Coming[]): void {
+/** Keeps the coming meetings of a body and rule. Where they come out otherwise than those kept, each act that follows
+ *  them has its next turn worked out anew, for every document that names the two. */
+// canon:n3n7eb — Ask for a document to be monitored
+function keepComing(state: State, tx: Transaction, pair: Pair, day: string, coming: readonly Coming[]): void {
+  const { body, notice } = pair;
+  const now = state.instant();
+  const still = (all: readonly Coming[]): string =>
+    JSON.stringify(all.filter((one) => one.meeting === null || isComing(one, now)));
+  const isOtherwise = still(comingHeld(state, pair)) !== still(coming);
   runIn(tx, sql`DELETE FROM ${COMING} WHERE body = ${body} AND notice = ${notice}`);
   coming.forEach(({ meeting, held, due, why }, place) => {
     runIn(
@@ -148,6 +160,9 @@ function keepComing(tx: Transaction, { body, notice }: Pair, day: string, coming
       sql`INSERT INTO ${COMING} (body, notice, place, day, meeting, held, due, why) VALUES (${body}, ${notice}, ${place}, ${day}, ${meeting}, ${held ? 1 : 0}, ${due}, ${why})`,
     );
   });
+  if (isOtherwise)
+    for (const document of documentsNaming(state, pair))
+      meetingsChanged(state.given.operating, tx, document as Id<string>);
 }
 /** The coming meetings as last worked out; none where they never were, as in a copy just put back. */
 const comingHeld = (state: State, { body, notice }: Pair): readonly Coming[] =>
@@ -184,6 +199,13 @@ function namedOf(state: State, document: string): Named | null {
     at: String(row.at) as Instant,
   };
 }
+/** The documents that name a body and rule now. */
+const documentsNaming = (state: State, { body, notice }: Pair): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT document FROM ${MEETINGS} m WHERE body = ${body} AND notice = ${notice} AND n = (SELECT max(n) FROM ${MEETINGS} l WHERE l.document = m.document) ORDER BY document`,
+    )
+    .map((row) => String(row.document));
 /** Every body and rule that a document names now, each once. */
 const pairsNamed = (state: State): readonly Pair[] =>
   state
@@ -240,13 +262,18 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
         tx,
         sql`INSERT INTO ${MEETINGS} (document, body, notice, by_actor, at) VALUES (${document}, ${meetings?.body ?? null}, ${meetings?.notice ?? null}, ${ctx.caller}, ${state.instant()})`,
       );
-    if (meetings !== null) keepComing(tx, meetings, day, coming);
+    if (meetings !== null) keepComing(state, tx, meetings, day, coming);
     dropUnnamed(tx);
+    if (!isSame) meetingsChanged(state.given.operating, tx, document as Id<string>);
     const named = namedOf(state, document);
     return accept(named === null ? null : shownNamed(state, document, named, coming));
   });
-  // The coming meetings are worked out anew as the day ends, which the consumer now has to do.
-  if (done.ok) await arm(state.given.scheduler);
+  if (done.ok) {
+    // An act that follows the document's meetings may be due sooner now.
+    await armActs(state.given.acts);
+    // The coming meetings are worked out anew as the day ends, which the consumer here now has to do.
+    await arm(state.given.scheduler);
+  }
   return done;
 }
 
@@ -305,7 +332,7 @@ export const meetingsConsumer = (state: State): ConsumerSpec => ({
       const { day } = state.today();
       const coming = await workOut(state, ctx, pair);
       state.transact(null, (tx) => {
-        keepComing(tx, pair, day, coming);
+        keepComing(state, tx, pair, day, coming);
         dropUnnamed(tx);
         return accept(true);
       });

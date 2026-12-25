@@ -108,6 +108,23 @@ export const Cases = casesObject({
   },
 
   // canon:yjtmcf — Watch mark
+  "a source gone back to what it served before is told on that day, though another address served the same meanwhile":
+    async (state, env) => {
+      const w = world(state, env);
+      const document = await capture(w, AGENDA, "The first agenda.\n");
+      await mark(w, "bo", "document", document);
+      w.clock.advance(DAY);
+      await capture(w, AGENDA, "The second agenda.\n");
+      w.clock.advance(DAY);
+      assert.equal(await capture(w, `${AGENDA}/copy`, "The first agenda.\n"), document);
+      assert.deepEqual(await said(w, "bo"), [["newer_copy", 1, "by_comparison", 1]]);
+      w.clock.advance(DAY);
+      await capture(w, AGENDA, "The first agenda.\n");
+      const items = (await told(w, "bo")).map(({ summary, raised }) => [summary.code, raised.at?.slice(0, 10)]);
+      assert.deepEqual(items.slice(1), [["source_changed", at(w.clock.now()).slice(0, 10)]]);
+    },
+
+  // canon:yjtmcf — Watch mark
   "a document that named somebody before they were marked doesn't newly name them as more of it is read": async (
     state,
     env,

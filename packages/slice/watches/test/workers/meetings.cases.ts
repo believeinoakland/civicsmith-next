@@ -3,7 +3,7 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { readWatch, setFrequency, watchDocument } from "@civicsmith/slice-operations";
 import { holdRecurrence } from "@civicsmith/substrate-calendar";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { meetingsNamed, nameMeetings, WATCHES_PACKAGE } from "../../contract.ts";
 import { aiIn, bringLimited, capture, DAY, entity, HOUR, member, TIPS, type World, world } from "./world.ts";
@@ -23,16 +23,17 @@ const regular = (w: World, body: string, observed: Id<string>) =>
     zone: zoneOf(w),
     from: { observed: { document: observed, extent: { kind: "document", ref: "document" } } },
   });
+const said = (w: World, value: string) => ({
+  testimony: {
+    basis: "The clerk said so.",
+    date: { value, precision: value.length === 10 ? "day" : "minute", zone: zoneOf(w) },
+  },
+});
 const meeting = (w: World, body: string, value: string, status = "scheduled") =>
   w.done("ann", holdEvent, {
     kind: "meeting",
     status,
-    attestation: {
-      testimony: {
-        basis: "The clerk said so.",
-        date: { value, precision: value.length === 10 ? "day" : "minute", zone: zoneOf(w) },
-      },
-    },
+    attestation: said(w, value),
     where: null,
     concerns: [body],
     within: null,
@@ -80,6 +81,22 @@ export const Cases = casesObject({
     assert.equal(await next(w, document), "notice_unread");
     assert.equal(await w.done("ann", nameMeetings, { document, meetings: null }), null);
     assert.equal(await next(w, document), null);
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a regular day from which a meeting was moved has none expected of it": async (state, env) => {
+    const w = world(state, env);
+    const document = await capture(w, AGENDA, "The agenda.\n");
+    const body = await entity(w, "body", "Selectboard");
+    await regular(w, body, document);
+    const { id: event } = await meeting(w, body, "2027-01-12T19:00");
+    const later = said(w, "2027-01-14T19:00");
+    const attested = await w.done("ann", attest, { event, attestation: later });
+    const attestation = attested.attestations.at(-1)?.id ?? assert.fail();
+    await w.done("ann", chooseGoverning, { event, attestation, reason: "It is the notice's day." });
+    await w.done("ann", setStatus, { event, status: "rescheduled", attestation: later });
+    await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
+    assert.deepEqual(await next(w, document), { day: "2027-01-14", from: "held", hours: NOTICE_HOURS });
   },
 
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
@@ -133,34 +150,37 @@ export const Cases = casesObject({
   },
 
   // canon:n3n7eb — Ask for a document to be monitored
-  "an address watched for a body's meetings is next looked at before the coming one": async (state, env) => {
-    const w = world(state, env);
-    const document = await capture(w, AGENDA, "The agenda.\n");
-    const body = await entity(w, "body", "Selectboard");
-    await regular(w, body, document);
-    const { watch } = await w.done("ann", watchDocument, {
-      document,
-      project: TIPS,
-      page: "as_served",
-      archiveSave: "declined",
-      until: null,
-    });
-    const set = watch.watch ?? assert.fail("ann may see the watch she set running");
-    await w.done("ann", setFrequency, {
-      watch: set,
-      frequency: "per_meeting",
-      why: { reason: "deadline_approaching" },
-    });
-    await w.settle();
-    const running = async () => (await w.done("ann", readWatch, { watch: set })).running;
-    const before = await running();
-    assert.deepEqual(before.runs ? [] : before.why, ["meetings_unread"]);
-    const named = await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
-    await w.pass(2 * DAY);
-    const { runs, next: turn } = await running();
-    assert.ok(named !== null && "due" in named.next);
-    assert.deepEqual([runs, turn], [true, named.next.due]);
-  },
+  "an address watched for a body's meetings is next looked at before the coming one, from when the body is named":
+    async (state, env) => {
+      const w = world(state, env);
+      const document = await capture(w, AGENDA, "The agenda.\n");
+      const body = await entity(w, "body", "Selectboard");
+      await regular(w, body, document);
+      const { watch } = await w.done("ann", watchDocument, {
+        document,
+        project: TIPS,
+        page: "as_served",
+        archiveSave: "declined",
+        until: null,
+      });
+      const set = watch.watch ?? assert.fail("ann may see the watch she set running");
+      await w.done("ann", setFrequency, {
+        watch: set,
+        frequency: "per_meeting",
+        why: { reason: "deadline_approaching" },
+      });
+      await w.settle();
+      const running = async () => (await w.done("ann", readWatch, { watch: set })).running;
+      const before = await running();
+      assert.deepEqual(before.runs ? [] : before.why, ["meetings_unread"]);
+      const named = await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
+      // It never looked, so its first turn has come.
+      const { runs, due } = await running();
+      assert.deepEqual([runs, due], [true, true]);
+      await w.settle();
+      assert.ok(named !== null && "due" in named.next);
+      assert.equal((await running()).next, named.next.due);
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a document expunged takes with it whose meetings it was about": async (state, env) => {

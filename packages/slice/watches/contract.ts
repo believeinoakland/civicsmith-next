@@ -203,7 +203,7 @@ export type MeetingUntold =
 /** Whose meetings a document is about, as a member said: the document; the body; the key of the profiles' rule for the
  *  notice the body owes before a meeting; who said so and when; and the next meeting, whether it is held as an event or
  *  expected from the body's calendar, with the instant a look before it is due, or why that cannot be told. An event
- *  held governs over the day expected for it, and one canceled earns no look.
+ *  held governs over the day expected for it, and one canceled earns no look, nor does the day that one was moved from.
  *
  *  It is a fact about the document, seen by whoever sees the document, and not about any watch of it: it says of nobody
  *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
