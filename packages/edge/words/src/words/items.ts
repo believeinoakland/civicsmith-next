@@ -24,7 +24,7 @@ export const ITEMS = {
     says: {
       engine_measures_worse:
         "{engine} now measures worse than when it read {documents} of your documents. Nothing was graded anew.",
-      by_measurement: "Measured on {at} by {probe}.",
+      by_measurement: "Measured on {on} by {probe}.",
     },
   },
   capture_ended: {
@@ -533,7 +533,8 @@ export const ITEMS = {
   export_begun: {
     name: "A copy of your team's record was begun",
     says: {
-      complete_begun: "Whoever installed your team's Civicsmith began a complete copy of your team's record.",
+      complete_begun:
+        "Whoever installed your team's Civicsmith began a complete copy of your team's record, which {signer} signed for. Something of a source may stay out of it, and files still waiting in the inbox do.",
       reduced_begun:
         "Whoever installed your team's Civicsmith began a reduced copy of your team's record, which leaves out who its sources are.",
       reason_given: "Only the newest {bound} copies are told of here. The reason given for this one: {reason}",

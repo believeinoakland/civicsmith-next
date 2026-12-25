@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { Contacts } from "./contacts.ts";
 import { CLEANED_MAX, NAMES_MAX, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
-import { foundHeld } from "./found.ts";
+import { foundLast } from "./found.ts";
 import { type State, seesPurpose, textStands } from "./state.ts";
 import { digestAt, quotesAt, stillStands } from "./stated.ts";
 import {
@@ -155,7 +155,7 @@ export function textRead(
 /** Why something said of the document is refused for a telephone number or a street in it. */
 const contactsOf = ({ state, document, text }: Of) => {
   const contacts = new Contacts(state.given.view());
-  const type = foundHeld(state, document)?.type ?? typeOf(text);
+  const type = foundLast(state, document)?.type ?? typeOf(text);
   return (thing: string | null, words: string) => contacts.refused(type, thing, words);
 };
 /** Whether a key stands in some words as an identifier does, and is no piece of a longer number or word there. */

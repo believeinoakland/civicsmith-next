@@ -256,8 +256,14 @@ const viewOf = () => {
   return { view: made.view, conflicts: made.conflicts };
 };
 
-/** What a case may change of what inquiry is given. */
-export type Options = { readonly start?: Partial<InquiryStart>; readonly first?: (start: InquiryStart) => void };
+/** The worker that reads scans, as the family that reads documents is given it. */
+export type OcrClient = NonNullable<Parameters<typeof startAcquisitionFamily>[0]["ocr"]>;
+/** What a case may change of what inquiry is given; and the worker that reads scans, which there is none of else. */
+export type Options = {
+  readonly ocr?: OcrClient;
+  readonly start?: Partial<InquiryStart>;
+  readonly first?: (start: InquiryStart) => void;
+};
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(START);
@@ -631,7 +637,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     safety,
     looks,
     pdf: null,
-    ocr: null,
+    ocr: options.ocr ?? null,
     build: "build-1",
     view: () => view,
     contribute,

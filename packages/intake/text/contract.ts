@@ -389,7 +389,7 @@ export type TextNotRead = "text_not_read";
 
 /** Nothing of the document is read yet; it is asked for again once a reading has begun. `contentOf` of
  *  `intake/interpretation` answers it too until the first reading has ended, since the reader of a kind runs over the
- *  whole text. */
+ *  whole text, and while pages of the text are being read again. */
 export type TextWaiting = "text_waiting";
 
 /** Why a document in use has no text to answer from: refused whole, held as a public register's rows, still waiting, or

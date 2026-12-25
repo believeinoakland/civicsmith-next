@@ -100,15 +100,6 @@ test("a manifest missing, not one, of another form, or not the one fingerprinted
   assert.deepEqual(codes(await check(copy, { fingerprint: sha256("another") })), ["manifest_altered"]);
 });
 
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-test("a copy that calls itself complete is found so, whatever else its manifest says", async () => {
-  const complete = changed((from) => {
-    from.manifest = (manifest) => ({ ...manifest, kind: "complete", signed: "by whom" });
-  });
-  const verdict = await check(complete);
-  assert.deepEqual([codes(verdict), verdict.fingerprint], [["kind_unread"], complete.fingerprint]);
-});
-
 test("a part of the manifest missing, altered or holding what is no entry is found by its number", async () => {
   const copy = written(draft());
   const missing = await check(copy, { copy: { part: (i) => (i === 1 ? lacks() : copy.copy.part(i)) } });

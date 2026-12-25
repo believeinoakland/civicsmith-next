@@ -103,11 +103,15 @@ export const civilTime = vocabulary<Met>()({
   window_open_end: "because the time looked at has no end",
   date_open_end: "because the date has no end",
   spans_two_fiscal_years: "because {value} lies in two fiscal years",
+  spans_periods: "because {value} may lie in more than one of these periods",
+  period_imprecise: "because it isn't known exactly when {value} begins and ends",
   fiscal_year_form: "because it isn't said when this body's fiscal year begins or how it is named",
   weekend_withheld: "because the places your team works in disagree on which days are the weekend",
   weekend_absent: "because it isn't known which days are the weekend",
   weekend_counting_withheld: "because the places your team works in disagree on which days are the weekend",
   weekend_counting_absent: "because it isn't known which days are the weekend",
+  week_start_withheld: "because the places your team works in disagree on which day a week begins",
+  week_start_absent: "because it isn't known on which day a week begins there",
   computation_withheld: "because the places your team works in disagree on how the days are counted",
   computation_absent: "because it isn't known how the days are counted",
   fiscal_year_withheld: "because the places your team works in disagree on this body's fiscal year",
@@ -167,4 +171,15 @@ export const civilTime = vocabulary<Met>()({
   rrule_unsupported: "it repeats in a way Civicsmith can't count",
   range_inverted: "it ends before it begins",
   bound_both: "one end is given twice",
+});
+
+/** What a period is a period of. A vocabulary of its own, since `day` there is how exactly a date is known. */
+export const civilTimePeriodUnit = vocabulary<Codes<CivilTime.CivilPeriodUnit>>()({
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  quarter: "Quarter",
+  year: "Year",
+  fiscal_year: "Fiscal year",
+  named: "From one day to another",
 });

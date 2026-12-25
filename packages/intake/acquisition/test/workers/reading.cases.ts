@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { openOriginal, releaseHold, standingHolds, useOf } from "@civicsmith/intake-file-safety";
-import { contentOf } from "@civicsmith/intake-interpretation";
+import { contentOf, interpretCited, interpretedParts } from "@civicsmith/intake-interpretation";
 import { type TextHeld, textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { readFrontier } from "@civicsmith/slice-looks";
@@ -67,6 +67,34 @@ export const Cases = casesObject({
       w.listen();
       await w.once();
       assert.deepEqual(w.found(document), ["The council met."]);
+    },
+  // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+  // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+  "the cells of a part are given once the first of its document's text has landed, and its names wait for the last":
+    async (state, env) => {
+      const w = await world(state, env, { reads: false });
+      const rows = Array.from({ length: 3000 }, (_, n) => `Fund ${n} ${"of the record ".repeat(75)},${n}`);
+      const document = await w.bring(`Fund,Amount\n${rows.join("\n")}\n`, {
+        name: "funds.csv",
+        mediaType: "text/csv",
+      });
+      const part = { kind: "sheet-range", ref: "A1:B2", sheet: "csv", range: "A1:B2" } as never;
+      const cited = { document, part, finding: "FIND-2026-aaaaaaaaaaaaaaaa" as Id<string> };
+      assert.equal((await interpretCited(w.interpreting, w.whole, cited)).ok, true);
+      await w.settle();
+      assert.equal(heldOf(w, document), "waiting");
+      let batches = 0;
+      w.meanwhile.indexes = () => {
+        batches += 1;
+        if (batches > 1) throw new Error("the index was cut off");
+      };
+      w.listen();
+      await w.settle();
+      assert.equal(readOf(w, document).stands, "landing");
+      const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 9 });
+      const stands = Object.fromEntries((items[0]?.kinds ?? []).map((one) => [one.kind, one.state]));
+      assert.deepEqual(stands.cells, { stands: "done", found: 4, resolved: null });
+      assert.deepEqual(stands.names, { stands: "waiting" });
     },
   // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
   "a kind with no reader, an archive and a damaged file are refused whole, each told why": async (state, env) => {

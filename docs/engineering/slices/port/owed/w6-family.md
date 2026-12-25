@@ -11,6 +11,7 @@
 - From `w6-users-find.md`: the case of `slice/find` that told the index itself by two inner files is gone, since a page is read again there by the op alone.
 - From `w6-acquisition-contracts.md`, "Who takes the handles", `edge/words`: `text`, `interpretation` and `acquisition` each have a vocabulary, and `ui/document` and `ui/find` ask each code of its own. The kinds of document have words, which three screens looked for and had none of.
 - `fd-reading.md`, its lines on `intake/acquisition`, and `PictureRead` on `intake/text`.
+- `fd-reading.md` (`PageRecord`, `ReadingPiece`) and `fd-formats.md` (`EnvelopeRead`, `HiddenPart`) on `intake/text`, by `claude/fd-text`, whose branch is merged into this one: an attempt that ended in nothing names the programs and engines it was tried with; a workbook's hidden sheets, rows and columns are listed as its reader found them, and a PDF's links, attached files and active parts are too. With it went the four lines that the code of `intake/text` left owed (`nwb4c9mzn`, `n71k0pxpy`, `nzqtje306`, `nse0zh31b`).
 - `fe-work.md`, `kernel/work` `newRequestId` on `intake/interpretation` (`nah9vxkje`): the row of who asked is kept before anybody is asked.
 - `fb-clock.md`: `intake/acquisition`, its part of `nfbztdag1`.
 
@@ -21,7 +22,6 @@
 
 ## Owes
 
-- `intake/text` (`claude/fd-text`): the notices `n4xkf0tr7` (`found/formats`: hidden sheets, rows and columns), `nvtq8jc54` and `nb5jyhfky` (`found/reading`: `triedBy`, `stood`). Until then an attempt that ended in nothing names no engine, and `besideText` tells a hidden sheet by its rows alone.
 - `slice/find`, `slice/content`, `slice/contradiction`, `slice/operations`, `ui/document` (`claude/w6-after`): what "Must act" names below.
 - `slice/operations`, `slice/following` (`claude/w6-after`): `intake-acquisition` goes from `dependsOn`, where it stood for `compareCaptures` alone, which is `intake/interpretation`'s now.
 - `edge/words`, with the first screen that shows how a dated fact came to be: `method` of one drawn here is `reader:<kind of document>@<version>`, "Read by this program from the document's own text".
@@ -39,4 +39,11 @@
 - `intake/acquisition` `transcriptionCost`, `TranscriptionQuote` -> `ui/document`: show from `quote` what a transcription costs.
 - `intake/acquisition` * -> none: the items that went stand in the two packages beneath; `ui/document` says that nobody knows how many pages a document refused whole has (`RereadCost`); and whoever starts the three is in step.
 - `intake/review` `linksOf` -> none: it admits one more class, the scheduler, and tells nobody else anything new.
+- `slice/registers` `rowPlaces` -> none: `holds` is true from the filing of a kept file on, as `registerRegisterFiles` asks; until the registers' own row is there `size` is `null`, which says already that nothing of it is cited yet.
+- `slice/registers` * -> none: comments alone, naming the package that now has the item they point to.
+- `slice/projects` * -> none: comments alone, naming the package that now has the item they point to.
+- `slice/content` `ContentWords` -> none: comments alone, naming the package that now has the item they point to.
+- `intake/withholding` `registerDocumentForgetter` -> none: comments alone, naming the package that now has the item they point to.
+- `intake/capture` `documentsAt` -> none: comments alone, naming the package that now has the item they point to.
+- `substrate/ties` `registerTextReader` -> none: comments alone, naming the package that now has the item they point to.
 - `slice/find` * -> none: a type is imported from the package that has it.

@@ -125,6 +125,7 @@ import {
 import { judgeKind as judgeKindImpl, kindReadersNewer as kindReadersNewerImpl } from "./src/judging.ts";
 import {
   followPicture as followPictureImpl,
+  followWords as followWordsImpl,
   landKind as landKindImpl,
   voidKind as voidKindImpl,
 } from "./src/landing.ts";
@@ -410,7 +411,8 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
  *  or any other, and the fact `notShown` names them: what they were read from is read by `readText` of `intake/text`. A
  *  member is given all.
  *
- *  Until the document's first reading has ended it refuses `text_waiting`, since the reader runs over the whole text.
+ *  Until the document's first reading has ended it refuses `text_waiting`, since the reader runs over the whole text;
+ *  and so it does while pages of it are read again, from the first of their words until that reading ends.
  *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
  *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
  *  read at the picture's place. Admitted to a member's session and to the assistant. */
@@ -481,11 +483,11 @@ export type DocumentNaming = {
  *  it, newest first: a key exactly; a name by all its words, in one name, whatever their case. It searches what the
  *  documents' readings name, and what members stated of them or took up from a proposal, until they withdraw it, each a
  *  row of its own. A proposal nobody has decided, and one set aside, is never among them. It counts nothing, and never
- *  says that no other document names it: one not listed may be unread, or read in part, or name it by what `Named`
- *  leaves out, or only in the words of a picture beside its text, which a search finds and this does not (`contentOf`).
- *  An answer may hold few or none and still give a place to read on after, where the search stopped short among what
- *  the call may see; what it may not see never makes it stop short. Nothing more may follow. Admitted to a member's
- *  session and to the assistant. */
+ *  says that no other document names it: one not listed may be unread, or read in part, or have pages that are being
+ *  read again, or name it by what `Named` leaves out, or only in the words of a picture beside its text, which a search
+ *  finds and this does not (`contentOf`). An answer may hold few or none and still give a place to read on after, where
+ *  the search stopped short among what the call may see; what it may not see never makes it stop short. Nothing more
+ *  may follow. Admitted to a member's session and to the assistant. */
 // canon:9h9mg8 — From readings to entities
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:m3nb22 — A count is a disclosure
@@ -508,7 +510,8 @@ export const documentsNaming: Op<
 //   from             what happens                                              to
 //   (none)           opened, cited, asked for, or accepted from a proposal     waiting
 //   waiting          the document is out of use or its text is not read; or,   waiting; no try is counted
-//                    but for `cells`, its first reading has not ended
+//                    but for `cells`, its first reading has not ended,
+//                    or words landed of pages still being read again
 //   waiting          a run takes it under its claim, and writes what it found  done, or not_done with why
 //   waiting          the run dies, or a package it asks can't answer now       waiting, one try more; taken up again when
 //                                                                              the claim has expired
@@ -554,7 +557,7 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
  *  same; the document no longer has that place since it was read again (`place_gone`); the program ended at every try
  *  (`reader-ended`); or the code of the package that said so. One not done is tried again whenever somebody opens,
  *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits, and until
- *  its first reading has ended all but its cells does. */
+ *  its first reading has ended all but its cells does, as while pages of it are being read again. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type InterpretStands =
@@ -1231,7 +1234,8 @@ export const compareCaptures: Op<
 // ---- what a kind's reader finds, landed by `intake/acquisition` alone ----
 //
 // The first two are called before the transaction that lands a text; the others join it, wait for nothing, and by a throw
-// undo it whole, the text of `intake/text` with it. So what a document names never lags behind its text.
+// undo it whole, the text of `intake/text` with it. So what a document names never lags behind its text: while pages of
+// it are read again in place, whose words land before its kind's reader can run, nothing is told of it (`followWords`).
 
 /** The hold by which what a kind's reader finds is landed. `startInterpretation` gives it once, and the composition root
  *  hands it to `intake/acquisition` alone. */
@@ -1282,6 +1286,19 @@ export const landKind: (
   found: KindFound | null,
   pages: readonly number[] | null,
 ) => void = landKindImpl;
+
+/** Takes the hold, the open transaction in which words of a reading landed that hasn't ended, the document, and the pages
+ *  they are on, `null` where the reading is the document's first, which changes the text told as it lands. Of a first,
+ *  it has the cells looked at that wait for a text. Of pages read again in place, nothing is told from then on of what
+ *  was found in the words before, and each part on those pages waits, until that reading ends (`landKind`). Told again
+ *  it changes nothing more. */
+// canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+export const followWords: (
+  kinds: KindLanding,
+  tx: Transaction,
+  document: Id<string>,
+  pages: readonly number[] | null,
+) => void = followWordsImpl;
 
 /** Takes the hold, the open transaction in which a picture's words landed, the document and the picture's place, and
  *  has its interpreted agendas' files looked at again, since words now read may show where a link belongs, and each

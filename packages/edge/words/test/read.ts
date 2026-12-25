@@ -30,6 +30,7 @@ export const READ_AS: Readonly<
   },
   "found/civil-time": {
     "civil-time": ["DueQuery"],
+    "civil-time.period-unit": ["CivilPeriodQuery"],
   },
   "found/formats": {
     formats: ["CellsExtent", "OtherFormat", "WorkbookRefusal"],
@@ -551,6 +552,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   secrets_unready: ["intake/file-safety", "kernel/members"],
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/credentials", "kernel/members"],
+  signature_refused: ["intake/review"],
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],

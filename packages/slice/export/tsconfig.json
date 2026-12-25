@@ -7,7 +7,25 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/part-locks"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
+      "path": "../../intake/source-parts"
+    },
+    {
+      "path": "../../kernel/credentials"
+    },
+    {
       "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/members"
     },
     {
       "path": "../../kernel/notice"

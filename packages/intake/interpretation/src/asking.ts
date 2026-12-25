@@ -6,7 +6,7 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { arm } from "@civicsmith/kernel-scheduler";
 import { parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { foundHeld } from "./found.ts";
+import { foundLast } from "./found.ts";
 import { type Asked, keepPart, type PartKept, partShown, type Why } from "./parts.ts";
 import { State, seesDocument, seesPurpose, textStands } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -103,7 +103,7 @@ export const interpretCited: typeof C.interpretCited = async (interpreting, ctx,
   const text = textStands(state, ctx, document);
   // Of a document out of use nothing is told by this, and what it was judged to be stands: the part has an agenda's kinds
   // as it comes into use again, which lands no reading.
-  const type = text.ok ? typeOf(text.value) : (foundHeld(state, document)?.type ?? null);
+  const type = text.ok ? typeOf(text.value) : (foundLast(state, document)?.type ?? null);
   must(
     state.transact(null, (tx) => accept(keepPart(state, tx, document, part, type, { how: "cited", finding }))),
     "a part that a finding cites",

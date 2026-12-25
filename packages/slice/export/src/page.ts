@@ -1,8 +1,18 @@
 // A page's body: written by the sender, and read by whoever checks it. The body names its place, so it verifies nowhere
-// but there.
+// but there. A page of a complete copy's parts is bytes, sealed, and nothing here reads what is in it.
 import { canonicalJson, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { AdministratorsOnly, Exported, ExportedTombstone, Row } from "@civicsmith/kernel-store";
-import type { ExportId, MarkersEntry, PageAltered, PageEntry, PageMalformed, PageMisplaced } from "../contract.ts";
+import type {
+  ExportId,
+  MarkersEntry,
+  PageAltered,
+  PageEntry,
+  PageMalformed,
+  PageMisplaced,
+  SourcePageAltered,
+  SourcePageEntry,
+} from "../contract.ts";
+import { fromBase64 } from "./base64.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isMarker, readCanonical } from "./shapes.ts";
 import { isObject, readRow, utf8Size, writeRow } from "./values.ts";
@@ -97,4 +107,16 @@ export function readMarkers(
 ): Outcome<readonly ExportedTombstone[], PageRefusal> {
   const place = { export: of, index: entry.index, scope: entry.scope };
   return readBody(entry, body, place, "markers", entry.markers, readMarker);
+}
+
+// ---- a page of the parts ----
+
+/** Whether a page's bytes are those its entry lists. */
+export const isAsListed = ({ size, fingerprint }: SourcePageEntry, bytes: Uint8Array): boolean =>
+  bytes.length === size && sha256(bytes) === fingerprint;
+
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export function readSourcePage(entry: SourcePageEntry, body: string): Outcome<Uint8Array, SourcePageAltered> {
+  const bytes = typeof body === "string" ? fromBase64(body) : null;
+  return bytes !== null && isAsListed(entry, bytes) ? accept(bytes) : refuse("source_page_altered");
 }

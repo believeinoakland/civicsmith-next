@@ -613,7 +613,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let whole: CallContext | null = null;
   /** The day of an instant where the team is, by UTC while it has no time zone. */
   const teamDay = (at: string): string => {
-    const day = localDay(at, profiles.zone() ?? "UTC");
+    // A local day is asked of an instant in whole seconds.
+    const day = localDay(at.replace(/\.\d+Z$/, "Z"), profiles.zone() ?? "UTC");
     return typeof day === "string" ? day : at.slice(0, 10);
   };
   const common = {
@@ -1680,6 +1681,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       money,
       organisations,
       people,
+      sourceParts: parts,
+      custody: common.custody,
+      keys: ownerKeyReader(credentials.root, owners),
+      zone: () => profiles.zone() ?? "UTC",
     }),
   );
   const restoring = kept(

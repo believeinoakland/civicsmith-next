@@ -2,7 +2,9 @@
 // good; and what is told of it all to the packages that rest on rows.
 import assert from "node:assert/strict";
 import { textOf } from "@civicsmith/intake-acquisition";
+import { admitRegisterPart } from "@civicsmith/intake-gathering";
 import { limitToProjects } from "@civicsmith/intake-withholding";
+import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { readContent } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -200,6 +202,35 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", citeRow, { row: jane.row, document: "INFO-none" }), "document_unknown");
       const [named, none] = await rowsNamed(w.registers, await w.as("ann"), [jane.row, unknown.row as RowId]);
       assert.deepEqual([named?.row, none], [jane.row, null]);
+    },
+
+  // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a kept file is no text of the record's from its filing on, also where the reading was stopped before it was noted":
+    async (state, env) => {
+      const w = await held(state, env as never);
+      const bytes = new TextEncoder().encode("id,last\n1,Roe\n");
+      const observed = {
+        route: "register_part",
+        locator: { locator: "address", address: "https://filings.example.gov/all.csv" },
+        fetch: null,
+        servedBy: null,
+        fileOf: "file",
+        inside: null,
+        dropped: ["phone"],
+        fromDocument: await w.read("id,last,phone\n1,Roe,555-0100\n"),
+        file: w.sha256("id,last,phone\n1,Roe,555-0100\n") as Sha256Hex,
+        fileAt: new Date(w.clock.now()).toISOString() as Instant,
+      } as const;
+      const text = async function* () {
+        yield bytes;
+      };
+      const ctx = await w.as("ann");
+      const { document } = value(await admitRegisterPart(w.start.gathering, ctx, observed, text(), "rows", ctx.caller));
+      const places = rowPlaces(w.registers);
+      assert.deepEqual([places.holds(document), places.size(document)], [true, null]);
+      await w.pass(HOUR);
+      assert.deepEqual((await w.done("ann", textOf, { document })).state, { text: "register_rows" });
     },
 
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
