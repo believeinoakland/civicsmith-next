@@ -18,6 +18,7 @@ import {
   section,
   state,
   strong,
+  tag,
   together,
   undetermined,
   type View,
@@ -38,13 +39,32 @@ const until = (end: { readonly day: string } | null): View | null =>
 const whyNot = (owner: string, why: readonly string[]): View =>
   sentences(
     ...why.map((code) => {
+      // A reason that a watched address can have too is said in the same words as there.
       const word =
-        foreignCodeWord(owner as never, code) ??
-        foreignCodeWord("@civicsmith/slice-operations" as never, code) ??
-        foreignCodeWord("@civicsmith/slice-registers" as never, code);
-      return word === null ? null : said(word);
+        foreignCodeWord("@civicsmith/slice-operations" as never, code) ?? foreignCodeWord(owner as never, code);
+      return word === null ? said("screen.watched.not-running") : said(word);
     }),
   );
+
+/** How many readings in a row brought nothing that can be read, and since when; those the team's own Civicsmith held
+ *  back or broke off are counted apart. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+function failingTold(failing: Followed["failing"]): View | null {
+  if (failing === null || (failing.times === 0 && failing.heldBack === 0)) return null;
+  const { times, since, heldBack } = failing;
+  const from = together(space, moment(asText(since)), called("."));
+  const held = together(space, said("screen.watched.failing-held-means"));
+  if (times === 0)
+    return together(said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }), from, held);
+  return together(
+    said({ key: "screen.watched.failing", values: { count: times } }),
+    from,
+    heldBack === 0
+      ? null
+      : together(space, said({ key: "screen.watched.failing-held", values: { count: heldBack } }), held),
+  );
+}
 
 /** What the last reading found changed. That nothing did is said only where every row could be set against the one
  *  before. */
@@ -73,6 +93,7 @@ const UNREAD: Readonly<Record<Unread, Phrase>> = {
   not_the_same_list: "screen.registers.unread-other-list",
 };
 
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function followedRow(one: Followed): View | null {
   const { subject, running, last } = one;
   if (subject.of !== "register_query") return null;
@@ -80,30 +101,26 @@ function followedRow(one: Followed): View | null {
   const { lastReached, failing } = one;
   return row({
     key: id,
-    mark: withIcon("clock"),
+    mark: withIcon(running.runs ? "clock" : "hold"),
     words: strong(said(codeWord("following", subject.is)), space, identifier(subject.identifier)),
     beneath: line(
       called(URL.canParse(subject.address) ? new URL(subject.address).host : subject.address),
       oftenAs(one.settings.every),
       last === null
-        ? said("screen.registers.not-read-yet")
+        ? said("screen.watched.never")
         : lastReached === null
-          ? said("screen.registers.never-reached")
-          : together(said("screen.registers.read-on"), space, moment(asText(lastReached))),
+          ? said("screen.watched.not-reached")
+          : together(said("screen.watched.reached"), space, moment(asText(lastReached))),
+      running.overdue
+        ? tag("screen.watched.overdue", { as: "attention", means: "screen.watched.overdue-means" })
+        : null,
       until(one.until),
     ),
     says: together(
       layout(
         "small",
         sentences(
-          failing === null || failing.times === 0
-            ? null
-            : together(
-                strong(said({ key: "screen.registers.failing", values: { count: failing.times } })),
-                space,
-                moment(asText(failing.since)),
-                called("."),
-              ),
+          failingTold(failing),
           changesOf(last),
           running.runs ? null : whyNot("@civicsmith/slice-following", running.why),
           one.reliedOn ? said("screen.registers.relied-on") : null,

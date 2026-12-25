@@ -1,8 +1,9 @@
 // The internet as the cases know it: what each address answers, and every request that reached it. An address nothing
 // answers for cannot be reached.
+
+import type { TestClock } from "@civicsmith/clock";
 import type { BodyEnd } from "@civicsmith/fleet-browser";
 import type { Header, IncomingAnswer, Network, OutgoingRequest, Unanswered } from "../../contract.ts";
-import type { TestClock } from "./time.ts";
 
 /** What an address answers: its status, its headers by name, and its body, in the pieces given. */
 export type Page = {
