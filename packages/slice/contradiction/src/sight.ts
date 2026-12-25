@@ -110,7 +110,7 @@ export class Eyes {
   }
   version(question: string, version: string): VersionStanding | null {
     return this.#once("version", JSON.stringify([question, version]), () => {
-      const read = versionStanding(this.state.given.inquiries, this.ctx, question as Id<string>, version);
+      const read = versionStanding(this.state.given.citing, this.ctx, question as Id<string>, version);
       return read.ok ? read.value : null;
     });
   }

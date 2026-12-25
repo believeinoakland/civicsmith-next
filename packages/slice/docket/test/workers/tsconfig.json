@@ -168,6 +168,12 @@
     },
     {
       "path": "../../../question-reading"
+    },
+    {
+      "path": "../../../../../tools/world-questions"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

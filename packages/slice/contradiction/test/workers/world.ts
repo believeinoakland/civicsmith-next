@@ -2,6 +2,7 @@
 // callers known by name; and
 // contradiction started over them, last.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -77,17 +78,9 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
-import { bindQuestionOpener, VERSION_WORK } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
-import {
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
-  INQUIRY_TYPES,
-  receiveDrawings,
-  startInquiry,
-} from "@civicsmith/slice-inquiry";
+import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
-import { citedReader, purposeWordsReader, questionCheck, restingReader } from "@civicsmith/slice-question-reading";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -131,6 +124,7 @@ import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
+import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
   CONTRADICTION_ITEMS,
@@ -141,9 +135,8 @@ import {
   restingReader as contradictionsResting,
   startContradiction,
 } from "../../contract.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -168,7 +161,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   dependsOn: [
     CONTRADICTION_PACKAGE,
     LOOKS_PACKAGE,
-    INQUIRY_PACKAGE,
+    ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
     ...ACQUISITION_FAMILY,
@@ -618,7 +611,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     redactor: null,
     largeArchives: null,
     forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
-    resting: [INQUIRY_PACKAGE.name, CONTRADICTION_PACKAGE.name],
+    resting: [...QUESTION_FAMILY_RESTING, CONTRADICTION_PACKAGE.name],
     clock,
     randomness,
   });
@@ -884,49 +877,45 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     projects: owners,
   });
   const whole: { ctx: CallContext | null } = { ctx: null };
-  const inquiries = value(
-    startInquiry({
-      store: bound(INQUIRY_PACKAGE),
-      ops: holdOf(INQUIRY_PACKAGE),
-      record: meaning(INQUIRY_PACKAGE, INQUIRY_TYPES),
-      scheduler: schedulerOf(INQUIRY_PACKAGE),
-      work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
-      items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
-      dimension: dimensionOf(INQUIRY_PACKAGE),
-      dimensions: dimensionsReader(dimensions),
-      contents,
-      capturing,
-      reviewing,
-      text,
-      interpreting,
-      sources,
-      bias,
-      publication,
-      entities,
-      norms,
-      obligations,
-      analysis,
-      contribute,
-      position,
-      fence,
-      hidden,
-      owners,
-      activeMember,
-      ownMatter: (project) => here.ownMatters.has(project),
-      demandKinds: () => ["records_act_order"],
-      jurisdiction,
-      clock,
-      randomness,
-      whole: () => {
-        if (whole.ctx === null) throw new Error("the whole object is not started yet");
-        return whole.ctx;
-      },
-    }),
-  );
-  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(inquiries)));
-  value(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
-  value(registerPurposeWords(interpreting, purposeWordsReader(inquiries)));
-  value(registerCited(contents, citedReader(inquiries)));
+  const { inquiries, reading, citing, ...family } = startQuestionFamily({
+    holds,
+    recordOf: meaning,
+    dimensionOf,
+    workOf,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    dimensions: dimensionsReader(dimensions),
+    contents,
+    capturing,
+    reviewing,
+    text,
+    interpreting,
+    sources,
+    bias,
+    publication,
+    entities,
+    norms,
+    obligations,
+    analysis,
+    contribute,
+    position,
+    fence,
+    hidden,
+    owners,
+    activeMember,
+    ownMatter: (project) => here.ownMatters.has(project),
+    demandKinds: () => ["records_act_order"],
+    jurisdiction,
+    clock,
+    randomness,
+    whole: () => {
+      if (whole.ctx === null) throw new Error("the whole object is not started yet");
+      return whole.ctx;
+    },
+  });
+  for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
+  value(registerQuestionCheck(credentials.root, family.questionCheck));
+  value(registerPurposeWords(interpreting, family.purposeWords));
+  value(registerCited(contents, family.cited));
 
   // A run is seen by whoever sees the project it was over, and one over a question or the record by everybody.
   const RUN_PROJECTS: Readonly<Record<string, Id<string>>> = { "RUN-1": TIPS, "RUN-2": MINE };
@@ -948,8 +937,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
     items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...CONTRADICTION_ITEMS])),
     dimension: dimensionOf(CONTRADICTION_PACKAGE),
-    opener: value(bindQuestionOpener(inquiries, CONTRADICTION_PACKAGE.name)),
+    opener: family.openerOf(CONTRADICTION_PACKAGE.name),
     inquiries,
+    reading,
+    citing,
     contents,
     withholding,
     text,

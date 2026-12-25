@@ -1,8 +1,8 @@
-// A calculation as a case carries it: what a stranger is given is enough to compute its results again.
-
+// What a case carries of a calculation: its inputs as computed over, what its evaluation read besides them, and what a
+// workbook's cells are tied to, enough to make it again whatever became of its inputs.
 import assert from "node:assert/strict";
 import { type Bindings, evaluate, type Recipe } from "@civicsmith/found-calc";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { freezeSet, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
 import { withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -11,19 +11,24 @@ import {
   type CalculationForCase,
   calculationForCase,
   createCalculation,
+  readCalculation,
   recomputeWorkbook,
   unbindWorkbookInput,
 } from "../../contract.ts";
 import {
+  act,
   capture,
   captured,
   column,
   entity,
+  forgetRead,
+  looked,
   page,
   payment,
   refusedWith,
   spreadsheet,
   table,
+  targetPolicy,
   value,
   type World,
   world,
@@ -31,267 +36,278 @@ import {
   YEAR,
 } from "./support.ts";
 
-const args = (inputs: readonly unknown[], over: Record<string, unknown> = {}) => ({
-  question: "How long did the clerk take?",
-  terms: { counts: "requests answered", population: null, definition: null, measuresOn: null },
-  period: YEAR,
-  kind: "count",
-  inputs,
-  recipe: null,
-  threshold: null,
-  methodNote: null,
-  evidenceOf: [],
-  focus: null,
-  ...over,
+const TERMS = { counts: "what was counted", population: null, definition: null, measuresOn: null };
+const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
+const recipe = (inputs: readonly string[], steps: readonly Record<string, unknown>[]) => ({
+  method: "bio-calc/1",
+  inputs: inputs.map((name) => ({ name, kind: "table" })),
+  steps,
+  output: steps.at(-1)?.as,
 });
+const create = (w: World, inputs: readonly unknown[], over: Record<string, unknown> = {}) =>
+  wrote(w, createCalculation, {
+    question: "How many?",
+    terms: TERMS,
+    period: YEAR,
+    kind: "count",
+    inputs,
+    recipe: null,
+    threshold: null,
+    methodNote: null,
+    evidenceOf: [],
+    focus: null,
+    ...over,
+  });
+const carried = (w: World, id: string, ctx = w.ctx.ann) => calculationForCase(w.analysis, ctx, id);
 
-const forCase = (w: World, id: string, ctx = w.ctx.ann) => calculationForCase(w.analysis, ctx, id);
-
-/** The inputs a case carries, bound by name as an evaluator takes them. */
-const boundAgain = (carried: CalculationForCase): Bindings =>
-  Object.fromEntries(carried.inputs.map((one) => [one.name, "table" in one ? one.table : one.figure])) as Bindings;
+/** The value the recipe gives over the inputs a case carries, read from nothing else. */
+function again({ calculation, inputs }: CalculationForCase) {
+  const bound = Object.fromEntries(inputs.map((one) => [one.name, "table" in one ? one.table : one.figure]));
+  const made = evaluate(calculation.recipe as unknown as Recipe, bound as unknown as Bindings, {});
+  if (!made.ok) assert.fail(`the calculation was not made again: ${made.code}`);
+  return { figure: made.result };
+}
 
 export const Cases = casesObject({
   // canon:fp4kz9 — What the case file holds
-  "a calculation is given with every input's rows or figure and its threshold, and computes to its results again":
+  // canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  "a total is carried with the money rows it was computed over, though a fact has been withdrawn since, and said to be stale":
     async (s) => {
       const w = await world(s);
-      const held = value(
-        await table(w, "office,cost\r\nClerk,100.50\r\nPorts,\r\n", [column("office"), column("cost", "number")]),
-      );
-      const cites = page(captured(w));
-      const figure = { value: "90", sign: "+", precision: "exact" };
-      const recipe = {
-        method: "bio-calc/1",
-        inputs: [
-          { name: "costs", kind: "table" },
-          { name: "threshold", kind: "figure" },
-        ],
-        steps: [
-          { as: "total", op: "sum", from: "costs", field: "cost" },
-          { as: "stands", op: "compare", a: "total", b: "threshold" },
-        ],
-        output: "stands",
-      };
-      const inputs = [
-        { name: "costs", ref: { table: held.written.key } },
-        { name: "agreed", ref: { figure, cites } },
-      ];
-      const made = await wrote(
-        w,
-        createCalculation,
-        args(inputs, {
-          kind: "comparison",
-          recipe: { ...recipe, inputs: [...recipe.inputs, { name: "agreed", kind: "figure" }] },
-          threshold: { value: { ...figure, value: "100" }, cites },
-        }),
-      );
-      const carried = value(forCase(w, made.id));
-      assert.deepEqual(carried.calculation, made);
-      assert.deepEqual(carried.inputs, [
-        {
-          name: "costs",
-          table: {
-            fields: [
-              { name: "office", type: "string" },
-              { name: "cost", type: "number" },
-            ],
-            rows: [
-              { office: "Clerk", cost: "100.50" },
-              { office: "Ports", cost: "" },
-            ],
-          },
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const facts = [await payment(w, town, vendor), await payment(w, town, vendor, "$250.00")];
+      const made = await create(w, [{ name: "paid", ref: { moneyFacts: facts } }], {
+        kind: "total",
+        threshold: { value: figure("5"), cites: page(captured(w)) },
+      });
+      const over = await create(w, [{ name: "total", ref: { calculation: made.id } }], {
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "total", kind: "figure" }],
+          steps: [{ as: "rounded", op: "round", of: "total", places: 0, mode: "half_even" }],
+          output: "rounded",
         },
-        { name: "agreed", figure },
-        { name: "threshold", figure: { ...figure, value: "100" } },
+      });
+      const before = value(carried(w, made.id));
+      assert.deepEqual(before.calculation, await looked(w, readCalculation, { calculation: made.id }));
+      assert.deepEqual([before.workbook, before.settings], [null, { people: [], businessDays: null, spaces: [] }]);
+      const [paid, threshold, ...more] = before.inputs;
+      assert.deepEqual([threshold, more], [{ name: "threshold", figure: figure("5") }, []]);
+      assert.deepEqual(paid !== undefined && "table" in paid && paid.table.rows.map((row) => [row.fact, row.payee]), [
+        [facts[0], vendor],
+        [facts[1], vendor],
       ]);
-      assert.deepEqual([carried.settings, carried.workbook], [{ people: [], businessDays: null, spaces: [] }, null]);
-      const again = evaluate(made.recipe as unknown as Recipe, boundAgain(carried), {});
-      assert.deepEqual(again.trace, made.results.trace);
+      assert.deepEqual(again(before), made.results.value);
+      await wrote(w, withdrawFact, { fact: facts[1], reason: "entered twice" });
+      // Said at once, before the background has marked it.
+      const after = value(carried(w, made.id));
+      assert.equal((await looked(w, readCalculation, { calculation: made.id })).status, "unchecked");
+      assert.deepEqual(after, { ...before, calculation: { ...before.calculation, status: "stale" } });
+      assert.equal(value(carried(w, over.id)).calculation.status, "stale", "it rests on the one that moved");
     },
 
   // canon:fp4kz9 — What the case file holds
-  "business days are given as the days that were not working days, year by year, and a year the profiles do not settle is named":
-    async (s) => {
-      const w = await world(s);
-      const csv = "asked,answered\r\nSPAN\r\n1999-06-01,1999-06-08\r\n";
-      const t = value(
-        await table(w, csv.replace("SPAN", "2026-06-26,2026-07-06"), [
-          column("asked", "date"),
-          column("answered", "date"),
-        ]),
-      ).written;
-      const recipe = {
-        method: "bio-calc/1",
-        inputs: [{ name: "requests", kind: "table" }],
-        steps: [{ as: "took", op: "span", from: "requests", start: "asked", end: "answered", unit: "business days" }],
-        output: "took",
-      };
-      const made = await wrote(
-        w,
-        createCalculation,
-        args([{ name: "requests", ref: { table: t.key } }], { kind: "span", recipe }),
-      );
-      const carried = value(forCase(w, made.id));
-      const days = carried.settings.businessDays;
-      assert.ok(days !== null);
-      assert.deepEqual([days.office, days.weekend, days.from, days.to], [null, ["sun"], 1999, 2026]);
-      assert.deepEqual(
-        days.closures.map((one) => one.day),
-        ["2026-01-01", "2026-03-17", "2026-07-03", "2026-12-25"],
-      );
-      assert.deepEqual(days.unsettled[0], { year: 1999, why: "calendar_uncovered" });
-      // The same days written as a jurisdiction of their own count the same spans.
-      const rebuilt = {
-        view: {
-          weekend: { days: days.weekend },
-          holidays: [{ year: 2026, days: days.closures.map(({ day: date, name }) => ({ date, name })) }],
-        },
-        conflicts: [],
-      };
-      const again = evaluate(recipe as unknown as Recipe, boundAgain(carried), { jurisdiction: rebuilt as never });
-      assert.deepEqual(again.trace, made.results.trace);
-      assert.equal(made.results.trace[0]?.setAside.length, 1);
-    },
+  "a count over a draw's visits is carried as they stood, and a target with the figure its policy stated": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const ids = [captured(w), captured(w)];
+    const set = await wrote(w, freezeSet, { query: "all", ids, focus: null });
+    const draw = await wrote(w, recordDraw, { set: set.key, n: 2, seed: "s", question: "Is it?", focus: null });
+    const visit = (item: string | undefined, finding: string) =>
+      wrote(w, recordVisit, {
+        draw: draw.key,
+        item,
+        testimony: captured(w, false, "ann"),
+        finding,
+        exhibits: [],
+        observedAt: null,
+      });
+    const [first, second] = draw.sample;
+    await visit(first, "yes");
+    const made = await create(w, [{ name: "drawn", ref: { draw: draw.key } }]);
+    const before = value(carried(w, made.id));
+    await visit(second, "no");
+    const after = value(carried(w, made.id));
+    assert.equal(after.calculation.status, "stale");
+    assert.deepEqual(after.inputs, before.inputs);
+    const [drawn] = after.inputs;
+    assert.deepEqual(drawn !== undefined && "table" in drawn && drawn.table.rows, [
+      { item: first, standing: "yes" },
+      { item: second, standing: "not_visited" },
+    ]);
+    const policy = await targetPolicy(w, await entity(w));
+    const rows = value(await table(w, "office\r\nClerk\r\n", [column("office")])).written.key;
+    const target = await create(w, [{ name: "all", ref: { table: rows } }], {
+      kind: "target",
+      terms: { ...TERMS, population: "requests", definition: "closed means answered" },
+      recipe: recipe(
+        ["all"],
+        [
+          { as: "n", op: "count", from: "all" },
+          { as: "share", op: "ratio", numerator: "n", denominator: "n" },
+        ],
+      ),
+      threshold: { norm: policy.id, path: null },
+    });
+    assert.deepEqual(value(carried(w, target.id)).inputs.at(-1), {
+      name: "threshold",
+      figure: { value: "90", sign: "+", precision: "exact", unit: "percent" },
+    });
+  },
 
+  // canon:fp4kz9 — What the case file holds
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-  // canon:fp4kz9 — What the case file holds
-  "a join runs through its identifier space, whose profiles and version are given, and the inputs of people are named":
+  // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+  "rows join where their identifiers are one in their space, an enactment's only with its kind, and the space's reading is carried":
     async (s) => {
       const w = await world(s);
-      const paid = value(
-        await table(w, "supplier,staff\r\nV-0012,Lee\r\nnobody,Ito\r\n", [
-          column("supplier"),
-          column("staff", "string", { role: "person_key", resolves: { space: "vendor" } }),
-        ]),
-      );
-      const listed = value(
-        await table(w, "number,name\r\nv 12,Acme\r\nV-13,Bolt\r\n", [column("number"), column("name")]),
-      );
-      const recipe = {
-        method: "bio-calc/1",
-        inputs: [
-          { name: "paid", kind: "table" },
-          { name: "listed", kind: "table" },
-        ],
-        steps: [
-          {
-            as: "met",
-            op: "join",
-            left: "paid",
-            right: "listed",
-            on: { left: "supplier", right: "number" },
-            space: "vendor",
-          },
-          { as: "n", op: "count", from: "met" },
-        ],
-        output: "n",
+      const joined = async (space: string, left: readonly string[], right: readonly string[]) => {
+        const side = async (cells: readonly string[]) =>
+          value(await table(w, `id\r\n${cells.join("\r\n")}\r\n`, [column("id")])).written.key;
+        const inputs = [
+          { name: "a", ref: { table: await side(left) } },
+          { name: "b", ref: { table: await side(right) } },
+        ];
+        return create(w, inputs, {
+          recipe: recipe(
+            ["a", "b"],
+            [
+              { as: "met", op: "join", left: "a", right: "b", on: { left: "id", right: "id" }, space },
+              { as: "n", op: "count", from: "met" },
+            ],
+          ),
+        });
       };
-      const inputs = [
-        { name: "paid", ref: { table: paid.written.key } },
-        { name: "listed", ref: { table: listed.written.key } },
-      ];
-      const made = await wrote(w, createCalculation, args(inputs, { kind: "count", recipe }));
-      assert.deepEqual(made.results.value, { figure: { value: "1", sign: "+", precision: "exact" } });
-      assert.equal(made.results.apart.undetermined, 1, "one written in no form of the space is set aside");
-      const { settings } = value(forCase(w, made.id));
-      assert.deepEqual(settings.people, ["paid"]);
-      assert.deepEqual(
-        settings.spaces.map(({ space, profiles }) => [space, profiles]),
-        [["vendor", ["test-port-ellery"]]],
-      );
-      assert.match(settings.spaces[0]?.version ?? "", /^[0-9a-f]{64}$/);
+      const vendors = await joined("vendor", ["V-000500", "V-501"], ["v 500", "Acme"]);
+      assert.deepEqual(vendors.results.value, { figure: figure("1") });
+      const acts = await joined("enactment", ["act 1234", "act 1300", "1400"], ["Act No. 1234", "bylaw 1300", "1400"]);
+      assert.deepEqual(acts.results.value, { figure: figure("1") });
+      const [space, ...more] = value(carried(w, vendors.id)).settings.spaces;
+      assert.deepEqual([space?.space, space?.profiles, more], ["vendor", ["test-port-ellery"], []]);
+      const [other] = value(carried(w, acts.id)).settings.spaces;
+      assert.notEqual(space?.version, other?.version);
+    },
+
+  // canon:fp4kz9 — What the case file holds
+  "the days that were not working days are carried where a step counted business days, and people where one was sorted":
+    async (s) => {
+      const w = await world(s);
+      const spans = async (rows: string) => {
+        const dated = value(
+          await table(w, `asked,answered\r\n${rows}\r\n`, [column("asked", "date"), column("answered", "date")]),
+        ).written.key;
+        const span = { op: "span", from: "asks", start: "asked", end: "answered", unit: "business days", into: "days" };
+        const steps = [
+          { as: "spans", ...span },
+          { as: "n", op: "count", from: "spans" },
+        ];
+        const made = await create(w, [{ name: "asks", ref: { table: dated } }], { recipe: recipe(["asks"], steps) });
+        return value(carried(w, made.id)).settings.businessDays;
+      };
+      assert.deepEqual(await spans("2026-12-20,2027-01-04"), {
+        office: null,
+        weekend: ["sun"],
+        from: 2026,
+        to: 2027,
+        closures: [
+          { day: "2026-01-01", name: "New Year's Day" },
+          { day: "2026-03-17", name: "Harbour Day" },
+          { day: "2026-07-03", name: "Founders' Day (observed)" },
+          { day: "2026-12-25", name: "Christmas Day" },
+          { day: "2027-01-01", name: "New Year's Day" },
+          { day: "2027-03-17", name: "Harbour Day" },
+          { day: "2027-12-24", name: "Christmas Day (observed)" },
+        ],
+        unsettled: [],
+      });
+      const unsettled = await spans("2031-02-03,2031-02-10");
+      assert.deepEqual([unsettled?.closures, unsettled?.unsettled], [[], [{ year: 2031, why: "uncovered_office" }]]);
+      const none = await spans("soon,later");
+      assert.deepEqual([none?.from, none?.to, none?.closures], [null, null, []]);
+      const people = value(
+        await table(w, "person,pay\r\nV-1,10\r\nV-2,20\r\n", [
+          column("person", "string", { role: "person_key", resolves: { space: "vendor" } }),
+          column("pay", "number"),
+        ]),
+      ).written.key;
+      const over = async (steps: readonly Record<string, unknown>[]) => {
+        const made = await create(w, [{ name: "staff", ref: { table: people } }], { recipe: recipe(["staff"], steps) });
+        return value(carried(w, made.id)).settings.people;
+      };
+      const paid = { as: "paid", op: "select", from: "staff", where: [{ field: "pay", test: "gt", value: 5 }] };
+      assert.deepEqual(await over([paid, { as: "n", op: "count", from: "paid" }]), []);
+      assert.deepEqual(await over([paid, { as: "ranked", op: "sort", from: "paid", by: "pay", order: "desc" }]), [
+        "staff",
+      ]);
     },
 
   // canon:fp4kz9 — What the case file holds
   // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
-  "a workbook is given with its file, each standing binding with its source and whether it agrees, and its latest recompute":
-    async (s) => {
-      const w = await world(s);
-      const file = capture(
-        w,
-        spreadsheet([{ name: "Model", rows: [[{ text: "100" }], [{ text: "200" }], [{ text: "7" }]] }]),
-      );
-      const { calculation } = await wrote(w, addWorkbook, {
-        question: "What did it cost?",
-        period: YEAR,
-        capture: file,
-        focus: null,
-      });
-      const t = value(
-        await table(w, "line,amount\r\nfees,100\r\nfines,250\r\n", [column("line"), column("amount", "number")]),
-      ).written;
-      const cites = page(captured(w));
-      const figure = { value: "7", sign: "+", precision: "exact" };
-      const bind = (range: string, source: unknown) =>
-        wrote(w, bindWorkbookInput, { calculation, sheet: "Model", range, source });
-      const ranged = await bind("A1:A2", { table: t.key, range: "B2:B3" });
-      const figured = await bind("A3", { figure, cites });
-      const gone = await bind("B1", { table: t.key, range: "B1" });
-      await wrote(w, unbindWorkbookInput, { calculation, binding: gone.id, reason: "The wrong cell." });
-      const before = value(forCase(w, calculation));
-      assert.equal(before.workbook?.recompute, null);
-      await wrote(w, recomputeWorkbook, { calculation });
-      const { workbook, inputs } = value(forCase(w, calculation));
-      assert.deepEqual(workbook?.bindings, [
-        {
-          binding: ranged.id,
-          sheet: "Model",
-          range: "A1:A2",
-          source: { input: t.key, range: "B2:B3", cites: null },
-          agree: 1,
-          differ: 1,
+  "a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const book = capture(
+      w,
+      spreadsheet([{ name: "Model", rows: [[{ number: "100" }], [{ number: "7" }], [{ number: "9" }]] }]),
+    );
+    const { calculation } = await wrote(w, addWorkbook, { capture: book, question: "q", period: YEAR, focus: null });
+    const fees = value(
+      await table(w, "line,amount\r\nfees,100.00\r\n", [column("line"), column("amount", "number")]),
+    ).written;
+    const bind = (range: string, source: unknown) =>
+      wrote(w, bindWorkbookInput, { calculation, sheet: "Model", range, source });
+    const cites = page(captured(w));
+    const tied = await bind("A1", { table: fees.key, range: "B2" });
+    const cited = await bind("A2", { figure: figure("8"), cites });
+    const withdrawn = await bind("A3", { figure: figure("9"), cites });
+    await wrote(w, unbindWorkbookInput, { calculation, binding: withdrawn.id, reason: "the wrong page" });
+    const before = value(carried(w, calculation));
+    assert.equal(before.workbook?.recompute, null);
+    const recompute = await wrote(w, recomputeWorkbook, { calculation });
+    const { inputs, workbook, settings } = value(carried(w, calculation));
+    assert.deepEqual(settings, { people: [], businessDays: null, spaces: [] });
+    assert.deepEqual(inputs, [
+      {
+        name: fees.key,
+        table: {
+          fields: [
+            { name: "line", type: "string" },
+            { name: "amount", type: "number" },
+          ],
+          rows: [{ line: "fees", amount: "100.00" }],
         },
-        {
-          binding: figured.id,
-          sheet: "Model",
-          range: "A3",
-          source: { input: figured.id, range: null, cites },
-          agree: 1,
-          differ: 0,
-        },
-      ]);
-      assert.deepEqual(
-        inputs.map((one) => one.name),
-        [t.key, figured.id],
-      );
-      assert.equal(workbook?.capture, file);
-      assert.equal(workbook?.recompute?.outcome, "not_recomputed_here");
-    },
+      },
+      { name: cited.id, figure: figure("8") },
+    ]);
+    const at = (binding: string, range: string) => ({ binding, sheet: "Model", range });
+    assert.deepEqual(workbook, {
+      capture: book,
+      document: w.fakes.captures.get(book)?.document,
+      bindings: [
+        { ...at(tied.id, "A1"), source: { input: fees.key, range: "B2", cites: null }, agree: 1, differ: 0 },
+        { ...at(cited.id, "A2"), source: { input: cited.id, range: null, cites }, agree: 0, differ: 1 },
+      ],
+      recompute,
+    });
+  },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-  "one not held, or resting on what the call may not see, is refused as one; and one whose input has changed is stale":
+  "a calculation a caller may not see whole is carried to them as an absent one, and one made before what it read was kept is refused":
     async (s) => {
       const w = await world(s);
-      const figure = { value: "1", sign: "+", precision: "exact" };
-      const secret = await wrote(
-        w,
-        createCalculation,
-        args([{ name: "one", ref: { figure, cites: page(captured(w, true)) } }], {
-          kind: "difference",
-          recipe: {
-            method: "bio-calc/1",
-            inputs: [{ name: "one", kind: "figure" }],
-            steps: [{ as: "same", op: "round", of: "one", places: 0, mode: "half_even" }],
-            output: "same",
-          },
-        }),
-      );
-      assert.equal(forCase(w, secret.id).ok, true);
-      for (const id of [secret.id, "CALC-2026-9999", sha256("x")])
-        refusedWith(forCase(w, id, w.ctx.bo), "calculation_unknown");
-      refusedWith(calculationForCase(w.analysis, w.ctx.ann, null), "calculation_unknown");
-      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
-      const fact = await payment(w, town, vendor);
-      const paid = await wrote(
-        w,
-        createCalculation,
-        args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }),
-      );
-      const [facts] = value(forCase(w, paid.id)).inputs;
-      assert.ok(facts !== undefined && "table" in facts);
-      assert.equal(facts.table.rows[0]?.fact, fact);
-      await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
-      refusedWith(forCase(w, paid.id), "calculation_stale");
+      const hidden = value(
+        await table(w, "office\r\nClerk\r\n", [column("office")], { capture: capture(w, "office\r\nClerk\r\n", true) }),
+      ).written.key;
+      const made = await create(w, [{ name: "n", ref: { table: hidden } }]);
+      value(carried(w, made.id));
+      const absent = carried(w, "CALC-2026-9999", w.ctx.bo);
+      refusedWith(absent, "calculation_unknown");
+      assert.deepEqual(carried(w, made.id, w.ctx.bo), absent);
+      forgetRead(s);
+      refusedWith(carried(w, made.id), "calculation_stale");
+      value(await act(w, readCalculation, { calculation: made.id }));
     },
 });

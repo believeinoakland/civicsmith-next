@@ -2,7 +2,7 @@
 // obligation.
 import assert from "node:assert/strict";
 import { writeOverride } from "@civicsmith/substrate-norms";
-import { setStatus } from "@civicsmith/substrate-time";
+import { mergeEvents, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
@@ -207,6 +207,14 @@ export const Cases = casesObject({
         heldUses(w.obligations, w.ctx.ann, { office: "ENT-2026-nothing" as never, from: null, to: null, limit: 1 }),
         "entity_unknown",
       );
+      // Events that were each linked to one power, once merged, are one use of it.
+      const again = await event(w, "waiver", "2026-02-10");
+      value(await link(w, p.held, again.id));
+      const all = { office: null, from: null, to: null, limit: 2 };
+      assert.equal(value(heldUses(w.obligations, w.ctx.ann, all)).more, true);
+      await wrote(w, mergeEvents, { keep: a.id, absorb: again.id, reason: "One waiver." });
+      const merged = value(heldUses(w.obligations, w.ctx.ann, all));
+      assert.deepEqual([merged.uses.map((u) => u.event), merged.more], [[b.id, a.id], false]);
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

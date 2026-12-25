@@ -17,7 +17,7 @@ import {
 import type * as C from "../contract.ts";
 import { type ActRefused, type Answer, act, actedOn, hasMoved, isHeldByCase, type Judged } from "./acting.ts";
 import { resolveChain } from "./chain.ts";
-import { grouped, hiddenIn, isReadable, oweCited, standingNow } from "./citing.ts";
+import { grouped, hiddenIn, isHunchHere, isReadable, oweCited, standingNow } from "./citing.ts";
 import { uncitableAgain } from "./judge.ts";
 import { INQUIRY_PAGE_MAX, TEXT_MAX, VERSIONS_MAX } from "./limits.ts";
 import { accept, recode, refuse } from "./outcome.ts";
@@ -469,7 +469,12 @@ function composed(
   if (isRegrouped && why === null) return refuse("regrouping_unexplained");
   if (isRegrouped && isHeldByCase(state, question)) return refuse("in_published_case");
   // A leg the machine proposed becomes this member's as they take it, its role with it.
-  const legs = sets.value.legs.map((leg): Leg => (leg.by.by === "machine" ? { ...leg, by: byMember(ctx), at } : leg));
+  // One on what the question holds as a hunch, or withdrew as one never cleared, is written as a hunch.
+  // canon:crekvg — Clearing a hunch means the case still holds without it
+  const legs = sets.value.legs.map((given): Leg => {
+    const leg = given.by.by === "machine" ? { ...given, by: byMember(ctx), at } : given;
+    return !leg.hunch && isHunchHere(question, leg.target) ? { ...leg, hunch: true, stated: {} } : leg;
+  });
   const marks = origin === null ? question.extras.legs : origin.held.legs;
   const version: BasisVersion = {
     name: args.name,

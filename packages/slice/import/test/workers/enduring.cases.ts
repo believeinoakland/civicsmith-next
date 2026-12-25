@@ -1,5 +1,6 @@
 // What stops and starts again: a run stopped at any instant, a bucket that fails for a while, and a copy put back.
 import assert from "node:assert/strict";
+import { START } from "@civicsmith/clock";
 import { registerMandateReader } from "@civicsmith/intake-fetch";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -18,7 +19,6 @@ import {
   type World,
   world,
 } from "./support.ts";
-import { START } from "./time.ts";
 
 /** Every file an edition of a packed case has, and its manifest. */
 const filesOf = ({ files }: Packed): number => new Set([...files.values()].map(String)).size + 1;

@@ -692,7 +692,7 @@ export const ACTS = {
   ],
   accept_calculation: [
     "Accept this calculation",
-    "It is worked out again first, and accepted only if it comes to the same result. Your acceptance can't be taken back.",
+    "It is worked out again first. Steps that come to another result are not accepted; for a workbook, what is found is shown with your acceptance, which can't be taken back.",
   ],
   alias_act: ["Say that this act is the same event", "The event is found by it too. The two can't be parted again."],
   place_in_stage: ["Place in this stage", "It is shown there until a member takes it out."],

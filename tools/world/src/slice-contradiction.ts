@@ -12,7 +12,7 @@ import { interpretingOf, textKeepingOf } from "./intake-acquisition.ts";
 import { reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { contentsOf } from "./slice-content.ts";
-import { inquiriesOf, openerOf } from "./slice-inquiry.ts";
+import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "./slice-inquiry.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
 import { normsOf } from "./substrate-policies.ts";
@@ -31,6 +31,8 @@ export const contradictionsOf = starter("slice-contradiction", (w) => {
       dimension: dimensionOf(w, CONTRADICTION_PACKAGE),
       opener: openerOf(w, CONTRADICTION_PACKAGE.name),
       inquiries: inquiriesOf(w),
+      reading: questionReadingOf(w),
+      citing: citingOf(w),
       contents: contentsOf(w),
       withholding: withholdingOf(w),
       text: textKeepingOf(w),

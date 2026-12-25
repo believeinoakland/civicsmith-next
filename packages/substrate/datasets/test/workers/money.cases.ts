@@ -58,6 +58,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
     await refused({ ...ROLES, kind: { value: "loan" } });
+    await refused({ ...ROLES, kind: { value: "constructor" } });
     await refused({ ...ROLES, payer: { value: "V-999" } });
     const { currency: _c, ...missing } = ROLES;
     await refused(missing);
@@ -141,6 +142,36 @@ export const Cases = casesObject({
     refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 0 }), "arguments_malformed");
   },
 
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+  "no money fact is written from an amount or a day the table holds undetermined": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, await entity(w, "fund", "Sewer Fund"), "fund", "231-00");
+    const line = (amount: string, paid: string) => `V-999,V-999,231-00,"${amount}",${paid}\r\n`;
+    const csv = `vendor,payer,fund,amount,paid\r\n${line("1.234", "2025-03-15")}${line("1.234,5", "2025-03-15")}${line("20", "2025")}`;
+    const outcomes = async (type: string, locale: string | null) => {
+      const columns = COLUMNS.map((one) => (one.name === "amount" ? { ...one, type, locale } : one));
+      const t = value(await table(w, csv, columns)).written;
+      const { key } = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: key, rows: [2, 3, 4], reason: null });
+      await fireOnce(w);
+      const { items } = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes;
+      const figures: unknown[] = [];
+      for (const one of items) {
+        const fact = "written" in one ? await looked(w, readFact, { fact: one.written }) : null;
+        const code = "refused" in one ? one.refused : null;
+        figures.push(fact !== null && "value" in fact.fact.figure ? fact.fact.figure.value : code);
+      }
+      return figures;
+    };
+    for (const type of ["number", "string"]) {
+      assert.deepEqual(await outcomes(type, null), ["figure_malformed", "figure_malformed", "period_malformed"]);
+      assert.deepEqual(await outcomes(type, "decimal_comma"), ["1234", "1234.5", "period_malformed"]);
+    }
+  },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "no money fact is written from a table whose document is no longer released for use, asked before or after": async (
     s,
@@ -215,13 +246,58 @@ export const Cases = casesObject({
     assert.equal(read.fact.payee.stated && read.fact.payee.entity, vendor);
   },
 
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a binding, an ingest and a fact whose payee a hidden crosswalk tells are absent to who may not see the crosswalk":
+    async (s) => {
+      const w = await world(s);
+      await identifier(w, await entity(w, "body", "Town of Ellery"), "vendor", "V-999");
+      await identifier(w, await entity(w, "institution", "Acme Paving"), "vendor", "V-100");
+      const pairs = "local,official\r\nacme,V-100\r\n";
+      const walk = value(
+        await table(
+          w,
+          pairs,
+          [
+            column("local", "string", { role: "crosswalk_from" }),
+            column("official", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+          ],
+          { capture: capture(w, pairs, true) },
+        ),
+      ).written;
+      const t = value(
+        await table(w, "vendor,payer,amount,paid\r\nacme,V-999,5.00,2025-03-15\r\n", [
+          column("vendor", "string", { role: "payee", resolves: { crosswalk: walk.key } }),
+          column("payer", "string", { role: "payer", resolves: { space: "vendor" } }),
+          column("amount", "number", { role: "amount", unit: "USD" }),
+          column("paid", "date", { role: "period" }),
+        ]),
+      ).written;
+      const { payer_fund: _f, ...roles } = ROLES;
+      const adopting = { table: t.key, roles, reason: "It is so." };
+      const binding = await wrote(w, adoptBinding, adopting);
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+      await fireOnce(w);
+      const asked = { ingest, after: null, limit: 10 };
+      const [outcome] = (await looked(w, readMoneyIngest, asked)).outcomes.items;
+      const fact = outcome !== undefined && "written" in outcome ? outcome.written : "";
+      await looked(w, readFact, { fact });
+      const { bo } = w.ctx;
+      refusedWith(await act(w, readFact, { fact }, bo), "fact_unknown");
+      refusedWith(await act(w, readMoneyIngest, asked, bo), "ingest_unknown");
+      refusedWith(
+        await act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null }, bo),
+        "binding_unknown",
+      );
+      refusedWith(await act(w, adoptBinding, adopting, bo), "binding_roles_refused");
+    },
+
   "the binding resolver answers an adopted binding only for its table and only to a call that sees the table": async (
     s,
   ) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
-    const resolver = bindingResolver(w.analysis);
+    const resolver = bindingResolver(w.datasets);
     const document = w.fakes.captures.get(t.capture)?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
       binding: binding.key,
@@ -247,7 +323,7 @@ export const Cases = casesObject({
       await table(w, "", COLUMNS, { capture: capture(w, spreadsheet([{ name: "Ledger", rows: cells }])), extent }),
     ).written;
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
-    const named = () => value(bindingResolver(w.analysis)(w.ctx.ann, t.key, binding.key))?.passage;
+    const named = () => value(bindingResolver(w.datasets)(w.ctx.ann, t.key, binding.key))?.passage;
     const first = w.fakes.captures.get(t.capture)?.document as string;
     const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };
     assert.deepEqual(named(), { document: first, extent: ranged });
