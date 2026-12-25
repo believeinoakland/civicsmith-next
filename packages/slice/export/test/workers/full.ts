@@ -451,6 +451,7 @@ export const payment = async (w: FullWorld, doc: string, payer: unknown, payee: 
       phase: "actual",
       stage: "paid",
       adjusts: null,
+      standing: null,
       basis: "cash",
       period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
       debtPart: null,

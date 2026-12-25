@@ -3,7 +3,8 @@
 // as the member's own, the uptake kept.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -15,22 +16,55 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Page } from "@civicsmith/substrate-entities";
-import type { CitationRefused, MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
+import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
+import type {
+  CitationRefused,
+  ContactInText,
+  FactStanding,
+  MoneyFactId,
+  MoneyProposal,
+  MoneySetId,
+} from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
-import { holdFact, judgeProposed, type ProposedCode } from "./judge.ts";
+import { holdFact, type Judging, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
-import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
+import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
+import { standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { textTold } from "./told.ts";
+import { field, tells, textTold } from "./told.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+type ProposedFact = Extract<MoneyProposal, { readonly fact: unknown }>["fact"];
+
+/** A proposed fact's standing by its shape alone, with the passage its words stand in: one of the four with the source's
+ *  words and their passage, or undetermined, since the source says nothing or nobody looked; or `null` for anything
+ *  else. */
+function standingProposed(value: unknown): { readonly as: FactStanding; readonly passage: CitedPassage | null } | null {
+  if (!isObject(value)) return null;
+  if (value.standing === "undetermined") {
+    const { why } = value;
+    if (!keysAre(value, ["standing", "why"]) || (why !== "not_stated" && why !== "not_read")) return null;
+    return { as: { standing: "undetermined", why }, passage: null };
+  }
+  if (!keysAre(value, ["standing", "words", "passage"])) return null;
+  const at = passage(value.passage);
+  return at === null ? null : { as: value as unknown as FactStanding, passage: at };
+}
+
+/** A proposal as held. One made before a proposed fact stated its standing says that nobody has looked. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+function heldIn(row: Row): MoneyProposal {
+  const held = json<MoneyProposal>(row.proposal);
+  if (!("fact" in held) || "standing" in held.fact) return held;
+  return { fact: { ...(held.fact as ProposedFact), standing: { standing: "undetermined", why: "not_read" } } };
+}
 
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a fact whose passage the call may see, or an inclusion of a fact the call may see
@@ -39,30 +73,45 @@ function judged(
   state: MoneyState,
   ctx: CallContext,
   value: unknown,
-): MoneyProposal | "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown" {
-  if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
+): Judging<MoneyProposal, "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"> {
+  if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
   if (isObject(value.fact)) {
     const p = value.fact;
-    if (!keysAre(p, ["figure", "kind", "phase", "stage", "basis", "period", "passage"])) return "arguments_malformed";
+    if (!keysAre(p, ["figure", "kind", "phase", "stage", "basis", "period", "standing", "passage"]))
+      return refuse("arguments_malformed");
     const at = passage(p.passage);
-    if (at === null || typeof p.figure !== "string" || !isObject(p.period)) return "arguments_malformed";
-    if (!state.sees(ctx, at.document)) return "passage_unknown";
-    return { fact: { ...(p as unknown as Extract<MoneyProposal, { fact: unknown }>["fact"]), passage: at } };
+    if (at === null || typeof p.figure !== "string" || !isObject(p.period)) return refuse("arguments_malformed");
+    const standing = standingProposed(p.standing);
+    if (standing === null) return refuse("arguments_malformed");
+    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    if (standing.passage !== null && !state.sees(ctx, standing.passage.document))
+      return refuse("passage_unknown", tells(field("standing_passage")));
+    return {
+      fact: { ...(p as unknown as ProposedFact), standing: standing.as, passage: at },
+    };
   }
   if (isObject(value.inclusion)) {
     const p = value.inclusion;
-    if (!keysAre(p, ["set", "fact", "reason"])) return "arguments_malformed";
+    if (!keysAre(p, ["set", "fact", "reason"])) return refuse("arguments_malformed");
     const reason = memberText(p.reason);
-    if (reason === null) return "arguments_malformed";
+    if (reason === null) return refuse("arguments_malformed");
     const set = setRow(state, p.set);
-    if (set === null) return "set_unknown";
-    if (set.purpose !== "trail") return "arguments_malformed";
+    if (set === null) return refuse("set_unknown");
+    if (set.purpose !== "trail") return refuse("arguments_malformed");
     const fact = seenRow(state, ctx, p.fact);
-    if (fact === null) return "fact_unknown";
+    if (fact === null) return refuse("fact_unknown");
     return { inclusion: { set: text(set.id) as MoneySetId, fact: text(fact.id) as MoneyFactId, reason } };
   }
-  return "arguments_malformed";
+  return refuse("arguments_malformed");
 }
+
+/** Whether an inclusion's reason, given by a member, begins with a web address: it is kept with the proposal or its
+ *  uptake, and nothing can cut it later. One that the proposal taken up holds already is its proposer's, and is taken. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+const addressed = (given: MoneyProposal, held: MoneyProposal | null): boolean =>
+  "inclusion" in given &&
+  beginsWithAddress(given.inclusion.reason) &&
+  !(held !== null && "inclusion" in held && held.inclusion.reason === given.inclusion.reason);
 
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unknown"];
@@ -72,7 +121,7 @@ const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unkno
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: MoneyState, ctx: CallContext, held: MoneyProposal): boolean {
   const read = judged(state, ctx, held);
-  return typeof read !== "string" || !UNSEEN.includes(read);
+  return !refused(read) || !UNSEEN.includes(read.code);
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -89,24 +138,34 @@ export async function proposeToMoneyRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | CitationRefused | "set_unknown" | "fact_unknown"
+  "arguments_malformed" | "text_malformed" | ContactInText | CitationRefused | "set_unknown" | "fact_unknown"
 > {
   const args = parseProposed<MoneyProposal>(given);
   if (!args.ok) return args;
   let proposal = judged(state, ctx, args.value.proposal);
-  if (typeof proposal === "string") return refuse(proposal);
+  if (refused(proposal)) return proposal;
+  if (ctx.class === "interface" && addressed(proposal, null)) return refuse("text_malformed", tells(field("reason")));
   if ("fact" in proposal) {
     const cited = await citePassage(state.record, ctx, proposal.fact.passage);
     if (!cited.ok) return cited;
-    proposal = { fact: { ...proposal.fact, passage: cited.value } };
+    const standing = await readProposed(state, ctx, proposal.fact.standing);
+    if (refused(standing))
+      // This op states no code of its own for a standing's name or its words.
+      return standing.code === "vocabulary_unknown" || standing.code === "text_malformed"
+        ? refuse("arguments_malformed", { facts: standing.facts ?? [] })
+        : { ...standing, code: standing.code };
+    proposal = { fact: { ...proposal.fact, standing, passage: cited.value } };
   }
   const id = newProposalId(state.work);
   const set = "inclusion" in proposal ? proposal.inclusion.set : null;
   const fact = "inclusion" in proposal ? proposal.inclusion.fact : null;
   const cites = "fact" in proposal ? [proposal.fact.passage.document] : [];
+  const standing = "fact" in proposal ? proposal.fact.standing : null;
   return inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, cites);
     if (!used.ok) return used;
+    const said = standingInUse(state, ctx, standing);
+    if (!said.ok) return said;
     runIn(
       tx,
       sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
@@ -129,7 +188,7 @@ export async function openMoneyProposalsRun(
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, json<MoneyProposal>(row.proposal))) return refuse("position_malformed");
+    if (row === undefined || !seen(state, ctx, heldIn(row))) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -137,7 +196,7 @@ export async function openMoneyProposalsRun(
   );
   const items: OpenProposal<MoneyProposal>[] = [];
   for (const row of rows) {
-    const held = json<MoneyProposal>(row.proposal);
+    const held = heldIn(row);
     if (!seen(state, ctx, held)) continue;
     if ("inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
@@ -166,7 +225,6 @@ export async function acceptMoneyProposalRun(
   { readonly made: MoneyFactId | null },
   | ProposedCode
   | "not_a_member"
-  | "text_malformed"
   | "proposal_unknown"
   | "own_words_required"
   | "fact_unknown"
@@ -176,17 +234,18 @@ export async function acceptMoneyProposalRun(
   const args = parseAcceptMoneyProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
-  const held = json<MoneyProposal>(row.proposal);
+  const held = heldIn(row);
   if (!seen(state, ctx, held)) return refuse("proposal_unknown");
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
-  if (typeof content === "string") return refuse(content);
+  if (refused(content)) return content;
+  if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);
@@ -217,11 +276,13 @@ export async function setAsideMoneyProposalRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const { reason } = args.value;
+  if (reason !== null && beginsWithAddress(reason)) return refuse("text_malformed", tells(field("reason")));
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, json<MoneyProposal>(row.proposal))) return refuse("proposal_unknown");
+  if (row === undefined || !seen(state, ctx, heldIn(row))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }
