@@ -32,6 +32,7 @@ import {
   exploreFrom,
   inLine,
   kindWord,
+  moneyAt,
   type Named,
   named,
   proceedingAt,
@@ -209,6 +210,7 @@ const waysOn = ({ entity }: Part): ViewPart =>
       entity.kind === "proceeding"
         ? link(proceedingAt(entity.id), withIcon("case", said("screen.subject.proceeding-of")))
         : null,
+      link(moneyAt(entity.id), withIcon("money", said("screen.subject.money-of"))),
       link(exploreFrom(entity.id), withIcon("connection", said("screen.subject.connections-to"))),
       link(ELSEWHERE.registers, withIcon("search", said("screen.people.registers"))),
     ),

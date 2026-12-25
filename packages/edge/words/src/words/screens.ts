@@ -5743,6 +5743,9 @@ export const SCREEN_WORDS = {
   "screen.proceeding.decision-needed": { en: "Choose the decision first." },
   "screen.proceeding.decisions": { en: "Decisions and orders" },
   "screen.proceeding.decisions-more": { en: "There are more than are listed here." },
+  "screen.money.total": { en: "Work out a total of these figures" },
+  "screen.proceeding.enter-decision": { en: "Enter a decision or an order" },
+  "screen.subject.money-of": { en: "Its money" },
   "screen.proceeding.facts": {
     en: "Which form, which court and which deadline are facts shown here, never advice on what to file.",
   },

@@ -7853,6 +7853,9 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture

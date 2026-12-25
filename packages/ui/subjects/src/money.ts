@@ -49,6 +49,7 @@ import {
   after,
   atTimes,
   bundled,
+  calculationAt,
   ELSEWHERE,
   exploreFrom,
   gapless,
@@ -371,6 +372,8 @@ export const moneyTrail: Screen<Reads, Memory> = {
               ),
         ),
         state(set, (value) => trailOn(view, id, value)),
+        // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+        layout("links", link(calculationAt(id), withIcon("finding", said("screen.money.total")))),
         waysOn(null),
       );
     }

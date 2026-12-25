@@ -259,7 +259,8 @@ export function recipeOf(
       ? { as: "result", op: "count", from: chosen }
       : kind === "total"
         ? { as: "result", op: "sum", from: chosen, field: column ?? "" }
-        : { as: "result", op: "share", part: chosen, whole: INPUT, ...(column !== null && { field: column }) },
+        : // A share is of the very rows its part was chosen from, which is `rows` once the days were counted.
+          { as: "result", op: "share", part: chosen, whole: rows, ...(column !== null && { field: column }) },
   );
   return { method: METHOD, inputs: [{ name: INPUT, kind: "table" }], steps, output: "result" };
 }

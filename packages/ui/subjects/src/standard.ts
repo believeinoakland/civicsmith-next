@@ -59,7 +59,6 @@ import {
   placeZone,
   standardAt,
   timelineOf,
-  today,
   wordFor,
 } from "./parts.ts";
 import { adopted, benchmark, entering, imposed, kindsOf, related, stillInForce, takingUp } from "./standard-forms.ts";

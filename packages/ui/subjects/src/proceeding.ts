@@ -44,6 +44,7 @@ import {
   daysAhead,
   documentsOf,
   dueDateOf,
+  ELSEWHERE,
   entityNamed,
   entityThing,
   gapless,
@@ -57,6 +58,7 @@ import {
   passageNamed,
   placeZone,
   proceedingAt,
+  standardAt,
   thisMinute,
   timelineOf,
   today,
@@ -292,7 +294,7 @@ const decisionsOn = (view: ProceedingView): View =>
                 return row({
                   key: norm,
                   mark: withIcon("case"),
-                  words: inLine(said(codeWord("judgments", is)), strong(called(citation))),
+                  words: inLine(said(codeWord("judgments", is)), strong(link(standardAt(norm), called(citation)))),
                   beneath: [
                     stands?.is === "read" && "stands" in stands.value
                       ? standsSaid(stands.value.stands)
@@ -305,6 +307,7 @@ const decisionsOn = (view: ProceedingView): View =>
               }),
             ),
         next === null ? null : note("screen.proceeding.decisions-more"),
+        layout("links", link(ELSEWHERE.standards, withIcon("standard", said("screen.proceeding.enter-decision")))),
       ),
     ),
   );

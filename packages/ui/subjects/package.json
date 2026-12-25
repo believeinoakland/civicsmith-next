@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-text": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
