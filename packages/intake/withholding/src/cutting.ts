@@ -71,7 +71,7 @@ function cutOwn(state: State, open: Transaction, cut: AddressShortened): void {
   const tx = joinTransaction(open, state.given.store);
   const isIt = (words: string): boolean => words !== cut.kept && isSameAddress(words, cut.address);
   // The host stands in every spelling of the address but an international one, and few rows hold it.
-  const host = /^https?:\/\/([^/?#:]*)/i.exec(cut.address)?.[1]?.toLowerCase() ?? "";
+  const host = /^https?:\/\/(?:[^/?#]*@)?([^/?#:]*)/.exec(normalizeAddress(cut.address))?.[1] ?? "";
   const word = host.includes("xn--") ? "" : host;
   const isReached = (...of: readonly unknown[]) =>
     !cut.wholeElsewhere || cut.documents.some((document) => of.includes(document));
@@ -81,7 +81,7 @@ function cutOwn(state: State, open: Transaction, cut: AddressShortened): void {
       ? removals.map((one) => (isIt(one.reason) ? { ...one, reason: cut.kept } : one))
       : null;
   for (const { document, candidate, removal } of state.rows(
-    sql`SELECT document, candidate, removal FROM ${CANDIDATE} WHERE instr(lower(removal), ${word}) > 0`,
+    sql`SELECT document, candidate, removal FROM ${CANDIDATE} WHERE instr(lower(replace(removal, ' ', '')), ${word}) > 0`,
   )) {
     const shorter = isReached(document) ? cutIn([JSON.parse(String(removal))]) : null;
     if (shorter !== null)
@@ -91,7 +91,7 @@ function cutOwn(state: State, open: Transaction, cut: AddressShortened): void {
       );
   }
   for (const { redaction, document, removals } of state.rows(
-    sql`SELECT redaction, document, removals FROM ${REDACTION} WHERE instr(lower(removals), ${word}) > 0`,
+    sql`SELECT redaction, document, removals FROM ${REDACTION} WHERE instr(lower(replace(removals, ' ', '')), ${word}) > 0`,
   )) {
     const shorter = isReached(document) ? cutIn(JSON.parse(String(removals))) : null;
     if (shorter !== null)
@@ -101,7 +101,7 @@ function cutOwn(state: State, open: Transaction, cut: AddressShortened): void {
       );
   }
   const approvals = state.rows(
-    sql`SELECT a.redaction, a.document, a.reason, r.document AS original FROM ${APPROVAL} a LEFT JOIN ${REDACTION} r ON r.redaction = a.redaction WHERE instr(lower(a.reason), ${word}) > 0`,
+    sql`SELECT a.redaction, a.document, a.reason, r.document AS original FROM ${APPROVAL} a LEFT JOIN ${REDACTION} r ON r.redaction = a.redaction WHERE instr(lower(replace(a.reason, ' ', '')), ${word}) > 0`,
   );
   for (const { redaction, document, reason, original } of approvals)
     if (isReached(document, original) && isIt(String(reason)))

@@ -17,7 +17,7 @@ import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
 import { itemsIn } from "./limiting.ts";
 import { copyFiled } from "./remains.ts";
-import { actRefused, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
+import { actRefused, addressIn, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, REDACTION } from "./tables.ts";
 import { accept, bytesIn, isWords, refuse } from "./values.ts";
 
@@ -28,7 +28,10 @@ export const seenOf = (state: State, ctx: CallContext, document: string): Seen |
     ? (documentsSeen(state.given.captureHold, ctx, [document as Document])[0] ?? null)
     : null;
 
-const areReasons = (removals: readonly C.Removal[]): boolean => removals.every((one) => isWords(one.reason, WORDS_MAX));
+const isKept = (state: State, ctx: CallContext, document: string, reason: string): boolean =>
+  isWords(reason, WORDS_MAX) && addressIn(state, ctx, document, reason) !== "cut";
+const areReasons = (state: State, ctx: CallContext, document: string, removals: readonly C.Removal[]): boolean =>
+  removals.every((one) => isKept(state, ctx, document, one.reason));
 /** A place as it is compared with another. */
 const placeOf = (removal: C.Removal): string => canonicalJson(removal.place as unknown as JsonValue);
 
@@ -55,7 +58,7 @@ export async function flagRun(
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
-    if (!areReasons(removals)) return refuse("words_malformed");
+    if (!areReasons(state, ctx, document, removals)) return refuse("words_malformed");
     const isMachine = ctx.class === "assistant";
     const held = candidatesOf(state, document);
     const stands = new Set(held.filter((one) => isMachine || one.state === "open").map((one) => placeOf(one.removal)));
@@ -196,7 +199,7 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
     if (seen === null) return refuse("document_unknown");
     if (seen.capture === null || seen.bytes === null) return refuse("nothing_captured");
     if (seen.heldFrom !== null) return notInUse(seen);
-    if (!areReasons(args.removals)) return refuse("words_malformed");
+    if (!areReasons(state, ctx, args.document, args.removals)) return refuse("words_malformed");
     return accept({ seen, original: { sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes } });
   };
   const first = judge();
@@ -361,7 +364,7 @@ export async function approveRun(
     if (held.heldFrom !== null) return refuse("copy_not_in_use", { heldFor: held.heldFrom });
     const opens = args.copyTo === "team" && original.limitedTo !== null;
     if (opens && !mayOpen(state, ctx, held.document).caller) return refuse("not_the_receiver");
-    if (!isWords(args.reason, WORDS_MAX)) return refuse("words_malformed");
+    if (!isKept(state, ctx, held.document, args.reason)) return refuse("words_malformed");
     return accept({ held, original, capture: original.capture, mediaType: row.media_type });
   };
   const first = judge();

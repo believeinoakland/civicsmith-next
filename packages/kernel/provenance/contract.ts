@@ -717,7 +717,8 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const isSameAddress: (text: string, address: string) => boolean = isSameAddressImpl;
 
-/** Takes a reason as it is given, and answers whether it begins with a web address, with its scheme or without, and so
+/** Takes a reason as it is given, and answers whether it begins with a web address, with its scheme or without, spaces
+ *  typed in the scheme, beside the dots of the host or after it included, and so
  *  might be one and nothing more: what follows can't be told from words that were searched for. An act whose reason is
  *  kept where it can't be cut refuses such a one, so that no paid result's address ever stands there alone. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -734,7 +735,7 @@ export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressI
  *  them, and in each of a file cut from that copy, the shorter address takes the place of each removal's reason that is
  *  an address at which an arrival given came, or from which it was fetched, and nothing more; and so in each
  *  determination, whichever member made it, of a document and capture whose receipt is reached here, for an issuer or
- *  another origin that is one. A text is the address and nothing more whatever spaces stand around it, over http, https
+ *  another origin that is one. A text is the address and nothing more whatever spaces stand in it or around it, over http, https
  *  or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has,
  *  with or without empty parts of the query and a slash that closes the path or a part of the query, without the
  *  address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its

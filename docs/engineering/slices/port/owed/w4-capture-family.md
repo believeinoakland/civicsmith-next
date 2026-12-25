@@ -49,7 +49,6 @@ What the landing over `main` showed, each mended here:
 
 - `intake/gathering`: a capture, and an attempt at an address that something is held from, is a look among the documents (`arfq6z`). Each stood at the internet's level, so a step that had looked there in vain was never told of the find.
 - `intake/capture`: a file of an imported edition is filed for the member whose edition it is, though another fetched it and may have left. It was refused for good.
-- `intake/capture`, `intake/review`, `intake/withholding`, `slice/registers`: a reason that is kept where no cut reaches it may not begin with a web address (`beginsWithAddress` of `kernel/provenance`): of a weighing, a release, a retirement or a match, for limiting, opening, handing on or removing a document, and for removing a register's row or words. So none is ever a paid address and nothing more (`n41zqmz2g`).
 - `substrate/ties`, `substrate/entities`: their comments name `kernel/passages` for `standsOutside` and `readPassage` (`nawcfdas3`, `nhy9rb4np`).
 
 ## Owed by others

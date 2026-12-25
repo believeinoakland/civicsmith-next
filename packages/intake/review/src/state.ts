@@ -79,7 +79,7 @@
 //   which copies a member matched                                       `matchesOf` (`matches.ts`), from the record
 //   when one came in, its state, its limits                             `documentFacts` of `intake/capture`
 //   whether the call sees one                                           the record (`isSeen`)
-import { documentFacts, type PositionMalformed } from "@civicsmith/intake-capture";
+import { addressSaid, documentFacts, type PositionMalformed } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EdgeKind, heldAndVisible } from "@civicsmith/kernel-record";
@@ -230,3 +230,13 @@ export function positionRead(
   const plain = new TextDecoder().decode(crossed(state.secret(), mark, sealed));
   return markOf(state.secret(), list, plain) === mark ? accept(plain) : refuse("position_malformed");
 }
+/** Whether words given with a document are its own address, begin with one cut back, or are another's address
+ *  (`addressSaid` of `intake/capture`). An address can be cut later where this package cuts the words of an act, so
+ *  only an act whose words it never cuts asks for one; what may have been cut off is reached by no cut, so each asks for it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const addressIn = (
+  state: State,
+  ctx: CallContext,
+  document: string,
+  words: string,
+): ReturnType<typeof addressSaid> => addressSaid(state.given.captureHold, ctx, document as Id<string>, words);

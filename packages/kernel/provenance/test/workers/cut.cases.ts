@@ -420,6 +420,7 @@ export const Cases = casesObject({
       "https://paid.example.org",
       "http://PAID.example.org/people/",
       "paid.example.org/",
+      "https://paid.example.org/%70eople",
       PAID,
     ])
       assert.equal(isCutBack(PAID, kept), true, kept);
@@ -446,9 +447,20 @@ export const Cases = casesObject({
       PAID.replace("https://", ""),
       "HTTP://Paid.example.org",
       "https://intranet/x",
+      "paid.example.org /people?q=doe",
+      "paid. example.org/?q=doe",
+      "https: //paid.example.org/?q=doe",
     ];
     for (const reason of addresses) assert.equal(beginsWithAddress(reason), true, reason);
-    for (const reason of ["Approved.", "and/or", "e.g. page 3", `It matches ${PAID}`, "", "1.5 pages longer"])
+    for (const reason of [
+      "Approved.",
+      "and/or",
+      "e.g. page 3",
+      `It matches ${PAID}`,
+      "",
+      "1.5 pages longer",
+      "See paid.example.org/x",
+    ])
       assert.equal(beginsWithAddress(reason), false, reason);
   },
 
