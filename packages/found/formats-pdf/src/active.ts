@@ -6,16 +6,17 @@
 
 import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
 import { getBound, REF_HOPS_MAX } from "./bounds.ts";
-import { own, type PdfDoc } from "./document.ts";
+import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { embeddedName } from "./links.ts";
+import type { Slicer } from "./text.ts";
 import { isArr, isRef, isStr, mapOf, type Obj } from "./values.ts";
 
 const ACTIVE_WALK_DEPTH = getBound("tree_depth");
 
 // The catalog's `/Names /EmbeddedFiles` tree's nodes, by the identity of their dictionaries; the objects on it are
 // pinned so every parse of one is the same value the walk meets.
-function embeddedTreeNodes(doc: PdfDoc): Set<PdfDictMap> {
+function* embeddedTreeNodes(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
   const nodes = new Set<PdfDictMap>();
   const pinned = (v: Obj | undefined): Obj => {
     let x = v;
@@ -26,7 +27,9 @@ function embeddedTreeNodes(doc: PdfDoc): Set<PdfDictMap> {
     return x === undefined || isRef(x) ? null : x;
   };
   const names = doc.root ? mapOf(pinned(doc.root.Names)) : null;
-  const visit = (v: Obj | undefined, depth: number): void => {
+  let visited = 0;
+  const visit = function* (v: Obj | undefined, depth: number): Generator<void> {
+    if (++visited % SLICE_OBJECTS === 0) yield;
     const node = pinned(v);
     if (
       node === null ||
@@ -38,9 +41,9 @@ function embeddedTreeNodes(doc: PdfDoc): Set<PdfDictMap> {
       return;
     nodes.add(node.map);
     const kids = doc.resolve(node.map.Kids);
-    if (isArr(kids)) for (const kid of kids.items) visit(kid, depth + 1);
+    if (isArr(kids)) for (const kid of kids.items) yield* visit(kid, depth + 1);
   };
-  if (names) visit(names.EmbeddedFiles, 0);
+  if (names) yield* visit(names.EmbeddedFiles, 0);
   return nodes;
 }
 
@@ -153,22 +156,25 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, efNodes: Set<PdfDictMap>, d
   if (attachment && !("FS" in map)) emit("embedded-file", "FS", embeddedName(doc, null, strOf(doc, map.Contents)));
 }
 
-/** Every active-content finding of an opened document. */
-export function activeOf(doc: PdfDoc): ActiveItem[] {
+/** Every active-content finding of an opened document, as steps of SLICE_OBJECTS pages or objects. */
+function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   const pageOf = new Map<number, number>();
   for (let idx = 0; idx < doc.pageCount; idx++) {
     const num = doc.pageOrder[idx]!;
     if (!pageOf.has(num)) pageOf.set(num, idx);
   }
   for (let idx = 0; idx < doc.pageCount; idx++) {
+    if (idx && idx % SLICE_OBJECTS === 0) yield;
     const pm = doc.pageDict(idx);
     const annots = pm ? doc.resolve(pm.Annots) : null;
     if (!isArr(annots)) continue;
     for (const a of annots.items) if (isRef(a) && !pageOf.has(a.n)) pageOf.set(a.n, idx);
   }
-  const efNodes = embeddedTreeNodes(doc);
+  const efNodes = yield* embeddedTreeNodes(doc);
   const items: ActiveItem[] = [];
+  let walked = 0;
   for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
+    if (++walked % SLICE_OBJECTS === 0) yield;
     const page = pageOf.get(num) ?? null;
     walkActive(doc, doc.objs.peek(num), efNodes, 0, (kind, key, detail) =>
       items.push({ kind, where: { object: num, page, key }, detail } as ActiveItem),
@@ -183,12 +189,28 @@ export function activeOf(doc: PdfDoc): ActiveItem[] {
   return items;
 }
 
-/** `activeOf` that never throws: an examination that fails is stated as unread, never an empty list. */
-export function activeChecked(doc: PdfDoc): ActiveItem[] {
+/** Every active-content finding. It never throws: an examination that fails is stated as unread, never an empty list. */
+function* activeCheckedSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   try {
-    return activeOf(doc);
+    return yield* activeSteps(doc);
   } catch {
     return [{ kind: "unread", where: null, detail: "examination-failed" }];
+  }
+}
+
+/** Those findings, read in one go. */
+export function activeChecked(doc: PdfDoc): ActiveItem[] {
+  const steps = activeCheckedSteps(doc);
+  for (let r = steps.next(); ; r = steps.next()) if (r.done) return r.value;
+}
+
+/** Those findings, the thread given back between their steps. */
+export async function activeSliced(doc: PdfDoc, sl: Slicer | null): Promise<ActiveItem[]> {
+  if (sl === null) return activeChecked(doc);
+  const steps = activeCheckedSteps(doc);
+  for (let r = steps.next(); ; r = steps.next()) {
+    if (r.done) return r.value;
+    await sl.go();
   }
 }
 

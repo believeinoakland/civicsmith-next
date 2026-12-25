@@ -1,7 +1,7 @@
 // What somebody outside sends about a case: what they are told, how much they may send, that it waits, and how a member
 // files it or an owner sets a false claim aside.
 import assert from "node:assert/strict";
-import { discardItems, expungeItem, inbox, inboxItem } from "@civicsmith/intake-inbox";
+import { discardItems, expungeItem, inbox, inboxItem, inboxLocked } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
@@ -123,6 +123,21 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps("Port"), []);
     assert.deepEqual((await w.done("dee", C.filings, { case: null, stands: null, ...PAGE })).items, []);
     assert.deepEqual((await w.owed()).items, []);
+  },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  "what was sent of either kind is in a member's part of a team's copy, made while they are away": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const edition = await published(w);
+    const one = await w.done("stranger", C.sendToDocket, sending(edition));
+    const other = await w.done("stranger", C.sendToDocket, sending(edition, { as: "other", name: "Lee" }));
+    const { seen } = inboxLocked(w.inbox);
+    const part = seen(await w.as("away"));
+    assert.deepEqual(part, seen(await w.as("ann")));
+    for (const { receipt } of [one, other]) assert.ok(part.some(({ key }) => key === receipt));
   },
 
   // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it

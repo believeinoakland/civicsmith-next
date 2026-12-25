@@ -863,6 +863,7 @@ test("a review copy is opened by what stands after its address's # alone, and le
       unshown: [],
       absent: [],
       removed: [],
+      covered: [],
       changed: AT_ONCE,
     },
   };
@@ -886,4 +887,18 @@ test("a review copy is opened by what stands after its address's # alone, and le
   for (const key of ["left-out-removed", "absent", "undrawn"])
     assert.ok(less.includes(`screen.review-outside.${key}`), key);
   for (const key of ["left-out-none", "missing-none"]) assert.ok(!less.includes(`screen.review-outside.${key}`), key);
+  // canon:n55d14 — Who may acknowledge the statement
+  // What is covered is told, and nobody can say that they read a statement of which a sentence or an entry is covered whole.
+  for (const [why, sent] of [
+    ["contact", 2],
+    ["by_order", 1],
+    ["not_shown", 1],
+  ] as const) {
+    const covered = [{ part: "left_out", place: { sentence: 0 }, why }];
+    const one = { ...copy, copy: { ...copy.copy, covered } };
+    const part = drawn(reviewCopy, { address: { secret }, readings: { copy: yes(one) } });
+    assert.equal(part.acts.length, sent, why);
+    assert.equal(part.keys.includes("screen.review-outside.left-out-covered"), sent === 1, why);
+    assert.ok(part.keys.includes("screen.review-outside.covered") && part.keys.includes(`review-copies.${why}`), why);
+  }
 });

@@ -21,6 +21,7 @@ import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import { INTERPRETATION_PACKAGE, INTERPRETATION_READINGS } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
+import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS } from "@civicsmith/intake-text";
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
@@ -90,6 +91,12 @@ import {
 import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
+import {
+  REVIEW_COPIES_PACKAGE,
+  REVIEW_COPIES_READINGS,
+  type ReviewCopies,
+  reviewCopiesRebuild,
+} from "@civicsmith/slice-review-copies";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
@@ -152,6 +159,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTENT_PACKAGE,
   INBOX_PACKAGE,
   SOURCES_PACKAGE,
+  SOURCE_PARTS_PACKAGE,
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
@@ -187,6 +195,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
@@ -226,6 +235,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTENT_READINGS,
   INBOX_READINGS,
   SOURCES_READINGS,
+  SOURCE_PARTS_READINGS,
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
@@ -256,6 +266,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   CASE_DRAFTS_READINGS,
+  REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
@@ -288,6 +299,7 @@ export const RESTING: readonly Declared[] = [
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  REVIEW_COPIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -327,6 +339,7 @@ export const rebuildsOf = (made: {
   readonly publicDocket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
+  readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
   readonly operating: Operating;
   readonly following: Following;
@@ -347,6 +360,7 @@ export const rebuildsOf = (made: {
   publicDocketRebuild(made.publicDocket),
   publicationRebuild(made.publication),
   publicReadRebuild(made.publicRead),
+  reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
   operationsRebuild(made.operating),
   followingRebuild(made.following),

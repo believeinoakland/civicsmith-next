@@ -801,6 +801,24 @@ export class PdfDoc implements PdfDocument {
     );
   }
 
+  /** Whether a value names an object that is not there, or never ends in one: the file says that something stands there,
+   *  and what is not known. An object that is there and is `null` says that nothing does. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  dangles(v: Obj | undefined): boolean {
+    let x = v;
+    for (let hops = 0; isRef(x) && hops < REF_HOPS_MAX; hops++) {
+      if (!this.objs.has(x.n)) return true;
+      x = this.objs.get(x.n);
+    }
+    return isRef(x);
+  }
+
+  /** Whether a value that was to be of one kind, and is `found`, is there and not of that kind: neither absent nor
+   *  `null`. */
+  isLost(v: Obj | undefined, found: Obj): boolean {
+    return found !== null || this.dangles(v);
+  }
+
   /** Every trailer dictionary in file order: each classic `trailer << … >>` and each `/Type /XRef` stream's own. */
   trailers(): PdfDictMap[] {
     const cands: [number, PdfDictMap][] = [];

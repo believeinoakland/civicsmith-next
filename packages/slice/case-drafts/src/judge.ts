@@ -289,7 +289,7 @@ function disclosuresOf(
     at,
     asked.map((one) => one.says),
     sentence,
-    "says",
+    "explanation",
   );
   if (!says.ok) return says;
   const out: C.DraftDisclosure[] = [];

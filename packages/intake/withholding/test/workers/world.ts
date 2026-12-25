@@ -585,6 +585,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       Number(state.storage.sql.exec(`SELECT count(*) AS n FROM corpus__intake_withholding__${table}`).one().n),
     /** The rows of a table of the package, as an export carries them. */
     rows: (table: string) => state.storage.sql.exec(`SELECT * FROM corpus__intake_withholding__${table}`).toArray(),
+    /** The reasons that members gave for setting documents aside and restoring them, as `intake/review` keeps them. */
+    asideReasons: () =>
+      state.storage.sql
+        .exec("SELECT reason FROM corpus__intake_review__aside_act")
+        .toArray()
+        .map((row) => row.reason),
     /** A copy of the team's record, as an export carries it. */
     copy: () => takeCopy(storeContract, state, store, "@civicsmith/slice-export"),
     /** The bytes that wait outside the record. */

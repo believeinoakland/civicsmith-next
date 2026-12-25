@@ -385,7 +385,7 @@ export const detailsOf = (facts: Some): View => {
                 ]),
               ),
         ],
-        [codeWord("case-drafts.evidence-part", "bar"), facts.bar === undefined ? null : barOf(facts.bar)],
+        [codeWord("review-copies.evidence-part", "bar"), facts.bar === undefined ? null : barOf(facts.bar)],
         ["screen.published.risk", facts.risk == null ? null : seen(facts.risk, riskOf)],
         [
           "screen.published.related",

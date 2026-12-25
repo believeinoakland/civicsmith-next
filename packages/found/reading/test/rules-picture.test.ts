@@ -53,7 +53,7 @@ test("a picture under four-fifths legible is marked, and one whose words were no
 });
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-test("a picture that gave no words says why, with the worker's code for a refusal or a failure and the engine for a reading", () => {
+test("a picture that gave no words says why, with the worker's code for a refusal or a failure and the engine where one answered", () => {
   const not = (unread: string, refusal: string | null, producer: object | null = null) => ({
     ok: false,
     unread,
@@ -62,9 +62,9 @@ test("a picture that gave no words says why, with the worker's code for a refusa
   });
   const rated = { words: 10, read: 1 };
   for (const [answer, expected] of [
-    [ocrRefused("not-legible", "not-legible", rated), not("not-legible", "not-legible")],
-    [ocrRefused("nothing-read", "nothing-read"), not("nothing-read", "nothing-read")],
-    [ocrRefused("page-refused", "picture-not-taken"), not("refused", "picture-not-taken")],
+    [ocrRefused("not-legible", "not-legible", rated), not("not-legible", "not-legible", PRODUCER)],
+    [ocrRefused("nothing-read", "nothing-read"), not("nothing-read", "nothing-read", PRODUCER)],
+    [ocrRefused("page-refused", "picture-not-taken"), not("refused", "picture-not-taken", PRODUCER)],
     [failed({ code: "worker-unreachable" }), not("worker-failed", "worker-unreachable")],
     [failed({ code: "ended", ended: true }), not("worker-failed", "ended")],
     [failed({ code: "no_storage", unavailable: true }), not("file-unavailable", "no_storage")],

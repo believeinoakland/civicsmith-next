@@ -1187,7 +1187,7 @@ export type EdgeNotesCut = {
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  context of a member's own call and what to cut, and puts the shorter note in the place of the longer on every edge of
  *  that kind from the bundle or to it, severed ones too: in every bundle of the package's types held where the hold is,
- *  or deleted from there, whether or not the caller sees it, and in every version still held, a kept branch included.
+ *  or deleted from there, whether or not the caller sees it or the bundle named, and in every version still held, a kept branch included.
  *  Returns `true` whatever it reached, an edge or none; or refuses, and writes nothing.
  *
  *  Each version so cut keeps all but the note, and with it its document's digest and size: its key, its place, its base,
@@ -1201,7 +1201,7 @@ export type EdgeNotesCut = {
  *  the longer note back, and lands as any other. So the package composes a write to such a bundle from what is held in
  *  the write's own transaction, or cuts again after one that wasn't.
  *
- *  Refused is a bundle the caller may not see, or of a type not the package's, one deleted being named as one held; a
+ *  Refused is a bundle that isn't held, or of a type not the package's, one deleted being named as one held; a
  *  call that is no member's own; any cut in the published scope, whose editions stand with the notes they have; and a
  *  hold that stands, or can't be told, which is judged before any edge is looked for. No check of the gate runs.
  *

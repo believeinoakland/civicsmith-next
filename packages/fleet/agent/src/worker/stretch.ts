@@ -18,13 +18,14 @@ import type {
   StepOrder,
   Turn,
 } from "../../contract.ts";
+import { CALL_MINUTES } from "../bounds.ts";
 import { isHalt } from "../checks.ts";
 import { DeskSilent } from "../desk.ts";
 import { SAID } from "../instructions.ts";
 import { fits, jsonIn } from "../json-in.ts";
 import { inPieces, piecesOf, type Storage, textAt, type Writing, write } from "./kept.ts";
 import { ASKED_AFTER, chargeOwed, OWED, type Owed, owedAs } from "./owed.ts";
-import { type Busy, type Sender, type Sent, settingsOf } from "./send.ts";
+import { type Busy, LEAVE_MS, type Sender, type Sent, settingsOf } from "./send.ts";
 import { isAnswered, openingId, replyTo, statementAsked, toldLost, toldOf } from "./told.ts";
 
 /** What is to be done next in a step: ask its AI; use the tools it called, in the answer to that call; or give the step
@@ -91,6 +92,8 @@ const WAITS = [5 * SECOND, 20 * SECOND, MINUTE] as const;
 /** The longest wait a provider may ask for that is taken for a brief failure. */
 const BRIEF_MS = MINUTE;
 const BUSY_MS = 15 * SECOND;
+/** Longer than a call takes, after which one that nobody told of is told of as lost. */
+const LOST_MS = (CALL_MINUTES + 2) * MINUTE;
 const PAUSES_MOST = 5;
 const TELLINGS_MOST = 20;
 
@@ -200,7 +203,7 @@ export class Stretch {
     const telling = await this.#telling();
     if (telling !== null) Object.assign(put, owedAs(telling, now()));
     // One never sent has no end to wait for.
-    const due = talk?.call?.stage === "given" ? now() : now() + 12 * MINUTE;
+    const due = talk?.call?.stage === "given" ? now() : now() + LOST_MS;
     const lost = this.#lost(talk?.call ?? null).map((told) => owedAs(told, due));
     // It may have come to its end since, and then what is known of it stands.
     const ended = await storage.get(lost.flatMap((one) => Object.keys(one)));
@@ -497,6 +500,8 @@ class Walk {
       await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 0, stage: "asked" } });
     const sends = lengthOf(adapter.write(this.#asking(order, { mostWritten: 1, mostSearches: 0 })));
     const conversation = (await storage.get<{ readonly name: string }>(CONVERSATION))?.name ?? id;
+    // Reckoned from before the leave is given, however long that takes to be heard.
+    const until = now() + LEAVE_MS;
     const leave: Leave | Halt = await this.#hold.wait(
       desk.leave(this.#held, { id, step: order.step, sends }),
       async (late) => {
@@ -510,7 +515,7 @@ class Walk {
     const at = new Date(now()).toISOString();
     const main = { call: id, connecting, at };
     const send = (call: string, ai: AiAsked, outgoing: Outgoing, turns: readonly Turn[]) =>
-      sender.send({ call, ai, adapter, presents, outgoing, turns, conversation });
+      sender.send({ call, ai, adapter, presents, outgoing, turns, conversation, until });
 
     if (opening !== null) {
       const first = { ...main, call: openingId(id) };

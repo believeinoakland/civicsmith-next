@@ -1251,6 +1251,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Your comments go to the team. It may publish without them, and if it does, you can still send a response to the case's public docket, as anyone may.",
   },
   "screen.review-outside.comments-yours": { en: "What you sent that the team has recorded:" },
+  "screen.review-outside.covered": { en: "Something is covered from you wherever ▮▮▮ stands, in:" },
   "screen.review-outside.draft": { en: "The draft" },
   "screen.review-outside.evidence-none": { en: "The evidence is not shown now." },
   "screen.review-outside.is-draft": { en: "a draft, not published and not signed" },
@@ -1259,6 +1260,9 @@ export const OUTSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.review-outside.left-out": { en: "What the case says it does not cover" },
+  "screen.review-outside.left-out-covered": {
+    en: "Part of this is covered from you, so you can't say that you read it. You can still comment.",
+  },
   "screen.review-outside.left-out-means": {
     en: "The team says what its case leaves out, so that nobody takes the gap for something the case covers.",
   },

@@ -10,7 +10,17 @@ export type Told = Pick<RefusedWhy, "facts">;
 /** A text of an entry, or a list of a part that has two, by the code the edge has its words for. A part that is one
  *  text, and a sentence, need none. */
 export type Field =
-  "to" | "for" | "what" | "why" | "says" | "name" | "team" | "work_title" | "address" | "sentences" | "exclusions";
+  | "to"
+  | "for"
+  | "what"
+  | "why"
+  | "explanation"
+  | "name"
+  | "team"
+  | "work_title"
+  | "address"
+  | "sentences"
+  | "exclusions";
 
 /** Why a text can't be kept as it stands: it is blank; it is on several lines where it is one line; it holds a control
  *  character, or half of one; or it holds a telephone number or a street address where it may not. Of one over its limit

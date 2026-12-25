@@ -1,9 +1,10 @@
 // One call at a time to a sign-in: the call that holds it, until it lets go or its time is over.
 
+import { CALL_MINUTES } from "../bounds.ts";
 import type { Storage } from "./kept.ts";
 
 /** Longer than a call takes, so that a sign-in is free again even where the call that held it was cut off. */
-const CLAIM_MS = 11 * 60_000;
+const CLAIM_MS = (CALL_MINUTES + 1) * 60_000;
 const CLAIM = "claim";
 type Held = { readonly call: string; readonly until: number };
 

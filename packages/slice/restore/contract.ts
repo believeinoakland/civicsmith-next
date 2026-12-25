@@ -5,6 +5,7 @@
 // bytes, and nothing names one until the rows are written. Every step is a small call, and a broken connection, or a
 // restart, goes on from where it stood. Its own tables live in the head.
 
+import type { SourceParts } from "@civicsmith/intake-source-parts";
 import type {
   AdministratorAbsent,
   AlreadyEntered,
@@ -104,7 +105,8 @@ export type Restoring = Branded<object, "Restoring">;
 
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
  *  composition root names it for (`nameRestorer`); its hold on the catalog of items, bound with `RESTORE_ITEMS`; the
- *  team's captured, published and imported files; what lets the first administrator in (`firstEntry`); and the clock. */
+ *  team's captured, published and imported files; what lets the first administrator in (`firstEntry`); the handle of
+ *  `intake/source-parts`, which is told of each copy put back; and the clock. */
 export type RestoreStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -114,6 +116,7 @@ export type RestoreStart = {
   readonly published: FileStore;
   readonly imported: FileStore;
   readonly firstEntry: FirstEntry;
+  readonly sourceParts: SourceParts;
   readonly clock: Clock;
 };
 
@@ -403,12 +406,14 @@ export const writePage: Op<
  *  it answers when it was completed. It finds whether anything else wrote in the copy while its rows were written,
  *  brings rows of an earlier release forward, and has every owner rebuild what is rebuilt, each after the packages it
  *  rebuilds from. Every id the copy carries is in the ledger, and sequential ids go on past every number the old copy
- *  issued, so none is issued a second time. It writes the log's entry last. A copy it finds disturbed, or whose rows
- *  cannot be brought forward, is never completed: it is discarded, and another made. Asked again once completed, it
- *  answers the same. */
+ *  issued, so none is issued a second time. Before it is completed, `intake/source-parts` is told of the copy, so that
+ *  members can be warned of what may be missing (`sourcePartStanding`). It writes the log's entry last. A copy it finds
+ *  disturbed, or whose rows cannot be brought forward, is never completed: it is discarded, and another made. Asked
+ *  again once completed, it answers the same. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:bj5zn3 — An id is unique within one instance and never reissued
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const completeRestoration: Op<
   Record<never, never>,
   { readonly completed: Instant | null },

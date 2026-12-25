@@ -1,6 +1,7 @@
 // The check of a copy as it is given: it finds in one what `verifyExport` finds in the same, each fault alone and where
 // it lies; and a copy at fault is refused whole.
 import assert from "node:assert/strict";
+import { SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { hasFile, sql } from "@civicsmith/kernel-store";
 import { EXPORT_READINGS, type ExportVerdict, verifyExport } from "@civicsmith/slice-export";
@@ -46,7 +47,7 @@ import {
   write,
 } from "./support.ts";
 
-const READINGS = [EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
+const READINGS = [SOURCE_PARTS_READINGS, EXPORT_READINGS, RESTORE_READINGS, PROBE_READINGS];
 
 type Loose = { [field: string]: JsonValue };
 type Change = Parameters<typeof rewritten>[1];

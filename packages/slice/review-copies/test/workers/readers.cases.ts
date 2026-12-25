@@ -1,5 +1,6 @@
 // Readers: links made and ended, the door they open, what is sent through one, and how a member records it.
 import assert from "node:assert/strict";
+import { inboxLocked } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
@@ -202,6 +203,19 @@ export const Cases = casesObject({
     await w.done("ann", C.revokeReview, { project: TIPS, grant: links[0]?.grant ?? "" });
     assert.equal(await w.refused("ann", C.grantReview, one), "accepted");
   },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  "what a reader sent is in the part of a team's copy of a member who has joined, made while they are away, and in no other's":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { link } = await shared(w);
+      const item = await w.send(link, comment("Page two is unclear."));
+      const { seen } = inboxLocked(w.inbox);
+      const part = seen(await w.as("away"));
+      assert.deepEqual(part, seen(await w.as("ann")));
+      assert.ok(part.some(({ key }) => key === item));
+      assert.deepEqual(seen(await w.as("cy")), []);
+    },
 
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
   // canon:y34vs4 — Only an authenticated member's act writes record state

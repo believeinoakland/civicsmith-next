@@ -485,12 +485,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "PdfWorkerAnswer",
       "PictureNotMerged",
       "PieceStep",
+      "ReadActive",
+      "ReadLink",
       "ReadPart",
       "ReadingAnswer",
       "ReadingPiece",
       "ReadingProvenance",
       "ReadingPurpose",
       "StateRefused",
+      "StructureRead",
       "StructureStep",
     ],
     starting: ["AnswerMismatch"],
@@ -669,6 +672,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["InboxKindMalformed", "SecretKeyMalformed"],
     starting: ["InboxKindTaken"],
   },
+  "intake/source-parts": {
+    between_packages: ["PartPageUnknown"],
+    starting: ["LockedOwnerRegistered", "PartsRegistrationRefused"],
+  },
   "intake/sources": {
     between_packages: ["ArrivalGiven", "Rests", "TimestampsShown", "WithheldReason", "Withdrawn"],
   },
@@ -686,7 +693,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/authority": {
     between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
-    starting: ["KeepAwayRegistered", "StakeWatcherRegistered"],
+    starting: ["KeepAwayRegistered", "StakeCopiedRegistered", "StakeWatcherRegistered"],
   },
   "kernel/credentials": {
     between_packages: [
@@ -1149,14 +1156,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     quote: ["FixedLabel", "FixedWordKey"],
   },
   "slice/case-drafts": {
-    starting: ["ComposerRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
-    between_packages: [
-      "ComposeRefused",
-      "DraftNamedElsewhere",
-      "DraftStandsElsewhere",
-      "MissingToldTo",
-      "StatementFacts",
-    ],
+    starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
+    between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
@@ -1317,20 +1318,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "CarriedDropped",
       "CaseChecksFailed",
-      "CaseNotDrawn",
-      "CaseOtherProject",
-      "EditionHeld",
-      "EditionStale",
       "EvidenceUnsigned",
       "FileNotNamed",
       "FileUnknown",
-      "FindingEditionDiffers",
       "FindingUnsigned",
       "LinkUnpublished",
       "LinkUnstated",
       "Move",
       "PublishedReceipt",
-      "SigningMisdated",
     ],
     names: ["PublishedList"],
   },
@@ -1342,6 +1337,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/restore": {
     starting: ["RebuildRegistered"],
     between_packages: ["RestoreFault"],
+  },
+  "slice/review-copies": {
+    starting: ["ComposerRegistered", "RegistrationRefused"],
+    between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
   },
   "slice/seal-format": {
     between_packages: [

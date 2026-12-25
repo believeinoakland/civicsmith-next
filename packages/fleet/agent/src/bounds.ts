@@ -15,6 +15,9 @@ export const BOUNDS: readonly Bound[] = deepFreeze([
   "proposals",
 ]);
 
+/** Well under what the platform gives one alarm, so that a call never outlasts the program that made it. */
+export const CALL_MINUTES = 10;
+
 type Figures = readonly [
   minutes: number,
   passes: number,

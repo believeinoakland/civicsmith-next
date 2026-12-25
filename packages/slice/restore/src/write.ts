@@ -1,4 +1,5 @@
 // Writing the verified copy into this one, completing it, and telling how far it has come.
+import { copyPutBack } from "@civicsmith/intake-source-parts";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -156,7 +157,16 @@ export function completeRestorationRun(
   }
   const { n, after } = run.at as Rebuilding;
   const rebuild = rebuildsInOrder(state)[n];
-  if (rebuild === undefined) return complete(state, ctx, run);
+  if (rebuild === undefined) {
+    // It writes a table that travels, in a commit of its own, so it is told only here, where the store watches the copy
+    // no more; and before the copy is completed, so that no member acts in it unwarned. Told again, it changes nothing.
+    // The instant is when the export began, the earliest at which anything in the copy was read. It says nothing of which
+    // withdrawals came along: a reduced copy holds none, whenever it was recorded.
+    // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+    const { manifest } = run;
+    copyPutBack(state.start.sourceParts, manifest.export, kindOf(manifest), manifest.began);
+    return complete(state, ctx, run);
+  }
   const next = rebuild.rebuild(after);
   return goOn(state, ctx, next === null ? { n: n + 1, after: null } : { n, after: next });
 }
