@@ -54,6 +54,15 @@ export const either =
     checks.some((check) => check(value));
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** How many bytes a value takes where it is kept as JSON, in UTF-8. */
+export function bytesIn(value: unknown): number {
+  let bytes = 0;
+  for (const character of JSON.stringify(value)) {
+    const point = character.codePointAt(0) ?? 0;
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
 /** An object that holds exactly the fields named, each as its check says. */
 export const record =
   (fields: Readonly<Record<string, Check>>): Check =>

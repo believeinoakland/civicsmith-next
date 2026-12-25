@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",

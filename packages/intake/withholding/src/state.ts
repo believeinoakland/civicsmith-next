@@ -18,20 +18,23 @@
 //      none               -> waiting    `redactDocument`; its file is named as a waiting copy of the original
 //      waiting            -> approved   `approveRedaction`; the copy is filed as a document, `APPROVAL` names it, and the
 //                                       name of the waiting copy is let go
-//      any                -> gone       the original is expunged; a waiting copy's file is let go
-//      approved           -> gone       the document it became is expunged, since what is held here says what that held;
-//                                       one it became that was purged has no `APPROVAL`, and the redaction is told no more
+//      approved           -> gone       the document it became is expunged, with `APPROVAL`; what was removed, why and by
+//                                       whom stays with the original, less what says what the copy held, and is told no
+//                                       more; one it became that was purged has no `APPROVAL`, and is told no more either
+//      any                -> none       the original is expunged; a waiting copy's file is let go, and the `APPROVAL` of a
+//                                       copy that is a document stays with that
 //
 // 3. A flagged place, in `CANDIDATE.state`.
 //      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
 //                                       a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
 //      open               -> passed     `passOverCandidates`
-//      any                -> gone       the document is expunged
+//      any                -> none       the document is expunged
 //
 // 4. A member's last try to have a copy made here, in `COPY_REFUSED`.
+//      any                -> none       a try to have a copy made here begins, whatever becomes of it; a copy so asked for is
+//                                       made; or the document is expunged
 //      any                -> refused    the redactor refuses; it takes the place of an earlier one
-//      refused            -> none       a copy that the member asks for here is made; or the document is expunged
 //
 // 5. The round of `withholding-clear` (`clearing.ts`), in `KEPT`. It is due while a removal is `kept` or `partly`.
 //      resting            -> claimed    a day after `looked`, or at once where nothing was looked at yet; `until` is written

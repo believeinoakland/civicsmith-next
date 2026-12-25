@@ -18,7 +18,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { copiesOf, filesOf, openAmong, reached } from "./made-from.ts";
+import { openAmong, reached, withAll } from "./made-from.ts";
 import { factsOf, isSeen, isSession, type State } from "./state.ts";
 import { accept, isLine, refuse } from "./values.ts";
 
@@ -64,12 +64,16 @@ export async function limitRun(
   return done;
 }
 
-/** The documents a refusal from below names. */
+/** The documents a refusal from below names; nothing where it names none, since an empty list would tell of something
+ *  that the caller may not see. */
 export const itemsIn = (refused: object): { readonly items?: readonly Id<string>[] } =>
-  "items" in refused ? { items: refused.items as readonly Id<string>[] } : {};
+  "items" in refused && (refused.items as readonly unknown[]).length > 0
+    ? { items: refused.items as readonly Id<string>[] }
+    : {};
 
 /** Judges all that this package judges of a limiting, and answers everything that it takes: the documents named, every
- *  file cut from them and every open copy made from any of these. A copy that is limited already stays as it is. */
+ *  file cut from them and every open copy made from any of these. A copy that is limited already stays as it is, and
+ *  the open copies made from it go along. */
 function limitable(state: State, ctx: CallContext, named: readonly Document[], projects: readonly Id<string>[]) {
   const { captureHold } = state.given;
   const unseen = named.filter((one) => !isSeen(state, ctx, one));
@@ -77,7 +81,7 @@ function limitable(state: State, ctx: CallContext, named: readonly Document[], p
   const open = new Set(openAmong(state, named));
   const limited = named.filter((one) => !open.has(one));
   if (limited.length > 0) return refuse("limited_already", { items: limited });
-  const along = reached(named, (one) => openAmong(state, [...filesOf(state, one), ...copiesOf(state, one)]));
+  const along = openAmong(state, withAll(state, named));
   const all = new Set([...named, ...along]);
 
   const others = new Bringers(state, ctx, all);
@@ -107,7 +111,7 @@ function limitable(state: State, ctx: CallContext, named: readonly Document[], p
   const isUntold = [...all].some((one) => others.of(one) === "untold");
   if (rests === null || rests.length > 0 || isUntold) {
     const items = (rests ?? []).filter((one) => heldAndVisible(state.given.record, ctx, one).ok);
-    return items.length > 0 ? refuse("rests_elsewhere", { items }) : refuse("rests_elsewhere");
+    return refuse("rests_elsewhere", itemsIn({ items }));
   }
   return accept([...all] as string[] as InformationId[]);
 }
@@ -137,33 +141,48 @@ class Bringers {
   readonly #state: State;
   readonly #ctx: CallContext;
   readonly #all: ReadonlySet<Document>;
-  /** The caller, and whoever brought in what was handed on to the caller, in whose place they stand. */
-  readonly #stands: ReadonlySet<string | null>;
   constructor(state: State, ctx: CallContext, all: ReadonlySet<Document>) {
     this.#state = state;
     this.#ctx = ctx;
     this.#all = all;
-    const held = [...all].map((one) => holdingOf(state.given.captureHold, one));
-    const theirs = held.filter((one) => one.holder === ctx.caller).map((one) => one.receivedBy);
-    this.#stands = new Set([ctx.caller, ...theirs]);
+  }
+  /** The member in whose place the caller stands for a document that was handed on to them: whoever brought it in, or,
+   *  of a redacted copy, whoever brought in what it was made from; `null` for one that was not handed on. */
+  #standsFor(document: Document): string | null {
+    const { captureHold, capturing } = this.#state.given;
+    const { holder, receivedBy } = holdingOf(captureHold, document);
+    if (holder !== this.#ctx.caller || receivedBy === holder) return null;
+    let origin = document;
+    for (;;) {
+      const [first] = arrivalsOf(capturing, origin);
+      const isCopy = first?.came === "redacted" && first.from !== null;
+      if (!isCopy || factsOf(this.#state, [first.from])[0] === null) break;
+      origin = first.from;
+    }
+    return holdingOf(captureHold, origin).receivedBy;
   }
   isBroughtByCaller(document: Document): boolean {
     return arrivalsOf(this.#state.given.capturing, document).some(({ by }) => by === this.#ctx.caller);
   }
   /** `told` where another member did; `untold` where that would tell of a document that the call may not see, or where
    *  nobody can say whose it was. The making of a copy is no bringing in, and what is limited too is judged there. */
-  of(document: Document, walked: Set<Document> = new Set()): "told" | "untold" | null {
+  of(document: Document, named: Document = document, walked: Set<Document> = new Set()): "told" | "untold" | null {
     if (walked.has(document)) return null;
     walked.add(document);
+    // Judged of each document by itself: what was handed on beside it makes nobody else's arrival the caller's.
+    const stands = new Set<string | null>([this.#ctx.caller, this.#standsFor(named), this.#standsFor(document)]);
     const { capturing } = this.#state.given;
     const arrivals = arrivalsOf(capturing, document).filter(({ from }) => from === null || !this.#all.has(from));
-    if (arrivals.some(({ by, came }) => came !== "redacted" && by !== null && !this.#stands.has(by))) return "told";
+    if (arrivals.some(({ by, came }) => came !== "redacted" && by !== null && !stands.has(by))) return "told";
     let found: "untold" | null = null;
     const untold = arrivalsUntold(capturing, document).filter((one) => !this.#all.has(one));
-    for (const source of [...arrivals.flatMap(({ from }) => from ?? []), ...untold]) {
+    // What was cut from a document says itself who brought that in. Of a copy's original nothing says it but the original,
+    // so it is lost with that, and so is whatever no arrival says.
+    const lost = arrivals.filter(({ came, fromCopy }) => came === "redacted" || fromCopy === true);
+    const unsaid = new Set<Document>([...untold, ...lost.flatMap(({ from }) => from ?? [])]);
+    for (const source of new Set<Document>([...arrivals.flatMap(({ from }) => from ?? []), ...untold])) {
       const isGone = factsOf(this.#state, [source])[0] === null;
-      // An arrival says itself who made it; what no arrival says is lost with its document.
-      const brought = isGone ? (untold.includes(source as never) ? "untold" : null) : this.of(source, walked);
+      const brought = isGone ? (unsaid.has(source) ? "untold" : null) : this.of(source, named, walked);
       if (brought === "told" && isSeen(this.#state, this.#ctx, source)) return "told";
       if (brought !== null) found = "untold";
     }

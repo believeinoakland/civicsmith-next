@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
-import { addressServings, armCapture, arrivalsOf, documentFacts, transportOf } from "@civicsmith/intake-capture";
+import {
+  addressServings,
+  armCapture,
+  arrivalsOf,
+  documentFacts,
+  documentsSeen,
+  transportOf,
+} from "@civicsmith/intake-capture";
 import { fileOnItsOwn } from "@civicsmith/intake-gathering";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { askHold } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { cutPaidAddress } from "../../contract.ts";
+import {
+  approveRedaction,
+  cutPaidAddress,
+  flagForRedaction,
+  type Removal,
+  redactDocument,
+  redactionsOf,
+} from "../../contract.ts";
+import { redactorOf } from "./redactor.ts";
 import { bytesOf, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const SEARCH = "https://records.example.com/people/search?name=J+Doe&page=2";
@@ -46,6 +61,47 @@ export const Cases = casesObject({
     });
     assert.equal(addressOf(w, document), `https://${shorter}`);
     assert.equal(w.finds("people/search"), 0);
+  },
+
+  "a shorter address keeps the captured scheme, and one that removes nothing cuts nothing": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    const plain = PATH.replace("https:", "http:");
+    assert.equal(value(await cut(w, "ann", document, plain)).address, PATH);
+    const whole = await w.fetched("ann", "https://records.example.com/list", "a list");
+    const kept = value(await cut(w, "ann", whole, "http://records.example.com/list"));
+    assert.deepEqual(kept, { address: "https://records.example.com/list", wholeElsewhere: false });
+    const seen = documentsSeen(w.captureHold, await w.as("ann"), [document, whole]);
+    assert.deepEqual(
+      seen.map((one) => one?.addressCut),
+      [true, false],
+    );
+  },
+
+  "a reason kept here that is the address and nothing more is cut with it, and a sentence that holds it stays": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { redactor: redactorOf().redactor });
+    const document = await w.fetched("ann", SEARCH, "what was found");
+    const removals = [SEARCH, ` ${SEARCH.replace("https://", "")} `, `Found at ${SEARCH}`].map(
+      (reason, page): Removal => ({ place: { at: "page", page }, class: "other", reason }),
+    );
+    await w.done("ann", flagForRedaction, { document, removals });
+    const file = `%PDF-1.7\nwhat was found\n%%EOF`;
+    const chars = [file.indexOf("found"), file.indexOf("found") + 5] as const;
+    const covered: Removal = { place: { at: "extent", extent: {}, chars }, class: "other", reason: SEARCH };
+    const copy = { made: "here", shownElsewhere: "refuse" } as const;
+    const { redaction } = await w.done("ann", redactDocument, { document, removals: [covered], copy });
+    await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: SEARCH });
+    value(await cut(w, "ann", document));
+    const { candidates, redactions } = await w.done("ann", redactionsOf, { document });
+    assert.deepEqual(
+      candidates.map((one) => one.reason),
+      [PATH, PATH, `Found at ${SEARCH}`],
+    );
+    assert.deepEqual(redactions[0]?.removals, [{ ...covered, reason: PATH }]);
+    assert.equal(w.rows("approval")[0]?.reason, PATH);
   },
 
   "another member's public capture of the address keeps it whole, and the one who cuts is told": async (state, env) => {

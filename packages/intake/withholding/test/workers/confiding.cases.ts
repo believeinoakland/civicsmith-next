@@ -231,6 +231,56 @@ export const Cases = casesObject({
     }
   },
 
+  "whom the caller stands for is judged of each document, and an original that is gone tells nothing of who brought it":
+    async (state, env) => {
+      const w = await world(state, env, { redactor: redactorOf().redactor });
+      const handed = await w.bring("ann", "handed on", { limitedTo: [TIPS] });
+      assert.deepEqual(codes(await hand(w, "ann", "bo", handed)), ["done"]);
+      assert.deepEqual(codes(await open(w, "bo", handed)), ["done"]);
+      const both = await w.bring("bo", "brought by both");
+      assert.equal(await w.bring("ann", "brought by both"), both);
+      const refused = { ok: false, code: "brought_by_another", items: [both] };
+      assert.deepEqual(await limit(w, "bo", [both]), refused);
+      assert.deepEqual(await limit(w, "bo", [handed, both]), refused);
+      assert.ok((await limit(w, "bo", [handed])).ok);
+
+      const original = await w.bring("bo", PLAN);
+      const same = await w.bring("ann", PLAN.replace(NAME, "[removed]"));
+      assert.equal(await covered(w, "bo", original), same);
+      assert.deepEqual(await limit(w, "ann", [same]), { ok: false, code: "brought_by_another", items: [same] });
+      const reason = "It may not be held.";
+      await w.done("bo", expungeDocument, { document: original, ground: { ground: "unlawful_to_hold" }, reason });
+      assert.deepEqual(await limit(w, "ann", [same]), { ok: false, code: "rests_elsewhere" });
+    },
+
+  "an open copy of a limited copy goes with the original, and so does a limited copy of an open one": async (
+    state,
+    env,
+  ) => {
+    const twice = `${PLAN} It is his.`;
+    const w = await world(state, env, { redactor: redactorOf().redactor });
+    const copyOf = async (document: string, from: number, copyTo: "team" | "as_original") => {
+      const place = { at: "extent", extent: { part: "whole" }, chars: [from, from + 3] } as const;
+      const removals = [{ place, class: "other", reason: "It says too much." }] as const;
+      const copy = { made: "here", shownElsewhere: "refuse" } as const;
+      const { redaction } = await w.done("ann", redactDocument, { document, removals, copy });
+      const done = await w.done("ann", approveRedaction, { redaction, copyTo, reason: "I looked at it." });
+      return done.approved?.document ?? assert.fail("not approved");
+    };
+    const document = await w.bring("ann", twice, { limitedTo: [TIPS] });
+    const first = await copyOf(document, 0, "as_original");
+    const second = await copyOf(first, 12, "team");
+    const third = await copyOf(first, 14, "as_original");
+    assert.deepEqual(codes(await open(w, "ann", document)), ["done"]);
+    assert.deepEqual([...value(await limit(w, "ann", [document])).limited].sort(), [document, second].sort());
+    assert.deepEqual(limitedTo(w, second), [TIPS]);
+
+    assert.deepEqual(codes(await open(w, "ann", first)), ["done"]);
+    const [handed] = await hand(w, "ann", "bo", document);
+    assert.ok(handed?.outcome.ok);
+    assert.deepEqual([...handed.outcome.value.handed].sort(), [document, second, third].sort());
+  },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "nothing is limited while something outside the projects may rest on it, and only what the caller sees is named":
     async (state, env) => {
@@ -271,6 +321,9 @@ export const Cases = casesObject({
       answer = () => [];
       const reading = await w.citing(document);
       assert.deepEqual(await rests(), [reading]);
+      // One that the caller may not see is no more told of than what can't be told.
+      await w.citing(byBo, [DUES]);
+      assert.deepEqual(await limit(w, "bo", [byBo]), { ok: false, code: "rests_elsewhere" });
 
       const register = await w.bring("ann", "name,amount\nx,1");
       const kept = bytesOf("name\nx");

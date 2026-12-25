@@ -19,7 +19,7 @@ import { itemsIn } from "./limiting.ts";
 import { copyFiled } from "./remains.ts";
 import { actRefused, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, REDACTION } from "./tables.ts";
-import { accept, isWords, refuse } from "./values.ts";
+import { accept, bytesIn, isWords, refuse } from "./values.ts";
 
 type Document = Id<string>;
 type Seen = NonNullable<ReturnType<typeof documentsSeen>[number]>;
@@ -114,7 +114,7 @@ export async function passOverRun(
 // ---- what is told of redactions ----
 
 /** A redaction as the call may see it, whoever sees its document; `null` for one whose copy became a document that is
- *  held no more, or that the call may not see. */
+ *  held no more (`gone`, or with no approval once that was purged), or that the call may not see. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | null {
   const document = String(row.document) as Document;
@@ -203,6 +203,8 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
   if (!first.ok) return first;
   const { seen, original } = first.value;
   const { copy } = args;
+  // Whatever becomes of this try, an older one is the member's last no longer.
+  if (copy.made === "here") state.transact(ctx, (tx) => accept(forgetRefusal(tx, ctx, args.document)));
   const made = copy.made === "here" ? await makeHere(copy.shownElsewhere) : await broughtBy(copy.upload);
   if (!made.ok) return made;
   const { file, told, name, mediaType } = made.value;
@@ -259,6 +261,9 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
       return keepRefusal({ why: code, detail, place, shownAt });
     }
     const { bytes, mediaType: type, leftOut, unsought, stillShown, unread } = redacted.value;
+    // More than can be kept with a copy: the member couldn't be told where to look.
+    if (bytesIn({ stillShown, unread, unsought }) > TOLD_BYTES_MAX)
+      return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [] });
     const kept = await files.keep(only(bytes), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
     const said: C.CopyTold = { leftOut, unsought, stillShown, unread };
@@ -290,6 +295,8 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
     return accept<Made>({ file: ready.value, told: null, ...as });
   }
 }
+/** The most of what the redactor says of a copy that is kept with it. */
+const TOLD_BYTES_MAX = 1_000_000;
 const forgetRefusal = (tx: Transaction, ctx: CallContext, document: string): void =>
   void runIn(tx, sql`DELETE FROM ${COPY_REFUSED} WHERE document = ${document} AND member = ${ctx.caller}`);
 async function* only(bytes: Uint8Array): AsyncIterable<Uint8Array> {
@@ -386,7 +393,8 @@ export async function approveRun(
         removed: withheld,
       },
       evidence: evidenceOf(state, ctx, document, capture),
-      weighing: isLimited ? { ...original.weighing, by: ctx.caller } : original.weighing,
+      weighing:
+        isLimited && original.weighing.by !== null ? { ...original.weighing, by: ctx.caller } : original.weighing,
       limitedTo: args.copyTo === "team" ? null : "as_source",
       heldOpenly: "refuse",
       copy: { withheld, made, leftOut: held.told?.leftOut ?? [] },

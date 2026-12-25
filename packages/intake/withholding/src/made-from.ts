@@ -53,6 +53,11 @@ export function reached(
   for (const one of found) for (const further of next(one)) found.add(further);
   return [...found].slice(from.length);
 }
+/** Everything that goes with some documents, however it is limited itself: every file cut from them and every redacted
+ *  copy made from any of these. What a limited one was made into may be open, and the other way round, so whoever asks
+ *  for the one kind sorts it out of the whole. */
+export const withAll = (state: State, documents: readonly Document[]): readonly Document[] =>
+  reached(documents, (one) => [...filesOf(state, one), ...copiesOf(state, one)]);
 /** The limited documents that files of a limited archive are held as, at any depth: they open with it, and nothing goes
  *  on past one that is open, whose files the team reads already. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

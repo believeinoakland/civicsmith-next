@@ -2276,6 +2276,9 @@ importers:
 
   packages/intake/withholding:
     dependencies:
+      '@civicsmith/found-html-capture':
+        specifier: workspace:*
+        version: link:../../found/html-capture
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction

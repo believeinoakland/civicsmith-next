@@ -552,12 +552,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       });
       return "document" in outcome ? outcome.document : assert.fail(JSON.stringify(outcome));
     },
-    /** A reading that cites a document. */
-    citing: async (document: Id<string>): Promise<Id<string>> => {
+    /** A reading that cites a document, limited to projects or open. */
+    citing: async (document: Id<string>, restrictedTo?: readonly Id<string>[]): Promise<Id<string>> => {
       const ctx = await as("ann");
       const outcome = transact(readings.store, written(READINGS.name, "ann"), (tx) =>
         promote(readings.record, tx, ctx, {
-          target: { create: READING.type.name, year: 2026, slug: null },
+          target: {
+            create: READING.type.name,
+            year: 2026,
+            slug: null,
+            ...(restrictedTo === undefined ? {} : { restrictedTo }),
+          },
           writer: { writer: "authored" },
           files: [{ held: "inline", path: "bundle.md", text: frontOf("reading", document), sha256: null }],
           resolves: [],

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { addressServings, documentFacts, documentsSeen, holdingOf } from "@civicsmith/intake-capture";
+import { addressServings, documentFacts, documentsSeen, holdingOf, madeFrom } from "@civicsmith/intake-capture";
 import { openUploads } from "@civicsmith/intake-gathering";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,6 +15,7 @@ import {
   redactionsOf,
   WITHHOLDING_READINGS,
 } from "../../contract.ts";
+import { zip } from "./archive.ts";
 import { NAME, nameIn, redactorOf } from "./redactor.ts";
 import { bytesOf, DUES, TIPS, value, type Who, type World, world } from "./world.ts";
 
@@ -97,7 +98,12 @@ export const Cases = casesObject({
       shownAt,
     });
     assert.equal((await told(w, "bo", document)).refused, null);
+    // A later try that ends for another reason is the last one, and it is not the redactor that refused it.
     next.refuses = null;
+    const nothing: Removal = { place: { at: "metadata", field: "Author" }, class: "other", reason: "It may name her." };
+    const unchanged = { document, removals: [nothing], copy: HERE };
+    assert.equal(await w.refused("ann", redactDocument, unchanged), "copy_unchanged");
+    assert.equal((await told(w, "ann", document)).refused, null);
     const copy = await made(w, "ann", document);
     assert.deepEqual(copy.told, { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [] });
     assert.deepEqual(await told(w, "ann", document), { candidates: [], redactions: [copy], refused: null });
@@ -147,21 +153,47 @@ export const Cases = casesObject({
       const [redaction] = (await told(w, "dee", document)).redactions;
       assert.deepEqual([redaction?.by, redaction?.approved?.by, redaction?.approved?.document], ["bo", "ann", copy]);
 
-      // What is held here says what the copy holds, so it goes with the copy; the original stays.
+      // What is held here says what the copy held, so that goes with the copy. The original stays, and with it that it
+      // was redacted, where, why and by whom, of which a hold on the copy says nothing.
       await remove(w, copy);
       assert.deepEqual((await told(w, "ann", document)).redactions, []);
-      assert.deepEqual([w.keeps("redaction"), w.keeps("approval")], [0, 0]);
-      // And with the original, the copies that wait; one that is a document stays, and says what it is.
+      assert.deepEqual([w.keeps("redaction"), w.keeps("approval")], [1, 0]);
+      const [log] = w.rows("redaction");
+      assert.deepEqual([log?.state, log?.copy, log?.bytes, log?.told], ["gone", null, null, null]);
+      assert.deepEqual([log?.removals, log?.by_actor], [JSON.stringify([nameIn(WORDS)]), "bo"]);
+      assert.deepEqual(names(), []);
+      // With the original go the copies that wait; one that is a document stays with its approval, and says what it is.
       const second = await approved(w, "ann", (await made(w, "bo", document)).redaction);
       await made(w, "bo", document);
       await remove(w, document);
-      assert.deepEqual([w.keeps("redaction"), w.keeps("approval")], [0, 0]);
+      assert.equal(w.keeps("redaction"), 0);
+      assert.deepEqual(
+        w.rows("approval").map((one) => one.document),
+        [second],
+      );
       assert.equal((await seen(w, "dee", second))?.redacted?.made, "here");
       assert.equal(
         await w.refused("ann", approveRedaction, { redaction: "none", copyTo: "team", reason: "x" }),
         "redaction_unknown",
       );
     },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "as many removals as an act takes make a copy and its document, and more than can be kept are refused": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { redactor: redactorOf().redactor });
+    const document = await w.bring("ann", WORDS);
+    const asked = (letters: number) => {
+      const more = Array.from({ length: 999 }, () => ({ ...others, reason: "\u00e9".repeat(letters) }));
+      return { document, removals: [nameIn(WORDS), ...more], copy: HERE };
+    };
+    assert.equal(await w.refused("ann", redactDocument, asked(2000)), "arguments_malformed");
+    const { redaction } = await w.done("ann", redactDocument, asked(210));
+    const copy = await approved(w, "ann", redaction);
+    assert.equal((await seen(w, "bo", copy))?.redacted?.withheld.length, 1000);
+  },
 
   "a member's own copy is taken from an upload, which is spent, and is none where it is the original's bytes": async (
     state,
@@ -219,6 +251,17 @@ export const Cases = casesObject({
       [documentFacts(w.capturing, [kept])[0]?.limitedTo, holdingOf(w.captureHold, kept).holder],
       [[DUES], "cy"],
     );
+  },
+
+  // canon:rwrmga — Every submission carries its classification and its criticality
+  "a copy of limited material that no member weighed says that none did": async (state, env) => {
+    const w = await world(state, env, { redactor: redactorOf().redactor });
+    const archive = await w.bring("ann", zip({ "plan.txt": WORDS }), { name: "a.zip", limitedTo: [TIPS] });
+    await w.settle();
+    const [file] = madeFrom(w.capturing, archive);
+    const { redaction } = await made(w, "bo", file?.document ?? assert.fail("no file"));
+    const copy = await approved(w, "bo", redaction, "as_original");
+    assert.equal((await seen(w, "bo", copy))?.weighing.by, null);
   },
 
   "a redaction is not told to who may no longer see its copy": async (state, env) => {

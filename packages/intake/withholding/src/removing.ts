@@ -102,7 +102,11 @@ export function remove(
 type DocumentIds = C.DocumentExpunged["cutFrom"];
 
 /** Removes what this package itself holds of a document: the redactions made of it with the files that wait, the places
- *  flagged on it, and the redaction that it is the copy of, which says what the copy holds. */
+ *  flagged on it, and the approval by which it became a document. Only its own rows are expunged, since the hold was
+ *  asked of it alone: that another document was redacted, where, why and by whom stays with that one, less what tells
+ *  what this copy held; and who approved a copy that stays goes with that copy. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function forgetOwn(
   state: State,
@@ -117,14 +121,9 @@ function forgetOwn(
     if (!left.ok && left.code !== "nothing_to_expunge") must(left, `an expunging from ${table.name}`);
   };
   letFilesGo(state.given.fileHold, tx, { document, as: "waiting_copy", copy: null }, null);
-  // The approval of a copy goes with its redaction, and the redaction with the approval of a copy that goes.
   runIn(
     tx,
-    sql`DELETE FROM ${APPROVAL} WHERE redaction IN (SELECT redaction FROM ${REDACTION} WHERE document = ${document})`,
-  );
-  runIn(
-    tx,
-    sql`DELETE FROM ${REDACTION} WHERE redaction IN (SELECT redaction FROM ${APPROVAL} WHERE document = ${document})`,
+    sql`UPDATE ${REDACTION} SET state = 'gone', copy = NULL, bytes = NULL, media_type = NULL, told = NULL WHERE redaction IN (SELECT redaction FROM ${APPROVAL} WHERE document = ${document})`,
   );
   for (const table of [APPROVAL, REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(table);
   holderGone(tx, document);

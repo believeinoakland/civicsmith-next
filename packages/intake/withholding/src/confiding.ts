@@ -27,7 +27,7 @@ import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { readBundle } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { copiesOf, filesOf, limitedAmong, limitedWithin, reached } from "./made-from.ts";
+import { limitedAmong, limitedWithin, reached, withAll } from "./made-from.ts";
 import { factsOf, isSeen, isSession, State } from "./state.ts";
 import { CANDIDATE, REDACTION } from "./tables.ts";
 import { accept, isLine, isSaid, isWords, limitOf, must, refuse } from "./values.ts";
@@ -151,9 +151,9 @@ export const handRun = (
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;
-      const along = reached([document], (one) =>
-        limitedAmong(state, [...filesOf(state, one), ...copiesOf(state, one)]),
-      ).filter((one) => holderOf(state, one) === ctx.caller && isSeen(state, ctx, one));
+      const along = limitedAmong(state, withAll(state, [document])).filter(
+        (one) => holderOf(state, one) === ctx.caller && isSeen(state, ctx, one),
+      );
       const handed = [document, ...along];
       const isTheirs = handed.every((one) => projectsSeen(state, ctx, one).some((p) => state.given.joined(p, to)));
       return to !== ctx.caller && state.given.activeMember(to) && isTheirs ? handed : "cannot_hold";
@@ -249,7 +249,7 @@ const sourcesOf = (state: State, document: Document): readonly Document[] =>
 /** Whether a reason stands with a place flagged on a document or with a redaction of it. */
 const isMarked = (state: State, document: Document): boolean =>
   state.rows(
-    sql`SELECT 1 AS one FROM ${CANDIDATE} WHERE document = ${document} UNION ALL SELECT 1 FROM ${REDACTION} WHERE document = ${document} LIMIT 1`,
+    sql`SELECT 1 AS one FROM ${CANDIDATE} WHERE document = ${document} UNION ALL SELECT 1 FROM ${REDACTION} WHERE document = ${document} AND state <> 'gone' LIMIT 1`,
   ).length > 0;
 /** Whether a member said of a document that a posted copy matches it, which the edge to that copy gives the reason of. */
 function isMatched(state: State, ctx: CallContext, document: Document): boolean {

@@ -13,6 +13,7 @@ import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@ci
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  bytesIn,
   type Check,
   either,
   ground,
@@ -102,11 +103,13 @@ const REASONED: Weighs = { rung: "reasoned", neverUndone: false };
 
 /** The most documents one act takes. */
 const DOCUMENTS_MAX = 200;
-/** The most places one act names. */
+/** The most places one act names, and the most that they, with their reasons, take together as JSON in UTF-8: each act
+ *  keeps them as one value, and so does the copy's record. */
 const REMOVALS_MAX = 1000;
+const REMOVALS_BYTES_MAX = 500_000;
 const documents: Check = (value) =>
   list(text, 1, DOCUMENTS_MAX)(value) && new Set(value as readonly string[]).size === (value as unknown[]).length;
-const removals = list(removal, 1, REMOVALS_MAX);
+const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
 const shownElsewhere = word("refuse", "allow");
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */

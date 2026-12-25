@@ -17,8 +17,9 @@
 // - An expunging, with what `askHold` of `kernel/store` answered: `PublishedReader`; the forgetters
 // (`registerDocumentForgetter`); `forgetGathered`; `forgetReviewed`; `forgetDocument` of `intake/attestations`;
 // `forgetCaptured`; and this package's own rows.
-// - A cut: `cutArrivals`, `cutGathered`, `cutReviewed`; and, unless the longer address stands whole elsewhere
-// (`AddressShortened.wholeElsewhere`), `cutAddress` of `intake/attestations` and `cutLookAddress` of `slice/looks`.
+// - A cut: `cutArrivals`, `cutGathered`, `cutReviewed`; this package's own rows; and, unless the longer address stands
+// whole elsewhere (`AddressShortened.wholeElsewhere`), `cutAddress` of `intake/attestations` and `cutLookAddress` of
+// `slice/looks`.
 // - A limiting: `fitLinks`, then `limitDocuments`. An opening: `openDocuments`, then `fitLinks`.
 
 import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
@@ -305,12 +306,13 @@ export type NotLimited = "not_limited";
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type NotTheReceiver = "not_the_receiver";
 
-/** Takes documents and a reason, and opens each to the whole team, an archive with every limited document that a file
- *  of it is held as, answering each by itself. It is opened too where the record holds the same bytes open elsewhere:
- *  both documents stand, and the later repeats the earlier (`digestsOf` of `intake/review`). Admitted to the member who
- *  holds it, in their session, and to nobody else: once they have left without handing it on (`handOver`), the members
- *  of its projects still read it and nobody opens it. An archive is not opened while another member holds a limited
- *  file of it, whose bytes would open with it, until that one opens the file or hands it back. Its rung is reasoned. */
+/** Takes documents, 1 to 200 and none twice, and a reason, and opens each to the whole team, an archive with every
+ *  limited document that a file of it is held as, answering each by itself. It is opened too where the record holds the
+ *  same bytes open elsewhere: both documents stand, and the later repeats the earlier (`digestsOf` of `intake/review`).
+ *  Admitted to the member who holds it, in their session, and to nobody else: once they have left without handing it on
+ *  (`handOver`), the members of its projects still read it and nobody opens it. An archive is not opened while another
+ *  member holds a limited file of it, whose bytes would open with it, until that one opens the file or hands it back.
+ *  Its rung is reasoned. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const openToTeam: Op<
@@ -326,12 +328,12 @@ export const openToTeam: Op<
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type CannotHold = "cannot_hold";
 
-/** Takes limited documents, another member of a project each is limited to, and a reason, and hands each to that
- *  member, who from then on stands in the caller's place: that member alone can open it to the team, hand it on, or let
- *  it go to an outside security company. The files cut from it that the caller holds and sees go with it, those still
- *  to be cut included, and so do the limited redacted copies made from any of them. It answers each by itself, and the
- *  giver takes nothing back. Who brought it in stays as it is, and so does who may read it. Admitted to the member who
- *  holds it, in their session. */
+/** Takes limited documents, 1 to 200 and none twice, another member of a project each is limited to, and a reason, and
+ *  hands each to that member, who from then on stands in the caller's place: that member alone can open it to the team,
+ *  hand it on, or let it go to an outside security company. The files cut from it that the caller holds and sees go
+ *  with it, those still to be cut included, and so do the limited redacted copies made from any of them. It answers
+ *  each by itself, and the giver takes nothing back. Who brought it in stays as it is, and so does who may read it.
+ *  Admitted to the member who holds it, in their session. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 export const handOver: Op<
@@ -381,10 +383,10 @@ export type BroughtByAnother = "brought_by_another";
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestsElsewhere = "rests_elsewhere";
 
-/** Takes documents that are open to the team, projects and a reason, and limits them all to the members of those
- *  projects, or none: each with every file cut from it and every open redacted copy made from any of them, whoever made
- *  the copy, all of which the caller then holds. A copy that is limited already stays as it is. To anyone else they are
- *  from then on as documents not held, and what was made of them follows by the record's feed.
+/** Takes documents that are open to the team, 1 to 200 and none twice, projects and a reason, and limits them all to
+ *  the members of those projects, or none: each with every file cut from it and every open redacted copy made from any
+ *  of them, whoever made the copy, all of which the caller then holds. A copy that is limited already stays as it is.
+ *  To anyone else they are from then on as documents not held, and what was made of them follows by the record's feed.
  *
  *  Refused where one of them, or what it was cut or made from, was published (`PublicNotLimited` of `intake/capture`)
  *  or was brought in by another member too (`BroughtByAnother`); where one, a file or a copy included, is another
@@ -515,8 +517,9 @@ export type Redactor = (
   >
 >;
 
-/** Takes a document, places that may need redacting, each with its class and why, and flags them as candidates, for
- *  a member to look at: nothing is removed. Admitted to a member's session and to the assistant. */
+/** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
+ *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed.
+ *  Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const flagForRedaction: Op<
   { readonly document: string; readonly removals: readonly Removal[] },
@@ -561,8 +564,8 @@ export type CopyRefused = {
 };
 
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
- *  flagged by the assistant; its redactions, newest first; and why the caller's own last try to have a copy made here
- *  was refused, `null` where it was not. Admitted to a member's session. */
+ *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
+ *  have a copy made here, `null` where it did not, whatever else that try ended in. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const redactionsOf: Op<
@@ -576,8 +579,8 @@ export const redactionsOf: Op<
   "look"
 > = redactionsOfImpl;
 
-/** Takes a flagged document and candidates a member looked at and will not redact, and passes them over. Admitted to
- *  a session of a member who holds contribute. */
+/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over.
+ *  Admitted to a session of a member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const passOverCandidates: Op<
   { readonly document: string; readonly candidates: readonly number[] },
@@ -589,12 +592,13 @@ export const passOverCandidates: Op<
 /** The copy is the original's own bytes. */
 export type CopyUnchanged = "copy_unchanged";
 
-/** Takes a document, its removals and how the copy is made, and carries the redaction out, answering it for the member
- *  to look at: here, by the redactor, with what becomes of a passage that stands elsewhere too; or by the member, who
- *  brings under an upload of theirs a copy they made with a tool of their own, and says what it removes. The copy
- *  waits, is no document yet, is judged for safety as any file is, and is then seen by whoever sees the original; an
- *  upload taken so is spent. A copy over its kind's limit is refused, however it is made, and an upload that is one is
- *  dropped. Nothing happens to the original. Admitted to a session of a member who holds contribute. */
+/** Takes a document, its removals, 1 to 1,000 and together at most 500,000 bytes as JSON in UTF-8, and how the copy is
+ *  made, and carries the redaction out, answering it for the member to look at: here, by the redactor, with what
+ *  becomes of a passage that stands elsewhere too; or by the member, who brings under an upload of theirs a copy they
+ *  made with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
+ *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. A copy over its kind's
+ *  limit is refused, however it is made, and an upload that is one is dropped. Nothing happens to the original.
+ *  Admitted to a session of a member who holds contribute. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
@@ -641,7 +645,8 @@ export type RedactionApproved = "redaction_approved";
  *  provenance states the original's digest, who made it and what was removed, by class and reason, with what else the
  *  copy leaves out (`HeldDocument.redacted` of `intake/review`), and tells nothing else of an original its reader may
  *  not see: not the giver, the custody, the note, the name, who put the letter on it or, of one that is limited, who
- *  weighed it and what it was captured for: the weighing is then the approving member's.
+ *  weighed it and what it was captured for: the weighing is then the approving member's, unless no member had weighed
+ *  the original.
  *
  *  The original stays as it is, seen by whoever could already see it; what may not be held at all is expunged
  *  (`expungeDocument`). The copy is filed by the one act of `intake/capture`, `fileDocument`, in the transaction that
@@ -912,12 +917,13 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport` of `intake/capture`), a
  *  name taken from it, the receipts of each document and of each cut from it (`kernel/provenance`'s
- *  `cutReceiptAddress`, given each arrival reached), the addresses beside it (`adjacentFrontier` of `intake/review`),
- *  and what `intake/attestations` (its `cutAddress`, which reaches `intake/fetch` and `intake/member-sign-ins`) and the
- *  log of looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each
- *  other of that address, in this document or another, that is the same member's, or came signed in, or of which that
- *  cannot be told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public;
- *  then fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The
+ *  `cutReceiptAddress`, given each arrival reached), the addresses beside it (`adjacentFrontier` of `intake/review`), a
+ *  reason given with a flagged place, a removal or an approval that is the address and nothing more, and what
+ *  `intake/attestations` (its `cutAddress`, which reaches `intake/fetch` and `intake/member-sign-ins`) and the log of
+ *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of
+ *  that address, in this document or another, that is the same member's, or came signed in, or of which that cannot be
+ *  told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then
+ *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The
  *  captured bytes are never touched, so words that stand in the page itself stay, and so does what left before in an
  *  export or a published case.
  *

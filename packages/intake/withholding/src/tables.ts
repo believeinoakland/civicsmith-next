@@ -76,12 +76,12 @@ export const REMAINS = table(
 // ---- redaction ----
 
 /** One row for each copy made: its document, its place among the redactions, what it removes and what is told of it, and
- *  the copy's file. `state` is `waiting` or `approved`. */
+ *  the copy's file. `state` is `waiting`, `approved` or `gone`, of whose copy nothing is kept. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export const REDACTION = table(
   "redaction",
   (t) => [
-    sql`CREATE TABLE ${t} (redaction TEXT PRIMARY KEY, n INTEGER NOT NULL, document TEXT NOT NULL, state TEXT NOT NULL, removals TEXT NOT NULL, made TEXT NOT NULL, told TEXT, copy TEXT NOT NULL, bytes INTEGER NOT NULL, media_type TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (redaction TEXT PRIMARY KEY, n INTEGER NOT NULL, document TEXT NOT NULL, state TEXT NOT NULL, removals TEXT NOT NULL, made TEXT NOT NULL, told TEXT, copy TEXT, bytes INTEGER, media_type TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
   ],
   { key: ["redaction"], bundleColumn: "document" },
