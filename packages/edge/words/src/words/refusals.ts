@@ -394,6 +394,10 @@ export const REFUSALS = {
     "This wasn't given to you or obtained in person.",
     "Use this only for something a person gave you or you collected yourself.",
   ],
+  not_matched: [
+    "No match of these two documents stands.",
+    "Open either document to see its matches, and who took one back.",
+  ],
   not_posted: [
     "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
     "Capture the copy at its public address first, then link the two.",

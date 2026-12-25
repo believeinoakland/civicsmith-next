@@ -2859,6 +2859,10 @@ export const SCREEN_WORDS = {
   "screen.document.marks-unread-because": {
     en: "because Civicsmith did not answer whether anything contradicts these passages",
   },
+  "screen.document.match-taken-back": { en: "{member} took it back on" },
+  "screen.document.matched": { en: "What it was matched with" },
+  "screen.document.matched-by": { en: "{member} said that the two match" },
+  "screen.document.matches-taken-back": { en: "These were taken back, and no longer count." },
   "screen.document.may-act": { en: "This part could act if the file were opened. Civicsmith never runs it." },
   "screen.document.may-be-read-later": { en: "it may be read later" },
   "screen.document.member-confirmed": { en: "{member} confirmed it:" },

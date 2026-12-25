@@ -62,6 +62,15 @@
 //    stands from when it falls due until its last is judged; a step judges some, and moves it on in the same
 //    transaction.
 //
+// 7. A match of a document in hand with a posted copy (`matches.ts`), by its edge `matches_posted` in the record.
+//      none, or severed   -> confirmed  `corroborateCopy`; one more `matched` in `MATCH_ACT`
+//      confirmed          -> the same   `corroborateCopy` again: nothing is written
+//      confirmed          -> severed    `withdrawMatch`; one more `withdrawn` in `MATCH_ACT`
+//      any                -> gone       either document is expunged: its acts go, and an edge left in the other's bundle
+//                                       names what nobody sees
+//    The edge alone says whether a match stands, and `MATCH_ACT` alone who recorded or withdrew it, when and why. Both
+//    are written in one transaction, so the acts of a pair take turns, and a recording that no withdrawal follows stands.
+//
 // A verdict on a link has no states: each is added, and the latest that the call may see governs.
 //
 // Which one place answers each fact:
@@ -79,7 +88,8 @@
 //   what stands in the way of a release, and what a reviewer was shown  `reviewed` (`releasing.ts`)
 //   whether a question or a project may be seen as a purpose            `documentsBrought` of `intake/capture`
 //   a document's origin system                                          `originOf` (`origins.ts`)
-//   which copies a member matched                                       `matchesOf` (`matches.ts`), from the record
+//   which copies a member matched, and whether a match stands           `matchesOf` (`matches.ts`), from the record
+//   who recorded or withdrew a match, when and why                      `recordingsOf` (`matches.ts`), from `MATCH_ACT`
 //   when one came in, its state, its limits                             `documentFacts` of `intake/capture`
 //   whether the call sees one                                           the record (`isSeen`)
 import { addressSaid, documentFacts, type PositionMalformed } from "@civicsmith/intake-capture";
@@ -160,10 +170,14 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
+/** The number of a document's next row in a table. */
+export function nextOf(tx: Transaction, table: TableDeclaration, document: string): number {
+  const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${table} WHERE document = ${document}`);
+  return Number(last?.n ?? 0) + 1;
+}
 /** Adds a row to a table of what is only added to, as the next of its document. */
 export function add(tx: Transaction, table: TableDeclaration, document: string, row: Row): number {
-  const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${table} WHERE document = ${document}`);
-  const n = Number(last?.n ?? 0) + 1;
+  const n = nextOf(tx, table, document);
   must(append(tx, table, { document, n, ...row }), `a row of ${table.name}`);
   return n;
 }

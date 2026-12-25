@@ -19,6 +19,7 @@ import {
   FOLDER,
   FURNITURE,
   LINK,
+  MATCH_ACT,
   ORIGIN,
   RELEASED_TOGETHER,
   SUGGESTION,
@@ -57,8 +58,8 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
   }
 };
 
-/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself, and a
- *  verdict of another page that was given on the document with it. */
+/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself, and so do
+ *  what was said of a match of another document with this one, and a verdict of another page that was given on it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold) => {
   const state = State.of(handle);
@@ -72,8 +73,10 @@ export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, 
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${page} AND n = ${n}`);
     judgeLater(state, tx, "page", String(page));
   }
+  runIn(tx, sql`DELETE FROM ${MATCH_ACT} WHERE posted = ${document}`);
   const said = [
     ASIDE_ACT,
+    MATCH_ACT,
     RELEASED_TOGETHER,
     ORIGIN,
     ACCOUNT,
@@ -137,7 +140,7 @@ function cutWords(tx: Transaction, cut: AddressShortened, by: Actor, hold: HoldA
   }
 }
 
-/** The reason of a match that is the longer address and nothing more, cut back; `null` for any other. The record takes
+/** The reason of a match, or of its withdrawal, that is the longer address and nothing more, cut back; `null` for any other. The record takes
  *  only a shorter one, and an address written without its scheme, or with characters that the shorter encodes, may be no
  *  longer than that: it is then cut where it says no more than the shorter does, a login left out. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -149,6 +152,15 @@ function reasonCut(reason: string, { address, kept }: AddressShortened): string 
   while (own !== "" && !isShort()) own = own.slice(0, -1);
   own = own.trim();
   return own.length < reason.length ? own : null;
+}
+
+/** Cuts the same words where this package keeps them, in each act on a match of the document, on either side of it. */
+function cutMatchActs(tx: Transaction, document: string, cut: AddressShortened): void {
+  const acts = sql`SELECT document, n, reason FROM ${MATCH_ACT} WHERE document = ${document} OR posted = ${document}`;
+  for (const { document: held = null, n = null, reason } of runIn(tx, acts)) {
+    const kept = reasonCut(String(reason), cut);
+    if (kept !== null) runIn(tx, sql`UPDATE ${MATCH_ACT} SET reason = ${kept} WHERE document = ${held} AND n = ${n}`);
+  }
 }
 
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was
@@ -163,6 +175,7 @@ export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) 
   cutWords(tx, cut, ctx.caller, hold);
   for (const document of cut.documents) {
     cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
+    cutMatchActs(tx, document, cut);
     for (const table of [FOLDER, BESIDE, COMPANION, LINK])
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
     dueAnew(state, tx, document);

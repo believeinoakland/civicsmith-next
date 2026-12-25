@@ -318,6 +318,27 @@ test("a redacted copy can be looked at before it is approved, and one out of use
   assert.ok(limited.keys.includes(asLimited) && !limited.keys.includes(byTeam));
 });
 
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+test("a match is listed on either side of it, with who said what of it, and only one that stands can be taken back", () => {
+  const match = { held: "INFO-2", posted: "INFO-1", by: "bo", at: AT, reason: "Page by page.", withdrawn: null };
+  const back = { ...match, reason: "The seals.", withdrawn: { by: "cy", at: AT, reason: "An earlier draft." } };
+  const listing = (over: object, ...items: readonly object[]) =>
+    drawn(document, {
+      readings: { document: holding(over), matched: yes({ given: page(...items), each: [] }) },
+    });
+  const [stands, taken, none] = [listing({}, match, back), listing({}, back), listing({})];
+  assert.equal(stands.acts.filter((op) => op === "withdraw_match").length, 1);
+  assert.ok(!taken.acts.includes("withdraw_match"));
+  for (const words of ["bo", "Page by page.", "The seals.", "cy", "An earlier draft."])
+    assert.ok(stands.text.includes(JSON.stringify(words)), words);
+  assert.deepEqual(
+    [stands, taken, none].map(({ keys }) => keys.includes("screen.document.matched")),
+    [true, true, false],
+  );
+  const inHand = listing({ grade: { ...HELD.grade, rests: "member" } }, { ...match, held: "INFO-1", posted: "INFO-2" });
+  assert.ok(inHand.acts.includes("withdraw_match") && inHand.acts.includes("corroborate_copy"));
+});
+
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("the page of a redacted copy says what else it leaves out", () => {
   const redacted = { withheld: [{ class: "health", reason: "r" }], made: "here", leftOut: ["attached_files"] };

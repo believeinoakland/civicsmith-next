@@ -40,6 +40,19 @@ export const ASIDE_ACT = table(
   ],
   added,
 );
+/** Each recording of a match and each withdrawal of one (`state.ts`, table 7): `document` is the one in hand, and `act` is
+ *  `matched` or `withdrawn`. Whether a match stands, its edge alone says; the edge keeps no more than its latest words, so
+ *  who recorded or withdrew it, when and why stands here alone. None is changed but by a cut. The table is no append-only
+ *  one all the same, for the reason `VERDICT` is none: an act goes with the posted copy too. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+export const MATCH_ACT = table(
+  "match_act",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, posted TEXT NOT NULL, act TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, n))`,
+    sql`CREATE INDEX ${t}_by_posted ON ${t} (posted)`,
+  ],
+  { key: ["document", "n"] },
+);
 /** What a member said of several documents that they released together, kept with each. */
 // canon:jxh2ye — Documents alike in trustworthiness may be released as a batch, each with its own release
 export const RELEASED_TOGETHER = table(
@@ -249,6 +262,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASIDE_ACT,
+  MATCH_ACT,
   RELEASED_TOGETHER,
   ORIGIN,
   ACCOUNT,
