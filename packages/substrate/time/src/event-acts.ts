@@ -780,7 +780,7 @@ export function relateEventsNow(
   return inTransaction(state, ctx, (tx) => {
     const answer = (id: string) => {
       if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
-      return accept(relationOf(state, tx, id));
+      return accept(relationOf(state, ctx, tx, id));
     };
     const held = sameRelation(tx, { kind, from, to }, attestation);
     if (held !== null) return answer(held);

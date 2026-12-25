@@ -1,6 +1,7 @@
 // Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds, its read and
 // what it answers to a search with `kernel/dimension`, the overdue scan and the rebuild of stale whens with
-// `kernel/scheduler`, every op provided, and its handle made.
+// `kernel/scheduler`, every op provided, and its handle made. Calendar is started with it: one dimension registers what
+// both hold.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -15,9 +16,13 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused, Time, TimeStart } from "../contract.ts";
+import { placementsOf } from "./calendar/neighbours.ts";
+import { overdueScan } from "./calendar/scan.ts";
+import { searchedIn } from "./calendar/searched.ts";
+import { provideOps } from "./calendar/start.ts";
+import { CalendarState } from "./calendar/state.ts";
 import { datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
-import { factsDueRun, proposeDeadlineRun, rulesDueRun } from "./due.ts";
 import {
   addParticipantRun,
   aliasActRun,
@@ -43,23 +48,11 @@ import {
 } from "./event-reads.ts";
 import { eventSeen, participantSeen } from "./events.ts";
 import { importSourceRowsRun } from "./import.ts";
-import { actOnLocalFactRun, localFactRun } from "./local-facts.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import {
-  decideQuestionRun,
-  declareProgressionRun,
-  dischargeStageRun,
-  instancesForRun,
-  placeInStageRun,
-  readInstanceRun,
-  readProgressionRun,
-} from "./progressions.ts";
 import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
-import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
-import { overdueScan } from "./scan.ts";
-import { RECORD_TYPES, searchOf } from "./searched.ts";
+import { recordTypes, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
 type Run<T extends JsonValue, C extends string> = (
@@ -81,20 +74,27 @@ export function startTime(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new TimeState(start);
+  const held: object = state;
+  const time = held as Time;
+  const calendar = new CalendarState({ ...start, time }, () => {
+    state.served = true;
+  });
+  state.calendar = calendar;
   const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state, ctx, id));
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
+  const searched = searchedIn(calendar);
   const registered = registerDimension(state.dimension, {
-    recordTypes: RECORD_TYPES,
+    recordTypes: recordTypes(searched),
     relationshipKinds: [
       ...D.ROLES.map((role) => `event_${role}`),
       "event_concerns",
       ...D.RELATION_KINDS.map((kind) => `event_${kind}`),
       "placed_in_stage",
     ].map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" as const })),
-    neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask),
-    find: searchOf(state),
+    neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask, placementsOf(calendar, ctx, ask)),
+    find: searchOf(state, searched),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const names = registered.value;
@@ -105,13 +105,10 @@ export function startTime(
   };
   const roles = Object.fromEntries(D.ROLES.map((role, i) => [role, take(i)]));
   const relations = Object.fromEntries(D.RELATION_KINDS.map((kind, i) => [kind, take(D.ROLES.length + 1 + i)]));
-  state.kinds = {
-    roles,
-    concerns: take(D.ROLES.length),
-    relations,
-    placed: take(D.ROLES.length + 1 + D.RELATION_KINDS.length),
-  } as KindNames;
-  for (const spec of [overdueScan(state), whenRebuild(state)]) {
+  const placed = take(D.ROLES.length + 1 + D.RELATION_KINDS.length);
+  state.kinds = { roles, concerns: take(D.ROLES.length), relations, placed } as KindNames;
+  calendar.placed = placed;
+  for (const spec of [overdueScan(calendar), whenRebuild(state)]) {
     const consumer = registerConsumer(state.scheduler, spec);
     if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
   }
@@ -143,25 +140,11 @@ export function startTime(
     provide(D.statementsOf, statementsOfRun),
     provide(D.sequence, sequenceRun),
     provide(D.timeline, timelineRun),
-    provide(D.declareProgression, declareProgressionRun),
-    provide(D.readProgression, readProgressionRun),
-    provide(D.placeInStage, placeInStageRun),
-    provide(D.dischargeStage, dischargeStageRun),
-    provide(D.decideQuestion, decideQuestionRun),
-    provide(D.readInstance, readInstanceRun),
-    provide(D.instancesFor, instancesForRun),
-    provide(D.proposeDeadline, proposeDeadlineRun),
-    provide(D.actOnLocalFact, actOnLocalFactRun),
-    provide(D.localFact, localFactRun),
-    provide(D.factsDue, factsDueRun),
-    provide(D.rulesDue, rulesDueRun),
-    provide(D.holdRecurrence, holdRecurrenceRun),
-    provide(D.withdrawRecurrence, withdrawRecurrenceRun),
-    provide(D.expectedMeetings, expectedMeetingsRun),
     provide(D.proposeToTime, proposeToTimeRun),
     provide(D.openTimeProposals, openTimeProposalsRun),
     provide(D.acceptTimeProposal, acceptTimeProposalRun),
     provide(D.setAsideTimeProposal, setAsideTimeProposalRun),
+    ...provideOps(calendar),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
@@ -170,6 +153,5 @@ export function startTime(
       throw new TypeError("time: an op's provision does not match its declaration (standing_check_mismatch)");
     return refuse(provided.code);
   }
-  const held: object = state;
-  return accept(held as Time);
+  return accept(time);
 }

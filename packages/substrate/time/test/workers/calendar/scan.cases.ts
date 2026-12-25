@@ -23,8 +23,9 @@ import {
   readEvent,
   setStatus,
   TIME_PACKAGE,
-} from "../../contract.ts";
-import { ATTESTATION, RAISED, STATED, WHEN } from "../../src/tables.ts";
+} from "../../../contract.ts";
+import { RAISED } from "../../../src/calendar/tables.ts";
+import { ATTESTATION, STATED, WHEN } from "../../../src/tables.ts";
 import {
   act,
   actor,
@@ -42,7 +43,7 @@ import {
   world,
   writing,
   wrote,
-} from "./support.ts";
+} from "../support.ts";
 
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent

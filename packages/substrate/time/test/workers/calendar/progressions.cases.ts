@@ -13,8 +13,20 @@ import {
   readProgression,
   registerInForceResolver,
   setStatus,
-} from "../../contract.ts";
-import { act, document, entity, event, onPage, refusedWith, testimony, value, whole, world, wrote } from "./support.ts";
+} from "../../../contract.ts";
+import {
+  act,
+  document,
+  entity,
+  event,
+  onPage,
+  refusedWith,
+  testimony,
+  value,
+  whole,
+  world,
+  wrote,
+} from "../support.ts";
 
 const stage = (key: string, after: readonly string[], timing: unknown = null, extra: Record<string, unknown> = {}) => ({
   key,

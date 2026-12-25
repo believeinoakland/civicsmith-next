@@ -22,7 +22,7 @@ import {
   setStatus,
   TIME_ITEMS,
   TIME_PACKAGE,
-} from "../../contract.ts";
+} from "../../../contract.ts";
 import {
   act,
   DAY,
@@ -37,7 +37,7 @@ import {
   type World,
   world,
   wrote,
-} from "./support.ts";
+} from "../support.ts";
 
 const TEN_DAYS = { due: "after", amount: 10, unit: "days" };
 const NEVER = new Promise(() => {});

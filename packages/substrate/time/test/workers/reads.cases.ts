@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { countIn, findIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -16,8 +17,11 @@ import {
   eventKinds,
   eventOf,
   eventsFor,
+  type Event,
+  eventsListed,
   holdEvent,
   markDatedFactsStale,
+  mergeEvents,
   readEvent,
   recordDatedFacts,
   registerTimelineSource,
@@ -749,5 +753,42 @@ export const Cases = casesObject({
     );
     const steps = [...plan].map((step) => String(step.detail));
     assert.ok(steps.length > 0 && steps.every((step) => step.startsWith("SEARCH ")), steps.join("; "));
+  },
+
+  // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "every standing event the call sees is listed in the order of its id, a page at a time": async (s) => {
+    const w = await world(s);
+    const held: string[] = [];
+    for (let day = 1; day <= 5; day += 1) held.push((await event(w, "meeting", `2026-02-0${day}`)).id);
+    const gone = held.pop() as string;
+    await wrote(w, mergeEvents, { keep: held[0], absorb: gone, reason: "One meeting." });
+    const fact = await datedFact(w, document(w, true), "2026-03-01");
+    const hidden = await wrote(w, holdEvent, {
+      kind: "meeting",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: null },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    const all = (ctx: CallContext): readonly string[] => {
+      const ids: string[] = [];
+      let after: string | null = null;
+      do {
+        const page: { readonly items: readonly Event[]; readonly next: string | null } = value(
+          eventsListed(w.time, ctx, after, 2),
+        );
+        assert.ok(page.items.length <= 2);
+        ids.push(...page.items.map((one) => one.id));
+        after = page.next;
+      } while (after !== null);
+      return ids;
+    };
+    assert.deepEqual(all(w.ctx.ann), [...held, hidden.id].sort());
+    assert.deepEqual(all(w.ctx.bo), [...held].sort());
+    refusedWith(eventsListed(w.time, w.ctx.ann, "ENT-2026-0001", 2), "position_malformed");
+    for (const limit of [0, 1001, 1.5])
+      refusedWith(eventsListed(w.time, w.ctx.ann, null, limit), "arguments_malformed");
   },
 });

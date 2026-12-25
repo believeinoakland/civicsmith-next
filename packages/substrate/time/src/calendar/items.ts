@@ -1,4 +1,4 @@
-// The one item time puts before members: that a required stage of a declared flow has not appeared by its due date.
+// The one item calendar puts before members: that a required stage of a declared flow has not appeared by its due date.
 import { bounds } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import {
@@ -12,13 +12,13 @@ import {
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type * as C from "../contract.ts";
+import type * as C from "../../contract.ts";
 import { decideQuestion, dischargeStage, PACKAGE_NAME, placeInStage, readInstance } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, instanceOf } from "./progressions.ts";
 import { today } from "./scan.ts";
 import { json, text } from "./shapes.ts";
-import { TimeState } from "./state.ts";
+import { type Calendar, CalendarState } from "./state.ts";
 import { PLACEMENT, SCANNED, SETTLED } from "./tables.ts";
 
 const CODES: Readonly<Record<C.SuccessorOverdueCode, true>> = {
@@ -62,14 +62,14 @@ type Standing = {
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 function pastOf(due: C.OverdueDerivation["due"]): number {
   const span = bounds(due);
-  if ("refused" in span || span.latest === null) throw new TypeError("time: a due date passed has no end");
+  if ("refused" in span || span.latest === null) throw new TypeError("calendar: a due date passed has no end");
   return Date.parse(span.latest);
 }
 
-/** What one reading of the queue asks: time's state, the call, the latest day scanned, and the instances read so far,
+/** What one reading of the queue asks: calendar's state, the call, the latest day scanned, and the instances read so far,
  *  since one instance is read whole for all its stages. */
 type Reading = {
-  readonly state: TimeState;
+  readonly state: CalendarState;
   readonly ctx: CallContext;
   readonly scanned: string;
   readonly zone: string;
@@ -207,7 +207,7 @@ const askedOf = (def: C.Definition): readonly C.Stage[] =>
  *  none left out. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 async function read(
-  state: TimeState,
+  state: CalendarState,
   ctx: CallContext,
   after: string | null,
   limit: number,
@@ -239,10 +239,10 @@ async function read(
   return accept({ items, next: null });
 }
 
-/** Registers the producer of time's items. */
+/** Registers the producer of calendar's items. */
 // canon:qq843j — The items this construct generates
-export function registerTimeItems(time: C.Time, items: ItemHold): ReturnType<typeof C.registerTimeItems> {
-  const state = TimeState.of(time);
+export function registerItems(calendar: Calendar, items: ItemHold): ReturnType<typeof C.registerTimeItems> {
+  const state = CalendarState.of(calendar);
   return registerItemProducer(items, {
     name: "time_overdue",
     raises: TIME_ITEMS,

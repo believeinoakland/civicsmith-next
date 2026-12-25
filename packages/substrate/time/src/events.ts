@@ -93,7 +93,7 @@ export function participantSeen(state: TimeState, ctx: CallContext, value: strin
 }
 
 /** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
-function attestationsSeen(
+export function attestationsSeen(
   state: TimeState,
   ctx: CallContext,
   id: EventId,
@@ -317,13 +317,14 @@ export function givenWhere(
 
 /** The governing attestation's id and the when it gives: the latest member's choice still on the event, else the
  *  first attestation that states a date; both `null` where none does. Where `among` names attestations, as though the
- *  event held those alone. */
+ *  event held those alone; where `until` gives an instant, by the choices made up to then. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function deriveWhen(
   state: TimeState,
   tx: Transaction | null,
   event: EventId,
   among: ReadonlySet<string> | null = null,
+  until: string | null = null,
 ): { readonly governing: AttestationId | null; readonly when: DateTime | null } {
   const counts = (id: unknown): boolean => among === null || among.has(text(id));
   const dated = rowsIn(
@@ -334,7 +335,7 @@ export function deriveWhen(
   const chosen = rowsIn(
     state,
     tx,
-    sql`SELECT c.attestation FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation WHERE c.event = ${event} AND a.event = ${event} ORDER BY c.seq DESC`,
+    sql`SELECT c.attestation FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation WHERE c.event = ${event} AND a.event = ${event} AND (${until} IS NULL OR c.made_at <= ${until}) ORDER BY c.seq DESC`,
   ).find((row) => counts(row.attestation));
   const governing = (chosen === undefined ? undefined : dated.find((row) => row.id === chosen.attestation)) ?? dated[0];
   if (governing === undefined) return { governing: null, when: null };
@@ -422,17 +423,50 @@ function putOffFrom(
   return dayGivenBy(state, tx, event, new Set(earlier.map((row) => text(row.id)))) ?? before;
 }
 
+/** The day an event was put off from, as the call may see it, by the latest of the statuses it sees; its `day` `null`
+ *  where that is no longer held, and `null` where the event held none. What gave the day is asked only where the call
+ *  may see it. Else the day is worked out from what the call sees, as `putOffFrom` kept it, as though the event held
+ *  nothing more: a limited document's date is told neither by the answer nor by a change in it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function dayPutOffFrom(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+  statuses: readonly Stated[],
+): { readonly day: DateTime | null } | null {
+  const kept = statuses[0]?.from ?? null;
+  if (kept === null) return null;
+  const { by, row } = json<PutOffFrom>(kept);
+  if (attestationIdSeen(state, ctx, by)) return { day: row ?? datedBy(state, by) };
+  // First put off with no new day, it was put off from the day it held then.
+  const first = statuses.find((_, i) => statuses[i + 1]?.value !== '"postponed"');
+  if (first === undefined) return null;
+  const held = attestationsSeen(state, ctx, event).filter((att) => text(att.made_at) <= first.at);
+  const given = (rows: typeof held) =>
+    deriveWhen(state, null, event, new Set(rows.map((att) => text(att.id))), first.at);
+  const before = given(held);
+  if (before.when === null) return null;
+  // The status's own attestation gave the day only where none held before it did.
+  const own = held.findIndex((att) => att.id === before.governing);
+  const earlier = before.governing === first.by ? given(held.slice(0, own)).when : null;
+  return { day: earlier ?? before.when };
+}
+
 /** Whether the event is put off with no new day known, by the status the call sees and the when it sees: `postponed`
  *  whatever day it holds, and `rescheduled` until it holds a day its dates settle to be another than the one it was put
  *  off from. A status says that there is a new day, and never which. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isPutOff(state: TimeState, status: EventStatus, from: string | null, when: DateTime | null): boolean {
+function isPutOff(
+  status: EventStatus,
+  from: () => { readonly day: DateTime | null } | null,
+  when: DateTime | null,
+): boolean {
   if (status !== "rescheduled") return status === "postponed";
   if (when === null) return true;
-  if (from === null) return false;
-  const { by, row } = json<PutOffFrom>(from);
-  return order(row ?? datedBy(state, by), when) === "undetermined";
+  const held = from();
+  return held !== null && order(held.day, when) === "undetermined";
 }
 
 /** The date an attestation states, its dated fact's where it rests on one; `null` where it states none, or its document
@@ -489,12 +523,17 @@ export function placeOf(
 
 /** Whether the call may see the attestation of that id, whichever event it is held on now and whatever day it states. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function attestationIdSeen(state: TimeState, ctx: CallContext, id: string): boolean {
-  return state
-    .rows(
-      sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
-    )
-    .some((row) => attestationSeen(state, ctx, row));
+export function attestationIdSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: string,
+  tx: Transaction | null = null,
+): boolean {
+  return rowsIn(
+    state,
+    tx,
+    sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+  ).some((row) => attestationSeen(state, ctx, row));
 }
 
 /** What an event concerns, as the call may see it: each target whose stating attestation it sees, in target order. */
@@ -508,23 +547,31 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
-/** A statement of an event's status or where: its value, as JSON; the attestation stating it; and, for a status that
- *  puts it off, what gave the day it was put off from, as JSON. */
-type Stated = { readonly value: string; readonly by: AttestationId; readonly from: string | null };
+/** A statement of an event's status or where: its value, as JSON; the attestation stating it; for a status that puts it
+ *  off, what gave the day it was put off from, as JSON; and when it was made. */
+type Stated = {
+  readonly value: string;
+  readonly by: AttestationId;
+  readonly from: string | null;
+  readonly at: string;
+};
 
-/** The latest statement of an event's status or where that the call may see, its value as JSON with the attestation
- *  stating it, or `null` where it may see none: one stated only by a document it may not see, or by a purged one, tells
+/** The statements of an event's status or where that the call may see, the latest first, each value as JSON with the
+ *  attestation stating it; none where one is stated only by a document it may not see, or by a purged one, which tells
  *  it nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): Stated | null {
-  const latest = state
+function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): readonly Stated[] {
+  return state
     .rows(
-      sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+      sql`SELECT s.value, s.put_off_from, s.made_at, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
     )
-    .find((row) => attestationSeen(state, ctx, row));
-  if (latest === undefined) return null;
-  const { value, attestation, put_off_from } = latest;
-  return { value: text(value), by: text(attestation) as AttestationId, from: textOrNull(put_off_from) };
+    .filter((row) => attestationSeen(state, ctx, row))
+    .map((row) => ({
+      value: text(row.value),
+      by: text(row.attestation) as AttestationId,
+      from: textOrNull(row.put_off_from),
+      at: text(row.made_at),
+    }));
 }
 
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
@@ -630,16 +677,21 @@ export function participantOf(row: Readonly<Record<string, unknown>>): Participa
 }
 
 /** An event's status as the call may see it, what states it, and whether it is put off from the when it holds. */
-function statusSeen(
+export function statusSeen(
   state: TimeState,
   ctx: CallContext,
   id: EventId,
   when: DateTime | null,
 ): Pick<Event, "status" | "statusBy" | "putOff"> {
-  const stated = statedSeen(state, ctx, id, "status");
-  if (stated === null) return { status: null, statusBy: null, putOff: false };
+  const statuses = statedSeen(state, ctx, id, "status");
+  const [stated] = statuses;
+  if (stated === undefined) return { status: null, statusBy: null, putOff: false };
   const status = json<EventStatus>(stated.value);
-  return { status, statusBy: stated.by, putOff: isPutOff(state, status, stated.from, when) };
+  return {
+    status,
+    statusBy: stated.by,
+    putOff: isPutOff(status, () => dayPutOffFrom(state, ctx, id, statuses), when),
+  };
 }
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
@@ -664,17 +716,21 @@ export function eventView(
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
   const within = withinSeen(state, ctx, id);
-  const where = statedSeen(state, ctx, id, "place");
+  const [where] = statedSeen(state, ctx, id, "place");
   const aliases = [
     ...state.rows(sql`SELECT act FROM ${ALIAS} WHERE event = ${id} ORDER BY act`).map((a) => text(a.act)),
-    ...state.rows(sql`SELECT id FROM ${EVENT} WHERE absorbed_into = ${id} ORDER BY id`).map((a) => text(a.id)),
+    ...state
+      .rows(
+        sql`WITH RECURSIVE one (id) AS (SELECT id FROM ${EVENT} WHERE absorbed_into = ${id} UNION SELECT e.id FROM ${EVENT} e JOIN one ON e.absorbed_into = one.id) SELECT id FROM one ORDER BY id`,
+      )
+      .map((a) => text(a.id)),
   ];
   return {
     id,
     kind: text(row.kind) as EventKind,
     ...statusSeen(state, ctx, id, place.when),
     when: place.when,
-    where: where === null ? null : json<Where>(where.value),
+    where: where === undefined ? null : json<Where>(where.value),
     participants,
     concerns,
     within,
