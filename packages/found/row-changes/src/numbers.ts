@@ -1,5 +1,6 @@
 // The numbers that stand for a row: one of its key, one of what its fields read, each of 64 bits, so that two rows that
-// differ share one no oftener than once in some billions of comparisons; and its place.
+// differ share one no oftener than once in some billions of comparisons; and its place. They are made with a seed drawn
+// anew, so that nobody who writes a source can choose two rows that share one.
 
 import type { SourceRow } from "../contract.ts";
 import { type Field, spelling } from "./values.ts";
@@ -14,18 +15,55 @@ function stirred(lane: number): number {
   return (one ^ (one >>> 16)) >>> 0;
 }
 
-/** The number of a text. */
-export function numberOf(text: string): Pair {
-  let high = 0x9e3779b9;
-  let low = 0x2545f491;
-  for (let at = 0; at < text.length; at++) {
-    const code = text.charCodeAt(at);
-    high = Math.imul(high ^ code, 0x9e3779b1);
-    high ^= high >>> 15;
-    low = Math.imul(low ^ code, 0x5f356495);
-    low ^= low >>> 13;
-  }
-  return { high: stirred(high ^ text.length ^ low), low: stirred(low ^ Math.imul(high, 0x27d4eb2f)) };
+/** The runtime's own source of random numbers, which Workers and Node both have; the foundations compile without the
+ *  types of either. */
+const runtime = globalThis as unknown as {
+  readonly crypto: { getRandomValues(numbers: Uint32Array): Uint32Array };
+};
+
+/** What the numbers of one comparison are made with. */
+export function newSeed(): Pair {
+  const [high = 0, low = 0] = runtime.crypto.getRandomValues(new Uint32Array(2));
+  return { high, low };
+}
+
+/** The number of a text: HalfSipHash-2-4, which nobody foresees who doesn't know the seed. */
+export function numberOf(text: string, seed: Pair): Pair {
+  let a = seed.low;
+  let b = seed.high;
+  let c = seed.low ^ 0x6c796765;
+  let d = seed.high ^ 0x74656462;
+  b ^= 0xee;
+  const round = (): void => {
+    a = (a + b) | 0;
+    b = ((b << 5) | (b >>> 27)) ^ a;
+    a = (a << 16) | (a >>> 16);
+    c = (c + d) | 0;
+    d = ((d << 8) | (d >>> 24)) ^ c;
+    a = (a + d) | 0;
+    d = ((d << 7) | (d >>> 25)) ^ a;
+    c = (c + b) | 0;
+    b = ((b << 13) | (b >>> 19)) ^ c;
+    c = (c << 16) | (c >>> 16);
+  };
+  const take = (word: number): void => {
+    d ^= word;
+    round();
+    round();
+    a ^= word;
+  };
+  const { length } = text;
+  for (let at = 0; at + 1 < length; at += 2) take(text.charCodeAt(at) | (text.charCodeAt(at + 1) << 16));
+  // The last word says how long the text is, and holds the character that stands over.
+  take((length % 2 === 1 ? text.charCodeAt(length - 1) : 0) | ((length & 0xffff) << 16));
+  const ended = (): number => {
+    for (let one = 0; one < 4; one++) round();
+    return (b ^ d) >>> 0;
+  };
+  c ^= 0xee;
+  const high = ended();
+  b ^= 0xdd;
+  return { high, low: ended() };
 }
 
 /** A row's fields, each told from others of its name by how many of them stand before it. */
@@ -40,16 +78,16 @@ export function* toldApart(fields: readonly Field[]): Generator<{ readonly name:
 
 /** The number of what a row reads, whatever the order of its fields. A field that holds nothing counts as one the row
  *  doesn't have, since neither reads anything. */
-export function wordsOf(row: SourceRow): Pair {
+export function wordsOf(row: SourceRow, seed: Pair): Pair {
   let high = 0;
   let low = 0;
   for (const { name, one } of toldApart(row.fields)) {
     if (one.value === null) continue;
-    const field = numberOf(`${name.length}:${name}${spelling(one.value)}`);
+    const field = numberOf(`${name.length}:${name}${spelling(one.value)}`, seed);
     high = (high + field.high) >>> 0;
     low = (low + field.low) >>> 0;
   }
-  return { high: stirred(high ^ 0x51ed270b), low: stirred(low ^ 0x3c6ef372) };
+  return { high, low };
 }
 
 /** The number of two versions' rows as they stand, taken a row at a time: a place is of these two alone. */

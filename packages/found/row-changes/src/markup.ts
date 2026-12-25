@@ -1,5 +1,5 @@
-// The tags and the text of XML and of web pages, from slices cut anywhere. A tag is held until it ends; text, a comment
-// or a script never is.
+// The tags and the text of XML and of web pages, from slices cut anywhere. A tag is held until it ends; text, a comment,
+// a script or a document type never is.
 
 import { ROW_CHARS_MAX } from "./limits.ts";
 
@@ -9,6 +9,8 @@ export interface MarkupMeets {
   opened(name: string, attributes: string, at: number): void;
   closed(name: string, at: number): void;
   text(text: string): void;
+  /** The name that the document type of an XML text gives. */
+  typed?(name: string): void;
 }
 
 export type Kind = "xml" | "html";
@@ -23,6 +25,9 @@ type Until = { readonly end: string; readonly asText: boolean };
 
 const isLetter = (one: string): boolean => /[\p{L}_:]/u.test(one);
 const LOOK_AHEAD = "<![CDATA[".length;
+/** How far into a document type its name is looked for. */
+const TYPE_NAMED_WITHIN = 4096;
+const TYPE_NAME = /^<!doctype\s+([^\s>[]+)(?=[\s>[])/i;
 /** The longest a reference such as `&amp;` is written. */
 const REFERENCE_MAX = 32;
 
@@ -36,6 +41,9 @@ export class Markup {
   #rest = "";
   #base = 0;
   #until: Until | null = null;
+  /** Within an XML text's document type: whether among its own declarations, in brackets, and what ends the quotation,
+   *  comment or instruction it is in the midst of. */
+  #type: { isInner: boolean; until: string | null } | null = null;
   /** The element whose raw content is being passed by. */
   #raw: RegExp | null = null;
   /** Within a tag: how far it was looked through, and in which quote. */
@@ -55,7 +63,7 @@ export class Markup {
 
   end(): void {
     this.#read(true);
-    if (this.#until !== null || this.#rest !== "") this.broken = true;
+    if (this.#until !== null || this.#type !== null || this.#rest !== "") this.broken = true;
   }
 
   #read(last: boolean): void {
@@ -80,6 +88,7 @@ export class Markup {
     const rest = this.#rest;
     if (this.#until !== null) return this.#skip(at, this.#until);
     if (this.#raw !== null) return this.#skipRaw(at, this.#raw);
+    if (this.#type !== null) return this.#skipType(at, this.#type);
     const open = rest.indexOf("<", at);
     if (open < 0) {
       const reference = last ? -1 : rest.lastIndexOf("&");
@@ -94,7 +103,7 @@ export class Markup {
     }
     if (rest.length - at < LOOK_AHEAD && !last) return at;
     const after = rest[at + 1] ?? "";
-    if (after === "!") return this.#declared(at);
+    if (after === "!") return this.#declared(at, last);
     if (after === "?") return this.#startSkip(at + 2, this.#isHtml ? ">" : "?>");
     if (after === "/" || isLetter(after)) return this.#tag(at, last);
     if (!this.#isHtml) this.broken = true;
@@ -129,22 +138,45 @@ export class Markup {
     return found.index;
   }
 
-  #declared(at: number): number {
+  #declared(at: number, last: boolean): number {
     const rest = this.#rest;
     if (rest.startsWith("<!--", at)) return this.#startSkip(at + 4, "-->");
-    if (!this.#isHtml && rest.startsWith("<![CDATA[", at)) return this.#startSkip(at + 9, "]]>", true);
-    // A document type may hold declarations of its own, in brackets.
-    const end = rest.indexOf(">", at);
-    const bracket = rest.indexOf("[", at);
-    if (this.#isHtml || bracket < 0 || (end >= 0 && end < bracket)) return this.#startSkip(at + 2, ">");
-    const closed = /\]\s*>/g;
-    closed.lastIndex = bracket;
-    const found = closed.exec(rest);
-    if (found === null) {
-      if (rest.length - at > ROW_CHARS_MAX) this.broken = true;
-      return at;
+    if (this.#isHtml) return this.#startSkip(at + 2, ">");
+    if (rest.startsWith("<![CDATA[", at)) return this.#startSkip(at + 9, "]]>", true);
+    const head = rest.slice(at, at + TYPE_NAMED_WITHIN);
+    // Its name may be cut where the slice ends.
+    if (!last && head.length < TYPE_NAMED_WITHIN && !/[>[]/.test(head) && !TYPE_NAME.test(head)) return at;
+    const name = TYPE_NAME.exec(head)?.[1];
+    if (name !== undefined) this.#meets.typed?.(name);
+    this.#type = { isInner: false, until: null };
+    return at + 2;
+  }
+
+  /** Passes by a document type, which may hold declarations of its own, in brackets. */
+  #skipType(from: number, type: { isInner: boolean; until: string | null }): number {
+    const rest = this.#rest;
+    let at = from;
+    for (;;) {
+      if (type.until !== null) {
+        const end = rest.indexOf(type.until, at);
+        if (end < 0) return -Math.max(at, rest.length - type.until.length + 1) - 1;
+        at = end + type.until.length;
+        type.until = null;
+      }
+      const next = type.isInner ? /["'\]]|<!--|<\?/g : /["'[>]/g;
+      next.lastIndex = at;
+      const found = next.exec(rest);
+      // The beginning of a comment may be cut where the slice ends.
+      if (found === null) return -Math.max(at, rest.length - (type.isInner ? 3 : 0)) - 1;
+      at = next.lastIndex;
+      const [one] = found;
+      if (one === ">") {
+        this.#type = null;
+        return at;
+      }
+      if (one === "[" || one === "]") type.isInner = one === "[";
+      else type.until = one === "<!--" ? "-->" : one === "<?" ? "?>" : one;
     }
-    return found.index + found[0].length;
   }
 
   #tag(at: number, last: boolean): number {

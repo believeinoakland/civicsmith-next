@@ -20,15 +20,20 @@ type Table = {
   readonly index: number;
   row: { cells: Cell[]; readonly from: number; kept: number } | null;
   cell: OpenCell | null;
-  /** The cells of rows above that reach into the rows to come, by their column. */
-  readonly reaching: Map<number, { rows: number; readonly cell: Cell }>;
+  /** How many rows it has begun and ended. */
+  rows: number;
+  /** The cells of rows above that reach into the rows to come, by their column, and the last row each reaches. */
+  readonly reaching: Map<number, { readonly to: number; readonly cell: Cell }>;
 };
 
 /** What the rules of a page allow a cell to span. */
 const ACROSS_MAX = 1000;
 const DOWN_MAX = 65_534;
-/** How wide spans alone may make a row, and how many tables, one within another, are told what their cells say. */
-const SPANNED_MAX = 10_000;
+/** How many cells spans alone may make, and how many more for each character of the page. What has more is no table that
+ *  lists anything, and could keep its reader busy without end. */
+const SPANNED_MAX = 1_000_000;
+const SPANNED_FOR_EACH = 10;
+/** How many tables, one within another, are told what their cells say. */
 const NESTED_MAX = 100;
 
 /** Elements after which a word stands apart from the one before. */
@@ -38,10 +43,13 @@ const APART: ReadonlySet<string> = new Set("br p div li tr td th table dt dd h1 
 abstract class Tables implements MarkupMeets {
   readonly #markup = new Markup("html", this);
   readonly #open: Table[] = [];
+  #spanned = 0;
   protected met = 0;
+  /** Whether spans make more cells than are read. Nothing is told from there on. */
+  isOver = false;
 
   push(slice: string): void {
-    this.#markup.push(slice);
+    if (!this.isOver) this.#markup.push(slice);
   }
 
   end(): void {
@@ -61,7 +69,7 @@ abstract class Tables implements MarkupMeets {
     this.at = at;
     this.#apart(name);
     if (name === "table") {
-      this.#open.push({ index: this.met++, row: null, cell: null, reaching: new Map() });
+      this.#open.push({ index: this.met++, row: null, cell: null, rows: 0, reaching: new Map() });
       return;
     }
     const table = this.#open.at(-1);
@@ -69,6 +77,7 @@ abstract class Tables implements MarkupMeets {
     if (name === "tr" || name === "thead" || name === "tbody" || name === "tfoot") {
       this.#endRow(table, at);
       if (name === "tr") table.row = { cells: [], from: at, kept: 0 };
+      else table.reaching.clear();
     } else if (name === "td" || name === "th") {
       this.#endCell(table);
       table.row ??= { cells: [], from: at, kept: 0 };
@@ -92,8 +101,12 @@ abstract class Tables implements MarkupMeets {
     const table = this.#open.at(-1);
     if (table === undefined) return;
     if (name === "table") this.#endTable(at);
-    else if (name === "tr" || name === "thead" || name === "tbody" || name === "tfoot") this.#endRow(table, at);
-    else if (name === "td" || name === "th") this.#endCell(table);
+    else if (name === "tr") this.#endRow(table, at);
+    else if (name === "thead" || name === "tbody" || name === "tfoot") {
+      this.#endRow(table, at);
+      // No cell reaches out of its group of rows.
+      table.reaching.clear();
+    } else if (name === "td" || name === "th") this.#endCell(table);
   }
 
   text(text: string): void {
@@ -123,18 +136,33 @@ abstract class Tables implements MarkupMeets {
     this.#reachInto(table, row.cells);
     const made: Cell = { text: held(cell.words.join("").replace(/\s+/g, " ").trim()), isHeader: cell.isHeader };
     for (let across = 0; across < cell.across; across++) {
-      if (across > 0 && row.cells.length >= SPANNED_MAX) break;
+      if (across > 0 && !this.#maySpan()) return;
       const one: Cell = across === 0 ? made : { text: null, isHeader: cell.isHeader };
-      if (cell.down > 1) table.reaching.set(row.cells.length, { rows: cell.down - 1, cell: one });
+      if (cell.down > 1) table.reaching.set(row.cells.length, { to: table.rows + cell.down - 1, cell: one });
       row.cells.push(one);
     }
   }
 
+  /** Counts one more cell that a span makes, and says whether it is still read. */
+  #maySpan(): boolean {
+    if (++this.#spanned > SPANNED_MAX + SPANNED_FOR_EACH * this.at) this.isOver = true;
+    return !this.isOver;
+  }
+
+  /** The cell from above that stands in a column of the row being read. */
+  #reached({ reaching, rows }: Table, column: number): Cell | null {
+    const above = reaching.get(column);
+    if (above === undefined) return null;
+    if (above.to >= rows) return above.cell;
+    reaching.delete(column);
+    return null;
+  }
+
   /** Puts in the cells from above that stand where the row has come to. */
   #reachInto(table: Table, cells: Cell[]): void {
-    for (let above = table.reaching.get(cells.length); above !== undefined; above = table.reaching.get(cells.length)) {
-      if (--above.rows === 0) table.reaching.delete(cells.length);
-      cells.push(above.cell);
+    for (let cell = this.#reached(table, cells.length); cell !== null; cell = this.#reached(table, cells.length)) {
+      if (!this.#maySpan()) return;
+      cells.push(cell);
     }
   }
 
@@ -143,7 +171,17 @@ abstract class Tables implements MarkupMeets {
     const { row } = table;
     table.row = null;
     if (row === null) return;
-    this.#reachInto(table, row.cells);
+    // A row may end before the columns that cells from above still reach into.
+    let end = row.cells.length;
+    for (const [column, { to }] of table.reaching) {
+      if (!this.#maySpan()) return;
+      if (to >= table.rows) end = Math.max(end, column + 1);
+      else table.reaching.delete(column);
+    }
+    while (row.cells.length < end && this.#maySpan())
+      row.cells.push(this.#reached(table, row.cells.length) ?? { text: null, isHeader: false });
+    table.rows++;
+    if (this.isOver) return;
     const size = at - row.from;
     if (row.cells.length > 0) this.row(table.index, row.kept > ROW_CHARS_MAX ? null : row.cells, size);
   }
@@ -183,7 +221,6 @@ export class TableProbe extends Tables {
 
   /** The walk over the rows of the longest table, among those whose header has the key where any has; `null` where the
    *  page has no table. */
-  // canon:f3zmz5 — Vintage, of a table
   chosen(): (() => Walk) | null {
     for (let table = 0; table < this.met; table++) this.#found(table);
     let best: {

@@ -943,6 +943,9 @@ importers:
       '@civicsmith/found-readers-civic':
         specifier: workspace:*
         version: link:../../found/readers-civic
+      '@civicsmith/found-row-changes':
+        specifier: workspace:*
+        version: link:../../found/row-changes
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures

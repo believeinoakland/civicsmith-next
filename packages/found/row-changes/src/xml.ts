@@ -3,40 +3,55 @@
 
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { RowOver, SourceRow } from "../contract.ts";
-import { DEPTH_MAX, PLACES_MAX, ROW_CHARS_MAX } from "./limits.ts";
+import { DEPTH_MAX, ROW_CHARS_MAX } from "./limits.ts";
 import { attributesOf, Markup, type MarkupMeets } from "./markup.ts";
+import { type Branch, mostOf, namesRows, Places, placesOf, placeUnder, settled } from "./places.ts";
 import { type Field, held, keyOf, rowOf } from "./values.ts";
 import { rowOver, type Walk } from "./walk.ts";
 
 /** A place in the text: elements of one name under those of another. */
-type Place = {
-  readonly up: Place | null;
-  readonly members: Map<string, Place>;
+interface Place extends Branch<Place> {
+  readonly name: string;
   elements: number;
   /** How many of them hold fields, attributes or elements, and how many of these have the key. */
   records: number;
   keyed: number;
-  /** Whether any holds a field that is a bare value. */
+  /** Whether any holds a field that is a bare value, and whether any holds words. */
   hasBareField: boolean;
+  hasText: boolean;
   /** The most of them that stand in one element. */
   most: number;
-};
+}
 
-const placeUnder = (up: Place | null): Place => ({
+const newPlace = (up: Place | null, name: string): Place => ({
   up,
+  name,
+  items: null,
   members: new Map(),
+  others: null,
   elements: 0,
   records: 0,
   keyed: 0,
   hasBareField: false,
+  hasText: false,
   most: 0,
 });
+
+/** Adds what is known of one place to what is known of another, which is one with it. */
+function placesJoined(into: Place, from: Place): void {
+  into.elements += from.elements;
+  into.records += from.records;
+  into.keyed += from.keyed;
+  into.hasBareField ||= from.hasBareField;
+  into.hasText ||= from.hasText;
+  into.most = Math.max(into.most, from.most);
+}
 
 type Frame = {
   readonly name: string;
   readonly place: Place;
-  /** How many elements of each name it holds. */
-  readonly holds: Map<string, number>;
+  /** How many elements of each place it holds. */
+  readonly holds: Map<Place, number>;
   readonly hasAttributes: boolean;
   hasText: boolean;
   keyed: boolean;
@@ -47,41 +62,35 @@ export class XmlProbe implements MarkupMeets {
   readonly #key: string | null;
   readonly #markup = new Markup("xml", this);
   readonly #frames: Frame[] = [];
-  /** Every place, in the order they were first met; the first is the root's. */
-  readonly #places: Place[] = [];
+  readonly #places = new Places<Place>(newPlace);
+  #root: Place | null = null;
   #isXml = true;
   #hasText = false;
-  #isMapOfMaps = false;
 
   constructor(key: string | null) {
     this.#key = key;
   }
 
   push(slice: string): void {
-    if (this.#isXml && !this.#isMapOfMaps) this.#markup.push(slice);
+    if (this.#isXml && !this.#markup.broken) this.#markup.push(slice);
   }
 
   /** Ends the reading, and says whether the text is XML: every element closed, and one that holds them all. */
   end(): boolean {
-    if (this.#isMapOfMaps) return this.#isXml;
     this.#markup.end();
-    return this.#isXml && !this.#markup.broken && this.#frames.length === 0 && this.#places.length > 0;
+    return this.#isXml && !this.#markup.broken && this.#frames.length === 0 && this.#root !== null;
   }
 
   opened(name: string, written: string): void {
     const parent = this.#frames.at(-1);
-    if ((parent === undefined && this.#places.length > 0) || this.#frames.length >= DEPTH_MAX) this.#isXml = false;
-    let place = parent?.place.members.get(name);
-    if (place === undefined) {
-      place = placeUnder(parent?.place ?? null);
-      parent?.place.members.set(name, place);
-      if (this.#places.push(place) > PLACES_MAX) this.#isMapOfMaps = true;
-    }
+    if ((parent === undefined && this.#root !== null) || this.#frames.length >= DEPTH_MAX) this.#isXml = false;
+    const place = parent === undefined ? newPlace(null, name) : this.#places.under(parent.place, name);
+    this.#root ??= place;
     const attributes = attributesOf(written, "xml");
     place.elements++;
     if (attributes.length > 0) place.hasBareField = true;
-    const beside = (parent?.holds.get(name) ?? 0) + 1;
-    parent?.holds.set(name, beside);
+    const beside = (parent?.holds.get(place) ?? 0) + 1;
+    parent?.holds.set(place, beside);
     place.most = Math.max(place.most, beside);
     this.#frames.push({
       name,
@@ -113,46 +122,81 @@ export class XmlProbe implements MarkupMeets {
     this.#hasText = true;
     const frame = this.#frames.at(-1);
     if (frame === undefined) this.#isXml = false;
-    else frame.hasText = true;
+    else {
+      frame.hasText = true;
+      frame.place.hasText = true;
+    }
   }
 
   /** The walk over the rows, or `null` where the text holds none.
    *
-   *  Records that have the key come first, those that stand several together before one alone; then the root, where it is
-   *  the one record that has it; then records that repeat; bare values that repeat; a record alone; nothing at all; and
-   *  the root as the one record. What stands within the records of a place is part of them. */
-  // canon:f3zmz5 — Vintage, of a table
+   *  A feed's are its entries. Else records that have the key come first, those that stand several together before one
+   *  alone; then the root, where it is the one record that has it; then records that repeat; bare values that repeat; a
+   *  record alone; nothing at all; and the root as the one record. What stands within the records of a place is part of
+   *  them; but one alone is no record where its name says that it lists what stands within it, or where it holds an empty
+   *  element that is named as the rows are. */
   chosen(): (() => Walk) | null {
-    const [root, ...places] = this.#places;
-    if (root === undefined || this.#isMapOfMaps) return null;
+    const root = this.#root;
+    if (root === null) return null;
+    settled(root, placesJoined);
+    const walkOf = (rows: Place | null) => () => new XmlRows(rows, root, this.#key);
+    const feed = feedOf(root);
+    if (feed !== null && (feed.rows === null || this.#key === null || feed.rows.keyed > 0)) return walkOf(feed.rows);
+    const [, ...places] = placesOf(root);
     const repeated = places.filter((place) => place.most > 1);
     const keyed = (place: Place): number => place.keyed;
     const records = (place: Place): number => place.records;
-    const isRootRecord = root.records > 0 && root.members.size > 0;
+    const isRootRecord = root.records > 0 && (root.members.size > 0 || root.others !== null);
+    const several = mostOf(repeated, keyed);
+    if (several !== null) return walkOf(several);
+    const alone = mostOf(places, keyed) ?? (isRootRecord && root.keyed > 0 ? root : null);
+    if (alone !== null) {
+      const listed = listedIn(alone);
+      const isListed = listed.up !== null && isListOf(listed.up.name, listed.name);
+      return walkOf(!isListed && holdsNoRows(listed) ? null : listed);
+    }
     const best =
-      mostOf(repeated, keyed) ??
-      mostOf(places, keyed) ??
-      (isRootRecord && root.keyed > 0 ? root : null) ??
       mostOf(repeated, records) ??
       mostOf(repeated, (place) => place.elements) ??
       mostOf(places, (place) => (place.hasBareField ? place.records : 0));
-    if (best !== null) return () => new XmlRows(best, root, this.#key);
-    if (!this.#hasText) return () => new XmlRows(null, root, this.#key);
-    return isRootRecord ? () => new XmlRows(root, root, this.#key) : null;
+    if (best !== null) return walkOf(best);
+    if (!this.#hasText) return walkOf(null);
+    return isRootRecord ? walkOf(root) : null;
   }
 }
 
-/** The place that has the most of something, among those that have any and stand within no other that has; the first of
- *  several. */
-function mostOf(places: readonly Place[], count: (place: Place) => number): Place | null {
-  const having = new Set(places.filter((place) => count(place) > 0));
-  let best: Place | null = null;
-  for (const place of having) {
-    let up = place.up;
-    while (up !== null && !having.has(up)) up = up.up;
-    if (up === null && (best === null || count(place) > count(best))) best = place;
+/** The entries of a feed, `null` within where it has none now; `null` for what is no feed. */
+function feedOf(root: Place): { readonly rows: Place | null } | null {
+  const under = (place: Place | undefined, name: string): Place | null => place?.members.get(name) ?? null;
+  const channel = root.members.get("channel");
+  const name = root.name.replace(/^.*:/, "");
+  if (name === "rss" && channel !== undefined) return { rows: under(channel, "item") };
+  if (name === "RDF" && channel !== undefined) return { rows: under(root, "item") };
+  if (name === "feed" && root.members.has("id") && root.members.has("updated")) return { rows: under(root, "entry") };
+  return null;
+}
+
+/** Where an element alone lists others by its name: the place of those. */
+function listedIn(place: Place): Place {
+  for (const one of place.members.values())
+    if (one.keyed > 0 && one.records > 0 && isListOf(place.name, one.name)) return listedIn(one);
+  return place;
+}
+
+function isListOf(list: string, one: string): boolean {
+  const [many, single] = [list.toLowerCase(), one.toLowerCase()];
+  if (/^(?:rows|records|results|items|entries|features|list)$/.test(many)) return true;
+  if (many.startsWith(single)) return /^(?:e?s|[-_]?(?:list|set|collection))$/.test(many.slice(single.length));
+  return single.endsWith("y") && many === `${single.slice(0, -1)}ies`;
+}
+
+/** Whether an element holds, by itself or in one that stands alone in it, an empty one where its rows would be. */
+function holdsNoRows(place: Place): boolean {
+  for (const one of place.members.values()) {
+    if (namesRows(one.name) && one.records === 0 && !one.hasText) return true;
+    if (one.most === 1 && holdsNoRows(one)) return true;
   }
-  return best;
+  return false;
 }
 
 type Part = {
@@ -194,8 +238,8 @@ class XmlRows implements Walk, MarkupMeets {
   opened(name: string, written: string, at: number): void {
     if (this.#depth === 0) {
       const up = this.#path.at(-1);
-      const place = up === undefined ? this.#root : up.members.get(name);
-      if (place === undefined) throw new Error("the text reads otherwise than when it was opened");
+      const place = up === undefined ? this.#root : placeUnder(up, name);
+      if (place === null) throw new Error("the text reads otherwise than when it was opened");
       if (place !== this.#rows) {
         this.#path.push(place);
         return;

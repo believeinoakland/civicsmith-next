@@ -27,6 +27,13 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
   ["an emptied list", CSV, "id,name,fee\n", { undetermined: 3 }],
   ["a list that was empty", '{"rows":[]}', '{"rows":[{"id":1},{"id":2}]}', { undetermined: 2 }],
   ["two empty lists", '{"at":1,"rows":[]}', '{"at":2,"rows":[]}', {}],
+  ["two empty lists of a named dataset", '{"id":1,"at":1,"rows":[]}', '{"id":1,"at":2,"rows":[]}', {}],
+  [
+    "a feed that lists nothing",
+    "<rss><channel><id>1</id><item><id>1</id></item><item><id>2</id></item></channel></rss>",
+    "<rss><channel><id>1</id></channel></rss>",
+    { undetermined: 2 },
+  ],
   ["an outage in the rows' place", '[{"id":1},{"id":2}]', '{"error":"down"}', { undetermined: 3 }],
   ["an outage of plain words", CSV, "Down for maintenance.\nTry again.\n", { undetermined: 5 }],
   [
@@ -164,4 +171,25 @@ test("a long comparison is put on the shelf and comes to the same; a short one w
   const short = shelfOf();
   await compareRows(ofRows([["a", "1"]]), ofRows([["a", "2"]]), short, null);
   assert.equal(short.parts.size, 0);
+});
+
+test("rows that all have one key are told as they are, though they pass what is held at once", async () => {
+  const many = 170_000;
+  const ofOneKey = (from: number): RowsGiven => ({
+    rows: async function* () {
+      for (let at = 0; at < many; at++) yield { key: "k", fields: [{ field: "v", value: at + from }] };
+    },
+  });
+  const page = await compareRows(ofOneKey(0), ofOneKey(3), shelfOf(), { after: null, limit: 10 });
+  assert.ok(page.ok);
+  assert.deepEqual(page.counts, counted({ undetermined: 6 }));
+  assert.deepEqual(
+    page.rows.map(({ fields }) => fields[0]),
+    [0, 1, 2]
+      .map(
+        (at) =>
+          ({ field: "v", was: null, now: many + at }) as { field: string; was: number | null; now: number | null },
+      )
+      .concat([0, 1, 2].map((at) => ({ field: "v", was: at, now: null }))),
+  );
 });

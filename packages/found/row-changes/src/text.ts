@@ -21,17 +21,45 @@ export const newTally = (): Tally => ({ read: 0, unread: 0, nul: false });
 /** The text's characters from its start, a slice at a time, without a byte-order mark. */
 export async function* slicesOf(text: RowsText, encoding: string, tally: Tally): AsyncGenerator<string, void> {
   const decoder = new runtime.TextDecoder(encoding);
-  for await (const piece of text.read())
+  const written = new Written();
+  for await (const piece of text.read()) {
+    if (encoding === "utf-8") written.take(piece, tally);
     for (let at = 0; at < piece.length; at += SLICE) {
       const slice = decoder.decode(piece.subarray(at, at + SLICE), { stream: true });
       if (slice === "") continue;
       count(slice, tally);
       yield slice;
     }
+  }
   const rest = decoder.decode();
   if (rest === "") return;
   count(rest, tally);
   yield rest;
+}
+
+/** Finds in UTF-8 each U+FFFD that the text itself holds: it was read, though a decoder writes the same for bytes that
+ *  can't be. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+class Written {
+  /** How many of its three bytes stood at the end of what was taken so far. */
+  #met = 0;
+
+  take(bytes: Uint8Array, tally: Tally): void {
+    for (let at = 0; at < bytes.length; ) {
+      if (this.#met === 0) {
+        at = bytes.indexOf(0xef, at);
+        if (at < 0) return;
+      } else if (bytes[at] !== (this.#met === 1 ? 0xbf : 0xbd)) {
+        this.#met = 0;
+        continue;
+      }
+      at++;
+      if (++this.#met < 3) continue;
+      this.#met = 0;
+      tally.read++;
+      tally.unread--;
+    }
+  }
 }
 
 const BEYOND_ASCII = /[^\u0001-\u007f]/;
@@ -53,7 +81,7 @@ export const isUtf8 = (tally: Tally): boolean => tally.unread <= tally.read;
 export const OTHERWISE = "windows-1252";
 
 export type Head = {
-  /** The first characters, read as ASCII or UTF-16, enough to tell the markup they begin. */
+  /** The first characters, read as ASCII or UTF-16. */
   readonly text: string;
   /** The encoding, or `null` where only the bytes can tell it. */
   readonly encoding: string | null;
@@ -97,12 +125,23 @@ function layoutOf(head: Uint8Array): string | null {
   return null;
 }
 
+/** Whether a name is of an encoding of one byte that is read here, and the runtime's decoder knows it. */
+function isOneByte(name: string): boolean {
+  if (!/^(?:windows-125\d|iso-8859-\d+)$/.test(name)) return false;
+  try {
+    new runtime.TextDecoder(name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** What an XML declaration or a page's own element says, of the encodings of one byte that are read here. UTF-8 is left
- *  to the bytes, which tell it surely. */
+ *  to the bytes, which tell it surely, and so is a text that names an encoding the decoder doesn't know. */
 function declaredIn(head: string): string | null {
   if (!head.trimStart().startsWith("<")) return null;
   const said =
     /<\?xml[^>]*?\sencoding\s*=\s*["']([\w-]+)/i.exec(head) ?? /<meta[^>]*?charset\s*=\s*["']?([\w-]+)/i.exec(head);
   const name = said?.[1]?.toLowerCase();
-  return name !== undefined && /^(windows-125\d|iso-8859-\d+)$/.test(name) ? name : null;
+  return name !== undefined && isOneByte(name) ? name : null;
 }

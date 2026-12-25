@@ -27,6 +27,7 @@ const FORMS: readonly (readonly [string, RowForm, string])[] = [
   ["semicolons", "parted", "id;name\n7;Oak St\n8;Elm St"],
   ["bars", "parted", "id | name\n7 | Oak St\n8 | Elm St"],
   ["columns", "columns", "id   name\n---  -------\n7    Oak St\n8    Elm St\n"],
+  ["columns, below a title", "columns", "Streets kept by the city\n\nid   name\n7    Oak St\n8    Elm St\n"],
   ["records", "records", "id: 7\nname: Oak St\n\nid: 8\nname: Elm\n  St\n"],
 ];
 
@@ -56,6 +57,35 @@ test("the rows are the list whose records have the key, not a longer one, one wi
   assert.deepEqual(await keys(columns), ["7"]);
   const lists = '{"columns":[{"id":-1,"fieldName":"id"},{"id":2,"fieldName":"name"}],"data":[[7,"a"],[8,"b"]]}';
   assert.deepEqual(await keys(lists), ["7", "8"]);
+  const asWide = '{"people":[{"id":"1"},{"id":"2"}],"m":[[1,2],[3,4],[5,6]]}';
+  assert.deepEqual(await keys(asWide), ["1", "2"]);
+  const lines = '{"features":[{"id":1,"line":[[0,1],[2,3],[4,5]]},{"id":2,"line":[[0,1],[2,3]]}]}';
+  assert.deepEqual(await keys(lines), ["1", "2"]);
+  const feed = "<rss><channel><id>c</id><image><id>i</id></image><item><id>7</id></item></channel></rss>";
+  assert.deepEqual(await keys(feed), ["7"]);
+  assert.deepEqual(await keys('<r><permits id="p"><permit id="7"/></permits></r>'), ["7"]);
+});
+
+test("a list is found and named whole, however many places and columns the text has", async () => {
+  const many = (rows: number, of: (at: number) => string) => `[${Array.from({ length: rows }, (_, at) => of(at))}]`;
+  const nested = await opened(
+    many(2500, (at) => `{"id":${at},"by":{"k${at}":[1]}}`),
+    "id",
+    65_536,
+  );
+  assert.equal((await rowsIn(nested)).length, 2500);
+  const elements = Array.from({ length: 2500 }, (_, at) => `<r id="${at}"><k${at}><a/></k${at}></r>`).join("");
+  assert.equal((await rowsIn(await opened(`<l>${elements}</l>`, "id", 65_536))).length, 2500);
+  const map = Array.from({ length: 1500 }, (_, at) => `"k${at}":[{"id":${at}}]`);
+  assert.equal((await rowsIn(await opened(`{${map}}`, "id", 65_536))).length, 1500);
+  const names = ["id", ...Array.from({ length: 2500 }, (_, at) => `c${at}`), "n".repeat(1200)];
+  const [first, second] = await rowsIn(await opened(JSON.stringify([names, names.map(() => "x")]), "id", 65_536));
+  assert.ok(first !== undefined && "key" in first && second === undefined);
+  assert.equal(first.key, "x");
+  assert.deepEqual(
+    first.fields.map(({ field }) => field),
+    names,
+  );
 });
 
 test("a text whose list lost the key still has its rows, with no key", async () => {
@@ -89,14 +119,60 @@ test("a text in another encoding is read by its own characters", async () => {
     assert.ok(first !== undefined && "key" in first);
     assert.deepEqual(plainly(first), ["7", { id: "7", name: "Pe\u00f1a" }]);
   }
+  const [lost] = await rowsIn(await opened("id,name\n7,Pe\ufffda\n", "id"));
+  assert.ok(lost !== undefined && "key" in lost);
+  assert.deepEqual(plainly(lost), ["7", { id: "7", name: "Pe\ufffda" }]);
+  const unknown = '<?xml version="1.0" encoding="iso-8859-12"?><l><r id="7"/><r id="8"/></l>';
+  assert.equal((await rowsIn(await opened(unknown, "id"))).length, 2);
 });
 
-test("a quote that is never closed takes no rows with it", async () => {
-  const rows = await rowsIn(await opened('id,name\n7,"Oak St\n8,Elm St\n', "id"));
-  assert.deepEqual(
-    rows.map((row) => "key" in row && row.key),
-    ["7", "8"],
-  );
+test("a stray quote takes no rows with it, and changes how no other row reads", async () => {
+  const rows = async (text: string, piece?: number) =>
+    (await rowsIn(await opened(text, "id", piece))).map((row) => "key" in row && row.fields.map(({ value }) => value));
+  const head = 'id,name,n\n1,"Oak, 1 St","a ""b"" c"\n';
+  const read = ["1", "Oak, 1 St", 'a "b" c'];
+  for (const [stray, ...cells] of [
+    ['2,"Elm,x\n', "2", '"Elm', "x"],
+    ['2,"Elm" St,x\n', "2", '"Elm" St', "x"],
+    ['2,"the "old" Elm",x\n', "2", 'the "old" Elm', "x"],
+  ] as const) {
+    const more = '3,"Fir, 3 St","two\nlines"\n4,"Yew, 4 St",""\n';
+    const others = [
+      ["3", "Fir, 3 St", "two\nlines"],
+      ["4", "Yew, 4 St", null],
+    ];
+    assert.deepEqual(await rows(`${head}${stray}${more}`), [read, cells, ...others]);
+    assert.deepEqual(await rows(`${head}${stray}`), [read, cells]);
+  }
+  // One that no later quote answers, in a text longer than is held.
+  const long = `${head}2,"Elm,x\n${"3,Fir,y\n".repeat(ROW_CHARS_MAX / 8 + 10)}`;
+  const all = await rows(long, 65_536);
+  assert.equal(all.length, ROW_CHARS_MAX / 8 + 12);
+  assert.deepEqual(all.slice(0, 3), [read, ["2", '"Elm', "x"], ["3", "Fir", "y"]]);
+});
+
+test("what stands before a text's first element may be of any length, and cut anywhere", async () => {
+  const comments = `${"<!-- a -->".repeat(40)}<!--${" b".repeat(3000)}-->`;
+  const outage = `${comments}<html><p>We are down</p></html>`;
+  assert.deepEqual(await openRows(textOf(outage), null), { ok: false, code: "no_rows" });
+  const rows = '<!DOCTYPE rows [<!-- ]> --><!ENTITY a "x]>">]><rows><r id="7"/><r id="8"/></rows>';
+  for (const piece of [1, 7, 20, 35, 65_536]) {
+    const found = await opened(`${comments}${rows}`, "id", piece);
+    assert.equal(found.form, "xml");
+    assert.equal((await rowsIn(found)).length, 2);
+  }
+});
+
+test("a cell reaches over as many rows and columns as its table says, and a page of nothing but spans has no rows", async () => {
+  const text =
+    "<table><tr><th>id<th>a<th>b<th>c<tr><td>7<td rowspan=2>x<td colspan=2>y<tr><td>8<td>z<tr><td>9<td>v</table>";
+  assert.deepEqual((await rowsIn(await opened(text, "id"))).map(plainly), [
+    ["7", { id: "7", a: "x", b: "y", c: null }],
+    ["8", { id: "8", a: "x", b: "z" }],
+    ["9", { id: "9", a: "v" }],
+  ]);
+  const wide = `<table><tr>${"<td colspan=1000 rowspan=65534>".repeat(10)}${"<tr>".repeat(5000)}</table>`;
+  assert.deepEqual(await openRows(textOf(wide, 65_536), null), { ok: false, code: "no_rows" });
 });
 
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound

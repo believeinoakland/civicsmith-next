@@ -3,6 +3,7 @@
 
 import type { NoRows, RowOver, RowsOpened, RowsText, SourceRow } from "../contract.ts";
 import { JsonProbe } from "./json.ts";
+import { Markup, type MarkupMeets } from "./markup.ts";
 import { PlainProbe } from "./plain.ts";
 import { TableProbe } from "./table.ts";
 import { headOf, isUtf8, newTally, OTHERWISE, slicesOf, type Tally } from "./text.ts";
@@ -23,11 +24,53 @@ const PAGE: ReadonlySet<string> = new Set(
   "html head body table div p section main article header span ul h1 h2 center form meta title".split(" "),
 );
 
-/** The first element of a markup's head: past its declaration, its comments and its document type. */
-const FIRST =
-  /^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*|<!doctype\s+([^\s>[]+)[^>[]*(?:\[[\s\S]*?\]\s*)?>\s*)*<([^\s/>!?]+)/i;
+/** What a text begins with: its first character that is no blank; and of markup its document type and its first element,
+ *  past its declaration and its comments, however long those are. */
+class Beginning implements MarkupMeets {
+  first = "";
+  type = "";
+  element = "";
+  #isOver = false;
+  readonly #markup = new Markup("xml", this);
 
-function tries(head: string, key: string | null): readonly Try[] {
+  /** Takes a slice, and answers whether more is needed. */
+  push(slice: string): boolean {
+    this.first ||= slice.trimStart()[0] ?? "";
+    if (this.first !== "" && this.first !== "<") return false;
+    this.#markup.push(slice);
+    return !this.#isOver && !this.#markup.broken;
+  }
+
+  end(): void {
+    this.#markup.end();
+  }
+
+  typed(name: string): void {
+    if (!this.#isOver) this.type = name.toLowerCase();
+  }
+
+  opened(name: string): void {
+    if (!this.#isOver) this.element = name.toLowerCase();
+    this.#isOver = true;
+  }
+
+  closed(): void {
+    this.#isOver = true;
+  }
+
+  text(text: string): void {
+    if (text.trim() !== "") this.#isOver = true;
+  }
+}
+
+async function beginningOf(text: RowsText, encoding: string): Promise<Beginning> {
+  const beginning = new Beginning();
+  for await (const slice of slicesOf(text, encoding, newTally())) if (!beginning.push(slice)) return beginning;
+  beginning.end();
+  return beginning;
+}
+
+function tries(head: string, { first, type, element }: Beginning, key: string | null): readonly Try[] {
   const json: Try = () => {
     const probe = new JsonProbe(key);
     let isJson = false;
@@ -51,6 +94,7 @@ function tries(head: string, key: string | null): readonly Try[] {
       return {
         probe,
         came: () => {
+          if (probe.isOver) return "no_rows";
           const walk = probe.chosen();
           return walk === null && !isPage ? "another_form" : planned("table", walk);
         },
@@ -60,14 +104,11 @@ function tries(head: string, key: string | null): readonly Try[] {
     const probe = new PlainProbe(key);
     return { probe, came: () => probe.chosen() ?? "no_rows" };
   };
-  const first = head.trimStart()[0];
   if (first === "{" || first === "[") return [json, plain];
   if (first !== "<") return [plain];
-  const [, type, element = ""] = FIRST.exec(head) ?? [];
-  const name = element.toLowerCase();
   // What declares itself XML may name its elements as a page does.
   const isDeclaredXml = /^\s*<\?xml\s/i.test(head);
-  const isPage = type?.toLowerCase() === "html" || name === "html" || (!isDeclaredXml && PAGE.has(name));
+  const isPage = type === "html" || element === "html" || (!isDeclaredXml && PAGE.has(element));
   return isPage ? [table(true)] : [xml, table(false), plain];
 }
 
@@ -77,7 +118,8 @@ const planned = (form: Plan["form"], walk: Plan["walk"] | null): Tried => (walk 
 export async function openRows(text: RowsText, key: string | null): Promise<RowsOpened | NoRows> {
   const head = await headOf(text);
   let encoding = head.encoding;
-  for (const attempt of tries(head.text, key)) {
+  const beginning = await beginningOf(text, encoding ?? "utf-8");
+  for (const attempt of tries(head.text, beginning, key)) {
     let { tried, tally } = await firstReading(text, encoding ?? "utf-8", attempt);
     if (encoding === null) {
       encoding = isUtf8(tally) ? "utf-8" : OTHERWISE;

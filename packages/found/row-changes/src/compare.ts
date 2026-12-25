@@ -13,8 +13,8 @@ import type {
   SourceRow,
 } from "../contract.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
-import { numberOf, Standing, toldApart, wordsOf } from "./numbers.ts";
-import { Shelved, type Sorted } from "./shelved.ts";
+import { newSeed, numberOf, type Pair, Standing, toldApart, wordsOf } from "./numbers.ts";
+import { type Mark, Shelved } from "./shelved.ts";
 import { spelling } from "./values.ts";
 
 /** What a row that may differ comes to: each case, what it is told as, and why. `null`, that the row differs in
@@ -59,23 +59,22 @@ export async function compareRows(
   if (asked === "malformed") return { ok: false, code: "row_place_malformed" };
 
   const shelved = new Shelved(shelf);
+  // A place carries the seed it was made with, so that the numbers it is judged by come to the same.
+  const seed = asked?.seed ?? newSeed();
   const standing = new Standing();
-  const earlier = await numbered(before, false, shelved, standing);
+  const earlier = await numbered(before, false, shelved, standing, seed);
   if (typeof earlier !== "number") return earlier;
-  const later = await numbered(after, true, shelved, standing);
+  const later = await numbered(after, true, shelved, standing, seed);
   if (typeof later !== "number") return later;
 
   const start = asked === null ? -1 : asked.isLater ? asked.place : later + asked.place;
-  if (asked !== null && asked.proof !== proofOf(standing, asked.isLater, asked.place))
+  if (asked !== null && asked.proof !== proofOf(standing, seed, asked.isLater, asked.place))
     return { ok: false, code: "row_place_malformed" };
-  const chosen = new Chosen(start, page?.limit ?? 0);
-  const tallied = { otherwise: 0, later_alone: 0, earlier_alone: 0, no_key: 0, key_repeated: 0 };
-  let shares = false;
-  const differs = (of: keyof typeof tallied, isLater: boolean, place: number, partner: number | null = null): void => {
-    tallied[of]++;
-    chosen.offer({ order: isLater ? place : later + place, of, partner });
-  };
-  for await (const bin of shelved.binsOf()) if (judge(bin, differs)) shares = true;
+  const orderOf = ({ isLater, place }: Mark): number => (isLater ? place : later + place);
+  const judge = new Judge(() => new Chosen(start, page?.limit ?? 0), orderOf);
+  for await (const marks of shelved.marks()) for (const mark of marks) judge.take(mark);
+  judge.end();
+  const { chosen, tallied, shares } = judge;
   // A place that no page could have ended at is none that was answered here.
   if (asked !== null && !chosen.holdsStart) return { ok: false, code: "row_place_malformed" };
 
@@ -97,7 +96,12 @@ export async function compareRows(
   const rows = await rowsTold(before, after, later, told);
   const last = found[rows.length - 1];
   const goesOn = !isAll || rows.length < found.length;
-  return { ok: true, counts, rows, next: goesOn && last !== undefined ? placeOf(standing, last.order, later) : null };
+  return {
+    ok: true,
+    counts,
+    rows,
+    next: goesOn && last !== undefined ? placeOf(standing, seed, last.order, later) : null,
+  };
 }
 
 /** Reads a version once, and puts its rows' numbers away. Answers how many rows it has. */
@@ -106,50 +110,104 @@ async function numbered(
   isLater: boolean,
   shelved: Shelved,
   standing: Standing,
+  seed: Pair,
 ): Promise<number | RowOver> {
   let place = 0;
   for await (const row of given.rows()) {
     if ("ok" in row) return row;
-    const words = wordsOf(row);
-    const key = row.key === null ? words : numberOf(row.key);
+    const words = wordsOf(row, seed);
+    const key = row.key === null ? words : numberOf(row.key, seed);
     standing.take(key);
     standing.take(words);
     const full = shelved.add({ key, words, place: place++, isLater, hasKey: row.key !== null });
     if (full !== null) await full;
   }
   // Two versions divided elsewhere are other versions.
-  standing.take(numberOf(String(place)));
+  standing.take(numberOf(String(place), seed));
   return place;
 }
 
-/** Judges the rows of a bin, those of one key together, and answers whether any key is in both versions. */
-function judge(
-  bin: Sorted,
-  differs: (of: Exclude<Differing, "nothing_shared">, isLater: boolean, place: number, partner?: number) => void,
-): boolean {
-  let shares = false;
-  for (let from = 0, to = 0; from < bin.rows; from = to) {
-    let later = 0;
-    for (to = from; to < bin.rows && bin.isSameKey(from, to); to++) if (bin.isLater(to)) later++;
-    const earlier = to - from - later;
-    const hasKey = bin.hasKey(from);
-    if (hasKey && later > 0 && earlier > 0) shares = true;
-    if (hasKey && later <= 1 && earlier <= 1) {
-      if (to - from === 1) differs(later === 1 ? "later_alone" : "earlier_alone", later === 1, bin.place(from));
-      else if (!bin.isSameWords(from, from + 1)) {
-        const [mine, partner] = bin.isLater(from) ? [from, from + 1] : [from + 1, from];
-        differs("otherwise", true, bin.place(mine), bin.place(partner));
-      }
-      continue;
-    }
-    for (let words = from, end = from; words < to; words = end) {
-      let oftener = 0;
-      for (end = words; end < to && bin.isSameWords(words, end); end++) oftener += bin.isLater(end) ? 1 : -1;
-      if (oftener === 0) continue;
-      for (let at = words; at < end; at++) differs(hasKey ? "key_repeated" : "no_key", bin.isLater(at), bin.place(at));
-    }
+const isSame = (a: Pair, b: Pair): boolean => a.high === b.high && a.low === b.low;
+
+/** Judges the rows as they come, those of one key together, and holds no more of them than a page has. */
+class Judge {
+  readonly chosen: Chosen;
+  readonly tallied = { otherwise: 0, later_alone: 0, earlier_alone: 0, no_key: 0, key_repeated: 0 };
+  /** Whether any key is in both versions. */
+  shares = false;
+  readonly #choose: () => Chosen;
+  readonly #orderOf: (mark: Mark) => number;
+  /** The rows of the key being read, while each version may have one alone. */
+  #few: Mark[] = [];
+  #first: Mark | null = null;
+  #later = 0;
+  #earlier = 0;
+  /** Where the key tells no row from another: the first of the rows of the same words, how much oftener the later
+   *  version holds them, how many they are, and those of the page. */
+  #alike: { readonly first: Mark; oftener: number; count: number; readonly chosen: Chosen } | null = null;
+
+  constructor(choose: () => Chosen, orderOf: (mark: Mark) => number) {
+    this.#choose = choose;
+    this.#orderOf = orderOf;
+    this.chosen = choose();
   }
-  return shares;
+
+  take(mark: Mark): void {
+    if (this.#first === null || !isSame(mark.key, this.#first.key) || mark.hasKey !== this.#first.hasKey) {
+      this.end();
+      this.#first = mark;
+    }
+    if (mark.isLater) this.#later++;
+    else this.#earlier++;
+    if (mark.hasKey && this.#later <= 1 && this.#earlier <= 1) {
+      this.#few.push(mark);
+      return;
+    }
+    for (const one of this.#few) this.#takeAlike(one);
+    this.#few = [];
+    this.#takeAlike(mark);
+  }
+
+  #takeAlike(mark: Mark): void {
+    if (this.#alike === null || !isSame(mark.words, this.#alike.first.words)) {
+      this.#endAlike();
+      this.#alike = { first: mark, oftener: 0, count: 0, chosen: this.#choose() };
+    }
+    this.#alike.oftener += mark.isLater ? 1 : -1;
+    this.#alike.count++;
+    this.#alike.chosen.offer({
+      order: this.#orderOf(mark),
+      of: mark.hasKey ? "key_repeated" : "no_key",
+      partner: null,
+    });
+  }
+
+  #endAlike(): void {
+    const alike = this.#alike;
+    this.#alike = null;
+    if (alike === null || alike.oftener === 0) return;
+    this.tallied[alike.first.hasKey ? "key_repeated" : "no_key"] += alike.count;
+    this.chosen.join(alike.chosen);
+  }
+
+  /** Ends the rows of a key. */
+  end(): void {
+    this.#endAlike();
+    if (this.#first?.hasKey === true && this.#later > 0 && this.#earlier > 0) this.shares = true;
+    const [one, other] = this.#few;
+    if (one !== undefined && other === undefined) this.#differs(one.isLater ? "later_alone" : "earlier_alone", one);
+    else if (one !== undefined && other !== undefined && !isSame(one.words, other.words))
+      this.#differs("otherwise", one.isLater ? one : other, one.isLater ? other : one);
+    this.#few = [];
+    this.#first = null;
+    this.#later = 0;
+    this.#earlier = 0;
+  }
+
+  #differs(of: "otherwise" | "later_alone" | "earlier_alone", mark: Mark, partner: Mark | null = null): void {
+    this.tallied[of]++;
+    this.chosen.offer({ order: this.#orderOf(mark), of, partner: partner?.place ?? null });
+  }
 }
 
 /** The rows of a page as they are found: the first of those that stand after its start, and no more held than twice
@@ -171,6 +229,13 @@ class Chosen {
     if (one.order <= this.#start || this.#limit === 0) return;
     this.#found.push(one);
     if (this.#found.length > this.#limit * 2 + 100) this.#sift();
+  }
+
+  /** Takes in what was found apart from these. */
+  join(other: Chosen): void {
+    if (other.holdsStart) this.holdsStart = true;
+    if (other.#passed) this.#passed = true;
+    for (const one of other.#found) this.offer(one);
   }
 
   #sift(): void {
@@ -276,22 +341,25 @@ function toldOf({ of }: Found, was: SourceRow | null, now: SourceRow | null): Ro
 
 // ---- places ----
 
-type PlaceRead = { readonly isLater: boolean; readonly place: number; readonly proof: string };
+type PlaceRead = { readonly isLater: boolean; readonly place: number; readonly seed: Pair; readonly proof: string };
+
+const written = ({ high, low }: Pair): string => `${high.toString(36)}.${low.toString(36)}`;
 
 /** What only these two versions make of a place, so that one of others is told from theirs. */
-const proofOf = (standing: Standing, isLater: boolean, place: number): string => {
-  const { high, low } = numberOf(`${standing}/${isLater ? "n" : "w"}${place}`);
-  return `${high.toString(36)}.${low.toString(36)}`;
-};
+const proofOf = (standing: Standing, seed: Pair, isLater: boolean, place: number): string =>
+  written(numberOf(`${standing}/${isLater ? "n" : "w"}${place}`, seed));
 
-function placeOf(standing: Standing, order: number, later: number): string {
+function placeOf(standing: Standing, seed: Pair, order: number, later: number): string {
   const isLater = order < later;
   const place = isLater ? order : order - later;
-  return `${isLater ? "n" : "w"}${place}-${proofOf(standing, isLater, place)}`;
+  return `${isLater ? "n" : "w"}${place}-${written(seed)}-${proofOf(standing, seed, isLater, place)}`;
 }
 
-function placeRead(written: string): PlaceRead | "malformed" {
-  const [, version, place, proof] = /^([nw])(0|[1-9]\d{0,9})-([0-9a-z]{1,7}\.[0-9a-z]{1,7})$/.exec(written) ?? [];
-  if (version === undefined || place === undefined || proof === undefined) return "malformed";
-  return { isLater: version === "n", place: Number(place), proof };
+function placeRead(text: string): PlaceRead | "malformed" {
+  const [, version, place, high, low, proof] =
+    /^([nw])(0|[1-9]\d{0,9})-([0-9a-z]{1,7})\.([0-9a-z]{1,7})-([0-9a-z]{1,7}\.[0-9a-z]{1,7})$/.exec(text) ?? [];
+  if (version === undefined || place === undefined || high === undefined || low === undefined || proof === undefined)
+    return "malformed";
+  const seed = { high: Number.parseInt(high, 36), low: Number.parseInt(low, 36) };
+  return { isLater: version === "n", place: Number(place), seed, proof };
 }
