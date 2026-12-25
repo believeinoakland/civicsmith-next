@@ -846,6 +846,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NewerDocumentsReaderRegistered",
       "PassageReaderRegistered",
       "StandsOutside",
+      "VersionReaderTaken",
     ],
     between_packages: [
       "AddressedAnnotation",

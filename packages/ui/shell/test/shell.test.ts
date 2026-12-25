@@ -208,6 +208,8 @@ test("rows of a list are picked and acted on together, and one that is gone is n
 // canon:zngj89 — Anything explained on hover is also reachable by keyboard and by touch
 test("tabs and a graph are worked by the keyboard, and keep it", async () => {
   const tab = await opened("/app/kit");
+  // A date is shown as exact as it is known: a month, or a year.
+  await tab.until(shows("March 2022 / 2018"));
   await tab.run(`${q("[role=tab][aria-selected=true]")}.focus()`);
   await key(tab, "ArrowRight", 39);
   await tab.until(shows("View two"));

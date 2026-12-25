@@ -984,10 +984,12 @@ class Running {
       say: this.#say,
       figure: (value) => value.toLocaleString(this.#language),
       day: (value) => {
-        const when = new Date(`${value}T00:00:00Z`);
-        return Number.isNaN(when.getTime())
-          ? value
-          : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
+        if (/^\d{4}$/.test(value)) return value;
+        const month = /^\d{4}-\d\d$/.test(value);
+        const when = new Date(`${value}${month ? "-01" : ""}T00:00:00Z`);
+        if (Number.isNaN(when.getTime())) return value;
+        const shown = month ? ({ year: "numeric", month: "long" } as const) : ({ dateStyle: "long" } as const);
+        return when.toLocaleDateString(this.#language, { ...shown, timeZone: "UTC" });
       },
       moment: this.#moment,
       hour: this.#hour,

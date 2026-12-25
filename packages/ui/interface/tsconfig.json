@@ -16,6 +16,7 @@
     { "path": "../intake" },
     { "path": "../published" },
     { "path": "../settings" },
-    { "path": "../shell" }
+    { "path": "../shell" },
+    { "path": "../subjects" }
   ]
 }
