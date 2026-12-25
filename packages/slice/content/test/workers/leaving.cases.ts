@@ -92,7 +92,9 @@ export const Cases = casesObject({
       assert.ok(released?.outcome.ok, JSON.stringify(released));
       await w.done("ann", typePart, { document, place: PARA, typed: WORD });
       const upload = await w.begun("ann", page("covered"), { ...html, name: "copy.html" });
-      const removals = [{ place: { at: "metadata", field: WORD }, class: "identity", reason: "It names somebody." }] as const;
+      const removals = [
+        { place: { at: "metadata", field: WORD }, class: "identity", reason: "It names somebody." },
+      ] as const;
       const { redaction } = await w.done("ann", redactDocument, {
         document,
         removals,
