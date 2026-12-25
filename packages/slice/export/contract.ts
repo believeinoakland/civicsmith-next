@@ -443,8 +443,8 @@ export type FileRange = {
 
 /** Takes an export, a file by its store and digest, and an offset, and hands over the bytes from there, at most
  *  `FILE_RANGE_BYTES`. Only a file a carried row taken by this export names is answered: one named only by rows that
- *  never leave does not travel, and one named only by tables that are `removed`, whose rows no longer travel, or that
- *  are to be taken again under another class or key, is not answered until a page taken anew names it, though
+ *  stay out of the copy does not travel, and one named only by tables that are `removed`, whose rows no longer travel,
+ *  or that are to be taken again under another class or key, is not answered until a page taken anew names it, though
  *  `exportFiles` still lists it; once the export is completed, that is `changed_since`. Ranges are taken in order, and
  *  one already taken may be asked again. A file held in parts or not at all is taken by one call, at 0. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -481,26 +481,26 @@ export const exportFiles: Op<
 /** How far one table, or one scope's markers, has been taken: how many pages, and whether to the last. */
 export type PartProgress = { readonly pages: number; readonly done: boolean };
 
-/** Takes an export, and answers what has been taken and what remains, so that a broken connection is resumed where
- *  it stopped: every table whose rows are carried, every scope's markers, and how many files are named, how many of
- *  those are taken, and how many handed over are to be destroyed (`exportFiles`).
+/** Takes an export, and answers what has been taken and what remains, so that a broken connection is resumed where it
+ *  stopped: every table whose rows are carried, every scope's markers, and how many files are named, how many of those
+ *  are taken, and how many handed over are to be destroyed (`exportFiles`).
  *
  *  A table is `removed` when an expunging, or a purge of one bundle, has removed a row of it since its first page was
  *  taken: the pages taken are to be destroyed, and all taken again from 0. A scope's markers are `stale` when an
  *  expunging has left one that is carried since their last page was taken: the last page is to be asked again, and
- *  those after it. An expunging in a table whose rows stay out of the copy shows in neither. After completion both still tell,
- *  until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as it is, and
- *  only a new export carries the record without it.
+ *  those after it. An expunging in a table whose rows stay out of the copy shows in neither. After completion both
+ *  still tell, until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as
+ *  it is, and only a new export carries the record without it.
  *
- *  A table is `moved` when, by the last page taken, a row of it had been removed or had taken another key since another
- *  page was read, so that one may be in no page or in two: all are to be taken again from 0. It is asked at most twice
- *  of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
+ *  A table is `moved` when, by the last page taken, a row of it had been removed or had taken another key since
+ *  another page was read, so that one may be in no page or in two: all are to be taken again from 0. It is asked at
+ *  most twice of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
  *
- *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became
- *  one whose rows stay out of the copy, or no package declares it: those pages are to be destroyed, and none is asked again. `renderings` lists each
- *  format rendered: one is `removed` when an expunging, or a purge of one bundle, has removed a row of any table that
- *  travels since its first part was last taken, whether or not that row was rendered; every part taken of it is to be
- *  destroyed, and all may be taken again from the first. */
+ *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became one
+ *  whose rows stay out of the copy, or no package declares it: those pages are to be destroyed, and none is asked
+ *  again. `renderings` lists each format rendered: one is `removed` when an expunging, or a purge of one bundle, has
+ *  removed a row of any table that travels since its first part was last taken, whether or not that row was rendered;
+ *  every part taken of it is to be destroyed, and all may be taken again from the first. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:0c6kn6 — Purge
@@ -538,7 +538,7 @@ export type ManifestEntry = PageEntry | MarkersEntry | FileEntry;
 
 /** How much an export carries: the tables it states, and the pages (of rows and of markers), rows, markers and files it
  *  hands over, with how many of the rows their owners could not read and how many of the files were not held. Nothing
- *  of a table whose rows never leave is counted but the table itself. */
+ *  of a table whose rows stay out of the copy is counted but the table itself. */
 export type ExportCounts = {
   readonly tables: number;
   readonly pages: number;

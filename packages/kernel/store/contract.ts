@@ -777,10 +777,11 @@ export const askHold: <T>(
  *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
  *  keeps the holds, since only it knows who placed one; each package that removes tells it of such acts by a feed of
  *  its own. The key names some of the table's declared key columns and its bundle column, and no other, so the
- *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition stands, and its tables are unreachable,
- *  but on the two grounds there are for destroying a document in one, or for deleting one whole: that a court orders it,
- *  or, of a document alone, that it is unlawful to hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
- *  admitted as a member's before it reaches here. */
+ *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition
+ *  stands, and its tables are unreachable, but on the two grounds there are for destroying a document in one, or for
+ *  deleting one whole: that a court orders it, or, of a document alone, that it is unlawful to hold. The tombstone is
+ *  append-only and outlives every purge and every later expunging. The act is admitted as a member's before it reaches
+ *  here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

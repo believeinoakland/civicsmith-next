@@ -119,8 +119,8 @@ export const startRestore: (start: RestoreStart) => Outcome<Restoring, OpNotOwne
 
 /** Takes the handle and a package's readings, the same its contract offers for sending an export, and registers them:
  *  what a copy's rows name is read by this Civicsmith's own readers and never by what came with the copy. They may
- *  state more than travels today: a table whose class has become `never` is still read in the copies that carry its
- *  rows, by the reading its owner had for it, and without one no such copy is verified. */
+ *  state more than travels today: a table whose class has become `never` or `leaves_locked` is still read in the copies
+ *  that carry its rows, by the reading its owner had for it, and without one no such copy is verified. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const registerRestoredReadings: (
   restoring: Restoring,
@@ -190,13 +190,13 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
  *  twice. A copy that a later release took waits for this one to be updated. */
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
 
-/** Why a table comes back empty: its rows never leave a team's copy, or leave only locked (`leaves_locked`), in a kind of
- *  copy that isn't made yet, so what it held is to be entered again; or the copy
- *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
- *  stating that they stay out of it, though here they travel: an earlier release may have kept them back, or whoever made
- *  the copy left them out, and nothing here can tell which. `in_part` is a table whose rows never leave and that does
- *  not come back empty: its owner gives it again those of its rows that stand in a table that travels too
- *  (`OwnerRebuild.inPart`), as leads that were shared, and the rest is lost. */
+/** Why a table comes back empty: its rows never leave a team's copy, or leave only locked (`leaves_locked`), in a kind
+ *  of copy that isn't made yet, so what it held is to be entered again; or the copy does not state it, as one an
+ *  earlier release took does not state a table added since; or the copy withheld its rows, stating that they stay out
+ *  of it, though here they travel: an earlier release may have kept them back, or whoever made the copy left them out,
+ *  and nothing here can tell which. `in_part` is a table whose rows never leave and that does not come back empty: its
+ *  owner gives it again those of its rows that stand in a table that travels too (`OwnerRebuild.inPart`), as leads that
+ *  were shared, and the rest is lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type NotCarried = "never_leaves" | "in_part" | "unstated" | "withheld";
 
@@ -234,13 +234,13 @@ export const RESTORE_RANGE_BYTES: 8_388_608 = RESTORE_RANGE_BYTESImpl;
 /** The most files one answer of `filesWanted` lists. */
 export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
 
-/** Takes a copy's manifest as its canonical JSON text, the fingerprint that manifest should have, as the log of the copy
- *  it was taken from states it (`null` when that is not known, which the verdict then says), and a reason, and begins
- *  putting the copy back; or refuses, and nothing is changed. It begins only in a new copy: no row of any table that
- *  travels, no id issued, nothing expunged or purged, no founder's claim taken. A table whose class has become
- *  `never` or `leaves_locked` since the copy was taken is to be as empty, where the copy carries its rows. Begun again before the copy is
- *  found verified, it starts over with the manifest then given, and forgets the pages noted of the one before. The act
- *  is reasoned, no rung being assigned it. */
+/** Takes a copy's manifest as its canonical JSON text, the fingerprint that manifest should have, as the log of the
+ *  copy it was taken from states it (`null` when that is not known, which the verdict then says), and a reason, and
+ *  begins putting the copy back; or refuses, and nothing is changed. It begins only in a new copy: no row of any table
+ *  that travels, no id issued, nothing expunged or purged, no founder's claim taken. A table whose class has become
+ *  `never` or `leaves_locked` since the copy was taken is to be as empty, where the copy carries its rows. Begun again
+ *  before the copy is found verified, it starts over with the manifest then given, and forgets the pages noted of the
+ *  one before. The act is reasoned, no rung being assigned it. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class

@@ -154,7 +154,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
 ];
 
 /** What the rows that travel name, of every package whose rows do. The rest have tables whose rows never leave, or
- *  none. */
+ *  leave only locked, or none. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const READINGS: readonly OwnerReadings[] = [
   RECORD_READINGS,
