@@ -6,6 +6,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeWatch,
   checkNow,
+  namedRequests,
+  readNamedRequest,
+  readWatch,
   registerMeetingClock,
   setFrequency,
   setWatchEnd,
@@ -14,7 +17,7 @@ import {
   watches,
   watchReader,
 } from "../../contract.ts";
-import { list, looks, wanted, watchOf } from "./acts.ts";
+import { list, looks, plant, wanted, watchOf } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -274,6 +277,29 @@ export const Cases = casesObject({
     await w.pass(12 * DAY);
     assert.equal((await looks(w, "ann", watch)).length, 3);
   },
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "one watch and one request are read by their ids as the lists have them, one unseen answering as one not held":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, TEXT);
+      const { watch } = await watchOf(w, "ann", document, TIPS);
+      const { request } = await plant(w, "ann", {}, TIPS);
+      const hidden = [(await watchOf(w, "sam", document, HUSH)).watch, (await plant(w, "sam", {}, HUSH)).request];
+      await w.settle();
+      const [listed] = (await list(w, "ann")).items;
+      const every = { which: "all", project: null, after: null, limit: 1 } as const;
+      const [planted] = (await w.done("ann", namedRequests, every)).items;
+      for (const who of ["ann", "run"] as const) {
+        assert.deepEqual(await w.done(who, readWatch, { watch }), listed);
+        assert.deepEqual(await w.done(who, readNamedRequest, { request }), planted);
+      }
+      const held = (id: string) => `${id.slice(0, -4)}aaaa`;
+      const none = { ok: false, code: "act_unknown" };
+      for (const id of [hidden[0], held(watch), request, "x"])
+        assert.deepEqual(await w.ask("ann", readWatch, { watch: String(id) }), none);
+      for (const id of [hidden[1], held(request), watch, "x"])
+        assert.deepEqual(await w.ask("ann", readNamedRequest, { request: String(id) }), none);
+    },
   // canon:8z4wzz — See every watched address, including unscheduled ones
   // canon:m3nb22 — A count is a disclosure
   "watches are listed those due first and those with no turn last, a page at a time, no page telling of one unseen":

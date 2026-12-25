@@ -57,7 +57,8 @@ export const ADDRESS = table(
 
 /** Every look at one address for a watch or a request: `found` is what it found, as JSON, and `word` that finding's
  *  name. `standing` is which of its act's standings it was made in. `settled` is written last. A look that waits is asked
- *  about again from `check_ms`. `served_ms` is when the source served what it met, or an archive took its copy of it. */
+ *  about again from `check_ms`. `served_ms` is when the source served what it met, or an archive took its copy of it; and
+ *  where a capture that went on by itself brought nothing, when that was known. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 export const LOOK = table(
   "look",
@@ -88,7 +89,8 @@ export const NEWS = table(
   ]),
 );
 
-/** The captures begun and not done, each for the look it was asked for. `turn` is whose turn that was, and `served` how the copy came, once its end told it, both as JSON. */
+/** The captures begun and not done, each for the look it was asked for. `turn` is whose turn that was, and `served` how
+ *  the copy came, once its end told it, both as JSON. */
 export const OPEN = table(
   "open",
   "mutable",

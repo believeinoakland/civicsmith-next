@@ -2,7 +2,7 @@
 import type { UnitKind } from "@civicsmith/found-formats";
 import { type CanonicalExtent, type ContentAddress, contentAddress, type Extent } from "@civicsmith/found-passages";
 import type { CanonicalChain, ChainKind } from "@civicsmith/found-text-chain";
-import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { BoundUntold, MadeBy, WordStretch } from "../contract.ts";
 import { capOf, chainFrom, howOf } from "./chains.ts";
@@ -38,8 +38,17 @@ export interface Piece {
   readonly wider: boolean;
   /** Whether more stood at its place than was read, or may have, when it was made. */
   readonly readInPart: boolean;
+  /** The words of the pages its text is of, as they stood then: see `PagesRead`. */
+  readonly pages: PagesRead;
   readonly stale: boolean;
+  /** When its document last ceased to be read as it is of, `null` where it never did. */
+  readonly staleSince: Instant | null;
 }
+
+/** Pages of a document, each with the digest of all its words, so that of two pieces it can be told whether the words of
+ *  a page were the same when each was made, since pages land one by one under one chain. `null` for a piece that lies on
+ *  no page, whose reading tells it, and for one longer than is kept, which nobody attests. */
+export type PagesRead = readonly (readonly [page: number, digest: Sha256Hex])[] | null;
 
 /** The words kept with a piece, `null` where there are more than are kept, or none. Of a register's kept file, which is
  *  never read again, the first of them are kept however many there are. */
@@ -64,13 +73,15 @@ export const pieceOf = (row: Row): Piece => ({
   reading: textOrNull(row.reading),
   wider: isSet(row.wider),
   readInPart: isSet(row.in_part),
-  stale: isSet(row.stale),
+  pages: jsonOrNull<PagesRead>(row.pages),
+  stale: row.stale_at !== null,
+  staleSince: textOrNull<Instant>(row.stale_at),
 });
 
 /** The piece of an address in a document, whoever asks, or `null`. */
 export function pieceAt(state: ContentState, document: string, address: string): Piece | null {
   const row = state.row(
-    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, s.at IS NOT NULL AS stale FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
+    sql`SELECT p.document, p.address, p.capture, p.place, p.canon, p.rests, p.chain, p.how, p.part, p.hidden, p.machine, p.made_by, p.unchecked, p.characters, p.digest, p.reading, p.wider, p.in_part, p.pages, s.at AS stale_at FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.address = ${address}`,
   );
   return row === null ? null : pieceOf(row);
 }
@@ -98,6 +109,8 @@ export interface Making {
   readonly reading: string | null;
   /** Whether more stands at its place than was read, or may; left out where no reading gives its words. */
   readonly readInPart?: boolean;
+  /** The words of the pages its text is of; left out where it is of none. */
+  readonly pages?: PagesRead;
 }
 
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
@@ -142,6 +155,7 @@ export function makePiece(tx: Transaction, making: Making, gathered: Gathered, m
     reading: making.reading,
     wider: bit(gathered.wider),
     in_part: bit(making.readInPart === true),
+    pages: writtenOrNull(making.pages),
     words: isKept ? gathered.head : null,
     stretches: isKept ? storedStretches(gathered.stretches) : null,
   });

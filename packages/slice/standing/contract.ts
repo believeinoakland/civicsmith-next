@@ -46,6 +46,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { WorkOrder } from "@civicsmith/slice-bias";
+import type { Contents } from "@civicsmith/slice-content";
 import type {
   FindAsk,
   Finding,
@@ -111,9 +112,10 @@ export type StandingNewsId = Id<"STN">;
 export type Standing = Branded<object, "Standing">;
 
 /** What this package is given at startup: its holds; the handles of `slice/find`, and of `intake/withholding`, by which
- *  it forgets a document expunged; what looks for a member who is away; the check of a question's id and the reader of a
- *  caller's position in a project, by which what a question is asked over is judged; the reader of who is active; the
- *  team's jurisdiction, in whose zone a day is read; what work serves; the clock and the randomness. */
+ *  it forgets a document expunged, and of `slice/content`, by which it forgets a member's observation; what looks for a
+ *  member who is away; the check of a question's id and the reader of a caller's position in a project, by which what a
+ *  question is asked over is judged; the reader of who is active; the team's jurisdiction, in whose zone a day is read;
+ *  what work serves; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StandingStart = {
   readonly store: PackageStore;
@@ -122,6 +124,7 @@ export type StandingStart = {
   readonly items: ItemHold;
   readonly finding: Finding;
   readonly withholding: WithholdingActs;
+  readonly contents: Contents;
   readonly away: AwayCredentials;
   readonly questions: QuestionCheck;
   readonly position: PositionReader;
@@ -170,9 +173,11 @@ export type StandingConsumer =
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers its consumers, the producers of `STANDING_ITEMS`, and with
- *  `intake/withholding` what removes all it holds of a document expunged (`registerDocumentForgetter`): every key, id and
- *  place of it, in what a question knows and in what it told; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup.
+ *  `intake/withholding` what removes all it holds of a document expunged (`registerDocumentForgetter`), and with
+ *  `slice/content` the same of an observation (`registerObservationForgetter`): every key, id and place of it, in what a
+ *  question knows, in what it told and in what it was asked to look in; provides every op below; and returns the handle,
+ *  or refuses. Called once by the composition root, at startup, which names this package among those that must forget
+ *  either (`WithholdingStart.forgetters`, `ContentStart.forgetters`).
  *
  *  Every op admits a member's session alone, and answers of that member's own questions alone: another member's is
  *  answered as one that never was. The assistant reaches none. */

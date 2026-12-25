@@ -1438,7 +1438,7 @@ export const REFUSALS = {
     "There is no typed or read text here to vouch for.",
     "Look at the picture or the member's account itself.",
   ],
-  nothing_to_translate: ["There are no words here to translate.", "Look at the original."],
+  nothing_to_translate: ["No reading gives any words here to translate.", "Look at the original."],
   observation_unknown: ["There is no such account of what somebody saw, that you can see.", "Go back to the list."],
   observation_withdrawn: [
     "The member who wrote this took it back, so nothing new can cite it.",

@@ -744,6 +744,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ties,
     jurisdiction,
     demandKnown: (kind) => kind === "retention",
+    forgetters: [STANDING_PACKAGE.name],
     clock,
     randomness,
   };
@@ -805,6 +806,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items: value(bindItemPackage(catalog, STANDING_PACKAGE.name, [...STANDING_ITEMS])),
     finding,
     withholding,
+    contents,
     away: awayCredentials(credentials.root),
     questions: async (ctx, item) => item === FEES || (item === KEPT && ctx.caller === actor("cy")),
     position,

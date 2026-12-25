@@ -279,7 +279,17 @@ export const READ_AS: Readonly<
   },
   "substrate/datasets": {
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
-    analysis: ["CellWhy", "Estimate", "FigureLocale", "Finding", "SourceExtent", "ValidOn"],
+    analysis: [
+      "CellWhy",
+      "Estimate",
+      "FigureLocale",
+      "Finding",
+      "ResolutionWhy",
+      "SourceExtent",
+      "StandingWhy",
+      "ValidOn",
+    ],
+    "calc.standing": ["TableSaid", "TableStanding"],
   },
   "substrate/entities": {
     refusal: ["PassageJudge"],
@@ -438,7 +448,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/instance", "kernel/members", "slice/content"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
@@ -479,6 +489,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   passage_unknown: [
     "substrate/analysis",
     "substrate/contracts",
+    "substrate/datasets",
     "substrate/money",
     "substrate/norms",
     "substrate/obligations",
@@ -489,6 +500,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   passages_unreadable: [
     "substrate/analysis",
     "substrate/contracts",
+    "substrate/datasets",
     "substrate/entities",
     "substrate/money",
     "substrate/obligations",

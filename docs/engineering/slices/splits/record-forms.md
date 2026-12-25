@@ -59,7 +59,7 @@ One direction: `kernel/record-declared`, then `kernel/record-forms`, then `kerne
 | waves 7 to 14, and the six packages | nothing: no contract on paper in [`contracts/`](contracts/) takes an item that the record doesn't have, and the pages in `port/owed/` ask for none | 0 |
 | [`OWED.md`](../port/OWED.md): `documentOutside` for many documents at once | `kernel/passages`, with one item here, if anybody meets it as slow | about 0.9 |
 
-The words of that item are a measure and no contract. Two things for whoever writes it: `ddrzt8` says that an annotation is never edited, so the canon must allow the cut before annotations are in it; and it is built only if Bob's answer to `q4qrhvshn` leaves something to cut.
+The words of that item are a measure and no contract. Two things for whoever writes it: `ddrzt8` says that an annotation is never edited, so the canon must allow the cut before annotations are in it; and it is built only if Bob's answer to `q4qrhvshn` leaves something to cut. **It leaves nothing** (`q7mcpz6dz`, which took its place; item 769 (e)): a reason that begins with a web address is refused, as now.
 
 ## What users must do
 
@@ -82,7 +82,7 @@ One job: the two contracts, the package's frame, the lists of `edge/words`. A bl
 - **Where it would be cut again:** `kernel/record` at 90, by the last row of the comparison, the tables beneath; the forms at 90, between what changes the record and what reads it. Both are far off.
 - *Tests worth writing first:* none. The compiler tells a form that is missing, and the tests of the acts stand unchanged.
 
-*For Bob:* to see it (`qdpvwq3f9`). No member sees a difference.
+*For Bob:* he has agreed (`qdpvwq3f9`, item 770 (a)). The mend of `n0bhe129h` falls away, so the cut goes by itself. The canon has the new package as `2aj85f`. No member sees a difference.
 
 ## The full assignment
 

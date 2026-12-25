@@ -652,7 +652,11 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
         "stack",
         layout("note", said("screen.document.photo-says")),
         picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture"),
-        paragraph(said(codeWord("content", checked)), space, said(codeWord("content.photo-copy-stands.is", copy.is))),
+        paragraph(
+          said(codeWord("renditions", checked)),
+          space,
+          said(codeWord("renditions.photo-copy-stands.is", copy.is)),
+        ),
         marks.length === 0
           ? empty("screen.document.photo-unmarked")
           : layout(
@@ -667,7 +671,7 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                       : list(
                           areas.map(({ box, shows, reason }) =>
                             line(
-                              said(codeWord("content", shows)),
+                              said(codeWord("renditions", shows)),
                               called(box.join(" × ")),
                               reason === null ? null : written(reason),
                             ),
@@ -696,7 +700,7 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
           field({
             name: "area-shows",
             label: "screen.document.area-shows",
-            takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("content", value)) })) },
+            takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
             choices: "plain",
           }),
           layout("small", said("screen.document.area-says")),

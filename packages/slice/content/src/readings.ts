@@ -2,8 +2,8 @@
 import { type OwnerReadings, type OwnerRebuild, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type { Contents } from "../contract.ts";
 import { PACKAGE_NAME } from "./names.ts";
-import { ContentState, runIn, setReached } from "./state.ts";
-import { EXPUNGED, REACHED, STALE, TABLES } from "./tables.ts";
+import { ContentState, reachedIn, runIn, setReached } from "./state.ts";
+import { EXPUNGED, OBSERVED_WITHDRAWN, REACHED, STALE, TABLES } from "./tables.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CONTENT_READINGS: OwnerReadings = Object.freeze({
@@ -16,8 +16,7 @@ export const CONTENT_READINGS: OwnerReadings = Object.freeze({
   accounts: () => ({ items: [], texts: [] }),
 });
 
-/** Starts the feeds again past the last position a row carries. What came into use there is told from the start, so
- *  that the consumer makes every copy again. */
+/** Starts the feeds again past the last position a row carries. */
 export function contentRebuild(contents: Contents): OwnerRebuild {
   const state = ContentState.of(contents);
   return Object.freeze({
@@ -28,10 +27,11 @@ export function contentRebuild(contents: Contents): OwnerRebuild {
       state.write(null, (tx) => {
         for (const [feed, table] of [
           ["stale", STALE],
-          ["expunged", EXPUNGED],
+          ["observations", OBSERVED_WITHDRAWN],
+          ["observations", EXPUNGED],
         ] as const) {
           const [last] = runIn(tx, sql`SELECT MAX(position) AS position FROM ${table}`);
-          const position = Math.max(Number(last?.position ?? 0), state.reached(feed));
+          const position = Math.max(Number(last?.position ?? 0), reachedIn(tx, feed));
           if (position > 0) setReached(tx, feed, position);
         }
       });

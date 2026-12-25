@@ -123,7 +123,7 @@ import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
-import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
+import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
   contradictionCandidateActDid,
@@ -185,6 +185,7 @@ import {
   registersRegisterKind,
   registersUnmet,
 } from "./slice-registers.ts";
+import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
@@ -333,8 +334,6 @@ export const VOCABULARIES = {
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
   content,
-  "content.carried.is": contentCarriedIs,
-  "content.photo-copy-stands.is": contentPhotoCopyStandsIs,
   contradiction,
   "contradiction.weight": contradictionWeight,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
@@ -393,6 +392,9 @@ export const VOCABULARIES = {
   "registers.register-kind": registersRegisterKind,
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
+  renditions,
+  "renditions.carried.is": renditionsCarriedIs,
+  "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
   restore,
   "seal-format": sealFormat,
   standing,

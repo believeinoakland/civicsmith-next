@@ -15,8 +15,9 @@ import { bit, FEED_MOST, idOf, limitOf } from "./values.ts";
 import { canonicalOf } from "./viewer.ts";
 
 /** Marks what rested on another chain than the one there is now, at one place or, with `null`, in the whole document's
- *  text. What was stale already is marked anew where it was the reading before's again, which nothing is where there was
- *  none (`before` is `null`), as after a text was cleared. */
+ *  text; where its text was cleared (`now` is `null`), all that rested on any, a whole that holds no text included.
+ *  What was stale already is marked anew where it was the reading before's again, which nothing is where there was none
+ *  (`before` is `null`), as after a text was cleared. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
 function markStale(
@@ -25,13 +26,14 @@ function markStale(
   document: string,
   over: { readonly rests: Rests; readonly canon: string | null },
   before: { readonly chain: CanonicalChain | null } | null,
-  now: CanonicalChain | null,
+  now: { readonly chain: CanonicalChain | null } | null,
 ): void {
   const { rests, canon } = over;
+  const [isCleared, chain] = [bit(now === null), now?.chain ?? null];
   const at = state.instant();
   const moved = runIn(
     tx,
-    sql`SELECT p.address FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.rests = ${rests} AND (${canon} IS NULL OR p.canon = ${canon}) AND p.chain IS NOT ${now} AND (s.at IS NULL OR (${bit(before !== null)} AND p.chain IS ${before?.chain ?? null})) ORDER BY p.place_order, p.address`,
+    sql`SELECT p.address FROM ${PIECE} p LEFT JOIN ${STALE} s ON s.document = p.document AND s.address = p.address WHERE p.document = ${document} AND p.rests = ${rests} AND (${canon} IS NULL OR p.canon = ${canon}) AND (${isCleared} OR p.chain IS NOT ${chain}) AND (s.at IS NULL OR (${bit(before !== null)} AND p.chain IS ${before?.chain ?? null})) ORDER BY p.place_order, p.address`,
   );
   for (const { address = null } of moved)
     runIn(
@@ -41,23 +43,20 @@ function markStale(
   // canon:jzrssh — When the chain moves, an attestation becomes stale and is not deleted
   const attested = runIn(
     tx,
-    sql`SELECT a.id FROM ${ATTESTATION} a LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id WHERE a.document = ${document} AND a.rests = ${rests} AND (${canon} IS NULL OR a.canon = ${canon}) AND a.chain IS NOT ${now} AND s.id IS NULL`,
+    sql`SELECT a.id FROM ${ATTESTATION} a LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id WHERE a.document = ${document} AND a.rests = ${rests} AND (${canon} IS NULL OR a.canon = ${canon}) AND (${isCleared} OR a.chain IS NOT ${chain}) AND s.id IS NULL`,
   );
   for (const { id = null } of attested) add(tx, ATTESTATION_STALE, { id, document, at });
 }
 
 /** Joins the transaction in which a document's reading changes. The chains alone say what is marked: one reading may be
  *  told of again with another chain, as more of its pages land, and a piece is at an address of the whole chain,
- *  whichever pages those are. A reading that gave no chain marks nothing, for it found nothing better than what there
- *  was; a text cleared marks all that rested on it. */
+ *  whichever pages those are. A reading that holds no text and took the earlier one's place marks what rested on that
+ *  one's chain; one that failed took no place, and is never told of. A text cleared marks all that rested on it. */
 export function readingChanged(state: ContentState, open: Transaction, changed: ReadingChanged): void {
   const tx = state.join(open);
   const { document, before, now, pictures } = changed;
-  const chain = canonicalOf(now?.chain ?? null);
-  if (now === null || chain !== null) {
-    const was = before === null ? null : { chain: canonicalOf(before.chain) };
-    markStale(state, tx, document, { rests: "reading", canon: null }, was, chain);
-  }
+  const chained = (one: ReadingChanged["now"]) => (one === null ? null : { chain: canonicalOf(one.chain) });
+  markStale(state, tx, document, { rests: "reading", canon: null }, chained(before), chained(now));
   for (const { place, ...read } of pictures) {
     if (place.kind !== "image") continue;
     const canon = keyOf(asText(place));
@@ -67,7 +66,7 @@ export function readingChanged(state: ContentState, open: Transaction, changed: 
       document,
       { rests: "picture", canon },
       { chain: canonicalOf(read.before) },
-      canonicalOf(read.now),
+      { chain: canonicalOf(read.now) },
     );
   }
 }

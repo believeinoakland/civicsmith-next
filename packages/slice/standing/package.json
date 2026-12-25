@@ -20,6 +20,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
+    "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*"
   },
@@ -41,7 +42,6 @@
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
-    "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",

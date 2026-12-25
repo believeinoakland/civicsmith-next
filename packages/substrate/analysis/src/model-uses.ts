@@ -68,12 +68,53 @@ const column = (roles: readonly string[], locales: readonly string[]) =>
     ),
   });
 
+const undetermined = word("That it can't be told.", ["undetermined"]);
+/** What is said of a table's data, for a member to take up. */
+const tableSaid = (standings: readonly string[], units: readonly string[]) =>
+  record("What a document says of the table's data, each part null where none does; null for nothing.", {
+    standing: orNull(
+      record("How settled the source itself calls the data; never what you think of it.", {
+        standing: word("The standing that the source's words come to.", standings),
+        words: text("The source's own words, as written."),
+        passage: passage("The passage that says it."),
+      }),
+    ),
+    resolution: orNull(
+      either("Which period the data is of.", [
+        record("Each row is of a period of its own.", {
+          rows: either("Its unit.", [
+            record("A calendar unit.", { unit: word("The unit.", units) }),
+            record("A fiscal year.", {
+              unit: word("The unit.", ["fiscal_year"]),
+              body: text("Whose fiscal year it is, as its profile names the body; * for every body's."),
+            }),
+          ]),
+        }),
+        record("The whole table is of one period.", {
+          whole: record("The period.", {
+            start: text("Its first day, as YYYY-MM-DD."),
+            end: text("Its last day, as YYYY-MM-DD."),
+          }),
+        }),
+        undetermined,
+      ]),
+    ),
+    sourceDate: orNull(
+      either("The source's own date, only where its document states none.", [
+        record("The date.", { date: dateTime("The date."), reason: text("What it is known by.") }),
+        undetermined,
+      ]),
+    ),
+  });
+
 /** The closed lists what a model is told names. */
 export type Lists = {
   readonly calculationKinds: readonly string[];
   readonly columnRoles: readonly string[];
   readonly figureLocales: readonly string[];
   readonly lintKinds: readonly string[];
+  readonly standings: readonly string[];
+  readonly periodUnits: readonly string[];
 };
 
 /** What each op tells a model, by the op's name, given analysis' closed lists. */
@@ -157,6 +198,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
               }),
             ]),
             header: list("The columns' names, in order.", text("A name.")),
+            said: orNull(tableSaid(lists.standings, lists.periodUnits)),
           }),
         }),
         record("What a lint finding means.", {

@@ -178,6 +178,19 @@ test("nothing found is said of the whole only where all of it was looked through
   assert.ok(some.says("screen.find.part-none-so-far") && some.says("screen.intake.page-next"));
 });
 
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+test("a cited passage that was found says where more may stand at its place than was read", () => {
+  const cited = (readInPart: boolean) => {
+    const place = { kind: "pdf-page", ref: "page 1", page: 0 };
+    const said = { hidden: false, machineRead: true, wordsWider: false, useLimit: null };
+    const piece = { address: "A1", document: "INFO-1", place, ...said, readInPart };
+    const hits = [{ key: "c", undetermined: [], piece, excerpt: null }];
+    return searched({ lanes: [lane({ lane: "content", of: "content", hits })] });
+  };
+  assert.ok(cited(true).says("screen.document.more-stands-here"));
+  assert.ok(!cited(false).says("screen.document.more-stands-here"));
+});
+
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("where something is looked for to choose, that nothing matches is said only once all was looked through", () => {
   const looked = (over: object) =>

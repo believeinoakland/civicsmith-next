@@ -1,11 +1,13 @@
 # How `intake/file-safety` is split
 
-*Paper only, 25 December 2026, under ruling 528. Measured from `contract.ts` on `main` (99,472 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. The new promises were written out in full to be measured; they stand in no contract yet. No second reader has read this drawing. Bob is to see it before anything is built from it.*
+*Bob approved this on 25 December 2026 (`qy191a3bt`, item 762). The three contracts are written, in [`contracts/`](contracts/): [`fs-contracts.md`](../port/owed/fs-contracts.md) has what was decided in them, their sizes as measured, and the plan of the two jobs that build them; where it differs from this drawing, it holds.*
+
+*Paper only, 25 December 2026, under ruling 528. Measured from `contract.ts` on `main` (99,472 bytes, bound to its code), item by item, by script. The whole contract was read, and which source file reads which table. The new promises were written out in full to be measured. "In short" and the column "Bound" have the sizes of the contracts as written since; every other figure is of the drafts.*
 
 **In short**
-- **Three packages:** `intake/file-safety` **80 KB** (may this file be used, and what was found in it), `intake/safe-views` **19 KB** (the inert picture in which a file is looked at) and `intake/file-tools` **22 KB** (the outside security tools a team chooses).
+- **Three packages:** `intake/file-safety` **86 KB** (may this file be used, and what was found in it), `intake/safe-views` **23 KB** (the inert picture in which a file is looked at) and `intake/file-tools` **26 KB** (the outside security tools a team chooses).
 - Both new ones stand above file safety and use it. It uses neither: the tools fill one new slot in it, and the views call it.
-- **Cost to its users: only screens, the root and the words.** Thirteen packages' test worlds start file safety by hand, and none has to change for this.
+- **Cost to its users: only screens, the root and the words.** Eighteen test worlds, those of `tools/` with them, start file safety by hand, and none has to change for this.
 - **Worst cost:** file safety's own cases add their tools through the ops that leave, so they get a stand-in for the slot.
 - **One cut isn't enough.** Taking out the views alone leaves 90 KB, the line at which nothing more may be added without a cut, which is where the package stands today.
 
@@ -13,9 +15,9 @@
 
 | Piece | What it holds | Items of today | Assigned | Head, binding and imports | New promises | **Bound** | Source, est. |
 |---|---|---|---|---|---|---|---|
-| `intake/file-safety` | Whether a file is in use, and whether its bytes are still its own; notes, holds and their release; the threat grade; deeper checks; safe copies; opening the original; the scanner as it stands; who may have a file sent to which tool. 14 tables | 95 | 67.2 | 5.2 | 7.1 | **80** | 280 KB |
-| `intake/safe-views` | The safe view of a document's file and of one that waits in the inbox. 2 tables: the views, and the files derived for them | 20 | 12.3 | 6.6 | 0 | **19** | 45 KB |
-| `intake/file-tools` | The catalog; adding, testing and removing a tool; its key, budget and use; the one door by which anything reaches a tool; the lists of web reputation; the hourly figures for log tools; a copy left behind. 4 tables | 18 | 13.8 | 7.9 | 0 | **22** | 55 KB |
+| `intake/file-safety` | Whether a file is in use, and whether its bytes are still its own; notes, holds and their release; the threat grade; deeper checks; safe copies; opening the original; the scanner as it stands; who may have a file sent to which tool. 14 tables | 95 | 67.2 | 5.2 | 7.1 | **86** | 280 KB |
+| `intake/safe-views` | The safe view of a document's file and of one that waits in the inbox. 2 tables: the views, and the files derived for them | 20 | 12.3 | 6.6 | 0 | **23** | 45 KB |
+| `intake/file-tools` | The catalog; adding, testing and removing a tool; its key, budget and use; the one door by which anything reaches a tool; the lists of web reputation; the hourly figures for log tools; a copy left behind. 4 tables | 18 | 13.8 | 7.9 | 0 | **26** | 55 KB |
 
 KB are thousands of bytes, with what binding adds (3 to 5%) in them. The assigned bytes are counted. For the first two the whole contract was drafted and measured; for `file-tools` its frame was. Source is judged by file, the parts every package has written twice. `file-safety` still takes two checkers, being over 75.
 
@@ -28,7 +30,7 @@ KB are thousands of bytes, with what binding adds (3 to 5%) in them. The assigne
 | Nothing | 99.6 | none | 386 bytes are left; the next change of any size is stopped |
 | The views alone | 90.0 | 1 screen | The cheapest, but at the line at once |
 | The tools alone, above | 89.1 | 1 screen | The same |
-| **Views and tools, both above** | **79.5** | **2 screens** | **Drawn here.** Ten KB of room |
+| **Views and tools, both above** | **79.5** | **2 screens** | **Drawn here.** Ten KB of room on the drafts; some 3.5 as written (86.5) |
 | The tools beneath, alone | about 83.5 | 1 screen, 13 test worlds and `tools/world` | No slot, but every world must start one more package first: a chain of two or three jobs, and the longest tests there are run again |
 | The views, and the tools beneath | about 74 | the same, and 1 screen more | Under 75, so one checker is saved, at that price |
 | The views and the safe copies | about 90.3 | 1 screen | A copy is scanned, noted, sent to a tool and made for every file: six promises (5.2 KB) for 4.9 KB moved |
@@ -54,7 +56,7 @@ For the views, 3.1 KB:
 For the tools, 4.0 KB:
 
 4. The slot `registerOutsideTools`: which tools of a kind are on, sending one something, and the name of a copy left behind. Until it is filled no tool is on and nothing is sent, which is then true.
-5. `lookUpAgain`: once a reputation tool is turned on, every address is looked up again.
+5. `lookUpAgain`: once a reputation tool is turned on, every address is looked up again; and `armFileSafety`, which has the alarm set for it once that has committed.
 6. `figuresOf`: this package's own figures of an hour.
 
 **What the slot must never do:** send a file to a tool that is off or spent, or a limited document's file to an outside company unless its receiver asked. It asks all that again after its last wait, as `sendTo` does today, and counts the call before it is made.
@@ -116,14 +118,14 @@ Three jobs: **one for the contracts,** read against the whole of today's by some
 
 Each lands by itself, five packages at most, and `main` is whole after each. The code is moved, not written anew.
 
-- **Best beside wave 5,** after capture's family has landed (wave 4), which changes file safety's start and its cases, and before `intake/inbox`, whose comments name `forgetWaiting` and `waitingView` as file safety's: its paper contract is put right in the contract job, so nobody opens it twice. If the inbox lands first, three comments of its contract wait for its next change.
-- **No later wave waits for it.** Until it is done nothing more goes into `file-safety` than what capture's landing brings. If something must be added before Bob has seen this, `safe-views` goes first.
+- **Best beside wave 5,** after capture's family has landed (wave 4), which changes file safety's start and its cases. `intake/inbox` has landed, so three comments of its contract, which name `forgetWaiting` and `waitingView` as file safety's, wait for its next change.
+- **No later wave waits for it.** Until both have landed nothing more goes into `file-safety`.
 - Five tables change owner. That is free while nothing is installed.
 - **Where each would be cut again:** `file-safety` at 90 KB: the tools' slot turned round, beneath it, if it is the slot that has grown; else the safe copies, whose line is poor. The two others are small.
 - *Canon to reword:* `jz11mv`, whose body names safe views and the tools; and two new entries in `ywmjnp`, with the keys divided (`mmht2j`, `2ssvay`, `cvskqv` to the views, most of `gg7971` to the tools). No rule changes.
 - *Tests worth writing first:* with the slot empty nothing is sent and the grade counts no list; a tool turned off, spent or barred while a file is on its way gets nothing; a view of altered bytes withdraws the file through `judgeBytes`.
 
-*For Bob:* to see it. No member sees a difference.
+*For Bob:* nothing; he approved it (`qy191a3bt`). No member sees a difference.
 
 ## The full assignment
 
@@ -170,7 +172,7 @@ Every one of the 133 exported items, by the section it stands in today, each in 
 - *the scanner, for administrators (whole):* `ScannerShown`, `scannerState`, `SignaturesRecent`, `SignaturesUnderWay`, `fetchSignatures`
 - *when a document goes (whole):* `forgetDocument`
 - *what members are told:* `HoldPlacedCode`, `AddressListedCode`, `SecondWordCode`, `FILE_SAFETY_ITEMS`
-- *New promises, as written out:* `FileToView`, `fileToView`, `ViewedFiles`, `viewedFiles`, `viewMade`; `OutsideTool`, `NotSent`, `OutsideTools`, `OutsideToolsRegistered`, `registerOutsideTools`, `lookUpAgain`, `figuresOf`
+- *New promises, as written out:* `FileToView`, `fileToView`, `ViewedFiles`, `viewedFiles`, `viewMade`; `OutsideTool`, `NotSent`, `OutsideTools`, `OutsideToolsRegistered`, `registerOutsideTools`, `lookUpAgain`, `armFileSafety` (since the drafts), `figuresOf`
 
 ### `intake/safe-views`
 
