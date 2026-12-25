@@ -172,31 +172,32 @@ export const Cases = casesObject({
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a merge keeps what each attestation states that the event concerns and lies within, for whoever sees that one alone":
-    async (s) => {
-      const w = await world(s);
-      const firm = await entity(w, "institution", "Bay Paving");
-      const [session, hearing] = [await event(w), await event(w, "hearing")];
-      const secret = await datedFact(w, document(w, true), "2026-12-01", "signed");
-      const signing = (attestation: unknown, within: string) =>
-        wrote(w, holdEvent, {
-          kind: "signing",
-          status: "scheduled",
-          attestation,
-          where: null,
-          concerns: [firm],
-          within,
-        });
-      const keep = await signing({ datedFact: secret.id, passage: null }, session.id);
-      const absorb = await signing(testimony("I was there.", "2026-12-01"), hearing.id);
-      await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One signing." });
-      const read = async (ctx = w.ctx.ann) => {
-        const { concerns, within } = value(await act(w, readEvent, { event: absorb.id }, ctx));
-        return [concerns, within];
-      };
-      assert.deepEqual(await read(), [[firm], session.id], "once, though two attestations state it");
-      assert.deepEqual(await read(w.ctx.bo), [[firm], hearing.id]);
-    },
+  "a merge keeps what each attestation states of either event for whoever sees that one alone": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Bay Paving");
+    const [session, hearing] = [await event(w), await event(w, "hearing")];
+    const secret = await datedFact(w, document(w, true), "2026-12-01", "signed");
+    const holding = (kind: string, attestation: unknown, within: string) =>
+      wrote(w, holdEvent, {
+        kind,
+        status: "scheduled",
+        attestation,
+        where: null,
+        concerns: [firm],
+        within,
+      });
+    const keep = await holding("signing", { datedFact: secret.id, passage: null }, session.id);
+    const absorb = await holding("vote", testimony("I was there.", "2026-12-05"), hearing.id);
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One signing." });
+    const read = async (ctx = w.ctx.ann) => {
+      const { concerns, within, kind, when } = value(await act(w, readEvent, { event: absorb.id }, ctx));
+      return [concerns, within, kind, when?.value];
+    };
+    assert.deepEqual(await read(), [[firm], session.id, "signing", "2026-12-01"], "each once, the kept one's");
+    assert.deepEqual(await read(w.ctx.bo), [[firm], hearing.id, "vote", "2026-12-05"]);
+    const votes = (ctx = w.ctx.ann) => value(eventIdsConcerning(w.time, ctx, firm, "vote"));
+    assert.deepEqual([votes(), votes(w.ctx.bo)], [[], [keep.id]]);
+  },
 
   "a merged event is answered once, as the event it was merged into": async (s) => {
     const w = await world(s);

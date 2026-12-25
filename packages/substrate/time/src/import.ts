@@ -19,15 +19,7 @@ import type {
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
-import {
-  giveWay,
-  holdParticipant,
-  inTransaction,
-  logChange,
-  newEventId,
-  replaceParticipant,
-  withinLoops,
-} from "./event-acts.ts";
+import { giveWay, holdParticipant, inTransaction, logChange, newEventId, replaceParticipant } from "./event-acts.ts";
 import {
   addConcerns,
   type DatedAttestation,
@@ -43,7 +35,9 @@ import {
   putOffInZone,
   rebuildWhen,
   standing,
+  withinLoops,
 } from "./events.ts";
+import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -316,6 +310,7 @@ export async function importSourceRowsRun(
     const written: EventId[] = [];
     const moved: EventId[] = [];
     const changed: Moved[] = [];
+    const open = new OpenToTeam(state);
     const eventOf = new Map<string, { event: EventId; attestation: string }>();
     for (const row of rows) {
       const [held] = runIn(
@@ -393,9 +388,11 @@ export async function importSourceRowsRun(
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
-      // An event never lies within itself: a row whose larger event lies within it is kept out, and the change logged.
+      // An event never lies within itself: a row whose larger event every member sees lie within it is kept out, and the
+      // change logged; where only some see that, the row is held and each call judges it (`upwardFrom`).
+      // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
       // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-      if (withinLoops(state, tx, own.event, up))
+      if (withinLoops(open, ctx, tx, own.event, up))
         logChange(
           state,
           tx,
