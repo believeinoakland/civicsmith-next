@@ -859,7 +859,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const forgetters = [
     LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
+    INTERPRETATION_PACKAGE,
     ACQUISITION_PACKAGE,
+    TEXT_PACKAGE,
     CONTENT_PACKAGE,
     OPERATIONS_PACKAGE,
     FOLLOWING_PACKAGE,
@@ -907,36 +909,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerUseReader(record, useReader(safety)));
-  const acquiring = kept(
-    startAcquisition({
-      ...holds(ACQUISITION_PACKAGE),
-      ...common,
-      capturing,
-      reviewing,
-      withholding,
-      safety,
-      looks,
-      pdf: fleet.pdf,
-      ocr: fleet.ocr,
-      build: release.build,
-      record: recordOf(ACQUISITION_PACKAGE),
-      work: workOf(ACQUISITION_PACKAGE, [READING_WORK]),
-      items: itemsOf(ACQUISITION_PACKAGE, ACQUISITION_ITEMS),
-    }),
-  );
-  const text = kept(
+  const { text, landing } = kept(
     startText({
       ...holds(TEXT_PACKAGE),
       ...common,
       capturing,
       withholding,
       safety,
-      acquiring,
       ocr: fleet.ocr !== null,
       record: recordOf(TEXT_PACKAGE),
     }),
   );
-  const interpreting = kept(
+  const { interpreting, kinds } = kept(
     startInterpretation({
       ...holds(INTERPRETATION_PACKAGE),
       ...common,
@@ -946,8 +930,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       safety,
       text,
       looks,
-      acquiring,
       record: recordOf(INTERPRETATION_PACKAGE),
+      work: workOf(INTERPRETATION_PACKAGE, [READING_WORK]),
+    }),
+  );
+  // The two holds by which a reading is landed go to this package and to no other.
+  const acquiring = kept(
+    startAcquisition({
+      ...holds(ACQUISITION_PACKAGE),
+      ...common,
+      capturing,
+      reviewing,
+      withholding,
+      safety,
+      looks,
+      text,
+      landing,
+      kinds,
+      pdf: fleet.pdf,
+      ocr: fleet.ocr,
+      build: release.build,
+      record: recordOf(ACQUISITION_PACKAGE),
+      items: itemsOf(ACQUISITION_PACKAGE, ACQUISITION_ITEMS),
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
@@ -1689,6 +1693,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     capturing,
     gathering,
     reviewing,
+    text,
+    interpreting,
     acquiring,
     contents,
     bias,

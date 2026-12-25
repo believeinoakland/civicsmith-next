@@ -111,7 +111,12 @@ export async function askOcr(
     return { read, checked: digestChecked };
   }
   const refused = (as: OcrWorkerRefused["refused"], more: Partial<OcrRead & OcrWorkerRefused> = {}): OcrRead => ({
-    read: { ok: false, refused: as, code: answer.code, legibility: more.legibility ?? null },
+    read: {
+      ...{ ok: false, refused: as, code: answer.code },
+      build: "build" in answer ? (answer.build ?? null) : null,
+      engine: "engine" in answer && answer.engine ? { name: answer.engine.name, version: answer.engine.version } : null,
+      legibility: more.legibility ?? null,
+    },
     checked: more.checked ?? false,
   });
   switch (answer.code) {

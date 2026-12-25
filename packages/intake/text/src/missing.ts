@@ -288,7 +288,10 @@ export function byKey(a: Key, b: Key): number {
 export function mayMiss(state: State, body: Body, list: ListKind): boolean {
   if (body.side === "waiting") return true;
   const end = says(state, body, "structureEnd") as { readonly unestablished: readonly string[] } | null;
-  if (end?.unestablished.includes(list) || says(state, body, "structureRefused") !== null) return true;
+  if (says(state, body, "structureRefused") !== null) return true;
+  // The pictures of a PDF stand on its pages' accounts, and never in what its reader lists.
+  const byPage = list === "images" && formatOf(state, body) === "pdf";
+  if (!byPage && end?.unestablished.includes(list)) return true;
   if (body.pages !== null && !cameToAll(state, body)) return true;
   return missedOf(state, body).some(({ of, said }) =>
     of === "part" ? said.misses.includes(list) : of === "note" ? said.textLost : body.pages === null,
@@ -302,9 +305,8 @@ export const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
 const NOT_SEEN: readonly (string | null)[] = ["page-unreadable", "reader-ended", "file-unavailable", "encrypted"];
 const isSeen = ({ half, record }: PageKept): boolean =>
   !half && record.pictures !== null && !NOT_SEEN.includes(record.unread);
-/** Whether things of a kind were looked for in all of a document. Of a PDF only its pictures are, by the accounts of its
- *  pages, since nothing else that stands beside its text comes with a reading of it; and of a workbook nobody tells
- *  whether rows or columns are hidden. */
+/** Whether things of a kind were looked for in all of a document: of a PDF's pictures, by the accounts of its pages; of
+ *  all else, as its reader says. Of a workbook nobody tells whether rows or columns are hidden. */
 // canon:2j973e — A container's extents have three states, and are never zero
 export function isLookedFor(state: State, body: Body, list: ListKind): boolean {
   const format = formatOf(state, body);

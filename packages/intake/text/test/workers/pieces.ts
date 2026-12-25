@@ -74,6 +74,7 @@ const recordOf = (page: number, made: PageMade): PageRecord => {
     chars: text.length,
     glyphs: text.replace(/\s/g, "").length,
     textSha256: text === "" ? null : digestOf(text),
+    triedBy: [made.by ?? MAIN],
     marks: (made.pictures ?? []).map((rect) => ({
       page,
       reason: "image-unread",
@@ -141,6 +142,7 @@ export function reading(total: number, held: Readonly<Record<number, PageMade>> 
         units: spoken.flatMap(([page, made]) => unitsOf(page, made)),
         pages: spoken.map(([page, made]) => recordOf(page, made)),
         kept: given.filter(([, { kept }]) => kept).map(([page]) => page),
+        stood: [],
         lines: [],
         chain: chainOf(so),
         unread: [],

@@ -63,6 +63,7 @@ const encrypted = (pages: number, from: number): PdfRangeReading => ({
   metadata: null,
   pageBoxes: null,
   links: [],
+  active: null,
   images: null,
   imagesWhy: { code: "encrypted" },
   producer: { ...UNNAMED, why: "encrypted" },
@@ -133,7 +134,9 @@ function rangeOf(pages: number, from: number, cuts: readonly PageCut[]): PdfRang
     metadata: null,
     // The boxes of the pages that are not in this range are not known.
     pageBoxes: { boxes, ofPage: Array.from({ length: pages }, (_, page) => boxOf.get(page) ?? null) },
+    // A page cut out of the file tells nothing of the document whole.
     links: [],
+    active: null,
     ...(imagesWhy === null ? { images } : { images: null, imagesWhy, imagesListed: images }),
     producer: cuts.find(({ producer }) => producer !== null)?.producer ?? UNNAMED,
     textGlyphs: sum((cut) => cut.textGlyphs),

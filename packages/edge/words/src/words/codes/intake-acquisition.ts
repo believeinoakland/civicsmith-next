@@ -8,7 +8,7 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | At<Acquisition.TextState, "text">
-  | Acquisition.NothingReads
+  | Text.NothingReads
   | At<Acquisition.Progress, "of">
   | Acquisition.TextRepair
   | At<Acquisition.Again, "what">
@@ -124,6 +124,7 @@ export const acquisition = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     whole: "All of it",
     transcription: "Typing out by the assistant",
     no_text: "because it has no text",
+    not_transcribed: "because none of its text was read",
     text_undetermined: "because its text can't be made out",
     never_read: "because it was never read",
     page: "a page",
@@ -132,6 +133,8 @@ export const acquisition = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     rest: "the rest",
     "no-pdf-worker": "because your team's Civicsmith has no program that reads PDFs",
     "reader-ended": "because the program that reads it stopped partway",
+    "picture-partly-legible": "A picture was read only in part.",
+    text_given_in_part: "Part of this was not read closely.",
     unread: "Not read yet",
     no_ocr_worker: "because your team's Civicsmith has no program that reads pictures of pages",
     picture_not_readable: "because no program here can read a picture of this kind",

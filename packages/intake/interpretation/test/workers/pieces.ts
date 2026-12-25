@@ -115,6 +115,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
           chars: isRead ? text.length : 0,
           glyphs: isRead ? text.replace(/\s/g, "").length : 0,
           textSha256: isRead ? digestOf(text) : null,
+          triedBy: [producerOf(machine.includes(n), build)],
           marks: (pictures.includes(n) ? [PICTURED] : []).map((rect) => ({
             page: n,
             reason: "image-unread",
@@ -155,6 +156,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
     units,
     pages,
     kept: [],
+    stood: [],
     lines: how.lines ?? [],
     chain: composed.chain,
     unread: [],

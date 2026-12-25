@@ -339,13 +339,19 @@ export const Cases = casesObject({
     const some = await w.done("ann", besideText, { ...asked, after: null });
     const rest = await w.done("ann", besideText, { ...asked, after: some.next });
     assert.deepEqual([...some.items, ...rest.items], shown);
-    // Nothing else that stands beside a PDF's text comes with a reading of it.
+    // Nobody has told of what else stands beside its text.
     assert.deepEqual(await of(r.document, "link"), [[], false]);
     const id = value(begin("whole"));
     const ladder = reading(2);
-    whole(id, ladder.piece(pages));
+    const given = ladder.piece(pages);
+    // A PDF's reader never says that all pictures are listed: they stand on its pages' accounts.
+    const lists = { tables: [], named: [], images: [], links: [], envelope: [], active: [], unread: [] };
+    const told = { facts: null, properties: null, imagesWhy: null, unestablished: ["images", "envelope"] };
+    whole(id, { ...given, piece: { ...given.piece, structure: { lists, end: told } as never } });
     value(end(id, ladder.finished()));
     assert.deepEqual(await of(r.document, "image"), [shown, true]);
+    assert.deepEqual(await of(r.document, "link"), [[], true]);
+    assert.deepEqual(await of(r.document, "envelope"), [[], false]);
   },
 
   "a workbook tells the sheets its rows are hidden in, and a web page lists no link": async (state, env) => {
