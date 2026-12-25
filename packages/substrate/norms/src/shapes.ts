@@ -21,15 +21,20 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
 export const CITATION_MAX = 200;
 /** The most characters a member's reason holds. */
 export const REASON_MAX = 2000;
+/** The longest reason the record takes for a release, as it counts it: by the text's `length`. */
+export const RELEASE_REASON_MAX = 500;
 /** The most characters a name, a place searched or a records request's reference holds. */
 export const NAME_MAX = 500;
 
 /** A member's text, trimmed, or `null` where it is not text, blank, or longer than the limit in characters. */
 export function memberText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length === 0 || [...trimmed].length > max ? null : trimmed;
+  const size = charactersOf(value);
+  return size === 0 || size > max ? null : value.trim();
 }
+
+/** How many characters a member's text holds, trimmed; none where it is not text. */
+export const charactersOf = (value: unknown): number => (typeof value === "string" ? [...value.trim()].length : 0);
 
 /** The most characters a document's id holds. */
 const DOCUMENT_ID_MAX = 200;

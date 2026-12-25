@@ -1,6 +1,6 @@
 # `w4-norms-contracts`: the contracts of `substrate/norms` and `substrate/norm-binding`, on paper
 
-The papers are [`substrate-norms.ts`](../../splits/contracts/substrate-norms.ts) and [`substrate-norm-binding.ts`](../../splits/contracts/substrate-norm-binding.ts), made from the contract as pull request 396 has it with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers were `substrate-norms.ts` and `substrate-norm-binding.ts`, which are now the two packages' own contracts, made from the contract as pull request 396 has it with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

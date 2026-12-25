@@ -27,12 +27,12 @@ type Declared = Pick<C.Norm, "held" | "copy" | "period" | "basis"> & {
 export function normFileReferences(state: NormsState): FileReferencesReader {
   return (file, ctx) => {
     if (file.path !== "norm.json") return null;
-    const [row] = state.rows(sql`SELECT kind, detail FROM ${NORM} WHERE id = ${file.bundle}`);
+    const [row] = state.rows(sql`SELECT kind, detail, proposal FROM ${NORM} WHERE id = ${file.bundle}`);
     const held: unknown = json(file.text);
     if (row === undefined || !isObject(held)) return null;
     const norm = held as Declared;
     if (norm.held.state === "text" && !textReadable(state, ctx, text(row.kind), json(row.detail))) return null;
-    if (norm.proposal !== null && proposalSeen(state, ctx, norm.proposal) === null) return null;
+    if (norm.proposal !== null && proposalSeen(state, ctx, row) === null) return null;
     const names: FileReference[] = passagesNamed(norm.held, norm.copy, norm.period, norm.basis).map((one) => ({
       document: one.document as Id<string>,
       extent: one.extent as never,

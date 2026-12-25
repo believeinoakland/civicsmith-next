@@ -46,9 +46,6 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../contracts"
-    },
-    {
       "path": "../entities"
     },
     {
