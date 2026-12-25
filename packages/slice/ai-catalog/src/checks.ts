@@ -20,7 +20,7 @@ type Admin = NotASession | NotAnAdministrator;
 
 /** Whether a level requires a check and, where it does, whether stated exceptions are enough for it: `null` where it
  *  does not. */
-function requiredAt(state: AiState, of: C.AccountOwner, check: C.CheckId): boolean | null {
+function requiredAt(state: AiState, of: C.SettingsOwner, check: C.CheckId): boolean | null {
   const { table, owner } = placeOf(of);
   const row = state.row(sql`SELECT value FROM ${table} WHERE owner = ${owner} AND name = ${check}`);
   return row === null ? null : json<{ readonly acceptsExceptions: boolean }>(row.value).acceptsExceptions;
@@ -29,7 +29,7 @@ function requiredAt(state: AiState, of: C.AccountOwner, check: C.CheckId): boole
 function putRequired(
   state: AiState,
   put: Put,
-  of: C.AccountOwner,
+  of: C.SettingsOwner,
   check: C.CheckId,
   acceptsExceptions: boolean | null,
   by: Actor,
@@ -48,7 +48,7 @@ function putRequired(
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 // canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
 export function checksFor(state: AiState, project: ProjectId | null, member: Actor | null): readonly C.CheckStanding[] {
-  const levels: readonly C.AccountOwner[] = [
+  const levels: readonly C.SettingsOwner[] = [
     TEAM,
     ...(project === null ? [] : [{ kind: "project", project } as const]),
     ...(member === null ? [] : [{ kind: "member", member } as const]),
@@ -71,7 +71,7 @@ export function checksFor(state: AiState, project: ProjectId | null, member: Act
 }
 
 /** The checks as they stand for one owner's own look. */
-export const checksOf = (state: AiState, owner: C.AccountOwner): readonly C.CheckStanding[] =>
+export const checksOf = (state: AiState, owner: C.SettingsOwner): readonly C.CheckStanding[] =>
   checksFor(state, owner.kind === "project" ? owner.project : null, owner.kind === "member" ? owner.member : null);
 
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
@@ -95,7 +95,7 @@ export async function requireCheck(
   state.write(ctx.caller, (put) => {
     putRequired(state, put, may.value, check, required ? acceptsExceptions : null, ctx.caller);
     const set = { check, required, ...(required ? { acceptsExceptions } : {}) };
-    putChange(state, put, may.value, ctx.caller, "check_required", null, set);
+    putChange(state, put, may.value, ctx.caller, "check_required", set);
   });
   return accept(checksOf(state, may.value));
 }
@@ -137,7 +137,7 @@ export function answersNow(state: AiState): (check: C.CheckId, ai: C.AiId) => C.
 
 function checkNow(state: AiState, check: C.TeamCheckId): C.TeamCheck {
   const held = teamChecks(state).find((one) => one.check === check);
-  if (held === undefined) throw new TypeError("ai-accounts: a check just written is not held");
+  if (held === undefined) throw new TypeError("ai-catalog: a check just written is not held");
   return held;
 }
 
@@ -158,7 +158,7 @@ export async function writeCheck(
     put(
       sql`INSERT INTO ${TEAM_CHECK} (id, words, made_by, made_at) VALUES (${check}, ${words}, ${ctx.caller}, ${state.now()})`,
     );
-    putChange(state, put, TEAM, ctx.caller, "check_written", null, { check, words });
+    putChange(state, put, TEAM, ctx.caller, "check_written", { check, words });
   });
   return accept(checkNow(state, check));
 }
@@ -178,7 +178,7 @@ export async function removeCheck(
     put(sql`DELETE FROM ${TEAM_CHECK_ANSWER} WHERE id = ${check}`);
     for (const table of [TEAM_SETTING, PROJECT_SETTING, MEMBER_SETTING])
       put(sql`DELETE FROM ${table} WHERE name = ${check}`);
-    putChange(state, put, TEAM, ctx.caller, "check_removed", null, { check, words: String(row.words) });
+    putChange(state, put, TEAM, ctx.caller, "check_removed", { check, words: String(row.words) });
   });
   return accept({ check });
 }
@@ -207,7 +207,7 @@ export async function answerCheck(
       sql`INSERT INTO ${TEAM_CHECK_ANSWER} (id, ai, answer, basis, answered_by, answered_at) VALUES (${check}, ${ai}, ${JSON.stringify(answer)}, ${basis}, ${ctx.caller}, ${state.now()})
         ON CONFLICT (id, ai) DO UPDATE SET answer = excluded.answer, basis = excluded.basis, answered_by = excluded.answered_by, answered_at = excluded.answered_at`,
     );
-    putChange(state, put, TEAM, ctx.caller, "check_answered", null, { check, ai, answer, basis });
+    putChange(state, put, TEAM, ctx.caller, "check_answered", { check, ai, answer, basis });
   });
   return accept(checkNow(state, check));
 }

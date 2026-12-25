@@ -4,18 +4,18 @@ import type { NotASession } from "@civicsmith/kernel-authority";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, accountsBeyondTeam, liveAccounts, ownersList, servedBy } from "./account.ts";
 import { askedToday } from "./acts.ts";
-import { type Catalog, catalogNow, hasEnded } from "./catalog.ts";
+import { catalogNow, hasEnded } from "./catalog.ts";
 import { DAY_MS, type Days, daysFor, instantOf } from "./days.ts";
 import { freeLeft, freeOf, isReached, limitKey, loanStandingsOf, standingsOf } from "./limits.ts";
 import { objectionsTo } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
-import { setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
-import { ACCOUNT, AI_CALL, LISTED, OWN_AI_TEST, SEEN } from "./tables.ts";
+import { ACCOUNT, AI_CALL, LISTED, SEEN } from "./tables.ts";
 
 /** How long before a term takes effect it is told. */
 const SOON = 30 * DAY_MS;
@@ -36,7 +36,7 @@ function ownersFor(state: AiState, ctx: CallContext): readonly C.AccountOwner[] 
   return [...(ctx.sight.administers ? [TEAM] : []), ...projects, { kind: "member", member: ctx.caller }];
 }
 
-function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account): Generator<C.AiAttention> {
+function* ofAccount(state: AiState, catalog: Catalog.CatalogNow, days: Days, held: Account): Generator<C.AiAttention> {
   const { account } = held;
   // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
   const asked = askedToday(state, held, days.of(state.nowMs()));
@@ -87,11 +87,11 @@ const mostText = (limit: C.AccountLimit): string =>
 
 /** What the list says of the AIs and plans an owner's accounts are on. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-function* ofList(state: AiState, catalog: Catalog, accounts: readonly Account[]): Generator<C.AiAttention> {
+function* ofList(state: AiState, catalog: Catalog.CatalogNow, accounts: readonly Account[]): Generator<C.AiAttention> {
   const now = state.nowMs();
-  const served = new Map(accounts.flatMap((held) => servedBy(catalog, held)).map((view) => [view.ai, view.entry]));
-  for (const [ai, entry] of served) {
-    if (!("standing" in entry)) continue;
+  for (const ai of new Set(accounts.flatMap((held) => servedBy(catalog, held).map((one) => one.ai)))) {
+    const entry = catalog.ai(ai);
+    if (entry === null || !("standing" in entry)) continue;
     const { standing } = entry;
     const on = entry.endsOn.known ? entry.endsOn.value : null;
     if (hasEnded(standing.standing) || on !== null)
@@ -138,7 +138,7 @@ function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttentio
       removed: {
         account: row.account as C.AiAccountId,
         name: String(row.name),
-        plan: row.plan as C.AiPlanId,
+        plan: row.plan as Catalog.AiPlanId,
         removed: row.removed_at as Instant,
       },
       aiName: String(row.removed_with),
@@ -146,7 +146,7 @@ function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttentio
 }
 
 /** What administrators are told of the whole copy. */
-function* ofTeam(state: AiState, catalog: Catalog): Generator<C.AiAttention> {
+function* ofTeam(state: AiState, catalog: Catalog.CatalogNow): Generator<C.AiAttention> {
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   for (const held of accountsBeyondTeam(state))
     if (held.stop !== null) yield { about: "stopped", account: held.account, whose: "another_owner", stop: held.stop };
@@ -154,7 +154,7 @@ function* ofTeam(state: AiState, catalog: Catalog): Generator<C.AiAttention> {
   for (const row of state.rows(
     sql`SELECT ai, answered_by, MIN(ms) AS since FROM ${AI_CALL} WHERE other_model = 1 GROUP BY ai, answered_by ORDER BY since, ai, answered_by`,
   )) {
-    const [ai, answeredBy] = [row.ai as C.AiId, String(row.answered_by)];
+    const [ai, answeredBy] = [row.ai as Catalog.AiId, String(row.answered_by)];
     yield {
       about: "another_model",
       item: itemOf(["another_model", ai, answeredBy]),
@@ -164,19 +164,13 @@ function* ofTeam(state: AiState, catalog: Catalog): Generator<C.AiAttention> {
     };
   }
   // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
-  const list = catalog.listState;
+  const { list } = catalog;
   if (list === null) yield { about: "no_list" };
   else if (list.old) yield { about: "list_old", fetched: list.fetched };
   // canon:jg6v82 — Test an AI that isn't listed
-  for (const row of state.rows(
-    sql`SELECT test FROM ${OWN_AI_TEST} WHERE state = ${"found"} OR state = ${"failed"} ORDER BY made_ms, test`,
-  )) {
-    const test = row.test as C.AiTestId;
-    yield { about: "test_done", item: itemOf(["test_done", test]), test };
-  }
+  for (const test of catalog.testsOver) yield { about: "test_done", item: itemOf(["test_done", test]), test };
   // canon:7fj7wj — Regular re-tests cover only the AIs teams use, within a monthly cap, and an administrator may switch them off
-  const retests = setting(state, TEAM, "retests");
-  if (retests?.value === false) yield { about: "retests_off", since: retests.at };
+  if (catalog.retestsOffSince !== null) yield { about: "retests_off", since: catalog.retestsOffSince };
 }
 
 /** Everything for the caller, the same thing said once though it concerns several of their accounts. */

@@ -2,18 +2,15 @@
 // credentials and by a ChatGPT sign-in, each from connecting to its first call.
 import assert from "node:assert/strict";
 import { providers } from "@civicsmith/fleet-keyholder";
+import { type AiId, type AiPlanId, type PriceLine, requireCheck } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  type AiId,
-  type AiPlanId,
   beginSignIn,
   connectAccount,
   finishSignIn,
   myAi,
   openingStatement,
   ownersAi,
-  type PriceLine,
-  requireCheck,
   setLimits,
   switchAccount,
 } from "../../contract.ts";
