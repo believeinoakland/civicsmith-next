@@ -11,7 +11,7 @@ const engine = by(3, "ocr-worker", "tess", "5");
 const model: PageProducer = by(4, "transcriber", "vision", "3");
 
 const record = (page: LadderPage, producers: readonly PageProducer[], more: object = {}) =>
-  pageRecord({ page, producers, unread: null, pictures: null, ...more });
+  pageRecord({ page, producers, triedBy: producers, unread: null, pictures: null, ...more });
 
 /** The provenance of a document of pages, the recognizer given those of its scope. */
 async function read(

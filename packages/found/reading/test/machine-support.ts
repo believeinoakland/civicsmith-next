@@ -171,6 +171,7 @@ export function rangeOf(
       ofPage: pages.map(() => 0),
     },
     links: [],
+    active: from === 0 ? [] : null,
     images: [],
     producer: noMaker,
     textGlyphs: 0,
@@ -219,7 +220,14 @@ export const ocrRefused = (
   refused: OcrWorkerRefused["refused"],
   code: string,
   legibility: OcrWorkerRefused["legibility"] = null,
-): OcrWorkerRefused => ({ ok: false, refused, code, legibility });
+): OcrWorkerRefused => ({
+  ok: false,
+  refused,
+  code,
+  build: "o1",
+  engine: { name: "tess", version: "5.3" },
+  legibility,
+});
 
 /** An OCR worker that reads every page as `scan <page>`, and an engine nobody calibrated. */
 export const ocr: Readers = {

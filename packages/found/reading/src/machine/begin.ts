@@ -133,6 +133,7 @@ export function beginReading(input: ReadingInput): { readonly ok: true; readonly
     noted: [],
     lost: null,
     layerMaker: null,
+    beside: null,
     pages: [],
     kept: [],
     producers: [],
@@ -198,6 +199,7 @@ function beginPages(
       ...openPicture(picture, record.pictures, room),
       by: by.map((producer) => placed(producers, producer).at),
       ways: of,
+      tried: [],
       standing: isTranscribed(record) || base.purpose === "transcribe-pages",
     });
   }
