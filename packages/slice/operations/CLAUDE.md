@@ -36,7 +36,7 @@ What a watch and a named request fetch. That such an act stands, whose it is, wh
 
 **Unwatched sources**: `proposedWatches`, `declineWatch`.
 
-Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerMeetingClock`. For the packages above and below: `newsAfter` and the `standing` of `watchReader` (internal, no sight), `actsResting` (what holds back limiting a document), `OPERATIONS_READINGS` and `operationsRebuild` (the export, and a copy put back), `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
+Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerMeetingClock`, whose clock says by `meetingsChanged` that it answers otherwise for a document. For the packages above and below: `newsAfter` and the `standing` of `watchReader` (internal, no sight), `actsResting` (what holds back limiting a document), `OPERATIONS_READINGS` and `operationsRebuild` (the export, and a copy put back), `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
 
 Consumers: `monitoring-cadence`, `named-requests`, `archive-fallback`, and `standing-findings`, which fetches nothing.
 

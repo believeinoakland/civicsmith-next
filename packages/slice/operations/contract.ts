@@ -154,6 +154,7 @@ import {
   watchInvestigation as watchInvestigationImpl,
 } from "./src/resting.ts";
 import {
+  meetingsChanged as meetingsChangedImpl,
   registerMeetingClock as registerMeetingClockImpl,
   startOperations as startOperationsImpl,
 } from "./src/start.ts";
@@ -1151,6 +1152,16 @@ export type MeetingClock = (document: Id<string>, after: Instant) => Instant | n
 // canon:n3n7eb — Ask for a document to be monitored
 export const registerMeetingClock: (operating: Operating, clock: MeetingClock) => Outcome<true, SlotFilled> =
   registerMeetingClockImpl;
+
+/** Takes the handle, an open transaction, which it joins, and a document of which the clock may now answer otherwise, as
+ *  when a member names its body or a meeting is moved. The next turn of each act judged against that document, whoever
+ *  may see the act, is worked out anew from what the transaction holds by then, so the caller writes first what its
+ *  clock answers by. An act that isn't at `per_meeting`, or doesn't stand, keeps the turn it had. Nobody is put behind
+ *  an act, and its history gets no line but the turns missed. It answers nothing, and it arms nothing: once the
+ *  transaction has committed the caller calls `armActs` of `slice/standing-acts`. Internal: it applies no sight. */
+// canon:n3n7eb — Ask for a document to be monitored
+export const meetingsChanged: (operating: Operating, tx: Transaction, document: Id<string>) => void =
+  meetingsChangedImpl;
 
 /** Takes the handle, and returns the reader by which `intake/review` tells whether an address was watched from one
  *  instant to another with no change found, which a link's verdict then says to every reader of the page. So it reads

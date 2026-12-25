@@ -83,6 +83,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -403,9 +404,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const attesting = value(
     startAttestations({ ...holds(ATTESTATIONS_PACKAGE), provenance, fetching, signIns, signingKey: undefined }),
   );
+  const captures = holds(CAPTURE_PACKAGE, [INFORMATION]);
   const capturing = value(
     startCapture({
-      ...holds(CAPTURE_PACKAGE, [INFORMATION]),
+      ...captures,
       fileHold: fileHold(keeping),
       provenance,
       attesting,
@@ -669,6 +671,19 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       });
       await armCapture(capturing);
       return outcome;
+    },
+    /** Limits a document to projects by the record alone: capture keeps what was published open today, and what a read
+     *  tells of a limited one does not rest on that. */
+    restrict: async (document: Id<string>, restrictedTo: readonly Id<string>[]): Promise<void> => {
+      const ctx = await as("ann");
+      const asked = {
+        bundles: [document],
+        restrictedTo,
+        projects: [TIPS, DUES],
+        reason: "It was given in confidence.",
+      };
+      const by = written(CAPTURE_PACKAGE.name, "ann");
+      value(transact(captures.store, by, (tx) => restrictBundles(captures.record, tx, ctx, asked)));
     },
     open: async (who: Who, documents: readonly Id<string>[]) => {
       const ctx = await as(who);

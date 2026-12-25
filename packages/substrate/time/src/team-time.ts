@@ -11,6 +11,8 @@ import {
   attestationsSeen,
   concernsSeen,
   datedInOrder,
+  dateGiven,
+  daysPutOffFrom,
   deriveWhen,
   entityHeld,
   eventIdOf,
@@ -45,6 +47,9 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>): TeamEvent 
   if (seen.length === 0) return null;
   const { when } = deriveWhen(datedInOrder(open, null, event), new Set(seen.map((att) => text(att.id))));
   const { status, putOff } = statusSeen(open, ctx, event, when);
+  const held = when === null ? null : plain(when);
+  // An event with no status that the team sees was put off by none.
+  const putOffFrom = status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }));
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {
     const shown = ids.flatMap((one) => {
@@ -57,7 +62,7 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>): TeamEvent 
   };
   const concerns = named(concernsSeen(open, ctx, event)) as readonly Id<string>[];
   const answers = named(answersSeen(open, ctx, event)) as readonly EventId[];
-  return { id: event, status, putOff, when: when === null ? null : plain(when), concerns, answers, namesUnseen };
+  return { id: event, status, putOff, putOffFrom, when: held, concerns, answers, namesUnseen };
 }
 
 /** A document open to the team: what it states of its publication, and the events it attests. */

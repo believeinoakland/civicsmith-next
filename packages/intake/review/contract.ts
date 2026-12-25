@@ -131,7 +131,7 @@ import { registerContested as registerContestedImpl } from "./src/releasing.ts";
 import { heldDocuments as heldDocumentsImpl, stillWaiting as stillWaitingImpl } from "./src/seen.ts";
 import { startReview as startReviewImpl } from "./src/start.ts";
 import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggesting.ts";
-import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
+import { newerDocuments as newerDocumentsImpl, versionsServed as versionsServedImpl } from "./src/versions.ts";
 
 // ---- binding ----
 
@@ -382,6 +382,32 @@ export const heldAt: Op<
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const newerDocuments: (reviewing: Reviewing) => (document: Id<string>) => readonly Id<string>[] | null =
   newerDocumentsImpl;
+
+/** One time that an address came to serve another document than before: the document, the earlier one it repeats (as in
+ *  `heldAt`), and when that turn came into the record: the latest of when it and the one before it in the list were served
+ *  and entered. A copy taken earlier may come late, and gives its own turn and the one after it that day, so `at` may
+ *  fall further down the list; whoever tells what is new since an instant takes each entry by its own `at`. */
+export type VersionServed = {
+  readonly document: InformationId;
+  readonly repeats: InformationId | null;
+  readonly at: Instant;
+};
+
+/** Takes the handle, the call's context and a document, and answers what its own address (`HeldDocument.address`) served
+ *  since it first served that document, in order, that document first: one entry each time it served another than just
+ *  before. `null` where the address's history can't be read, as `newerDocuments` says; none for a document of no address,
+ *  or one the call may not see. An archive's copy counts once, by when the document entered, and only where such a copy
+ *  brought it in, since nothing tells when one of a document held already came. What a member only says was
+ *  published there, an archive's copy of an unknown day and an address cut back give none; but that document
+ *  begins the list however it came. Documents the call may not see are left out first. */
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+// canon:m3nb22 — A count is a disclosure
+export const versionsServed: (
+  reviewing: Reviewing,
+  ctx: CallContext,
+  document: Id<string>,
+) => readonly VersionServed[] | null = versionsServedImpl;
 
 // ---- a page's parts, and the page as it looked ----
 

@@ -2,7 +2,7 @@
 
 import { registerNamedRequests } from "@civicsmith/intake-gathering";
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
   type CallContext,
@@ -16,6 +16,7 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { projectJoined, type SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { MeetingClock, Operating, OperationsStart, RegistrationRefused } from "../contract.ts";
@@ -30,8 +31,10 @@ import { accept, refuse } from "./outcome.ts";
 import { requestReaders, watchSeen } from "./readers.ts";
 import * as requesting from "./requesting.ts";
 import { declineWatch, proposedWatches } from "./resting.ts";
+import { followsMeetings } from "./schedule.ts";
 import { heldAct, mayAct, seenAct, stands } from "./sight.ts";
-import { fill, OperationsState } from "./state.ts";
+import { fill, OperationsState, plan, runIn } from "./state.ts";
+import { SOURCE } from "./tables.ts";
 import * as watching from "./watching.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
@@ -72,6 +75,16 @@ function register(state: OperationsState): Detail | null {
 
 export const registerMeetingClock = (operating: Operating, clock: MeetingClock): Outcome<true, SlotFilled> =>
   fill(operating, "meetings", clock);
+
+// canon:n3n7eb — Ask for a document to be monitored
+export function meetingsChanged(operating: Operating, open: Transaction, document: Id<string>): void {
+  const state = OperationsState.of(operating);
+  const tx = state.join(open);
+  for (const row of runIn(tx, sql`SELECT * FROM ${SOURCE} WHERE against = ${document} ORDER BY seq`)) {
+    const act = heldAct(state, String(row.act));
+    if (act !== null && stands(act) && followsMeetings({ act, row })) plan(state, tx, act);
+  }
+}
 
 // ---- the ops ----
 
