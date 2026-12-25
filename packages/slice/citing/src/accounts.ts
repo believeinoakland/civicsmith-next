@@ -20,6 +20,7 @@ import { carry } from "./carry.ts";
 import { type ArgsOf, VERSIONS_MAX } from "./declare.ts";
 import { composed, isNameMalformed, isRegrouped } from "./forms.ts";
 import { grouped } from "./grounds.ts";
+import { revived } from "./pairings.ts";
 import { actRefused, atOnce, course, named, refuseLeg, regrounded, State, seenIn, writeIn } from "./state.ts";
 import { accept, refuse, refuseOver } from "./values.ts";
 import { listed, standingOf, unmarkedIn, versionNamed } from "./versions.ts";
@@ -267,6 +268,7 @@ export async function moveVersionRun(state: State, ctx: CallContext, args: ArgsO
         });
       },
       passes: { version_concluded_on: "version_concluded_on" },
+      cites: true,
     },
   );
   if (!wrote.ok) return wrote;
@@ -282,7 +284,7 @@ export async function hideVersionRun(state: State, ctx: CallContext, args: ArgsO
     { question },
     {
       judge: atOnce,
-      write: (_tx, before) => {
+      write: (tx, before) => {
         const version = before.versions.find((one) => one.name === name);
         if (version === undefined) return refuse("version_unknown");
         if (version.hidden === hidden) return refuse("version_unmoved");
@@ -290,9 +292,12 @@ export async function hideVersionRun(state: State, ctx: CallContext, args: ArgsO
           next: { versions: withVersion(before, version, { hidden }) },
           did: "version_hidden",
           said: { version: name },
+          // Nobody else tells of a version shown again, whose legs may have waited for it to be compared.
+          also: () => revived(state, tx, before.id),
           more: null,
         });
       },
+      cites: true,
     },
   );
   return wrote.ok ? accept({ question: wrote.value.after.id }) : wrote;

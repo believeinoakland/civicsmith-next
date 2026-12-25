@@ -104,20 +104,21 @@ const act = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
-/** A read of a member's session and of the assistant, with what it is for and what it takes, in words for a model. */
+/** A read of a member's session and of the assistant, with what it is for and what it takes, in words for a model; one
+ *  with none is a member's alone. */
 const look = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
-  model: ModelUse,
+  model: ModelUse | null,
 ): Op<A, T, K, LookNature> =>
   must(
     declareOp<A, "one", T, K, LookNature>({
       ...base,
       name,
-      classes: ["interface", "assistant"],
+      classes: model === null ? ["interface"] : ["interface", "assistant"],
       nature: "look",
       parse: parses<A, K>(parse),
-      model,
+      model: model ?? undefined,
     }),
     `the op ${name}`,
   );
@@ -154,6 +155,20 @@ const versionProposal = fields({
   claim: orNull(text),
   legs: listOf(fields({ rests, role, note: orNull(text), limited: flag })),
 });
+/** What is removed from a question, and on what ground. */
+const place = either(
+  fields({ at: oneOf("version"), version: text }),
+  fields({ at: oneOf("wait"), wait: text }),
+  fields({ at: oneOf("surfaced_why") }),
+  fields({ at: oneOf("words"), instead: text }),
+  fields({ at: oneOf("note"), leg: text }),
+  fields({ at: oneOf("ground"), label: text }),
+);
+const ground = either(
+  fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  fields({ ground: oneOf("court_order"), order: text }),
+  fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
 /** How an account is taken up, its content of the form of one proposed. */
 function acceptance(input: unknown): Outcome<ArgsOf<typeof C.acceptSuggestedVersion>, "arguments_malformed"> {
   const given = parseAcceptance<C.VersionProposal>(input);
@@ -274,6 +289,18 @@ export const PARSE = {
     { question: text, seen: text, reason: text, parts: listOf(part), acknowledged: listOf(text) },
     { limited: flag },
   ),
+  expungeFromQuestion: parser<ArgsOf<typeof C.expungeFromQuestion>>({
+    question: text,
+    seen: text,
+    places: listOf(place),
+    ground,
+    reason: text,
+  }),
+  newerCopiesNoticed: parser<ArgsOf<typeof C.newerCopiesNoticed>>({
+    question: text,
+    version: orNull(text),
+    leg: text,
+  }),
 };
 
 export const citeLeg: typeof C.citeLeg = act("cite_leg", PARSE.citeLeg, "reversible");
@@ -416,3 +443,16 @@ export const concludeQuestion: typeof C.concludeQuestion = act("conclude_questio
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,
 });
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const expungeFromQuestion: typeof C.expungeFromQuestion = act(
+  "expunge_from_question",
+  PARSE.expungeFromQuestion,
+  "terminal",
+  { neverUndone: true, asksPassword: true },
+);
+export const newerCopiesNoticed: typeof C.newerCopiesNoticed = look(
+  "newer_copies_noticed",
+  PARSE.newerCopiesNoticed,
+  null,
+);

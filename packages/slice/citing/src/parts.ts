@@ -8,7 +8,7 @@ import { type HeldQuestion, heldQuestion } from "@civicsmith/slice-question-keep
 import { mentionsOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { passageOf, pieceOf } from "./moves.ts";
+import { passageOf, pieceOf } from "./passages.ts";
 import { named, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";

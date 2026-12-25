@@ -36,6 +36,7 @@ import { type ArgsOf, LEGS_MAX, VERSION_WORK, VERSIONS_MAX } from "./declare.ts"
 import { isRegrouped } from "./forms.ts";
 import { sameThing } from "./legs.ts";
 import { actRefused, course, isEarlier, owe, type State } from "./state.ts";
+import { SUGGESTION } from "./states.ts";
 import {
   dropSuggested,
   isFewerSee,
@@ -183,10 +184,12 @@ export async function openRun(state: State, ctx: CallContext, args: OpenProposal
 
 // ---- taking one up ----
 
-/** An account that no member has decided on, where the call sees it. */
-function undecided(state: State, ctx: CallContext, proposal: string) {
+/** An account that the call sees and a member may still decide on so, by `SUGGESTION`. */
+function undecided(state: State, ctx: CallContext, proposal: string, as: "taken" | "set_aside") {
   const found = suggestedBy(state, ctx, proposal);
-  return found === null || found.one.aside !== null ? refuse("suggestion_unknown") : accept(found);
+  return found === null || !(as in SUGGESTION[found.one.aside === null ? "suggested" : "set_aside"])
+    ? refuse("suggestion_unknown")
+    : accept(found);
 }
 
 /** The mark on a text a member carries on: the machine's words stay marked as its draft, whichever way they were taken
@@ -215,7 +218,7 @@ async function takeUp(
   const uptake = must(judgeUptake(VERSION_WORK, taken), "taking up what vouches for nothing");
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const found = undecided(state, ctx, proposal);
+  const found = undecided(state, ctx, proposal, "taken");
   if (!found.ok) return found;
   // An account is of the question it was suggested for, whoever words it.
   const { sent, question: of } = found.value.one;
@@ -223,7 +226,7 @@ async function takeUp(
     return refuse("arguments_malformed");
 
   const judged = (before: HeldQuestion) => {
-    const now = undecided(state, ctx, proposal);
+    const now = undecided(state, ctx, proposal, "taken");
     if (!now.ok) return now;
     const { one } = now.value;
     const isOpening = isFewerSee(one, before);
@@ -329,7 +332,7 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   return state.transact(ctx, (tx) => {
-    const found = undecided(state, ctx, proposal);
+    const found = undecided(state, ctx, proposal, "set_aside");
     if (!found.ok) return found;
     const { one, question } = found.value;
     // The history says that it was set aside and not why: the reason may quote what was proposed, and stands with the

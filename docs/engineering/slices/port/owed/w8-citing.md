@@ -9,9 +9,17 @@
 - `slice/citing`, `nv84d3xgn` (C11): `acceptSuggestedForTeam`; `acceptSuggestedVersion` refuses `opens_to_team`.
 - `slice/citing`, the notices of the fold that divided the keys (`n1h83awd4`, `n3xmabdby`, `n56gc3ktg`, `n8k5dsb1q`, `nh3e4mg64`, `nj9nmfnrd`, `njb6thgp1`, `njnq35rhz`, `nmfjrk4g5`, `nqv2548yr`, `nvz5s3pgq`, `nxsdr69fn`): each read; none asks anything of the code.
 
+- `slice/citing`, C2, `nwzbapbnm`, its share: `handBack`. `slice/contradiction` calls it in wave 9.
+- `slice/citing`, `handBack`: its comment says "once nobody is answered what the package kept of it".
+- `slice/citing`: "After a copy is put back every citation is handed over again" (`w6-acquisition-contracts.md`): `citingRebuild`.
+- `slice/citing`, "a passage's text cleared is told": `text_cleared`, whose one door is `keepCited`.
+
 ## For `claude/w8-question-family`
 
-- **How it is started.** `startCiting` takes what `CitingStart` names, after `startQuestionKeeping`, `startInquiry` and `startQuestionReading`. It asks nothing of what it is given as it starts.
+- **How it is started.** `startCiting` takes what `CitingStart` names, after `startQuestionKeeping`, `startInquiry` and `startQuestionReading`. It asks nothing of what it is given as it starts. `items` is bound with `CITING_ITEMS`, whose catalog id is `inquiry-2` and whose name is `cited_passage_moved`, as `edge/words` has it. `whole` is first called at the scheduler's start.
+- **What the root does with it then:** `CITING_READINGS` goes to the export, and `citingRebuild(citing)` to the restore, after those of the three beneath; `questionsExpungedUnderHold` to `slice/litigation-holds`; and each package of the meaning scope that opens questions gets its hold by `bindQuestionOpener(citing, <its name>)`, once.
+- **Its consumers:** `inquiry-citations` and `inquiry-newer`, both in phase 7 beside `question-letters`. `openFor` cites within another package's transaction and arms nothing, so what it owes is taken up at the next firing, or when the scheduler heals.
+- **Its item** says `changed`, `not_found` or `undetermined` first, then `newer_copy`, `read_again` or `text_cleared`, with no values; how it was worked out is `by_comparison`, or, of a text cleared, can't be shown (`text_cleared`). `edge/words` has them all.
 - **Facts its refusals tell,** beside those of the packages beneath, which it passes on: `leg` (the leg's key, as `LegShown.leg` has it), `ground` (a set of reasons, by the label its member gave) and `bound`. `edge/words` needs words for each that has none.
 - **Codes a member can meet,** each with a sentence proposed where `edge/words` has none:
   - `leg_held`: "The question already rests on this, on the same side."
@@ -51,7 +59,8 @@
   - `leg_unplaced`: "Something the question rests on is given to none of them." Where no fact names a leg: "The question also rests on something you can't see, so somebody who can see it has to divide it."
 - **Acts:** `accept_suggested_for_team` is new and has no words: "Accept and show the team", "Everybody who sees the question reads it from then on. This can never be undone." The rest are `narrow_leg`, `adopt_newer_copy`, `keep_cited`, `apply_statement`, `conclude_question` and `divide_question` (terminal, with no password). Reads: `versions_of`, `read_version`, `compare_versions_of`, `open_suggested_versions`, `narrower_parts`, `statements_bearing`. The kind of work is `question_versions`.
 - **Facts,** beside those above: `version` (a name as it was given), `place` (which leg of an account proposed, or which question of a division, from 0); of `parts_miscounted` `bound` is the least or the most, whichever was passed.
-- **Codes nobody meets:** `own_words_required`, since the kind of work vouches for nothing.
+- **Acts of the last part:** `expunge_from_question`, terminal, never undone, with the password; `newer_copies_noticed`, a read that a member's session alone is admitted to. Every code that either answers has its words. A place in a list is told by `place`; a thing not there by `version`, `wait`, `leg`, `ground` or `part`, as `slice/question-keeping` tells it.
+- **Codes nobody meets:** `own_words_required`, since the kind of work vouches for nothing; `opener_bound`; and `instance_unknown` of `openFor`, but by a package that raises a question from what the call may not see.
 - `workOf(CITING_PACKAGE, [VERSION_WORK])`: the kind is bound for this package, and no longer for `slice/inquiry`.
 
 - **What a member can't see in a version** is carried along by `narrowLeg` and `adoptNewerCopy`, which leave no leg behind. Where such a leg is limited and nobody said so, the refusal is `target_limited` with no fact; said with `limited`, it goes on.
@@ -63,6 +72,13 @@
 - `slice/question-reading`, `QuestionAct`: a line of the history names a leg by its key alone, so the citation that a leg had in the live basis before it was narrowed or moved is read in the document's own history and by no op. `x3v5c1` asks that the old one stays readable. A version that holds it still shows it. *Recommendation:* `QuestionAct` gets the leg's `target`, which `ActSaid.on` keeps already, and `slice/citing` gives the leg as it was for `leg_narrowed` and `newer_copy_adopted`.
 - `slice/citing`, its own contract, `statementsBearing`: nothing in it says of which legs no attribution is held: a law, a calculation, an occurrence and another team's finding are answered with no statement bearing on them, as if there were none. *Recommendation:* technical: `bearing` is `null` for such a leg (`rmtb4v`: silence is earned). Left, since the contract stands.
 - `slice/citing`, its own contract, `suggestVersion`: an account that a member sends by the member's route is listed, and taken up as proposed, as the machine's. `OpenProposal` says who sent it (`by`, `machine`), and `VersionListed.by` doesn't. *Recommendation:* technical and small: leave it until a screen offers a member to propose an account, for a member who has one writes it (`writeVersion`).
+
+- `intake/acquisition`, `readAgain` (flaw notice `n49q578sx`): a document whose stored file is shorter than what was captured is read again without end.
+- `slice/citing`, its own contract, `CITING_ITEMS`: a leg cited on an old copy while many newer ones are held is told of for each of them that no longer holds the passage, as "a Noticed item for each pairing" has it. For a page captured daily that may be hundreds at once. *Recommendation:* technical: a leg newly cited is paired with the newest copy alone, and with each that comes in later; `07z04q` speaks of a newer capture that is admitted, and asks nothing for those that were there before.
+
+## Owes
+
+- `slice/citing`: no case shows these, since bringing them about takes more than its world has: `read_again` of an item (only a reading under another chain makes a passage stale, and the world has no reader of PDF or scans, nor two builds); `in_published_case`, which `slice/question-keeping` judges and shows; `legs_over`, `versions_over`; `question_earlier`.
 
 ## Must act
 

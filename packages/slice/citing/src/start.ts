@@ -1,16 +1,22 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { hideVersionRun, moveVersionRun, writeVersionRun } from "./accounts.ts";
+import { citationsConsumer } from "./citations.ts";
 import { concludeRun } from "./concluding.ts";
 import * as D from "./declare.ts";
 import { divideRun } from "./dividing.ts";
+import { expungeRun } from "./expunging.ts";
 import { groupRun } from "./grounds.ts";
 import { clearRun } from "./hunches.ts";
+import { noticedRun, producer } from "./items.ts";
 import { changeRun, citeRun, restoreRun, withdrawRun } from "./legs.ts";
 import { adoptRun, keepRun, narrowRun } from "./moves.ts";
+import { newerConsumer } from "./newer.ts";
 import { partsRun } from "./parts.ts";
 import { State } from "./state.ts";
 import { applyRun, bearingRun } from "./statements.ts";
@@ -27,6 +33,9 @@ export const startCiting: typeof C.startCiting = (start) => {
   /** What is registered with others, each under the name of the package it is registered with. */
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/question-reading", () => registerSuggestedVersions(start.reading, suggestedReader(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, citationsConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, newerConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -76,6 +85,8 @@ export const startCiting: typeof C.startCiting = (start) => {
     provide(D.statementsBearing, PARSE.statementsBearing, bearingRun),
     provide(D.concludeQuestion, PARSE.concludeQuestion, concludeRun),
     provide(D.divideQuestion, PARSE.divideQuestion, divideRun),
+    provide(D.expungeFromQuestion, PARSE.expungeFromQuestion, expungeRun),
+    provide(D.newerCopiesNoticed, PARSE.newerCopiesNoticed, noticedRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Citing);

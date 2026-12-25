@@ -10,6 +10,7 @@ import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetc
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
+  judgeBytes,
   startFileSafety,
   TOOL_KEY,
   useReader,
@@ -27,7 +28,7 @@ import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
+import { bindItemPackage, createItemCatalog, itemReader, readItems } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -41,6 +42,7 @@ import {
   type RunSubject,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -86,6 +88,7 @@ import {
   type Statement,
   sql,
   type TableDeclaration,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
@@ -144,7 +147,7 @@ import { startCaptureFamily } from "@civicsmith/world-capture";
 import { startNormsFamily } from "@civicsmith/world-norms";
 import { startPublishedFamily } from "@civicsmith/world-published";
 import { startSourcesFamily } from "@civicsmith/world-sources";
-import { CITING_PACKAGE, startCiting, VERSION_WORK } from "../../contract.ts";
+import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "../../contract.ts";
 
 const actor = (name: string) => value(parseActor(name));
 const at = (ms: number) => new Date(ms).toISOString() as Instant;
@@ -195,6 +198,9 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 /** Who calls; the last three are the assistant acting for ann: in a run over her own project, in one over the other, and
  *  in one over the record alone. */
 export type Who = "ann" | "bo" | "cy" | "unsigned" | "ai in mine" | "ai in tips" | "ai";
+
+/** Every member's, which each call gives. */
+const PASSWORD = "the password of all of them";
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
@@ -247,7 +253,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
-  bound(ABOVE);
+  const aboveStore = bound(ABOVE);
   const ops = createOps<string, string>(clock);
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   /** What is true now, which a case may change. */
@@ -256,6 +262,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     idle: new Set<string>(),
     left: new Set<string>(),
     hold: false as boolean | null,
+    /** Whether the team's scanner answers. */
+    scans: true,
   };
   value(registerHoldCheck(store, async () => here.hold));
   const credentials = value(
@@ -289,6 +297,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  value(
+    registerPasswordCheck(ops, async (_ctx, password) =>
+      password === PASSWORD ? { ok: true, value: true } : { ok: false, code: "password_wrong" },
+    ),
+  );
 
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
@@ -540,7 +553,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const verdicts = new Map<string, readonly string[]>();
   const scanner = {
     scan: async (targets: readonly { readonly digest: string }[]) => ({
-      ok: true,
+      ok: here.scans,
+      ...(here.scans ? {} : { code: "worker-unreachable", status: null }),
       verdicts: targets.map(({ digest }): Verdict => {
         const findings = verdicts.get(digest);
         return {
@@ -872,7 +886,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     startCiting({
       ...own,
       work: workOf(CITING_PACKAGE, [VERSION_WORK]),
-      items: value(bindItemPackage(catalog, CITING_PACKAGE.name, [])),
+      items: value(bindItemPackage(catalog, CITING_PACKAGE.name, [...CITING_ITEMS])),
       held,
       writing,
       inquiries,
@@ -915,7 +929,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   > {
     await turn();
     clock.advance(after);
-    const asked = { op: op.description.name, args, credential: who, dryRun: undefined, target: undefined };
+    const asked = {
+      op: op.description.name,
+      args,
+      credential: who,
+      dryRun: undefined,
+      target: undefined,
+      password: PASSWORD,
+    };
     const answer = await serve(ops, asked);
     if (!answer.ok) return answer;
     const given = answer.value as { readonly written?: T };
@@ -1002,6 +1023,40 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ),
     );
   };
+  /** The items of this package's kind that a member is told, as they are said, with whom each is told to and the acts
+   *  it leads to. */
+  const items = async (who: Who) => {
+    const reading = value(await readItems(itemReader(catalog), await as(who), 50, new Promise(() => undefined)));
+    const own = reading.producers.find(({ producer }) => (producer.name as string) === "cited_passages");
+    if (own?.answered !== true) assert.fail(JSON.stringify(own));
+    return own.items.map((one) => ({
+      ...one,
+      says: [one.summary.code, one.detail.code],
+      to:
+        one.addressed === "all_who_see" ? "all" : (one.addressed as readonly { readonly member?: string }[])[0]?.member,
+      doors: Array.isArray(one.door) ? one.door.map(({ op }) => op.name as string) : [],
+    }));
+  };
+  const opener = value(bindQuestionOpener(citing, ABOVE.name));
+  /** Runs work in a transaction of the package above, as that one's own act. */
+  const above = <R extends Outcome<unknown, string>>(ctx: CallContext, act: (tx: Transaction) => R): R =>
+    transact(
+      aboveStore,
+      { producedBy: { component: ABOVE.name, version: "1.0.0" }, actor: ctx.caller },
+      act as never,
+    ) as unknown as R;
+  /** Lets time pass, and runs what is due. */
+  const pass = async (ms: number) => {
+    clock.advance(ms);
+    await settle();
+  };
+  /** Has a captured file hold other bytes than those captured, as where a store fails, which a worker then notices. */
+  const alter = async (document: Id<string>) => {
+    const [held] = heldDocuments(reviewing, wholeNow(), [document]);
+    const key = fileKey(filesOf, "captured", held?.capture ?? assert.fail("no capture"));
+    await bucket.put(key, "x".repeat(held?.bytes ?? 0));
+    assert.equal(value(await judgeBytes(safety, wholeNow(), document, null, at(clock.now()))), "altered");
+  };
   /** The rows of one of this package's tables. */
   const rows = (table: TableDeclaration) => value(readRows(own.store, sql`SELECT * FROM ${table}`));
   /** What only a statement can bring about here, such as a pairing whose finder isn't started. */
@@ -1036,5 +1091,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     write,
     rows,
     put,
+    items,
+    opener,
+    above,
+    pass,
+    alter,
+    writing,
   };
 }

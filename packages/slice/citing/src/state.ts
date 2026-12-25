@@ -7,7 +7,7 @@
 //   a hunch                           no table: held, withdrawn and still owed, or cleared, as `hunchOwed` answers it
 //   an account suggested              `SUGGESTION` of `states.ts`
 //   a leg and a newer copy            `PAIRING` of `states.ts`
-//   a passage to be interpreted       a row of `TO_INTERPRET`, from the commit that cites it until it is handed over
+//   a passage to be interpreted       a row of `TO_INTERPRET`, from the commit that cites it until it is answered
 //
 // And the one place that answers each fact; everything else asks there:
 //
@@ -21,6 +21,7 @@
 //   may the question be written so, and what follows       `writeHeld`
 //   which legs were withdrawn and are not back             `withdrawnFrom` here
 //   who asserts a set of reasons that lost a leg           `regrounded` here
+//   whose a leg's notice is; which are open for it         `noticed`, `openPairs` of `pairings.ts`
 //   what a name names: a version, or an account suggested  `versionNamed` of `versions.ts`
 //   may the call see an account suggested; who sees it     `suggestedSeen`, `isFewerSee` of `suggested.ts`
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
@@ -65,6 +66,8 @@ const ITSELF = must(parseActor("citing"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.CitingStart;
+  /** The packages that have a hold on the questions they open. */
+  readonly openers = new Set<string>();
   constructor(given: C.CitingStart) {
     this.given = given;
   }
@@ -76,6 +79,10 @@ export class State {
   /** The instant of an act, in whole seconds, as a question's document holds one. */
   instant(): Instant {
     return instantAt(this.given.clock.now(), "second");
+  }
+  /** Now, in milliseconds. */
+  ms(): number {
+    return this.given.clock.now();
   }
   /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {
@@ -209,7 +216,7 @@ export function rekeyed(tx: Transaction, after: HeldQuestion, from: string, to: 
   if (from === to) return;
   runIn(
     tx,
-    sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, answered_by) SELECT question, ${to}, document, state, said, at, answered_by FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from} ON CONFLICT DO NOTHING`,
+    sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, look_at, answered_by) SELECT question, ${to}, document, state, said, at, look_at, answered_by FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from} ON CONFLICT DO NOTHING`,
   );
   if (!isLegHeld(after, from)) runIn(tx, sql`DELETE FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from}`);
 }
@@ -246,7 +253,7 @@ type Always<O extends On> = QuestionUnknown | Divided<O> | QuestionEarlier | Que
 
 /** The question an act is on, as it stands: seen by the call, not divided where the act minds that, and, for one that
  *  judges it as a whole, as the member saw it. */
-function onQuestion<O extends On>(
+export function onQuestion<O extends On>(
   state: State,
   ctx: CallContext,
   { question, seen, evenDivided }: O,
@@ -310,7 +317,7 @@ export function isEarlier(state: State, question: string): boolean {
 
 /** The course of an act on a question: it reads and judges, waiting for what only waiting answers; opens its
  *  transaction; reads again, judges again, and writes once. `judge` may be left out by an act that waits for nothing.
- *  `cites` says that it may have made work for `inquiry-citations`. */
+ *  `cites` says that it may have made work for a consumer of this package's. */
 // canon:343836 — A write over a stale base is never silently applied
 export async function course<O extends On, J, M, K1 extends string, K2 extends string, P extends string = never>(
   state: State,

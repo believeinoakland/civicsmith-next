@@ -69,7 +69,7 @@ export const Cases = casesObject({
       [after.live.legs.length, version, ground, stated, note, by],
       [1, null, "The letter", {}, "It says how often.", { by: "member", member: "bo" }],
     );
-    assert.deepEqual(pairs(w), [[leg.leg, "INFO-2026-other", "told"]], "what is kept by the key went along");
+    assert.deepEqual(pairs(w), [[leg.leg, "INFO-2026-other", "to_compare"]], "what is kept by the key went along");
     assert.equal(w.rows(TO_INTERPRET).length, 2);
 
     const again = { ...narrowing, leg: leg.leg };
@@ -138,19 +138,21 @@ export const Cases = casesObject({
     const kept = await cited(w, question, { document: first, place: paragraph(2) });
     const elsewhere = await w.document("Another letter.");
     const adopting = { question, leg: moved, where: LIVE, place: paragraph(1), limited: false };
-    const second = await w.captured(address, LETTER.replace("one invoice", "two invoices"));
-    const third = await w.captured(address, `${LETTER}\n\nSigned.`);
+    const keep = { question, leg: kept, reason: REASON };
+    assert.equal(await w.refused("bo", keepCited, { ...keep, document: elsewhere }), "nothing_to_keep");
+    const changed = LETTER.replace("one invoice", "two invoices").replace(
+      "Nobody asked why.",
+      "It was signed on time.",
+    );
+    const second = await w.captured(address, changed);
+    const third = await w.captured(address, `${changed}\n\nSigned.`);
     for (const document of [first, elsewhere, "INFO-2026-none"])
       assert.equal(await w.refused("bo", adoptNewerCopy, { ...adopting, document }), "not_a_newer_copy");
 
-    const keeping = { question, leg: kept, document: second, reason: REASON };
-    assert.equal(await w.refused("bo", keepCited, keeping), "nothing_to_keep", "nobody was told of it");
-    told(w, question, kept, second);
+    const keeping = { ...keep, document: second };
     await w.done("bo", keepCited, keeping);
     assert.equal(await w.refused("bo", keepCited, keeping), "nothing_to_keep");
 
-    told(w, question, moved, second);
-    told(w, question, moved, third);
     const { leg } = await w.done("bo", adoptNewerCopy, { ...adopting, document: second });
     const after = await w.read(question);
     const now = legOf(after, leg.leg);
@@ -161,12 +163,15 @@ export const Cases = casesObject({
     assert.deepEqual(
       pairs(w),
       [
-        [kept, second, "answered"],
         [moved, second, "answered"],
-        [leg.leg, third, "told"],
+        [kept, second, "answered"],
+        [kept, third, "told"],
+        [leg.leg, third, "to_compare"],
       ],
-      "a copy newer still is still to be answered",
+      "a copy newer still is compared with the words the leg has now",
     );
+    await w.settle();
+    assert.deepEqual(pairs(w).at(-1), [leg.leg, third, "unaffected"], "which stand there");
     const done = actsHeld(w.held, question as never, null, 10).map((one) => one.did);
     assert.deepEqual(done.slice(0, 2), ["newer_copy_adopted", "cited_copy_kept"]);
   },

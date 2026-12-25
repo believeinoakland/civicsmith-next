@@ -161,6 +161,7 @@ import {
   compareVersionsOf as compareVersionsOfImpl,
   concludeQuestion as concludeQuestionImpl,
   divideQuestion as divideQuestionImpl,
+  expungeFromQuestion as expungeFromQuestionImpl,
   groupLegs as groupLegsImpl,
   hideVersion as hideVersionImpl,
   keepCited as keepCitedImpl,
@@ -168,6 +169,7 @@ import {
   moveVersion as moveVersionImpl,
   narrowerParts as narrowerPartsImpl,
   narrowLeg as narrowLegImpl,
+  newerCopiesNoticed as newerCopiesNoticedImpl,
   openSuggestedVersions as openSuggestedVersionsImpl,
   readVersion as readVersionImpl,
   restoreLeg as restoreLegImpl,
@@ -180,8 +182,16 @@ import {
   withdrawLeg as withdrawLegImpl,
   writeVersion as writeVersionImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
-import { CITING_READINGS as CITING_READINGSImpl } from "./src/readings.ts";
+import { questionsExpungedUnderHold as questionsExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { CITING_ITEMS as CITING_ITEMSImpl } from "./src/items.ts";
+import {
+  bindQuestionOpener as bindQuestionOpenerImpl,
+  concludeFor as concludeForImpl,
+  handBack as handBackImpl,
+  openFor as openForImpl,
+  readyLegs as readyLegsImpl,
+} from "./src/openers.ts";
+import { CITING_READINGS as CITING_READINGSImpl, citingRebuild as citingRebuildImpl } from "./src/readings.ts";
 import { startCiting as startCitingImpl } from "./src/start.ts";
 import { versionStanding as versionStandingImpl } from "./src/versions.ts";
 
@@ -285,7 +295,7 @@ export const startCiting: (
  *  composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export const citingRebuild: (citing: Citing) => OwnerRebuild = later("citingRebuild");
+export const citingRebuild: (citing: Citing) => OwnerRebuild = citingRebuildImpl;
 
 /** What a refusal of a member's own act on a question begins with; the last two where the question is in an earlier
  *  form, which no act writes, and where the act would make it longer than the record holds. */
@@ -1239,7 +1249,7 @@ export const expungeFromQuestion: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeFromQuestion");
+> = expungeFromQuestionImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the questions something
  *  was expunged from while a litigation hold covered them, or could not be asked, in order, with the ground, the member
  *  and which of the two it was, for the package that keeps the holds, which alone can tell the hold's placer and the
@@ -1259,7 +1269,7 @@ export const questionsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: QuestionPosition | null;
-} = later("questionsExpungedUnderHold");
+} = questionsExpungedUnderHoldImpl;
 
 // ---- what members are told ----
 
@@ -1284,7 +1294,7 @@ export type CitationMovedCode =
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
-export const CITING_ITEMS: readonly [ItemKind<CitationMovedCode>] = later("CITING_ITEMS");
+export const CITING_ITEMS: readonly [ItemKind<CitationMovedCode>] = CITING_ITEMSImpl;
 
 /** Takes a question, a leg and the version it is in, or `null`, and answers each notice of a newer copy still open for
  *  it, with how the passage stands there, worked out afresh, or `null` where the two cannot be compared now, as while the
@@ -1296,7 +1306,7 @@ export const newerCopiesNoticed: Op<
   readonly { readonly document: Id<string>; readonly survives: Survival | null }[],
   ArgumentsMalformed | NotASession | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage,
   "look"
-> = later("newerCopiesNoticed");
+> = newerCopiesNoticedImpl;
 
 // ---- accounts, for the packages above ----
 
@@ -1363,7 +1373,7 @@ export type OpenerBound = "opener_bound";
 /** Takes the handle and a package's name, and returns its hold, or refuses. Called by the composition root, at startup,
  *  for each package of the meaning scope that turns something of its own into a question. */
 export const bindQuestionOpener: (citing: Citing, owner: PackageName) => Outcome<QuestionOpener, OpenerBound> =
-  later("bindQuestionOpener");
+  bindQuestionOpenerImpl;
 
 /** A leg a question is to be opened with: what it rests on, a passage among them already marked; what the member says
  *  it does to the claim; a note, or `null`, with the mark of a machine's draft of it; and whether something limited is
@@ -1395,7 +1405,7 @@ export const readyLegs: (
     TargetRefused | LegHeld | LegsOver | TextMalformed | PositionCode | NotASession | CapabilityMissing,
     OffendingItems
   >
-> = later("readyLegs");
+> = readyLegsImpl;
 
 /** A question another package opens: its words, with the mark of a machine's draft of them, or `null`; the project it
  *  is asked in, or `null`; its subjects; the persons in no public role the member means to name; the package's own name
@@ -1444,7 +1454,7 @@ export const openFor: (
   | NotASession
   | CapabilityMissing,
   OffendingItems
-> = later("openFor");
+> = openForImpl;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
  *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
  *  the conclusion lands with it, answering the conclusion and how the question now stands. */
@@ -1485,11 +1495,11 @@ export const concludeFor: (
   | NotASession
   | CapabilityMissing,
   OffendingItems
-> = later("concludeFor");
+> = concludeForImpl;
 /** Takes a package's hold, its open transaction, the context of its call, the scheduler's among them, and a question
- *  it opened to conclude itself, and hands the question back, once what the package kept of it is gone: from then on
- *  `concludeQuestion` concludes it as any other. It says nothing of why, and is told nowhere. One handed back
- *  already, or concluded or divided since, stays as it is; one that package didn't open, or that isn't held, is
+ *  it opened to conclude itself, and hands the question back, once nobody is answered what the package kept of it:
+ *  from then on `concludeQuestion` concludes it as any other. It says nothing of why, and is told nowhere. One handed
+ *  back already, or concluded or divided since, stays as it is; one that package didn't open, or that isn't held, is
  *  unknown. No sight is asked, since the package opened it. */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export const handBack: (
@@ -1497,4 +1507,4 @@ export const handBack: (
   tx: Transaction,
   ctx: CallContext,
   question: Id<string>,
-) => Outcome<true, QuestionUnknown> = later("handBack");
+) => Outcome<true, QuestionUnknown> = handBackImpl;

@@ -22,8 +22,8 @@ import { basisRead, legRead } from "@civicsmith/slice-question-reading";
 import { ENTITY_ID, type EntityId, referencesIn } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { passageOf, pieceOf } from "./moves.ts";
 import { basisNamed } from "./parts.ts";
+import { passageOf, pieceOf } from "./passages.ts";
 import { course, named, type State, seenIn } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 

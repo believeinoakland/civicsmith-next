@@ -18,37 +18,19 @@ import {
   readVersion,
   setAsideSuggestedVersion,
   suggestVersion,
-  type VersionProposal,
   versionStanding,
   versionsOf,
   withdrawLeg,
   writeVersion,
 } from "../../contract.ts";
 import { TO_INTERPRET } from "../../src/tables.ts";
-import { type ArgsOf, asked, cited, paragraph, REASON, type World, writing } from "./support.ts";
+import { asked, cited, paragraph, proposed, REASON, type World, writing } from "./support.ts";
 import { MINE, value, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const SECRET = "Told in confidence.\n\nThe port was billed twice.";
 
 const set = (label: string, legs: readonly string[]) => ({ label, legs, statement: null, drafted: null });
-/** What the assistant proposes, plain but for what is given. */
-const proposed = (
-  question: string,
-  legs: VersionProposal["legs"],
-  given: Partial<VersionProposal> = {},
-): ArgsOf<typeof suggestVersion> => ({
-  request: null,
-  proposal: {
-    question,
-    derivedFrom: null,
-    name: "One invoice",
-    description: "What the invoice shows.",
-    claim: "The port was billed once.",
-    legs,
-    ...given,
-  },
-});
 const held = async (w: World, question: string, name: string) => {
   const version = (await w.read(question)).versions.find((one) => one.name === name);
   return version ?? assert.fail(`the question has no version ${name}`);

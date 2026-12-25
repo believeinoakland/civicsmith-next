@@ -154,3 +154,19 @@ export const setSuggestedAside = (tx: Transaction, one: ProposalSetAside): void 
     tx,
     sql`UPDATE ${SUGGESTED} SET aside_by = ${one.by}, aside_at = ${one.at}, aside_reason = ${one.reason} WHERE proposal = ${one.proposal}`,
   );
+/** Takes out of the accounts suggested for a question the names of versions that were expunged: an account derived from
+ *  one is told as derived from none, as a version is. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function forgetOrigins(tx: Transaction, question: QuestionId, names: readonly string[]): void {
+  const rows = runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question}`);
+  for (const row of rows) {
+    const without = (held: unknown): string => {
+      const said = JSON.parse(String(held)) as { readonly derivedFrom: string | null };
+      const isGone = said.derivedFrom !== null && names.includes(said.derivedFrom);
+      return JSON.stringify(isGone ? { ...said, derivedFrom: null } : said);
+    };
+    const [sent, account] = [without(row.sent), without(row.account)];
+    if (sent !== row.sent || account !== row.account)
+      runIn(tx, sql`UPDATE ${SUGGESTED} SET sent = ${sent}, account = ${account} WHERE n = ${Number(row.n)}`);
+  }
+}

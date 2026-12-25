@@ -104,7 +104,8 @@ export const SUGGESTION = Object.freeze({
  *
  *  A holder is told once, as a pairing first comes to `told` or `undetermined`; from the second to the first is the same
  *  notice, saying more. Nothing leaves `answered`. A leg withdrawn, or held only by versions that hear of no move,
- *  changes no state: its pairing has no notice meanwhile. */
+ *  changes no state: its pairing has no notice meanwhile. Where the passage or the copy is held no longer the row goes,
+ *  since there is nothing left to compare or to tell. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 export const PAIRING = Object.freeze({

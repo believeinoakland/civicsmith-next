@@ -1,11 +1,8 @@
 // A leg moved: narrowed to the words that matter, or taken to a newer copy of its document; or kept where it is.
 import { extentRelation, readExtent } from "@civicsmith/found-passages";
-import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
-import { type Id, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
-import type { LegTarget } from "@civicsmith/slice-basis";
-import { type Content, contentNamed, OBSERVATION_ID } from "@civicsmith/slice-content";
 import {
   type HeldLeg,
   type HeldNext,
@@ -26,18 +23,10 @@ import { judgeCarried, placeCarried, saidJudged, versionMade, versionRefused, ve
 import { carry } from "./carry.ts";
 import type { ArgsOf } from "./declare.ts";
 import { clashing } from "./legs.ts";
-import { answered, movedTo } from "./pairings.ts";
+import { answered, comparedAnew, movedTo } from "./pairings.ts";
+import { isDocumentSeen, newerThan, type Passage, passageOf, pieceOf } from "./passages.ts";
 import { atOnce, course, named, owe, rekeyed, type State, withdrawnFrom } from "./state.ts";
 import { accept, refuse } from "./values.ts";
-
-export type Passage = Extract<LegTarget, { readonly kind: "content" }>;
-/** The passage of a document that a leg rests on. A member's own account is no document: it is cited whole, and has no
- *  part to narrow to and no other copy. */
-export const passageOf = ({ target }: HeldLeg) =>
-  target.kind !== "content" || parseId(OBSERVATION_ID, target.document).ok ? refuse("no_passage") : accept(target);
-/** The piece a passage names, as it is held; `null` where the call may not see it. */
-export const pieceOf = (state: State, ctx: CallContext, { document, address }: Passage): Content | null =>
-  contentNamed(state.given.contents, ctx, [{ document, address }])[0] ?? null;
 
 /** A place a leg is to be moved to. */
 type Place = { readonly document: Id<string>; readonly place: JsonValue | null };
@@ -199,7 +188,10 @@ export async function narrowRun(state: State, ctx: CallContext, args: ArgsOf<typ
   const did = {
     did: "leg_narrowed",
     limited,
-    alongWith: (tx, after, from, to) => rekeyed(tx, after, from.leg, to.leg),
+    alongWith: (tx, after, from, to) => {
+      rekeyed(tx, after, from.leg, to.leg);
+      comparedAnew(state, tx, after.id, to.leg);
+    },
   } as const satisfies Did;
   const wrote = await moved(state, ctx, args, did, (from) => {
     // A place that can't be read goes on, since who judges it as a place tells the member what is wrong with it.
@@ -215,13 +207,6 @@ export async function narrowRun(state: State, ctx: CallContext, args: ArgsOf<typ
   return { ...wrote, code };
 }
 
-/** The documents the source served after it last served this one, the last served first; none where that can't be read. */
-const newerThan = (state: State, document: Id<string>): readonly Id<string>[] =>
-  newerDocuments(state.given.reviewing)(document) ?? [];
-/** Whether the call may see a document. */
-export const isDocumentSeen = (state: State, ctx: CallContext, document: string): boolean =>
-  heldDocuments(state.given.reviewing, ctx, [document as Id<string>])[0] != null;
-
 export async function adoptRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.adoptNewerCopy>) {
   const { document, place, limited } = args;
   const did = {
@@ -233,7 +218,7 @@ export async function adoptRun(state: State, ctx: CallContext, args: ArgsOf<type
       const newer = newerThan(state, passage.value.document);
       const place = newer.indexOf(document as Id<string>);
       const still = place === -1 ? newer : newer.slice(0, place);
-      movedTo(tx, after, { from: from.leg, to: to.leg }, document, still, ctx.caller, state.instant());
+      movedTo(state, tx, after, { from: from.leg, to: to.leg }, document, still, ctx.caller, state.instant());
     },
   } as const satisfies Did;
   const wrote = await moved(state, ctx, args, did, (from) => {

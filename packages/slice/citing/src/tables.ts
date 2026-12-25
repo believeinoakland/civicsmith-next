@@ -37,14 +37,17 @@ export const SUGGESTED = table(
   { key: ["proposal"] },
 );
 /** The pairings of a leg and a newer copy of its document, or its own document read again or cleared: one for each leg,
- *  by its key, and document, whatever versions hold the leg. `state` is one of `PAIRING` (`states.ts`), and `said` the
- *  code its holder was told. */
+ *  by its key, and document, whatever versions hold the leg. `state` is one of `PAIRING` (`states.ts`), `said` the
+ *  code its holder was told, and `at` since when it stands so. `look_at` is when the two are to be compared next, in
+ *  milliseconds; `null` where nothing is to be looked at until something else happens. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 export const PAIRED = table(
   "paired",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, leg TEXT NOT NULL, document TEXT NOT NULL, state TEXT NOT NULL, said TEXT, at TEXT NOT NULL, answered_by TEXT, UNIQUE (question, leg, document))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, leg TEXT NOT NULL, document TEXT NOT NULL, state TEXT NOT NULL, said TEXT, at TEXT NOT NULL, look_at INTEGER, answered_by TEXT, UNIQUE (question, leg, document))`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
+    sql`CREATE INDEX ${t}_by_look ON ${t} (look_at)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["question", "leg", "document"] },
 );

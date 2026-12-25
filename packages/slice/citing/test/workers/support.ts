@@ -4,7 +4,7 @@ import type { Op } from "@civicsmith/kernel-ops";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldQuestion } from "@civicsmith/slice-question-keeping";
 import { testify } from "@civicsmith/substrate-entities";
-import { citeLeg, type writeVersion } from "../../contract.ts";
+import { citeLeg, type suggestVersion, type VersionProposal, type writeVersion } from "../../contract.ts";
 import type { Who, world } from "./world.ts";
 
 export type World = Awaited<ReturnType<typeof world>>;
@@ -83,4 +83,22 @@ export const writing = async (
   regroupedWhy: null,
   drafted: null,
   ...given,
+});
+
+/** What the assistant proposes, plain but for what is given. */
+export const proposed = (
+  question: string,
+  legs: VersionProposal["legs"],
+  given: Partial<VersionProposal> = {},
+): ArgsOf<typeof suggestVersion> => ({
+  request: null,
+  proposal: {
+    question,
+    derivedFrom: null,
+    name: "One invoice",
+    description: "What the invoice shows.",
+    claim: "The port was billed once.",
+    legs,
+    ...given,
+  },
 });
