@@ -14,6 +14,7 @@ import type {
   Unanswered,
 } from "@civicsmith/fleet-browser";
 import { browserLimits } from "@civicsmith/fleet-browser";
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import {
   type Accepted,
@@ -48,7 +49,7 @@ import type {
   SourceLogin,
   SourcePlace,
 } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected, readPublicAddress } from "./address.ts";
+import { heldOwn, hostOf, isUnprotected } from "./address.ts";
 import { keepBrowserOf, presentedIn } from "./browsers.ts";
 import { asked } from "./order.ts";
 import { accept, must, refuse } from "./outcome.ts";

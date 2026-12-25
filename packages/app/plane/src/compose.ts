@@ -21,7 +21,7 @@ import {
   startCapture,
   waitingFiles,
 } from "@civicsmith/intake-capture";
-import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
+import { armAttestations, FETCH_PACKAGE, forgetMemberSignIns, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
   FILE_SAFETY_ITEMS,
@@ -51,20 +51,12 @@ import {
   registerRestingReader,
 } from "@civicsmith/intake-withholding";
 import {
-  ACCESS_ITEMS,
   AUTHORITY_PACKAGE,
-  activeMemberReader,
   activeProjectReader,
-  administratorBallotsReader,
-  contributeReader,
   counselMatterReader,
-  coverReader,
-  custodyReader,
   everyProjectReader,
   hiddenReader,
-  installClaim,
   joinedReader,
-  memberContributesReader,
   ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
@@ -72,15 +64,10 @@ import {
   positionReader,
   projectFence,
   projectReader,
-  registerAccessItems,
-  registerConfidentialReader,
-  registerDemandKinds,
   registerKeepAway,
-  registerMemberSecrets,
-  registerPauseReader,
+  requestsAnsweredReader,
   requestsWaitingReader,
   startAuthority,
-  unconfirmedExpertiseReader,
 } from "@civicsmith/kernel-authority";
 import {
   attemptCounter,
@@ -112,6 +99,25 @@ import {
   teamReader,
   teamZoneReader,
 } from "@civicsmith/kernel-instance";
+import {
+  ACCESS_ITEMS,
+  activeMemberReader,
+  administratorBallotsReader,
+  contributeReader,
+  coverReader,
+  custodyReader,
+  installClaim,
+  MEMBERS_PACKAGE,
+  memberContributesReader,
+  registerAccessItems,
+  registerConfidentialReader,
+  registerDemandKinds,
+  registerDepartureWatcher,
+  registerMemberSecrets,
+  registerPauseReader,
+  startMembers,
+  unconfirmedExpertiseReader,
+} from "@civicsmith/kernel-members";
 import { itemReader } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -139,7 +145,7 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { fileKey, nameExporter, nameRestorer, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
@@ -403,7 +409,16 @@ import type { Installed, Release } from "../contract.ts";
 import { aboveReader, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import {
+  isHypothesis,
+  PACKAGES,
+  PLANE_ACTOR,
+  PLANE_PACKAGE,
+  PLANE_PROJECTS,
+  READINGS,
+  RESTING,
+  rebuildsOf,
+} from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -459,8 +474,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const instance = kept(
     startInstance(storeOf(INSTANCE_PACKAGE), opsOf(INSTANCE_PACKAGE), partsProbe(env, release, fleet), clock),
   );
-  const authority = kept(startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness));
-  const members = authority.root;
+  const { root: members, asked } = kept(
+    startMembers(storeOf(MEMBERS_PACKAGE), opsOf(MEMBERS_PACKAGE), clock, randomness),
+  );
+  const authority = kept(
+    startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness, asked),
+  );
+  const projects = authority.root;
   const credentials = kept(
     startCredentials(
       storeOf(CREDENTIALS_PACKAGE),
@@ -496,7 +516,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
-  kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
+  kept(registerAccessItems(members, itemsOf(MEMBERS_PACKAGE, ACCESS_ITEMS)));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----
@@ -504,8 +524,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const team = teamReader(instance);
   kept(registerTeamReader(record, team));
   const profiles = jurisdictionOf(profilesReader(instance), teamZoneReader(instance));
-  const position = positionReader(members);
-  const owners = projectReader(members);
+  const position = positionReader(projects);
+  const owners = projectReader(projects);
   kept(registerRecordProjects(record, owners));
   // The scheduler's own context, which sees the whole record: admitted once everything here has started.
   let whole: CallContext | null = null;
@@ -514,14 +534,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     position,
     owners,
     activeMember: activeMemberReader(members),
-    everyProject: everyProjectReader(members),
-    activeProject: activeProjectReader(members),
-    joined: joinedReader(members),
+    everyProject: everyProjectReader(projects),
+    activeProject: activeProjectReader(projects),
+    joined: joinedReader(projects),
     custody: custodyReader(members),
-    fence: projectFence(members),
-    hidden: hiddenReader(members),
-    ownMatter: ownMatterReader(members),
-    counselMatter: counselMatterReader(members),
+    fence: projectFence(projects),
+    hidden: hiddenReader(projects),
+    ownMatter: ownMatterReader(projects),
+    counselMatter: counselMatterReader(projects),
     cover: coverReader(members),
     jurisdiction: profiles.jurisdiction,
     view: profiles.view,
@@ -571,7 +591,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       shippedList: release.list,
     }),
   );
-  kept(registerKeepAway(members, keepAwayReader(aiAccounts)));
+  kept(registerKeepAway(projects, keepAwayReader(aiAccounts)));
   const hosting =
     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
   kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
@@ -1092,6 +1112,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
     }),
   );
+  // The members are in the head and the sign-ins in the corpus, and no transaction joins two scopes, so fetch's opens
+  // here, once the member has left.
+  const itself = { producedBy: { component: PLANE_PACKAGE.name, version: release.build }, actor: PLANE_ACTOR };
+  kept(
+    registerDepartureWatcher(members, async (member) => {
+      transact(storeOf(FETCH_PACKAGE), itself, (tx) => {
+        forgetMemberSignIns(fetching, tx, member);
+        return { ok: true, value: true };
+      });
+      await armAttestations(fetching);
+    }),
+  );
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
 
   kept(registerContested(capturing, contestedReader(contradictions)));
@@ -1268,7 +1300,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the feed, last, since it reads the items of every package above ----
 
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
-  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), capturing, types: INQUIRY_TYPES };
+  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), capturing };
   const named = nameReader(reads);
   kept(
     startFeed({
@@ -1279,14 +1311,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reader: itemReader(bound.catalog),
       provenance,
       waiting: {
-        requests: requestsWaitingReader(members),
+        requests: requestsWaitingReader(projects),
         administrators: administratorBallotsReader(members),
-        ownerAdditions: ownerAdditionBallotsReader(members),
-        ownerRemovals: ownerRemovalBallotsReader(members),
+        ownerAdditions: ownerAdditionBallotsReader(projects),
+        ownerRemovals: ownerRemovalBallotsReader(projects),
         expertise: unconfirmedExpertiseReader(members),
-        ownerless: ownerlessProjectsReader(members),
+        ownerless: ownerlessProjectsReader(projects),
         keys: pendingKeysReader(credentials.root),
       },
+      answered: requestsAnsweredReader(projects),
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
       patience: (milliseconds) => {

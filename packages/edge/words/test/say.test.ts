@@ -4,6 +4,7 @@
 // canon:jfr22y — A test checks a word's key, never its English
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import {
@@ -377,4 +378,55 @@ test("the programs' words are in the list, and each asks only for what its contr
     ["browser-tool", BROWSER_TOOL_WORDS],
   ] as const)
     for (const [key, en] of Object.entries(of)) assert.equal(english(`${program}.${key}`), en);
+});
+
+// ---- what a page is sent ----
+
+test("a page begins with what somebody outside the team can meet, is told of any word it lacks, and says it once it has come", async () => {
+  // A process that takes this package as a bundler for a browser does.
+  const page = `
+    import { actWords, codeWord, foreignCodeWord, bringWords, refusalWords, say, withWords, words } from "@civicsmith/edge-words";
+    const owner = "@civicsmith/intake-capture";
+    const early = codeWord("contradiction", "undetermined");
+    const asked = [
+      () => say("screen.published.untitled"),
+      () => refusalWords({ code: "link_unknown", op: { name: "open_review_copy", owner: "@civicsmith/slice-case-drafts" } }).says.key,
+      () => say("screen.members.title"),
+      () => say(early),
+      () => actWords({ name: "expunge_document" })?.label ?? null,
+      () => foreignCodeWord(owner, "no_such_code"),
+      () => refusalWords({ code: "link_unknown", op: { name: "read_links", owner } }).says.key,
+      () => words().length,
+    ];
+    const before = asked.map((one) => withWords(one)?.read ?? null);
+    await bringWords();
+    console.log(JSON.stringify({ before, after: asked.map((one) => withWords(one)), early }));`;
+  const told = spawnSync(
+    process.execPath,
+    ["--conditions=browser", "--no-warnings", "--input-type=module", "-e", page],
+    {
+      cwd: new URL(".", import.meta.url),
+      encoding: "utf8",
+    },
+  );
+  assert.equal(told.stderr, "");
+  const { before, after } = JSON.parse(told.stdout) as {
+    readonly before: readonly unknown[];
+    readonly after: readonly { readonly read: unknown }[];
+  };
+  const whole = [
+    say("screen.published.untitled"),
+    "refusal.case-drafts.link_unknown.says",
+    say("screen.members.title"),
+    say(codeWord("contradiction", "undetermined")),
+    "act.expunge_document.label",
+    null,
+    "refusal.capture.link_unknown.says",
+    words().length,
+  ];
+  assert.deepEqual(before, [...whole.slice(0, 2), null, null, null, null, null, null]);
+  assert.deepEqual(
+    after.map(({ read }) => read),
+    whole,
+  );
 });

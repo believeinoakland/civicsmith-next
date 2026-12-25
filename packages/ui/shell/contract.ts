@@ -164,7 +164,8 @@ export const called: (text: string) => View = calledImpl;
 export const identifier: (text: string) => View = identifierImpl;
 /** Shows a number, as the member's language writes it. */
 export const figure: (value: number) => View = figureImpl;
-/** Shows a local day, `YYYY-MM-DD`, written out. */
+/** Shows a local day, `YYYY-MM-DD`, written out; or, where no more than that is known, a month, `YYYY-MM`, or a year,
+ *  `YYYY`. */
 export const day: (value: string) => View = dayImpl;
 /** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
 export const moment: (at: string) => View = momentImpl;
@@ -624,24 +625,28 @@ export type FactShown = { readonly name: Phrase; readonly value: ViewPart; reado
 /** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
 export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
 
-/** A thing in a graph of connections: its key; its name, as the record has it; what it is, `unstated` where a source says
- *  that there was one and not which; what its card says; and whether exploring stopped at it by its limit. */
+/** A thing in a graph of connections: its key; its name, as the record has it, a word where the screen says something in
+ *  a name's place (what kind of event it is, or that its name could not be read), or `null` where the record has none,
+ *  which is then said; what it is, `unstated` where a source says that there was one and not which, and `other` for
+ *  anything else the record holds, or where what it is could not be read; what its card says; and whether exploring
+ *  stopped at it by its limit. */
 export type GraphThing = {
   readonly key: string;
-  readonly name: string;
-  readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated";
+  readonly name: string | Said | null;
+  readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated" | "other";
   readonly card: readonly ViewPart[];
   readonly stopped?: boolean;
 };
 /** A step between two things of a graph, by their keys: its own key; what kind it is, `source` where a member backed a
- *  declared step with a passage, and `lead` where it is declared or a hunch and nothing backs it; its word; its grade,
- *  on the subject-match scale for `same` and on that of connections for every other, `null` where it has none, when no
+ *  declared step with a passage, `lead` where it is declared or a hunch and nothing backs it, and `other` for whatever
+ *  else the record joins two things by, such as a duty or a link from one document to another; its word; its grade, on
+ *  the subject-match scale for `same` and on that of connections for every other, `null` where it has none, when no
  *  letter is drawn and it is read out as unrated; and what its card says, its citation among it. */
 export type Connection = {
   readonly key: string;
   readonly from: string;
   readonly to: string;
-  readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead";
+  readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead" | "other";
   readonly word: View;
   readonly grade: GradeLetter | null;
   readonly card: readonly ViewPart[];
@@ -1362,7 +1367,8 @@ export type TeamShown = {
  *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
  *  team; its zone, `null` where it has stated none; how many items are open for the member, or `null` where
  *  nothing counts them; whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
- *  `null` where no language but English is held. */
+ *  `null` where no language but English is held. Where these are only the parts that somebody not signed in needs,
+ *  `rest` brings in what comes next, these among them, and what it brings has a `rest` of its own until all are here. */
 export type InterfaceParts = {
   readonly screens: readonly AnyScreen[];
   readonly assistant: Panel | null;
@@ -1372,6 +1378,7 @@ export type InterfaceParts = {
   readonly openItems: Ask<number> | null;
   readonly test: Ask<boolean> | null;
   readonly language: ((language: string) => Promise<Readonly<Record<string, string>> | null>) | null;
+  readonly rest?: () => Promise<InterfaceParts>;
 };
 
 /** The browser the interface runs in: its window, and its clock, in milliseconds. */
@@ -1383,6 +1390,15 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
  *  that one address could open with nothing to choose between them, two that lead one place or are one landmark, or two
  *  that open one kind of thing, are a defect, and throw. Of two an address could open, the one with more words of its
  *  own is meant: `question/new` before `question/:subject`.
+ *
+ *  **What comes later.** Parts that have a `rest` serve somebody who isn't signed in, at the addresses of their screens;
+ *  they may have no screen yet, and the page says that it is loading. The rest is brought in once somebody is signed in,
+ *  all of it before anything of theirs is drawn, and, as far as it takes, once an address opens none of those screens. So
+ *  are the words of `edge/words` that the page was not sent, once what is to be drawn asks for one: no word is ever shown
+ *  as its key, or left out. What can't be had is said to be unread, and asked for again; and where that fails again though
+ *  the program answers, the page is loaded anew, since a release that was replaced meanwhile no longer gives its files. A
+ *  refusal whose words can't be had is said by its code until they can, with what was typed kept, and nothing is loaded
+ *  anew for it.
  *
  *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
  *  working frame leads to the page at `/`, and back to itself once somebody is. While the program can't say, the page

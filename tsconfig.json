@@ -80,6 +80,9 @@
       "path": "packages/kernel/passages"
     },
     {
+      "path": "packages/kernel/members/test"
+    },
+    {
       "path": "packages/kernel/authority/test"
     },
     {
@@ -153,6 +156,9 @@
     },
     {
       "path": "packages/substrate/judgments/test"
+    },
+    {
+      "path": "packages/intake/addresses/test"
     },
     {
       "path": "packages/intake/fetch/test"

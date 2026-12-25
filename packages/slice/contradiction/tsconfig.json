@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {

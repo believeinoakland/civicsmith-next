@@ -18,7 +18,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 ## The waves
 
-**M** moved: code by uncompacted builders, on `main` or on the branch named, cut and moved as it is. **W** written from the contract: never built, thrown out (481), a compacted builder's (482, 495), or held and not moved (530). Within a family the order is as listed. "Contract first" names what must be exact before the rest of the family starts.
+**M** moved: code by uncompacted builders, on `main` or on the branch named, cut and moved as it is; that of `ai-accounts` on the conditions of item 557. **W** written from the contract: never built, thrown out (481), a compacted builder's (482, 495), or held and not moved (530). Within a family the order is as listed. "Contract first" names what must be exact before the rest of the family starts.
 
 | Wave | Families side by side | Contract first | Jobs: contracts + pieces + others |
 |---|---|---|---|
@@ -63,7 +63,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 **The docket is cut before it is written** (decided by the session, 24 December 2026): its contract is 95.4 KB, step 3 cuts anything over 90 again, and nothing of it is written now. `docket-inbox` comes out, as drawn in [`docket.md`](docket.md).
 
-**Canon entries.** `docket-inbox` has none yet, since wave 1 makes no name for it; it gets one, with its keys, before wave 10 lands. `addresses` has none yet either, and gets one before it lands. The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
+**Canon entries.** `docket-inbox` has none yet, since wave 1 makes no name for it; it gets one, with its keys, before wave 10 lands. `addresses` has its own since 25 December (`6g04pm`). The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
 
 ## The held pull requests
 

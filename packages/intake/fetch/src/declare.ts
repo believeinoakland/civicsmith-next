@@ -26,7 +26,7 @@ export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
-    ["grammar", "store", "ops", "scheduler", "authority", "provenance"].map((kernel) =>
+    ["grammar", "store", "ops", "scheduler", "members", "authority", "provenance"].map((kernel) =>
       named(`@civicsmith/kernel-${kernel}`),
     ),
   ),

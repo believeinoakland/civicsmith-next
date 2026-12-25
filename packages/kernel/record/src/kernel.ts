@@ -1,5 +1,6 @@
 // What the record keeps of its own beside what is declared: its clock and randomness, its handle in each scope and for
-// each package, and the readers of passages; and each package's hold as the record reads and writes through it.
+// each package, and whether its reader of versions was given; and each package's hold as the record reads and writes
+// through it.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Declared,
@@ -26,8 +27,6 @@ import {
 import type {
   BundleType,
   KindNotDeclared,
-  NewerDocumentsReader,
-  PassageReader,
   Projector,
   RecordHold,
   RecordKernel,
@@ -43,8 +42,8 @@ export class Kernel {
   readonly record: RecordKernel;
   readonly clock: Clock;
   readonly randomness: Randomness;
-  passageReader: PassageReader | null = null;
-  newerDocuments: NewerDocumentsReader | null = null;
+  /** Whether the reader of versions was given, which is given once. */
+  versionReaderGiven = false;
   /** The record's handle each package was bound with, by the package's name. */
   readonly bound = new Map<PackageName, PackageStore | ProjectScopes>();
   /** The record's handle in each scope a package was bound in. */

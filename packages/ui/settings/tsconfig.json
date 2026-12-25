@@ -26,6 +26,9 @@
       "path": "../../kernel/instance"
     },
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../kernel/ops"
     },
     {

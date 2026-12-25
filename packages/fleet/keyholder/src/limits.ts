@@ -21,7 +21,8 @@ export const RETRY_REFUSED_MS = 24 * 60 * MINUTE;
 export const TEST_SILENT_MS = 30 * MINUTE;
 /** How long a test's key is kept at most: longer than any test runs. */
 export const TEST_LONGEST_MS = 26 * 60 * MINUTE;
-/** How long Cloudflare's own service is waited for, for each request made of it. */
+/** How long Cloudflare's own service is waited for, for each request made of it: far less than the five minutes after
+ *  which telling the gateway of an AI makes nothing (`Keyholder.tellGateway`). */
 export const STORE_WAIT_MS = 30_000;
 /** How long a provider's sign-in service is waited for. Calls to an AI are not limited: the caller ends them. */
 export const SIGN_IN_WAIT_MS = 30_000;

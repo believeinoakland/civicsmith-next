@@ -8,6 +8,9 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../../../../kernel/members"
+    },
+    {
       "path": "../.."
     },
     {

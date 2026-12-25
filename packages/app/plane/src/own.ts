@@ -14,13 +14,16 @@ import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
+import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
 import {
+  type Actor,
   type EveryScopeStores,
   type OwnerReadings,
   type OwnerRebuild,
   type PackageDeclaration,
+  parseActor,
   parsePackageName,
   type Scope,
 } from "@civicsmith/kernel-store";
@@ -85,6 +88,7 @@ type Declared = Pick<PackageDeclaration, "name" | "tables">;
 /** Every package started here that keeps tables or could, but the record, which keeps a set in every scope. */
 export const PACKAGES: readonly PackageDeclaration[] = [
   INSTANCE_PACKAGE,
+  MEMBERS_PACKAGE,
   AUTHORITY_PACKAGE,
   CREDENTIALS_PACKAGE,
   AI_ACCOUNTS_PACKAGE,
@@ -138,6 +142,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
 export const READINGS: readonly OwnerReadings[] = [
   RECORD_READINGS,
   INSTANCE_READINGS,
+  MEMBERS_READINGS,
   AUTHORITY_READINGS,
   CREDENTIALS_READINGS,
   AI_ACCOUNTS_READINGS,
@@ -219,6 +224,9 @@ export const PLANE_PROJECTS: PackageDeclaration<"project"> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
+
+/** The name what the root does by itself is recorded under. */
+export const PLANE_ACTOR: Actor = kept(parseActor(PLANE_PACKAGE.name));
 
 /** What is done over each package's own tables once a team's copy is put back. `slice/restore` orders them by what each
  *  is made from. */

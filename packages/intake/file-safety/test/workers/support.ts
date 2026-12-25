@@ -38,6 +38,7 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   bindItemPackage,
   createItemCatalog,
@@ -248,6 +249,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
   const stores = {
+    members: bound(MEMBERS_PACKAGE),
     authority: bound(AUTHORITY_PACKAGE),
     credentials: bound(CREDENTIALS_PACKAGE),
     provenance: bound(PROVENANCE_PACKAGE),
@@ -261,6 +263,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const ops = createOps<string, string>(clock);
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   const holds = {
+    members: holdOf(MEMBERS_PACKAGE),
     authority: holdOf(AUTHORITY_PACKAGE),
     credentials: holdOf(CREDENTIALS_PACKAGE),
     provenance: holdOf(PROVENANCE_PACKAGE),
@@ -282,7 +285,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ]),
   };
   value(registerHoldCheck(store, async () => false));
-  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness));
+  const members = value(startMembers(stores.members, holds.members, clock, randomness));
+  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
   const sealKey = options.unsealed ? undefined : "a seal key of these cases only, long enough";
   const credentials = value(
     startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, sealKey),
@@ -306,9 +310,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ),
   );
   value(registerQuestionCheck(credentials.root, async () => true));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(members.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
@@ -423,7 +427,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       randomness,
     }),
   );
-  value(registerConfidentialReader(authority.root, heldInConfidence(capturing)));
+  value(registerConfidentialReader(members.root, heldInConfidence(capturing)));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
 
   const derived = value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name));

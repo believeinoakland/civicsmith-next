@@ -7,6 +7,7 @@
   },
   "include": ["contract.ts", "src"],
   "references": [
+    { "path": "../../edge/words" },
     { "path": "../../kernel/instance" },
     { "path": "../../slice/public-read" },
     { "path": "../document" },
@@ -16,6 +17,7 @@
     { "path": "../intake" },
     { "path": "../published" },
     { "path": "../settings" },
-    { "path": "../shell" }
+    { "path": "../shell" },
+    { "path": "../subjects" }
   ]
 }

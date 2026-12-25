@@ -28,7 +28,15 @@ Everything a person reads is data in `src/words/`. Edit it there by hand; nothin
 | `marks.ts`                  | The fixed terms, each with what it means                                                                                                                                                                                                                                   | The type-check, where a package has the code                      |
 | `screens.ts`                | Sentences of a screen that are no package's code: `screen.<id>.<part>`                                                                                                                                                                                                     | `ScreenWordKey`: a screen's key that is not here does not compile |
 
-`src/bind.ts` holds the types that bind, `src/list.ts` makes the one list, `src/protected.ts` names the protected words that their place in the list doesn't tell.
+`src/bind.ts` holds the types that bind, `src/list.ts` makes the one list of `src/whole.ts`, `src/protected.ts` names the protected words that their place in the list doesn't tell.
+
+## What a page is sent
+
+A browser's program begins with `src/outside.ts` and is brought `src/whole.ts` once it asks (`bringWords`); everywhere else `src/whole.ts` is there from the start. `imports` of `package.json` says which, by the condition `browser` that a bundler sets for a browser.
+
+- What somebody outside the team can meet is in `src/words/outside/`, under the same headings as above, and the files above take it in. A word stands in one of the two alone: one written in both does not compile.
+- **A word of a public page, of joining, of claiming a new installation or of the frame goes to `outside/`**: a sentence to `screens.ts`, an act's to `acts.ts`, and a vocabulary's name to `vocabularies.ts`. An op that such a page asks is named in `Asked` of `refusals.ts`, and then a refusal of it that has no words there does not compile. A word left out is still said: the page notes that it lacks it, and brings the rest, which costs its reader the wait. Should the rest be out of reach, a refusal is said by its code meanwhile (`withWords`).
+- `contract.ts` and what it imports by name are in every page's first file, used or not: nothing there may import from `src/words/` outside `outside/`, `marks.ts`, `remedies.ts` and the vocabularies that `outside/` names. That is why a page has `src/not-in-a-page.ts` in place of the programs' words.
 
 ## When a package changes
 

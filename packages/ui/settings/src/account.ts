@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { ExpertiseLabel } from "@civicsmith/kernel-authority";
 import {
+  type Ask,
   act,
   called,
   field,
@@ -16,6 +17,7 @@ import {
   type Missing,
   moment,
   paragraph,
+  type Reading,
   row,
   type Screen,
   type ScreenView,
@@ -36,6 +38,8 @@ import { AT, done, line, space, toNotes, waysTo } from "./parts.ts";
 
 type Reads = {
   readonly own: Answer<"ownFacts">;
+  /** Read once it is known who they are. */
+  readonly membership?: Answer<"membership">;
   readonly languages: Answer<"teamLanguages">;
   readonly signIns: Answer<"signIns">;
   readonly keys: Answer<"keyRoster">;
@@ -121,10 +125,9 @@ const liked = ({ liking, choose, readings: { languages } }: Account): View =>
 
 type Facts = Reads["own"];
 
-/** Whether a member's cover is published beside their handle can be told only of one who doesn't administer, since an
- *  administrator is shown every cover. */
+/** A member is always shown their own cover, so whether it is published beside their handle is read apart from it. */
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-const pairing = ({ member, cover, administrator }: Facts): View =>
+const pairing = ({ readings: { membership } }: Account, { member, cover }: Facts): View =>
   section(
     "screen.account.cover",
     form(
@@ -132,9 +135,9 @@ const pairing = ({ member, cover, administrator }: Facts): View =>
         cover === null
           ? said("screen.account.cover-unseen")
           : said({ key: "screen.account.cover-is", values: { cover, member } }),
-        ...(administrator
-          ? []
-          : [space, said(cover === null ? "screen.account.pairing-apart" : "screen.account.pairing-together")]),
+      ),
+      state((membership ?? { is: "waiting" }) as Reading<Answer<"membership">>, ({ pairingPublished }) =>
+        paragraph(said(pairingPublished ? "screen.account.pairing-together" : "screen.account.pairing-apart")),
       ),
       field({
         name: "pairing",
@@ -301,8 +304,9 @@ export const account: Screen<Reads, Memory> = {
   place: "settings",
   landmark: "account",
   memory: { ...NO_KEYS, changed: false, declared: 0 },
-  asks: (_address, _memory, me) => ({
+  asks: (_address, _memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
     own: look(OPS.ownFacts, {}),
+    ...(me !== null && { membership: look(OPS.membership, { member: me.member }) }),
     languages: look(OPS.teamLanguages, {}),
     signIns: look(OPS.signIns, {}),
     keys: look(OPS.keyRoster, { member: me?.member ?? null }),
@@ -330,7 +334,7 @@ export const account: Screen<Reads, Memory> = {
             "screen.account.handle",
             together(paragraph(strong(called(view.me.member))), layout("note", said("screen.account.handle-fixed"))),
           ),
-      state(view.readings.own, (own) => together(pairing(own), whatYouKnow(view, own))),
+      state(view.readings.own, (own) => together(pairing(view, own), whatYouKnow(view, own))),
       signedIn(view),
       changingPassword(view),
       signingKeys(view),

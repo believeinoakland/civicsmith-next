@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../fleet/agent"
     },
     {
@@ -71,6 +74,9 @@
     },
     {
       "path": "../../intake/acquisition"
+    },
+    {
+      "path": "../../intake/addresses"
     },
     {
       "path": "../../intake/attestations"

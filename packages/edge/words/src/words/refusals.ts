@@ -20,6 +20,7 @@ import type * as Withholding from "@civicsmith/intake-withholding";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
+import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
@@ -78,6 +79,7 @@ import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
 import type * as Feed from "@civicsmith/ui-feed";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
+import { OUTSIDE_OWNERS_REFUSALS, OUTSIDE_REFUSALS } from "./outside/refusals.ts";
 
 /** What the ops of each package refuse with. */
 type OfOps =
@@ -94,6 +96,7 @@ type OfOps =
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
   | RefusedBy<typeof Withholding>
+  | RefusedBy<typeof Members>
   | RefusedBy<typeof Authority>
   | RefusedBy<typeof Credentials>
   | RefusedBy<typeof Instance>
@@ -359,7 +362,6 @@ export const REFUSALS = {
     "Talk to the member who brought in the open copy.",
   ],
   limited_already: ["This document is already limited to certain projects.", "Open it to see which."],
-  link_unknown: ["That is not one of the kinds of link between decisions.", "Choose one of the kinds offered."],
   not_a_page: ["This document is not a web page.", "Use what this kind of document offers instead."],
   not_an_archive: [
     "This file is not an archive that can be opened, so there is no list of files inside it.",
@@ -460,7 +462,6 @@ export const REFUSALS = {
   system_unknown: ["The places your team works in name no such records system.", "Choose one of the systems offered."],
   upload_incomplete: ["Part of the file has not arrived yet.", "Let the upload finish, then try again."],
   upload_unknown: ["You have no upload under way by that name.", "Start the upload again."],
-  words_malformed: ["The text is empty, or longer than fits here.", "Write something, or shorten it."],
   act_not_in_force: [
     "There is no request or watch in force that asks for this fetch.",
     "Open the request or watch to see whether it has ended.",
@@ -577,10 +578,6 @@ export const REFUSALS = {
     "The file scanner did not answer.",
     "It is asked again on its own. Try again in a few minutes.",
   ],
-  secrets_unready: [
-    "Nothing secret can be kept yet, because no key to lock it with has been set.",
-    "Whoever installed your team's Civicsmith can set one.",
-  ],
   signatures_recent: [
     "The scanner looked for new signatures less than fifteen minutes ago.",
     "Wait a little before asking again.",
@@ -624,21 +621,9 @@ export const REFUSALS = {
     "The tools that would check this file are not the ones you were shown.",
     "Look at the tools again, then decide.",
   ],
-  answer_unrecognized: [
-    "That was not accepted.",
-    "Check that you have entered the words exactly as you were given them, and use the page you were given.",
-  ],
   arrival_unknown: [
     "The document has no such arrival that you can see.",
     "Open the document to see how it reached your team.",
-  ],
-  bound_reached_sender: [
-    "You have sent as much as is taken from one sender for now.",
-    "Try again later, or reach the team another way.",
-  ],
-  bound_reached_all: [
-    "This inbox has taken as much as it can for now.",
-    "Try again later, or reach the team another way.",
   ],
   claim_unconfirmed: [
     "This is a hostile claim, and its details are shown only once the source has agreed that it may be confirmed.",
@@ -657,20 +642,11 @@ export const REFUSALS = {
     "What was revealed, or how, is incomplete or can't be read.",
     "Say what was revealed, how, and on what day if you know it.",
   ],
-  entry_unknown: [
-    "The history holds no such entry that you can see, or it no longer stands.",
-    "Open the history again.",
-  ],
   evidence_missing: [
     "The evidence is empty, too long, or cites something you can't see.",
     "Say what shows this, and cite something your team holds.",
   ],
   given_malformed: ["The date it was given can't be read, or lies in the future.", "Check the date."],
-  knock_empty: [
-    "What you sent holds nothing: the file or the message is empty.",
-    "Attach the file again, or write a message.",
-  ],
-  knock_too_large: ["The file is larger than this inbox takes.", "Send a smaller file, or reach the team another way."],
   no_secret: [
     "This source has no secret by which they could answer.",
     "Ask the source yourself and record what they say.",
@@ -684,7 +660,6 @@ export const REFUSALS = {
     "Nobody is named to read this detail, or someone named is not active on your team.",
     "Name at least one active member.",
   ],
-  secret_weak: ["That secret is too short to protect you.", "Choose a longer one: several unrelated words work well."],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
   administrator_needs_vote: [
     "This member is an administrator. Administrators are removed by a vote of the others.",
@@ -700,10 +675,6 @@ export const REFUSALS = {
     "There is nothing more to do.",
   ],
   already_voted: ["You have already voted on this removal.", "Wait for the other votes."],
-  arguments_malformed: [
-    "Something needed for this is missing or not in a form that can be read.",
-    "Check what you entered. If everything looks right, reload the page and try again.",
-  ],
   candidate_not_joined: ["This member has not joined the project.", "They join first; then this can be done."],
   cap_malformed: [
     "The daily number is not a whole number above zero.",
@@ -714,10 +685,6 @@ export const REFUSALS = {
     "Only another member's abilities can be changed.",
   ],
   capability_missing: ["You have not been given the ability this needs.", "Ask an administrator for it."],
-  claim_unusable: [
-    "That one-time password does not open this Civicsmith. It may be mistyped or used already.",
-    "Check it, or ask whoever installed your team's Civicsmith.",
-  ],
   counsel_matter_hidden: [
     "A counsel matter always stays hidden.",
     "Remove the counsel mark first, if the project should be listed.",
@@ -726,38 +693,20 @@ export const REFUSALS = {
     "The project you are copying is a counsel matter, so the new one will be too, and you gave no reason.",
     "Say why the new project is a counsel matter.",
   ],
-  daily_cap_reached: [
-    "This link has made all the invitations it may in one day.",
-    "Try again tomorrow, or ask an administrator to invite you directly.",
-  ],
   expertise_absent: [
     "This member has declared no such expertise, or it is not confirmed.",
     "Open the member's page to see what they declared.",
   ],
   expertise_confirmed: ["You already confirmed this expertise.", "There is nothing more to do."],
   expertise_declared: ["You already declared this expertise.", "There is nothing more to do."],
-  handle_malformed: [
-    "A handle is 2 to 41 small letters, digits and hyphens, and begins with a letter or a digit.",
-    "Choose another handle.",
-  ],
-  handle_reserved: ["That handle is kept for the founder.", "Choose another handle."],
-  handle_taken: ["That handle is already taken here.", "Choose another handle."],
   id_supplied: [
     "A project's number is given by Civicsmith, not chosen.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
   ],
   invitation_absent: ["There is no such open invitation.", "Go back to the list of invitations."],
-  invitation_unusable: [
-    "This invitation can't be used. It may have been used, withdrawn or run out.",
-    "Ask the team for a new one.",
-  ],
   is_owner: [
     "This member is an owner, and an owner is removed by a vote of the owners.",
     "Start that vote, or ask them to step down as owner.",
-  ],
-  issued_key_unusable: [
-    "This link does not work.",
-    "Check that you have the whole link, or ask whoever gave it to you for a new one.",
   ],
   last_administrator: [
     "You are your team's last administrator, and a team always has one.",
@@ -776,7 +725,6 @@ export const REFUSALS = {
     "You do not take part in this project.",
     "Ask to join it, or ask one of its owners to invite you.",
   ],
-  not_a_session: ["This is done only by a member who has signed in.", "Sign in, then try again."],
   not_administrator: ["This member is not an administrator.", "There is nothing more to do."],
   not_an_administrator: ["Only an administrator of your team can do this.", "Ask an administrator."],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
@@ -791,8 +739,6 @@ export const REFUSALS = {
   not_joined: ["You were invited to this project and have not joined it yet.", "Join it first."],
   not_yours: ["Only the member concerned, or an administrator, can do this.", "Ask that member."],
   owners_active: ["At least one owner of this project is still active.", "Ask that owner."],
-  password_required: ["This asks for your password again.", "Enter the password you sign in with."],
-  password_weak: ["That password is too short.", "Choose a longer one: several unrelated words work well."],
   pauses_unready: [
     "It can't be told yet what would stop if this member left.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
@@ -811,10 +757,6 @@ export const REFUSALS = {
   rescue_barred: [
     "This is a member's own hidden project, which nobody else ever takes over.",
     "Only the member themself can open it to others.",
-  ],
-  sign_in_paused: [
-    "Sign-in is paused for a while after too many tries. This keeps others from guessing passwords; it isn't a judgment on you.",
-    "Wait a while, then try again.",
   ],
   status_unchanged: ["The member already has that status.", "There is nothing more to do."],
   target_cannot_vote: [
@@ -856,22 +798,8 @@ export const REFUSALS = {
     "Nothing can yet tell whether a question exists, so no task over one can begin.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
-  recovery_refused: [
-    "That didn't work: the handle, the code or both aren't right, or the code was already used.",
-    "Check them and try again, or ask an administrator for a link.",
-  ],
   session_absent: ["You are not signed in there any more.", "Look at the list again."],
   reset_absent: ["This member has no open link to set a password.", "Make a new link for them."],
-  reset_expired: ["This link has run out.", "Ask an administrator for a new one."],
-  reset_unknown: [
-    "This link does not work.",
-    "Check that you have the whole link, or ask an administrator for a new one.",
-  ],
-  reset_used: [
-    "This link has already been used.",
-    "Sign in with the password you set, or ask an administrator for a new link.",
-  ],
-  reset_withdrawn: ["This link was withdrawn.", "Ask an administrator for a new one."],
   run_absent: ["There is no such task of yours.", "Go back to your tasks to see those you have."],
   run_closed: ["This task has ended.", "Start a new one."],
   seal_key_missing: [
@@ -879,10 +807,6 @@ export const REFUSALS = {
     "Whoever installed your team's Civicsmith can set one.",
   ],
   secret_unreadable: ["What was kept can no longer be opened.", "Enter it again."],
-  sign_in_refused: [
-    "That handle and password don't match.",
-    "Check both and try again; after several tries, sign-in pauses for a while.",
-  ],
   answer_nonconforming: [
     "A part of your team's Civicsmith gave an answer that can't be right, so it is not shown.",
     "Tell an administrator; nothing in the record is lost.",
@@ -900,18 +824,10 @@ export const REFUSALS = {
     "The first day of the fiscal year can't be read, or it isn't said which year it is named after.",
     "Give its first month and day, and whether it is named after the year it begins or ends in.",
   ],
-  court_notice_off: [
-    "Your team no longer tells its members this, so there is nothing to record.",
-    "You can go on with what you were doing.",
-  ],
   language_repeated: ["One of the languages is named twice.", "Name each once."],
   languages_over: [
     "More languages are named than your team can list.",
     "Take some away. A member may still choose any.",
-  ],
-  occasion_malformed: [
-    "It can't be told what you were about to do when you were shown this.",
-    "Go on with what you were doing. You may be shown it again.",
   ],
   place_name_malformed: [
     "The name of the place is empty, too long, or more than one line.",
@@ -972,10 +888,6 @@ export const REFUSALS = {
   copy_not_empty: [
     "This Civicsmith is not new and empty, so a copy can't be put back into it.",
     "Install a new one and put the copy back there.",
-  ],
-  files_unavailable: [
-    "Your team's files can't be reached just now. This says nothing about whether a file is there.",
-    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
   hold_in_place: [
@@ -1256,7 +1168,6 @@ export const REFUSALS = {
   credit_not_yours: ["Only the author chooses how they are credited.", "Ask the author."],
   day_malformed: ["That is not a day in the calendar, or it lies on the wrong side of today.", "Check the date."],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
-  draft_moved: ["The draft has changed since you read it.", "Read it again as it now stands, then decide."],
   draft_not_aside: ["This draft is not set aside.", "There is nothing more to do."],
   draft_published: [
     "A case was published from this draft, so its words can't change.",
@@ -1417,28 +1328,14 @@ export const REFUSALS = {
     "The site refused this, or has nothing there.",
     "Check the address, or download it yourself and bring in the file.",
   ],
-  own_statement: ["You wrote this statement, so you can't be its second reader.", "Ask another member to read it."],
   project_unknown: ["There is no such project that you can see.", "Choose one from your list of projects."],
   question_unknown: ["There is no such question that you can see.", "Go back to the list of questions."],
-  reader_has_joined: [
-    "You are a member of this project, so you comment here as yourself.",
-    "Open the draft from the project.",
-  ],
   reading_gone: ["What this reader sent has been discarded or removed.", "There is nothing more to do."],
   reading_unknown: [
     "There is nothing from a reader by that name that you can see.",
     "Go back to the draft's comments.",
   ],
-  readings_full: ["Nothing more can be taken here for now.", "Try again later."],
   stated_as_refused: ["The assistant never drafts a sentence of this kind.", "Write it yourself."],
-  statement_missing: [
-    "Nobody has written what the draft leaves out, so nobody can have read it yet.",
-    "Write it first.",
-  ],
-  text_malformed: [
-    "The text is empty, longer than fits, or has more lines than it may.",
-    "Write something, or shorten it. Nothing is ever cut off for you.",
-  ],
   too_many: ["There are more things here than fit, or one is given twice.", "Remove some of them."],
   account_malformed: ["What you saw is empty, or longer than fits.", "Write it, or split it into two."],
   area_malformed: ["An area marked can't be read, or lies outside the photo.", "Mark the area again."],
@@ -1626,7 +1523,6 @@ export const REFUSALS = {
   page_misplaced: ["A page of the copy belongs somewhere else.", "Give the page that belongs here."],
   page_out_of_order: ["The pages of the copy have to follow one another.", "Go on from the last page taken."],
   part_fault: ["Part of the copy's list of contents is missing or damaged.", "Take that part again."],
-  position_unknown: ["This list can't go on from where you were.", "Start again from the top of the list."],
   range_out_of_order: ["The pieces of the file have to follow one another.", "Go on from the last piece taken."],
   readings_unready: [
     "A part of the record can't be read for copying yet.",
@@ -2022,10 +1918,6 @@ export const REFUSALS = {
     "Enter the name alone, such as example.org, without https or a page.",
   ],
   domain_unclaimed: ["Your team claims no web domain.", "There is nothing more to do."],
-  limit_refused: [
-    "The limit is not a whole number within the range allowed.",
-    "Enter a number within the range shown.",
-  ],
   logo_does_not_open: ["This picture does not open.", "Save it again as a picture, or choose another."],
   logo_not_a_kind: ["A logo must be one of the kinds of picture named here.", "Save it as one of those."],
   logo_too_large: ["This picture is too large for a logo.", "Make it smaller."],
@@ -2034,8 +1926,6 @@ export const REFUSALS = {
     "You had not been told that those your team examines will be able to read this.",
     "Read the note, then decide.",
   ],
-  case_unknown: ["There is no such published case.", "Check the address, or look for the case in the list."],
-  edition_unknown: ["This case has no published edition of that number.", "Look at the editions listed."],
   finding_unknown: ["This edition has no such finding.", "Look at the findings it lists."],
   copy_incomplete: ["Part of the copy is still to be given.", "Give the files named here."],
   copy_misfits: [
@@ -2634,31 +2524,6 @@ export const REFUSALS = {
     "It isn't said whether the tool runs on your team's own servers.",
     "Ask the tool's provider, and enter what it says.",
   ],
-  door_malformed: [
-    "This request could not be read.",
-    "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
-  ],
-  op_unknown: [
-    "This release of Civicsmith has no such act.",
-    "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
-  ],
-  admission_unready: ["Your team's Civicsmith is still starting.", "Try again in a minute."],
-  op_unprovided: [
-    "This act is not ready in your team's Civicsmith.",
-    "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
-  ],
-  assistant_fenced: ["The assistant can suggest this and never do it.", "A member decides."],
-  session_required: ["This is done only by a member who has signed in.", "Sign in, then try again."],
-  class_refused: ["This can't be done from here.", "A member of the team does it, signed in."],
-  assistant_gate_unready: [
-    "The assistant is not ready in your team's Civicsmith.",
-    "You can do everything yourself meanwhile.",
-  ],
-  assistant_gate_refused: [
-    "The assistant was not allowed to do this.",
-    "Do it yourself, or look at what the assistant may do in this project.",
-  ],
-  dry_run_absent: ["What this would do can't be shown beforehand.", "Read what the act does, then decide."],
   setting_missing_project: ["The tool's project is missing.", "Copy it from the tool's own page and enter it."],
   setting_malformed_project: [
     "The tool's project is not in a form the tool can take.",
@@ -2854,27 +2719,6 @@ export const REFUSALS = {
     "Your team has asked for as many alerts as the service gives free of charge.",
     "Stop one that is no longer needed.",
   ],
-  credential_malformed: [
-    "You are not signed in, or the link you used is incomplete.",
-    "Sign in, or check that you have the whole link.",
-  ],
-  credential_unknown: ["You are not signed in any more.", "Sign in again."],
-  credential_expired: ["You have been signed out, because some time has passed.", "Sign in again."],
-  credential_revoked: ["You have been signed out.", "Sign in again."],
-  sight_member_absent: ["You are not a member of this team.", "Ask one of its members to invite you."],
-  sight_member_inactive: ["You are no longer active on this team.", "Ask an administrator."],
-  keep_away_unready: [
-    "What is kept away from AI can't be read yet, so the assistant is not used.",
-    "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
-  ],
-  keep_away_unreadable: [
-    "What is kept away from AI can't be read just now, so the assistant is not used.",
-    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
-  ],
-  team_kept_away: [
-    "Your team keeps its material away from AI, so no assistant is used here.",
-    "You can do everything yourself. An administrator can change this.",
-  ],
   warnings_unconfirmed: [
     "This file is risky to open, and you have not confirmed every warning.",
     "Read the warnings, and confirm each; or use the safe view.",
@@ -2890,18 +2734,6 @@ export const REFUSALS = {
   search_unreached: [
     "The search engine did not answer.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
-  ],
-  nothing_published: ["This project has published no case.", "Come back once it has."],
-  address_unknown: ["There is nothing at this address.", "Check the address, or begin at the team's page."],
-  program_unavailable: [
-    "The checking program can't be read from here just now. That says nothing about the case.",
-    "Try again later, or use a copy of the program you already have.",
-  ],
-  logo_unset: ["The team has no logo.", "There is nothing more to do."],
-  keys_not_copied: ["The team's keys can't be shown here yet.", "Try again later."],
-  origin_unknown: [
-    "The address of this Civicsmith is not known yet.",
-    "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   already_deleted: ["This was deleted already.", "There is nothing more to do."],
   already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
@@ -3037,9 +2869,6 @@ export const REFUSALS = {
     "Ask an administrator to look at how your team is named, then prepare it again.",
   ],
   words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
-  file_withheld: ["A court order withholds this file.", "The docket says which."],
-  file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
-  file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
   check_taken: ["Another member has taken this check already.", "There is nothing more to do here."],
   nobody_to_ask: [
     "No other member who may see this has given that as their field.",
@@ -3058,6 +2887,7 @@ export const REFUSALS = {
   ],
   until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
   until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
+  ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** The codes by which a package means something else than the others do, by its folder's name. */
@@ -3088,13 +2918,6 @@ export const OWNERS_REFUSALS = {
     link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
     part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
   },
-  "case-drafts": {
-    link_unknown: [
-      "This link does not open anything. It may have ended, or have been copied incompletely.",
-      "Check that you have the whole link, or ask whoever sent it to you for a new one.",
-    ],
-    entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
-  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
@@ -3105,30 +2928,6 @@ export const OWNERS_REFUSALS = {
     words_missing: [
       "You gave no words of your own for something you did not take from a recommendation.",
       "Say in your own words how the two differ.",
-    ],
-  },
-  credentials: {
-    period_malformed: [
-      "The period does not begin before it ends, is too long, or reaches back more than 90 days.",
-      "Choose a shorter period within the last 90 days.",
-    ],
-  },
-  docket: {
-    day_malformed: [
-      "That is not a day in the calendar, is later than today, or comes before the edition was published.",
-      "Check the date.",
-    ],
-    entry_unknown: [
-      "The case's docket has no such entry, or it is of another kind.",
-      "Open the docket to see its entries.",
-    ],
-    filed_already: [
-      "This document is already filed on this edition.",
-      "Open what is filed, and change what it says there.",
-    ],
-    text_malformed: [
-      "The text is empty, longer than fits, or holds a phone number or a street address.",
-      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
     ],
   },
   export: {
@@ -3232,15 +3031,13 @@ export const OWNERS_REFUSALS = {
   time: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
+  ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   capture: OwnRefusals<typeof Capture>;
-  "case-drafts": OwnRefusals<typeof CaseDrafts>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
-  credentials: OwnRefusals<typeof Credentials>;
-  docket: OwnRefusals<typeof Docket>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;

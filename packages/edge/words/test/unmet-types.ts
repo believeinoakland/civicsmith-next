@@ -117,12 +117,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConnectionEnd",
       "ConnectionMalformed",
       "ConnectionState",
+      "GatewayChanged",
+      "GatewayCode",
+      "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
       "KeyGiveCode",
       "KeyReturned",
       "Keyholder",
       "OtherProvider",
+      "OwnAiNameMalformed",
       "PlaceMalformed",
       "ProviderRoute",
       "ProviderSignIn",
@@ -589,6 +593,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["AlwaysRead", "Serves"],
   },
+  "intake/addresses": {
+    between_packages: ["BodyInterrupted", "DriveAddress"],
+  },
   "intake/capture": {
     starting: [
       "ContestedReaderRegistered",
@@ -609,8 +616,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AttemptOutcome",
       "Attestations",
-      "BodyInterrupted",
-      "DriveAddress",
       "FetchBounds",
       "Mandate",
       "NoArchiveSave",
@@ -641,23 +646,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["InboxKindTaken"],
   },
   "kernel/authority": {
-    between_packages: [
-      "ClaimSpent",
-      "FenceFenced",
-      "FenceOpen",
-      "MaterialKeptAway",
-      "NotTheScheduler",
-      "ProjectPrefix",
-    ],
-    starting: [
-      "ClaimSecretEmpty",
-      "ConfidentialReaderRegistered",
-      "DemandKindsRegistered",
-      "KeepAwayRegistered",
-      "PauseReaderRegistered",
-      "SecretsRegistered",
-      "StakeWatcherRegistered",
-    ],
+    between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
+    starting: ["KeepAwayRegistered", "StakeWatcherRegistered"],
   },
   "kernel/credentials": {
     between_packages: [
@@ -720,6 +710,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     starting: ["KeyDuplicated", "SlugMismatch"],
     names: ["CoreFieldName"],
+  },
+  "kernel/members": {
+    between_packages: ["ClaimSpent"],
+    starting: [
+      "ClaimSecretEmpty",
+      "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
+      "DepartureWatcherRegistered",
+      "PauseReaderRegistered",
+      "SecretsRegistered",
+    ],
   },
   "kernel/notice": {
     between_packages: [
@@ -801,6 +802,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TargetKindMalformed",
     ],
   },
+  "kernel/passages": {
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
+    between_packages: ["NotCitableYet"],
+  },
   "kernel/provenance": {
     starting: [
       "ActReaderRegistered",
@@ -839,13 +844,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/record": {
-    starting: [
-      "AnnotationEmpty",
-      "FilesUndeclared",
-      "NewerDocumentsReaderRegistered",
-      "PassageReaderRegistered",
-      "StandsOutside",
-    ],
+    starting: ["AnnotationEmpty", "FilesUndeclared", "VersionReaderTaken"],
     between_packages: [
       "AddressedAnnotation",
       "AnnotationAddressed",
@@ -871,7 +870,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HeldRow",
       "HistoryExpunged",
       "IdUnknown",
-      "NotCitableYet",
       "NotFlagged",
       "OverlappingDivergence",
       "PendingAnnotation",

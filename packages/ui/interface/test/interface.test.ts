@@ -5,16 +5,17 @@ import { publicPath, readTeamPage } from "@civicsmith/slice-public-read";
 import { openItems } from "@civicsmith/ui-feed";
 import { misnamed, refuseClashes } from "@civicsmith/ui-shell";
 import { interfaceParts } from "../contract.ts";
+import { teamShown } from "../src/frame.ts";
 import { OPS } from "../src/ops.ts";
-import { teamShown } from "../src/parts.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("every op the frame asks is named as its owner names it", () => {
   assert.deepEqual(misnamed(OPS, { readTeamPage, teamZone, openItems }), []);
 });
 
-test("no two of the screens joined stand in each other's way", () => {
-  assert.doesNotThrow(() => refuseClashes(interfaceParts.screens));
+test("no two of the screens joined stand in each other's way", async () => {
+  const { screens } = await interfaceParts();
+  assert.doesNotThrow(() => refuseClashes(screens));
 });
 
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown

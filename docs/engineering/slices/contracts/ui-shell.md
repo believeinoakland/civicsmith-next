@@ -31,7 +31,7 @@ Written with the code, 23 December 2026. Which screens there are and how they di
 11. **By touch, a finger held on a control explains it** and presses nothing; a tap does what the control does (`zngj89`). *Against:* nobody is told to hold; on a phone, holding a link that explains itself no longer opens the browser's own menu, and an iPhone may show its preview as well. *Instead of:* a mark beside every control; or the first tap explaining and the second pressing.
 12. **A step of an act (`send`) may only be an op with no rung,** nothing felt outside and nothing beyond undoing, so that one press never does a second act unseen.
 13. **What was not answered or failed is asked again every 30 seconds,** a failure too. *Against:* a page that goes on failing goes on asking.
-14. **The words come whole:** the tests' page, with all of `edge/words`, is about 500 KB before compression.
+14. **A page is sent the words that somebody outside the team can meet,** and the rest of `edge/words` with the rest of the interface, or once a drawing asks for one of them. *Against:* whoever signs in, or meets such a word, waits for one more file.
 
 ## The look: what was changed as it came over
 

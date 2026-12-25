@@ -71,6 +71,9 @@ export const READ_AS: Readonly<
   "intake/acquisition": {
     acquisition: ["KindUntold", "UnitIndexed"],
   },
+  "intake/addresses": {
+    refusal: ["AddressMalformed", "AddressNotHttps", "AddressNotPublic", "HostMalformed"],
+  },
   "intake/capture": {
     capture: ["reviewForRelease"],
     refusal: ["AddressNotCut", "FileNotWaiting"],
@@ -88,6 +91,9 @@ export const READ_AS: Readonly<
   "kernel/grammar": {
     refusal: ["InstantMalformed", "TeamSlugMalformed"],
   },
+  "kernel/passages": {
+    refusal: ["DocumentNotInUse", "ObservationWithdrawn", "PassageUnknown", "PassagesUnreadable"],
+  },
   "kernel/provenance": {
     provenance: [
       "BytesUnresolved",
@@ -104,16 +110,7 @@ export const READ_AS: Readonly<
     refusal: ["CaptureUnseen", "CapturerAsSource", "ObservationMalformed"],
   },
   "kernel/record": {
-    refusal: [
-      "DocumentNotInUse",
-      "ObservationWithdrawn",
-      "PassageUnknown",
-      "PassagesUnreadable",
-      "ReasonMissing",
-      "ReleaseNotOwner",
-      "ReleaseUnrestricted",
-      "RetirementCited",
-    ],
+    refusal: ["ReasonMissing", "ReleaseNotOwner", "ReleaseUnrestricted", "RetirementCited"],
   },
   "kernel/record-declared": {
     refusal: [
@@ -231,9 +228,9 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   act_required: ["slice/following", "slice/registers"],
   act_standing: ["slice/operations", "substrate/money", "substrate/obligations"],
   arguments_malformed: [
-    "kernel/authority",
     "kernel/credentials",
     "kernel/instance",
+    "kernel/members",
     "slice/ai-accounts",
     "slice/bias",
     "slice/export",
@@ -251,7 +248,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/time",
     "substrate/traverse",
   ],
-  capability_missing: ["kernel/authority", "slice/guides"],
+  capability_missing: ["kernel/members", "slice/guides"],
   capture_unknown: ["kernel/provenance"],
   changed_first: ["slice/case-drafts", "slice/inquiry"],
   check_unknown: ["slice/ai-accounts"],
@@ -268,7 +265,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   day_malformed: ["slice/case-drafts", "slice/inquiry", "slice/steps"],
   demand_kind_unlisted: [
     "intake/capture",
-    "kernel/authority",
+    "kernel/members",
     "slice/case-drafts",
     "slice/content",
     "slice/contradiction",
@@ -347,7 +344,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/authority", "kernel/instance", "slice/content"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/content"],
   letter_malformed: ["intake/acquisition"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-accounts", "slice/web-search"],
@@ -368,8 +365,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/time",
   ],
   not_an_administrator: [
-    "kernel/authority",
     "kernel/instance",
+    "kernel/members",
     "slice/bias",
     "slice/export",
     "slice/network",
@@ -466,14 +463,14 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   relation_unknown: ["substrate/entities", "substrate/ties"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/obligations", "substrate/time"],
-  secrets_unready: ["intake/file-safety", "kernel/authority"],
+  secrets_unready: ["intake/file-safety", "kernel/members"],
   set_unknown: ["slice/bias"],
-  sign_in_paused: ["kernel/authority", "kernel/credentials"],
+  sign_in_paused: ["kernel/credentials", "kernel/members"],
   source_unknown: ["intake/sources", "substrate/organisations"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],
-  term_malformed: ["kernel/authority", "kernel/credentials"],
+  term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
     "slice/case-drafts",
     "slice/contradiction",

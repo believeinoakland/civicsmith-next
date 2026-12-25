@@ -1,7 +1,8 @@
 // Credentials, for whoever keeps a secret under them; and the two questions ops answer about a member: whether a key is
 // theirs, and their own facts. A member is known here by name, so these two are answered from `w.here` and the keys made.
-import { AUTHORITY_PACKAGE, ownFacts } from "@civicsmith/kernel-authority";
+
 import { CREDENTIALS_PACKAGE, keyStanding, startCredentials } from "@civicsmith/kernel-credentials";
+import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindOpsPackage, createOps, provideOp } from "@civicsmith/kernel-ops";
 import { starter, value } from "./world.ts";
 
@@ -22,7 +23,7 @@ export const credentialsOf = starter("kernel-credentials", (w) => {
   );
   value(
     provideOp(
-      w.holds(AUTHORITY_PACKAGE).ops,
+      w.holds(MEMBERS_PACKAGE).ops,
       ownFacts,
       async (ctx) => ({
         ok: true,
