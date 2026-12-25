@@ -1,57 +1,11 @@
 // The file scanner as these cases know it: what it says of each file, how it draws one, and every call that reached it. A
 // file nobody spoke of is clean, and any other call is not answered.
-import type { FileScanner, ToolEntry, VerdictResult } from "@civicsmith/fleet-file-scanner";
+import type { FileScanner, VerdictResult } from "@civicsmith/fleet-file-scanner";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { Clock } from "@civicsmith/kernel-store";
 
 type Drawn = Awaited<ReturnType<FileScanner["safeView"]>>;
 type Scanned = Awaited<ReturnType<FileScanner["scan"]>>;
-
-const said = { page: "https://maker.example/a", readOn: "2026-12-01", words: "We share nothing." };
-const HANDLING: ToolEntry["handling"] = {
-  ownServers: true,
-  sends: ["file-bytes"],
-  neverSends: ["file-name", "member-identity", "ip-address"],
-  recipient: { code: "own-server", company: null },
-  subProcessors: "not-stated",
-  region: "own-servers",
-  fileRetention: "own-configuration",
-  resultRetention: "own-configuration",
-  sharing: { value: "none", said },
-};
-/** A scanner of the organization's own, which may work on every file. */
-const TOOL: ToolEntry = {
-  tool: "metadefender-core",
-  company: "Example Ltd",
-  product: "metadefender-core",
-  generic: false,
-  kinds: ["scan"],
-  transport: "https",
-  reach: "tunnel",
-  hosts: [],
-  regions: null,
-  maxBytes: null,
-  engines: ["metadefender-core"],
-  credentials: ["api_key"],
-  settings: [{ name: "host", required: true, shape: "text" }],
-  test: "eicar",
-  handling: HANDLING,
-  privateMode: null,
-  license: "own-license",
-  sources: ["https://maker.example/a"],
-};
-/** A log tool, which is sent counts alone. */
-const LOG: ToolEntry = {
-  ...TOOL,
-  tool: "splunk-hec",
-  product: "splunk-hec",
-  kinds: ["log"],
-  reach: "public",
-  engines: [],
-  settings: [],
-  test: "zero-counts",
-  handling: { ...HANDLING, sends: ["counts"], sharing: { value: "no-sample-sent" } },
-};
 
 export function fakeScanner(clock: Clock) {
   const now = () => new Date(clock.now()).toISOString();
@@ -79,14 +33,7 @@ export function fakeScanner(clock: Clock) {
       const { safeView = pdfView("%PDF-1.7 a view") } = answers;
       return typeof safeView === "function" ? safeView() : safeView;
     },
-    tools: async () => ({ ok: true, readOn: "2026-12-01", offered: [TOOL, LOG], refused: [], held: [] }),
     scanWith: async ({ target }) => ({ ok: true, verdicts: [verdict("metadefender-core", target.digest)] }),
-    testTool: async ({ tool }) => ({
-      ok: true,
-      passed: true,
-      outcome: tool === "splunk-hec" ? "counts-accepted" : "test-file-found",
-    }),
-    forwardCounts: async () => ({ ok: true, sentAt: now() }),
   };
   const scanner = new Proxy(usual, {
     get:

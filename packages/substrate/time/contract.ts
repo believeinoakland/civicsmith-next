@@ -988,13 +988,29 @@ export type FollowsUnreadable = "follows_unreadable";
  *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
  *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
  *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
- *  reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the ground
+ *  reached and could not reach.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
+ *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
+ *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
+ *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
+ *  attests now, where events were merged or split since. A row given under the mark before, and that states the
+ *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
+ *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *
+ *  The only way the machine writes an event by itself. It carries no rung, on the ground
  *  of machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const importSourceRows: Op<
-  { readonly body: string; readonly from: string; readonly to: string; readonly rows: readonly unknown[] },
+  {
+    readonly body: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rows: readonly unknown[];
+    readonly mark?: string | null;
+  },
   {
     readonly written: readonly EventId[];
     readonly moved: readonly EventId[];

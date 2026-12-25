@@ -46,7 +46,7 @@ import { heldFrom, heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
 import { dataOf, givenDate } from "./said.ts";
-import { isObject, json, memberText, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
+import { isObject, json, memberReason, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
 import { DatasetsState, isMember, runIn } from "./state.ts";
 import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING, TABLE_ROW } from "./tables.ts";
 
@@ -198,7 +198,7 @@ export async function adoptBindingRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (state.hypothesis === null) return refuse("hypotheses_unreadable");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, PROSE_MAX);
   const table = tableRow(state, ctx, args.value.table);
   if (table === null) return refuse("table_unknown");
@@ -260,7 +260,7 @@ export async function writeMoneyRun(
   const held = rowNumbersOf(state, text(binding.data_table));
   if (asked === null) {
     if (parsed.value.reason === null) return refuse("reason_missing");
-    reason = memberText(parsed.value.reason);
+    reason = memberReason(parsed.value.reason);
     if (reason === null) return textRefused("reason", parsed.value.reason, PROSE_MAX);
   } else {
     const rows = new Set(held);

@@ -17,7 +17,6 @@
 ## Owed by others
 
 - `slice/citing`, `slice/question-reading` (`claude/w8-question-family`, not on `main`): their new worlds call `startMoney` with `scheduler` and `contribute`, which no longer compile. The two lines go as that branch takes `main` in.
-- `claude/p11-docket`, `claude/p11-docket-signing` (407, 410, held): the same two lines, where their worlds start money.
 
 ## For the canon
 

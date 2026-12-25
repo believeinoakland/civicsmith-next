@@ -217,6 +217,11 @@ export const Cases = casesObject({
       "connection_unknown",
     );
     refusedWith(await act(w, withdrawConnection, { connection: made.id, reason: " " }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawConnection, { connection: made.id, reason: "https://db.example.com/?q=jane doe" }),
+      "text_malformed",
+    );
     refusedWith(await act(w, withdrawConnection, { connection: made.id }), "arguments_malformed");
     const bos = value(
       await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: "y" }, w.ctx.bo),

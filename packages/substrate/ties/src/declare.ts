@@ -399,14 +399,14 @@ export const placeInTheme: Op<
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside,
   "propose"
 > = must(
   declareOp<
     Proposed<ThemeProposal>,
     "one",
     Placement,
-    ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
+    ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside,
     ProposeNature
   >({
     owner: PACKAGE_NAME,
@@ -426,7 +426,14 @@ export const proposeForTheme: Op<
 export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | ThemeUnknown
+  | PassageUnknown
+  | TextMalformed
+  | ProposalUnknown
+  | ForeignCode,
   "authored"
 > = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>, REVERSIBLE);
 
@@ -434,7 +441,7 @@ export const acceptThemeProposal: Op<
 export const setAsideThemeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = authoredOp("set_aside_theme_proposal", parseSettingAside);
 

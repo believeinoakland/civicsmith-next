@@ -384,7 +384,10 @@ export type TiesPart =
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A basis, a reason, a name, a test or a note is blank or longer than its limit; the detail names it and the limit. */
+/** A basis, a reason, a name, a test or a note is blank or longer than its limit, or, since nothing can cut it later, a
+ *  member's reason begins with a web address, an asserted connection's basis and a placement's note being such reasons;
+ *  the detail names it and the limit. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** An end is not a document or record the call's sight may see, or no such thing is held: the same answer. */
 export type EndUnknown = "end_unknown";
@@ -804,7 +807,7 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside,
   "propose"
 > = proposeForThemeImpl;
 
@@ -823,7 +826,14 @@ export type ProposalUnknown = "proposal_unknown";
 export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | ThemeUnknown
+  | PassageUnknown
+  | TextMalformed
+  | ProposalUnknown
+  | ForeignCode,
   "authored"
 > = acceptThemeProposalImpl;
 
@@ -835,7 +845,7 @@ export const acceptThemeProposal: Op<
 export const setAsideThemeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideThemeProposalImpl;
 
