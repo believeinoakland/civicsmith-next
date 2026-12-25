@@ -20,9 +20,9 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import { eventOf } from "@civicsmith/substrate-time";
 import { PACKAGE_NAME } from "./declare.ts";
 import { passagesCited } from "./fields.ts";
-import { fieldsOf, type Held, latestLinks, seenHeld } from "./held.ts";
+import { fieldsOf, type Held, seenHeld, usesSeen } from "./held.ts";
 import { accept } from "./outcome.ts";
-import { secondOf, text } from "./shapes.ts";
+import { canonical, secondOf, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, USE_LINK } from "./tables.ts";
 
@@ -121,8 +121,8 @@ function derived(
   };
 }
 
-/** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each with
- *  who made the match. */
+/** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each by the
+ *  id it stands under, with who made the match. */
 function metBy(state: ObligationsState, ctx: CallContext, obligation: string, asOf: string): Map<string, string> {
   const latest = new Map<string, Record<string, unknown>>();
   for (const row of state.rows(
@@ -130,16 +130,17 @@ function metBy(state: ObligationsState, ctx: CallContext, obligation: string, as
   ))
     latest.set(text(row.occurrence), row);
   const out = new Map<string, string>();
-  for (const row of latest.values())
-    if (row.event !== null && eventOf(state.time, ctx, row.event).ok) out.set(text(row.event), text(row.author));
+  for (const row of latest.values()) {
+    const event = row.event === null ? null : eventOf(state.time, ctx, row.event);
+    if (event?.ok === true) out.set(event.value.id, text(row.author));
+  }
   return out;
 }
 
-/** The events standing linked to a power as known at the instant, each with who linked it. */
+/** The events standing linked to a power as known at the instant, each by the id it stands under, with who linked it. */
 function usedIn(state: ObligationsState, ctx: CallContext, power: string, asOf: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const [event, act] of latestLinks(state, power, asOf))
-    if (act.linked && eventOf(state.time, ctx, event).ok) out.set(event, act.by);
+  for (const [event, { act }] of usesSeen(state, ctx, power, asOf)) if (act.linked) out.set(event, act.by);
   return out;
 }
 
@@ -171,9 +172,12 @@ function relationshipsAt(
     const ids = new Set<string>();
     for (const row of state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE obligor = ${node} OR obligee = ${node}`))
       ids.add(text(row.id));
-    for (const row of state.rows(sql`SELECT DISTINCT obligation FROM ${MATCH} WHERE event = ${node}`))
-      ids.add(text(row.obligation));
-    for (const row of state.rows(sql`SELECT DISTINCT obligation FROM ${USE_LINK} WHERE event = ${node}`))
+    // An act may have named the event by the id of one since merged into it.
+    const event = eventOf(state.time, ctx, node);
+    const named = canonical(event.ok ? [node, ...event.value.aliases] : [node]);
+    for (const row of state.rows(
+      sql`SELECT obligation FROM ${MATCH} WHERE event IN (SELECT value FROM json_each(${named})) UNION SELECT obligation FROM ${USE_LINK} WHERE event IN (SELECT value FROM json_each(${named}))`,
+    ))
       ids.add(text(row.obligation));
     for (const id of [...ids].sort()) ofObligation(seenHeld(state, ctx, id));
   }
@@ -223,7 +227,9 @@ export function rederiveOf(
   if (held === null) return accept(null);
   const events =
     kind === "metBy" ? metBy(state, ctx, text(held.row.id), asOf) : usedIn(state, ctx, text(held.row.id), asOf);
-  const by = events.get(ask.to);
+  // One that names an event since merged into another is derived again by the id that one stands under.
+  const event = eventOf(state.time, ctx, ask.to);
+  const by = event.ok ? events.get(event.value.id) : undefined;
   if (by === undefined) return accept(null);
   return accept(derived(state, kind, text(held.row.id), ask.to, ask.derivation.asOf, by));
 }

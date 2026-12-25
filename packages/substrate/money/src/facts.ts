@@ -41,7 +41,7 @@ export function factRow(state: MoneyState, id: unknown, tx: Transaction | null =
 }
 
 /** Whether the call may see a fact: the document its source rests on, or the binding of the table its source is a row
- *  of, as `substrate/analysis` answers it, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
+ *  of, as `substrate/datasets` answers it, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
 // canon:m6svhy — A money fact follows its source's visibility
 export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean {
   if (row.sight_document !== null) return state.sees(ctx, text(row.sight_document));
@@ -52,7 +52,7 @@ export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean
   return bound.value.passage === undefined || state.sees(ctx, bound.value.passage.document);
 }
 
-/** The passage of the captured document the table a fact rests on was read from, as `substrate/analysis` names it to the
+/** The passage of the captured document the table a fact rests on was read from, as `substrate/datasets` names it to the
  *  call, or `null` where the fact rests on no table or none is named. */
 export function tablePassage(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
   if (row.sight_table === null || row.sight_binding === null) return null;

@@ -298,7 +298,7 @@ export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
   binding: "text",
   rows: "list",
 });
-// The scheduler's class is admitted as well: `substrate/analysis` writes a member's requested rows within its budget.
+// The scheduler's class is admitted as well: `substrate/datasets` writes a member's requested rows within its budget.
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const writeFactsFromTable: typeof C.writeFactsFromTable = authoredOp(
   "write_money_from_table",

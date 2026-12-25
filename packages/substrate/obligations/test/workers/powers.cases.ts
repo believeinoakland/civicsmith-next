@@ -1,12 +1,15 @@
 // Powers read as the instruments that grant them, the events members link to them as uses, and money set against an
 // obligation.
 import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import { writeOverride } from "@civicsmith/substrate-norms";
 import { mergeEvents, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
   linkUse,
+  OBLIGATIONS_PACKAGE,
+  obligationKinds,
   powersOf,
   readObligation,
   setAgainst,
@@ -215,6 +218,31 @@ export const Cases = casesObject({
       await wrote(w, mergeEvents, { keep: a.id, absorb: again.id, reason: "One waiver." });
       const merged = value(heldUses(w.obligations, w.ctx.ann, all));
       assert.deepEqual([merged.uses.map((u) => u.event), merged.more], [[b.id, a.id], false]);
+    },
+
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+  "two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one":
+    async (s) => {
+      const w = await world(s);
+      const p = await powers(w);
+      const [first, second] = [await event(w, "waiver", "2026-02-10"), await event(w, "waiver", "2026-02-10")];
+      for (const one of [first, second]) value(await link(w, p.held, one.id));
+      await wrote(w, mergeEvents, { keep: second.id, absorb: first.id, reason: "One waiver." });
+      const uses = () =>
+        value(heldUses(w.obligations, w.ctx.ann, { office: null, from: null, to: null, limit: 10 })).uses;
+      const stands = async () => {
+        const asked = { obligation: p.held, from: null, to: null, after: null, limit: 10 };
+        const page = await looked(w, usesOfPower, asked);
+        const { uses } = await looked(w, readObligation, { obligation: p.held, at: "2026-03-01" });
+        const kinds = [obligationKinds(w.obligations).usedIn];
+        const ask = { node: second.id, kinds, at: null, after: null, limit: 10 };
+        const walked = value(neighbours(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, ask)).items;
+        return [page.items.map((one) => [one.event, one.linked]), uses, walked.map((one) => one.to)];
+      };
+      assert.deepEqual(await stands(), [[[second.id, true]], 1, [second.id]]);
+      value(await link(w, p.held, first.id, false));
+      assert.deepEqual([uses(), await stands()], [[], [[[second.id, false]], 0, []]]);
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

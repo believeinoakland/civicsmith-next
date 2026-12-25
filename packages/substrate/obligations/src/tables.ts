@@ -146,6 +146,19 @@ export const EVENTS_UNREAD = table(
   ]),
 );
 
+/** What was done to obligations, for the packages above: a row for each revision, each withdrawal and each recorded
+ *  change of an occurrence's state (which occurrence, `null` for the first two), by its position in the feed, and when.
+ *  It is written in the transaction of what it tells of, so that it travels with that in an export (`feed.ts`). */
+export const CHANGED = table(
+  "changed",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, obligation TEXT NOT NULL, occurrence TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OBLIGATION,
   VERSION,
@@ -155,4 +168,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   RUN,
   EVENTS_UNREAD,
+  CHANGED,
 ]);

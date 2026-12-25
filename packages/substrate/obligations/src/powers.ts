@@ -5,11 +5,11 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
-import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type Event, eventOf } from "@civicsmith/substrate-time";
 import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts";
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
-import { fieldsOf, inForceOn, latestLinks, periodOf, seenHeld, useCount } from "./held.ts";
+import { fieldsOf, inForceOn, periodOf, seenHeld, useCount, usesSeen } from "./held.ts";
 import { dayOf, placeOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { dayBand, isCalendarDateText, memberText, pageLimit, text } from "./shapes.ts";
@@ -112,15 +112,8 @@ function usesOf(
   to: string | null,
 ): readonly { readonly event: Event; readonly use: PowerUse }[] {
   const out: { readonly event: Event; readonly use: PowerUse; readonly start: number | null }[] = [];
-  for (const [id, act] of latestLinks(state, power)) {
-    const event = eventOf(state.time, ctx, id);
-    if (!event.ok || !eventIn(placeOf(event.value), from, to)) continue;
-    out.push({
-      event: event.value,
-      use: { event: id as EventId, linked: act.linked, by: act.by, at: act.at, reason: act.reason },
-      start: startOf(event.value),
-    });
-  }
+  for (const { event, act } of usesSeen(state, ctx, power).values())
+    if (eventIn(placeOf(event), from, to)) out.push({ event, use: { event: event.id, ...act }, start: startOf(event) });
   return out.sort((a, b) =>
     a.start === b.start
       ? a.event.id < b.event.id
@@ -156,7 +149,8 @@ export async function usesRun(
   const uses = usesOf(state, ctx, text(held.row.id), a.from, a.to).map((one) => one.use);
   let start = 0;
   if (a.after !== null) {
-    const at = uses.findIndex((one) => one.event === a.after);
+    const last = eventOf(state.time, ctx, a.after);
+    const at = last.ok ? uses.findIndex((one) => one.event === last.value.id) : -1;
     if (at < 0) return refuse("position_malformed");
     start = at + 1;
   }
@@ -199,8 +193,8 @@ export async function linkRun(
   if (!event.ok) return refuse("event_unknown");
   if (!USE_KINDS.has(event.value.kind)) return refuse("not_a_use");
   const power = text(held.row.id);
-  const latest = latestLinks(state, power).get(event.value.id);
-  if ((latest?.linked ?? false) === a.linked) return refuse("act_standing");
+  const latest = usesSeen(state, ctx, power).get(event.value.id);
+  if ((latest?.act.linked ?? false) === a.linked) return refuse("act_standing");
   const at = state.now();
   const written = inTransaction(state, ctx, (tx) => {
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${USE_LINK} WHERE obligation = ${power}`);
@@ -248,15 +242,12 @@ export function heldUsesRead(
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const office = fieldsOf(held).obligor;
-    const met = new Set<string>();
     for (const one of usesOf(state, ctx, text(held.row.id), ask.from, ask.to))
-      if (one.use.linked && !met.has(one.event.id)) {
-        met.add(one.event.id);
+      if (one.use.linked)
         found.push({
           use: { power: text(held.row.id) as ObligationId, office, event: one.event.id, kind: one.event.kind },
           start: startOf(one.event),
         });
-      }
   }
   found.sort(
     (a, b) =>
