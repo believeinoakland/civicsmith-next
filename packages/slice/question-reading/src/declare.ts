@@ -7,9 +7,10 @@ import {
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
+import type { QuestionState } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { flag, isObject, listOf, must, nullOr, number, parser, text } from "./values.ts";
+import { type Check, flag, isObject, listOf, must, nullOr, number, parser, text } from "./values.ts";
 
 const nameOf = (words: string): PackageName => {
   const parsed = parsePackageName(`@civicsmith/${words}`);
@@ -78,6 +79,18 @@ const look = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 
+const oneOf =
+  (...codes: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && codes.includes(value);
+/** What a question may be asked about: exactly one of the two. */
+const subject: Check = (value) => {
+  if (!isObject(value)) return false;
+  const [kind, ...more] = Object.keys(value);
+  return more.length === 0 && (kind === "entity" || kind === "document") && text(value[kind]);
+};
+const STATES: readonly QuestionState[] = ["surfaced", "open", "deferred", "dismissed", "concluded", "divided"];
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   hunchesToClear: parser<ArgsOf<typeof C.hunchesToClear>>({ question: text, version: nullOr(text) }),
@@ -94,6 +107,23 @@ export const PARSE = {
     ),
   }),
   drawingsOf: parser<ArgsOf<typeof C.drawingsOf>>({ question: text, after: nullOr(text), limit: number }),
+  readQuestion: parser<ArgsOf<typeof C.readQuestion>>({ question: text }),
+  questions: parser<ArgsOf<typeof C.questions>>({
+    states: nullOr(listOf(oneOf(...STATES))),
+    about: nullOr(subject),
+    project: nullOr(
+      (one) =>
+        isObject(one) &&
+        Object.keys(one).sort().join() === "how,project" &&
+        text(one.project) &&
+        oneOf("draws", "asked_in")(one.how),
+    ),
+    after: nullOr(text),
+    limit: number,
+  }),
+  questionsNaming: parser<ArgsOf<typeof C.questionsNaming>>({ about: listOf(subject) }),
+  questionHistory: parser<ArgsOf<typeof C.questionHistory>>({ question: text, after: nullOr(text), limit: number }),
+  restingOn: parser<ArgsOf<typeof C.restingOn>>({ on: text, after: nullOr(text), limit: number }),
 };
 
 const questionAsked = shapes.text("The question's id.");
@@ -131,11 +161,57 @@ export const whatIf: typeof C.whatIf = look("what_if", PARSE.whatIf, {
     ),
   }),
 });
+const afterAsked = shapes.orNull(shapes.text("The position the last page gave; null for the first page."));
+const subjectAsked = shapes.either("Something a question is about.", [
+  shapes.record("Somebody or something in the registry.", { entity: shapes.text("Its id.") }),
+  shapes.record("A document.", { document: shapes.text("Its id.") }),
+]);
 export const drawingsOf: typeof C.drawingsOf = look("drawings_of", PARSE.drawingsOf, {
   purpose: "Lists the projects that draw on a question, and what each makes of it.",
   args: shapes.record("Which question, and which page.", {
     question: questionAsked,
-    after: shapes.orNull(shapes.text("The position the last page gave; null for the first page.")),
+    after: afterAsked,
     limit: shapes.whole("The most projects to answer, up to 200."),
+  }),
+});
+export const readQuestion: typeof C.readQuestion = look("read_question", PARSE.readQuestion, {
+  purpose:
+    "Reads a question whole: its words, how it stands, what supports it and what cuts against it, its own conclusion, its waits and its hunches.",
+  args: shapes.record("Which question.", { question: questionAsked }),
+});
+export const questions: typeof C.questions = look("questions", PARSE.questions, {
+  purpose: "Lists questions, newest first, by how they stand, what they are about, or a project.",
+  args: shapes.record("Which questions, and which page.", {
+    states: shapes.orNull(shapes.list("How they stand; null for any.", shapes.word("How a question stands.", STATES))),
+    about: shapes.orNull(subjectAsked),
+    project: shapes.orNull(
+      shapes.record("Only questions of one project.", {
+        project: shapes.text("The project's id."),
+        how: shapes.word("Whether the project draws on them, or they were asked in it.", ["draws", "asked_in"]),
+      }),
+    ),
+    after: afterAsked,
+    limit: shapes.whole("The most questions to answer, up to 200."),
+  }),
+});
+export const questionsNaming: typeof C.questionsNaming = look("questions_naming", PARSE.questionsNaming, {
+  purpose:
+    "Says of each person, body or document named how many questions are about it, and when the newest was asked.",
+  args: shapes.record("Which ones.", { about: shapes.list("Up to 200 of them.", subjectAsked) }),
+});
+export const questionHistory: typeof C.questionHistory = look("question_history", PARSE.questionHistory, {
+  purpose: "Lists what was done to a question, by whom, when and why, newest first.",
+  args: shapes.record("Which question, and which page.", {
+    question: questionAsked,
+    after: afterAsked,
+    limit: shapes.whole("The most acts to answer, up to 200."),
+  }),
+});
+export const restingOn: typeof C.restingOn = look("resting_on", PARSE.restingOn, {
+  purpose: "Lists the questions that rest on something, such as a document or another question, and by which evidence.",
+  args: shapes.record("On what, and which page.", {
+    on: shapes.text("The id of what they rest on."),
+    after: afterAsked,
+    limit: shapes.whole("The most to answer, up to 200."),
   }),
 });
