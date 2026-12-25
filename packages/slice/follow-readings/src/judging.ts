@@ -13,6 +13,10 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { captureCame, documentWaits, type Found, REMOVAL_WINDOW_HOURS } from "@civicsmith/slice-operations";
 import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
+import { isBodyWhole, recordRead, takeRecords } from "./bodies.ts";
+import { whileReadable } from "./files.ts";
+import { type HandedNow, handAgain, handDue, handsOn } from "./handing.ts";
+import { relist, takeListing } from "./listings.ts";
 import {
   type Base,
   failedBefore,
@@ -30,9 +34,10 @@ import {
   servedBefore,
 } from "./looks.ts";
 import { judgeRows } from "./rows.ts";
-import { isTeamWide, runIn, type State, standingOf } from "./state.ts";
+import { isTeamWide, keep, runIn, type State, standingOf } from "./state.ts";
+import { DUE } from "./states.ts";
 import { addressesOf } from "./subjects.ts";
-import { ADDRESS, LOOK, READING, SETTLED } from "./tables.ts";
+import { ADDRESS, KEPT, LOOK, READING, SETTLED } from "./tables.ts";
 import { readOrWhy } from "./told.ts";
 import { accept, atOf, msOf } from "./values.ts";
 
@@ -50,9 +55,14 @@ type Comes =
       readonly before: string | null;
       readonly rows?: C.FollowReading["rows"];
       readonly again?: boolean;
+      /** Whether its file was read, or is to be, as a version not met right before. */
+      readonly isRead?: boolean;
     }
   | { readonly waits: Found | null }
   | "later";
+
+/** What a judged look comes to. */
+type Judged = Exclude<Comes, { waits: unknown } | "later">;
 
 const SAME = { found: "unchanged", by: "same_bytes" } as const satisfies Found;
 /** A version of which nobody can say whether what it says differs. */
@@ -114,16 +124,20 @@ async function compared(
   look: LookKept,
   before: string,
   document: string,
-): Promise<Exclude<Comes, { waits: unknown }> | { readonly waits: Found | null }> {
+): Promise<Comes> {
   const { address, found: said, at } = look.look;
   const isPolicy = one.reads.of === "policy";
   const unread = { found: UNTOLD, before, rows: { why: "not_readable" } } as const;
   // The version before is held out of use by now, or was removed.
   if (documentWaits(state.given.operating, ctx, before as Id<string>) !== null) return unread;
-  // That it waits for its text says that no rows are read of it.
-  const isText = isPolicy || (said.found === "waiting" && said.for === "reading");
-  const byRows = isText ? null : await judgeRows(state, ctx, one, { address, before, document });
-  if (byRows !== null) return { found: { ...UNTOLD, judged: byRows.judged }, before, rows: byRows.rows };
+  const byRows = isPolicy ? null : await judgeRows(state, ctx, one, { address, before, document });
+  if (byRows === "later") return byRows;
+  if (byRows !== null && "rows" in byRows) {
+    const { judged, rows } = byRows;
+    // The bytes differ and no row does: what differs is what stands round them.
+    const found = judged === null ? ({ found: "unchanged", by: "only_surroundings" } as const) : { ...UNTOLD, judged };
+    return { found, before, rows };
+  }
   switch (readable(state, ctx, [before, document])) {
     case "never":
       return unread;
@@ -131,7 +145,7 @@ async function compared(
       return { waits: { found: "waiting", for: "reading", since: said.found === "waiting" ? said.since : at } };
     case "read": {
       const shown = await call(state.given.ops, ctx, compareCaptures, { before, after: document });
-      const rows = isPolicy ? null : ({ why: "no_rows" } as const);
+      const rows = byRows === null ? null : { why: byRows.byText };
       if (shown.ok) return { found: foundOf(shown.value), before, rows };
       switch (shown.code) {
         // Something moved on since it was asked above: it is judged once that is done.
@@ -184,10 +198,32 @@ async function comesTo(
   if (base !== null && isAsBefore && (before === null || !isHeld(state, before)))
     return { found: SAME, before: base.document };
   if (waits !== null) return waits.found === "waiting" ? { waits } : { found: waits, before };
-  if (before === null) return { found: { found: "first" }, before };
-  if (!compares) return { waits: null };
+  // What a portal's page or a body's list gives is read in it, though there is nothing to compare it with.
+  if (before === null && (compares || !givesMore(one))) return { found: { found: "first" }, before, isRead: true };
+  if (before === null || !compares) return { waits: null };
   const came = await compared(state, ctx, one, look, before, document);
-  return came === "later" || "waits" in came ? came : { ...came, again: isAsBefore };
+  return came === "later" || "waits" in came ? came : { ...came, again: isAsBefore, isRead: true };
+}
+
+/** Whether the versions of what is followed give what is asked for next, or listed, beside what they say. */
+const givesMore = ({ reads }: C.Followed): boolean => reads.of === "body" || reads.of === "policy_portal";
+/** Reads what a version gives, and answers what writes it in the transaction that judges the look; `null` for nothing. */
+async function taken(
+  state: State,
+  ctx: CallContext,
+  one: C.Followed,
+  look: LookKept,
+  came: Judged,
+): Promise<((tx: Transaction) => void) | null | "later"> {
+  const { document } = look.look;
+  if (came.isRead !== true || document === null || !givesMore(one)) return null;
+  // One held out of use since, or one that couldn't be compared, gives nothing that can be read either.
+  if (documentWaits(state.given.operating, ctx, document) !== null) return null;
+  return whileReadable(async () =>
+    one.reads.of === "policy_portal"
+      ? takeListing(state, ctx, one.reads, look, document)
+      : takeRecords(state, ctx, one, look, document),
+  );
 }
 
 // ---- what is written of it ----
@@ -202,7 +238,7 @@ function tellDocuments(
   ctx: CallContext,
   one: C.Followed,
   look: LookKept,
-  came: Exclude<Comes, { waits: unknown } | "later">,
+  came: Judged,
 ): C.FollowWrote | null {
   const { found, before } = came;
   const { document } = look.look;
@@ -256,8 +292,9 @@ function writeJudged(
   ctx: CallContext,
   one: C.Followed,
   look: LookKept,
-  came: Exclude<Comes, { waits: unknown } | "later">,
+  came: Judged,
   base: Base | null,
+  take: ((tx: Transaction) => void) | null,
 ): boolean {
   const written = state.transact(ctx.caller, (tx) => {
     const stands = lookKept(state, look.n);
@@ -268,7 +305,16 @@ function writeJudged(
     const isGone = came.found.found !== "indeterminate" && document !== null && !isHeld(state, document);
     if (!isSameLook || now?.document !== base?.document || isGone) return { ok: false, code: "moved_on" } as const;
     const wrote = tellDocuments(state, tx, ctx, one, look, came);
-    moveLook(tx, look, "judged", { found: came.found, before: came.before, wrote, rows: came.rows ?? null });
+    const { found, before, rows = null } = came;
+    // Only another version states anything that wasn't handed on before.
+    const isDue = came.isRead === true && document !== before && handsOn(one);
+    moveLook(tx, look, "judged", { found, before, wrote, rows, isDue });
+    take?.(tx);
+    if (document !== null && one.reads.of === "policy_portal" && came.isRead !== true)
+      relist(tx, look, before === null ? [document] : [document, before]);
+    const isAnswered = found.found === "first" || found.found === "unchanged" || found.found === "removed";
+    if (one.reads.of === "body" && (isAnswered || (found.found === "changed" && (rows === null || !("why" in rows)))))
+      recordRead(tx, look);
     // A file released after its reading was settled is told by an entry of its own.
     const [reading] = runIn(tx, sql`SELECT settled FROM ${READING} WHERE reading = ${look.reading}`);
     if (reading?.settled != null && came.found.found === "changed")
@@ -372,25 +418,34 @@ export async function judgeWaiting(
         held.add(look.look.document);
         continue;
       }
-      if (!writeJudged(state, ctx, one, look, came, base)) {
+      const take = await taken(state, ctx, one, look, came);
+      if (take === "later" || !writeJudged(state, ctx, one, look, came, base, take)) {
         later();
         break;
       }
     }
   }
-  settle(state, ctx, followed);
+  // What has to be handed on is left to the consumer in a member's own call too.
+  const done = (compares ? await handDue(state, ctx, followed) : "done") as HandedNow;
+  const settled = done === "done" ? await settle(state, ctx, followed, compares) : done;
+  if (settled === "more") askAgain(state.now());
+  if (settled === "later")
+    state.transact(ctx.caller, (tx) => accept(keep(tx, HANDS_FROM, atOf(state.given.clock.now() + TRIED_AFTER))));
   return again;
 }
 
 // ---- settling a reading ----
 
-/** Settles each reading of something followed whose looks are all judged, in the order they were taken, until one that
- *  goes on or waits. */
+/** Settles each reading of something followed whose looks are all judged, and what they state handed on, in the order they
+ *  were taken, until one that goes on or waits. A whole one hands on again what was left out before, which a member's own
+ *  call leaves to the consumer (`hands`). */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-function settle(state: State, ctx: CallContext, followed: C.FollowedId): void {
+async function settle(state: State, ctx: CallContext, followed: C.FollowedId, hands: boolean): Promise<HandedNow> {
   for (const reading of settleable(state, followed)) {
     const one = standingOf(state, [followed])[0] ?? null;
-    if (one === null) return;
+    if (one === null || (!hands && handsOn(one))) return "done";
+    const again = handsOn(one) && isWhole(state, one, reading) ? await handAgain(state, ctx, one, reading) : "done";
+    if (again !== "done") return again;
     state.transact(ctx.caller, (tx) => {
       const at = state.now();
       if (moveReading(tx, reading, "settled", at, isWhole(state, one, reading)))
@@ -398,11 +453,12 @@ function settle(state: State, ctx: CallContext, followed: C.FollowedId): void {
       return accept(true);
     });
   }
+  return "done";
 }
 /** The readings that wait for nothing more, in order, of one thing followed. */
 function settleable(state: State, followed: string): readonly string[] {
   const rows = state.rows(
-    sql`SELECT r.reading, r.state, EXISTS (SELECT 1 FROM ${LOOK} l WHERE l.reading = r.reading AND l.state <> 'judged') AS open
+    sql`SELECT r.reading, r.state, EXISTS (SELECT 1 FROM ${LOOK} l WHERE l.reading = r.reading AND (l.state <> 'judged' OR l.handed = ${DUE})) AS open
         FROM ${READING} r WHERE r.followed = ${followed} AND r.settled IS NULL ORDER BY r.taken, r.n`,
   );
   const first = rows.findIndex((row) => row.state !== "waiting" || Number(row.open) === 1);
@@ -410,6 +466,7 @@ function settleable(state: State, followed: string): readonly string[] {
 }
 /** Whether every address of what is followed, as it is named now, was read. */
 function isWhole(state: State, one: C.Followed, reading: string): boolean {
+  if (one.reads.of === "body") return isBodyWhole(state, one, reading);
   const named = addressesOf(state, one.reads);
   if (typeof named === "string") return false;
   const read = new Set(
@@ -424,17 +481,31 @@ function isWhole(state: State, one: C.Followed, reading: string): boolean {
   return named.every((address) => read.has(addressKey(address)));
 }
 
-/** What is followed of which a look or a reading waits, or a file was held out of use. */
+/** What is followed of which a look or a reading waits, or a file was held out of use, or something is to be handed on. */
 export function outstanding(state: State): readonly C.FollowedId[] {
   return state
     .rows(
-      sql`SELECT followed FROM ${LOOK} WHERE state <> 'judged' OR came = 'held_from_use'
+      sql`SELECT followed FROM ${LOOK} WHERE state <> 'judged' OR came = 'held_from_use' OR handed = ${DUE}
           UNION SELECT followed FROM ${READING} WHERE settled IS NULL AND state = 'waiting' ORDER BY followed`,
     )
     .map((row) => String(row.followed) as C.FollowedId);
 }
-/** Whether a reading waits for nothing but to be settled. */
-export const isAnySettleable = (state: State): boolean =>
-  state
+/** The name in `kept` of the instant from which handing on is tried again, where it couldn't be done. */
+const HANDS_FROM = "hands_from";
+/** When what waits for nothing but to be handed on or settled is, now or once handing on is tried again; `null` where
+ *  there is nothing. What isn't followed now has what it states handed on once it is again. */
+export function settlesAt(state: State, now: Instant): Instant | null {
+  const due = state
+    .rows(sql`SELECT DISTINCT followed FROM ${LOOK} WHERE handed = ${DUE}`)
+    .map((row) => String(row.followed));
+  const waits = state
     .rows(sql`SELECT DISTINCT followed FROM ${READING} WHERE settled IS NULL AND state = 'waiting'`)
-    .some((row) => settleable(state, String(row.followed)).length > 0);
+    .map((row) => String(row.followed))
+    .filter((followed) => settleable(state, followed).length > 0);
+  const isAny =
+    standingOf(state, due).some((one) => one?.stands === "standing") ||
+    standingOf(state, waits).some((one) => one !== null);
+  if (!isAny) return null;
+  const [row] = state.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${HANDS_FROM}`);
+  return row !== undefined && String(row.value) > now ? (String(row.value) as Instant) : now;
+}

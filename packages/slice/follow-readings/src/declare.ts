@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { must, number, orNull, parser, text } from "./values.ts";
+import { must, number, oneOf, orNull, parser, text } from "./values.ts";
 
 const nameOf = (words: string): PackageName => {
   const parsed = parsePackageName(`@civicsmith/${words}`);
@@ -122,6 +122,20 @@ export const PARSE = {
   }),
   readFollowNow: parser<ArgsOf<typeof C.readFollowNow>>({ followed: text }),
   giveReading: parser<ArgsOf<typeof C.giveReading>>({ followed: text, document: text, taken: orNull(text) }),
+  compareVersions: parser<ArgsOf<typeof C.compareVersions>>({
+    follow: text,
+    before: text,
+    after: text,
+    position: orNull(text),
+    limit: number,
+  }),
+  rowsLeftOut: parser<ArgsOf<typeof C.rowsLeftOut>>({ follow: text, after: orNull(text), limit: number }),
+  portalEntries: parser<ArgsOf<typeof C.portalEntries>>({
+    follow: text,
+    which: oneOf("listed", "not_held", "gone"),
+    after: orNull(text),
+    limit: number,
+  }),
 };
 
 const said = shapes.text;
@@ -141,6 +155,36 @@ export const followLooks: typeof C.followLooks = look("follow_looks", PARSE.foll
   args: shapes.record("Which looks.", {
     followed: FOLLOWED,
     reading: shapes.orNull(said("The id of one reading, as follow_readings answers it, or null for every reading.")),
+    ...PAGE,
+  }),
+});
+const FOLLOW = said("The id of a follow.");
+export const compareVersions: typeof C.compareVersions = look("compare_followed_versions", PARSE.compareVersions, {
+  purpose:
+    "Shows, row by row, what differs between two versions that a followed register, dataset or listing page was served, with counts over all of them. It says what each version reads, and nothing of what that means.",
+  args: shapes.record("Which two versions, the earlier first.", {
+    follow: FOLLOW,
+    before: said("The id of the document of the earlier version, as follow_looks answers it."),
+    after: said("The id of the document of the later version, as follow_looks answers it."),
+    position: PAGE.after,
+    limit: PAGE.limit,
+  }),
+});
+export const rowsLeftOut: typeof C.rowsLeftOut = look("rows_left_out", PARSE.rowsLeftOut, {
+  purpose:
+    "Lists the rows of a followed body, or of a proceeding's register, that the last whole reading could not write as an event or a seat, each with why, such as an identifier that nobody in the registry holds.",
+  args: shapes.record("Of which follow.", { follow: FOLLOW, ...PAGE }),
+});
+export const portalEntries: typeof C.portalEntries = look("portal_entries", PARSE.portalEntries, {
+  purpose:
+    "Lists the policies that a followed portal links to, the latest listed first, each with the words of its link, since when it has been listed, and the copy held of it.",
+  args: shapes.record("Which entries of which portal.", {
+    follow: FOLLOW,
+    which: shapes.word("All listed now, those listed now of which no copy is held, or those listed no longer.", [
+      "listed",
+      "not_held",
+      "gone",
+    ]),
     ...PAGE,
   }),
 });

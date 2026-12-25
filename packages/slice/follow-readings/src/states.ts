@@ -41,6 +41,11 @@ export const LOOK_STATES = Object.freeze({
 } as const);
 export type LookState = keyof typeof LOOK_STATES;
 
+/** What handing on what a look's document states goes through: nothing (`null`) while there is nothing to hand on; then
+ *  `due`, from its judgement on; then what it came to (`HandedOn`). A row left out has it done again at the next whole
+ *  reading, by the look that reading made. */
+export const DUE = "due";
+
 /** What a judged look says of whether its address was read, for the count of readings that read nothing
  *  (`ReadingsTold.failing`), in the order in which one of several is told: those of the source or the file first, then
  *  the team's own. */

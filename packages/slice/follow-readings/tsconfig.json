@@ -10,6 +10,9 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../found/formats-container"
+    },
+    {
       "path": "../../found/html-capture"
     },
     {
@@ -17,6 +20,9 @@
     },
     {
       "path": "../../found/readers-civic"
+    },
+    {
+      "path": "../../found/recognisers"
     },
     {
       "path": "../../found/row-changes"

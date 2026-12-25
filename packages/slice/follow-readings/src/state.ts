@@ -2,6 +2,7 @@
 // from storage, so nothing outlives a request. Here too is what every part asks of the slot: what stands under an id, and
 // whether a call sees it.
 
+import type { Jurisdiction } from "@civicsmith/found-readers-civic";
 import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
@@ -84,6 +85,28 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
 
+// ---- when what waits is looked at again ----
+
+/** The name in `kept` of when what waits is looked at again whatever the feeds say. */
+const AGAIN = "again";
+/** Has what waits looked at again from an instant, or at once: once for each look that begins to wait, since what it
+ *  waits for may have come by then. What is written is counted, so that whoever ends it sees that another came. */
+export function lookAgain(tx: Transaction, from: Instant | null): void {
+  const [row] = runIn(tx, sql`SELECT value FROM ${KEPT} WHERE name = ${AGAIN}`);
+  keep(tx, AGAIN, `${Number.parseInt(String(row?.value ?? "0"), 10) + 1} ${from ?? ""}`);
+}
+/** What is written of it, with when it is due, at once where that is `null`; or `null` for nothing. */
+export function againDue(state: State): { readonly written: string; readonly from: Instant | null } | null {
+  const [row] = state.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${AGAIN}`);
+  if (row === undefined) return null;
+  const written = String(row.value);
+  const from = written.slice(written.indexOf(" ") + 1);
+  return { written, from: from === "" ? null : (from as Instant) };
+}
+/** Ends that, unless another look has begun to wait since it was read. */
+export const againDone = (tx: Transaction, written: string): void =>
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${AGAIN} AND value = ${written}`);
+
 // ---- what is followed, as the slot answers it ----
 
 /** What kind of thing an id names here, by its prefix alone; `null` for one that is neither, as a stated interest's. */
@@ -127,6 +150,9 @@ export function followedSeen(state: State, ctx: CallContext, id: string): C.Foll
 /** Whether a thing followed is the whole team's: a follow of no project, or the watch of a policy that everybody sees. */
 // canon:m3nb22 — A count is a disclosure
 export const isTeamWide = (one: C.Followed): boolean => one.project === null && one.seenBy === null;
+
+/** The active profiles, as the readers of civic records are given them. What profiles disagree on isn't in the view. */
+export const jurisdictionOf = (state: State): Jurisdiction => ({ view: state.given.view(), conflicts: [] });
 
 export function pauseNow(state: State): PauseNow {
   const pause = fetchingPause(state.given.acts);

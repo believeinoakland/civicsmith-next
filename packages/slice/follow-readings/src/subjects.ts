@@ -1,7 +1,7 @@
 // What may be followed: the key of a subject, the addresses it is read at, and which address a thing followed covers. One
 // table of addresses says it, here, to the op that asks before a follow is made, to fetch, and to every look.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import { legislativeSystems } from "@civicsmith/found-jurisdictions";
+import { type LegislativeSystem, legislativeSystems } from "@civicsmith/found-jurisdictions";
 import { readLegistarAddress } from "@civicsmith/found-readers-civic";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -58,8 +58,13 @@ const NOBODY = Object.freeze({
   away: false,
 }) as unknown as CallContext;
 
-/** How a body's records are asked for: the client its system knows the publisher by, and the body's numbers there. */
-export type BodySystem = { readonly client: string; readonly numbers: readonly number[] };
+/** How a body's records are asked for: the client its system knows the publisher by, and the body's numbers there; with
+ *  the system itself, as the profiles have it. */
+export type BodySystem = {
+  readonly client: string;
+  readonly numbers: readonly number[];
+  readonly system: LegislativeSystem;
+};
 
 /** The system that a body's records are read from, or `null` where it has no identifier there. An identifier's space
  *  names no system, so where two systems of the profiles write bodies in one space, whose it is can't be told. */
@@ -68,19 +73,52 @@ export function systemOf(state: State, body: string): BodySystem | null {
   const held = entityOf(state.given.entities, NOBODY, body);
   if (!held.ok) return null;
   const systems = legislativeSystems(state.given.view()).flatMap((system) =>
-    system.schemes
-      .filter((scheme) => scheme.entityKinds.includes("body"))
-      .map(({ space }) => ({ client: system.client, space })),
+    system.schemes.filter((scheme) => scheme.entityKinds.includes("body")).map(({ space }) => ({ system, space })),
   );
-  const found = systems.flatMap(({ client, space }) => {
+  const found = systems.flatMap(({ system, space }) => {
     // The interface numbers its bodies; the profile's normal form may write more round that number.
     const numbers = held.value.identifiers
       .filter((one) => one.space === space)
       .flatMap(({ value }) => (value.match(/\d+/g)?.length === 1 ? [Number(value.match(/\d+/)?.[0])] : []));
-    return numbers.length === 0 ? [] : [{ client, numbers: [...new Set(numbers)].sort((a, b) => a - b) }];
+    return numbers.length === 0
+      ? []
+      : [{ client: system.client, numbers: [...new Set(numbers)].sort((a, b) => a - b), system }];
   });
   const [one] = found;
   return one !== undefined && found.every(({ client }) => client === one.client) ? one : null;
+}
+
+/** An identifier that a legislative system issues to a person or an office, as the registry holds it: the number its
+ *  records name them by, written in the normal form of the scheme's profile; `null` where no form of it takes that
+ *  number. */
+// canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+export function identifierOf(
+  state: State,
+  { schemes }: LegislativeSystem,
+  kind: "person" | "office",
+  number: number,
+): { readonly space: string; readonly value: string } | null {
+  const scheme = schemes.find(({ entityKinds }) => entityKinds.includes(kind));
+  if (scheme === undefined) return null;
+  type Form = {
+    readonly form: string;
+    readonly pattern: { readonly re: string; readonly flags?: string };
+    readonly normal: readonly (string | object)[];
+  };
+  const spaces = state.given.view().spaces as
+    | Readonly<Record<string, { readonly forms?: readonly Form[] }>>
+    | undefined;
+  for (const { form, pattern, normal } of spaces?.[scheme.space]?.forms ?? []) {
+    if (scheme.form !== null && form !== scheme.form) continue;
+    const fits = new RegExp(pattern.re, pattern.flags);
+    // The form may write more round the number, and noughts before it.
+    for (let digits = String(number).length; digits <= 9; digits += 1) {
+      const written = String(number).padStart(digits, "0");
+      const value = normal.map((part) => (typeof part === "string" ? part : written)).join("");
+      if (fits.test(value)) return { space: scheme.space, value };
+    }
+  }
+  return null;
 }
 
 const dayAfter = (day: string): string =>

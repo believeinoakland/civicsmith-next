@@ -205,7 +205,10 @@ export const followMoved: typeof C.followMoved = (hold, tx, followed, move) => {
   // Counted anew, its turns are other ones, at which nobody has looked yet.
   if (turn === "counted") runIn(own, sql`UPDATE ${MISSED} SET turn = 0 WHERE followed = ${followed}`);
   if (reading === "cut" || (reading === "cut_body" && one?.reads.of === "body")) cutReadings(state, own, followed);
-  else if (reading === "cut_body" && one !== null) dropUnnamed(state, own, one);
+  if (reading === "cut_body" && one !== null) dropUnnamed(state, own, one);
+  // What a register is about is told by none of its looks: what it states is handed on again for that.
+  if (reading === "cut_body" && one?.reads.of === "register")
+    runIn(own, sql`UPDATE ${ADDRESS} SET again = 1 WHERE followed = ${followed} AND role = 'named'`);
 };
 
 /** Settles each reading under way as cut, not whole. What was judged of it stays, and is told in the feed. What was not
@@ -226,16 +229,20 @@ function cutReadings(state: State, tx: Transaction, followed: string): void {
 }
 
 /** Lets go of what goes on at an address that a follow names no longer: its looks not yet judged, and, of a portal, what
- *  its page listed, which is then listed no longer. */
+ *  its page listed, which is then listed no longer. Of a body it is the lists of another period. */
 function dropUnnamed(state: State, tx: Transaction, one: C.Followed): void {
   const named = addressesOf(state, one.reads);
   const forms = new Set((typeof named === "string" ? [] : named).map((address) => formOf(one, address)));
-  for (const row of runIn(tx, sql`SELECT n, form FROM ${ADDRESS} WHERE followed = ${one.followed}`)) {
-    if (forms.has(String(row.form))) continue;
+  for (const row of runIn(tx, sql`SELECT n, form, role FROM ${ADDRESS} WHERE followed = ${one.followed}`)) {
+    // A body's record is asked for as long as a list that is named gives it.
+    if (forms.has(String(row.form)) || row.role === "record") continue;
     const n = Number(row.n);
     runIn(tx, sql`UPDATE ${ADDRESS} SET role = 'left' WHERE n = ${n}`);
     runIn(tx, sql`DELETE FROM ${LOOK} WHERE address = ${n} AND state <> 'judged'`);
-    runIn(tx, sql`UPDATE ${PORTAL} SET listed = 0 WHERE followed = ${one.followed} AND listing = ${n}`);
+    runIn(
+      tx,
+      sql`UPDATE ${PORTAL} SET listed = 0, gone = ${state.now()} WHERE followed = ${one.followed} AND listing = ${n} AND listed = 1`,
+    );
   }
 }
 
@@ -245,15 +252,18 @@ function dropUnnamed(state: State, tx: Transaction, one: C.Followed): void {
 // canon:amzw46 — A claim carries its time and expires by itself
 const CLAIM_LASTS = 20 * 60_000;
 
+/** What a thing is taken in hand for: to read it, or to hand on what its rows state. */
+type InHandFor = "read" | "hand_on";
+
 /** Takes a thing in hand, and answers the mark it is let go by, or `null` while another call has it. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-export function claim(state: State, tx: Transaction, followed: string): string | null {
+export function claim(state: State, tx: Transaction, followed: string, what: InHandFor = "read"): string | null {
   const mark = state.drawn(12);
   const now = state.given.clock.now();
   runIn(
     tx,
-    sql`INSERT INTO ${CLAIM} (followed, mark, until) VALUES (${followed}, ${mark}, ${atOf(now + CLAIM_LASTS)})
-        ON CONFLICT (followed) DO UPDATE SET mark = excluded.mark, until = excluded.until WHERE until <= ${atOf(now)}`,
+    sql`INSERT INTO ${CLAIM} (followed, what, mark, until) VALUES (${followed}, ${what}, ${mark}, ${atOf(now + CLAIM_LASTS)})
+        ON CONFLICT (followed, what) DO UPDATE SET mark = excluded.mark, until = excluded.until WHERE until <= ${atOf(now)}`,
   );
   return holds(tx, followed, mark) ? mark : null;
 }
@@ -319,11 +329,18 @@ function* placed(state: State, of: C.DueAsked["of"]): Generator<readonly Placed[
 }
 export const claimedUntil = (state: State, followed: string, now: Instant): Instant | null =>
   orNull(
-    state.rows(sql`SELECT until FROM ${CLAIM} WHERE followed = ${followed} AND until > ${now}`)[0]?.until,
+    state.rows(sql`SELECT until FROM ${CLAIM} WHERE followed = ${followed} AND what = 'read' AND until > ${now}`)[0]
+      ?.until,
   ) as Instant | null;
 
+/** Whether a reading of something followed is being asked, which goes on before another is begun. */
+const isUnderWay = (state: State, followed: string): boolean =>
+  state.rows(
+    sql`SELECT n FROM ${READING} WHERE followed = ${followed} AND settled IS NULL AND state = 'under_way' LIMIT 1`,
+  ).length > 0;
+
 /** What is due of a kind and runs, in the order it has waited, longest first, each with what stands; what another call
- *  has in hand is left out. How it is ordered by what it serves is said where a batch is taken. */
+ *  has in hand is left out, and what is being read already, which goes on by itself. How it is ordered by what it serves is said where a batch is taken. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function dueNow(state: State, of: C.DueAsked["of"]): readonly { one: C.Followed; running: C.FollowRunning }[] {
   const now = state.now();
@@ -333,7 +350,8 @@ export function dueNow(state: State, of: C.DueAsked["of"]): readonly { one: C.Fo
     const standing = standingOf(state, ids);
     runningAs(state, ids, standing).forEach((running, i) => {
       const one = standing[i];
-      if (one && running?.runs === true && claimedUntil(state, one.followed, now) === null) due.push({ one, running });
+      if (!one || running?.runs !== true || isUnderWay(state, one.followed)) return;
+      if (claimedUntil(state, one.followed, now) === null) due.push({ one, running });
     });
     if (ids.length < rows.length) break;
   }
@@ -350,7 +368,7 @@ export function turnWake(state: State, of: C.DueAsked["of"]): Instant | null {
     const ids = rows.map(({ followed }) => followed);
     for (const [i, running] of runningAs(state, ids, standingOf(state, ids)).entries()) {
       const row = rows[i];
-      if (row === undefined || running?.runs !== true) continue;
+      if (row === undefined || running?.runs !== true || isUnderWay(state, row.followed)) continue;
       if (earliest !== null && row.place >= earliest) return earliest;
       const wake = claimedUntil(state, row.followed, now) ?? (row.place > now ? row.place : now);
       if (earliest === null || wake < earliest) earliest = wake;

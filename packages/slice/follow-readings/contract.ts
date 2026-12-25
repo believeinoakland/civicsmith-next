@@ -80,12 +80,15 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { Time } from "@civicsmith/substrate-time";
 import {
+  compareVersions as compareVersionsImpl,
   FOLLOW_LIMITS as FOLLOW_LIMITSImpl,
   FOLLOW_READINGS_PACKAGE as FOLLOW_READINGS_PACKAGEImpl,
   followLooks as followLooksImpl,
   followReadings as followReadingsImpl,
   giveReading as giveReadingImpl,
+  portalEntries as portalEntriesImpl,
   readFollowNow as readFollowNowImpl,
+  rowsLeftOut as rowsLeftOutImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { FOLLOW_READINGS_READINGS as FOLLOW_READINGS_READINGSImpl } from "./src/readings.ts";
@@ -981,7 +984,7 @@ export const compareVersions: Op<
   FollowingPage<RowChanged> & { readonly counts: RowCounts },
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | VersionsUnknown | RowsUnread | PositionMalformed,
   "look"
-> = later("compareVersions");
+> = compareVersionsImpl;
 
 /** One version served, beside the one served before it at that address: the two documents and when each was first
  *  served, and how the change was judged. */
@@ -1044,7 +1047,7 @@ export const rowsLeftOut: Op<
   FollowingPage<RowLeftOut>,
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
-> = later("rowsLeftOut");
+> = rowsLeftOutImpl;
 
 /** One policy a followed portal lists: its address; the words of its link, quoted from the listing; the listing that
  *  links to it, and whether it links to it now, which a page that lists nothing at all is not taken to deny; since when
@@ -1076,7 +1079,7 @@ export const portalEntries: Op<
   FollowingPage<PortalEntry>,
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
-> = later("portalEntries");
+> = portalEntriesImpl;
 
 // ---- what follows from a reading ----
 

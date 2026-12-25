@@ -9,9 +9,9 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { endUnsent, leftUnderWay, readDue } from "./asking.ts";
-import { isAnySettleable, judgeWaiting, outstanding } from "./judging.ts";
-import { againDone, againDue, lookAgain } from "./looks.ts";
-import { keep, kindOf, type State, standingOf } from "./state.ts";
+import { bodyNext } from "./bodies.ts";
+import { judgeWaiting, outstanding, settlesAt } from "./judging.ts";
+import { againDone, againDue, keep, kindOf, lookAgain, type State, standingOf } from "./state.ts";
 import { KEPT } from "./tables.ts";
 import { claimedUntil, dueNow, findMissed, missedWake, runningAs, turnWake } from "./turns.ts";
 import { accept, must } from "./values.ts";
@@ -36,24 +36,33 @@ const WORKS_FOR = 60_000;
 /** The most things read in one firing. */
 const BATCH = 10;
 
-/** What a call left under way of a kind and is read still, with whether anybody has it in hand. */
+/** What is under way of a kind and is read still, a body's reading or one that a call left, with when it goes on: once
+ *  nobody has it in hand, and of a body once there is more to ask. */
 const left = (state: State, of: C.DueAsked["of"]) =>
-  leftUnderWay(state).flatMap(({ followed }) => {
+  leftUnderWay(state).flatMap(({ followed, reading: at }) => {
     if (kindOf(followed) !== of) return [];
     const one = standingOf(state, [followed])[0] ?? null;
-    if (one === null) return [];
-    const running = runningAs(state, [followed], [one])[0];
-    return running?.runs === true ? [{ one, running, until: claimedUntil(state, followed, state.now()) }] : [];
+    if (one === null || runningAs(state, [followed], [one])[0]?.runs !== true) return [];
+    const until = claimedUntil(state, followed, state.now());
+    if (until !== null || one.reads.of !== "body") return [{ one, until }];
+    const next = bodyNext(state, one, at);
+    return next.does !== "waits" ? [{ one, until }] : next.until === null ? [] : [{ one, until: next.until }];
   });
 
-/** What is to be read of a kind, in the order it is taken: what goes on, what has waited longer than one whole cadence
- *  of its own, then what has waited longest. */
+/** What is to be read of a kind, in the order it is taken: what a call left, what has waited longer than one whole cadence
+ *  of its own, then what has waited longest. A body's reading, which may go on for days, keeps nothing else waiting. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 function toRead(state: State, of: C.DueAsked["of"]): readonly C.Followed[] {
   const due = dueNow(state, of);
   const going = left(state, of).filter(({ until }) => until === null);
-  const ordered = [...going, ...due.filter(({ running }) => running.overdue), ...due];
+  const isBody = ({ one }: { readonly one: C.Followed }): boolean => one.reads.of === "body";
+  const ordered = [
+    ...going.filter((each) => !isBody(each)),
+    ...due.filter(({ running }) => running.overdue),
+    ...due,
+    ...going.filter(isBody),
+  ];
   return [...new Map(ordered.map(({ one }) => [one.followed, one])).values()];
 }
 
@@ -123,12 +132,16 @@ const unsent = (state: State) =>
 const findings = (state: State): ConsumerSpec => {
   const wake = (now: Instant) => {
     const again = againDue(state);
-    const isWanted =
-      isAnySettleable(state) ||
-      (outstanding(state).length > 0 && (hasNews(state) || (again !== null && again.from === null)));
+    const isWanted = outstanding(state).length > 0 && (hasNews(state) || (again !== null && again.from === null));
     return isWanted
       ? now
-      : earliest(now, again?.from ?? null, missedWake(state), ...unsent(state).map(({ until }) => until ?? now));
+      : earliest(
+          now,
+          settlesAt(state, now),
+          again?.from ?? null,
+          missedWake(state),
+          ...unsent(state).map(({ until }) => until ?? now),
+        );
   };
   return {
     name: "following-findings" satisfies C.FollowingConsumer,

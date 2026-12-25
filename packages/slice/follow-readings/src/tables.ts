@@ -50,11 +50,13 @@ export const MISSED = table(
 );
 
 /** The addresses of each thing followed, as they are written, with the form they are compared in. A look points into it.
- *  `role`: `named` by what is followed, a body's lists among them; or a `record` of a body, which its lists gave. */
+ *  `role`: `named` by what is followed, a body's lists among them; a `record` of a body, which its lists gave; or
+ *  `left`, named no longer. `next` is the row of the page that goes on with a list, where the last one read was full;
+ *  `again` says that what it states is handed on again at the next whole reading, though it says nothing new. */
 export const ADDRESS = table(
   "address",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, address TEXT NOT NULL, form TEXT NOT NULL, role TEXT NOT NULL, UNIQUE (followed, address))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, address TEXT NOT NULL, form TEXT NOT NULL, role TEXT NOT NULL, next INTEGER, again INTEGER NOT NULL DEFAULT 0, UNIQUE (followed, address))`,
     sql`CREATE INDEX ${t}_by_form ON ${t} (form, followed)`,
     sql`CREATE INDEX ${t}_of ON ${t} (followed, form)`,
   ],
@@ -62,11 +64,12 @@ export const ADDRESS = table(
 );
 
 /** One reading. `taken` is where it stands among the others: when it began, or when a copy that was given was taken.
- *  `state` is of `READING_STATES`; `progress` a body's, as JSON. Its figures are of its looks, and none is kept here. */
+ *  `state` is of `READING_STATES`. Its figures are of its looks, and none is kept here, nor how far a body's has come,
+ *  which `record` tells. */
 export const READING = table(
   "reading",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL UNIQUE, followed TEXT NOT NULL, began TEXT NOT NULL, taken TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, settled TEXT, whole INTEGER NOT NULL DEFAULT 0, progress TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL UNIQUE, followed TEXT NOT NULL, began TEXT NOT NULL, taken TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, settled TEXT, whole INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_of ON ${t} (followed, taken, n)`,
     sql`CREATE INDEX ${t}_open ON ${t} (state, taken, n) WHERE settled IS NULL`,
   ],
@@ -75,8 +78,9 @@ export const READING = table(
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
  *  waits on; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
- *  and `handed` what was handed on of the document it brought, each as JSON. What waits to be judged is found by
- *  `state`, and what may be judged again, once its file is released, by `came`: neither is kept in a table of its own. */
+ *  and `handed` what was handed on of the document it brought, each as JSON, or `due` while that is still to be done.
+ *  What waits to be judged is found by `state`, what may be judged again, once its file is released, by `came`, and what
+ *  is to be handed on by `handed`: none is kept in a table of its own. */
 export const LOOK = table(
   "look",
   (t) => [
@@ -88,7 +92,7 @@ export const LOOK = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_before ON ${t} (before)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request) WHERE request IS NOT NULL`,
-    sql`CREATE INDEX ${t}_open ON ${t} (followed, at, n) WHERE state <> 'judged' OR came = 'held_from_use'`,
+    sql`CREATE INDEX ${t}_open ON ${t} (followed, at, n) WHERE state <> 'judged' OR came = 'held_from_use' OR handed = 'due'`,
   ],
   { key: ["n"], bundleColumn: "followed" },
 );
@@ -104,34 +108,38 @@ export const SETTLED = table(
   { key: ["position"], bundleColumn: "of" },
 );
 
-/** What a portal lists: each address once for each listing page, with the listing that last linked to it and the row's
- *  place there, where its words are read. `listing` is the page's row in `address`. */
+/** What a portal lists: each address once for each listing page, with the listing that last linked to it and the entry's
+ *  place there, where its words are read. `listing` is the page's row in `address`; `gone` is when a look at the page
+ *  first found it listed no longer. */
 export const PORTAL = table(
   "portal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, listing INTEGER NOT NULL, address TEXT NOT NULL, form TEXT NOT NULL, document TEXT NOT NULL, place INTEGER NOT NULL, listed INTEGER NOT NULL, since TEXT NOT NULL, UNIQUE (followed, listing, form))`,
-    sql`CREATE INDEX ${t}_of ON ${t} (followed, listed, since, n)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, listing INTEGER NOT NULL, address TEXT NOT NULL, form TEXT NOT NULL, document TEXT NOT NULL, place INTEGER NOT NULL, listed INTEGER NOT NULL, since TEXT NOT NULL, gone TEXT, UNIQUE (followed, listing, form))`,
   ],
   { key: ["n"], bundleColumn: "document" },
 );
 
-/** What a body's lists said before of each record: the digest of what the list said, by which a record that says the same
- *  isn't asked for again, and when it was last read itself, at its row in `address`. */
+/** The records that a body's lists give, each with an address of its own to read: a meeting's items (`event`), an item's
+ *  votes (`event_item`) and a matter's own record (`matter`). `list` is the form of the list it stands in, `key` its
+ *  number there, `said` the digest of what the list says of it, and `day` its meeting's; `address` is the row of the
+ *  address it is read at, and `read_at` when it last was since the list said this, else null. */
 export const RECORD = table(
   "record",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, said TEXT NOT NULL, day TEXT, document TEXT NOT NULL, address INTEGER, read_at TEXT, UNIQUE (followed, kind, key))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, kind TEXT NOT NULL, key INTEGER NOT NULL, list TEXT NOT NULL, said TEXT NOT NULL, day TEXT, document TEXT NOT NULL, address INTEGER NOT NULL, read_at TEXT, UNIQUE (followed, kind, key))`,
+    sql`CREATE INDEX ${t}_in ON ${t} (followed, list)`,
+    sql`CREATE INDEX ${t}_at ON ${t} (address)`,
   ],
   { key: ["n"], bundleColumn: "document" },
 );
 
-/** The rows left out, by their place in their document, null for the document whole. Its key, and whom it names, are read
- *  there. */
+/** The rows left out, by their place in their document, null for the document whole; `part` is which of those whom a row
+ *  names it is about, null for the row itself. Its key, and whom it names, are read there. */
 export const LEFT_OUT = table(
   "left_out",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, reading TEXT NOT NULL, document TEXT NOT NULL, place INTEGER, why TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (followed, n)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, followed TEXT NOT NULL, reading TEXT NOT NULL, document TEXT NOT NULL, place INTEGER, part TEXT, why TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (followed, document)`,
   ],
   { key: ["n"], bundleColumn: "document" },
 );
@@ -143,24 +151,27 @@ export const INTEREST = table(
   { key: ["interest"], bundleColumn: "interest" },
 );
 
-/** Who has a thing in hand, by a mark of its own, and until when. */
+/** Who has a thing in hand, to read it or to hand on what its rows state (`what`), by a mark of its own, and until when. */
 export const CLAIM = table(
   "claim",
-  (t) => [sql`CREATE TABLE ${t} (followed TEXT PRIMARY KEY, mark TEXT NOT NULL, until TEXT NOT NULL)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (followed TEXT NOT NULL, what TEXT NOT NULL, mark TEXT NOT NULL, until TEXT NOT NULL, PRIMARY KEY (followed, what))`,
+  ],
   { bundleColumn: "followed", exportClass: "never" },
 );
 
-/** The numbers of a long comparison while it lasts. `comparison` is the mark of the one that wrote them. */
+/** The numbers of a long comparison while it lasts, each part in pieces that one value may hold. `comparison` is the mark
+ *  of the one that wrote them. */
 export const SHELF = table(
   "shelf",
   (t) => [
-    sql`CREATE TABLE ${t} (comparison TEXT NOT NULL, part INTEGER NOT NULL, numbers BLOB NOT NULL, at TEXT NOT NULL, PRIMARY KEY (comparison, part))`,
+    sql`CREATE TABLE ${t} (comparison TEXT NOT NULL, part INTEGER NOT NULL, piece INTEGER NOT NULL, numbers BLOB NOT NULL, at TEXT NOT NULL, PRIMARY KEY (comparison, part, piece))`,
   ],
   { exportClass: "never" },
 );
 
-/** How far each feed was read, when what waits is looked at again whatever they say, and the secret that positions are
- *  sealed under. */
+/** How far each feed was read, when what waits is looked at again whatever they say, from when handing on is tried again
+ *  where it couldn't be done, and the secret that positions are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });

@@ -81,7 +81,19 @@ import {
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
-import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import {
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_WORK_KINDS,
+  registerHypothesisTest as registerOrganisationsTest,
+  startOrganisations,
+} from "@civicsmith/substrate-organisations";
+import {
+  registerFollowReader,
+  registerHypothesisTest as registerTimeTest,
+  startTime,
+  TIME_PACKAGE,
+  TIME_WORK_KIND,
+} from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
 import { startCaptureFamily } from "@civicsmith/world-capture";
@@ -173,6 +185,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     asking: null as ((address: string) => unknown) | null,
     /** What the scanner finds in a file, by its digest; every other is clean. */
     threats: new Map<string, readonly string[]>(),
+    /** Whether it can be told to time what is followed. */
+    tellsTime: true,
   };
   const isIn = (project: string, member: string) => here.projects.get(project)?.joined.has(member) === true;
   const sightOf = (caller: ResolvedCaller): Sight =>
@@ -497,6 +511,24 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
 
+  value(registerTimeTest(time, () => false));
+  // It asks money for the vendors of members' own ties alone, of which there are none here.
+  const organisations = value(
+    startOrganisations({
+      ...holds(ORGANISATIONS_PACKAGE),
+      dimension: dimensionOf(ORGANISATIONS_PACKAGE),
+      record: recordOf(ORGANISATIONS_PACKAGE),
+      work: workOf(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
+      entities,
+      time,
+      money: {} as never,
+      jurisdiction: (() => place) as never,
+      cover: () => null,
+      clock,
+    }),
+  );
+  value(registerOrganisationsTest(organisations, () => false));
+
   // ---- this package, and what stands above it ----
 
   const readings = value(
@@ -561,6 +593,19 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       passed.push({ followed, turns });
     },
   };
+  /** Whether a body, or a proceeding, is followed for every day of a period, as `slice/following` tells time. */
+  value(
+    registerFollowReader(time, (_ctx, of, from, to) => {
+      if (!here.tellsTime) return { ok: false, code: "unreadable" } as never;
+      const isFollowed = [...kept.values()].some(({ reads, stands }) => {
+        if (stands !== "standing") return false;
+        if (reads.of === "register") return reads.about?.id === of;
+        if (reads.of !== "body" || reads.body !== of) return false;
+        return reads.period.from <= from && (reads.period.until === null || to <= reads.period.until);
+      });
+      return { ok: true, value: isFollowed };
+    }),
+  );
   let hold: FollowedHold | null = null;
   /** Fills the slot, which a test of an empty one leaves out. */
   const fill = () => {

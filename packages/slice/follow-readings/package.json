@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-readers-civic": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
     "@civicsmith/found-row-changes": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",

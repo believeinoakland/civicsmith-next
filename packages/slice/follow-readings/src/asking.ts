@@ -11,6 +11,7 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type AddressCame, askAddress } from "@civicsmith/slice-operations";
 import { addressClosed, addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
+import { type BodyNext, bodyNext } from "./bodies.ts";
 import { directedBy, judgeWaiting } from "./judging.ts";
 import {
   beginLook,
@@ -96,6 +97,13 @@ function toAsk(state: State, one: C.Followed, reading: string): readonly string[
   return named.filter((address) => !asked.has(addressKey(address)));
 }
 
+/** What a reading does next: a body's by what its lists have given so far. */
+function nextOf(state: State, one: C.Followed, reading: string): BodyNext {
+  if (one.reads.of === "body") return bodyNext(state, one, reading);
+  const [address] = toAsk(state, one, reading);
+  return address === undefined ? { does: "ends" } : { does: "asks", address, role: "named" };
+}
+
 const orderFor = (one: C.Followed, address: string, archives: StandingOrder["archives"]): StandingOrder => ({
   address,
   directedBy: directedBy(one.followed),
@@ -119,15 +127,17 @@ async function askNext(state: State, ctx: CallContext, hand: InHand): Promise<bo
     if (one === null || !holds(tx, followed, mark) || underWay(state, followed) !== reading) return refuse("over");
     // In the scheduler's call it goes on only while it is read; what is left waits for that.
     if (isDue && runningAs(state, [followed], [one])[0]?.runs !== true) return refuse("over");
-    const [address] = toAsk(state, one, reading);
-    if (address === undefined) {
+    const next = nextOf(state, one, reading);
+    if (next.does === "waits") return refuse("waits");
+    if (next.does === "ends") {
       moveReading(tx, reading, "waiting", state.now(), false);
       return accept(null);
     }
+    const { address, role } = next;
     const n = beginLook(tx, {
       reading,
       followed,
-      address: addressRow(tx, one, address, "named"),
+      address: addressRow(tx, one, address, role),
       at: state.now(),
       by: isDue ? one.behind.member : ctx.caller,
       because: isDue ? "due" : "member_asked",
@@ -164,14 +174,37 @@ async function ask(
   return askAddress(state.given.operating, ctx, orderFor(one, address, mayArchives ? "may" : "not_yet"));
 }
 
-/** Asks whatever a reading in hand has still to ask, lets go of it, and judges what may be judged at once. */
-async function goOn(state: State, ctx: CallContext, hand: InHand): Promise<void> {
-  while (await askNext(state, ctx, hand));
-  state.transact(ctx.caller, (tx) => {
-    letGo(tx, hand.followed, hand.mark);
-    return accept(true);
-  });
-  await judgeWaiting(state, ctx, hand.followed, ctx.class === "scheduler");
+/** How many addresses of a body one call asks, and for how long: a member's own call answers with the first records, and
+ *  the rest of a reading goes on at each firing. */
+const BODY_ASKS = { member: 10, scheduler: 50 } as const;
+const BODY_ASKS_FOR = 45_000;
+
+/** Asks whatever a reading in hand has still to ask, lets go of it, and judges what may be judged at once. What a body's
+ *  lists give is known once they are judged, so its reading then goes on, as far as one call takes it. */
+async function goOn(state: State, ctx: CallContext, hand: InHand, one: C.Followed): Promise<void> {
+  const isBody = one.reads.of === "body";
+  const isDue = ctx.class === "scheduler";
+  const until = state.given.clock.now() + BODY_ASKS_FOR;
+  let left = isDue ? BODY_ASKS.scheduler : BODY_ASKS.member;
+  const mayAsk = (): boolean => !isBody || (left > 0 && state.given.clock.now() < until);
+  const { followed, reading } = hand;
+  for (let mark: string | null = hand.mark; mark !== null; ) {
+    const held: string = mark;
+    const before = left;
+    while (mayAsk() && (await askNext(state, ctx, { ...hand, mark: held }))) left -= 1;
+    state.transact(ctx.caller, (tx) => {
+      letGo(tx, followed, held);
+      return accept(true);
+    });
+    await judgeWaiting(state, ctx, followed, isDue);
+    mark = null;
+    if (!isBody || left === before || !mayAsk() || underWay(state, followed) !== reading) return;
+    if (bodyNext(state, one, reading).does === "waits") return;
+    state.transact(ctx.caller, (tx) => {
+      mark = claim(state, tx, followed);
+      return accept(true);
+    });
+  }
 }
 
 /** What keeps a turn from being taken though it runs, which `runningOf` tells once it is noted here or by itself. */
@@ -200,7 +233,7 @@ export async function readDue(state: State, ctx: CallContext, one: C.Followed): 
     return false;
   }
   if (hand === null) return false;
-  await goOn(state, ctx, hand);
+  await goOn(state, ctx, hand, one);
   return true;
 }
 
@@ -275,7 +308,7 @@ export async function readNowRun(state: State, ctx: CallContext, { followed }: {
   if (addresses.every((address) => addressClosed(state.given.acts, address))) return refuse("address_closed");
   keepBrowser(state.given.fetching, ctx);
   const hand = takeInHand(state, ctx, one, "member_asked", ctx.caller);
-  if (hand !== null) await goOn(state, ctx, hand);
+  if (hand !== null) await goOn(state, ctx, hand, one);
   await arm(state.given.scheduler);
   const reading = hand?.reading ?? newest(state, one.followed);
   return accept({ reading: toldTo(state, ctx, reading), paused: pauseNow(state) });

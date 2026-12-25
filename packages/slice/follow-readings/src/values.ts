@@ -20,6 +20,11 @@ export type Check = (value: unknown) => boolean;
 /** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
 export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+/** One of a closed list of words. */
+export const oneOf =
+  (...words: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && words.includes(value);
 export const orNull =
   (check: Check): Check =>
   (value) =>

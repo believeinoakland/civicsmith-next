@@ -8,9 +8,9 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import { type AddressCame, archiveDueFrom, type Found, foundCounts } from "@civicsmith/slice-operations";
 import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
-import { keep, runIn, type State } from "./state.ts";
-import { LOOK_STATES, type LookState, READING_STATES, type ReadingState } from "./states.ts";
-import { ADDRESS, KEPT, LOOK, READING } from "./tables.ts";
+import { lookAgain, runIn, type State } from "./state.ts";
+import { DUE, LOOK_STATES, type LookState, READING_STATES, type ReadingState } from "./states.ts";
+import { ADDRESS, LOOK, READING } from "./tables.ts";
 import { type LookHeld, lookOf } from "./told.ts";
 import { msOf } from "./values.ts";
 
@@ -48,6 +48,8 @@ export type LookNow = {
   readonly before?: string | null;
   readonly wrote?: C.FollowWrote | null;
   readonly rows?: C.FollowReading["rows"];
+  /** Whether what its document states is to be handed on. */
+  readonly isDue?: boolean;
 };
 /** The word a look's row is found by: what it found, and of one that could not tell, why. */
 const cameOf = (found: Found): string => (found.found === "indeterminate" ? found.why : found.found);
@@ -61,35 +63,22 @@ export function moveLook(tx: Transaction, look: LookKept, to: LookState, now: Lo
   const json = (value: unknown): string | null =>
     value === null || value === undefined ? null : JSON.stringify(value);
   const { found, request = look.request, route = had.route, movedTo = had.movedTo } = now;
-  const { document = had.document, isNew = had.isNew, before = had.before, wrote = had.wrote, rows = look.rows } = now;
+  const {
+    document = had.document,
+    isNew = had.isNew,
+    before = had.before,
+    wrote = had.wrote,
+    rows = look.rows,
+    isDue = false,
+  } = now;
   const written = runIn(
     tx,
-    sql`UPDATE ${LOOK} SET state = ${to}, found = ${json(found)}, came = ${cameOf(found)}, request = ${request}, route = ${route}, moved_to = ${movedTo}, document = ${document}, is_new = ${isNew ? 1 : 0}, before = ${before}, wrote = ${wrote}, rows = ${json(rows)}
+    sql`UPDATE ${LOOK} SET state = ${to}, found = ${json(found)}, came = ${cameOf(found)}, request = ${request}, route = ${route}, moved_to = ${movedTo}, document = ${document}, is_new = ${isNew ? 1 : 0}, before = ${before}, wrote = ${wrote}, rows = ${json(rows)}, handed = ${isDue ? DUE : null}
         WHERE n = ${look.n} AND state = ${look.state} AND came = ${cameOf(had.found)} RETURNING n`,
   );
   if (written.length > 0 && to !== "judged") lookAgain(tx, null);
   return written.length > 0;
 }
-
-/** The name in `kept` of when what waits is looked at again whatever the feeds say. */
-const AGAIN = "again";
-/** Has what waits looked at again from an instant, or at once: once for each look that begins to wait, since what it
- *  waits for may have come by then. What is written is counted, so that whoever ends it sees that another came. */
-export function lookAgain(tx: Transaction, from: Instant | null): void {
-  const [row] = runIn(tx, sql`SELECT value FROM ${KEPT} WHERE name = ${AGAIN}`);
-  keep(tx, AGAIN, `${Number.parseInt(String(row?.value ?? "0"), 10) + 1} ${from ?? ""}`);
-}
-/** What is written of it, with when it is due, at once where that is `null`; or `null` for nothing. */
-export function againDue(state: State): { readonly written: string; readonly from: Instant | null } | null {
-  const [row] = state.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${AGAIN}`);
-  if (row === undefined) return null;
-  const written = String(row.value);
-  const from = written.slice(written.indexOf(" ") + 1);
-  return { written, from: from === "" ? null : (from as Instant) };
-}
-/** Ends that, unless another look has begun to wait since it was read. */
-export const againDone = (tx: Transaction, written: string): void =>
-  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${AGAIN} AND value = ${written}`);
 
 /** Moves a reading on, where the table lets it go there. */
 export function moveReading(

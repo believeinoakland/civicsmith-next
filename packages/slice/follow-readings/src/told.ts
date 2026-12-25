@@ -6,6 +6,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Found, foundCounts } from "@civicsmith/slice-operations";
 import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
+import { progressOf } from "./bodies.ts";
 import {
   ASKED_MOST,
   documentSight,
@@ -17,7 +18,7 @@ import {
   seenOf,
   standingOf,
 } from "./state.ts";
-import { type LookState, NOTHING_READ, OUR_OWN, type ReadingState } from "./states.ts";
+import { DUE, type LookState, NOTHING_READ, OUR_OWN, type ReadingState } from "./states.ts";
 import { ADDRESS, LOOK, READING, TURN } from "./tables.ts";
 import { runningAs } from "./turns.ts";
 import { accept, limitOf } from "./values.ts";
@@ -31,6 +32,8 @@ export type LookHeld = {
   readonly rows: C.FollowReading["rows"];
   readonly handed: C.HandedOn | null;
 };
+/** What was handed on of a look's document; `null` for nothing, and while that is still to be done. */
+export const handedOf = (value: unknown): C.HandedOn | null => (value === DUE ? null : jsonOf(value));
 const orNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 const jsonOf = <T>(value: unknown): T | null =>
   value === null || value === undefined ? null : JSON.parse(String(value));
@@ -53,7 +56,7 @@ export const lookOf = (row: Row): LookHeld => ({
     wrote: orNull(row.wrote) as C.FollowLook["wrote"],
   },
   rows: jsonOf(row.rows),
-  handed: jsonOf(row.handed),
+  handed: handedOf(row.handed),
 });
 export const isLookSeen = (sees: (document: string) => boolean, { look }: LookHeld): boolean =>
   (look.before === null || sees(look.before)) && (look.document === null || sees(look.document));
@@ -69,7 +72,6 @@ export type ReadingHeld = {
   readonly as: Actor;
   readonly because: C.FollowReading["because"];
   readonly whole: boolean;
-  readonly progress: C.BodyProgress | null;
   readonly looks: readonly LookHeld[];
 };
 
@@ -93,7 +95,6 @@ export function readingHeld(state: State, sees: (document: string) => boolean, r
     as: String(row.by_actor) as Actor,
     because: String(row.because) as C.FollowReading["because"],
     whole: Number(row.whole) === 1,
-    progress: jsonOf(row.progress),
     looks,
   };
 }
@@ -279,7 +280,7 @@ function toldAs(state: State, sees: (document: string) => boolean, one: C.Follow
     lastReached: reached,
     foundChange: changed ?? false,
     versions: versionsOf(state, sees, one),
-    progress: one.reads.of === "body" ? (last?.progress ?? null) : null,
+    progress: one.reads.of === "body" && last !== null ? progressOf(state, one, sees, last) : null,
     failing: failing.told(),
   } satisfies C.ReadingsTold;
 }

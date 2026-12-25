@@ -12,7 +12,10 @@ import type * as C from "../contract.ts";
 import { giveRun, readNowRun } from "./asking.ts";
 import { consumers } from "./consumers.ts";
 import * as D from "./declare.ts";
+import { leftOutRun } from "./handing.ts";
+import { entriesRun } from "./listings.ts";
 import { looksRun, readingsRun } from "./reads.ts";
+import { compareRun } from "./rows.ts";
 import { followedSeen, State } from "./state.ts";
 import { coversAddress } from "./subjects.ts";
 import { isFollowedForAll, runningAs } from "./turns.ts";
@@ -107,6 +110,9 @@ export const startFollowReadings: typeof C.startFollowReadings = (start) => {
     provide(D.followLooks, PARSE.followLooks, looksRun),
     provide(D.readFollowNow, PARSE.readFollowNow, readNowRun),
     provide(D.giveReading, PARSE.giveReading, giveRun),
+    provide(D.compareVersions, PARSE.compareVersions, compareRun),
+    provide(D.rowsLeftOut, PARSE.rowsLeftOut, leftOutRun),
+    provide(D.portalEntries, PARSE.portalEntries, entriesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   const held: object = state;
