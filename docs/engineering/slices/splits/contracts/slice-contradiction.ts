@@ -12,7 +12,7 @@
 // No act here edits, grades or removes what either side is.
 //
 // A notice to those whose finding rests on a side marked stale, and to the project of a published finding, is
-// `slice/understanding`'s, from the feed here; a determination on an obligation against an act `slice/determinations`'.
+// `slice/reevaluation`'s, from the feed here; a determination on an obligation against an act `slice/determinations`'.
 // Aspirations are never compared. It lives in the meaning scope.
 //
 // A candidate is answered only to a call that may see both sides; to any other it answers exactly as one that does not
@@ -1321,7 +1321,7 @@ export type ContradictionChanged = {
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the changes since, in
  *  order, each as the candidate stands when it is read; an answer of none may still have a position to read on from:
- *  what `slice/understanding` tells those whose findings rest on a side, and the project of a finding published before
+ *  what `slice/reevaluation` tells those whose findings rest on a side, and the project of a finding published before
  *  the conflict was found, whose edition stays as it was signed. One judged to be no conflict is not in it, nor one
  *  that is a hidden project's still, which no case must disclose either: the act that opens one is told, so a case held
  *  back by this feed misses nothing that signing would refuse. Internal: it applies no sight, and whoever tells of a

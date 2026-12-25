@@ -220,8 +220,18 @@ const NOT_GIVEN = new Set(["file-unreadable", "store-not-bound", "file-not-found
 const workerFailed = (code: string): StepFailed =>
   NOT_GIVEN.has(code) ? notGiven(code, PASSING.has(code)) : failed(code, PASSING.has(code));
 
+/** Whether a worker that gave no answer was ended by the platform on what it was asked: an HTTP status alone does not
+ *  tell that from a worker that answers nothing, but one that still says its version is there. */
+// canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+export const wasEnded = async (
+  worker: { version(): Promise<{ readonly ok: boolean }> },
+  answer: { readonly ok: boolean; readonly code?: string; readonly status?: number | null },
+): Promise<boolean> =>
+  answer.code === "worker-unreachable" && typeof answer.status === "number" && (await worker.version()).ok;
+
 export function ocrAnswer(
   answer: PageReading | PageRefusal | OcrUnanswered,
+  ended: boolean,
 ): OcrWorkerAnswer | OcrWorkerRefused | StepFailed {
   if (answer.ok) {
     const { build, engine, page, lines, legibility, cap, measuredBy } = answer;
@@ -230,17 +240,18 @@ export function ocrAnswer(
       ? failed("answer-unreadable", false)
       : { ok: true, build, engine, page, lines, legibility, cap, measuredBy };
   }
-  return ocrRefused(answer);
+  return ocrRefused(answer, ended);
 }
 
-export function ocrRefused(answer: PageRefusal | OcrUnanswered): OcrWorkerRefused | StepFailed {
+/** The OCR worker's refusal or failure, `ended` where the platform ended it on what it was asked. */
+export function ocrRefused(answer: PageRefusal | OcrUnanswered, ended: boolean): OcrWorkerRefused | StepFailed {
   switch (answer.code) {
     case "not-legible":
       return { ok: false, refused: "not-legible", code: answer.code, legibility: answer.legibility };
     case "nothing-read":
       return { ok: false, refused: "nothing-read", code: answer.code, legibility: null };
     case "worker-unreachable":
-      return failed(answer.code, true, answer.status !== null);
+      return failed(answer.code, true, ended);
     case "reading-failed":
       // It failed in its read of the file store, or in its own work.
       return answer.stage === "capture" ? notGiven(answer.code, true) : failed(answer.code, true);
@@ -319,7 +330,7 @@ class Session {
         const answer = read.ok
           ? ({ ok: true, build: read.build, pages: read.pages } as const)
           : read.code === "worker-unreachable"
-            ? failed(read.code, true, read.status !== null)
+            ? failed(read.code, true, await wasEnded(pdf, read))
             : workerFailed(read.code);
         return { ...NOTHING, answer: { to: "pdf-worker", answer } };
       }
@@ -340,7 +351,7 @@ class Session {
         return {
           links: [],
           digestChecked: "digestChecked" in read ? read.digestChecked : null,
-          answer: { to: "ocr-worker", answer: ocrAnswer(read) },
+          answer: { to: "ocr-worker", answer: ocrAnswer(read, await wasEnded(ocr, read)) },
         };
       }
       case "transcriber":
@@ -694,7 +705,11 @@ async function drive(session: Session, until: number): Promise<void> {
       // Given up: the step's failure is stated, and a worker that does not answer is asked no more in this reading.
       const given = passing.unavailable ? notGiven(passing.code, false) : failed(passing.code, false, passing.ended);
       answer = { to: step.ask, answer: given } as ReadingAnswer;
-      if (passing.code === "worker-unreachable" && (step.ask === "pdf-worker" || step.ask === "ocr-worker")) {
+      if (
+        passing.code === "worker-unreachable" &&
+        !passing.ended &&
+        (step.ask === "pdf-worker" || step.ask === "ocr-worker")
+      ) {
         gaveUp = [...gaveUp, step.ask === "ocr-worker" ? "ocr" : "pdf"];
         const list = written(gaveUp);
         state.write(null, (tx) =>

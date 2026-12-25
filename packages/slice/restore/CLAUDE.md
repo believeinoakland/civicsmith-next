@@ -40,7 +40,7 @@ What a check judges by is `slice/export`'s (`readManifest`, `readManifestPart`, 
 | `let-in.ts`            | who gets in first, and what administrators are told of it                             |
 | `items.ts`             | the kind of item that tells them in the queue, and its producer                       |
 
-A page is written, and the copy opened and closed, in `kernel/store`'s own commits; restore keeps what came of each in a commit after, and a call broken off between the two finds the first done.
+A page is written, and the copy opened and closed, in `kernel/store`'s own commits; restore keeps what came of each in a commit after, and a call broken off between the two finds the first done. The store closes it over as many calls as it needs; the restoration stays at `written` until the last.
 
 ## Dependencies
 

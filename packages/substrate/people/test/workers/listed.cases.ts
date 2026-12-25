@@ -43,7 +43,10 @@ async function fact(w: World, person: string, kind: string, said: string, doc: s
 function leaving(exporter: Exporter): ReadonlyMap<string, readonly unknown[]> {
   return new Map(
     exportTables(exporter, "meaning")
-      .filter((one) => one.owner === PEOPLE_READINGS.owner && one.exportClass !== "never")
+      .filter(
+        ({ owner, exportClass }) =>
+          owner === PEOPLE_READINGS.owner && exportClass !== "never" && exportClass !== "leaves_locked",
+      )
       .map((one) => [
         String(one.table),
         value(exportRows(exporter, "meaning", one.owner, String(one.table), null, 1000)).rows,

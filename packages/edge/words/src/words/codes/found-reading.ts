@@ -36,6 +36,7 @@ export const reading = vocabulary<Met>()({
   "no-ocr-worker": "because your team's Civicsmith has no program that reads pictures of pages",
   "not-reached": "because reading ended before this page",
   "worker-failed": "because the program that reads pictures failed",
+  "pdf-worker-failed": "because the program that reads PDFs failed",
   "engine-differs": "because another version of that program answered",
   "not-legible": "because nothing on it can be made out",
   "nothing-read": "because no words were found on it",

@@ -113,14 +113,15 @@ export function stepsRun(store: StoreState, entry: PackageEntry, scope: Scope, t
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:28aawv — The append-only surfaces
 // canon:k297kf — Of two promotions at the same instant, the first written is the earlier
-function guardAppendOnly(store: StoreState, physical: string, key: readonly string[]): void {
+function guardAppendOnly(store: StoreState, physical: string, key: readonly string[], isLast: boolean): void {
   const columns = columnsOf(store, physical);
   if (columns.length === 0) return;
   if (!columns.includes("write_order")) {
     store.exec(`ALTER TABLE ${physical} ADD COLUMN write_order INTEGER`);
   }
   store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__write_order ON ${physical} (write_order)`);
-  store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__key ON ${physical} (${key.join(", ")})`);
+  if (isLast || key.every((column) => columns.includes(column)))
+    store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__key ON ${physical} (${key.join(", ")})`);
   for (const event of ["INSERT", "UPDATE", "DELETE"]) {
     const act = event.toLowerCase();
     const permitted = `SELECT 1 FROM ${PERMIT} WHERE target = '${physical}' AND act = '${act}'`;
@@ -261,15 +262,18 @@ export function migrateTable(
   } finally {
     migrating.isOpen = false;
   }
+  // What a table must come to is judged after its last step: one before it may not have made all of its key yet, or may
+  // hide a name a later step frees.
+  const isLast = to === table.migrations.length;
   if (appendOnly) {
     if (isVirtual(store, physical)) throw new MigrationRefused();
-    guardAppendOnly(store, physical, table.key);
+    guardAppendOnly(store, physical, table.key, isLast);
   }
-  if (rowNumberOf(columnsOf(store, physical)) === null) throw new MigrationRefused();
+  if (isLast && rowNumberOf(columnsOf(store, physical)) === null) throw new MigrationRefused();
 }
 
-/** Throws `MigrationRefused` unless every full-text index of the package in a scope is one the store can make again. */
-export function judgeFullText(store: StoreState, entry: PackageEntry, scope: Scope): void {
+// Throws `MigrationRefused` unless every full-text index of the package in a scope is one the store can make again.
+function judgeFullText(store: StoreState, entry: PackageEntry, scope: Scope): void {
   for (const declared of entry.tables) {
     const table = TableDecl.of(declared);
     if (!isVirtual(store, physicalName(scope, entry.name, table.name))) continue;

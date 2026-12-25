@@ -419,7 +419,7 @@ export const completeRestoration: Op<
 // ---- how far it has come ----
 
 /** The step a restoration is at: `parts` of the manifest are given; the `copy`'s pages and files are given to be checked;
- *  it is being `judged`; it was `refused`; its rows are being `written`; tables are being `rebuilt`; or it is
+ *  it is being `judged`; it was `refused`; its rows are being `written`, and once they all are, brought forward; tables are being `rebuilt`; or it is
  *  `completed`. */
 export type RestoreStep = "parts" | "copy" | "judged" | "refused" | "written" | "rebuilt" | "completed";
 

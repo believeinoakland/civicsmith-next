@@ -85,18 +85,14 @@ export const bytesOf = (value: SqlValue): number => {
   return value instanceof Uint8Array ? value.byteLength : 0;
 };
 
+/** The bytes the values hold together. */
+export const bytesOfAll = (values: readonly SqlValue[]): number =>
+  values.reduce<number>((total, value) => total + bytesOf(value), 0);
+
 /** Whether the values fit the platform's limit: each string or blob, and all of them together, at most `VALUE_LIMIT`
  *  bytes, as a row of them must. A number, a bigint and null are not counted. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-export function withinValueLimit(values: readonly SqlValue[]): boolean {
-  let total = 0;
-  for (const value of values) {
-    const bytes = bytesOf(value);
-    if (bytes > VALUE_LIMIT) return false;
-    total += bytes;
-  }
-  return total <= VALUE_LIMIT;
-}
+export const withinValueLimit = (values: readonly SqlValue[]): boolean => bytesOfAll(values) <= VALUE_LIMIT;
 
 /** Bytes written as lower-case hexadecimal. */
 export const hexOf = (bytes: Uint8Array): string =>
