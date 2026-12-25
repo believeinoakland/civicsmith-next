@@ -1,6 +1,6 @@
 # Splitting `slice/ai-accounts`
 
-> **Mended on reading all the drawings together, 24 December 2026.** Nothing here is left to write anew: be88f960 took the compacted builder's lines off, 6f1fa67f wrote them anew.
+> **Mended on reading all the drawings together, 24 December 2026.** Little here is left to write anew ("Order", below; item 557): be88f960 took the compacted builder's lines off, 6f1fa67f wrote them anew.
 
 **In short.** Yes, into three, one upon another. `slice/ai-catalog`: which AIs there are, which may be used, and what is kept from all of them: about 65 KB. `slice/ai-accounts`: whose accounts there are, how each is connected and set: about 74 KB. `slice/ai-use`: which account serves a piece of work, what it took, and what waits for its owners: about 54 KB. Today 168 KB. Two pieces can't do it: every part of the middle rests on the catalog, and is asked by the use.
 
@@ -65,7 +65,7 @@ Taking the use off the top: 5 files. Taking the catalog out from under: 24, but 
 
 ## Order, and what is not known
 
-**Order:** `ai-catalog`, `ai-accounts`, `ai-use`. What a compacted builder had written was taken off and written anew before the split (pull request 387, 24 December 2026), so the code is moved as it is.
+**Order:** `ai-catalog`, `ai-accounts`, `ai-use`. What a compacted builder had written was taken off and written anew before the split (pull request 387, 24 December 2026), so the code is moved, on the conditions of item 557: each piece is read whole, the moved code as closely as new; every flaw found is mended before it lands; that builder's last lines (about 10 here, 4 in `fleet/provider-programs`) are written anew from the contract; and a part that doesn't hold up is written anew, not patched.
 
 **Not known**
 - `ai-accounts` stands at 74, with little room below 75.

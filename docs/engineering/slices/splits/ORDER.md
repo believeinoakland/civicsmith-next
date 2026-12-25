@@ -18,7 +18,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 ## The waves
 
-**M** moved: code by uncompacted builders, on `main` or on the branch named, cut and moved as it is. **W** written from the contract: never built, thrown out (481), a compacted builder's (482, 495), or held and not moved (530). Within a family the order is as listed. "Contract first" names what must be exact before the rest of the family starts.
+**M** moved: code by uncompacted builders, on `main` or on the branch named, cut and moved as it is; that of `ai-accounts` on the conditions of item 557. **W** written from the contract: never built, thrown out (481), a compacted builder's (482, 495), or held and not moved (530). Within a family the order is as listed. "Contract first" names what must be exact before the rest of the family starts.
 
 | Wave | Families side by side | Contract first | Jobs: contracts + pieces + others |
 |---|---|---|---|
