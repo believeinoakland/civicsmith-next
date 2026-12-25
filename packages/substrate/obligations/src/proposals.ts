@@ -31,6 +31,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import { textTold } from "./told.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -249,7 +250,7 @@ export async function acceptRun(
   const content = await adoptedSource(state, ctx, taken);
   if (typeof content === "string") return refuse(content);
   const clause = memberText(content.clause);
-  if (clause === null) return refuse("text_malformed");
+  if (clause === null) return refuse("text_malformed", textTold("clause_named", content.clause));
   const at = passage(content.from);
   if (at === null || memberText(content.why) === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");

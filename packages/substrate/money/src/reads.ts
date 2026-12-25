@@ -29,12 +29,14 @@ import {
   parseSummable,
 } from "./declare.ts";
 import { factSeen, factView, figureOf, seenRow, withdrawnOf } from "./facts.ts";
+import { refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
 import { idText, json, LIST_MAX, pageLimit, passage, text, textOrNull } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { reconciled, summableOf } from "./sums.ts";
 import { CONCERN, FACT } from "./tables.ts";
+import { fault, field, tells } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -115,13 +117,16 @@ export async function moneyOfRun(
   const entity = entityOf(state.entities, ctx, args.value.entity);
   if (!entity.ok) return refuse("entity_unknown");
   const period = args.value.period === null ? null : readPeriod(state, ctx, args.value.period);
-  if (period === "entity_unknown") return refuse("entity_unknown");
-  if (typeof period === "string" || (period !== null && isUndetermined(period.period)))
-    return refuse("period_malformed");
+  if (period !== null && refused(period))
+    return period.code === "arguments_malformed" ? refuse("period_malformed", tells(field("period"))) : period;
+  if (period !== null && "undetermined" in period.period && isUndetermined(period.period))
+    return refuse("period_malformed", tells(fault(period.period.undetermined.why)));
   const kinds = args.value.kinds;
   const phases = args.value.phases;
-  if (kinds !== null && !kinds.every((kind) => oneOf(MONEY_KINDS, kind))) return refuse("vocabulary_unknown");
-  if (phases !== null && !phases.every((phase) => oneOf(PHASES, phase))) return refuse("vocabulary_unknown");
+  if (kinds !== null && !kinds.every((kind) => oneOf(MONEY_KINDS, kind)))
+    return refuse("vocabulary_unknown", tells(field("kind")));
+  if (phases !== null && !phases.every((phase) => oneOf(PHASES, phase)))
+    return refuse("vocabulary_unknown", tells(field("phase")));
   const after = afterPosition(args.value.after);
   if (after === undefined) return refuse("position_malformed");
   const rows = factsNaming(state, entity.value.id)

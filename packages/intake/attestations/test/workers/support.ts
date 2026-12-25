@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name; a package that captures documents, standing for
 // `intake/capture`; and this package started over them.
 import assert from "node:assert/strict";
+import { keepTime, START } from "@civicsmith/clock";
 import { browserNotices, type MemberSecret } from "@civicsmith/fleet-browser";
 import {
   type ArchiveSaveChoice,
@@ -116,9 +117,8 @@ import {
 } from "../../contract.ts";
 import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
-import { keepTime, START } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },

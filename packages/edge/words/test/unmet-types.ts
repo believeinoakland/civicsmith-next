@@ -649,7 +649,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/file-safety": {
-    between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/member-sign-ins": {
@@ -1379,8 +1379,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
-    between_packages: ["ExpungedDespiteHold", "SignatoriesUnread"],
-    shape: ["proceedingLinks"],
+    between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
+    shape: ["BoundAsked", "proceedingLinks"],
   },
   "substrate/people": {
     starting: ["RegistrationRefused", "SlotClosed"],

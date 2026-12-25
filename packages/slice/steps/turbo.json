@@ -5,7 +5,9 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
@@ -16,7 +18,9 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
@@ -28,7 +32,9 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
@@ -40,7 +46,9 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
@@ -52,7 +60,9 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",

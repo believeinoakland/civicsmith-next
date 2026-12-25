@@ -157,6 +157,9 @@
     },
     {
       "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

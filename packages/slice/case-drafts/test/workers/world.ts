@@ -11,7 +11,6 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -24,7 +23,7 @@ import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpret
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindSecretsPackage,
@@ -132,6 +131,7 @@ import {
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
 import { newKey } from "@civicsmith/world-published/publishers";
@@ -179,7 +179,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
     ACQUISITION_PACKAGE,
-    CAPTURE_PACKAGE,
+    ...CAPTURE_FAMILY,
     FILE_SAFETY_PACKAGE,
     ENTITIES_PACKAGE,
     TIES_PACKAGE,
@@ -583,39 +583,35 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const capturing = value(
-    startCapture({
-      store: captureStore,
-      files: value(openFiles(bucket, filesOf, "captured")),
-      derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holdOf(CAPTURE_PACKAGE),
-      record: captureRecord,
-      scheduler: schedulerOf(CAPTURE_PACKAGE),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      contribute,
-      activeMember,
-      joined: (project, member) =>
-        (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
-      owners,
-      everyProject: () => PROJECTS as unknown as readonly never[],
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => true,
-      redactor: null,
-      forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
-      resting: [INQUIRY_PACKAGE.name, CASE_DRAFTS_PACKAGE.name],
-      clock,
-      randomness,
-    }),
-  );
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const { capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
+    holds,
+    recordOf: corpus,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
+    captured: value(openFiles(bucket, filesOf, "captured")),
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: linksTo(ties),
+    contribute,
+    activeMember,
+    joined: (project, member) =>
+      (SIGHTS[member]?.projects as readonly string[] | undefined)?.includes(project) ?? false,
+    owners,
+    everyProject: () => PROJECTS as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => true,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
+    resting: [INQUIRY_PACKAGE.name, CASE_DRAFTS_PACKAGE.name],
+    clock,
+    randomness,
+  });
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
   const verdicts = new Map<string, readonly string[]>();
@@ -645,8 +641,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
-      withholding: capturing,
-      raw: rawFiles(capturing),
+      withholding,
+      raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
         files === "derived"
@@ -674,8 +670,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const acquisition: AcquisitionStart = {
     store: bound(ACQUISITION_PACKAGE),
     capturing,
-    reviewing: capturing,
-    withholding: capturing,
+    reviewing,
+    withholding,
     safety,
     looks,
     pdf: null,
@@ -705,8 +701,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(CONTENT_PACKAGE),
       derived: value(openFiles(bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
       capturing,
-      reviewing: capturing,
-      withholding: capturing,
+      reviewing,
+      withholding,
       safety,
       text: acquiring,
       acquiring,
@@ -730,7 +726,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     holds,
     recordOf: corpus,
     itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
-    capture: { capturing, gathering: capturing, withholding: capturing, waitingFiles: waitingFiles(capturing) },
+    capture: { capturing, gathering, withholding, waitingFiles },
     forgetWaiting: () => undefined,
     provenance,
     secretKey: "a key for knockers' secrets, of these cases alone",
@@ -784,7 +780,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       time,
       money,
       jurisdiction,
-      contribute,
       cover: () => null,
       clock,
     }),
@@ -892,7 +887,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     dimensions: dimensionsReader(dimensions),
     contents,
     capturing,
-    reviewing: capturing,
+    reviewing,
     text: acquiring,
     interpreting: acquiring,
     sources,
@@ -920,7 +915,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     },
   };
   const held = value(startInquiry(start));
-  value(registerRestingReader(capturing, INQUIRY_PACKAGE.name, restingReader(held)));
+  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(held)));
   value(registerQuestionCheck(credentials.root, questionCheck(held)));
   value(registerPurposeWords(acquiring, purposeWordsReader(held)));
   value(registerCited(contents, citedReader(held)));
@@ -964,7 +959,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     scheduler: schedulerOf(CASE_DRAFTS_PACKAGE),
     work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
     items: value(bindItemPackage(catalog, CASE_DRAFTS_PACKAGE.name, [...CASE_DRAFTS_ITEMS])),
-    capturing,
+    withholding,
     inbox,
     sources,
     inquiries: held,
@@ -983,7 +978,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ...options.start,
   };
   const caseDrafts = value(startCaseDrafts(draftsStart));
-  value(registerRestingReader(capturing, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
+  value(registerRestingReader(withholding, CASE_DRAFTS_PACKAGE.name, draftsResting(caseDrafts)));
   /** What the composer answers, which a case sets. */
   const composing: Composing = { hidden: new Set(), stands: true, evidence: {}, wait: null, asked: [] };
   if (options.holds !== false) value(registerDraftHolds(caseDrafts, (project, of) => here.holdOn(project, of)));
@@ -1007,7 +1002,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     preparing: value(bindPackage(store, PREPARING)),
     inquiries: held,
     bias,
-    capturing,
     sources,
     publicDocket,
     publication,

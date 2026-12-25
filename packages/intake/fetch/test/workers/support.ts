@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name, and members signed in for real where a case needs
 // a session of theirs; a package that captures documents, standing for `intake/capture`; and fetch started over them.
 import assert from "node:assert/strict";
+import { keepTime, START } from "@civicsmith/clock";
 import {
   browserNotices,
   type MemberSecret,
@@ -88,9 +89,8 @@ import {
 } from "../../contract.ts";
 import { type TeamBrowser, teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
-import { keepTime, START } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },

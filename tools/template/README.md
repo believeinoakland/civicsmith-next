@@ -58,6 +58,8 @@ A slice that keeps something about a document, or drawn from one, owes all of th
 
 Ann administers, and owns the projects `TIPS`, `DUES` and `MINE`; bo joined `TIPS`, cy `DUES`; `MINE` is hidden; dee joined none. Pass others in `world(state, env, { members, projects })`.
 
+The clock is `keepTime` of `tools/clock`: time stands still but for the platform's timers, each of which ends once nothing is left to do. `world.ts` passes `DAY`, `START` and the like on.
+
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
@@ -85,6 +87,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 - `startSourcesFamily` of `tools/world-sources`: `intake/inbox` and `intake/sources`, over what `startCaptureFamily` answered; gives `inbox` and `sources`.
 - `startAnalysisFamily` of `tools/world-analysis`: `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
 - `startPublishedFamily` of `tools/world-published`: `slice/public-docket` and `slice/publication`; gives `docket` and `publication`. How a test publishes with them is in `@civicsmith/world-published/publishers`: `soundCase`, `publishCase`, `nextEntry`, `placeEntry`, and each step alone.
+
+**A world that isn't made of these starters** takes its clock from `@civicsmith/clock` too, by the same three lines, and never keeps a copy: `keepTime(START)`, and `timeless(env.FILES)` for its bucket.
 
 **A new starter:** once a slice is merged, its `test/workers/world.ts` becomes `tools/world/src/<tier>-<name>.ts` for those above it. It imports what the package may depend on, and never what is above it.
 
