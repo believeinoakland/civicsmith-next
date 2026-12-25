@@ -609,7 +609,8 @@ export const PEOPLE_EXPORT_CLASSES: Readonly<
  *  stand as replaced; one that a part says was replaced doesn't govern again. So a link put back is read by nobody whom
  *  a later one held here leaves out. What a part says was expunged goes, with what it had replaced, and stays out,
  *  whichever part is opened first. An expunging reaches the links of its pair that were held: an earlier one that only
- *  a part still closed holds comes back with that part, since nothing kept says whom an expunged link joined.
+ *  a part still closed holds comes back with that part, since nothing kept says whom an expunged link joined. Once the
+ *  whole store was purged here, no part brings a link back.
  *  `expungings` counts the links expunged here or as a part opened here says, and only grows. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

@@ -572,12 +572,12 @@ test("a register's row is held to its extract, and that its file has the row is 
   );
 });
 
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 test("an edition whose predecessor was deleted recreates as any other does", async () => {
   const { statements } = caseOf();
   const [reason] = statements.left_out;
   assert.ok(reason !== undefined);
-  const deletedBy = { entry: 3, on: "2026-09-04", ground: "unlawful_to_hold" } as const;
+  const deletedBy = { entry: 3, on: "2026-09-04", ground: "court_order" } as const;
   const what_changed = [
     { ...reason, text: "The first edition was deleted, and this one does without what it carried." },
   ];

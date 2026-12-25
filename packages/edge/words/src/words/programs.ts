@@ -73,7 +73,7 @@ export const CHECKER = {
   "missing.key_not_published":
     "The key that signed {over} is not among those the team publishes. The list you gave may be older than the case: {key}",
   "missing.file_missing":
-    "The file {path} was not among those given. It is in part {part}, with the fingerprint {wanted}.",
+    "The file {path} was not among those given. It is in part {part}, with the fingerprint {wanted}. The case's docket says whether it has been destroyed since.",
   "missing.file_unreadable": "The file {path} can't be read out of {file}: {why}",
   "missing.not_included": "The case says that this is not in the file, and where to find it: {path}",
   "missing.not_checked_here": "The file {path} can't be checked on this computer: {why}",
@@ -184,6 +184,8 @@ export const CHECKER = {
   "engine.sum_mixed_basis": "it adds up figures kept by different accounting rules",
   "engine.sum_mixed_currency": "it adds up different currencies",
   "engine.sum_mixed_period": "it adds up different periods",
+  "engine.sum_periods_overlap": "it adds up figures whose periods overlap, so that something could count twice",
+  "engine.period_unstated": "it does not say which column holds the period each row is for",
   "supplied.source-unreadable": "{file} can't be read, so it was not used.",
   "supplied.matches_nothing": "{file} is no file the case is missing, so it was not used.",
   "seal.holds":

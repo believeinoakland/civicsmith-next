@@ -14,24 +14,32 @@ type Met = Codes<
   | Calc.MethodVersion
   | At<Calc.Recipe, "inputs.kind">
   | At<Calc.Step, "op">
-  | At<Calc.Step, "measure.op">
+  | At<Calc.GroupMeasure, "op">
+  | Calc.Combining
   | At<Calc.Step, "unit">
   | At<Calc.Step, "order">
   | At<Calc.Condition, "test">
   | At<Calc.Rounding, "mode">
   | Calc.UndeterminedCode
   | At<Calc.TableField, "composed">
+  | At<Calc.TableField, "role">
   | Calc.FieldType
   | Calc.EvaluationRefusalCode
   | Calc.RecipeFaultCode
   | Calc.FigureFault
   | At<Calc.TraceStep, "output">
   | At<Calc.SetAside, "side">
+  | Calc.LeftOutCode
+  | At<Calc.FigureResolution, "by">
+  | At<Calc.StateChosen, "by">
+  | Calc.StateLeftOutCode
+  | Calc.StatesWaitCode
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
 const UNMET = {
   "bio-calc/1": "format",
+  "bio-calc/2": "format",
   "+": "shape",
   "-": "shape",
 } as const satisfies Unworded<Met>;
@@ -80,6 +88,8 @@ export const calc = vocabulary<Met, typeof UNMET>()({
   sum_mixed_basis: "The sum would mix figures kept by different accounting rules.",
   sum_mixed_currency: "The sum would mix currencies.",
   sum_mixed_period: "The sum would mix different periods.",
+  sum_periods_overlap: "The sum could count something twice: two of its rows are for periods that overlap.",
+  period_unstated: "It isn't said which column holds the period each row is for.",
   work_over_bound: "The calculation is too large to work out here.",
   recipe_invalid: "The calculation is not written in a form that can be worked out.",
   method_unknown: "The calculation names a way of working that this release does not have.",
@@ -127,6 +137,36 @@ export const calc = vocabulary<Met, typeof UNMET>()({
   higher: "Higher",
   left: "the first table",
   right: "the second table",
+  last: "Take the last",
+  first: "Take the first",
+  average: "Take the average",
+  highest: "Take the highest",
+  lowest: "Take the lowest",
+  period: "The period the row is for",
+  period_crosses_edge: "because its period runs past the edge of the one asked for",
+  period_coarser: "because its period is longer than the one asked for",
+  natural: "each for its own period, as its document gives it",
+  asked: "asked for",
+  accepted: "suggested, and accepted",
+  latest: "The latest, by the sources' own dates",
+  standing: "By what the sources say of how settled it is",
+  state: "One of them, chosen by itself",
+  earlier_state: "because the latest was chosen, and this one is earlier",
+  other_standing: "because its source says something else of how settled it is than what was chosen",
+  other_state: "because another one was chosen",
+  choice_needed: "The sources give different figures, and nobody has chosen which counts.",
+  choice_meets_none: "None of the figures is what was chosen.",
+  choice_meets_several: "Several figures are what was chosen, and they differ.",
+  latest_untold: "Which of these figures is the latest can't be told.",
 });
 
 export const calcUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;
+
+/** What a source says of how settled a figure is: `calc.standing`. */
+export const calcStanding = vocabulary<Codes<Calc.FigureStanding>>()({
+  partial: "Partial",
+  preliminary: "Preliminary",
+  final: "Final",
+  amended: "Amended",
+  undetermined: "Its source doesn't say",
+});

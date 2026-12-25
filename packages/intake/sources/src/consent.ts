@@ -112,10 +112,12 @@ type Answering = {
   readonly answer: "consent" | "withdraw";
 };
 
-/** What an answer says, once for each sender whose secret it is; none where it isn't recognized. */
-function recognized(state: SourcesState, { secret, ask, answer }: Answering): readonly AnswerGiven[] {
-  // Whose the secret is and what the question was are both looked for, whatever the answer turns out to be.
-  const senders = senderBySecret(state.given.inbox, secret);
+/** What an answer says, once for each sender it is kept for; none where it isn't recognized. */
+function recognized(
+  state: SourcesState,
+  senders: readonly SourceId[],
+  { ask, answer }: Answering,
+): readonly AnswerGiven[] {
   const asked = state.row(sql`SELECT source, asked_to FROM ${ASKED} WHERE ask = ${ask ?? ""}`);
   const whose = senders.find((source) => source === asked?.source);
   if (asked === null || whose === undefined)
@@ -134,8 +136,10 @@ export function answerAsSource(
   ctx: CallContext,
   answering: Answering,
 ): Outcome<{ readonly received: Instant }, AnswerUnrecognized | BoundReached> {
-  const given = recognized(state, answering);
-  const taken = takeAnswer(state.answers, ctx, given);
+  // Whose the secret is and what the question was are both looked for, whatever the answer turns out to be.
+  const senders = senderBySecret(state.given.inbox, answering.secret);
+  const given = recognized(state, senders, answering);
+  const taken = takeAnswer(state.answers, ctx, given, senders);
   if (!taken.ok) return taken;
   if (given.length === 0) return refuse("answer_unrecognized");
   // What it says stands in the inbox alone, and speaks of a source all the same.

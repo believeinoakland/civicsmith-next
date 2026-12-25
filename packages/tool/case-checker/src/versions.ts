@@ -1,5 +1,5 @@
 // The versions this checker holds.
-import { methodVersion } from "@civicsmith/found-calc";
+import { methodVersions } from "@civicsmith/found-calc";
 import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
 import { CASE_FORMAT, CHECKS_VERSION } from "@civicsmith/slice-case-document";
 import type { CheckerVersions } from "../contract.ts";
@@ -11,5 +11,5 @@ export const CHECKER_VERSIONS: CheckerVersions = Object.freeze({
   formats: [CASE_FORMAT],
   gradings: GRADING_VERSIONS,
   checks: [CHECKS_VERSION],
-  calculations: [methodVersion],
+  calculations: methodVersions,
 });

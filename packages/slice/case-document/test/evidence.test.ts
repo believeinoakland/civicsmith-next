@@ -134,6 +134,22 @@ test("a material holds the day it was relied on with nothing outside the team to
   assert.ok(held?.texts.some((text) => text.includes("2026-08-17")));
 });
 
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+// canon:rwz6hm — A coarser figure is never turned into finer ones
+test("a calculation holds how many rows a step left out of the periods asked for, as its page prints it", () => {
+  const { steps, ...rest } = calculation().results;
+  const [first, ...others] = steps;
+  assert.ok(first);
+  const left = { ...first, leftOut: [{ why: "period_crosses_edge", rows: 17 }] } as const;
+  const made = calculation({ results: { ...rest, steps: [left, ...others] } });
+  const held = caseEvidence(caseOf({ calculations: [made] })).of({ to: "calculation", calculation: made.calculation });
+  const words = fixedWords(CASE_FORMAT);
+  const line = words["label.step_left_out"]
+    .replace("{count}", "17")
+    .replace("{why}", words["left_out_of_period.period_crosses_edge"]);
+  assert.ok(held?.texts.includes(line));
+});
+
 test("a calculation holds its result and what is printed with it, and no note of how it was worked out", () => {
   const made = calculation({
     terms: { counts: "Rent", population: "All 40 berths", definition: null, measuresOn: null },

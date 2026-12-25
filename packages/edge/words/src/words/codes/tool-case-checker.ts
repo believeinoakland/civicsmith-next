@@ -49,7 +49,8 @@ export const caseChecker = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     file_too_large: "The file is too large.",
     picture_not_decoded: "The picture could not be opened.",
     passages_too_many: "There are too many passages to look for.",
-    file_missing: "The case names this file, and it is not among those you gave.",
+    file_missing:
+      "The case names this file, and it is not among those you gave. The case's docket says whether it has been destroyed since.",
     file_unreadable: "This file is damaged, or can't be opened here.",
     case_document: "The case",
     finding: "A finding",

@@ -877,7 +877,7 @@ const deletedEdition = object<Deleted>({
   deletedBy: object<Deleted["deletedBy"]>({
     entry: ordinal,
     on: day,
-    ground: oneOf<Deleted["deletedBy"]["ground"]>({ court_order: true, unlawful_to_hold: true }),
+    ground: word("court_order"),
   }),
 });
 type Stated = Exclude<PreviousEdition, { readonly deletedBy: unknown }>;
@@ -895,7 +895,7 @@ const statedEdition = object<Stated>({
     }),
   ),
 });
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const previous = chosen<PreviousEdition>((row) => (has(row, "deletedBy") ? deletedEdition : statedEdition));
 const calculation: Shape<CaseCalculation> = calculationMalformedAt;
 const relatedWork: Shape<RelatedWork> = object({ team: text, title: text, address: text });

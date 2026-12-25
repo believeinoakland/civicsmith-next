@@ -176,7 +176,6 @@ const TESTS = {
 } as const;
 const NUMBERS: readonly Column["type"][] = ["number", "integer"];
 const DAYS: readonly Column["type"][] = ["date", "datetime"];
-const METHOD = "bio-calc/1" satisfies Calculation["method"];
 const INPUT = "rows";
 /** The choice by which the days between two columns are what a row is judged by, and not one column. */
 const BETWEEN = "days between";
@@ -286,7 +285,12 @@ export function recipeOf(
         : // A share is of the very rows its part was chosen from, which is `rows` once the days were counted.
           { as: "result", op: "share", part: chosen, whole: rows, ...(column !== null && { field: column }) },
   );
-  return { method: METHOD, inputs: [{ name: INPUT, kind: "table" }], steps, output: "result" };
+  // Only the later version finds the rows' periods in a column of another name than `period`.
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+  const adds = kind !== "count" && column !== null;
+  const byRole = adds && table.columns.some(({ name, role }) => role === "period" && name !== "period");
+  const method: Calculation["method"] = byRole ? "bio-calc/2" : "bio-calc/1";
+  return { method, inputs: [{ name: INPUT, kind: "table" }], steps, output: "result" };
 }
 
 /** Working it out: what is asked, for when, and what of it counts, each of which the result is shown with. */

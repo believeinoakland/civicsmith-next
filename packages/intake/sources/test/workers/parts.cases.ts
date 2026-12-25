@@ -2,7 +2,9 @@
 // opened one after another.
 import assert from "node:assert/strict";
 import { arrivalsOf } from "@civicsmith/intake-capture";
+import { discardItems } from "@civicsmith/intake-inbox";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import type { LockedRow } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -181,6 +183,40 @@ export const Cases = casesObject({
     assert.equal(back.opens(parts.cy), 0);
     assert.deepEqual(await seen("bo"), [[entry, false]]);
   },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what an entry was learned from is read once its item was cleared, unread with it, and left out once it was expunged":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+      const one = await w.sourceBy(receipt);
+      const { entry } = await w.disclosed("ann", one, { readers: ["ann"] });
+      const cy = await w.part("cy");
+      const copy = w.copy();
+      const later = (table: string) => (each: LockedRow) =>
+        each.table === table ? { ...each, row: { ...each.row, more: 1 } } : each;
+      const back = await moved(w, copy);
+      // The entry is of a later release: with it wait who reads it and what it was learned from. The knock is back.
+      assert.equal(back.opens({ ...cy, sources: cy.sources.map(later("entry")) }), 3);
+      await back.done("bo", discardItems, { items: [receipt], reason: "seen before" });
+      await back.wait(8 * 24 * HOUR);
+      assert.deepEqual(await back.items("cy"), []);
+      assert.equal(back.opens(cy), 0);
+      const { history } = await back.done("cy", source, { source: one });
+      assert.deepEqual(
+        history.map((each) => each.entry),
+        [entry],
+      );
+
+      // The item is: its words wait for it, and so does what was learned from it.
+      const further = await moved(w, copy);
+      assert.equal(further.opens({ ...cy, inbox: cy.inbox.map(later("item")) }), 3);
+      const mark = sha256(receipt);
+      assert.equal(further.opens({ inbox: [{ table: "gone", key: mark, row: { mark } }], sources: [] }), 0);
+      assert.equal(further.opens(cy), 0);
+    },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
@@ -426,6 +462,27 @@ export const Cases = casesObject({
     const back = await moved(w);
     assert.equal(back.opens(part), 0);
     assert.equal(value(withdrawnOf(back.sources, await back.as("cy"), of, "public")).withdrawn, "stands");
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "who gave a document that a purge took since is left out of a part, and not counted as unread": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const letter = await w.bring("ann", "a letter");
+    await w.given("ann", letter, "someone_new");
+    const part = await w.part("cy");
+    assert.equal(part.sources.filter(({ table }) => table === "giver").length, 1);
+    const copy = w.copy();
+    const back = await moved(w, copy);
+    value(await back.purge());
+    assert.equal(back.opens(part), 0);
+    assert.equal(kept(back).includes(letter), false);
+    const again = await moved(back, copy);
+    assert.equal(again.opens(part), 0);
+    value(await again.purge());
+    assert.equal(again.opens(part), 0, "nor where it was opened before the purge");
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

@@ -22,6 +22,7 @@ import type {
   KnockerSecret,
   KnockReceipt,
   KnockTooLarge,
+  Pseudonym,
   SecretWeak,
 } from "../contract.ts";
 import { boundMet, boundTold, type Counting, countIn, countingOf, turnAway } from "./bounds.ts";
@@ -29,7 +30,7 @@ import { INBOX_ID } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { digestOf, isWeak, makeSecret, pseudonymOf, SECRET_CHARACTERS_MIN } from "./secret.ts";
-import { newSender, ofDigest } from "./senders.ts";
+import { joinAsOne, newSender, presentersOf } from "./senders.ts";
 import { InboxState, runIn } from "./state.ts";
 import { CONTENT, FILE, ITEM, PUTTING } from "./tables.ts";
 import { bit, isWebAddress, MINUTE, said, within } from "./values.ts";
@@ -174,6 +175,26 @@ function turnedAwayFor({ material, note, contact, secret }: Knock, size: number)
 const fingerprintOf = (receipt: string, sha: string, bytes: number, received: string): Sha256Hex =>
   sha256([receipt, sha, bytes, received].join("\n"));
 
+/** Whose a knock is, with the pseudonym they have here: whoever is known by its secret, the one held longest first; or a
+ *  sender made for it. */
+// canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+function senderOfKnock(
+  state: InboxState,
+  tx: Transaction,
+  secret: string | null,
+): { readonly whose: readonly [string, ...string[]]; readonly pseudonym: Pseudonym | null } {
+  if (secret === null) return { whose: [newSender(state, tx, null)], pseudonym: null };
+  const [first, ...others] = presentersOf(state, secret);
+  if (first !== undefined)
+    return {
+      whose: [String(first.source), ...others.map(({ source }) => String(source))],
+      pseudonym: String(first.pseudonym) as Pseudonym,
+    };
+  const digest = digestOf(state.key, secret);
+  const pseudonym = pseudonymOf(digest);
+  return { whose: [newSender(state, tx, { digest, pseudonym })], pseudonym };
+}
+
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
@@ -200,15 +221,14 @@ export async function knock(
 
   const made = given.secret === "make_one" ? makeSecret(state) : null;
   const secret = made ?? (given.secret !== null && given.secret !== "make_one" ? given.secret.own : null);
-  const digest = secret === null ? null : digestOf(state, secret);
-  const pseudonym = digest === null ? null : pseudonymOf(digest);
   const received = state.instant();
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);
     if (late !== null) return late;
-    const [known] = digest === null ? [] : ofDigest(state, digest);
-    const source = known ?? newSender(state, tx, digest === null || pseudonym === null ? null : { digest, pseudonym });
-    const receipt = newItem(state, tx, { kind: "knock", received, source, secret: digest !== null });
+    const { whose, pseudonym } = senderOfKnock(state, tx, secret);
+    const receipt = newItem(state, tx, { kind: "knock", received, source: whose[0], secret: secret !== null });
+    // Whoever this shows to be one has an item by now, of which it is said.
+    joinAsOne(tx, whose);
     const fingerprint = fingerprintOf(receipt, taken.capture, bytes.length, received);
     const linksOnly = "text" in material && note === null && isOnlyAddresses(material.text);
     runIn(
