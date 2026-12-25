@@ -797,11 +797,12 @@ export const exportCalculation: Op<
  *  `substrate/obligations`); a norm's, those its text is in, or that of the passage citing one that is only cited. A
  *  frozen table of uses has those of its acts and its powers.
  *
- *  `whole` is `false` for an event that a source's row or a member's testimony attests, which is somebody's word and in
- *  no document; for an obligation whose source is such a word; for a norm not found, one whose text or citing passage
- *  the call isn't shown, and one that is the threshold and whose text was not kept with the calculation; for anything
- *  else a set or a visit names (an entity, a line, a participant, a finding); and so for whatever is taken from one of
- *  these. */
+ *  `whole` is `false` for an event that a source's row or a member's testimony attests, which is somebody's word and
+ *  in no document; for an event refused as stale (`when_stale` of `substrate/time`), of which no document is told
+ *  until its when is rebuilt; for an obligation whose source is such a word; for a norm not found, one whose text or
+ *  citing passage the call isn't shown, and one that is the threshold and whose text was not kept with the
+ *  calculation; for anything else a set or a visit names (an entity, a line, a participant, a finding); and so for
+ *  whatever is taken from one of these. */
 export type InputDocuments = {
   readonly name: string;
   readonly documents: readonly DocumentId[];
@@ -813,13 +814,16 @@ export type InputDocuments = {
  *  that cite a calculation as a leg.
  *
  *  `restsOn` answers the documents each input was taken from, read only when it is asked for, in the same turn. No
- *  document is named that the call may not see: a calculation is answered only to who may see all it was computed over,
- *  and where a document behind an input is still out of the call's sight, `whole` is `false` for that input. The
+ *  document is named that the call may not see: a calculation is answered only to who may see all it was computed
+ *  over, and where a document behind an input is still out of the call's sight, `whole` is `false` for that input. The
  *  scheduler's context sees every document, so a package that judges by it, as whether a source is withheld, is told
- *  all of them, and itself keeps from its own caller any that this one may not see. To any other call a table's document
- *  is that of the declaration it sees; that there are others is told to the scheduler's alone, even where a visit to a
- *  draw from the table rests on one too. An event's documents and a norm's are likewise those the call sees, with no word
- *  of others. What tells whether a target binds the body is no input, and is not among them. */
+ *  all of them, and itself keeps from its own caller any that this one may not see; but the documents of a standard's
+ *  text kept inside the team, which `substrate/norms` answers to members alone, are told to it only for a threshold,
+ *  and elsewhere `whole` is `false`. To any other call a table's document is that of the declaration it sees; that
+ *  there are others is told to the scheduler's alone, even where a visit to a draw from the table rests on one too. An
+ *  event's documents and a norm's are likewise those the call sees, with no word of others, and so is whatever else
+ *  states what a frozen table of uses tells. What tells whether a target binds the body is no input, and is not among
+ *  them. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const gradeFactsOf: (
   analysis: Analysis,

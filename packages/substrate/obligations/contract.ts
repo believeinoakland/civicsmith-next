@@ -672,13 +672,13 @@ export const obligationOf: (
   at: string,
 ) => Outcome<Obligation, ArgumentsMalformed | DateMalformed | ObligationUnknown> = obligationOfImpl;
 
-/** Takes the handle, the call's context, of any class, and an obligation's id from outside, and answers in the same turn
- *  what an obligation is seen by, over all its versions; or refuses as `obligationOf` does. `on` holds each once, in id
- *  order: the norm of its source and those named beside it; the document of each passage, of its matter and of its
- *  clause; and each money fact. Behind a norm or a fact, its own package is asked. `all` is `false` where a version's
- *  source is a dependency, or practice that cites no passage: either is a member's word, and nothing the record holds. A
- *  withdrawn obligation is answered as a standing one. Not in it: the entities it names, and what was done with it (matches, uses, the proposal
- *  it was adopted from). Read by `substrate/analysis`. */
+/** Takes the handle, the call's context, of any class, and an obligation's id from outside, and answers in the same
+ *  turn what an obligation is seen by, over all its versions; or refuses as `obligationOf` does. `on` holds each once,
+ *  in id order: the norm of its source and those named beside it; the document of each passage, of its matter and of
+ *  its clause; and each money fact. Behind a norm or a fact, its own package is asked. `all` is `false` where a
+ *  version's source is a dependency, or practice that cites no passage: either is a member's word, and nothing the
+ *  record holds. A withdrawn obligation is answered as a standing one. Not in it: the entities it names, and what was
+ *  done with it (matches, uses, the proposal it was adopted from). Read by `substrate/analysis`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const obligationRests: (
   obligations: Obligations,

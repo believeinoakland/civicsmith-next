@@ -8,6 +8,10 @@
 
 - Its flaw notice `nxmts7eb0`, on a leg that rests on a member's own account, bears on more legs from here on: `restsOn` names an account in a set or a visit too, where before it named only one that a figure cites.
 
+## Not told yet
+
+- To the scheduler's context, the documents of a standard's text kept inside the team, where a set, a visit or an obligation rests on it: `substrate/norms` answers them to members alone, so `whole` is `false` there and the contract says so. The flaw notice `nvabg0vgc` on `gradeFactsOf` is mended with the read that `n9b2p9a74` asks of `substrate/norms`.
+
 ## Must act
 
 - `substrate/obligations` `obligationRests` -> none: it is new, and `substrate/analysis` takes it up here.

@@ -34,6 +34,8 @@ import { CALCULATION, WORKBOOK } from "./tables.ts";
 type Told = { readonly documents: readonly DocumentId[]; readonly whole: boolean };
 
 const UNTOLD: Told = Object.freeze({ documents: Object.freeze([]), whole: false });
+/** What is told of a thing that the call may not see at all, or that isn't held: known by being this very value. */
+const UNSEEN: Told = Object.freeze({ ...UNTOLD });
 const only = (document: string): Told => ({ documents: [document as DocumentId], whole: true });
 const together = (all: readonly Told[]): Told => ({
   documents: [...new Set(all.flatMap((one) => one.documents))],
@@ -78,9 +80,19 @@ class Behind {
     return [...asked];
   }
 
+  /** What a table is seen by. A frozen table of uses is seen by any one statement of each thing it tells, so it is asked
+   *  of every one, and one that the call may not see is left out without a word: to the scheduler's context, which sees
+   *  all, none is. */
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  #stating(table: TableKey): Told {
+    const told = this.#seenBy({ table }).map((id) => this.#named(id));
+    return together(this.#ctx.class === "scheduler" ? told : told.filter((one) => one !== UNSEEN));
+  }
+
   /** The documents a table was read from, and those of the crosswalks by which it is told whom its values name. A frozen
-   *  table of uses was read from none, and rests on the acts and the powers in it. That a table was declared from another document too
-   *  is told to the scheduler's context alone, since the call may not see that one. */
+   *  table of uses was read from none, and rests on the acts and the powers in it. That a table was declared from another
+   *  document too is told to the scheduler's context alone, since the call may not see that one. */
   // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
   // canon:m3nb22 — A count is a disclosure
   #table(key: TableKey): Told {
@@ -96,9 +108,7 @@ class Behind {
           continue;
         }
         documents.push(
-          seen.document === null || this.#ctx.class === "scheduler"
-            ? together(this.#seenBy({ table }).map((id) => this.#named(id)))
-            : only(seen.document),
+          seen.document === null || this.#ctx.class === "scheduler" ? this.#stating(table) : only(seen.document),
         );
         for (const { resolves } of whole.value.table.columns)
           if (resolves !== null && "crosswalk" in resolves) tables.add(resolves.crosswalk);
@@ -124,19 +134,21 @@ class Behind {
     if (parseId(OBLIGATION_ID, id).ok) return this.#obligation(id);
     if (parseId(NORM_ID, id).ok) return this.#norm(id as NormId);
     const bundle = readBundle(this.#state.record, this.#ctx, id);
-    if (!bundle.ok) return UNTOLD;
+    if (!bundle.ok) return UNSEEN;
     return bundle.value.capture !== null || this.#state.account?.(id) === true ? only(id) : UNTOLD;
   }
 
   /** The documents an event's attestations cite. A source's row and a member's testimony are somebody's word that stands
    *  in no document, so where the call is shown one, whose word the event is can't be told from the documents. Of an
-   *  attestation in a document it may not see, the call is told nothing. */
+   *  attestation in a document it may not see, the call is told nothing. An event whose when is stale is refused whole,
+   *  and so its documents are untold for as long. */
   // canon:m3nb22 — A count is a disclosure
   #event(id: string): Told {
     return this.#once(id, () => {
       const event = eventOf(this.#state.time, this.#ctx, id);
       const documents = eventDocuments(this.#state.time, this.#ctx, id);
-      if (!event.ok || !documents.ok) return UNTOLD;
+      if (!event.ok) return event.code === "when_stale" ? UNTOLD : UNSEEN;
+      if (!documents.ok) return UNTOLD;
       const { attestations } = event.value;
       const stated = attestations.length > 0 && attestations.every(({ by }) => "datedFact" in by);
       return { documents: documents.value, whole: stated };
@@ -147,19 +159,21 @@ class Behind {
   #obligation(id: string): Told {
     return this.#once(id, () => {
       const rests = obligationRests(this.#state.obligations, this.#ctx, id);
-      if (!rests.ok) return UNTOLD;
+      if (!rests.ok) return UNSEEN;
       const told = together(rests.value.on.map((one) => this.#named(one)));
       return { ...told, whole: told.whole && rests.value.all };
     });
   }
 
   /** The documents a norm's text is in, or the one whose passage cites a norm that is only cited, as the call is shown
-   *  them: where it is shown none, they are untold. */
+   *  them: where it is shown none, they are untold. A standard's text kept inside the team is shown to a member's call
+   *  alone, so of that the scheduler's is told that there is more, and not what. */
   // canon:m3nb22 — A count is a disclosure
   #norm(id: NormId): Told {
     return this.#once(id, () => {
       const norm = normOf(this.#state.norms, this.#ctx, id);
-      if (!norm.ok || norm.value.held.state === "not_found") return UNTOLD;
+      if (!norm.ok) return UNSEEN;
+      if (norm.value.held.state === "not_found") return UNTOLD;
       const { held } = norm.value;
       const passages = held.state === "text" ? held.text : held.citedBy === null ? [] : [held.citedBy];
       return passages.length === 0 ? UNTOLD : together(passages.map((one) => only(one.document)));

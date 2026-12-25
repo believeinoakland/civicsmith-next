@@ -238,6 +238,34 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a hidden document too states what a frozen table of uses tells is told to the scheduler alone": async (s) => {
+    const w = await world(s);
+    const { clerk, power, ordinance } = await heldUses(w, []);
+    const letter = captured(w);
+    const waiver = await statedEvent(w, letter, "waiver", "2026-02-10", [clerk]);
+    await wrote(w, linkUse, { obligation: power, event: waiver.id, linked: true, reason: "It cites § 12." });
+    const secret = await attested(w, waiver.id, "2026-02-10", true);
+    const subject = {
+      event: waiver.id,
+      entity: await entity(w, "institution", "Paving Co"),
+      role: "subject",
+      vote: null,
+    };
+    const frozen = async (attestation: string | undefined) => {
+      await wrote(w, addParticipant, { ...subject, attestation });
+      return (await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null })).table.key;
+    };
+    const key = await frozen(waiver.attestations[0]?.id);
+    const over = await counted(w, { table: key });
+    const seen = [["n0", [letter, ordinance].toSorted()]];
+    assert.deepEqual(behind(w, over, w.ctx.bo), seen);
+    assert.equal(await frozen(secret.attestation), key);
+    assert.deepEqual(behind(w, over, w.ctx.bo), seen, "nothing Bo is told moves");
+    assert.deepEqual(behind(w, over), [["n0", [letter, ordinance, secret.document].toSorted()]]);
+  },
+
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:m3nb22 — A count is a disclosure
