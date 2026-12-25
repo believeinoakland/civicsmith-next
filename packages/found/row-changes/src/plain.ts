@@ -1,6 +1,7 @@
 // The rows of a text that is no JSON and no markup: fields that a character parts, fields in columns of a fixed width,
 // records of a name and a value to a line, or a row to each line.
 
+import { partText, type RecordParted, type TextParting } from "@civicsmith/found-register-files";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { HEADER_WITHIN, ROW_CHARS_MAX } from "./limits.ts";
 import { type Field, held, rowOf, rowUnder } from "./values.ts";
@@ -77,259 +78,48 @@ class BareLines extends LineRows {
 
 // ---- parted ----
 
-const PARTING = [",", "\t", ";", "|"] as const;
-type Parting = (typeof PARTING)[number];
+const NAMES = { ",": "comma", "\t": "tab", ";": "semicolon", "|": "pipe" } as const;
+type Parting = keyof typeof NAMES;
+const PARTING = Object.keys(NAMES) as readonly Parting[];
 
-const QUOTE = 34;
-const isLineEnd = (code: number): boolean => code === 10 || code === 13;
-
-/** Cuts a text into records of cells. A record longer than a row may be is told by its size and not held; one that holds
- *  nothing is left out.
- *
- *  A quote that begins a cell opens a quotation, which holds the cell together, and within which a quote written twice
- *  is one quote. A quote closes it where nothing but blanks stands between it and the cell's end. Any other is one that
- *  the source left as it is, and the quotation goes on; but where it stands at the beginning of a cell, or a line has
- *  ended between, or the text ends with no quote that closes, the first quote was a stray one: it is read as it stands,
- *  and the text is read on from there. So a stray quote takes no row with it, and changes how no other reads.
- *
- *  A text that has passed by is held for that as long as a row may be. A stray quote that shows as one only later is told
- *  of by `far`, for the next reading to know of. */
+/** Cuts a text into records of cells, by where `found/register-files` says that a record and a field end. A record longer
+ *  than a row may be is told by its size and not held; one that holds nothing is left out. */
 class Records {
   readonly #parting: Parting;
-  readonly #strays: ReadonlySet<number>;
+  readonly #text: TextParting;
   readonly #record: (cells: readonly string[] | null, size: number) => void;
-  readonly #far: (at: number) => void;
-  /** Where the next slice begins in the text. */
-  #base = 0;
-  #cells: string[] = [];
-  #cell = "";
-  #size = 0;
-  #within: "start" | "bare" | "quoted" | "after_quote" = "start";
-  #afterReturn = false;
-  // The quotation being read: where it opened, the record's size there, and its text as far as earlier slices held it.
-  #opened = 0;
-  #sizeThere = 0;
-  #raw: string | null = "";
-  /** Whether a quote stood in it that closed nothing, and whether a line has ended in it. */
-  #hasInner = false;
-  #hasLines = false;
-  /** Where the line being read began. */
-  #lineFrom = 0;
-  /** How many quotes stand together where it was read to, whether they stand at the beginning of a cell, if the first
-   *  quote is a stray one, and the blanks after them. */
-  #quotes = 0;
-  #atCell = false;
-  #blanks = "";
 
-  constructor(
-    parting: Parting,
-    strays: ReadonlySet<number>,
-    record: (cells: readonly string[] | null, size: number) => void,
-    far: (at: number) => void = () => undefined,
-  ) {
+  constructor(parting: Parting, record: (cells: readonly string[] | null, size: number) => void) {
     this.#parting = parting;
-    this.#strays = strays;
+    this.#text = partText({ as: "delimited", delimiter: NAMES[parting], quoted: true }, null);
     this.#record = record;
-    this.#far = far;
-  }
-
-  /** Whether the text so far ends within a quotation. */
-  get isInQuotes(): boolean {
-    return this.#within === "quoted" || this.#within === "after_quote";
   }
 
   push(slice: string): void {
-    const base = this.#base;
-    this.#base += slice.length;
-    this.#read(slice, base, 0);
+    this.#take(this.#text.take(slice));
   }
 
-  end(): void {
-    if (this.#within === "after_quote") this.#endQuotation();
-    // Each turn reads one quote more as it stands.
-    while (this.isInQuotes) {
-      if (this.#base - this.#opened > ROW_CHARS_MAX) this.#far(this.#opened);
-      if (this.#raw === null) break;
-      const raw = this.#raw;
-      this.#readAsItStands();
-      this.#read(raw, this.#opened, 1);
-      if (this.#within === "after_quote") this.#endQuotation();
-    }
-    if (this.#size > 0) this.#endRecord();
+  /** Ends the text, and says whether it ended whole and not within a quotation. What the end adds is given to `record`
+   *  where that is `counted`. */
+  end(counted = true): boolean {
+    const { records, whole } = this.#text.end();
+    if (counted) this.#take(records);
+    return whole;
   }
 
-  #read(slice: string, sliceBase: number, from: number): void {
-    const parting = this.#parting.charCodeAt(0);
-    let text = slice;
-    let base = sliceBase;
-    let i = from;
-    while (i < text.length) {
-      const code = text.charCodeAt(i);
-      if (this.#afterReturn) {
-        this.#afterReturn = false;
-        if (code === 10) {
-          i++;
-          continue;
-        }
-      }
-      if (this.isInQuotes) {
-        const next = this.#within === "quoted" ? this.#quoted(text, base, i) : this.#afterQuote(text, i);
-        if (next >= 0) {
-          i = next;
-          continue;
-        }
-        [text, base, i] = this.#fromStray(text, base, -next - 1);
-      } else if (code === QUOTE && this.#within === "start" && !this.#strays.has(base + i)) {
-        this.#open(base + i);
-        i++;
-      } else if (code === parting) {
-        this.#size++;
-        this.#endCell();
-        i++;
-      } else if (isLineEnd(code)) {
-        this.#endRecord();
-        this.#afterReturn = code === 13;
-        i++;
-      } else {
-        const start = i;
-        for (i++; i < text.length; i++) {
-          const next = text.charCodeAt(i);
-          if (next === parting || isLineEnd(next)) break;
-        }
-        this.#hold(text.slice(start, i));
-        this.#within = "bare";
+  #take(records: readonly RecordParted[]): void {
+    for (const record of records) {
+      if ("over" in record) this.#record(null, record.over);
+      else {
+        const cells = record.fields.map(({ value }) => (this.#parting === "|" ? String(value).trim() : String(value)));
+        if (cells.some((cell) => cell.trim() !== "")) this.#record(cells, 0);
       }
     }
-    if (!this.isInQuotes || base + text.length <= this.#opened) return;
-    if (this.#opened >= base) this.#raw = text.slice(this.#opened - base);
-    else if (this.#raw !== null) this.#raw += text;
-    if (this.#raw !== null && this.#raw.length > ROW_CHARS_MAX) this.#raw = null;
-  }
-
-  #open(at: number): void {
-    this.#opened = at;
-    this.#sizeThere = this.#size;
-    this.#lineFrom = at - this.#size;
-    this.#raw = "";
-    this.#size++;
-    this.#within = "quoted";
-    this.#hasInner = false;
-    this.#hasLines = false;
-    this.#quotes = 1;
-    this.#atCell = false;
-    this.#blanks = "";
-  }
-
-  /** Reads on within a quotation to its next quote. Answers the place after it; or `-place - 1` where the quotation shows
-   *  at that place to be none. */
-  #quoted(text: string, base: number, from: number): number {
-    const quote = text.indexOf('"', from);
-    const end = quote < 0 ? text.length : quote;
-    if (end > from) {
-      const part = text.slice(from, end);
-      const line = part.search(/[\n\r]/);
-      if (line >= 0) {
-        this.#quotes = 0;
-        if (this.#hasInner) return -(from + line) - 1;
-        this.#hasLines = true;
-        this.#lineFrom = base + from + Math.max(part.lastIndexOf("\n"), part.lastIndexOf("\r")) + 1;
-      }
-      this.#hold(part);
-      this.#quotes = 0;
-      const last = part.charCodeAt(part.length - 1);
-      this.#atCell = isLineEnd(last) || last === this.#parting.charCodeAt(0);
-    }
-    if (quote < 0) return end;
-    if (this.#hasInner && this.#quotes === 0 && this.#atCell) return -quote - 1;
-    this.#quotes++;
-    this.#size++;
-    this.#within = "after_quote";
-    this.#blanks = "";
-    return quote + 1;
-  }
-
-  /** Reads what follows a quote within a quotation, and answers as `#quoted` does. */
-  #afterQuote(text: string, at: number): number {
-    const one = text.charAt(at);
-    if (one === '"' && this.#blanks === "") {
-      this.#hold(one);
-      this.#quotes++;
-      this.#within = "quoted";
-      return at + 1;
-    }
-    if (one === " " || (one === "\t" && this.#parting !== "\t")) {
-      this.#blanks += one;
-      return at + 1;
-    }
-    if (one === this.#parting || isLineEnd(one.charCodeAt(0))) {
-      this.#endQuotation();
-      return at;
-    }
-    if (this.#atCell || this.#hasLines) return -at - 1;
-    this.#hasInner = true;
-    if (this.#size <= ROW_CHARS_MAX) this.#cell += '"';
-    this.#hold(this.#blanks);
-    this.#within = "quoted";
-    this.#quotes = 0;
-    this.#atCell = false;
-    return at;
-  }
-
-  #endQuotation(): void {
-    this.#hold(this.#blanks);
-    this.#within = "bare";
-  }
-
-  #readAsItStands(): void {
-    this.#cell = '"';
-    this.#size = this.#sizeThere + 1;
-    this.#within = "bare";
-  }
-
-  /** Goes back to the quote that opened the quotation, since at this place it shows to be none. Where its text is no
-   *  longer held, goes on from the place, as what stands there reads without the quotation. */
-  #fromStray(text: string, base: number, at: number): [text: string, base: number, at: number] {
-    if (base + at - this.#opened > ROW_CHARS_MAX) this.#far(this.#opened);
-    const opened = this.#opened;
-    if (opened >= base || this.#raw !== null) {
-      this.#readAsItStands();
-      return opened >= base ? [text, base, opened - base + 1] : [`${this.#raw}${text}`, opened, 1];
-    }
-    const isAfterQuotes = this.#within === "after_quote";
-    const quotes = isAfterQuotes && this.#atCell ? `${'"'.repeat(this.#quotes)}${this.#blanks}` : "";
-    const from = base + at - quotes.length;
-    this.#cells = [];
-    this.#cell = "";
-    this.#size = from - this.#lineFrom;
-    this.#within = this.#atCell && (isAfterQuotes || text.charAt(at) === '"') ? "start" : "bare";
-    return [quotes + text.slice(at), from, 0];
-  }
-
-  #hold(part: string): void {
-    this.#size += part.length;
-    if (this.#size <= ROW_CHARS_MAX) this.#cell += part;
-  }
-
-  #endCell(): void {
-    if (this.#size <= ROW_CHARS_MAX) this.#cells.push(this.#parting === "|" ? this.#cell.trim() : this.#cell);
-    this.#cell = "";
-    this.#within = "start";
-  }
-
-  #endRecord(): void {
-    this.#endCell();
-    const size = this.#size;
-    const cells = this.#cells;
-    this.#cells = [];
-    this.#size = 0;
-    if (size > ROW_CHARS_MAX) this.#record(null, size);
-    else if (cells.some((cell) => cell.trim() !== "")) this.#record(cells, size);
   }
 }
 
-/** How a parted text is read: by which character, which of its records names the columns, and where a stray quote stands
- *  that shows as one only further on than a row may be long. */
-type Parted = { readonly parting: Parting; readonly header: number; readonly strays: ReadonlySet<number> };
+/** How a parted text is read: by which character, and which of its records names the columns. */
+type Parted = { readonly parting: Parting; readonly header: number };
 
 class PartedRows implements Walk {
   readonly out: (SourceRow | RowOver)[] = [];
@@ -337,8 +127,8 @@ class PartedRows implements Walk {
   #met = 0;
   #names: readonly string[] = [];
 
-  constructor({ parting, header, strays }: Parted, key: string | null) {
-    this.#records = new Records(parting, strays, (cells, size) => {
+  constructor({ parting, header }: Parted, key: string | null) {
+    this.#records = new Records(parting, (cells, size) => {
       const at = this.#met++;
       if (at < header) return;
       if (cells === null) this.out.push(rowOver(size));
@@ -363,8 +153,6 @@ function namesOf(cells: readonly string[], key: string | null): readonly string[
   return cells.map((cell, one) => (one === at ? key : cell));
 }
 
-const NO_STRAYS: ReadonlySet<number> = new Set();
-
 /** The share of a text's records that have as many cells as one another, for a character to part them. */
 const EVEN_SHARE = 0.9;
 /** The fewest records that show it, and the fewest cells where there are only two records. */
@@ -374,23 +162,22 @@ const EVEN_CELLS_OF_TWO = 3;
 /** What a text's beginning tells: which character parts its fields, and which record names them, the one that has the key,
  *  and else the first of the usual length; `null` where none does, and `"unsure"` where the beginning ends within a
  *  quotation that may be why. */
-type Told = Omit<Parted, "strays"> | null | "unsure";
+type Told = Parted | null | "unsure";
 
 /** How a text's beginning ends: with the text; within it; or within it, and no longer one is to be had. */
 type Ends = "whole" | "cut" | "cut_last";
 
 function partingOf(head: string, ends: Ends, key: string | null): Told {
-  let best: (Omit<Parted, "strays"> & { readonly cells: number; readonly keyed: boolean }) | null = null;
+  let best: (Parted & { readonly cells: number; readonly keyed: boolean }) | null = null;
   let isUnsure = false;
   for (const parting of PARTING) {
     const records: (readonly string[])[] = [];
-    const reader = new Records(parting, NO_STRAYS, (cells) => {
+    const reader = new Records(parting, (cells) => {
       if (cells !== null) records.push(cells);
     });
     reader.push(head);
-    if (reader.isInQuotes) isUnsure = true;
-    // The last record of a beginning may be cut.
-    if (ends !== "cut") reader.end();
+    // The last record of a beginning may be cut, and a quote that it ends with may be one within a quotation.
+    if (!reader.end(ends !== "cut") || /"[ \t]*$/.test(head)) isUnsure = true;
     if (ends === "cut_last") records.pop();
     const often = new Map<number, number>();
     for (const { length } of records) often.set(length, (often.get(length) ?? 0) + 1);
@@ -632,9 +419,7 @@ export class PlainProbe {
   #head: string | null = "";
   /** How long a beginning is looked at, longer where a quotation runs past it. */
   #enough = HEAD_CHARS;
-  #parted: Omit<Parted, "strays"> | null = null;
-  readonly #strays = new Set<number>();
-  #records: Records | null = null;
+  #parted: Parted | null = null;
   #isEmpty = true;
 
   constructor(key: string | null) {
@@ -643,19 +428,16 @@ export class PlainProbe {
 
   push(slice: string): void {
     this.#lines.push(slice);
-    if (this.#head === null) this.#records?.push(slice);
-    else {
-      this.#head += slice;
-      if (this.#head.length < this.#enough) return;
-      this.#enough *= 2;
-      this.#decide(this.#head, this.#enough > ROW_CHARS_MAX ? "cut_last" : "cut");
-    }
+    if (this.#head === null) return;
+    this.#head += slice;
+    if (this.#head.length < this.#enough) return;
+    this.#enough *= 2;
+    this.#decide(this.#head, this.#enough > ROW_CHARS_MAX ? "cut_last" : "cut");
   }
 
   end(): void {
     this.#lines.end();
     if (this.#head !== null) this.#decide(this.#head, "whole");
-    this.#records?.end();
   }
 
   #decide(head: string, ends: Ends): void {
@@ -663,14 +445,6 @@ export class PlainProbe {
     if (told === "unsure") return;
     this.#head = null;
     this.#parted = told;
-    if (told === null) return;
-    this.#records = new Records(
-      told.parting,
-      NO_STRAYS,
-      () => undefined,
-      (at) => this.#strays.add(at),
-    );
-    this.#records.push(head);
   }
 
   #line(line: string | null): void {
@@ -691,7 +465,7 @@ export class PlainProbe {
     const named = this.#named.map((one) => one.found()).find((one) => one !== null) ?? null;
     if (named !== null) return { form: "records", walk: () => new NamedRows(named, key), stand: null };
     if (this.#parted !== null) {
-      const parted: Parted = { ...this.#parted, strays: this.#strays };
+      const parted = this.#parted;
       return { form: "parted", walk: () => new PartedRows(parted, key), stand: null };
     }
     const columns = this.#columns.found(key);
