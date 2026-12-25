@@ -53,6 +53,7 @@ export const fileCitation: typeof C.fileCitation = (hold, open, ctx, source, why
     signed_in: 0,
     from_document: null,
     from_copy: null,
+    depth: null,
     page_at: null,
     letter: null,
     letter_by: null,

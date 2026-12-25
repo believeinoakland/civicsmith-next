@@ -373,7 +373,7 @@ export const Cases = casesObject({
       const marked = new Set<string>();
       // Of an arrival that is held no more, and that nobody marked, a reader can tell nothing.
       const reader = (document: Id<string>) =>
-        marked.has(document) ? true : documentFacts(w.capturing, [document])[0] === undefined ? null : false;
+        marked.has(document) ? true : documentFacts(w.capturing, [document])[0] === null ? null : false;
       value(registerPaidReader(w.capturing, reader));
       const boxed = async (name: string, inside = given()) => {
         const box = await w.captured("ann", name, inside);
@@ -412,7 +412,10 @@ export const Cases = casesObject({
 
       for (const { document } of [paid, both, removed, page]) marked.add(document);
       value(w.act(ann, (tx) => (markUnprotected(w.hold, tx, leaky.document), { ok: true, value: true })));
-      const after = ["C lowered", "C lowered", "B", "B", "C", "C lowered", "C lowered"];
+      const after = ["C lowered", "C lowered", "B", "B", "C lowered", "C lowered", "C lowered"];
+      // One told of as unprotected is marked, and unmarked, as any other.
+      assert.deepEqual(letters(unsafe), ["C"]);
+      marked.add(leaky.document);
       const all = () => letters(inner, file, unmarked, open, unsafe, kept, seal);
       assert.deepEqual(all(), after);
       for (const { document } of [paid, plain, both, leaky, page]) await w.purge(document);
@@ -420,6 +423,8 @@ export const Cases = casesObject({
       // An expunging leaves nothing to ask of the one removed.
       marked.delete(removed.document);
       assert.deepEqual(all(), after);
+      marked.delete(leaky.document);
+      assert.deepEqual(letters(unsafe), ["C"]);
       await w.purge(inner.document);
       assert.deepEqual(letters(file), ["C lowered"]);
     },
@@ -445,6 +450,14 @@ export const Cases = casesObject({
       assert.deepEqual(await told("bo", file), ["C", "ann", 0, ["C"]]);
       assert.deepEqual(await told("ann", only), ["B", "ann", 0, ["B"]]);
       assert.deepEqual(await told("bo", only), ["C", null, 0, ["C"]]);
+      const other = await w.captured("ann", "another archive", given({ limitedTo: [TIPS, DUES], letter: "B" }));
+      const last = await w.captured(SCHEDULER, "a last file", {
+        ...cutOf("c.txt"),
+        observed: unpacked(other).observed,
+      });
+      await w.purge(other.document);
+      assert.deepEqual(await told("ann", last), ["B", "ann", 0, ["B"]]);
+      assert.deepEqual(await told("bo", last), ["C", null, 0, ["C"]]);
       // Opened to the team, it is told of with all that its receipts state, as they are themselves.
       const open = (tx: Parameters<Parameters<typeof w.act>[1]>[0]) =>
         openDocuments(w.hold, tx, ann, [file.document], "They agreed.");

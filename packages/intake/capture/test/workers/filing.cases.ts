@@ -169,8 +169,22 @@ export const Cases = casesObject({
     const arrivedAt = arrivalsOf(w.capturing, page.document)[0]?.at ?? assert.fail("it came");
     const hidden = await w.captured("ann", "in confidence", given({ limitedTo: [MINE] }));
     const question = await w.question("ann", [MINE]);
-    let deep = await w.captured("ann", "box 0", given());
-    for (let i = 1; i < 4; i += 1) deep = await w.captured(SCHEDULER, `box ${i}`, unpacked(deep));
+    const nested = async (name: string) => {
+      const boxes = [await w.captured("ann", `${name} 0`, given())];
+      for (let i = 1; i < 4; i += 1)
+        boxes.push(await w.captured(SCHEDULER, `${name} ${i}`, unpacked(boxes[i - 1] as Captured)));
+      return boxes as unknown as readonly [Captured, Captured, Captured, Captured];
+    };
+    const [, , , deep] = await nested("box");
+    // A receipt keeps its chain, though an archive of it is gone, or has come by itself since.
+    const [, gone, , cutOff] = await nested("crate");
+    await w.purge(gone.document);
+    const [, , , sunk] = await nested("chest");
+    await w.again("bo", "chest 1", given());
+    w.here.keptAway.set("bo", [DUES]);
+    const sealed = await w.captured("ann", "a sealed box", given({ limitedTo: [TIPS, DUES] }));
+    const within = { limitedTo: [TIPS], member: actor("ann") };
+    const unsealed = await w.captured(SCHEDULER, "out of the sealed box", unpacked(sealed, "one.txt", within));
     const long = "x".repeat(WORDS_MAX + 1);
     const act = { directed: "act", kind: "sweep", act: id("SWEEP-1") } as const;
     const own = ownBrowser("https://city.example.org/x");
@@ -203,6 +217,10 @@ export const Cases = casesObject({
       [SCHEDULER, "member_gone", fetched(w, "eve", PAGE, { member: actor("eve"), fetch: { directedBy: act } })],
       ["bo", "document_unknown", redacted(w, "bo", hidden, { limitedTo: "as_source" })],
       [SCHEDULER, "container_too_deep", unpacked(deep)],
+      [SCHEDULER, "container_too_deep", unpacked(cutOff)],
+      [SCHEDULER, "container_too_deep", unpacked(sunk)],
+      ["bo", "document_unknown", unpacked(unsealed)],
+      ["bo", "document_unknown", redacted(w, "bo", unsealed, { limitedTo: "as_source" })],
       ["bo", "purpose_unknown", given({ purpose: { question, project: null } })],
       ["bo", "purpose_unknown", given({ purpose: { question: page.document, project: null } })],
       ["bo", "purpose_unknown", given({ purpose: { question: null, project: DUES } })],

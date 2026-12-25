@@ -1,6 +1,6 @@
 // What a copy is worth: the letter of each arrival, and the strongest among them.
 import { attestationsOf } from "@civicsmith/intake-attestations";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -139,16 +139,14 @@ export function waysOfArrival(state: State, one: ArrivalRow, within: ReadonlySet
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 export function waysOf(state: State, document: string, within: ReadonlySet<string> = NONE): readonly Way[] {
   if (within.has(document)) return [];
-  if (Number(documentRow(state, document)?.part_unprotected) === 1) {
-    const best = bestOf(state, null, document, within);
-    if (best === null) return [];
-    const { letter, by, lowered, unprotected } = best;
-    return [{ letter, by, lowered, unprotected, asked: null }];
-  }
   const inside = new Set([...within, document]);
-  const all = arrivalRows(state, document)
+  const isOpen = Number(documentRow(state, document)?.part_unprotected) === 1;
+  const each = arrivalRows(state, document)
     .filter(({ ownReceipt, came }) => ownReceipt || came === "cited")
-    .flatMap((one) => waysOfArrival(state, one, inside));
+    .flatMap((one) => waysOfArrival(state, one, inside))
+    .map((way): Way => (isOpen ? { ...way, letter: "C", unprotected: true } : way));
+  // An archive that holds another at many places gives its files one way in, and not one for each place.
+  const all = [...new Map(each.map((way) => [canonicalJson(way as unknown as JsonValue), way])).values()];
   const sure = strongestOf(all.filter(({ asked }) => asked === null));
   if (sure === null) return all;
   const at = all.indexOf(sure);
@@ -160,11 +158,12 @@ export function waysOf(state: State, document: string, within: ReadonlySet<strin
 
 /** Whether a call may see the receipt of one arrival of a document it sees. It is `kernel/provenance`'s to say, which
  *  withholds only that of a file cut from an archive, or served with a page, whose material is kept from the caller; and
- *  it is asked of no other, nor once the archive is held no more. */
+ *  it is asked of no other. Once that one is gone it answers nobody from whom any project's material is kept, since what
+ *  that was limited to can't be told then. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function isReceiptSeen(state: State, ctx: CallContext, one: ArrivalRow): boolean {
   if (one.from === null || (one.came !== "unpacked" && one.came !== "with_page")) return true;
-  if ((ctx.sight.keptAway ?? []).length === 0 || documentRow(state, one.from) === null) return true;
+  if ((ctx.sight.keptAway ?? []).length === 0) return true;
   const capture = String(documentRow(state, one.document)?.capture) as Sha256Hex;
   return receiptsOf(state.given.provenance, ctx, capture).some(
     ({ document, at }) => document === one.document && at === one.receiptAt,
@@ -214,12 +213,11 @@ function bestOf(state: State, ctx: CallContext | null, document: string, within:
   const all = arrivalRows(state, document).filter(({ ownReceipt, came }) => ownReceipt || came === "cited");
   const seen = ctx === null ? all : all.filter((one) => isReceiptSeen(state, ctx, one));
   const graded = (seen.length === 0 ? all : seen).flatMap((one) => gradeOfArrival(state, ctx, one, inside) ?? []);
-  const strongest = strongestOf(graded);
-  if (strongest === null) return null;
-  const best: Graded =
-    seen.length > 0 ? strongest : { ...strongest, letter: "C", by: null, lowered: false, archives: [] };
-  if (Number(documentRow(state, document)?.part_unprotected) !== 1) return best;
-  return { ...best, letter: "C", lowered: best.letter === "C" && best.lowered, unprotected: true };
+  // Where a part of its page came unprotected every way in earns C, and of these the first governs, as `waysOf` has it.
+  const isOpen = Number(documentRow(state, document)?.part_unprotected) === 1;
+  const strongest = strongestOf(isOpen ? graded.map((one) => ({ ...one, letter: "C", unprotected: true })) : graded);
+  if (strongest === null || seen.length > 0) return strongest;
+  return { ...strongest, letter: "C", by: null, lowered: false, archives: [] };
 }
 
 type Shown = Pick<C.GradeNote, "coAttested" | "owed">;
