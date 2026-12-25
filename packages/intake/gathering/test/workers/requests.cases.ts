@@ -24,13 +24,11 @@ import {
 } from "../../contract.ts";
 import { zip } from "./archives.ts";
 import { asking } from "./capturing.cases.ts";
-import { bytesOf, codeOf, TIPS, value, WATCH, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, DAY, HOUR, TIPS, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PLAN = "https://city.example.org/plan.pdf";
 const PAGE = "https://city.example.org/minutes";
 const PICTURE = "https://city.example.org/seal.png";
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 const pdf = { type: "application/pdf", body: bytesOf("%PDF-1.7\na plan\n%%EOF") };
 const page = {
   type: "text/html",

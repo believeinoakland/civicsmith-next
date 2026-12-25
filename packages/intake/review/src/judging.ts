@@ -8,7 +8,7 @@ import { type AddressServed, addressServings, setDocumentEdge } from "@civicsmit
 import { namingOf } from "@civicsmith/intake-captured-files";
 import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { dependentsOf, heldAndVisible, readBundle } from "@civicsmith/kernel-record";
+import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factsOf, isWithin, runIn, type State } from "./state.ts";
@@ -102,6 +102,8 @@ export const mayName = (page: Limits, target: Limits): boolean =>
   target === null || (page !== null && page.length === target.length && isWithin(page, target));
 
 type Weighed = { readonly verdict: C.LinkVerdict; readonly basis: C.VerdictBasis | null; readonly on: AddressServed[] };
+/** A serving of which it is known when it was. */
+type Dated = AddressServed & { readonly at: Instant };
 
 /** Weighs what is held of an address against the instant a page that links to it was served. No serving by an archive
  *  is rested on, and one that lies nearer to that instant than another keeps that other from being rested on. Nor is a
@@ -113,11 +115,11 @@ function weigh(
   { watched }: State,
   address: string,
   at: Instant,
-  served: readonly AddressServed[],
+  served: readonly Dated[],
   last: Kept | null,
   isStamped: (one: AddressServed) => boolean,
 ): Weighed | "as before" {
-  const byPublisher = (one: AddressServed | undefined) => (one?.by === "publisher" ? one : undefined);
+  const byPublisher = (one: Dated | undefined) => (one?.by === "publisher" ? one : undefined);
   const before = byPublisher(served.find((one) => compareInstants(one.at, at) <= 0));
   const after = byPublisher(served.findLast((one) => compareInstants(one.at, at) > 0));
   const isUnchangedSince = before === undefined ? null : (watched?.(address, before.at, at) ?? null);
@@ -195,7 +197,7 @@ class Judge {
     const named = new Set<string>(
       edges.flatMap(({ kind, status, target }) => (kind === linksTo && status !== "severed" ? [target] : [])),
     );
-    return { at: served.at(-1)?.at ?? null, named };
+    return { at: served.flatMap(({ at }) => at ?? []).at(-1) ?? null, named };
   }
   /** Whether an edge may name a document. One that stands was withdrawn before either was limited, opened or retired. */
   // canon:gse9ge — Retirement is refused while a live edge cites the item
@@ -237,7 +239,8 @@ class Judge {
       ) ?? null;
     const [newest] = documentsOf(held);
     if (newest === undefined) return last;
-    const served = held.filter((one) => one.by !== "stated");
+    // An archive's copy that nobody can date lies nearer to the page than no other.
+    const served = held.filter((one): one is Dated => one.by !== "stated" && one.at !== null);
     const found =
       at === null
         ? ({ verdict: "undetermined", basis: null, on: [] } as const)

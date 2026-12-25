@@ -42,6 +42,7 @@ export type HowItCame = {
   readonly address: string | null;
   readonly normal: string | null;
   readonly servedBy: C.AddressServed["by"] | null;
+  /** `null` too for an archive's copy of which the archive didn't say when it took it. */
   readonly servedAt: Instant | null;
   readonly unprotected: boolean;
   readonly fetched: boolean;
@@ -64,7 +65,10 @@ export function howItCame(observed: Observation, transport: C.Transport | null):
   };
   const servedAt = (): Instant | null => {
     if (observed.route === "archive") return observed.archivedAt;
-    if (observed.route === "with_page") return observed.archivedAt ?? observed.servedAt;
+    if (observed.route === "with_page") {
+      const { archivedAt, servedAt } = observed;
+      return archivedAt === "not_told" ? null : (archivedAt ?? servedAt);
+    }
     return transport?.at ?? null;
   };
   const at = servedAt();

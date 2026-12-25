@@ -20,13 +20,12 @@ import {
   linkVerdicts,
   reviewRebuild,
 } from "../../contract.ts";
-import { bytesOf, codeOf, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, MINUTE, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes/may";
 const SEAL = "https://city.example.org/seal.png";
 const LATE = "https://city.example.org/late.png";
 const STYLE = "https://city.example.org/site.css";
-const MINUTE = 60_000;
 const png = (words: string) => ({ type: "image/png", body: bytesOf(`\x89PNG\r\n\x1a\n${words}`) });
 const styled = '<link rel="stylesheet" href="/site.css"><img src="/seal.png"><p>Words.</p>';
 

@@ -230,6 +230,7 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
     const own = String(one.address);
     if (by.varied || by.led) {
       reached.add(one.arrival);
+      cutAnywhere.add(one.document);
       if (one.ownReceipt) cutReceipt(own, one);
     }
     const { varied: _, ...directed } = { varied: null, ...one.directedBy };

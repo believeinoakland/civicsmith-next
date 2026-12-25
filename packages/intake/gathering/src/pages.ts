@@ -31,12 +31,12 @@ import { accept, refuse } from "./values.ts";
 /** A part's file, kept. */
 export type PartFile = { readonly capture: Sha256Hex; readonly bytes: number; readonly mediaType: string | null };
 /** How a part was served: from which address, by which host or archive, and when; when the archive took it, `null` where
- *  none served it; the place it was signed in at, `null` for not; and what was observed of its fetch, `null` for what the browser loaded. */
+ *  none served it and `not_told` where the archive didn't say; the place it was signed in at, `null` for not; and what was observed of its fetch, `null` for what the browser loaded. */
 export type ServedAs = {
   readonly retrievedFrom: string;
   readonly servedBy: string;
   readonly servedAt: Instant;
-  readonly archivedAt: Instant | null;
+  readonly archivedAt: Instant | "not_told" | null;
   readonly place: SourcePlace | null;
   /** Whether anyone on the way could have changed it, its connection being unprotected. */
   readonly unprotected: boolean;

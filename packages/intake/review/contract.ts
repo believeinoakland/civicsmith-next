@@ -315,8 +315,8 @@ export const repeatsOf: Op<
  *  it was seen to, which for an archive's copy are when the archive took it; whether the publisher served it, an
  *  archive did, a member says it was published there, or it is of no address; whether its address was cut back
  *  (`cutPaidAddress` of `intake/withholding`), when it is no version of the others listed with it; and the earlier
- *  document it repeats, as `digestsOf` says, `null` for none. For the last two of these ways, both instants are when it
- *  came into the record. */
+ *  document it repeats, as `digestsOf` says, `null` for none. For the last two of these ways, and for an archive's copy
+ *  of which the archive didn't say when it took it, both instants are when it came into the record. */
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 export type AddressVersion = {
@@ -349,11 +349,11 @@ export const heldAt: Op<
 
 /** Takes the handle, and returns the reader `kernel/record` asks which documents the source served at a document's
  *  address after it last served that one, the last served first; `null` where the address's history cannot be read, as
- *  that of a document whose address was cut back, which no longer says which page it was; and none for a document of no
- *  address. A second sighting is a serving too: a source that goes back to an earlier text makes that earlier document
+ *  that of a document whose address was cut back, which no longer says which page it was, or of one held only as an
+ *  archive's copy of an instant that the archive didn't say; and none for a document of no address. A second sighting is a serving too: a source that goes back to an earlier text makes that earlier document
  *  newer than what came between, and nothing newer than itself. A document that repeats the version served just before
  *  it is no change and is never one, but one that repeats an older version is; one that a member only says was
- *  published there never is; and a document whose address was cut back is newer than none, since two results of a
+ *  published there, or an archive serves without saying when it took it, never is; and a document whose address was cut back is newer than none, since two results of a
  *  service may share what is left. It applies no sight, which the record does. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:pr6j14 — "No newer version" is said only where the version history was read
@@ -1158,7 +1158,11 @@ export const forgetReviewed: (
  *  more, the shorter takes its place. No link leads to such a document from then on, as `PageLink` says, and a verdict
  *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back
  *  itself, where which address the link leads to can be told no more, since it would tie the page to the longer one. An
- *  address that stands in a page's own links stays, being the page's words. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls it. */
+ *  address that stands in a page's own links stays, being the page's words. A signed account that is the longer address
+ *  and nothing more stays whole until its author has it expunged, since the signature is over those very words. So does
+ *  the reason of a match (`corroborateCopy`) for now, which the record keeps on its edge, in each version of the document
+ *  held in hand, and can't change there. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls
+ *  it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutReviewed: (
   reviewing: Reviewing,

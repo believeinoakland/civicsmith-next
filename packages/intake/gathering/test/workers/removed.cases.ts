@@ -34,14 +34,13 @@ import {
 } from "../../contract.ts";
 import { joined, tar, zip } from "./archives.ts";
 import { asking } from "./capturing.cases.ts";
-import { bytesOf, codeOf, DAY, value, WATCH, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, DAY, HOUR, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes";
 const SEARCH = "https://records.example.org/found?q=the+mayor";
 const FOUND = "https://records.example.org/found";
 const SEAL = "https://city.example.org/seal.png";
 const LATE = "https://city.example.org/late.png";
-const HOUR = 60 * 60_000;
 const weighing = { classification: "fact", criticality: "supporting" } as const;
 const WORDS = `<p>${"The council met and voted on the plan. ".repeat(20)}</p>`;
 const pageOf = (body: string) => ({

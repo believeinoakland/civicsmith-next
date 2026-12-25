@@ -32,6 +32,7 @@
     "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

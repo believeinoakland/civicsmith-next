@@ -21,12 +21,11 @@ import {
   retireDocument,
   setAsideDocuments,
 } from "../../contract.ts";
-import { codeOf, DAY, DUES, TIPS, value, type Who, type World, world } from "./world.ts";
+import { codeOf, DAY, DUES, MINUTE, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const SITE = "https://city.example.org";
 const PAGE = `${SITE}/minutes/may`;
 const PLAN = `${SITE}/plan`;
-const MINUTE = 60_000;
 
 async function site(state: DurableObjectState, env: Parameters<typeof world>[1]) {
   const w = await world(state, env);

@@ -119,12 +119,12 @@ export const broughtByMember: typeof C.broughtByMember = (capturing, address, si
 
 export const addressServings: typeof C.addressServings = (hold, of) => {
   const state = Hold.of(hold);
-  const servedAt = (one: ArrivalRow) => one.servedAt ?? one.at;
+  const servedAt = (one: ArrivalRow) => one.servedAt ?? (one.servedBy === "archive" ? null : one.at);
   const arrivals =
     "address" in of
       ? arrivalsAt(state, normalizeAddress(of.address))
       : [...arrivalRows(state, of.document)].sort((a, b) => {
-          const [x, y] = [servedAt(a), servedAt(b)];
+          const [x, y] = [servedAt(a) ?? "", servedAt(b) ?? ""];
           return x === y ? b.n - a.n : x < y ? 1 : -1;
         });
   return arrivals.flatMap((one): C.AddressServed[] =>

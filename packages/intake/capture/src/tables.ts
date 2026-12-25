@@ -42,7 +42,8 @@ export const DOCUMENT = table("document", (t) => [
  *    millisecond.
  *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
  *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
- *    the address serves. `served_at` is when the source served it, or an archive took it.
+ *    the address serves. `served_at` is when the source served it, or an archive took it: `null` where the
+ *    archive didn't say, and where no source served it here.
  *  - `letter` and `letter_by` are what a member or another team's edition put on it, or the letter that the document it
  *    was made from had then. Of a file cut from an archive, and of a page's part, `kept` has every way in on which its
  *    letter may rest (`Way`), as they were at the filing, as a change to that document made them, or as it was removed;

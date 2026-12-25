@@ -37,7 +37,7 @@ function versionOf(
 ): Omit<C.AddressVersion, "document" | "repeats"> {
   const served = servings
     .filter((one) => one.by !== "stated")
-    .map((one) => one.at)
+    .flatMap((one) => one.at ?? [])
     .sort(compareInstants);
   const by = (["publisher", "archive", "stated"] as const).find((way) => servings.some((one) => one.by === way));
   return { capture, at: served[0] ?? entered, last: served.at(-1) ?? entered, by: by ?? "no_address", cut: isCut };
@@ -104,8 +104,9 @@ export async function heldAtRun(
 export const newerDocuments: typeof C.newerDocuments = (handle) => (document) => {
   const state = State.of(handle);
   const hold = state.given.captureHold;
-  const own = addressServings(hold, { document }).filter((one) => !one.cut);
-  if (own.length === 0) return factsOf(state, [document])[0]?.addressCut === true ? null : [];
+  const servings = addressServings(hold, { document });
+  const own = servings.filter((one) => !one.cut && one.at !== null);
+  if (own.length === 0) return servings.length > 0 || factsOf(state, [document])[0]?.addressCut === true ? null : [];
   const newer = new Map<InformationId, string>();
   for (const address of new Set(own.map((one) => one.address)))
     for (const [one, last] of newerAt(state, document, address))
@@ -118,12 +119,14 @@ function newerAt(state: State, document: Id<string>, address: string): ReadonlyM
   // What a member only says was published there tells no serving; the document asked of is the one exception, since it is
   // from there that the question is asked.
   const servings = addressServings(state.given.captureHold, { address })
-    .filter((one) => one.by !== "stated" || one.document === document)
+    .flatMap(({ at, ...one }) =>
+      at === null || (one.by === "stated" && one.document !== document) ? [] : { ...one, at },
+    )
     .reverse();
   const documents = [...new Set(servings.map((one) => one.document))];
   const limits = new Map(factsOf(state, documents).map((one, at) => [documents[at], one?.limitedTo ?? null]));
   const same = renditionsOf(state, documents);
-  const isChange = (one: AddressServed, before: AddressServed): boolean =>
+  const isChange = (one: { readonly document: InformationId }, before: { readonly document: InformationId }): boolean =>
     before.document !== one.document &&
     !(same.has(one.document) && same.get(one.document) === same.get(before.document));
   const newer = new Set<InformationId>();

@@ -714,8 +714,9 @@ export const outOfUseSince: (
 export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = documentsAtImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
- *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
- *  second sighting, a setting aside or a restoring; and those limited to projects or opened to the team since they were
+ *  something changed by no write to their bundle: a name or an address cut back, or that of an archive a file was cut
+ *  from or of a document a redacted copy was made from, which their receipts hold; a new word on how the source stands;
+ *  a second sighting; a setting aside or a restoring; and those limited to projects or opened to the team since they were
  *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
  *  A reader keeps its own position. Internal: it applies no sight. */
 // canon:g38qjw — The change feed is emitted from the first version
@@ -1133,20 +1134,21 @@ export const documentsBrought: (
 ) => Outcome<CapturePage<DocumentBrought>, PurposeUnknown | PositionMalformed> = documentsBroughtImpl;
 /** One arrival of a document at an address: the document and its capture; the address as captured, and whether it was
  *  cut back; when the source served it, or an archive took the copy, or, of what no source served here, when it came
- *  in; and whether the publisher served it, an archive did, or a member says that it was published there; what directed
- *  the fetch, and whether it was signed in, each `null` where nothing was fetched. */
+ *  in, `null` for an archive's copy of which the archive didn't say when it took it; and whether the publisher served
+ *  it, an archive did, or a member says that it was published there; what directed the fetch, and whether it was signed
+ *  in, each `null` where nothing was fetched. */
 export type AddressServed = {
   readonly document: InformationId;
   readonly capture: Sha256Hex;
   readonly address: string;
   readonly cut: boolean;
-  readonly at: Instant;
+  readonly at: Instant | null;
   readonly by: "publisher" | "archive" | "stated";
   readonly directedBy: Fetch["directedBy"] | null;
   readonly signedIn: boolean | null;
 };
 /** Takes the hold and an address or a document, and answers every arrival at that address, or of that document at any,
- *  the last served first. An address is compared in its normalized form, and one cut back is at none. By it alone are
+ *  the last served first, and after them those of which nobody can say when. An address is compared in its normalized form, and one cut back is at none. By it alone are
  *  versions, repeats and a link's target told. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 export const addressServings: (

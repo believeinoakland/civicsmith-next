@@ -133,7 +133,7 @@ function baseElsewhere(
   ).map(({ address, served }) => {
     if (served === null) return address;
     return served.route === "archive"
-      ? copies.find(({ at }) => Date.parse(at) === Date.parse(served.at))?.address
+      ? copies.find(({ at }) => at !== null && Date.parse(at) === Date.parse(served.at))?.address
       : served.from;
   });
   return bases.find((base) => base !== undefined && !isCut(base)) ?? null;

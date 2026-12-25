@@ -24,6 +24,7 @@
     "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

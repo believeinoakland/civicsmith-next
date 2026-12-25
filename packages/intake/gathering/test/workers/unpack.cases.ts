@@ -16,9 +16,7 @@ import {
   UPLOAD_PART_BYTES,
 } from "../../contract.ts";
 import { gzip, joined, tar, zip, zstd } from "./archives.ts";
-import { bytesOf, codeOf, DAY, TIPS, value, type Who, type World, world } from "./world.ts";
-
-const HOUR = 60 * 60_000;
+import { bytesOf, codeOf, DAY, HOUR, TIPS, value, type Who, type World, world } from "./world.ts";
 
 async function bring(w: World, name: string, bytes: Uint8Array, over: Partial<FileStated> = {}): Promise<Id<string>> {
   const { upload } = await w.done("ann", beginUpload, {

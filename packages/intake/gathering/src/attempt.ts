@@ -240,7 +240,7 @@ async function rendered(
   const { fetching, fileHold } = state.given;
   const files = keptFiles(fileHold);
   const order = orderOf(r, call);
-  const loads: Omit<LoadKept, "as">[] = [];
+  const loads: Loaded[] = [];
   let isUnreachable = false;
   const keep = async (bytes: Uint8Array): Promise<FileKept | null> => {
     const kept = await files.keep(
@@ -252,10 +252,10 @@ async function rendered(
     if (!kept.ok) isUnreachable ||= kept.code === "files_unavailable";
     return kept.ok ? kept.value : null;
   };
-  const take = async ({ address, addressSha256, kind, outcome, bytes }: RenderLoad): Promise<void> => {
+  const take = async ({ address, addressSha256, kind, outcome, bytes, archivedAt }: RenderLoad): Promise<void> => {
     if (!/^https?:/i.test(address)) return;
     const kept = outcome === "completed" && bytes !== null ? await keep(bytes) : null;
-    loads.push({ address, addressSha256, kind, outcome, file: kept === null ? null : partOf(kept, null) });
+    loads.push({ address, addressSha256, kind, outcome, archivedAt, file: kept === null ? null : partOf(kept, null) });
   };
   let shown = await renderPage(fetching, call.ctx, order, visit, take);
   if (!shown.ok && shown.code === "visit_over") {
@@ -275,6 +275,9 @@ async function rendered(
     const isIt = original.ok && namesAddress(value.servedFrom, original.value);
     return { came: asksLogin(page.source, isIt ? original.value : value.servedFrom, value.unprotected), source };
   }
+  // What the browser shows of an archive is evidence only by the instant that the archive gives it.
+  if (page.source.through.route === "archive" && value.archivedAt === null)
+    return { came: { came: "nothing", said: nothing("application_shell") }, source };
   const read = decodeText(value.document, { declared: "utf-8", kind: "html" });
   const text = read.ok ? read.text : "";
   if (isShell(text, value.servedFrom, "utf-8"))
@@ -292,11 +295,14 @@ async function rendered(
   };
 }
 const partOf = ({ capture, bytes }: FileKept, mediaType: string | null): PartFile => ({ capture, bytes, mediaType });
+/** What the browser loaded, with when an archive took it, as fetch says it. */
+type Loaded = Omit<LoadKept, "as"> & Pick<RenderLoad, "archivedAt">;
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 function shownAs(
-  { servedFrom, hostAlone, otherOrigins, unprotected, made, at: shownAt, ended }: Rendered,
+  { servedFrom, hostAlone, otherOrigins, unprotected, archivedAt, made, at: shownAt, ended }: Rendered,
   { source, file: served }: Extract<Held, { readonly held: "page" }>,
   file: FileKept,
-  loads: readonly Omit<LoadKept, "as">[],
+  loads: readonly Loaded[],
   at: Instant,
   place: Request["place"],
 ): Shown {
@@ -306,14 +312,20 @@ function shownAs(
     as: servedAs(source, place),
   };
   // What the browser loaded is told of by its address alone. An archive's page is built of that archive's copies, each
-  // the nearest to the page's own instant, which is all that is known of when it took them.
-  const loaded = loads.map((load) => {
-    const servedBy = source.through.route === "archive" ? page.as.servedBy : hostOf(load.address);
-    const as = { ...page.as, retrievedFrom: load.address, servedBy, servedAt: at, unprotected, transport: null };
-    return { ...load, as };
+  // taken at an instant of its own.
+  const isArchived = source.through.route === "archive";
+  const loaded = loads.map(({ archivedAt: taken, ...load }): LoadKept => {
+    const servedBy = isArchived ? page.as.servedBy : hostOf(load.address);
+    const from = {
+      retrievedFrom: load.address,
+      servedBy,
+      servedAt: at,
+      archivedAt: isArchived ? (taken ?? "not_told") : null,
+    } as const;
+    return { ...load, as: { ...page.as, ...from, unprotected, transport: null } };
   });
   const kept = { ended, served: page, loads: loaded };
-  return { servedFrom, hostAlone, otherOrigins, unprotected, made, at: shownAt, file, kept };
+  return { servedFrom, hostAlone, otherOrigins, unprotected, archivedAt, made, at: shownAt, file, kept };
 }
 /** How a file that a source, or an archive, served was served, as a page's part says it. */
 export function servedAs({ through, observed, made }: Source, place: Request["place"]): ServedAs {

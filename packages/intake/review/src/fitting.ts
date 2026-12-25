@@ -49,7 +49,8 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
       for (const { from } of pages)
         if (mayName(limits(from), within)) setDocumentEdge(hold, tx, ctx, from, linksTo, of, true, null);
     }
-    for (const { kind, status, target } of must(readBundle(record, ctx, of), "a document being limited or opened").edges)
+    for (const { kind, status, target } of must(readBundle(record, ctx, of), "a document being limited or opened")
+      .edges)
       if (kind === linksTo && status !== "severed" && !mayName(within, limits(target)))
         setDocumentEdge(hold, tx, ctx, of, linksTo, target, false, null);
   }

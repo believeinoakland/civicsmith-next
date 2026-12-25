@@ -29,8 +29,12 @@ import { must } from "./values.ts";
 
 /** Where a file came from, as fetch says it. */
 export type Source = Pick<Served, "through" | "observed" | "made">;
-/** A page as the browser showed it, with its files kept. */
-export type Shown = Pick<Rendered, "servedFrom" | "hostAlone" | "otherOrigins" | "unprotected" | "made" | "at"> & {
+/** A page as the browser showed it, with its files kept; and of an archive's, when that archive took what was shown,
+ *  which is another copy than the one first served where the page moved itself, `null` for a page its publisher served. */
+export type Shown = Pick<
+  Rendered,
+  "servedFrom" | "hostAlone" | "otherOrigins" | "unprotected" | "archivedAt" | "made" | "at"
+> & {
   readonly file: FileKept;
   readonly kept: RenderKept;
 };

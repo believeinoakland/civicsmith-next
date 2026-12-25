@@ -818,10 +818,10 @@ export const requestsToPause: (
  *  cleared.
  *
  *  It reaches nothing else. A document one brought in stays, with the address it was captured at, and says how whole it
- *  is; a request of the same address that a member, a run or another act made stays. What the log of looks keeps under
- *  the act is `forgetLookWords`' of `slice/looks`, called in the same transaction. The attempts of `intake/fetch` keep
- *  the address, for they name no member, no project and no act: only the cutting back of a paid result's address takes
- *  one from there. */
+ *  is; a request of the same address that a member, a run or another act made stays. The log of looks (`slice/looks`)
+ *  keeps each look made for them, with its address, as it does where a document is expunged. The attempts of
+ *  `intake/fetch` keep the address too, for they name no member, no project and no act. Only the cutting back of a paid
+ *  result's address takes one from either. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

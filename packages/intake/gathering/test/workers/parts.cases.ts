@@ -1,7 +1,7 @@
 // A page's parts, from what the page names to what became of each: brought in, given up, stood in for, made a document;
 // and a page read later than it was filed.
 import assert from "node:assert/strict";
-import { arrivalsOf, type Captured, transportOf } from "@civicsmith/intake-capture";
+import { addressServings, arrivalsOf, type Captured, transportOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -20,15 +20,13 @@ import {
   takeOverCaptureRequest,
 } from "../../contract.ts";
 import { asking } from "./capturing.cases.ts";
-import { bytesOf, value, WATCH, type Who, type World, world } from "./world.ts";
+import { bytesOf, DAY, HOUR, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes";
 const STYLE = "https://city.example.org/site.css";
 const BACK = "https://city.example.org/back.png";
 const SEAL = "https://city.example.org/seal.png";
 const GONE = "https://city.example.org/gone.png";
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 const weighing = { classification: "fact", criticality: "supporting" } as const;
 
 const WORDS = `<p>${"The council met and voted on the plan. ".repeat(20)}</p>`;
@@ -168,6 +166,41 @@ export const Cases = casesObject({
       const seen = value(transportOf(w.capturing, await w.as("ann"), own.document));
       assert.equal(seen.length, part?.kind === "served_page" ? 1 : 0);
     }
+  },
+
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  "each thing an archived page loaded says when the archive took it, or that it isn't told": async (state, env) => {
+    const w = await world(state, env);
+    const copy = `https://web.archive.org/web/20200101000000/${PAGE}`;
+    const dated = "https://web.archive.org/web/20190302000000js_/https://city.example.org/app.js";
+    const undated = dated.replace("app.js", "late.js");
+    const script = { type: "text/javascript", headers: { "memento-datetime": "Sat, 02 Mar 2019 00:00:00 GMT" } };
+    w.pages.set(dated, { ...script, body: bytesOf("run()") });
+    w.pages.set(undated, { type: script.type, body: bytesOf("late()") });
+    const page = pageOf("");
+    const headers = { "memento-datetime": "Wed, 01 Jan 2020 00:00:00 GMT", link: `<${PAGE}>; rel="original"` };
+    for (const at of [copy, copy.replace("000000/", "000000id_/"), PAGE])
+      w.pages.set(at, { ...page, headers, shown: { parts: [dated, undated] } });
+    await w.done("ann", captureAddress, asking(copy, { page: "as_seen" }));
+    await w.settle();
+    const { document } = await only(w);
+    assert.ok(document !== null);
+    const told = [];
+    for (const { kind, held } of await partsTold(w, document))
+      if (kind === "script") {
+        const capture = held?.capture ?? assert.fail("a script isn't held");
+        const { document: own } = await w.done("ann", fileOnItsOwn, { page: document, part: capture, weighing });
+        const [receipt] = receiptsOf(w.provenance, await w.as("ann"), capture);
+        told.push([
+          receipt?.hops.at(-1)?.asserts.at,
+          addressServings(w.capturingHold, { document: own as Id<string> })[0]?.at,
+        ]);
+      }
+    const taken = "2019-03-02T00:00:00Z";
+    assert.deepEqual(told, [
+      [taken, "2019-03-02T00:00:00.000Z"],
+      [null, null],
+    ]);
   },
 
   "a site's own furniture stands in for a day from the pages it was seen on, and says so": async (state, env) => {

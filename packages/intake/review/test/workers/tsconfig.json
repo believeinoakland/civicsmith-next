@@ -68,6 +68,9 @@
       "path": "../../../../slice/looks"
     },
     {
+      "path": "../../../../../tools/clock"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

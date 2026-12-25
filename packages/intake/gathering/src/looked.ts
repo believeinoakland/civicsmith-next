@@ -82,7 +82,7 @@ export function seenBefore(state: State, r: Request, source: Pick<Source, "throu
   const { through } = source;
   // The same archive's copy of the same instant is one copy, whoever asked for it.
   const isIt = ({ by, at }: (typeof servings)[number]) =>
-    by === "archive" && through.route === "archive" && Date.parse(at) === Date.parse(through.archivedAt);
+    by === "archive" && at !== null && through.route === "archive" && Date.parse(at) === Date.parse(through.archivedAt);
   return broughtBefore(state, r) ?? servings.find(isIt)?.document ?? null;
 }
 

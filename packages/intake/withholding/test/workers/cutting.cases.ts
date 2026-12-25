@@ -9,6 +9,7 @@ import {
 } from "@civicsmith/intake-capture";
 import { fileOnItsOwn } from "@civicsmith/intake-gathering";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { askHold } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -93,8 +94,18 @@ export const Cases = casesObject({
     const covered: Removal = { place: { at: "extent", extent: {}, chars }, class: "other", reason: SEARCH };
     const copy = { made: "here", shownElsewhere: "refuse" } as const;
     const { redaction } = await w.done("ann", redactDocument, { document, removals: [covered], copy });
-    await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: SEARCH });
+    const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: SEARCH });
     value(await cut(w, "ann", document));
+    // The copy, which is a document of its own, says so of itself, in its receipt too.
+    const [said] = documentsSeen(w.captureHold, await w.as("bo"), [approved?.document ?? assert.fail("no copy")]);
+    assert.deepEqual(
+      said?.redacted?.withheld.map((one) => one.reason),
+      [PATH],
+    );
+    const receipts = JSON.stringify(
+      receiptsOf(w.provenance, await w.as("bo"), said?.capture ?? assert.fail("no copy")),
+    );
+    assert.deepEqual([receipts.includes("Doe"), receipts.includes(PATH)], [false, true]);
     const { candidates, redactions } = await w.done("ann", redactionsOf, { document });
     assert.deepEqual(
       candidates.map((one) => one.reason),

@@ -2,7 +2,9 @@
 // that moves a second at each act. `intake/gathering`, which fills the slot after a filing, stands above this package,
 // so a stand-in fills it (`w.follows`); and every act of the packages above is made by a stand-in for them, `above`,
 // with a table of its own, so that what an act leaves and what it undoes can both be seen.
+
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import { ATTESTATIONS_PACKAGE, type AttestationsStart, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURED_FILES_PACKAGE,
@@ -106,6 +108,8 @@ import {
   type Transport,
 } from "../../contract.ts";
 
+export * from "@civicsmith/clock";
+
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
 ): T {
@@ -118,8 +122,6 @@ export const id = (text: string): Id<string> => text as Id<string>;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const at = (milliseconds: number): Instant => new Date(milliseconds).toISOString() as Instant;
 
-export const DAY = 24 * 60 * 60_000;
-export const START = Date.UTC(2026, 11, 22, 9, 30);
 /** Ann owns all three projects. Bo joined the first, cy the second; the third is hidden, and only ann is in it. */
 export const TIPS = id("PROJ-2026-aaaaaaaaaaaaaaaa");
 export const DUES = id("PROJ-2026-bbbbbbbbbbbbbbbb");
@@ -176,8 +178,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv) {
-  let now = START;
-  const clock = { now: () => now };
+  const clock = keepTime(START);
   const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
   const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const store = value(openStore(state.storage, name, clock, randomness));
@@ -282,7 +283,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     send: async ({ address }: { readonly address: string }) => {
       const page = pages.get(address);
       if (page === undefined) return { ok: false, code: "unreachable" };
-      return { ok: true, ...page, body: new Response(page.body).body, at: at(now) };
+      return { ok: true, ...page, body: new Response(page.body).body, at: at(clock.now()) };
     },
   } as never;
   const fetching = value(
@@ -319,7 +320,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
   const keeping = value(
-    startCapturedFiles({ ...own(CAPTURED_FILES_PACKAGE), files: value(openFiles(env.FILES, name, "captured")) }),
+    startCapturedFiles({
+      ...own(CAPTURED_FILES_PACKAGE),
+      files: value(openFiles(timeless(env.FILES), name, "captured")),
+    }),
   );
   value(registerFileUse(keeping, use));
   const files = fileHold(keeping);
@@ -363,10 +367,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   await startScheduler(scheduler);
 
   const as = async (who: string): Promise<CallContext> => value(await admitCaller(ops, who));
-  const pass = (milliseconds: number): void => void (now += milliseconds);
+  const pass = (milliseconds: number): void => clock.advance(milliseconds);
   /** One act of a package above: a transaction of its own, which a refusal undoes only where `keepsOn` is false. */
   function act<T, C extends string>(ctx: CallContext, work: (tx: Transaction) => Outcome<T, C>, keepsOn = false) {
-    now += 1000;
+    clock.advance(1000);
     let answered: Outcome<T, C> | null = null;
     transact(above.store, { producedBy: { component: ABOVE.name, version: "0.1.0" }, actor: ctx.caller }, (tx) => {
       value(run(tx, sql`INSERT INTO ${MARK} (words) VALUES ('an act')`));
@@ -418,7 +422,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     as,
     act,
     pass,
-    now: () => now,
+    now: () => clock.now(),
     file,
     /** Files a document that is new, and answers it. */
     captured: async (who: string, words: string, filing: DocumentFiling): Promise<Captured> => {
@@ -501,7 +505,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       for (let i = 0; i < 50; i += 1) {
         const report = await fire(scheduler);
         assert.deepEqual(report.threw, [], "a consumer threw");
-        if (alarm === null || alarm > now) return;
+        if (alarm === null || alarm > clock.now()) return;
       }
       assert.fail("the consumers never rest");
     },

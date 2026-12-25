@@ -43,6 +43,16 @@ function decoded(escaped: string | undefined): string | null {
   }
 }
 
+/** Where a file came from, by the copy that was shown where that is another of the archive's than the one served. */
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+function sourceOf({ source, shown }: Extract<Came, { readonly came: "ready" }>["held"]): Source {
+  const { through } = source;
+  const archivedAt = shown?.archivedAt ?? null;
+  if (through.route !== "archive" || archivedAt === null || Date.parse(archivedAt) === Date.parse(through.archivedAt))
+    return source;
+  // What the archive claims of the one says nothing of the other.
+  return { ...source, through: { ...through, archivedAt, claimedDigest: null } };
+}
 /** What was observed of how a file came. */
 function observationOf({ isNamed }: Call, r: Request, source: Source, shown: Shown | null): Observation {
   const { through, observed } = source;
@@ -102,7 +112,8 @@ export async function fileCame(
   visit: Visit | undefined,
 ): Promise<Filed> {
   const { ctx } = call;
-  const source: Source = came.came === "ready" ? came.held.source : { through: { route: "publisher" }, ...came.source };
+  const source: Source =
+    came.came === "ready" ? sourceOf(came.held) : { through: { route: "publisher" }, ...came.source };
   const at = (came.came === "ready" ? came.held.shown?.at : undefined) ?? source.observed.at;
   let before: string | null = null;
   const first = (tx: Transaction) => {
@@ -128,7 +139,8 @@ export async function fileCame(
   };
   let r = taken;
   for (;;) {
-    const filed = came.came === "ready" ? await fileWhole(state, call, r, came.held, first, then) : unchanged(r);
+    const filed =
+      came.came === "ready" ? await fileWhole(state, call, r, { ...came.held, source }, first, then) : unchanged(r);
     if (filed.ok || filed.code !== "purpose_unknown")
       return filed.ok
         ? filed

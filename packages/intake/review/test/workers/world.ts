@@ -1,7 +1,9 @@
 // The world of this package's tests: the package over the real packages beneath it, with a clock that stands until it is
 // moved, a browser that reaches only the addresses a test gives it, and members who call by their names. Stand-ins take
 // the place of what is above it or beside it: who owns questions, what cites a document, and members' signing keys.
+
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { Oversight, Visit } from "@civicsmith/fleet-browser";
 import { captureAccountStatement, NS_RATIFY, normalizeKey, TSA_ENDPOINTS } from "@civicsmith/found-signatures";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -120,8 +122,8 @@ import { deriveConsumer } from "../../src/consumer.ts";
 import { State } from "../../src/state.ts";
 import { granted, joined } from "./timestamps.ts";
 
-export const DAY = 24 * 60 * 60_000;
-const MINUTE = 60_000;
+export * from "@civicsmith/clock";
+
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Ann is in both projects, bo in `TIPS`, cy in `DUES`. Dee is in none, and holds no capability to contribute; the
@@ -189,8 +191,7 @@ type Page = {
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv) {
-  let now = Date.UTC(2026, 11, 22, 9, 30);
-  const clock = { now: () => now };
+  const clock = keepTime(START);
   const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
   const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const store = value(openStore(state.storage, name, clock, randomness));
@@ -270,7 +271,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     activeMember: (member: string) => active.has(member),
   });
   const files = holds(CAPTURED_FILES_PACKAGE);
-  const captured = value(openFiles(env.FILES, name, "captured"));
+  const captured = value(openFiles(timeless(env.FILES), name, "captured"));
   const keeping = value(startCapturedFiles({ ...files, files: captured }));
   value(registerFileUse(keeping, use));
   const own = holds(PROVENANCE_PACKAGE);
@@ -294,7 +295,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const stands: { browser: string | null; source: string | null } = { browser: null, source: null };
   const refusal = (code: string) => {
     if (code === "throws") throw new Error("the call was cut off");
-    if (code === "browser-full") return { ok: false, code, until: new Date(now + 60_000).toISOString() };
+    if (code === "browser-full") return { ok: false, code, until: new Date(clock.now() + 60_000).toISOString() };
     return { ok: false, code, status: null };
   };
   type Asked = { readonly name: string; readonly value: string };
@@ -315,7 +316,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     const status = isSame ? 304 : isRest ? 206 : (page.status ?? 200);
     return { ok: true, status, headers: all.map(([name, value]) => ({ name, value })), body, at: when() };
   };
-  const when = () => new Date(now).toISOString() as Instant;
+  const when = () => new Date(clock.now()).toISOString() as Instant;
   const visit = async (asked: Visit, oversight: Oversight) => {
     if (stands.browser !== null) return refusal(stands.browser);
     const rule = await oversight.rule({
@@ -344,6 +345,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         outcome,
         status: 200,
         bytes: part?.body ?? null,
+        mementoDatetime: null,
       });
     }
     const document = shown.html === undefined ? own : bytesOf(shown.html);
@@ -453,7 +455,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const given = holds(REVIEW_PACKAGE);
   /** What stands in the way of putting a derived file, while set: the store fails, or the run is cut off there. */
   const putting: { stands: "fails" | "cut off" | "cut off before" | null } = { stands: null };
-  const bucket = new Proxy(env.FILES, {
+  const bucket = new Proxy(timeless(env.FILES), {
     get: (files, asked) => {
       const own = Reflect.get(files, asked);
       if (typeof own !== "function") return own;
@@ -509,7 +511,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     for (let i = 0; i < 100; i += 1) {
       const report = await fire(scheduler);
       assert.deepEqual(report.threw, [], "a consumer threw");
-      if (alarm === null || alarm > now) return;
+      if (alarm === null || alarm > clock.now()) return;
     }
     assert.fail("the consumers never rest");
   };
@@ -530,7 +532,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     archiveSave: "declined" as const,
   });
   const fetchedAs = async (who: Who, address: string, over: object = {}): Promise<InformationId> => {
-    now += 1000;
+    clock.advance(1000);
     const outcome = await done(who, captureAddress, { ...askingFor(address), signIn: null, ...over });
     if (!("document" in outcome)) assert.fail(JSON.stringify(outcome));
     useJudged(capturing, [outcome.document]);
@@ -573,7 +575,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       args: A,
     ) => codeOf(await ask(who, op, args)),
     as,
-    now: () => new Date(now).toISOString() as Instant,
+    now: () => new Date(clock.now()).toISOString() as Instant,
     settle,
     /** Lets time go by, with nothing fired. */
     /** Lets the consumer begin a run that is cut off once the store has a file, or before. */
@@ -581,14 +583,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       putting.stands = isPut ? "cut off" : "cut off before";
       const run = deriveConsumer(State.of(reviewing)).run(
         await as("scheduler"),
-        new Date(now).toISOString() as Instant,
+        new Date(clock.now()).toISOString() as Instant,
       );
       await Promise.race([run, new Promise((resolve) => setTimeout(resolve, 100))]);
       putting.stands = null;
     },
-    wait: (milliseconds: number): void => void (now += milliseconds),
+    wait: (milliseconds: number): void => clock.advance(milliseconds),
     pass: async (milliseconds: number): Promise<void> => {
-      now += milliseconds;
+      clock.advance(milliseconds);
       await settle();
     },
     /** One transaction of a package above in a call. */
@@ -608,7 +610,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     },
     /** A file that somebody gave a member, a second after what came before. */
     bring: async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> => {
-      now += 1000;
+      clock.advance(1000);
       const bytes = typeof words === "string" ? bytesOf(words) : words;
       const { upload } = await done(who, beginUpload, {
         sha256: sha256(bytes),
@@ -642,7 +644,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     askedFor: async (who: Who, address: string, words: string): Promise<InformationId> => {
       pages.set(address, { type: "text/html; charset=utf-8", body: bytesOf(`<!doctype html>${words}`) });
       await done(who, askForCapture, askingFor(address));
-      now += MINUTE;
+      clock.advance(MINUTE);
       await settle();
       const [one] = addressServings(captureHold(capturing), { address });
       const document = one?.document ?? assert.fail("the request brought nothing in");

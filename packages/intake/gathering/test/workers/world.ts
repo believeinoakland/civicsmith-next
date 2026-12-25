@@ -1,6 +1,8 @@
 // The world of this package's tests: the package over the real packages beneath it, with a clock that stands until it is
 // moved, a browser that reaches only the addresses a test gives it, and members who call by their names.
+
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import { browserNotices, type Oversight, type Visit } from "@civicsmith/fleet-browser";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
@@ -90,7 +92,8 @@ import {
   wholenessOf,
 } from "../../contract.ts";
 
-export const DAY = 24 * 60 * 60_000;
+export * from "@civicsmith/clock";
+
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const RUN = "run-1" as RunId;
 /** A watch that a package above keeps, of ann's. */
@@ -133,8 +136,7 @@ type Page = {
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv, largeArchives: LargeArchives | null = null) {
-  let now = Date.UTC(2026, 11, 22, 9, 30);
-  const clock = { now: () => now };
+  const clock = keepTime(START);
   const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
   const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const store = value(openStore(state.storage, name, clock, randomness));
@@ -207,7 +209,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     activeMember: (member: string) => active.has(member),
   });
   const files = holds(CAPTURED_FILES_PACKAGE);
-  const captured = value(openFiles(env.FILES, name, "captured"));
+  const captured = value(openFiles(timeless(env.FILES), name, "captured"));
   const keeping = value(startCapturedFiles({ ...files, files: captured }));
   /** Whether every file is released for use. */
   const uses = { released: true };
@@ -229,7 +231,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   const stands: { browser: string | null; source: string | null } = { browser: null, source: null };
   const refusal = (code: string) => {
     if (code === "throws") throw new Error("the call was cut off");
-    if (code === "browser-full") return { ok: false, code, until: new Date(now + 60_000).toISOString() };
+    if (code === "browser-full") return { ok: false, code, until: new Date(clock.now() + 60_000).toISOString() };
     return { ok: false, code, status: null };
   };
   type Asked = { readonly name: string; readonly value: string };
@@ -247,7 +249,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     const range = isRest ? { "content-range": `bytes ${at}-${page.body.length - 1}/${page.body.length}` } : {};
     const all = Object.entries({ "content-type": page.type, ...page.headers, ...range });
     const body = bodyOf(isSame ? new Uint8Array() : page.body.subarray(at), page.isBroken === true && !isRest, () => {
-      now += page.takes ?? 0;
+      clock.advance(page.takes ?? 0);
     });
     const status = isSame ? 304 : isRest ? 206 : (page.status ?? 200);
     return { ok: true, status, headers: all.map(([name, value]) => ({ name, value })), body, at: when() };
@@ -256,7 +258,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   /** The sites ann is remembered at, and those she was forgotten at. */
   const sites: string[] = [];
   const forgotten: string[] = [];
-  const when = () => new Date(now).toISOString() as Instant;
+  const when = () => new Date(clock.now()).toISOString() as Instant;
   const visit = async (asked: Visit, oversight: Oversight) => {
     if (stands.browser !== null) return refusal(stands.browser);
     const rule = await oversight.rule({
@@ -285,6 +287,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
         outcome,
         status: 200,
         bytes: part?.body ?? null,
+        mementoDatetime: part?.headers?.["memento-datetime"] ?? null,
       });
     }
     const document = shown.html === undefined ? own : bytesOf(shown.html);
@@ -307,7 +310,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
         stands.browser !== null
           ? refusal(stands.browser)
           : secret === "theirs"
-            ? { ok: true, opening: `opening-${(openings += 1)}`, until: new Date(now + 15 * 60_000).toISOString() }
+            ? {
+                ok: true,
+                opening: `opening-${(openings += 1)}`,
+                until: new Date(clock.now() + 15 * 60_000).toISOString(),
+              }
             : { ok: false, code: "not-remembered" },
       close: async () => ({ ok: true }),
       forgetPlace: async ({ site }: { readonly site: string }) => {
@@ -319,7 +326,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
         const presents = { identification: null, hints: [] };
         return { ok: true, places: sites.map((site) => ({ site, ...kept, presents })) };
       },
-      beginSignIn: async () => ({ ok: true, ticket: "a-ticket", until: new Date(now + 60_000).toISOString() }),
+      beginSignIn: async () => ({ ok: true, ticket: "a-ticket", until: new Date(clock.now() + 60_000).toISOString() }),
     },
     { get: (target, asked) => Reflect.get(target, asked) ?? unreachable },
   ) as never;
@@ -412,7 +419,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     for (let i = 0; i < 100; i += 1) {
       const report = await fire(scheduler);
       assert.deepEqual(report.threw, [], "a consumer threw");
-      if (alarm === null || alarm > now) return;
+      if (alarm === null || alarm > clock.now()) return;
     }
     assert.fail("the consumers never rest");
   };
@@ -479,16 +486,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       args: A,
     ) => codeOf(await ask(who, op, args)),
     as,
-    now: () => new Date(now).toISOString() as Instant,
+    now: () => new Date(clock.now()).toISOString() as Instant,
     settle,
     pass: async (milliseconds: number): Promise<void> => {
-      now += milliseconds;
+      clock.advance(milliseconds);
       await settle();
     },
     /** Lets time pass and fires where the alarm is due, though a consumer be cut off, which a throw stands for. */
     stoppedIn: async (milliseconds: number): Promise<void> => {
-      now += milliseconds;
-      for (let i = 0; i < 100 && alarm !== null && alarm <= now; i += 1) await fire(scheduler);
+      clock.advance(milliseconds);
+      for (let i = 0; i < 100 && alarm !== null && alarm <= clock.now(); i += 1) await fire(scheduler);
     },
     waiting: waitingFiles(capturing),
     naming: (bytes: Uint8Array) => namingOf(fileHold(keeping), sha256(bytes)),

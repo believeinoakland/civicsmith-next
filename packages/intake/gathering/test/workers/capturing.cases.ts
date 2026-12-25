@@ -12,11 +12,10 @@ import {
   requestsEnded,
   type StandingOrder,
 } from "../../contract.ts";
-import { bytesOf, codeOf, TIPS, value, WATCH, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, HOUR, TIPS, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PLAN = "https://city.example.org/plan.pdf";
 const PAGE = "https://city.example.org/minutes";
-const HOUR = 60 * 60_000;
 const pdf = (words = "a plan") => ({ type: "application/pdf", body: bytesOf(`%PDF-1.7\n${words}\n%%EOF`) });
 const html = (body: string) => ({
   type: "text/html; charset=utf-8",

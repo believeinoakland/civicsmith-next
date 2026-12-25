@@ -30,6 +30,7 @@
     "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",

@@ -248,11 +248,12 @@ export const Cases = casesObject({
         ["find.html", SHORT, true],
       ],
     );
+    // What the receipt of a file cut from one says of its origin may be cut too.
     assert.deepEqual(
       factsChanged(w.capturing, null, 200)
         .changed.map(({ document }) => document)
         .toSorted(),
-      gone.toSorted(),
+      [...gone, file.document].toSorted(),
     );
 
     const [kept] = value(transportOf(w.capturing, ann, mine.document));
