@@ -4,8 +4,8 @@
 // threat was found, or of which an engine warned, until two members, or a second engine, release it; grades how risky
 // a file is to open; shows a file as an inert view, one that waits in the inbox too, and as a copy rebuilt without its
 // active parts; says when the original opens; and keeps the outside tools a team chose. It keeps no record of who
-// opened, looked at or asked about which file. It is given the captured files as they are (`intake/capture`'s
-// `rawFiles`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
+// opened, looked at or asked about which file. It is given the captured files as they are (`rawFiles` of
+// `intake/captured-files`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
 // capture. It lives in the corpus.
 //
 // Everything is kept for a file of a document, never for bytes alone: two documents of the same bytes are judged apart,

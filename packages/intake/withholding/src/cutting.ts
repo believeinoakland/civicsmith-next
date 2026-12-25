@@ -15,7 +15,7 @@ import { cutGathered } from "@civicsmith/intake-gathering";
 import { cutReviewed } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { isCutBack, receiptsOf } from "@civicsmith/kernel-provenance";
+import { isCutBack, isSameAddress, receiptsOf } from "@civicsmith/kernel-provenance";
 import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import { cutLookAddress } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
@@ -63,24 +63,13 @@ function shorterOf(address: string, keep: string | null): string | null {
   return !/[?#]/.test(address) && normalizeAddress(kept) === normalizeAddress(address) ? address : kept;
 }
 
-/** Whether some words are an address that is cut back and nothing more, however it is spelled, over `http` or `https`,
- *  with its scheme or not. What follows `#` tells no two apart, save where that alone is cut. */
-function isAddress({ address, kept }: AddressShortened): (words: string) => boolean {
-  const form = (words: string) => {
-    const bare = words.trim().replace(/^https?:\/\//i, "");
-    return normalizeAddress(`https://${bare}`);
-  };
-  const fragment = (words: string) => /#.*$/s.exec(words.trim())?.[0] ?? "";
-  const isFragmentCut = form(address) === form(kept);
-  return (words) => form(words) === form(address) && (!isFragmentCut || fragment(words) === fragment(address));
-}
 /** Puts the shorter address in place of a reason kept here that is the longer one and nothing more: with a flagged
  *  place, a removal or an approval. Where another's public capture keeps the longer whole, only what is kept of a
  *  document cut there is reached. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutOwn(state: State, open: Transaction, cut: AddressShortened): void {
   const tx = joinTransaction(open, state.given.store);
-  const isIt = isAddress(cut);
+  const isIt = (words: string): boolean => words !== cut.kept && isSameAddress(words, cut.address);
   // The host stands in every spelling of the address but an international one, and few rows hold it.
   const host = /^https?:\/\/([^/?#:]*)/i.exec(cut.address)?.[1]?.toLowerCase() ?? "";
   const word = host.includes("xn--") ? "" : host;

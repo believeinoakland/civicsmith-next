@@ -93,6 +93,7 @@ import {
   usesOfPower as usesOfPowerImpl,
   withdrawObligation as withdrawObligationImpl,
 } from "./src/declare.ts";
+import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
   commitmentsReader as commitmentsReaderImpl,
@@ -103,6 +104,7 @@ import {
   obligationOf as obligationOfImpl,
   occurrenceAt as occurrenceAtImpl,
   overdueNoticed as overdueNoticedImpl,
+  overdueNow as overdueNowImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
@@ -1224,6 +1226,73 @@ export const overdueNoticed: (
   { readonly items: readonly Transition[]; readonly next: OverduePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = overdueNoticedImpl;
+
+/** An occurrence that stands overdue: its obligation and the version read, the occurrence as `occurrenceAt` derives it,
+ *  and since when: the end of its due date, or of the latest day that may be. */
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+export type OverdueOccurrence = {
+  readonly obligation: ObligationId;
+  readonly version: number;
+  readonly occurrence: Occurrence;
+  readonly since: Instant;
+};
+/** A page of the occurrences that stand overdue, the instant it is as of, and what could not be read as they were looked
+ *  for, by which one may be missing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type OverdueNow = Page<OverdueOccurrence> & {
+  readonly asOf: Instant;
+  readonly unread: readonly SourceUnread[];
+};
+
+/** Takes the handle, the call's context, an obligation or `null` for every one, a position (or `null`) and a limit (at
+ *  most 500), and answers the occurrences of adopted obligations, or of the one named, that stand overdue as of the call
+ *  and that it may see, the latest to become so first (`OverdueOccurrence.since`). Each is worked out at the read, and
+ *  none is taken from what `overdueNoticed` once told, so one met since is gone and one not recorded yet is there. They
+ *  are looked for in the days `occurrencesOf` reads by default, and up to two years ahead where the due date is counted
+ *  back from its trigger. An obligation withdrawn, and a person's under a law that is a benchmark for them, are left out
+ *  as `overdueNoticed` leaves them. A call that has gone through some hundreds of the instances that start occurrences
+ *  answers what it is then sure of, so a page may hold fewer than the limit, or none, and still give a position to go on
+ *  from: all is read once that is `null`. An obligation of which nothing is sure before its end, since all it starts is
+ *  due at one moment or no day tells when that is due, is gone through whole, as `occurrencesOf` goes through it. The
+ *  position is what the last occurrence answered says of itself, or the moment looked back to: it holds though that one
+ *  was met since, and is refused where it is not of this form or its obligation is not the call's to see. Read by `slice/understanding`, for what it shows as "Noticed". */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const overdueNow: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: ObligationId | null; readonly after: string | null; readonly limit: number },
+) => Promise<Outcome<OverdueNow, ArgumentsMalformed | ObligationUnknown | PositionMalformed>> = overdueNowImpl;
+
+/** A position in the feed of what was done to obligations. Positions only increase, and those given to what is done
+ *  follow the clock, so that a team's copy put back goes on past every position read before. */
+export type ObligationPosition = Branded<number, "ObligationPosition">;
+
+/** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
+ *  recorded, `occurrence` being that occurrence's key and else `null`. */
+export type ObligationChanged = {
+  readonly position: ObligationPosition;
+  readonly obligation: ObligationId;
+  readonly occurrence: OccurrenceKey | null;
+  readonly did: "revised" | "withdrawn" | "state_recorded";
+  readonly at: Instant;
+};
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order what was done to obligations: revised, or withdrawn; and each change recorded of an occurrence's state, by
+ *  the obligation and the occurrence's key; and `next`, the position to read after: the one given where nothing
+ *  followed. What was done before the feed was kept comes first in it, once the consumer's next pass begins or the next
+ *  act is told; of that, what was done in one second comes in an order that stays, which need not be the one it was done
+ *  in. Internal: it applies no sight. Read by `slice/reevaluation`. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export const obligationsChangedAfter: (
+  obligations: Obligations,
+  after: ObligationPosition | null,
+  limit: number,
+) => { readonly changes: readonly ObligationChanged[]; readonly next: ObligationPosition | null } =
+  obligationsChangedAfterImpl;
 
 /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and
  *  what could not be read while they were derived, as `Occurrences` states it. */

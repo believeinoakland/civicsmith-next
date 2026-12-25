@@ -30,7 +30,7 @@ import type * as C from "../contract.ts";
 import { limitedAmong, limitedWithin, reached, withAll } from "./made-from.ts";
 import { factsOf, isSeen, isSession, State } from "./state.ts";
 import { CANDIDATE, REDACTION } from "./tables.ts";
-import { accept, isLine, isSaid, isWords, limitOf, must, refuse } from "./values.ts";
+import { accept, isLine, isReason, isSaid, isWords, limitOf, must, refuse } from "./values.ts";
 
 type Document = Id<string>;
 
@@ -124,7 +124,7 @@ export const openRun = (
     state,
     ctx,
     documents,
-    isLine(reason, REASON_MAX),
+    isLine(reason, REASON_MAX) && isReason(reason),
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;
@@ -147,7 +147,7 @@ export const handRun = (
     state,
     ctx,
     documents,
-    isWords(reason, WORDS_MAX),
+    isWords(reason, WORDS_MAX) && isReason(reason),
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;

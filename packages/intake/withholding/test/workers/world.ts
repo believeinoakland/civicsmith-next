@@ -179,6 +179,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   // ---- members and calls ----
 
   const active = new Set<string>(["ann", "bo", "cy", "dee"]);
+  /** Whose projects' material is kept away from whom. */
+  const keptAway = new Map<string, readonly Id<string>[]>();
   const contributes = (member: string): boolean => active.has(member) && member !== "dee";
   const ops = createOps<string, string>(clock);
   value(
@@ -199,6 +201,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       value: {
         projects: caller.class === "scheduler" ? "all" : (IN[caller.actsFor ?? ""] ?? []),
         skeleton: [],
+        keptAway: keptAway.get(caller.actsFor ?? "") ?? [],
         administers: false,
       },
     })),
@@ -490,6 +493,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     heldFor,
     litigation: hold,
     active,
+    keptAway,
     ask,
     done,
     refused: async <A, T extends JsonValue, C extends string, N extends Nature>(

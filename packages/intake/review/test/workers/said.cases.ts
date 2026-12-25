@@ -134,6 +134,9 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", corroborateCopy, { ...match, posted: wrong }), "not_posted");
     assert.equal(await w.refused("cy", corroborateCopy, { ...match, held: limited }), "document_unknown");
     assert.equal(await w.refused("bo", corroborateCopy, { ...match, reason: "" }), "words_malformed");
+    // The record keeps the reason for good, so it is never an address that may have to be cut back.
+    const bare = { ...match, reason: "https://db.example.com/?q=jane doe" };
+    assert.equal(await w.refused("bo", corroborateCopy, bare), "words_malformed");
     w.use(posted, "scan_threat");
     assert.equal(await w.refused("bo", corroborateCopy, match), "document_not_in_use");
     w.use(posted, null);

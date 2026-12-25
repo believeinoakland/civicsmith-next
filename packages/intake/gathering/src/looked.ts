@@ -1,8 +1,14 @@
 // What asking an address came to, as the log of looks has it. In the call of whoever looked it is written in the
 // transaction that ends the capture; elsewhere it is kept there as owed, and given to the log at the next firing.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { type AlreadyHeld, addressServings, type Captured } from "@civicsmith/intake-capture";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import {
+  type AlreadyHeld,
+  addressServings,
+  CAPTURE_PAGE_MAX,
+  type Captured,
+  documentFacts,
+} from "@civicsmith/intake-capture";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook, carryLook, type LookGiven } from "@civicsmith/slice-looks";
@@ -15,7 +21,10 @@ import { rowsIn, type State } from "./state.ts";
 import { REQUEST } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
-type Found = Pick<LookGiven, "at" | "state" | "governed" | "condition" | "bound" | "result" | "change" | "detail">;
+type Found = Pick<
+  LookGiven,
+  "at" | "level" | "state" | "governed" | "condition" | "bound" | "result" | "change" | "detail"
+>;
 /** A look owed to the log: what it found, `isThere` in place of the result where the file is at the address and wasn't
  *  taken, so that the address stands in its request alone; and the member who looked, `null` for a run's or an act's,
  *  which the system makes. */
@@ -23,6 +32,21 @@ export type LookOwed = Omit<Found, "result"> & { readonly isThere: boolean; read
 const there = (r: Request) => ({ kind: "address", address: normalizeAddress(r.address) }) as const;
 
 const code = (word: string): ForeignCode => word as ForeignCode;
+/** Whether the record holds, open to the team, what an address served before now: a look says nothing of a document that
+ *  is limited to projects, since it may be shown to who can't see that. */
+function isHeldFrom(state: State, r: Request): boolean {
+  const brought = broughtBefore(state, r);
+  const held = [
+    ...(brought === null ? [] : [brought]),
+    ...servedBefore(state, r.address).map(({ document }) => document),
+  ];
+  const asked = [...new Set(held)].slice(0, CAPTURE_PAGE_MAX) as Id<string>[];
+  return documentFacts(state.given.capturing, asked).some((facts) => facts !== null && facts.limitedTo === null);
+}
+/** A capture is a look among the documents; so is an attempt that brought nothing in, where something is held from its
+ *  address. Any other is a look on the internet. */
+// canon:arfq6z — What each level's looks record
+const levelOf = (state: State, r: Request): Found["level"] => (isHeldFrom(state, r) ? "documents" : "internet");
 const NOTHING = { governed: false, condition: null, bound: null, result: null, change: null, detail: null } as const;
 
 /** Why nothing was captured, as a look. */
@@ -30,7 +54,8 @@ function lookOf(state: State, r: Request, said: C.NotCaptured, at: Instant): Fou
   const { why, reason, status, unprotected } = said;
   const isTold = reason !== null || status !== null || unprotected !== null;
   const values = { reason: reason === null ? null : code(reason), status, unprotected };
-  const given = { ...NOTHING, at, detail: isTold ? { code: code("capture"), values } : null };
+  const level = levelOf(state, r);
+  const given = { ...NOTHING, at, level, detail: isTold ? { code: code("capture"), values } : null };
   const unsure = (condition: string) =>
     ({ ...given, state: "looked_indeterminate", condition: code(condition) }) as const;
   switch (why) {
@@ -41,8 +66,7 @@ function lookOf(state: State, r: Request, said: C.NotCaptured, at: Instant): Fou
       return { ...unsure("source_unreachable") };
     case "source_refused": {
       if (reason !== "not_found") return unsure(reason ?? why);
-      const wasThere = servedBefore(state, r.address).length > 0 || broughtBefore(state, r) !== null;
-      return { ...given, state: "looked_absent", change: wasThere ? "gone" : null };
+      return { ...given, state: "looked_absent", change: level === "documents" ? "gone" : null };
     }
     default:
       if (!why.startsWith("over_limit_") && why !== "format_not_taken") return unsure(why);
@@ -56,9 +80,10 @@ function lookOf(state: State, r: Request, said: C.NotCaptured, at: Instant): Fou
   }
 }
 /** The attempt ended with its request, before the source had answered. */
-const unfinished = (at: Instant): Found => ({
+const unfinished = (state: State, r: Request, at: Instant): Found => ({
   ...NOTHING,
   at,
+  level: levelOf(state, r),
   state: "looked_indeterminate",
   condition: code("capture_unfinished" satisfies C.CaptureUnfinished),
 });
@@ -88,7 +113,7 @@ export function seenBefore(state: State, r: Request, source: Pick<Source, "throu
 
 /** What the log is given of a look at the request's address, but for what it found. */
 const about = (r: Request, authority: LookGiven["authority"]) =>
-  ({ level: "internet", authority, subject: { kind: "address", address: normalizeAddress(r.address) } }) as const;
+  ({ authority, subject: { kind: "address", address: normalizeAddress(r.address) } }) as const;
 /** Under what a look that brought nothing in was made. */
 function authorityOf(r: Request): LookGiven["authority"] {
   if (r.run !== null) return { kind: "run", act: r.run as never };
@@ -110,7 +135,7 @@ export function lookFiled(
   const change = before === null ? "first" : before === filed.document ? "unchanged" : "changed";
   const under = r.by === "member" ? ({ kind: "capture", document: filed.document } as const) : authorityOf(r);
   const result = { kind: "capture", capture: filed.capture } as const;
-  const found: Found = { ...NOTHING, at, state: "present", result, change };
+  const found: Found = { ...NOTHING, at, level: "documents", state: "present", result, change };
   must(appendLook(state.given.looks, tx, ctx, { ...about(r, under), ...found }), "a look");
 }
 /** Records what came of the last attempt of a request that ended with nothing in: what it `said`, and when it was made;
@@ -130,7 +155,7 @@ export function lookEnded(
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   const isHeldBack = !r.mayHaveAsked && typeof refusal === "object" && refusal?.why === "host_held";
   const ended = came ?? (isHeldBack ? { said: refusal, at: r.attempted } : null);
-  const found = ended === null ? unfinished(r.attempted) : lookOf(state, r, ended.said, ended.at);
+  const found = ended === null ? unfinished(state, r, r.attempted) : lookOf(state, r, ended.said, ended.at);
   const isTheirs =
     ctx !== null && (r.by === "member" ? ctx.caller === r.member : r.run === null || ctx.class !== "interface");
   if (isTheirs) must(appendLook(state.given.looks, tx, ctx, { ...about(r, authorityOf(r)), ...found }), "a look");

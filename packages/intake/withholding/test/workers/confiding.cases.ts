@@ -141,7 +141,8 @@ export const Cases = casesObject({
     assert.deepEqual(codes(await open(w, "ann", archive)), ["done"]);
     assert.equal(codeOf(await limit(w, "ann", [plan])), "not_the_receiver");
     assert.deepEqual(await limit(w, "ann", [archive]), { ok: false, code: "not_the_receiver", items: [plan] });
-    assert.equal(codeOf(await w.ask("ann", openToTeam, { documents: [archive], reason: " " })), "words_malformed");
+    for (const reason of [" ", "https://db.example.com/?q=jane+doe"])
+      assert.equal(codeOf(await w.ask("ann", openToTeam, { documents: [archive], reason })), "words_malformed");
   },
 
   "opening tells all that stands beside a document, and nothing that doesn't": async (state, env) => {

@@ -2974,6 +2974,12 @@ export const OWNERS_REFUSALS = {
   calendar: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
+  capture: {
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
+  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
@@ -3107,8 +3113,8 @@ export const OWNERS_REFUSALS = {
   review: {
     link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
     words_malformed: [
-      "The text is empty, longer than fits here, or has more than one line where one line is kept.",
-      "Write something, shorten it, or put it on a single line.",
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
   ties: {
@@ -3121,8 +3127,8 @@ export const OWNERS_REFUSALS = {
   },
   withholding: {
     words_malformed: [
-      "The text is empty, longer than fits here, or has more than one line where one line is kept.",
-      "Write something, shorten it, or put it on a single line.",
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
   ...OUTSIDE_OWNERS_REFUSALS,
@@ -3130,6 +3136,7 @@ export const OWNERS_REFUSALS = {
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
+  capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   datasets: OwnRefusals<typeof Datasets>;

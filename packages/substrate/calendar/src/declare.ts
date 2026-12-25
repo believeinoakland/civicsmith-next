@@ -132,6 +132,9 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
+/** The classes of a look that a package's housekeeping makes too, with no member behind it. */
+const HOUSEKEEPING: readonly CallerClass[] = ["interface", "assistant", "scheduler"];
+
 /** Declares a look, which members in their session reach, and the assistant too unless the classes say otherwise. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -222,14 +225,14 @@ export const parseDecide = parser<Args<typeof C.decideQuestion>>({
 export const decideQuestion: typeof C.decideQuestion = authoredOp("decide_question", parseDecide);
 
 export const parseReadInstance = parser<Args<typeof C.readInstance>>({ progression: "text", entity: "text" });
-export const readInstance: typeof C.readInstance = lookOp("read_instance", parseReadInstance);
+export const readInstance: typeof C.readInstance = lookOp("read_instance", parseReadInstance, HOUSEKEEPING);
 
 export const parseInstancesFor = parser<Args<typeof C.instancesFor>>({
   over: "texts",
   after: "text?",
   limit: "number",
 });
-export const instancesFor: typeof C.instancesFor = lookOp("instances_for", parseInstancesFor);
+export const instancesFor: typeof C.instancesFor = lookOp("instances_for", parseInstancesFor, HOUSEKEEPING);
 
 // ---- due dates ----
 
@@ -281,8 +284,8 @@ export const parseExpectedMeetings = parser<Args<typeof C.expectedMeetings>>({
   from: "text",
   to: "text",
 });
-export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings, [
-  "interface",
-  "assistant",
-  "scheduler",
-]);
+export const expectedMeetings: typeof C.expectedMeetings = lookOp(
+  "expected_meetings",
+  parseExpectedMeetings,
+  HOUSEKEEPING,
+);

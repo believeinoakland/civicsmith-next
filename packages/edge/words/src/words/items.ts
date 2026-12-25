@@ -47,7 +47,7 @@ export const ITEMS = {
   removed_bytes_held: {
     name: "Something removed elsewhere is still held here",
     says: {
-      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held here.",
+      removed_elsewhere: "The same file was removed elsewhere in your team's record on {on}, and is still held here.",
       unlawful_to_hold: "It was removed because it is unlawful to hold.",
       confidential: "It was removed because it was given in confidence.",
       court_order: "It was removed because a court ordered it.",

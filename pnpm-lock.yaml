@@ -5128,6 +5128,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -5146,9 +5149,6 @@ importers:
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
-      '@civicsmith/slice-sweeps':
-        specifier: workspace:*
-        version: link:../sweeps
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -5179,6 +5179,9 @@ importers:
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
+      '@civicsmith/world-standing-acts':
+        specifier: workspace:*
+        version: link:../../../tools/world-standing-acts
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -5291,9 +5294,6 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
-      '@civicsmith/slice-operations':
-        specifier: workspace:*
-        version: link:../operations
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../public-docket
@@ -5361,9 +5361,6 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
-      '@civicsmith/slice-sweeps':
-        specifier: workspace:*
-        version: link:../sweeps
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
@@ -5421,6 +5418,9 @@ importers:
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources
+      '@civicsmith/world-standing-acts':
+        specifier: workspace:*
+        version: link:../../../tools/world-standing-acts
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6383,6 +6383,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/entities
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -6401,9 +6404,6 @@ importers:
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
-      '@civicsmith/slice-sweeps':
-        specifier: workspace:*
-        version: link:../sweeps
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
@@ -6449,6 +6449,9 @@ importers:
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
+      '@civicsmith/world-standing-acts':
+        specifier: workspace:*
+        version: link:../../../tools/world-standing-acts
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -10236,6 +10239,61 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../packages/kernel/store
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../world-capture
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  tools/world-standing-acts:
+    dependencies:
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../packages/intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../packages/intake/file-safety
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../packages/kernel/authority
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../packages/kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../packages/kernel/ops
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../packages/kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../packages/kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../packages/kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../packages/kernel/work
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../../packages/slice/looks
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../../packages/slice/operations
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../../packages/slice/standing-acts
+      '@civicsmith/slice-sweeps':
+        specifier: workspace:*
+        version: link:../../packages/slice/sweeps
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../world-capture

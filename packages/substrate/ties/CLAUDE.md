@@ -33,7 +33,7 @@ Ties answers a search (`src/searched.ts`; `TiesRecordType`, `TiesField` and `Tie
 
 Every derivation through an entity is kept as it was made, one that found no pair included (`derivation_made`), and `derivationsMade` offers them in order, at positions never given again (`last_position` outlives a purge), with no sight applied, to the package that hands each to the log of looks.
 
-**Limiting a document afterward:** `connectionsResting` tells `intake/capture` which members' connections, sources, confirmed memberships and themes rest, by no edge, on what is to be limited; what the system connects by its rules goes with either document. An end may be anything the record holds, so how it stands is asked of `kernel/passages`' `standsOutside`, given by the root. A table or a kind of connection added is judged in `src/resting.ts`.
+**Limiting a document afterward:** `connectionsResting` tells `intake/withholding` which members' connections, sources, confirmed memberships and themes rest, by no edge, on what is to be limited; what the system connects by its rules goes with either document. An end may be anything the record holds, so how it stands is asked of `kernel/passages`' `standsOutside`, given by the root. A table or a kind of connection added is judged in `src/resting.ts`.
 
 Export classes: every table is exported. `TIES_READINGS` (`src/readings.ts`) states what the rows name: each system rule's versions, as its history. A table added is stated there.
 
