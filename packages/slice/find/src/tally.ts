@@ -1,5 +1,6 @@
 // How the text of the documents in scope stands, beside an answer about passages.
-import type { NothingReads, TextRepair } from "@civicsmith/intake-acquisition";
+import type { TextRepair } from "@civicsmith/intake-acquisition";
+import type { NothingReads } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { Cut, TextTally } from "../contract.ts";
 import type { Call } from "./call.ts";

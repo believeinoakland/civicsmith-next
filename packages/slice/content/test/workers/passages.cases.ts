@@ -241,6 +241,8 @@ export const Cases = casesObject({
     assert.deepEqual([after.stale, after.machineRead, after.text.words], [false, false, "A bridge"]);
     ocr.state.engine = { ...ocr.state.engine, version: "9.9.9" };
     ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 8 TONS"]);
+    // Two requests by one member for one reason are told apart by when each was made.
+    w.clock.advance(1);
     await w.again(document, [picture]);
     const old = await w.done("ann", readContent, { document, address: read.address });
     assert.deepEqual([old.stale, old.current, old.text.words], [true, false, "WEIGHT LIMIT 3 TONS"]);

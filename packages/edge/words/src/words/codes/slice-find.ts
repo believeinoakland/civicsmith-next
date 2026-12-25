@@ -111,7 +111,10 @@ export const findHeldNowSince = vocabulary<Codes<At<Find.HeldNow, "since">>>()({
 export const findNotReadFor = vocabulary<
   Codes<Find.NotReadFor>,
   Record<never, never>,
-  { acquisition: readonly ["text_undetermined", "no_reader", "reader_failed", "words_lacking"] }
+  {
+    interpretation: readonly ["no_reader", "reader_failed", "words_lacking"];
+    text: readonly ["text_undetermined"];
+  }
 >()(
   {
     held: "It is being held back.",
@@ -125,7 +128,7 @@ export const findNotReadFor = vocabulary<
     not_minutes: "Events are looked for only in minutes.",
     kind_untold: "It can't be told what kind of document it is.",
   },
-  { acquisition: ["text_undetermined", "no_reader", "reader_failed", "words_lacking"] },
+  { interpretation: ["no_reader", "reader_failed", "words_lacking"], text: ["text_undetermined"] },
 );
 
 export const findLookedLooked = vocabulary<Codes<At<Find.Looked, "looked">>>()({

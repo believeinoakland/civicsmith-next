@@ -18,12 +18,17 @@ import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
-import { INTERPRETATION_PACKAGE, INTERPRETATION_READINGS } from "@civicsmith/intake-interpretation";
+import {
+  INTERPRETATION_PACKAGE,
+  INTERPRETATION_READINGS,
+  type Interpreting,
+  interpretationRebuild,
+} from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
 import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
-import { TEXT_PACKAGE, TEXT_READINGS } from "@civicsmith/intake-text";
+import { TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civicsmith/intake-text";
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
@@ -333,6 +338,8 @@ export const rebuildsOf = (made: {
   readonly capturing: Capturing;
   readonly gathering: Gathering;
   readonly reviewing: Reviewing;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly bias: Bias;
@@ -354,6 +361,8 @@ export const rebuildsOf = (made: {
   captureRebuild(made.capturing),
   gatheringRebuild(made.gathering),
   reviewRebuild(made.reviewing),
+  textRebuild(made.text),
+  interpretationRebuild(made.interpreting),
   acquisitionRebuild(made.acquiring),
   contentRebuild(made.contents),
   biasRebuild(made.bias),

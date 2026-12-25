@@ -6,7 +6,7 @@
 // and asks whether it still stands in a newer copy. Here too are a member's firsthand observations, which are content
 // they wrote; and the copies in which a photo and a member's document travel in a published case.
 //
-// How a document's text as a whole is read, page by page, is `intake/acquisition`'s; its files as they came, and the
+// How a document's text as a whole is read, page by page, is `intake/text`'s; its files as they came, and the
 // safe view of them, are `intake/file-safety`'s; a redacted copy is a document of its own, which `intake/capture`
 // makes. Legs, narrowing and the notices to whoever cites a passage are the citing package's. It lives in the corpus.
 //
@@ -501,7 +501,7 @@ export type WordStretch = {
 
 /** A piece's words: exactly as they stood when it was made, for a piece since read otherwise too; what each stretch of
  *  them is, in order, together covering them all, neighbors that are alike joined; and whether they are all of it,
- *  since one answer holds `KEPT_WORDS_MAX` characters and a longer piece is read on with `intake/acquisition`'s
+ *  since one answer holds `KEPT_WORDS_MAX` characters and a longer piece is read on with `intake/text`'s
  *  `readText`. `digest` is of all the piece's words, whether or not all are given here; it is what an attestation
  *  names, and it stays where the words were not kept. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves

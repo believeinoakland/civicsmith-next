@@ -128,9 +128,20 @@ export const newerOf = ({ supersededBy }: Table): ViewPart =>
         gapless,
         link(tableAt(supersededBy), said("screen.calculation.a-table")),
       );
+/** That another version stands beside a table, where the files' own dates don't say which is the later: neither is
+ *  called newer, final or right. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export const unorderedOf = ({ unordered }: Table): ViewPart =>
+  unordered === null
+    ? null
+    : together(
+        said("screen.calculation.table-unordered"),
+        gapless,
+        link(tableAt(unordered), said("screen.calculation.a-table")),
+      );
 
 /** One table, by all that tells it from another, since it has no name: its document, which part of the file, its columns,
- *  how many rows, for which dates, whether a newer one stands, and who read it in when. */
+ *  how many rows, for which dates, whether a newer one or one in no order stands beside it, and who read it in when. */
 const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPart = null): View =>
   row({
     key: table.key,
@@ -148,6 +159,7 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPa
       table.columns.length <= CELLS ? null : said(moreColumns(table.columns.length)),
       vintageOf(table),
       newerOf(table),
+      unorderedOf(table),
       readInBy(table, from),
     ],
   });

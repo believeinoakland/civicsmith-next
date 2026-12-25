@@ -524,7 +524,8 @@ export type PageLink = {
 
 /** Takes a page's document, a position (or `null`) and a limit, and answers its links in the page's order. They are
  *  read once the page is released for use, and never of a source cited and not captured (`nothing_captured`). Whether a
- *  target is held is judged now, through the caller's sight. Admitted to a member's session and to the assistant. */
+ *  target is held is judged now, through the caller's sight. Admitted to a member's session, to the assistant and to the
+ *  scheduler. */
 // canon:6ptqqv — Whether a deferred link's target is held is decided at read time
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 export const linksOf: Op<
