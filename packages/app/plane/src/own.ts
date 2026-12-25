@@ -103,6 +103,12 @@ import {
   reviewCopiesRebuild,
 } from "@civicsmith/slice-review-copies";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
+import {
+  STANDING_ACTS_PACKAGE,
+  STANDING_ACTS_READINGS,
+  type StandingActs,
+  standingActsRebuild,
+} from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
@@ -191,6 +197,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTRADICTION_PACKAGE,
   CONTRADICTION_ACTS_PACKAGE,
   STEPS_PACKAGE,
+  STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
   FOLLOWING_PACKAGE,
   REGISTERS_PACKAGE,
@@ -264,6 +271,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTRADICTION_READINGS,
   CONTRADICTION_ACTS_READINGS,
   STEPS_READINGS,
+  STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
   FOLLOWING_READINGS,
   REGISTERS_READINGS,
@@ -348,6 +356,7 @@ export const rebuildsOf = (made: {
   readonly publicRead: PublicRead;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
+  readonly acts: StandingActs;
   readonly operating: Operating;
   readonly following: Following;
   readonly registers: Registers;
@@ -371,6 +380,7 @@ export const rebuildsOf = (made: {
   publicReadRebuild(made.publicRead),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
+  standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
   followingRebuild(made.following),
   registersRebuild(made.registers),

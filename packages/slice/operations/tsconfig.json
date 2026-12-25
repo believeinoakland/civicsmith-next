@@ -74,6 +74,9 @@
     },
     {
       "path": "../../slice/looks"
+    },
+    {
+      "path": "../../slice/standing-acts"
     }
   ]
 }

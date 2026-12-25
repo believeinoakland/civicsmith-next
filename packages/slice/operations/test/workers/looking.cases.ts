@@ -2,17 +2,9 @@
 import assert from "node:assert/strict";
 import { observationsOf } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
+import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  checkNow,
-  looksFor,
-  newsAfter,
-  plantRequest,
-  resumeRequest,
-  stopAct,
-  takeVersion,
-  watches,
-} from "../../contract.ts";
+import { checkNow, looksFor, newsAfter, plantRequest, resumeRequest, takeVersion, watches } from "../../contract.ts";
 import { looks, watchOf } from "./acts.ts";
 import {
   type CallerName,

@@ -6068,7 +6068,13 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../standing-acts
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner

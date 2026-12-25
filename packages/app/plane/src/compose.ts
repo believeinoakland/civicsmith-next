@@ -331,10 +331,13 @@ import {
 } from "@civicsmith/slice-review-copies";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
+  standingBehind as actsBehind,
   OPERATIONS_BUNDLES,
   OPERATIONS_TEAM_TEXTS,
-  standingBehind as operationsBehind,
   registerProjectStanding,
+  STANDING_ACTS_ITEMS,
+  STANDING_ACTS_PACKAGE,
+  startStandingActs,
 } from "@civicsmith/slice-standing-acts";
 import {
   STEP_WORK,
@@ -1320,6 +1323,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   stepsMade = steps;
   const intake = { fetching, capturing, safety, provenance, looks };
+  const acts = kept(
+    startStandingActs({
+      ...holds(STANDING_ACTS_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(STANDING_ACTS_PACKAGE, OPERATIONS_BUNDLES),
+      items: itemsOf(STANDING_ACTS_PACKAGE, STANDING_ACTS_ITEMS),
+    }),
+  );
   const operating = kept(
     startOperations({
       ...holds(OPERATIONS_PACKAGE),
@@ -1330,7 +1342,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       withholding,
       text,
       interpreting,
-      record: recordOf(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
+      acts,
+      record: recordOf(OPERATIONS_PACKAGE),
       work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
       items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
     }),
@@ -1347,7 +1360,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
-      acts: operating,
+      acts,
       operating,
       entities,
       time,
@@ -1369,7 +1382,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
       items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
       secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      acts: operating,
+      acts,
       contents,
       following,
       entities,
@@ -1388,7 +1401,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       files: filesOf("imported"),
       record: recordOf(IMPORT_PACKAGE),
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
-      acts: operating,
+      acts,
       reading,
       bias,
       publication,
@@ -1509,11 +1522,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   kept(registerDemandKinds(members, profiles.demandKnown));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
-  kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
+  kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
       const behind = [
-        operationsBehind(operating, "watch"),
+        actsBehind(acts, "watch"),
         followingBehind(following),
         registersBehind(registers),
         importsStandingBehind(importing),
@@ -1640,7 +1653,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   // The head knows a project that is deactivated, and of none that it is closed.
   kept(
-    registerProjectStanding(operating, (project) =>
+    registerProjectStanding(acts, (project) =>
       owners(project) === null ? null : common.activeProject(project) ? "open" : "deactivated",
     ),
   );
@@ -1720,6 +1733,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     publicRead,
     reviewCopies,
     guides,
+    acts,
     operating,
     following,
     registers,

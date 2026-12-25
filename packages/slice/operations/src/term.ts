@@ -2,8 +2,7 @@
 // and lookaround does not make `(a|a)*` or `(a+)+` linear there. It is parsed here into a machine whose live states all
 // advance together over each character of the text, so its time is at most the text's length times the machine's size,
 // and that size is bounded as it is built. Pure.
-import type { FieldFault } from "../contract.ts";
-import { STANDING_LIMITS } from "./values.ts";
+import { type FieldFault, STANDING_LIMITS } from "@civicsmith/slice-standing-acts";
 
 /** The most states a term's machine may have, its counted repetitions written out. */
 const STATES_MAX = 1000;

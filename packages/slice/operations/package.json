@@ -37,9 +37,11 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
-    "@civicsmith/slice-looks": "workspace:*"
+    "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-standing-acts": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",

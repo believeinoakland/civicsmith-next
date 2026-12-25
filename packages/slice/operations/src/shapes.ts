@@ -1,7 +1,7 @@
 // Values as they enter from outside: each reader checks types alone and answers the value with its own fields. What a
 // request or a sweep says is judged field by field in `fields.ts`. Pure.
-import type { ExpungeGround } from "@civicsmith/kernel-store";
-import type { FrequencyReason, StandingProposal, StandingWordsItem, StandingWork } from "../contract.ts";
+import type { FrequencyReason } from "@civicsmith/slice-standing-acts";
+import type { StandingProposal, StandingWork } from "../contract.ts";
 import { ARCHIVE_SAVES, isObject, PAGES_AS } from "./fields.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -57,37 +57,4 @@ export function standingProposal(value: unknown): StandingProposal | null {
     default:
       return null;
   }
-}
-
-/** One of the four grounds of an expunging, with the order or the demand it names. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export function expungeGround(value: unknown): ExpungeGround | null {
-  if (!isObject(value)) return null;
-  const names = (...keys: readonly string[]) =>
-    keysAre(value, ["ground", ...keys]) && keys.every((key) => isText(value[key]));
-  const fits =
-    value.ground === "court_order"
-      ? names("order")
-      : value.ground === "lawful_demand"
-        ? names("demandKind", "demand")
-        : isOneOf(value.ground, ["unlawful_to_hold", "confidential"]) && names();
-  return fits ? (value as ExpungeGround) : null;
-}
-
-export function standingWordsItem(value: unknown): StandingWordsItem | null {
-  if (!isObject(value)) return null;
-  const names = (...keys: readonly string[]) => keysAre(value, keys) && keys.every((key) => isText(value[key]));
-  const { act, instead } = value;
-  const replaces =
-    instead === null ||
-    (isObject(instead) &&
-      keysAre(instead, ["title", "description"]) &&
-      isText(instead.title) &&
-      isTextOrNull(instead.description));
-  return names("pausedAt") ||
-    names("proposal") ||
-    names("declined", "project") ||
-    (keysAre(value, ["act", "instead"]) && isText(act) && replaces)
-    ? (value as StandingWordsItem)
-    : null;
 }

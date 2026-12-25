@@ -4,21 +4,28 @@
 
 import { documentFacts } from "@civicsmith/intake-capture";
 import { type DocumentForgetter } from "@civicsmith/intake-withholding";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { addressKey, closeAddress, haltAct, type StandingAct } from "@civicsmith/slice-standing-acts";
 import type { Found } from "../contract.ts";
-import { stop } from "./acting.ts";
-import { close, keyOf } from "./address.ts";
+import { heldAct, stands } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
-import { ACT, ADDRESS, LOOK, RUN_LINK, RUN_PAGE, SWEPT } from "./tables.ts";
+import { ADDRESS, LOOK, RUN_LINK, RUN_PAGE, SOURCE, SWEPT } from "./tables.ts";
 import { textOrNull, written } from "./values.ts";
+
+/** Why such an act stopped, as its history and the item of it say. */
+const REMOVED = "document_removed" as string as ForeignCode;
 
 const GONE: Found = { found: "indeterminate", why: "version_removed" };
 
 /** The acts that stand over a document: of its address, and those judged against it. */
-const actsOver = (state: OperationsState, document: string, key: string | null): readonly Row[] =>
-  state.rows(
-    sql`SELECT * FROM ${ACT} WHERE state = 'standing' AND (against = ${document} OR act IN (SELECT act FROM ${ADDRESS} WHERE address_key = ${key})) ORDER BY seq`,
-  );
+const actsOver = (state: OperationsState, document: string, key: string | null): readonly StandingAct[] =>
+  state
+    .rows(
+      sql`SELECT act FROM ${SOURCE} WHERE against = ${document} OR act IN (SELECT act FROM ${ADDRESS} WHERE address_key = ${key}) ORDER BY seq`,
+    )
+    .map(({ act }) => heldAct(state, String(act)))
+    .filter((act) => act !== null && stands(act)) as StandingAct[];
 
 function letGo(tx: Transaction, document: string): void {
   runIn(
@@ -27,7 +34,7 @@ function letGo(tx: Transaction, document: string): void {
   );
   runIn(tx, sql`UPDATE ${LOOK} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${LOOK} SET against = NULL WHERE against = ${document}`);
-  runIn(tx, sql`UPDATE ${ACT} SET against = NULL, against_key = NULL, watching = NULL WHERE against = ${document}`);
+  runIn(tx, sql`UPDATE ${SOURCE} SET against = NULL, against_key = NULL, watching = NULL WHERE against = ${document}`);
   runIn(tx, sql`UPDATE ${RUN_PAGE} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${RUN_LINK} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${SWEPT} SET document = NULL WHERE document = ${document}`);
@@ -42,10 +49,9 @@ export const forgetterOf =
     // To close the address of a limited document, or to stop another's act for it, would tell of the document.
     // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
     const address = facts === null || facts.limitedTo !== null ? null : textOrNull(facts.address);
-    const key = address === null ? null : keyOf(address);
-    if (key !== null) close(state, tx, key);
+    if (address !== null) closeAddress(state.hold("watch"), tx, address);
     // The member's call may not see every act that stops, so each bundle is written by the system's next run.
-    for (const act of actsOver(state, document, key))
-      stop(state, tx, null, act, { by: null, reason: null, code: "document_removed" });
+    for (const act of actsOver(state, document, address === null ? null : addressKey(address)))
+      haltAct(state.hold(act.kind), tx, null, act.act, REMOVED);
     letGo(tx, document);
   };

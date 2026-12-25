@@ -1,19 +1,17 @@
 // What is proposed: by the assistant or a member, taken up as a member's own act or set aside; and what a search is told.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
+import { actHistory, OPERATIONS_TEAM_TEXTS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptStanding,
-  actHistory,
   askForStanding,
   changeRequest,
   declineStanding,
   namedRequests,
-  OPERATIONS_TEAM_TEXTS,
   openStandingProposals,
   proposeStanding,
   type StandingProposal,
-  stopAct,
   sweeps,
   watches,
 } from "../../contract.ts";

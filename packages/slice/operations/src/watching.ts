@@ -4,93 +4,113 @@ import { type DocumentUnknown, documentFacts, type InformationId } from "@civics
 import { type ArchiveSaveChoice, keepBrowser } from "@civicsmith/intake-fetch";
 import { type PageAs } from "@civicsmith/intake-gathering";
 import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
-import type { NotAnOwner, NotJoined } from "@civicsmith/kernel-authority";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { VersionKey } from "@civicsmith/kernel-record";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type ActId,
+  type ActMovedOn,
+  type ActUnknown,
+  type ActUptake,
+  type AddressClosed,
+  actRunning,
+  actsInOrder,
+  addressKey,
+  type Frequency,
+  type FrequencyReason,
+  type FrequencySet,
+  makeAct,
+  type NamedRequestId,
+  noteOn,
+  type OperationsPage,
+  type PositionMalformed,
+  type ProjectUnknown,
+  projectJoined,
+  type ReasonMalformed,
+  reviseAct,
+  type StandingAct,
+  setGoing,
+  type WatchId,
+} from "@civicsmith/slice-standing-acts";
 import type {
-  ActMovedOn,
-  ActUnknown,
-  AddressClosed,
   AddressUnwatchable,
   DayRefused,
   DocumentLimited,
-  Frequency,
-  FrequencyReason,
-  FrequencySet,
-  NamedRequestId,
   NoProject,
   NoPublicAddress,
-  OperationsPage,
-  PositionMalformed,
-  ProjectUnknown,
-  ReasonMalformed,
-  TakenUp,
   VersionUnknown,
   Watch,
   WatchBasis,
-  WatchId,
 } from "../contract.ts";
-import { type Began, fieldsOf, hasJoined, isOwner, make, mayJoinIn, revise, setGoing } from "./acting.ts";
-import { isClosed, isPublic, keyOf } from "./address.ts";
-import { note } from "./history.ts";
+import { isClosed, isPublic } from "./address.ts";
+import { keepAsking, takeBack } from "./asking.ts";
 import { judgeAgainst } from "./judging.ts";
-import { type Listing, listActs } from "./listing.ts";
 import type { WatchFields } from "./looking.ts";
 import { lastLook, reachOf } from "./looks.ts";
-import { accept, refuse } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { unfitReason } from "./refusals.ts";
 import { isProposed } from "./resting.ts";
-import { behindOf, endOf, hasEnded, isDayToCome, plan, runningOf, scheduleOf, stands } from "./schedule.ts";
-import { actRow, isLimitedFrom, seenAct, seesDocument } from "./sight.ts";
-import { type OperationsState, runIn } from "./state.ts";
-import { ACT, ADDRESS, LOOK } from "./tables.ts";
-import { jsonOrNull, REASON_MAX, said, textOrNull, written } from "./values.ts";
+import { endOf, hasEnded, isDayToCome, scheduleOf } from "./schedule.ts";
+import {
+  type Asking,
+  fieldsOf,
+  heldAsking,
+  isLimitedFrom,
+  isOwner,
+  seenAsking,
+  seesDocument,
+  stands,
+} from "./sight.ts";
+import { type OperationsState, plan, runIn } from "./state.ts";
+import { ADDRESS, LOOK, SOURCE } from "./tables.ts";
+import { idOf, written } from "./values.ts";
 
 /** A watch as the call is told it, which sees it: the document it is judged against included. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
-export function watchOf(state: OperationsState, ctx: CallContext, act: Row): Watch {
-  const { address, page, archiveSave } = fieldsOf<WatchFields>(act);
-  const name = String(act.act);
+export function watchOf(state: OperationsState, ctx: CallContext, { act, row }: Asking): Watch {
+  const { address, page, archiveSave, basis } = fieldsOf<WatchFields>(act);
+  const { version, project, behind, from, over } = act;
   return {
-    watch: name as WatchId,
-    version: String(act.version) as VersionKey,
+    watch: act.act as WatchId,
+    version,
     address,
-    against: textOrNull(act.against) as InformationId | null,
-    project: textOrNull<Id<string>>(act.project),
-    basis: String(act.basis) as WatchBasis,
-    from: jsonOrNull<TakenUp>(act.began),
-    behind: behindOf(state, act),
+    against: over,
+    project,
+    basis,
+    from,
+    behind,
     page,
     archiveSave,
-    schedule: scheduleOf(act),
-    running: runningOf(state, act),
+    schedule: scheduleOf(row),
+    running: actRunning(state.given.acts, act),
     until:
-      act.ended_day === null
+      row.ended_day === null
         ? null
         : {
-            day: String(act.ended_day),
-            by: String(act.ended_by) as Watch["behind"]["member"],
-            at: String(act.ended_at) as Instant,
+            day: String(row.ended_day),
+            by: String(row.ended_by) as Actor,
+            at: String(row.ended_at) as Instant,
           },
-    last: lastLook(state, ctx, name),
-    ...reachOf(state, name),
+    last: lastLook(state, ctx, act.act),
+    ...reachOf(state, act.act),
   };
 }
 
 const watchNow = (state: OperationsState, ctx: CallContext, watch: string): Watch =>
-  watchOf(state, ctx, actRow(state, watch) as Row);
+  watchOf(state, ctx, heldAsking(state, watch) as Asking);
 
 /** The watch a project has of an address, or the team where it is `null`. */
 // canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
-export const watchAt = (state: OperationsState, project: string | null, key: string): Row | null =>
-  state.row(
-    sql`SELECT a.* FROM ${ACT} a JOIN ${ADDRESS} d ON d.act = a.act WHERE a.kind = 'watch' AND a.project IS ${project} AND d.address_key = ${key} ORDER BY a.seq LIMIT 1`,
+export function watchAt(state: OperationsState, project: string | null, key: string): Asking | null {
+  const row = state.row(
+    sql`SELECT s.act FROM ${SOURCE} s JOIN ${ADDRESS} d ON d.act = s.act WHERE s.kind = 'watch' AND s.project IS ${project} AND d.address_key = ${key} ORDER BY s.seq LIMIT 1`,
   );
+  return row === null ? null : heldAsking(state, String(row.act));
+}
 
 /** Whether a watch looks, or would once nothing pauses it: it was neither stopped nor has its last day passed. */
-export const isLive = (state: OperationsState, watch: Row): boolean => stands(watch) && !hasEnded(state, watch);
+export const isLive = (state: OperationsState, watch: Asking): boolean => stands(watch.act) && !hasEnded(state, watch);
 
 // ---- asking for one ----
 
@@ -117,7 +137,7 @@ export function watchable(
   if (address === null || held.addressCut || !isPublic(address)) return refuse("no_public_address");
   if (isClosed(state, address)) return refuse("address_closed");
   if (isLimitedFrom(state, document, project)) return refuse("document_limited");
-  return accept({ address, key: keyOf(address), held });
+  return accept({ address, key: addressKey(address), held });
 }
 
 type AskedCode =
@@ -132,7 +152,7 @@ export function judgeAsked(
 ): Outcome<Watchable, AskedCode> {
   const watched = watchable(state, ctx, document, project);
   if (!watched.ok) return watched;
-  const joined = mayJoinIn(state, ctx, project);
+  const joined = projectJoined(state.given.acts, ctx, project);
   if (joined !== null && (joining || joined === "project_unknown")) return refuse(joined);
   if (until !== null && !isDayToCome(state, until)) return refuse("day_refused");
   return watched;
@@ -141,11 +161,16 @@ export function judgeAsked(
 function writeEnd(state: OperationsState, tx: Transaction, ctx: CallContext, watch: string, day: string | null): void {
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET ended_day = ${day}, ended_by = ${day === null ? null : ctx.caller}, ended_at = ${day === null ? null : state.instant()}, ended_ms = ${day === null ? null : endOf(state, day)} WHERE act = ${watch}`,
+    sql`UPDATE ${SOURCE} SET ended_day = ${day}, ended_by = ${day === null ? null : ctx.caller}, ended_at = ${day === null ? null : state.instant()}, ended_ms = ${day === null ? null : endOf(state, day)} WHERE act = ${watch}`,
   );
 }
 
-/** Stands a watch up of an address judged fit: a new one, or the project's own set going again as now asked. */
+/** The refusals of an act's own package that what was judged here leaves possible: none is met, but for a caller who
+ *  may not contribute, whom whoever asks refuses before. */
+const NONE_LEFT = "a watch judged fit";
+
+/** Stands a watch up of an address judged fit, by a caller who may contribute: a new one, or the project's own set
+ *  going again as now asked. */
 // canon:raxyqd — A changed watched address is captured anew, and a watch never advances the baseline
 export function standUp(
   state: OperationsState,
@@ -153,40 +178,33 @@ export function standUp(
   ctx: CallContext,
   { address, key, held }: Watchable,
   asked: WatchAsked & { readonly basis: WatchBasis },
-  began: Began | null,
-): string {
-  const { project, page, archiveSave, until, basis } = asked;
-  const fields: WatchFields = { address, page, archiveSave };
-  const stood = watchAt(state, project, key);
-  let watch: string;
-  if (stood === null) {
-    watch = make(
-      state,
-      tx,
-      ctx,
-      { kind: "watch", enters: "standing", project, fields, basis, addresses: [address] },
-      began,
-    );
-  } else {
-    watch = String(stood.act);
-    revise(state, tx, ctx, stood, { fields, basis, from: began?.from ?? null });
-    const version = setGoing(state, tx, ctx, watch, "standing");
-    note(state, tx, watch, ctx.caller, {
-      did: "set_going",
-      version: version as VersionKey,
-      from: began?.from ?? null,
-    });
-  }
-  if (until !== null || (stood !== null && stood.ended_day !== null)) {
-    writeEnd(state, tx, ctx, watch, until);
-    note(state, tx, watch, ctx.caller, { did: "end_set", day: until });
-  }
+  from: ActUptake | null,
+): ActId {
+  const { page, archiveSave, until, basis } = asked;
+  const project = asked.project as Id<string> | null;
+  const said: WatchFields = { address, page, archiveSave, basis };
+  const fields = said as unknown as JsonValue;
   // A source cited and never captured has nothing to compare with, so the first look gives the first version.
-  judgeAgainst(state, tx, ctx, watch, held.capture === null ? null : held.document, key);
-  return watch;
+  const against = held.capture === null ? null : held.document;
+  const stood = watchAt(state, project, key);
+  const hold = state.hold("watch");
+  let act: StandingAct;
+  if (stood === null) {
+    act = must(makeAct(hold, tx, ctx, { project, fields, from }), NONE_LEFT);
+    keepAsking(state, tx, act);
+  } else act = stood.act;
+  const endsAnew = until !== null || (stood !== null && stood.row.ended_day !== null);
+  if (endsAnew) writeEnd(state, tx, ctx, act.act, until);
+  judgeAgainst(state, tx, ctx, act.act, against, key);
+  // The caller may not see what it was judged against before, so it is set going once it is judged against this.
+  if (stood !== null) act = must(setGoing(hold, tx, ctx, act.act, { fields, version: null, from }), NONE_LEFT);
+  if (endsAnew) noteOn(hold, tx, ctx, act.act, { did: "end_set", day: until });
+  if (basis !== "investigation") takeBack(tx, project, key);
+  plan(state, tx, act);
+  return act.act;
 }
 
-/** Asks for a watch as judged, answering it, and whether it stood already. */
+/** Asks for a watch as judged, by a caller who may contribute, answering it, and whether it stood already. */
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 export function askWatch(
   state: OperationsState,
@@ -194,27 +212,24 @@ export function askWatch(
   ctx: CallContext,
   asked: WatchAsked,
   watched: Watchable,
-  began: Began | null,
-): { readonly watch: string; readonly stood: boolean } {
+  from: ActUptake | null,
+): { readonly watch: ActId; readonly stood: boolean } {
   const { project } = asked;
   const stood = watchAt(state, project, watched.key);
   if (stood !== null && isLive(state, stood)) {
-    const watch = String(stood.act);
+    const watch = stood.act.act;
+    const before = fieldsOf<WatchFields>(stood.act);
     // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
-    if (stood.basis === "investigation") {
-      const { behind, behind_at } = stood;
-      const version = revise(state, tx, ctx, stood, { basis: "asked" });
-      runIn(
-        tx,
-        sql`UPDATE ${ACT} SET behind = ${behind ?? null}, behind_at = ${behind_at ?? null} WHERE act = ${watch}`,
-      );
-      note(state, tx, watch, ctx.caller, { did: "changed", version: version as VersionKey, from: began?.from ?? null });
+    if (before.basis === "investigation") {
+      const said: WatchFields = { ...before, basis: "asked" };
+      const change = { fields: said as unknown as JsonValue, version: null, from, behind: "as_it_was" } as const;
+      must(reviseAct(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
     }
     return { watch, stood: true };
   }
   const isTheirs = isOwner(state, ctx, project) && isProposed(state, String(project), asked.document);
   const basis: WatchBasis = isTheirs ? "proposed" : "asked";
-  return { watch: standUp(state, tx, ctx, watched, { ...asked, basis }, began), stood: false };
+  return { watch: standUp(state, tx, ctx, watched, { ...asked, basis }, from), stood: false };
 }
 
 // canon:n3n7eb — Ask for a document to be monitored
@@ -233,16 +248,6 @@ export async function watchDocument(
 
 // ---- changing one ----
 
-type Fit<C extends string> = Outcome<Row, ActUnknown | C>;
-
-/** A watch that the caller sees and takes part in. */
-function theirs(state: OperationsState, ctx: CallContext, watch: string): Fit<NotJoined> {
-  const row = seenAct(state, ctx, watch, "watch");
-  if (row === null) return refuse("act_unknown");
-  const joined = hasJoined(state, ctx, row);
-  return joined === null ? accept(row) : refuse(joined);
-}
-
 export async function changeWatch(
   state: OperationsState,
   ctx: CallContext,
@@ -257,19 +262,26 @@ export async function changeWatch(
     readonly page: PageAs;
     readonly archiveSave: ArchiveSaveChoice;
   },
-): Promise<Outcome<Watch, ActUnknown | NotJoined | ActMovedOn>> {
-  const row = theirs(state, ctx, watch);
-  if (!row.ok) return row;
-  if (row.value.version !== version) return refuse("act_moved_on");
+): Promise<Outcome<Watch, NotASession | ActUnknown | NotJoined | ActMovedOn>> {
+  const asking = seenAsking(state, ctx, watch, "watch");
+  if (asking === null) return refuse("act_unknown");
+  if (asking.act.version !== version) return refuse("act_moved_on");
   keepBrowser(state.given.fetching, ctx);
-  state.write(ctx.caller, (tx) => {
-    const fields = { ...fieldsOf<WatchFields>(row.value), page, archiveSave };
-    const written = revise(state, tx, ctx, row.value, { fields });
-    note(state, tx, watch, ctx.caller, { did: "changed", version: written as VersionKey, from: null });
-    plan(state, tx, watch);
-  });
+  const said: WatchFields = { ...fieldsOf<WatchFields>(asking.act), page, archiveSave };
+  const change = { fields: said as unknown as JsonValue, version, from: null, behind: "caller" } as const;
+  const changed = state.commit(ctx.caller, (tx) => reviseAct(state.hold("watch"), tx, ctx, watch, change));
+  if (!changed.ok) return stillRefused(changed);
   await state.arm();
   return accept(watchNow(state, ctx, watch));
+}
+
+/** What a change of a watch may still be refused with, once its caller was let in and its fields come from the watch
+ *  itself; any other refusal is a defect and throws. */
+function stillRefused(refused: { readonly ok: false; readonly code: string }) {
+  const { code } = refused;
+  if (code === "act_unknown" || code === "not_joined" || code === "act_moved_on" || code === "not_a_session")
+    return refuse(code);
+  throw new TypeError(`operations: the change of a watch was refused (${code})`);
 }
 
 // canon:068rfb — A watched address may be given an end date, after which it is never due
@@ -277,14 +289,15 @@ export async function setWatchEnd(
   state: OperationsState,
   ctx: CallContext,
   { watch, until }: { readonly watch: string; readonly until: string | null },
-): Promise<Outcome<Watch, ActUnknown | NotJoined | DayRefused>> {
-  const row = theirs(state, ctx, watch);
-  if (!row.ok) return row;
+): Promise<Outcome<Watch, ActUnknown | DayRefused>> {
+  const asking = seenAsking(state, ctx, watch, "watch");
+  if (asking === null) return refuse("act_unknown");
   if (until !== null && !isDayToCome(state, until)) return refuse("day_refused");
+  const { act } = asking;
   state.write(ctx.caller, (tx) => {
     writeEnd(state, tx, ctx, watch, until);
-    note(state, tx, watch, ctx.caller, { did: "end_set", day: until });
-    plan(state, tx, watch);
+    noteOn(state.hold("watch"), tx, ctx, act.act, { did: "end_set", day: until });
+    plan(state, tx, act);
   });
   await state.arm();
   return accept(watchNow(state, ctx, watch));
@@ -300,18 +313,20 @@ export async function setFrequency(
     why,
   }: { readonly watch: string; readonly frequency: Frequency | null; readonly why: FrequencyReason },
 ): Promise<Outcome<Watch, ActUnknown | NoProject | NotAnOwner | AddressUnwatchable | ReasonMalformed>> {
-  const row = seenAct(state, ctx, watch, "watch");
-  if (row === null) return refuse("act_unknown");
-  if (row.project === null) return refuse("no_project");
-  if (!isOwner(state, ctx, row.project)) return refuse("not_an_owner");
+  const asking = seenAsking(state, ctx, watch, "watch");
+  if (asking === null) return refuse("act_unknown");
+  const { act, row } = asking;
+  if (act.project === null) return refuse("no_project");
+  if (!isOwner(state, ctx, act.project)) return refuse("not_an_owner");
   // canon:fkvkdf — An unmonitorable address has no frequency, and a look at one grades no change and raises no re-evaluation
   if (frequency !== null && row.watching === "unmonitorable") return refuse("address_unwatchable");
-  if (why.reason === "own_words" && !said(why.words, REASON_MAX)) return refuse("reason_malformed");
+  const wrong = why.reason === "own_words" ? unfitReason(why.words) : null;
+  if (wrong !== null) return wrong;
   const set: FrequencySet = { frequency, why, by: ctx.caller, at: state.instant() };
   state.write(ctx.caller, (tx) => {
-    runIn(tx, sql`UPDATE ${ACT} SET own = ${written(set)}, quiet = 0 WHERE act = ${watch}`);
-    note(state, tx, watch, ctx.caller, { did: "frequency_set", set });
-    plan(state, tx, watch);
+    runIn(tx, sql`UPDATE ${SOURCE} SET own = ${written(set)}, quiet = 0 WHERE act = ${watch}`);
+    noteOn(state.hold("watch"), tx, ctx, act.act, { did: "frequency_set", set });
+    plan(state, tx, act);
   });
   await state.arm();
   return accept(watchNow(state, ctx, watch));
@@ -327,22 +342,24 @@ export async function takeVersion(
 ): Promise<
   Outcome<
     { readonly act: WatchId | NamedRequestId; readonly against: InformationId },
-    ActUnknown | NotJoined | VersionUnknown | DocumentLimited
+    ActUnknown | VersionUnknown | DocumentLimited
   >
 > {
-  const row = seenAct(state, ctx, act, "watch", "request");
-  if (row === null) return refuse("act_unknown");
-  const joined = hasJoined(state, ctx, row);
-  if (joined !== null) return refuse(joined);
+  const asking = seenAsking(state, ctx, act);
+  if (asking === null) return refuse("act_unknown");
   const met = state.row(
     sql`SELECT address_key FROM ${LOOK} WHERE act = ${act} AND document = ${document} ORDER BY look DESC LIMIT 1`,
   );
   const [facts = null] = documentFacts(state.given.capturing, [document as Id<string>]);
   if (met === null || facts === null || !seesDocument(state, ctx, document)) return refuse("version_unknown");
-  if (isLimitedFrom(state, document, textOrNull(row.project))) return refuse("document_limited");
+  if (isLimitedFrom(state, document, asking.act.project)) return refuse("document_limited");
   state.write(ctx.caller, (tx) => {
     judgeAgainst(state, tx, ctx, act, document, String(met.address_key));
-    note(state, tx, act, ctx.caller, { did: "version_taken", document: document as InformationId });
+    noteOn(state.hold(asking.act.kind), tx, ctx, asking.act.act, {
+      did: "version_taken",
+      document: document as InformationId,
+    });
+    plan(state, tx, asking.act);
   });
   await state.arm();
   return accept({ act: act as WatchId | NamedRequestId, against: document as InformationId });
@@ -366,16 +383,17 @@ export async function watches(
   ctx: CallContext,
   { which, project, address, document, after, limit }: WatchesAsked,
 ): Promise<Outcome<OperationsPage<Watch>, ProjectUnknown | PositionMalformed>> {
-  const keys: string[] = address === null ? [] : [keyOf(address)];
+  const keys: string[] = address === null ? [] : [addressKey(address)];
   if (document !== null) {
     const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
     // One the call may not see is watched nowhere that it may be told of.
     if (held === null || held.address === null) keys.push("");
-    else keys.push(keyOf(held.address));
+    else keys.push(addressKey(held.address));
   }
-  const listing: Listing = { kinds: ["watch"], project, keys, after, limit };
-  const page = listActs(state, ctx, listing, (row) => {
-    const watch = watchOf(state, ctx, row);
+  const among = keys.length === 0 ? null : askingAll(state, keys);
+  const asked = { kinds: ["watch"], project, among, order: "turn", after, limit } as const;
+  return actsInOrder(state.given.acts, ctx, asked, (act) => {
+    const watch = watchOf(state, ctx, heldAsking(state, act.act) as Asking);
     const { runs, due } = watch.running;
     const wanted =
       which === "all" ||
@@ -385,5 +403,12 @@ export async function watches(
       (which === "flagged" && watch.last?.flagged === true);
     return wanted ? watch : null;
   });
-  return page.ok ? accept({ ...page.value, paused: pauseNow(state) }) : page;
 }
+
+/** The acts that ask every one of some addresses, each given by its key. */
+const askingAll = (state: OperationsState, keys: readonly string[]): readonly ActId[] =>
+  state
+    .rows(
+      sql`SELECT act FROM ${ADDRESS} WHERE address_key IN (SELECT value FROM json_each(${written(keys)})) GROUP BY act HAVING count(DISTINCT address_key) = ${new Set(keys).size}`,
+    )
+    .map(({ act }) => idOf(act) as ActId);

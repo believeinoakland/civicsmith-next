@@ -1,9 +1,9 @@
 // Starting operations: what it registers with the packages below, every op provided, and its handle made.
 
-import { registerMandateReader, registerUnattendedGate } from "@civicsmith/intake-fetch";
+import { registerMandateReader } from "@civicsmith/intake-fetch";
 import { registerNamedRequests } from "@civicsmith/intake-gathering";
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
   type CallContext,
@@ -17,42 +17,33 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import { registerActReader } from "@civicsmith/kernel-provenance";
-import { registerFileReferences, registerFocusReader, registerReleaseJudge } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAuthority } from "@civicsmith/slice-looks";
+import { type ActKind, haltAct, projectJoined, type SlotFilled } from "@civicsmith/slice-standing-acts";
 import type {
-  ActId,
   MeetingClock,
   Operating,
   OperationsStart,
-  ProjectStandingReader,
   RegistrationRefused,
-  SlotFilled,
-  WorkOrder,
+  takeOutOfForce as TakeOutOfForce,
 } from "../contract.ts";
-import { hasJoined, isAbandoned, mayAct, mayContribute, stopAct, takeOver } from "./acting.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
-import { expungeStandingWords } from "./expunge.ts";
 import { requestFaults, sweepFaults } from "./fields.ts";
 import { forgetterOf } from "./forget.ts";
-import { actHistory } from "./history.ts";
-import { type ActKind, OPERATIONS_BUNDLES } from "./ids.ts";
 import { producersOf } from "./items.ts";
+import { registerKinds } from "./kinds.ts";
 import { looksFor } from "./looks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
-import { administers, fetchingPauses, pauseFetching, resumeFetching, unattendedGate } from "./pausing.ts";
 import * as proposing from "./proposing.ts";
 import { requestReaders, sweepMandate, sweepSeen, watchSeen } from "./readers.ts";
 import * as requesting from "./requesting.ts";
 import { declineWatch, proposedWatches } from "./resting.ts";
-import { stands } from "./schedule.ts";
-import { actRow, seenAct } from "./sight.ts";
+import { heldAct, mayAct, seenAct, stands } from "./sight.ts";
 import { dueSlate } from "./slate.ts";
 import { fill, OperationsState } from "./state.ts";
 import * as sweeping from "./sweeping.ts";
-import { textOrNull } from "./values.ts";
 import * as watching from "./watching.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
@@ -73,10 +64,9 @@ export function startOperations(
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: OperationsState): Detail | null {
-  const { fetching, gathering, items, looks, provenance, record, scheduler, withholding } = state.given;
+  const { fetching, gathering, items, looks, provenance, scheduler, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
-    // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-    ["intake-fetch", () => registerUnattendedGate(fetching, () => unattendedGate(state))],
+    ["slice-standing-acts", () => registerKinds(state)],
     ["intake-fetch", () => registerMandateReader(fetching, "sweep", sweepMandate(state))],
     ["intake-gathering", () => registerNamedRequests(gathering, requestReaders(state))],
     ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
@@ -84,19 +74,6 @@ function register(state: OperationsState): Detail | null {
     ["kernel-provenance", () => registerActReader(provenance, "sweep", sweepSeen(state))],
     ["slice-looks", () => registerAuthority(looks, "sweep", sweepSeen(state))],
     ["slice-looks", () => registerAuthority(looks, "watch", watchSeen(state))],
-    ...OPERATIONS_BUNDLES.flatMap(({ name }) => [
-      // canon:c68ta4 — A sweep is a team-scoped record that names a project as its focus
-      [
-        "kernel-record",
-        () =>
-          registerFocusReader(record, name, (act) => {
-            const project = textOrNull<Id<string>>(actRow(state, act)?.project);
-            return accept(project === null ? [] : [project]);
-          }),
-      ] as const,
-      ["kernel-record", () => registerReleaseJudge(record, name, () => false)] as const,
-      ["kernel-record", () => registerFileReferences(record, name, () => [])] as const,
-    ]),
     ...consumersOf(state).map((one) => ["kernel-scheduler", () => registerConsumer(scheduler, one)] as const),
     ...producersOf(state).map((one) => ["kernel-notice", () => registerItemProducer(items, one)] as const),
   ];
@@ -109,14 +86,15 @@ function register(state: OperationsState): Detail | null {
 
 // ---- the slots ----
 
-export const registerProjectStanding = (
-  operating: Operating,
-  reader: ProjectStandingReader,
-): Outcome<true, SlotFilled> => fill(operating, "standing", reader);
 export const registerMeetingClock = (operating: Operating, clock: MeetingClock): Outcome<true, SlotFilled> =>
   fill(operating, "meetings", clock);
-export const registerWorkOrder = (operating: Operating, order: WorkOrder): Outcome<true, SlotFilled> =>
-  fill(operating, "order", order);
+// ---- a sweep taken out of force ----
+
+// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
+export function takeOutOfForce(...[operating, tx, ctx, sweep, why]: Parameters<typeof TakeOutOfForce>) {
+  const halted = haltAct(OperationsState.of(operating).hold("sweep"), tx, ctx, sweep, why);
+  return halted.ok ? accept(true as const) : halted;
+}
 
 // ---- the ops ----
 
@@ -160,24 +138,21 @@ function provide(state: OperationsState): ProvisionCode | null {
   };
 
   const session: Guard<"not_a_session"> = (ctx) => mayAct(ctx);
-  const contributes: Guard<"capability_missing"> = (ctx) => mayContribute(state, ctx);
-  const administrator: Guard<"not_an_administrator"> = (ctx) =>
-    administers(state, ctx) ? null : "not_an_administrator";
+  const contributes: Guard<"capability_missing"> = (ctx) => (state.given.contribute(ctx) ? null : "capability_missing");
   const seen =
     (...kinds: readonly ActKind[]): Guard<"act_unknown"> =>
     (ctx, act) =>
       seenAct(state, ctx, act, ...kinds) === null ? "act_unknown" : null;
   // Asked after `seen`, so that the act is held.
   const joined: Guard<"not_joined"> = (ctx, act) => {
-    const row = actRow(state, act);
-    return row === null ? null : hasJoined(state, ctx, row);
+    const held = heldAct(state, act);
+    if (held === null) return null;
+    return projectJoined(state.given.acts, ctx, held.project) === null ? null : "not_joined";
   };
-  const standing =
-    (stops: boolean): Guard<"act_standing"> =>
-    (_, act) => {
-      const row = actRow(state, act);
-      return row !== null && stands(row) === stops ? null : "act_standing";
-    };
+  const stopped: Guard<"act_standing"> = (_, act) => {
+    const held = heldAct(state, act);
+    return held !== null && stands(held) ? "act_standing" : null;
+  };
   const ofAct = ({ act }: { readonly act: string }): string => act;
   const ofWatch = ({ watch }: { readonly watch: string }): string => watch;
   const ofRequest = ({ request }: { readonly request: string }): string => request;
@@ -214,7 +189,7 @@ function provide(state: OperationsState): ProvisionCode | null {
   op(D.changeRequest, [session, contributes, seen("request"), joined], ofRequest, (ctx, args) =>
     requesting.changeRequest(state, ctx, args),
   );
-  op(D.resumeRequest, [session, contributes, seen("request"), joined, standing(false)], ofRequest, (ctx, args) =>
+  op(D.resumeRequest, [session, contributes, seen("request"), joined, stopped], ofRequest, (ctx, args) =>
     requesting.resumeRequest(state, ctx, args),
   );
   op(D.namedRequests, [], null, (ctx, args) => requesting.namedRequests(state, ctx, args));
@@ -230,38 +205,7 @@ function provide(state: OperationsState): ProvisionCode | null {
   op(D.sweepRuns, [], null, (ctx, args) => sweeping.sweepRuns(state, ctx, args));
   op(D.sweepPassedOver, [], null, (ctx, args) => sweeping.sweepPassedOver(state, ctx, args));
 
-  // ---- any act ----
-
-  op(D.stopAct, [session, seen(), standing(true)], ofAct, (ctx, args) => stopAct(state, ctx, args));
-  op(
-    D.takeOverAct,
-    [
-      session,
-      contributes,
-      seen(),
-      joined,
-      (_, act) => {
-        const row = actRow(state, act);
-        return row !== null && isAbandoned(state, row) ? null : "act_standing";
-      },
-    ],
-    ofAct,
-    async (ctx, { act }) => {
-      requesting.keep(state, ctx);
-      const taken = takeOver(state, ctx, act);
-      await state.arm();
-      return taken.ok ? accept({ act: act as ActId, behind: taken.value }) : taken;
-    },
-  );
-  op(D.actHistory, [], null, (ctx, args) => actHistory(state, ctx, args));
-
-  op(D.expungeStandingWords, [session, contributes], null, (ctx, args) => expungeStandingWords(state, ctx, args));
-
-  // ---- the pause, and what is due ----
-
-  op(D.pauseFetching, [session, administrator], null, (ctx, args) => pauseFetching(state, ctx, args));
-  op(D.resumeFetching, [session, administrator], null, (ctx) => resumeFetching(state, ctx));
-  op(D.fetchingPauses, [], null, (_, args) => fetchingPauses(state, args));
+  // ---- what is due ----
   op(D.dueSlate, [], null, (ctx, args) => dueSlate(state, ctx, args));
 
   // ---- proposals ----

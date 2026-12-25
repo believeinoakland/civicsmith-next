@@ -1,10 +1,9 @@
 // What a removed document closes; what rests on one that is to be limited; and what the packages around ask.
 import assert from "node:assert/strict";
+import { actHistory, addressClosed, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  actHistory,
   actsResting,
-  addressClosed,
   checkNow,
   draftSweep,
   namedRequests,
@@ -12,7 +11,6 @@ import {
   plantRequest,
   ratifySweep,
   resumeRequest,
-  stopAct,
   sweepRuns,
   takeVersion,
   watchDocument,
@@ -54,10 +52,10 @@ export const Cases = casesObject({
       const hidden = await watchOf(w, "sam", document, HUSH);
       const { request: planted } = await plant(w, "cy", { addresses: [`${SITE}/first.txt`, MINUTES] }, DUES);
       await w.settle();
-      assert.equal(addressClosed(w.operating, MINUTES), false);
+      assert.equal(addressClosed(w.acts, MINUTES), false);
       await w.expunge(document);
       for (const address of [MINUTES, MINUTES.replace("https", "http")])
-        assert.equal(addressClosed(w.operating, address), true);
+        assert.equal(addressClosed(w.acts, address), true);
       const made = w.asked.length;
       await w.pass(2 * WEEK);
       assert.equal(
@@ -113,7 +111,7 @@ export const Cases = casesObject({
       // A member's own act opens it, and a watch is then of what that brought in.
       const again = await w.fetched("ann", MINUTES, TEXT);
       assert.notEqual(again, document);
-      assert.equal(addressClosed(w.operating, MINUTES), false);
+      assert.equal(addressClosed(w.acts, MINUTES), false);
       const stands = await w.done("ann", watchDocument, { document: again, project: null, ...asked });
       assert.deepEqual([stands.watch.watch, stands.watch.against, stands.stood], [team.watch, again, false]);
     },
@@ -126,7 +124,7 @@ export const Cases = casesObject({
     await w.limit("ann", limited, [DUES]);
     const own = await w.done("ann", watchDocument, { document: limited, project: DUES, ...asked });
     await w.expunge(limited);
-    assert.equal(addressClosed(w.operating, MINUTES), false);
+    assert.equal(addressClosed(w.acts, MINUTES), false);
     const standing = watchReader(w.operating).standing;
     assert.deepEqual([standing(id(team.watch))?.ended, standing(id(own.watch.watch))?.ended], [false, true]);
     assert.equal(standing(id("NREQ-1")), null);

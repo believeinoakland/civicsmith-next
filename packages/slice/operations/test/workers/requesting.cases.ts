@@ -1,6 +1,7 @@
 // Named requests: planting one, its addresses tried in order, how it ends, and what is wrong with its fields.
 import assert from "node:assert/strict";
 import { heldDocument } from "@civicsmith/intake-review";
+import { STANDING_LIMITS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeRequest,
@@ -11,8 +12,6 @@ import {
   newsAfter,
   plantRequest,
   resumeRequest,
-  STANDING_LIMITS,
-  stopAct,
   takeVersion,
 } from "../../contract.ts";
 import { looks, plant } from "./acts.ts";

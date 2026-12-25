@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
+import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeSweep,
@@ -10,7 +11,6 @@ import {
   type Sweep,
   type SweepFields,
   type SweepRun,
-  stopAct,
   sweepPassedOver,
   sweepRuns,
   sweeps,
