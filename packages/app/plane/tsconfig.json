@@ -194,6 +194,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/public-docket"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {
@@ -270,6 +273,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/patterns"
     },
     {
       "path": "../../substrate/people"

@@ -6,8 +6,11 @@ packages:
   - "tools/template"
   - "tools/workers-test"
   - "tools/world"
+  - "tools/world-analysis"
   - "tools/world-capture"
   - "tools/world-norms"
+  - "tools/world-published"
+  - "tools/world-sources"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.
 patchedDependencies:
