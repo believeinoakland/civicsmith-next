@@ -567,9 +567,11 @@ test("a follow whose looks bring nothing says why, and what our own copy held ba
       subject: { of: "register_query", identifier: "7" },
       settings: { every: "weekly" },
       running: { runs: true, overdue: false },
-      failing: { since: "2026-12-01T10:00:00Z", ...failing },
+      failing: { since: "2026-12-08T10:00:00Z", ...failing },
     };
-    const looks = { "FOLLOW-1": yes({ items: found.map((one) => ({ found: one })) }) };
+    // A day apart, newest first: the second is of the reading that failed first.
+    const items = found.map((one, nth) => ({ at: `2026-12-0${9 - nth}T10:00:00Z`, found: one }));
+    const looks = { "FOLLOW-1": yes({ items, isCut: false }) };
     return about({}, { follows: yes({ given: page(follow), more: looks }) }).keys;
   };
   const says = (code: string) => itemKindWords(following.FOLLOW_UNREAD.description)?.says(code) as string;
@@ -586,6 +588,11 @@ test("a follow whose looks bring nothing says why, and what our own copy held ba
   const own = told({ times: 0, heldBack: 3 }, { found: "held_back" });
   assert.ok(own.includes("screen.watched.failing-held-alone") && own.includes(says("held_by_our_pacing")));
   assert.ok(!own.includes("screen.watched.failing"));
+  // A look that isn't settled, sent nothing, or is of a reading that goes on hides no reason of those before it.
+  for (const newer of [{ found: "waiting" }, { found: "not_sent", why: "unattended_paused" }, { found: "unchanged" }])
+    assert.ok(told({ times: 1, heldBack: 0 }, newer, unreachable).includes(says("unreachable")), newer.found);
+  const unsent = told({ times: 1, heldBack: 0 }, { found: "not_sent", why: "browser_unread" });
+  assert.ok(unsent.includes(says("browser_unread")));
 });
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -1289,6 +1296,23 @@ test("a quotation is taken back alone: one that another member added stays, and 
   assert.deepEqual(await sent(added, elsewhere, turned), { ...args, changes: { reported: [added, elsewhere] } });
   assert.deepEqual(await sent(added, elsewhere), { missing: "screen.due-date.take-back-gone" });
   assert.equal(shown(duty({ by: "ana", at: "2026-12-01T10:00:00Z", reason: "Held twice." })).length, 0);
+  // Once the only one is taken back, the row that stays still says its status in the words of the places.
+  const memory = { takenBack: { status: IMPLEMENTED.status, whole: "", number: 0 } };
+  const none = { ...duty(null), fields: { ...duty(null).fields, reported: [] } };
+  const address = { subject: "DUT-1", within: null, secret: null };
+  const asks = dueDate.asks(address, { ...dueDate.memory, ...memory }, null, null, () => NOW);
+  assert.ok("statuses" in asks);
+  const { text } = drawn(dueDate, {
+    subject: "DUT-1",
+    memory,
+    readings: {
+      ...FACTS,
+      duty: named(none),
+      beside: yes({ given: none, more: {} }),
+      statuses: yes({ places: ["Port Ellery"], statuses: [IMPLEMENTED] }),
+    },
+  });
+  assert.ok(text.includes(IMPLEMENTED.label));
 });
 
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates

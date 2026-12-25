@@ -129,7 +129,7 @@ type Reads = PlacesRead & {
   readonly rules?: RulesRead;
   readonly facts: FactsRead;
   readonly source?: SearchAnswer;
-  /** What is read for quoting an office's answer. */
+  /** What is read for quoting an office's answer; the statuses for the row of one taken back too. */
   readonly statuses?: StatusesRead;
   readonly reported?: SearchAnswer;
 };
@@ -425,8 +425,15 @@ function reportedOf(view: DueView, { given, names }: Named<Obligation>): ViewPar
   const { reported, source } = given.fields;
   const mayQuote = given.withdrawn === null && (source.kind === "court" || source.kind === "recommendation");
   const asked = besideOf(view, STATUSES);
+  // Beside the duty they are asked for only while it has an answer; once the last is taken back, for the row that stays.
   const statuses: Reading<StatusesRead> | undefined =
-    asked?.is !== "read" ? asked : "statuses" in asked.value ? { ...asked, value: asked.value.statuses } : undefined;
+    asked === undefined
+      ? atTimes(view.readings.statuses)
+      : asked.is !== "read"
+        ? asked
+        : "statuses" in asked.value
+          ? { ...asked, value: asked.value.statuses }
+          : undefined;
   const wordsOf = (nth: number): Reading<Words> | undefined => {
     const words = besideOf(view, answerKey(nth));
     return words?.is !== "read" ? words : "words" in words.value ? { ...words, value: words.value.words } : undefined;
@@ -736,7 +743,7 @@ export const dueDate: Screen<Reads, Memory> = {
     missing: null,
     source: NOWHERE,
   },
-  asks: ({ subject }, { sets, asked, source, isQuoting, reported }, _me, _beside, now) => ({
+  asks: ({ subject }, { sets, asked, source, isQuoting, reported, takenBack }, _me, _beside, now) => ({
     ...(subject !== null &&
       !isEvent(subject) && {
         duty: askDuty(subject, now),
@@ -746,7 +753,7 @@ export const dueDate: Screen<Reads, Memory> = {
     ...(subject !== null && isEvent(subject) && { event: look(OPS.readEvent, { event: subject }) }),
     ...(sets === "rule" && { rules: askRules() }),
     ...((sets === "rule" || isQuoting) && { places: askPlaces() }),
-    ...(isQuoting && { statuses: askStatuses() }),
+    ...((isQuoting || takenBack !== null) && { statuses: askStatuses() }),
     ...(isQuoting && reported.words !== "" && reported.chosen === null && { reported: lookForSource(reported.words) }),
     ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
     ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),

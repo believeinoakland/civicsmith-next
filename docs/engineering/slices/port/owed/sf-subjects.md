@@ -7,11 +7,12 @@
 
 ## Owed by others
 
-- `slice/following`: flaw notice `nm7bt8c7x`: `Follow.failing` doesn't tell why. Until it does, `ui/subjects` asks `follow_looks` for each follow that fails, and reads the reason from the looks themselves.
+- `slice/following`: flaw notice `nm7bt8c7x`: `Follow.failing` doesn't tell why. Until it does, `ui/subjects` asks `follow_looks` for each follow that fails, and reads the reason from the looks themselves, the latest 200, which is all that the op gives at once. Where one reading had more than that and they don't say why, the page says that those before them aren't shown.
+- `substrate/obligations`: flaw notice `nkcjb7za4`: `revise_obligation` refuses every revision that keeps an answer whose status the places no longer list, so until it is mended another answer of that duty can't be taken back while that one stands.
 
 ## Owes
 
-- `ui/subjects`: once `Follow.failing` has `why`, `withLooks`, `askLooks` and `whyUnread` of `src/followed.ts` go, and the reason is said from it by the same words, those of the item `follow_unread`.
+- `ui/subjects`: once `Follow.failing` has `why`, `withLooks`, `askLooks` and `whyUnread` and `hasReached` of `src/followed.ts` go, and the reason is said from it by the same words, those of the item `follow_unread`.
 
 ## Must act
 
