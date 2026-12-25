@@ -2,7 +2,8 @@
 // options for one plan, and does the work or hands it to the assistant by starting a run; or records a reply to an
 // action, by which a run starts for each open plan it reaches, where the owner of the account that pays has switched
 // that on. What comes back is held here apart, labeled the machine's where it is, until a member takes it up or sets it
-// aside.
+// aside. Two reads over a plan stand here too, which keep nothing: its line of time, and what the profile sets beside
+// its legal options.
 //
 // It decides nothing and changes nothing of a plan: an option comes to be by a member's act alone, and `slice/plans`,
 // beneath, writes and keeps it. How a reply marks a plan, and which plans one reaches, is that package's too; what a
@@ -85,18 +86,23 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type {
+  ActionId,
   Actions,
   ActionUnknown,
   DemandKindUnlisted,
+  EntryId,
   EntryUnknown,
   NothingThere,
+  PositionMalformed,
   RegistrationRefused,
   SlotFilled,
   TextMalformed,
 } from "@civicsmith/slice-action";
-import type { ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
+import type { ActionDates, ClockId, ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
 import type { Determinations } from "@civicsmith/slice-determinations";
+import type { EscalationEnding, EscalationId, Escalations, Stage } from "@civicsmith/slice-escalation";
+import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import type {
@@ -104,11 +110,14 @@ import type {
   OptionProposal,
   OptionRefused,
   OptionShown,
+  PhaseKey,
   PlanClosed,
   PlanId,
   plans,
   Plans,
+  PlansPage,
   PlanUnknown,
+  ScenarioId,
 } from "@civicsmith/slice-plans";
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
@@ -129,12 +138,13 @@ export declare const PLAN_REPLIES_READINGS: OwnerReadings;
 /** This package's handle, given by the composition root to the packages that fill its slot. */
 export type PlanReplies = Branded<object, "PlanReplies">;
 /** Answers the versions of the instructions a run was told, in turn, or `null` for no such run. The composition root
- *  gives `slice/assistant`'s `runInstructions`. It asks no caller: plans keeps the answer with what the run proposed. */
+ *  gives `slice/assistant`'s `runInstructions`. It asks no caller: the answer is kept with what the run proposed,
+ *  here while that is held and by `slice/plans` once it is adopted. */
 // canon:mfsxfm — Action plan
 export type InstructionsReader = (run: RunId) => readonly string[] | null;
 /** What this package is given at startup: its store handle; its holds on ops, work, bound with `PLAN_WORK`, and
- *  items, bound with `PLAN_REPLIES_ITEMS`; the handles it reads by; the reader above; the kinds of lawful demand;
- *  the clock and the randomness. */
+ *  items, bound with `PLAN_REPLIES_ITEMS`; the handles it reads by; the active profiles read as one; the reader
+ *  above; the kinds of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type PlanRepliesStart = {
   readonly store: PackageStore;
@@ -144,6 +154,9 @@ export type PlanRepliesStart = {
   readonly plans: Plans;
   readonly stances: ProjectStances;
   readonly actions: Actions;
+  readonly dates: ActionDates;
+  readonly escalations: Escalations;
+  readonly profiles: JurisdictionReader;
   readonly determinations: Determinations;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
@@ -315,6 +328,75 @@ export declare const setOptionProposalAside: Op<
   "authored"
 >;
 
+// ---- read over a plan ----
+
+/** What the active profiles hold of where a legal step is brought and who may help with one: the venues of their kinds
+ *  of action, each with how it takes filings and its citation; and the legal organizations, with what each takes on.
+ *  They are facts, in the profile's order, and recommend nobody. */
+// canon:mfsxfm — Action plan
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export type LegalBeside = {
+  readonly venues: readonly {
+    readonly kind: string;
+    readonly name: string;
+    readonly how: string;
+    readonly citation: string;
+  }[];
+  readonly organizations: readonly {
+    readonly name: string;
+    readonly evaluates: readonly string[];
+    readonly defends: boolean;
+    readonly contacts: readonly { readonly how: string; readonly value: string }[];
+    readonly citation: string;
+  }[];
+};
+/** Takes a plan, and answers what the active profiles set beside its legal options, or `null` where it has none that
+ *  the call may see. */
+// canon:mfsxfm — Action plan
+export declare const legalBeside: Op<
+  { readonly plan: string },
+  { readonly legal: LegalBeside | null },
+  ArgumentsMalformed | PlanUnknown,
+  "look"
+>;
+/** One item of a plan's one line of time: what was done under it, a sending, a reply, silence recorded, or a move of
+ *  an action or an escalation, with which ending where that was one; or a day ahead, a date under an action, of the
+ *  other side or the team's own, a phase's start, a checkpoint, a review, or a stage proposed. `when` is `null`
+ *  where the day can't be told. */
+// canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+export type PlanMoment = {
+  readonly when: string | null;
+  readonly ahead: boolean;
+  readonly is:
+    | { readonly entry: EntryId; readonly action: ActionId }
+    | { readonly clock: ClockId; readonly action: ActionId }
+    | { readonly action: ActionId; readonly did: "started" | "ended" }
+    | {
+        readonly escalation: EscalationId;
+        readonly stage: Stage;
+        readonly proposed: boolean;
+        readonly ending: EscalationEnding | null;
+      }
+    | { readonly scenario: ScenarioId; readonly phase: PhaseKey; readonly at: "start" | "checkpoint" }
+    | { readonly review: true };
+};
+/** Takes a plan, whether only what is ahead, a position (or `null`) and a limit, and answers its line of time: the
+ *  days ahead soonest first, or everything oldest first, and whether anything of the plan is withheld (`planWhole`
+ *  of `slice/plans`, by which all of it is read). The history of an action or an escalation that could not be read
+ *  refuses nothing: `unread` says so. */
+// canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+export declare const planTimeline: Op<
+  {
+    readonly plan: string;
+    readonly ahead: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  PlansPage<PlanMoment> & { readonly unread: boolean; readonly withheld: boolean },
+  ArgumentsMalformed | PlanUnknown | PositionMalformed,
+  "look"
+>;
+
 // ---- removing what may not be held ----
 
 /** Takes proposals held or set aside, the ground and why, and removes for good what each states, why, and why it was
@@ -417,8 +499,8 @@ export declare const registerReplyRuns: (replies: PlanReplies, runs: ReplyRuns) 
 // canon:mqv3vn — What the team chose changes only by a member's act
 export declare const replyFollower: (replies: PlanReplies) => ReplyFollower;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
- *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects for which a proposal
- *  is held whose dates cite one of the documents. */
+ *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects for which a proposal,
+ *  held or set aside, has a date that cites one of the documents. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const proposalsResting: (replies: PlanReplies) => RestingReader;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
