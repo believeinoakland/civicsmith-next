@@ -28,14 +28,14 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
-import { holdFact, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
+import { holdFact, type Judging, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { textTold } from "./told.ts";
+import { field, tells, textTold } from "./told.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -72,35 +72,36 @@ function judged(
   state: MoneyState,
   ctx: CallContext,
   value: unknown,
-): MoneyProposal | "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown" {
-  if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
+): Judging<MoneyProposal, "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"> {
+  if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
   if (isObject(value.fact)) {
     const p = value.fact;
     if (!keysAre(p, ["figure", "kind", "phase", "stage", "basis", "period", "standing", "passage"]))
-      return "arguments_malformed";
+      return refuse("arguments_malformed");
     const at = passage(p.passage);
-    if (at === null || typeof p.figure !== "string" || !isObject(p.period)) return "arguments_malformed";
+    if (at === null || typeof p.figure !== "string" || !isObject(p.period)) return refuse("arguments_malformed");
     const standing = standingProposed(p.standing);
-    if (standing === null) return "arguments_malformed";
-    if (!state.sees(ctx, at.document) || (standing.passage !== null && !state.sees(ctx, standing.passage.document)))
-      return "passage_unknown";
+    if (standing === null) return refuse("arguments_malformed");
+    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    if (standing.passage !== null && !state.sees(ctx, standing.passage.document))
+      return refuse("passage_unknown", tells(field("standing_passage")));
     return {
       fact: { ...(p as unknown as ProposedFact), standing: standing.as, passage: at },
     };
   }
   if (isObject(value.inclusion)) {
     const p = value.inclusion;
-    if (!keysAre(p, ["set", "fact", "reason"])) return "arguments_malformed";
+    if (!keysAre(p, ["set", "fact", "reason"])) return refuse("arguments_malformed");
     const reason = memberText(p.reason);
-    if (reason === null) return "arguments_malformed";
+    if (reason === null) return refuse("arguments_malformed");
     const set = setRow(state, p.set);
-    if (set === null) return "set_unknown";
-    if (set.purpose !== "trail") return "arguments_malformed";
+    if (set === null) return refuse("set_unknown");
+    if (set.purpose !== "trail") return refuse("arguments_malformed");
     const fact = seenRow(state, ctx, p.fact);
-    if (fact === null) return "fact_unknown";
+    if (fact === null) return refuse("fact_unknown");
     return { inclusion: { set: text(set.id) as MoneySetId, fact: text(fact.id) as MoneyFactId, reason } };
   }
-  return "arguments_malformed";
+  return refuse("arguments_malformed");
 }
 
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
@@ -111,7 +112,7 @@ const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unkno
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: MoneyState, ctx: CallContext, held: MoneyProposal): boolean {
   const read = judged(state, ctx, held);
-  return typeof read !== "string" || !UNSEEN.includes(read);
+  return !refused(read) || !UNSEEN.includes(read.code);
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -133,7 +134,7 @@ export async function proposeToMoneyRun(
   const args = parseProposed<MoneyProposal>(given);
   if (!args.ok) return args;
   let proposal = judged(state, ctx, args.value.proposal);
-  if (typeof proposal === "string") return refuse(proposal);
+  if (refused(proposal)) return proposal;
   if ("fact" in proposal) {
     const cited = await citePassage(state.record, ctx, proposal.fact.passage);
     if (!cited.ok) return cited;
@@ -233,7 +234,7 @@ export async function acceptMoneyProposalRun(
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
-  if (typeof content === "string") return refuse(content);
+  if (refused(content)) return content;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);

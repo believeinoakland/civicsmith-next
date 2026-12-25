@@ -4,12 +4,12 @@ import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@c
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { FactsGiven, Money, MoneyFactId, MoneySetId, Phase, Stage } from "../contract.ts";
+import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId, Phase, Stage } from "../contract.ts";
 import { factRow, factSeen, factView, withdrawnOf } from "./facts.ts";
 import { hypothesisFence } from "./judge.ts";
 import { accept } from "./outcome.ts";
-import { rowNow, rowUndetermined } from "./period.ts";
-import { text } from "./shapes.ts";
+import { periodNow, rowNow, rowUndetermined } from "./period.ts";
+import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
 
@@ -76,26 +76,24 @@ export function setsIncluding(
   return [...sets].map(([set, included]) => ({ set: set as MoneySetId, facts: included }));
 }
 
-/** Whether a fact is held with its period undetermined, so that the fiscal years read now bear on what it is of. */
-const yearsBear = (state: MoneyState): boolean =>
-  state
-    .rows(
-      sql`SELECT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL`,
-    )
-    .some(rowUndetermined);
-
-/** What a fiscal label is placed by now: the team's own statement, the profiles' years and the zone. */
+/** Every period held undetermined, as it is read now: by the team's own statement, the profiles' years, the zone, and
+ *  the names of the body whose year it is. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-const yearsRead = (state: MoneyState): JsonValue => ({
-  team: state.fiscalYear(),
-  years: (state.jurisdiction().view.fiscal_year ?? null) as JsonValue,
-  zone: state.zone(),
-});
+function periodsNow(state: MoneyState, whole: () => CallContext): readonly AccountingPeriod[] {
+  const held = state
+    .rows(
+      sql`SELECT DISTINCT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL ORDER BY period`,
+    )
+    .filter(rowUndetermined);
+  if (held.length === 0) return [];
+  const ctx = whole();
+  return held.map((row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }).period);
+}
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded or withdrawn, an
- *  act on a fact in a set, and what was said of facts; with the fiscal years read, where one bears. */
+ *  act on a fact in a set, and what was said of facts; with the periods held undetermined, as they are read now. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export function moneyMoved(money: Money): string {
+export function moneyMoved(money: Money, whole: () => CallContext): string {
   const state = MoneyState.of(money).serve();
   const [last] = state.rows(
     sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said`,
@@ -103,7 +101,7 @@ export function moneyMoved(money: Money): string {
   const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said].map((one) =>
     one == null ? null : Number(one),
   );
-  return sha256(canonicalJson([...at, yearsBear(state) ? yearsRead(state) : null]));
+  return sha256(canonicalJson([...at, periodsNow(state, whole)] as unknown as JsonValue));
 }
 
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector

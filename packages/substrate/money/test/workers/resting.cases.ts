@@ -125,6 +125,14 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), [...left, adjusting].sort());
       await wrote(w, withdrawFact, { fact: adjusting, reason: "Read wrongly." });
       assert.deepEqual(resting(w, doc), [...left].sort());
+      // The table's standing is still the row's to whoever may not see what a member said of it, and else to nobody.
+      const stands = () => factsOutside(w.money, () => w.ctx.scheduler, limited(doc))(row as Id<string>);
+      const say = (by: string) =>
+        wrote(w, stateStanding, { fact: row, standing: { ...standing, passage: onPage(by) } });
+      await say(document(w, true));
+      assert.deepEqual([resting(w, doc), stands()], [[...left].sort(), "loses"]);
+      await say(elsewhere);
+      assert.deepEqual([resting(w, doc), stands()], [left.filter((id) => id !== row).sort(), "apart"]);
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

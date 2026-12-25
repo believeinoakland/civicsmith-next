@@ -223,12 +223,11 @@ export class Figures {
   /** Goes through the acts from the latest to the earliest, so that what was said last holds first. An act that says two
    *  parts every two of its facts that aren't one already. One that says one joins those that are kept apart from none
    *  of the others it names, whether by a later act or since a state of the one isn't alike to a state of the other, and
-   *  so doesn't turn on the order they are named in. A withdrawn fact links as it did, and is weighed only where an act
-   *  names it, since it is no state any more. */
+   *  so doesn't turn on the order they are named in. A withdrawn fact links as it did and, since it is no state any
+   *  more, keeps nothing apart by what it states. */
   #judge(acts: readonly Act[]): void {
     const heights = new Map<string, number>();
     const height = (id: string) => this.#height(id, heights);
-    const counts = (id: string, named: ReadonlySet<string>) => !this.#withdrawn.has(id) || named.has(id);
     const levels = [...new Set(acts.flatMap((act) => act.facts.map(height)))].sort((a, b) => a - b);
     for (const level of levels)
       for (const act of acts) {
@@ -239,15 +238,10 @@ export class Figures {
         }
         // Facts of two heights aren't alike, so each keeps the other from being joined.
         if (here.length < act.facts.length) continue;
-        const named = new Set<string>(here);
         const figures = [...new Set(here.map((id) => this.#joined.root(id)))];
         const kept = new Set<string>();
-        for (const [a, b] of pairs(figures)) {
-          const [one, other] = [a, b].map((id) => this.#joined.members(id).filter((fact) => counts(fact, named)));
-          const conflicts =
-            this.#saidApart(a, b) || one?.some((x) => other?.some((y) => this.#apart(x, y, true).length > 0)) === true;
-          if (conflicts) kept.add(a).add(b);
-        }
+        for (const [a, b] of pairs(figures))
+          if (this.#saidApart(a, b) || this.unlike(a, b) !== null) kept.add(a).add(b);
         const [first, ...rest] = figures.filter((id) => !kept.has(id));
         if (first !== undefined) for (const one of rest) this.#joined.join(first, one);
       }

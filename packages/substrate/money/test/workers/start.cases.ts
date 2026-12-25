@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   factsChangedAfter,
   flowKind,
+  hypothesisNamed,
   MONEY_PACKAGE,
   readFact,
   recordFact,
@@ -70,6 +71,14 @@ export const Cases = casesObject({
     const w = await world(s, { hypothesisTest: false });
     const doc = document(w);
     refusedWith(await act(w, recordFact, factArgs(doc)), "hypotheses_unreadable");
+  },
+
+  // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
+  "a hypothesis is found among however many texts an act was given": async (s) => {
+    const w = await world(s);
+    w.hypotheses.add("HYP-2026-0001");
+    const given = [...Array.from({ length: 200_000 }, () => "x"), "HYP-2026-0001"];
+    refusedWith(hypothesisNamed(w.money, given), "hypothesis_cited");
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration

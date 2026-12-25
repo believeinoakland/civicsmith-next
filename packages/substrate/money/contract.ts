@@ -1247,12 +1247,13 @@ export const setsIncluding: (
   facts: readonly Id<string>[],
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] = setsIncludingImpl;
 
-/** Takes the handle, and answers a text that is another once anything here has moved that a pattern over facts may turn
- *  on: a fact recorded or withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a
- *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before
- *  a run and kept with it, it tells afterward whether another run is due; what moves during one brings on the next. */
+/** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
+ *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded or
+ *  withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a fiscal year by which a held
+ *  fact's period is placed. It says nothing else, and two texts have no order. Read before a run and kept with it, it
+ *  tells afterward whether another run is due; what moves during one brings on the next. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export const moneyMoved: (money: Money) => string = moneyMovedImpl;
+export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 
 /** Takes the handle and what an act was given, and judges by the hypothesis test registered here that no text in it, at
  *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`). For `substrate/money-sums`, so

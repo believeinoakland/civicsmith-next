@@ -155,12 +155,21 @@ export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string)
     .filter((one) => isSeen(state, ctx, one.standing));
 }
 
-/** The documents by whose passages a fact's standing is said to one reader or another, its table's only where nothing is
- *  said of the fact itself. */
-export function standingDocuments(state: MoneyState, whole: CallContext, row: Row): readonly string[] {
-  const own = [...saidRows(state, text(row.id)), row].flatMap((one) => standingHeld(one) ?? []);
-  const said = own.length > 0 ? own : [ofTable(state, whole, row)];
-  return said.flatMap((one) => passageIn(one)?.document ?? []);
+/** The documents by whose passages a fact's standing is said to one reader or another: each that is named by what members
+ *  said or by what the fact was recorded with; and its table's, where some reader of the fact may not see any of those,
+ *  as `unseen` tells of each, and so is answered by the table. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function standingDocuments(
+  state: MoneyState,
+  whole: CallContext,
+  row: Row,
+  unseen: (document: string) => boolean,
+): readonly string[] {
+  const own = [...saidRows(state, text(row.id)), row]
+    .flatMap((one) => standingHeld(one) ?? [])
+    .map((one) => passageIn(one)?.document ?? null);
+  const table = own.every((document) => document !== null && unseen(document)) ? ofTable(state, whole, row) : null;
+  return [...own, passageIn(table)?.document ?? null].filter((document) => document !== null);
 }
 
 /** Records what a member found that a fact's source says of its standing; the latest governs, and every one is kept. */

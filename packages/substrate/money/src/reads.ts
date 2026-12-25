@@ -93,17 +93,32 @@ function inOrder(state: MoneyState, ctx: CallContext, rows: readonly Row[]): rea
   return placed.sort((a, b) => order(a.start, b.start) || order(a.lead, b.lead));
 }
 
-/** The position after a fact in that order, and what follows one: the rest of the figure it is a state of, then every
- *  later figure. */
-const positionOf = ({ start, lead, row }: Placed): string => `${start}|${lead}|${text(row.id)}`;
-function following(placed: readonly Placed[], after: string | null): readonly Placed[] | null {
-  if (after === null) return placed;
-  const [start, lead, id, ...more] = after.split("|");
-  if (start === undefined || lead === undefined || id === undefined || more.length > 0) return null;
-  const at = placed.findIndex((one) => one.start === start && one.lead === lead && one.row.id === id);
-  return at >= 0
-    ? placed.slice(at + 1)
-    : placed.filter((one) => (order(one.start, start) || order(one.lead, lead)) > 0);
+/** The position after a page: where the figure that the page ends in lies, and its states told so far. By these the rest
+ *  of them is found whatever became of the figure since, as where one was withdrawn or its earliest changed. */
+function positionOf(page: readonly Placed[], told: ReadonlySet<string>): string | null {
+  const last = page.at(-1);
+  if (last === undefined) return null;
+  const { start, lead } = last;
+  const here = page.filter((one) => one.lead === lead).map((one) => text(one.row.id));
+  const before = last.others.filter((one) => told.has(one) && !here.includes(one));
+  return [start, lead, [...before, ...here].join(",")].join("|");
+}
+
+/** What follows a position: what isn't told yet of the figure it is in, then every later figure. */
+function following(
+  placed: readonly Placed[],
+  after: string | null,
+): { readonly rest: readonly Placed[]; readonly told: ReadonlySet<string> } | null {
+  if (after === null) return { rest: placed, told: new Set() };
+  const [start, lead, ids, ...more] = after.split("|");
+  if (start === undefined || lead === undefined || ids === undefined || more.length > 0) return null;
+  const told = new Set(ids.split(","));
+  const leads = new Set(placed.filter((one) => told.has(text(one.row.id))).map((one) => one.lead)).add(lead);
+  const rest = placed.filter(
+    (one) =>
+      !told.has(text(one.row.id)) && (leads.has(one.lead) || (order(one.start, start) || order(one.lead, lead)) > 0),
+  );
+  return { rest, told };
 }
 
 /** One fact, with the signed adjustments of it beside it, never netted; the states of its figure; and what was said of
@@ -176,10 +191,10 @@ export async function moneyOfRun(
     .filter((row) => period === null || within(row, period))
     .filter((row) => args.value.withdrawn || withdrawnOf(state, text(row.id)) === null)
     .filter((row) => factSeen(state, ctx, row));
-  const rest = following(inOrder(state, ctx, rows), args.value.after);
-  if (rest === null) return refuse("position_malformed");
+  const follows = following(inOrder(state, ctx, rows), args.value.after);
+  if (follows === null) return refuse("position_malformed");
+  const { rest, told } = follows;
   const page = rest.slice(0, limit);
-  const last = page.at(-1);
   const standing = rows.filter((row) => withdrawnOf(state, text(row.id)) === null);
   const mayBeOne = mayBeOneAmong(
     state,
@@ -193,7 +208,7 @@ export async function moneyOfRun(
       otherStates: others,
       mayBeOne: mayBeOne(text(row.id)),
     })),
-    next: rest.length > limit && last !== undefined ? positionOf(last) : null,
+    next: rest.length > limit ? positionOf(page, told) : null,
   });
 }
 

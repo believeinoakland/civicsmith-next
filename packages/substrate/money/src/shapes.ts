@@ -73,8 +73,9 @@ export function stringsIn(value: unknown): readonly string[] {
   while (left.length > 0) {
     const one = left.pop();
     if (typeof one === "string") out.push(one);
-    else if (Array.isArray(one)) left.push(...[...one].reverse());
-    else if (isObject(one)) left.push(...Object.entries(one).flat().reverse());
+    const held = Array.isArray(one) ? one : isObject(one) ? Object.entries(one).flat() : [];
+    // One by one, since a list may hold more than one call takes.
+    for (let at = held.length - 1; at >= 0; at--) left.push(held[at]);
   }
   return out;
 }

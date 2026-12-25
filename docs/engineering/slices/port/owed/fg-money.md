@@ -8,6 +8,10 @@ It lands with `claude/fg-money-sums`, in one pull request: until then what moved
 - [`rulings-figures.md`](rulings-figures.md): "`substrate/money`: `MoneyFact` and `recordFact` *lack* the standing with its passage, and the link to an earlier state of the same figure". The lines on `Summable`, `sumOf` and `ReconcileDimension` are `claude/fg-money-sums`'.
 - [`fg-money-name.md`](fg-money-name.md): `MoneyStart`'s `scheduler` and `contribute` may be left out, and nothing in money reads them. Its key list is what the canon says.
 
+## Changed since the paper
+
+- `moneyMoved` takes a second argument, a function that gives the scheduler's own context. It promises a text that is another once a fiscal year places a held fact's period, and a body's year is found by its label and aliases, which `substrate/entities` answers to a call alone. A consumer's wake and due are given no context. The papers of both packages say so: `MoneySumsStart` has `whole`.
+
 ## Owed by others
 
 - `substrate/money-sums` (`claude/fg-money-sums`), in this landing: the files moved here import what stood beside them in `substrate/money` (`facts.ts`, `judge.ts`, `period.ts`, `sets.ts`, `state.ts`, `shapes.ts`, `told.ts`, `outcome.ts`, `acts.ts`, `declare.ts`), and its manifest names none of what they need. It binds them to money's contract.
@@ -21,6 +25,7 @@ It lands with `claude/fg-money-sums`, in one pull request: until then what moved
 
 ## Must act
 
+- `substrate/money` `moneyMoved` -> `substrate/money-sums`: take `whole` at its start and give it on (`claude/fg-money-sums`, in this landing); `app/plane` gives it already.
 - `substrate/money` `MoneyFact`, `FactListed`, `FactRead`, `FactLabel` -> `ui/subjects`: show how settled its source says a figure is, its other states, and what may be the same payment (`claude/fg-money-shown`).
 - `substrate/money` `MoneyFact` -> `slice/export`: render a fact's standing with its words.
 - `substrate/money` `statesOf` -> `slice/contradiction`, `substrate/analysis`: ask it whether two facts are one figure.

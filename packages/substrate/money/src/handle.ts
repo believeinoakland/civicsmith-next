@@ -21,6 +21,7 @@ import type {
 import { MONEY_FACT_ID } from "./declare.ts";
 import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rowNow } from "./period.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
@@ -102,7 +103,7 @@ export function factsListed(
     if (seen.length > limit || last === undefined || rows.length < LISTED_BATCH) break;
     cursor = text(last.id);
   }
-  const items = seen.slice(0, limit).map((row) => factView(state, ctx, row));
+  const items = seen.slice(0, limit).map((row) => factView(state, ctx, rowNow(state, ctx, row)));
   return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
 

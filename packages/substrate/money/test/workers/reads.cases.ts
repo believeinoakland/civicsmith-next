@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { addAlias } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   factLabelsOf,
@@ -9,6 +10,7 @@ import {
   factsFromPassage,
   factsListed,
   factsOfParty,
+  moneyMoved,
   moneyOf,
   withdrawFact,
 } from "../../contract.ts";
@@ -337,5 +339,19 @@ export const Cases = casesObject({
     );
     value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
     assert.deepEqual(await listed(day("2027-08-01")), []);
+    const rendered = value(factsListed(w.money, w.ctx.ann, null, 10)).items;
+    assert.deepEqual(
+      new Map(rendered.map((item) => [item.id, item.period.period?.value])).get(one as never),
+      "2026-01-01/2026-12-31",
+    );
+
+    // A body's year is found by its names, so one added places its facts, and what turns on them has moved.
+    const named = await entity(w, "body", "The Port");
+    await fact(w, doc, { payer: party(named), period: { period: null, fiscal: { label: "FY2026", body: named } } });
+    const moved = () => moneyMoved(w.money, () => w.ctx.scheduler);
+    const before = moved();
+    assert.equal(moved(), before);
+    await wrote(w, addAlias, { entity: named, alias: "Port of Harbor" });
+    assert.notEqual(moved(), before);
   },
 });

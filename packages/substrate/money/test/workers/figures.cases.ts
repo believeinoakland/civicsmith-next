@@ -169,6 +169,12 @@ export const Cases = casesObject({
       // What the assistant proposes carries it, and is held with it once taken up.
       const { period, figure, kind, phase, stage, basis } = factArgs(doc);
       const proposed = { figure, kind, phase, stage, basis, period, standing: stated, passage: onPage(doc) };
+      const unread = { ...proposed, standing: { ...stated, passage: onPage("DOC-2026-9999") } };
+      assert.deepEqual(await act(w, proposeToMoney, { request: null, proposal: { fact: unread } }, w.ctx.assistant), {
+        ok: false,
+        code: "passage_unknown",
+        facts: field("standing_passage"),
+      });
       const { proposal } = await looked(
         w,
         proposeToMoney,
@@ -215,9 +221,10 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await refusal(a, unlike), ["not_one_figure", [a, unlike], ["kind", "period"]]);
 
-      const before = moneyMoved(w.money);
+      const moved = () => moneyMoved(w.money, () => w.ctx.scheduler);
+      const before = moved();
       await said(w, true, a, b);
-      assert.notEqual(moneyMoved(w.money), before);
+      assert.notEqual(moved(), before);
       assert.deepEqual(told(w, [a, b, c]), {
         states: [sorted(a, b), sorted(a, b), [c]],
         others: [[], [], []],
@@ -264,6 +271,19 @@ export const Cases = casesObject({
         unseen: false,
       });
       refusedWith(await say(w, true, d, e), "fact_withdrawn");
+      // Nor does what it stated keep apart those it linked, once another is one with them.
+      const settled = (basis: string) => fact(w, document(w), { figure: "$9", basis });
+      const [g, h, i, j] = [
+        await settled("undetermined"),
+        await settled("undetermined"),
+        await settled("cash"),
+        await settled("accrual"),
+      ];
+      await said(w, true, g, i);
+      await said(w, true, i, h);
+      await wrote(w, withdrawFact, { fact: i, reason: "Read wrongly." });
+      await said(w, true, h, j);
+      assert.deepEqual(told(w, [g]).states, [sorted(g, h, j)]);
       refusedWith(await say(w, true, d, d), "arguments_malformed");
       assert.equal((await looked(w, readFact, { fact: d })).states.said.length, 3);
     },
@@ -324,5 +344,11 @@ export const Cases = casesObject({
       assert.equal(JSON.stringify(shown).includes(hidden), false);
       assert.equal(shown.states.said.length, 1);
       refusedWith(await act(w, sayWhetherSame, { facts, same: false, reason: "x" }, w.ctx.bo), "fact_unknown");
+
+      // A state withdrawn between two pages takes none of the rest of its figure with it.
+      const { next } = await list();
+      await wrote(w, withdrawFact, { fact: late, reason: "Read wrongly." });
+      const rest = await list(w.ctx.bo, next);
+      assert.deepEqual([rest.items.map((one) => one.id).sort(), rest.next], [sorted(early, undated), null]);
     },
 });

@@ -34,6 +34,8 @@ class Outside {
   readonly #state: MoneyState;
   readonly #whole: () => CallContext;
   readonly #document: (bundle: Id<string>) => StandsOutside;
+  /** `hidden` for a document that whoever sees no project may not see already. */
+  readonly #restricted: (bundle: Id<string>) => StandsOutside;
   readonly #tables = new Map<string, StandsOutside | null>();
   readonly event: (event: Id<string>) => StandsOutside;
 
@@ -41,6 +43,8 @@ class Outside {
     this.#state = state;
     this.#whole = whole;
     this.#document = documentOutside(state.record, asked);
+    const { projects } = asked;
+    this.#restricted = documentOutside(state.record, { documents: [], within: projects, projects });
     this.event = eventsOutside(state.time, asked);
   }
 
@@ -66,9 +70,19 @@ class Outside {
     if (beneath === "goes") return "loses";
     const events = concernsOf(this.#state, text(row.id)).filter((id) => id.startsWith("EVT-"));
     if (events.some((id) => this.event(id) === "goes")) return "loses";
-    if (standingDocuments(this.#state, this.#whole(), row).some((id) => this.#document(id as Id<string>) === "goes"))
-      return "loses";
+    if (this.standing(row)) return "loses";
     return beneath === null ? null : "apart";
+  }
+
+  /** Whether a passage by which a fact's standing is said to some who see the fact goes. Who sees the fact sees the
+   *  document it rests on; any other that is restricted, somebody of them may not see. */
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  standing(row: Row): boolean {
+    const own = row.sight_document ?? tablePassage(this.#state, this.#whole(), row)?.document;
+    const unseen = (id: string) => id !== own && this.#restricted(id as Id<string>) === "hidden";
+    return standingDocuments(this.#state, this.#whole(), row, unseen).some(
+      (id) => this.#document(id as Id<string>) === "goes",
+    );
   }
 }
 
@@ -145,9 +159,9 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
       if (source === null || named === null) return null;
       left.add(text(row.id));
     }
-    // Facts of a table whose standing is the table's own.
+    // Facts of a table whose standing is the table's own, to everyone or to whoever can't see what is said of the fact.
     for (const group of state.rows(
-      sql`SELECT DISTINCT sight_table, sight_binding, NULL AS sight_document FROM ${FACT} WHERE sight_table IS NOT NULL AND source_fact IS NULL AND standing IS NULL AND id NOT IN (SELECT fact FROM ${STANDING_SAID})`,
+      sql`SELECT DISTINCT sight_table, sight_binding, NULL AS sight_document FROM ${FACT} WHERE sight_table IS NOT NULL AND source_fact IS NULL AND (standing IS NULL OR standing_passage IS NOT NULL) AND id NOT IN (SELECT fact FROM ${STANDING_SAID} WHERE standing_passage IS NULL)`,
     )) {
       const standing = boundOf(state, whole(), group)?.standing;
       if (standing === undefined || standing.standing === "undetermined") continue;
@@ -156,9 +170,11 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
       if (source === "goes" || source === "hidden") continue;
       if (source === null) return null;
       for (const row of state.rows(
-        sql`SELECT id FROM ${FACT} WHERE sight_table = ${group.sight_table ?? null} AND sight_binding = ${group.sight_binding ?? null} AND source_fact IS NULL AND standing IS NULL AND id NOT IN (SELECT fact FROM ${STANDING_SAID})`,
-      ))
-        left.add(text(row.id));
+        sql`SELECT id, standing IS NOT NULL OR id IN (SELECT fact FROM ${STANDING_SAID}) AS own FROM ${FACT} WHERE sight_table = ${group.sight_table ?? null} AND sight_binding = ${group.sight_binding ?? null} AND source_fact IS NULL AND (standing IS NULL OR standing_passage IS NOT NULL) AND id NOT IN (SELECT fact FROM ${STANDING_SAID} WHERE standing_passage IS NULL)`,
+      )) {
+        const own = Number(row.own) === 1 ? factRow(state, row.id) : null;
+        if (own === null || outside.standing(own)) left.add(text(row.id));
+      }
     }
     // Each fact from elsewhere of which a member said, together with one that goes, whether they are one figure. Of two
     // that some act names, one governs always; of a withdrawn fact, none does.

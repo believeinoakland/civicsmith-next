@@ -119,7 +119,8 @@ export type MoneySums = Branded<object, "MoneySums">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
  *  of money, entities, time and traverse; the jurisdiction reader, for the day a week begins on and a body's fiscal
- *  year; the team's fiscal-year reader, the same that money is given; the contribute reader; and the clock. */
+ *  year; the team's fiscal-year reader, the same that money is given; the contribute reader; a function that gives the
+ *  scheduler's own context, for `moneyMoved`, asked for only once everything has started; and the clock. */
 export type MoneySumsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -132,6 +133,7 @@ export type MoneySumsStart = {
   readonly jurisdiction: JurisdictionReader;
   readonly fiscalYear: TeamFiscalYearReader;
   readonly contribute: ContributeReader;
+  readonly whole: () => CallContext;
   readonly clock: Clock;
 };
 
