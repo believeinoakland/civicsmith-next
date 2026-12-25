@@ -1,7 +1,16 @@
 // What the package declares of itself, its ops with the parsers their arguments enter by, and the values its contract
 // states in full.
+import { CAPTURE_PAGE_MAX } from "@civicsmith/intake-capture";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type ModelUse,
+  type Op,
+  shapes,
+} from "@civicsmith/kernel-ops";
 import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
@@ -13,6 +22,7 @@ import {
   file,
   listOf,
   must,
+  number,
   oneOf,
   orNull,
   parser,
@@ -80,17 +90,23 @@ export const act = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
-/** A read of a member's own session. */
+/** A read of a member's own session. One that admits the assistant too says what it is for and what it takes, in words
+ *  for a model. */
 export const look = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
+  model: ModelUse | null = null,
 ): Op<A, T, K, LookNature> => {
+  const classes: readonly CallerClass[] = model === null ? ["interface"] : ["interface", "assistant"];
   const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
-  return must(
-    declareOp<A, "one", T, K, LookNature>({ ...base, name, nature: "look", parse: parses }),
-    `the op ${name}`,
-  );
+  const spec = { ...base, name, classes, nature: "look", parse: parses, model: model ?? undefined } as const;
+  return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
+/** What a model is told of the two arguments by which a list is read a page at a time. */
+const AFTER = shapes.orNull(
+  shapes.text("The position the page before answered as `next`, or null for the first page."),
+);
+const LIMIT = shapes.whole("How many to answer at most.", { least: 1, most: CAPTURE_PAGE_MAX });
 
 export const WEIGHING: Check = record({
   classification: oneOf("fact", "analysis", "judgment"),
@@ -123,6 +139,8 @@ const ARRIVAL: Check = either(
 );
 const UPLOAD = record({ upload: text });
 
+export const ENTRY_STATES = ["filed", "already_held", "not_filed", "no_file", "waiting"] as const;
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   beginUpload: parser<ArgsOf<typeof C.beginUpload>>(
@@ -151,6 +169,9 @@ export const PARSE = {
       purpose: PURPOSE,
     }),
   ),
+  archiveEntries: parser<ArgsOf<typeof C.archiveEntries>>(
+    record({ document: text, state: orNull(oneOf(...ENTRY_STATES)), after: orNull(text), limit: number }),
+  ),
 };
 
 export const beginUpload: typeof C.beginUpload = act("begin_upload", PARSE.beginUpload);
@@ -159,3 +180,13 @@ export const finishUpload: typeof C.finishUpload = act("finish_upload", PARSE.fi
 export const openUploads: typeof C.openUploads = look("open_uploads", PARSE.openUploads);
 export const abandonUpload: typeof C.abandonUpload = act("abandon_upload", PARSE.abandonUpload);
 export const recordUncaptured: typeof C.recordUncaptured = act("record_uncaptured", PARSE.recordUncaptured);
+export const archiveEntries: typeof C.archiveEntries = look("archive_entries", PARSE.archiveEntries, {
+  purpose:
+    "Lists the files of a captured archive, and says which became documents, which could not be cut out, and why.",
+  args: shapes.record("Which archive, and which of its files.", {
+    document: shapes.text("The archive's document id."),
+    state: shapes.orNull(shapes.word("Only the files in this state, or null for all of them.", ENTRY_STATES)),
+    after: AFTER,
+    limit: LIMIT,
+  }),
+});

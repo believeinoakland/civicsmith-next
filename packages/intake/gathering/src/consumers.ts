@@ -3,7 +3,9 @@
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { soundArchives } from "./archives.ts";
 import type { State } from "./state.ts";
+import { openArchives } from "./unpack.ts";
 import { staleUploads } from "./uploads.ts";
 import { must } from "./values.ts";
 
@@ -15,7 +17,7 @@ export type Work = {
 };
 /** What each consumer does, in the order it does it. */
 const CONTINUE: readonly Work[] = [staleUploads];
-const UNPACK: readonly Work[] = [];
+const UNPACK: readonly Work[] = [soundArchives, openArchives];
 
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 const consumer = (state: State, name: string, works: readonly Work[]): ConsumerSpec => {

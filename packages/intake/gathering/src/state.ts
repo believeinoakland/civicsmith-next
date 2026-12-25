@@ -51,24 +51,30 @@
 //   Nothing is counted: only its member's calls work on it. How many parts are held is `keptFiles`' to say.
 //
 // AN ARCHIVE (`archive`).
-//   | from       | to           | as                                                    | counted, in `begun`               |
-//   | (none)     | `waiting`    | it is filed: `not_opened`                             |                                   |
-//   | `waiting`  | `waiting`    | it needs more memory: `needs_memory`, asked again by  | `open`, as each opening begins;   |
-//   |            |              | itself; `no_archive_worker`, until there is one; its  | put back at its end, and where    |
-//   |            |              | bytes are unsound: `file_unsound`, until they come    | the archive worker doesn't answer |
-//   |            |              | again: `not_opened`                                   |                                   |
-//   | `waiting`  | `listed`     | its files are listed; none of its entries is to be cut before that but where it still    |
-//   |            |              | waits (`ArchiveWaits`), its entries then standing beside `waits`                         |
+//   | from       | to           | as                                                                                       |
+//   | (none)     | `waiting`    | it is filed: `not_opened`. Its turn comes once its file was given as sound               |
+//   | `waiting`  | `waiting`    | it needs more memory: `needs_memory`, asked again by itself; `no_archive_worker`, until  |
+//   |            |              | there is one; its bytes are unsound: `file_unsound`, until they come again: `not_opened` |
+//   | `waiting`  | `listed`     | its files are listed; or, where they were before, they are being cut again               |
 //   | `waiting`  | `refused`    | it is refused whole                                                                      |
 //   | `waiting`  | (gone)       | its bytes, read for the first time, are no archive's                                     |
-//   | `listed`   | `waiting`    | its bytes proved unsound as a file was cut                                               |
+//   | `listed`   | `waiting`    | as files of it are still to be cut, the archive worker must cut them and doesn't answer  |
+//   |            |              | or isn't there, or its bytes prove unsound; its entries then stand beside `waits`        |
+//   | `listed`   | `refused`    | the first of its files can't be filed, as lying too deep                                 |
+//   Counted in `begun` as `open`, one more as a call takes the archive up; put back as its files are listed or
+//   begin to be cut, as the archive worker or the team's files don't answer, and as that call ends. The row is the call's claim: `until` is when
+//   it ends by itself. From the third call cut off on, it is taken up a day later, then two, and so on: nothing tells
+//   why a call was cut off, so the archive is neither refused for it nor said to be at fault. `sound` says which
+//   archives' files `intake/captured-files` gave as sound (`filesTaken`).
 //
 // AN ENTRY (`entry`).
 //   | from       | to           | as                                                                                       |
 //   | (none)     | `waiting`    | the archive was listed, and its file can be cut                                          |
 //   | (none)     | `no_file`, `not_filed` | the listing says that it holds none, or that it can't be cut, and why          |
 //   | `waiting`  | `filed`, `already_held`, `not_filed` | in the transaction that files its file; or as cutting it fails   |
-//   Counted in `begun` as `cut:<place>`. `held` is told only while that document is held and the call may see it.
+//   Counted in `begun` as `cut:<place>`, as the cutting of it begins; put back as it ends, however it does. From the third
+//   that was cut off on, it is passed over for a day, then two, and so on, and the others are cut. `held` is told only
+//   while that document is held and the call may see it.
 //
 // WHO ANSWERS EACH FACT. Where a request stands, and what it is for: `request`. Which requests bring a page's parts in:
 // `isBrought` over `request`, asked anew each time. How whole a page is, and what is to come of it: `wholeness` of
@@ -76,6 +82,7 @@
 // nothing of what came: that is `part`'s. Which of an archive's files stand how: `entry`. Whether a document is held, seen
 // or limited, its address and its letter: `intake/capture`. Whether a file is held, and who names it:
 // `intake/captured-files`. What asking a source came to: `intake/fetch`.
+import type { PositionMalformed } from "@civicsmith/intake-capture";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -94,7 +101,7 @@ import {
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { BEGUN, KEPT, NUMBERS, REQUEST } from "./tables.ts";
-import { accept, must } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor(PACKAGE_NAME), "the package's own name as an actor");
@@ -193,6 +200,12 @@ export function begin(tx: Transaction, document: string, work: string): number {
   );
   return Number(row?.times);
 }
+/** Sets until when a piece of work waits, or its claim runs, with nothing counted of it as cut off. */
+export const holdOff = (tx: Transaction, document: string, work: string, until: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${BEGUN} (document, work, times, until) VALUES (${document}, ${work}, 0, ${until}) ON CONFLICT (document, work) DO UPDATE SET times = 0, until = excluded.until`,
+  );
 export const ended = (tx: Transaction, document: string, work: string): void =>
   void runIn(tx, sql`DELETE FROM ${BEGUN} WHERE document = ${document} AND work = ${work}`);
 
@@ -209,3 +222,25 @@ export const isBrought = (rows: Rows, document: string): boolean =>
   rows(
     sql`SELECT 1 FROM ${REQUEST} WHERE document = ${document} AND state NOT IN ('refused', 'expired', 'withdrawn') LIMIT 1`,
   ).length > 0;
+
+// ---- positions of a page ----
+
+/** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over
+ *  and is read back only by the list that gave it. */
+const crossed = (secret: string, mark: string, n: number): number =>
+  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
+export function positionAt(state: State, list: string, n: number): string {
+  const mark = sha256(`${state.secret()}\n${list}\n${n}`).slice(0, 16);
+  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(12, "0")}`;
+}
+export function orderAfter(
+  state: State,
+  list: string,
+  position: string | null,
+  start: number,
+): Outcome<number, PositionMalformed> {
+  if (position === null) return accept(start);
+  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
+}

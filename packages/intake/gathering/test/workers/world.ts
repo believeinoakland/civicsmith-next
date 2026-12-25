@@ -66,7 +66,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { GATHERING_PACKAGE, startGathering } from "../../contract.ts";
+import { GATHERING_PACKAGE, type LargeArchives, startGathering } from "../../contract.ts";
 
 export const DAY = 24 * 60 * 60_000;
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
@@ -88,7 +88,7 @@ export async function* stream(...chunks: readonly Uint8Array[]): AsyncIterable<U
 
 type Page = { readonly type: string; readonly body: Uint8Array };
 
-export async function world(state: DurableObjectState, env: CasesEnv) {
+export async function world(state: DurableObjectState, env: CasesEnv, largeArchives: LargeArchives | null = null) {
   let now = Date.UTC(2026, 11, 22, 9, 30);
   const clock = { now: () => now };
   const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
@@ -228,7 +228,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       fileHold: fileHold(keeping),
       capturing,
       captureHold: captureHold(capturing),
-      largeArchives: null,
+      largeArchives,
     }),
   );
   await startScheduler(scheduler);
@@ -272,6 +272,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     pass: async (milliseconds: number): Promise<void> => {
       now += milliseconds;
       await settle();
+    },
+    /** Lets time pass and fires where the alarm is due, though a consumer be cut off, which a throw stands for. */
+    stoppedIn: async (milliseconds: number): Promise<void> => {
+      now += milliseconds;
+      for (let i = 0; i < 100 && alarm !== null && alarm <= now; i += 1) await fire(scheduler);
     },
     waiting: waitingFiles(capturing),
     naming: (bytes: Uint8Array) => namingOf(fileHold(keeping), sha256(bytes)),

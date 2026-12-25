@@ -134,29 +134,39 @@ export const PLAN = table(
   { ...OF_DOCUMENT, key: ["document", "piece"], derivedFrom: ["page"] },
 );
 
-/** A captured archive. `format` is `zip` or a `PackedFormat`, `null` until its bytes are read; `name` stands for that
- *  of the one file of a compressed file that states none. */
+/** A captured archive. `format` is `zip` or a `PackedFormat`, `null` until its bytes are read; `tar` says whether its
+ *  entries are those of a TAR; `large` that what is left of it is the archive worker's to read. */
 export const ARCHIVE = table(
   "archive",
   (t) => [
     sql`CREATE TABLE ${t} (
       document TEXT PRIMARY KEY, capture TEXT NOT NULL, format TEXT,
       state TEXT NOT NULL CHECK (state IN ('waiting', 'listed', 'refused')), waits TEXT, since TEXT, refused TEXT,
-      refused_limit INTEGER)`,
-    sql`CREATE INDEX ${t}_by_waits ON ${t} (waits, since)`,
+      refused_limit INTEGER, tar INTEGER NOT NULL DEFAULT 0, large INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
   ],
   { ...OF_DOCUMENT, key: ["document"] },
 );
 
-/** One entry of an archive: `place` as the archive states it; `capture` its file, where it was cut; `held` the document
- *  it became or was found in. */
+/** The archives whose files were given as sound since they were last found not to be. It doesn't travel: in a copy put
+ *  back every file is given again. */
+export const SOUND = table("sound", (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY)`], {
+  ...NEVER,
+  ...OF_DOCUMENT,
+  key: ["document"],
+});
+
+/** One entry of an archive: `place` as the archive states it; `name` likewise, `null` for a compressed file that states
+ *  none; `capture` its file, where it was cut; `held` the document it became or was found in; `listed`, while it waits,
+ *  the row of the listing it is cut by, in JSON, so that a large archive is not unpacked again to be listed. */
 export const ENTRY = table(
   "entry",
   (t) => [
     sql`CREATE TABLE ${t} (
-      document TEXT NOT NULL, place INTEGER NOT NULL, name TEXT NOT NULL, bytes INTEGER NOT NULL,
+      document TEXT NOT NULL, place INTEGER NOT NULL, name TEXT, bytes INTEGER NOT NULL,
       state TEXT NOT NULL CHECK (state IN ('waiting', 'filed', 'already_held', 'not_filed', 'no_file')),
-      capture TEXT, held TEXT, why TEXT, limit_at INTEGER, what TEXT, PRIMARY KEY (document, place))`,
+      capture TEXT, held TEXT, why TEXT, limit_at INTEGER, what TEXT, listed TEXT, PRIMARY KEY (document, place))`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (document, state, place)`,
     sql`CREATE INDEX ${t}_by_held ON ${t} (held)`,
   ],
@@ -173,5 +183,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PART,
   PLAN,
   ARCHIVE,
+  SOUND,
   ENTRY,
 ]);

@@ -7,6 +7,9 @@ export function refuse<C extends string, D extends object>(code: C, detail: D): 
 export function refuse(code: string, detail: object = {}): Refused<string, object> {
   return { ok: false, code, ...detail };
 }
+/** How many items a page holds: a limit over the most is read as that, and one that is no positive whole number as 1. */
+export const limitOf = (asked: number, most: number): number =>
+  Number.isSafeInteger(asked) && asked > 0 ? Math.min(asked, most) : 1;
 /** An outcome's value; a refusal where none can arise is a defect and throws. */
 export function must<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -29,6 +32,7 @@ export type Check = (value: unknown) => boolean;
 /** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
 export const count: Check = (value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+export const number: Check = (value) => typeof value === "number";
 export const file: Check = (value) => value instanceof Uint8Array;
 export const digest: Check = (value) => parseSha256(value).ok;
 export const orNull =

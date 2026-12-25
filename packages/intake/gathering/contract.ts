@@ -139,6 +139,7 @@ import {
 } from "./src/brought.ts";
 import {
   abandonUpload as abandonUploadImpl,
+  archiveEntries as archiveEntriesImpl,
   beginUpload as beginUploadImpl,
   CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
   finishUpload as finishUploadImpl,
@@ -148,6 +149,7 @@ import {
   recordUncaptured as recordUncapturedImpl,
   UPLOAD_PART_BYTES as UPLOAD_PART_BYTESImpl,
 } from "./src/declare.ts";
+import { filesInArchive as filesInArchiveImpl } from "./src/entries.ts";
 import { later } from "./src/later.ts";
 import { startGathering as startGatheringImpl } from "./src/start.ts";
 import { spendUpload as spendUploadImpl, uploadReady as uploadReadyImpl } from "./src/uploads.ts";
@@ -1277,7 +1279,7 @@ export const archiveEntries: Op<
   ArchiveListed,
   ArgumentsMalformed | DocumentUnknown | NotAnArchive | PositionMalformed,
   "look"
-> = later("archiveEntries");
+> = archiveEntriesImpl;
 
 /** Takes the handle, an archive's document, a position (or `null`) and a limit, and returns its files as
  *  `archiveEntries` answers them in every state, for no caller: so that a package which reads on by itself sees how an
@@ -1289,7 +1291,7 @@ export const filesInArchive: (
   document: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<ArchiveListed, NotAnArchive | PositionMalformed> = later("filesInArchive");
+) => Outcome<ArchiveListed, NotAnArchive | PositionMalformed> = filesInArchiveImpl;
 
 // ---- a document removed, and an address cut back ----
 

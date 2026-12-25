@@ -42,7 +42,8 @@ Its code is being written from its contract. Until an item is, the contract bind
 **The states of a request, a page, a part, an upload, an archive and an entry, and the one place that answers each fact, are the tables in the head of `src/state.ts`.** Change them first, then the code.
 
 - `tables.ts` has the tables of every part; `state.ts` the handle, transactions, numbers never given twice, work counted as begun, and who may act; `declare.ts` the declaration and the ops with their parsers.
-- `slot.ts` is what follows a filing: whoever files a file tells it of the file by `Told`. `pages.ts` reads a page for its parts, writes them, and alone says how whole a page is (`wholeness`); `archives.ts` says whether a file is an archive that is opened.
+- `slot.ts` is what follows a filing: whoever files a file tells it of the file by `Told`. `pages.ts` reads a page for its parts, writes them, and alone says how whole a page is (`wholeness`); `archives.ts` says whether a file is an archive that is opened, hears whether its bytes are sound, and removes it.
+- `unpack.ts` opens the archives and cuts their files; `listing.ts` lists one, here or by the archive worker, and says what stopped it; `entries.ts` answers how one stands.
 - `filing.ts` files one kept file in the transaction of what brought it (`fileKept`); every route here goes through it but a pull, whose transaction is the inbox's.
 - `arrivals.ts` turns what a member states into a filing; `uploads.ts` has an upload from its first part to its end; `brought.ts` what other packages bring.
 - `readers.ts` answers fetch, provenance and the log of looks for an act of the kind `request`; `consumers.ts` has the two consumers, each a list of kinds of work that say themselves when they are due; `start.ts` registers it all.
@@ -52,6 +53,9 @@ Its code is being written from its contract. Until an item is, the contract bind
 - A page's parts are settled once for every request that met it: nothing overwrites a row of `part` that has a `capture` or a `why`.
 - A count of work begun is written in a transaction of its own before the work, and taken back as it ends.
 - After every wait an act judges again, inside its transaction, by the rows as they are.
+- An archive is opened only once `intake/captured-files` gave its file as sound: nothing in a TAR would show that a byte of it changed.
+- A call that was cut off says nothing of the archive or the file it was at: that is taken up more seldom, and never refused for it.
+- The name of a compressed file that states none is worked out at each reading. One that may come from the archive's address is written nowhere, since the cutting back of that address wouldn't find it.
 - A file is named (`nameFile`) in the transaction that writes the row resting on it, and let go in the one that removes it.
 
 ## Dependencies

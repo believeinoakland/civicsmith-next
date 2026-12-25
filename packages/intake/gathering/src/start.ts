@@ -9,6 +9,7 @@ import { registerAuthority } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
+import { entriesRun } from "./entries.ts";
 import { mandateOf, type OwnRequests, seenBy } from "./readers.ts";
 import { follows } from "./slot.ts";
 import { State } from "./state.ts";
@@ -65,6 +66,7 @@ export const startGathering: typeof C.startGathering = (start) => {
     provide(D.openUploads, PARSE.openUploads, U.openRun),
     provide(D.abandonUpload, PARSE.abandonUpload, U.abandonRun),
     provide(D.recordUncaptured, PARSE.recordUncaptured, U.uncapturedRun),
+    provide(D.archiveEntries, PARSE.archiveEntries, entriesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Gathering);
