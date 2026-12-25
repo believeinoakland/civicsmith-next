@@ -13,6 +13,7 @@ import {
   liveCalibration,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, armAttestations, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   type Capturing,
@@ -21,7 +22,7 @@ import {
   startCapture,
   waitingFiles,
 } from "@civicsmith/intake-capture";
-import { armAttestations, FETCH_PACKAGE, forgetMemberSignIns, startFetch } from "@civicsmith/intake-fetch";
+import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
   FILE_SAFETY_ITEMS,
@@ -35,6 +36,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
   heldDocuments,
   newerDocuments,
@@ -100,6 +102,7 @@ import {
   coverReader,
   custodyReader,
   installClaim,
+  lastDepartureReader,
   MEMBERS_PACKAGE,
   memberContributesReader,
   registerAccessItems,
@@ -658,6 +661,25 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       settings: { appetitePerMinute: env.FETCH_APPETITE === undefined ? undefined : Number(env.FETCH_APPETITE) },
     }),
   );
+  const signIns = kept(
+    startMemberSignIns({
+      ...holds(MEMBER_SIGN_INS_PACKAGE),
+      ...common,
+      fetching,
+      lastDeparture: lastDepartureReader(members),
+      browser: fleet.browser,
+    }),
+  );
+  const attesting = kept(
+    startAttestations({
+      ...holds(ATTESTATIONS_PACKAGE),
+      ...common,
+      provenance,
+      fetching,
+      signIns,
+      signingKey: env.SIGNING_KEY,
+    }),
+  );
   const capturing = kept(
     startCapture({
       ...holds(CAPTURE_PACKAGE),
@@ -668,6 +690,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(CAPTURE_PACKAGE, CAPTURE_ITEMS),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       systemOf: profiles.systemOf,
@@ -866,7 +890,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       publication,
       projects: everyProject,
       team,
-      fetching,
+      attesting,
     }),
   );
   const publicRead = kept(
@@ -1004,6 +1028,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(DOCKET_PACKAGE),
       ...common,
       ...intake,
+      attesting,
       record: recordOf(DOCKET_PACKAGE),
       work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
       items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
@@ -1099,10 +1124,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(
     registerDepartureWatcher(members, async (member) => {
       transact(storeOf(FETCH_PACKAGE), itself, (tx) => {
-        forgetMemberSignIns(fetching, tx, member);
+        forgetMemberSignIns(signIns, tx, member);
         return { ok: true, value: true };
       });
-      await armAttestations(fetching);
+      await armAttestations(attesting);
     }),
   );
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
@@ -1286,7 +1311,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     exporting,
     restoring,
     publicRead,
-    fetching,
+    signIns,
     safety,
     contents,
     counted: attemptCounter(credentials.root),

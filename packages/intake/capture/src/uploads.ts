@@ -131,7 +131,7 @@ export function beginUpload(state: CaptureState, ctx: CallContext, stated: FileS
     let handed: HandOver | null = null;
     if (arrival.came === "own_browser") {
       const taken = takeHandOver(
-        state.given.fetching,
+        state.given.signIns,
         tx,
         ctx,
         arrival.ticket,
@@ -429,7 +429,7 @@ export async function finishUpload(
       throw new TypeError(`capture: what was judged as an upload began was refused as it ended (${filed.code})`);
     return filed as Outcome<never, FinishCode, { readonly items?: readonly Id<string>[] }>;
   }
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   return accept(filedOutcome(state, ctx, filed.value.document, filed.value.held));
 }
 
