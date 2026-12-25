@@ -54,13 +54,27 @@ export const TAKEN_IN = table("taken_in", "project", "never", (t) => [
 ]);
 
 /** What was done to each step, in order. Nothing changes a row but an expunging, which removes only words, and nothing
- *  removes one but a purge, or the deletion of a step nobody worked on. */
+ *  removes one but a purge, or the deletion of a step nobody worked on. One about a product says which tie it made or
+ *  took back; of those kept before that was said, a tie is the member's who made it, since no release had a package
+ *  that recorded what an act brought, and the one taken back is the last made before. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export const ACT = table("act", "bundle", "exported", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, question TEXT, wrote INTEGER NOT NULL, said TEXT)`,
-  sql`CREATE INDEX ${t}_by_step ON ${t} (step, n)`,
-  sql`CREATE INDEX ${t}_by_did ON ${t} (did)`,
-]);
+export const ACT = table(
+  "act",
+  "bundle",
+  "exported",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, question TEXT, wrote INTEGER NOT NULL, said TEXT)`,
+    sql`CREATE INDEX ${t}_by_step ON ${t} (step, n)`,
+    sql`CREATE INDEX ${t}_by_did ON ${t} (did)`,
+  ],
+  [],
+  [
+    (t) => [
+      sql`UPDATE ${t} SET said = json_set(said, '$.tie', act, '$.made', CASE WHEN by_actor IS NULL THEN 'by_act' ELSE 'by_hand' END) WHERE did = 'product_tied'`,
+      sql`UPDATE ${t} AS u SET said = (SELECT json_set(u.said, '$.tie', o.act, '$.made', json_extract(o.said, '$.made')) FROM ${t} o WHERE o.step = u.step AND o.did = 'product_tied' AND o.n < u.n AND json_extract(o.said, '$.product') = json_extract(u.said, '$.product') ORDER BY o.n DESC LIMIT 1) WHERE did = 'product_untied'`,
+    ],
+  ],
+);
 
 /** Every text a member wrote on a step, by the act that wrote it; and the words a look recorded there was made for, by
  *  the look, until the log has it. */
@@ -132,10 +146,13 @@ export const DOING = table("doing", "bundle", "never", (t) => [
 ]);
 
 /** What each step brought: `target` is a thing's or a lead's id, or the document of a piece, `address` a piece's.
- *  `by_hand` says that a member tied it, and `brought` lists the marks of the acts that count for it (`markOf`). `tied`,
- *  `by_actor` and `at` are the first tie's; where that was an act's, `hand` is the member's own act, once there is one. A
- *  tie an act made before those were kept bears the empty mark, which is no act's, so none withdraws
- *  it: whose it was cannot be told. */
+ *  `tied` is the act that first tied it, by which it has its place among what the step found. `ties` lists the ties
+ *  that stand, the oldest first (`Tie`): never none, since the row goes with the last.
+ *
+ *  Of the forms before, `by_hand` said that a member had tied it, and `brought` listed the marks of the acts that
+ *  counted for it; where an act was first, `hand` was the member's own act. Of the acts that came to a tie after its
+ *  first, neither who nor when was kept, so none of them becomes a tie; no release had a package that recorded one. A
+ *  tie an act made before any mark was kept bears the empty mark, which is no act's: none withdraws it. */
 export const PRODUCT = table(
   "product",
   "bundle",
@@ -150,6 +167,16 @@ export const PRODUCT = table(
       sql`ALTER TABLE ${t} ADD COLUMN brought TEXT NOT NULL DEFAULT '[]'`,
       sql`UPDATE ${t} SET brought = '[""]' WHERE by_hand = 0`,
       sql`ALTER TABLE ${t} ADD COLUMN hand TEXT`,
+    ],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN ties TEXT NOT NULL DEFAULT '[]'`,
+      sql`UPDATE ${t} SET ties = json_array(json_object('tied', tied, 'by', by_actor, 'at', at, 'mark', CASE WHEN by_hand = 1 AND hand IS NULL THEN NULL ELSE json_extract(brought, '$[0]') END))`,
+      sql`UPDATE ${t} SET ties = (SELECT json_insert(ties, '$[#]', json_object('tied', a.act, 'by', a.by_actor, 'at', a.at, 'mark', NULL)) FROM ${ACT} a WHERE a.act = hand) WHERE hand IS NOT NULL`,
+      sql`ALTER TABLE ${t} DROP COLUMN by_actor`,
+      sql`ALTER TABLE ${t} DROP COLUMN at`,
+      sql`ALTER TABLE ${t} DROP COLUMN by_hand`,
+      sql`ALTER TABLE ${t} DROP COLUMN brought`,
+      sql`ALTER TABLE ${t} DROP COLUMN hand`,
     ],
   ],
 );

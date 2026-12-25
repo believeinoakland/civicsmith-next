@@ -2014,7 +2014,10 @@ export const REFUSALS = {
     "A member has already said what this step showed for that question.",
     "There is nothing more to do.",
   ],
-  product_not_tied: ["This step has no such result that you can see.", "Reload the step."],
+  product_not_tied: [
+    "You have added no such result to this step, that you can see.",
+    "Reload the step. Only whoever added a result can take that back.",
+  ],
   product_unknown: ["There is nothing by that name that you can see.", "Choose it again."],
   questions_over: ["This step serves as many questions as it can.", "Plan another step for the rest."],
   seen_apart: [
@@ -2040,7 +2043,6 @@ export const REFUSALS = {
     "What was looked for can't be recorded, or is something you can't see.",
     "Say again what you looked for.",
   ],
-  tie_recorded: ["This was recorded as the step's when it was made, so it stays.", "There is nothing more to do."],
   wait_circle: ["The steps would end up waiting for each other.", "Remove one of the waits named here."],
   waits_over: ["This step has as many waits as it can hold.", "End one of them first."],
   engine_takes_no_key: ["This search engine needs no key.", "There is nothing more to do."],
