@@ -3,7 +3,3 @@
 ## Met
 
 - `tool/browser-capture`: the row of `sf-tests.md` on its tests, which could wait without end for a browser whose page has crashed (`nrphkxtmn`).
-
-## Must act
-
-- none: no contract is changed.
