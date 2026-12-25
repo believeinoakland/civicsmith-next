@@ -47,3 +47,10 @@
 - 570 merged. 571 (w7 content contracts) merging: tell Arch to fold. Waits for the records worker: ORDER.md etc. from w6-acquisition, w7-content, w7-operations pages; rows for np4yqcjs2, nnvqx8dy3, the readers-civic flaw.
 - w5-users-docket landing first (told); capture-users-slices, -rest and organisations take it in. w5-users-rest building on its branch.
 - 572 (below-capture) merging; stage 5's notes amended for it and for facts. kernel/record's contract is 92,094 bytes, near a cut.
+- 572, 573 merged; both wave 7 families told to Arch.
+- w4-capture done (e9d764df3), waits for the family; its last mend b13a26658 is read by stage 5's checker.
+- 576 (copy-kinds) merging: then small-flaws-6-tests may start (also capture-users-intake).
+- 575, 576 merged. 579 (w5-users-docket) merging, then run mend-w4-capture-users-intake.js for 577.
+- Prepared (worker, ~08:20 UTC), each dry-run: wave8-contracts-1-inquiry, -2-following: now (documents). facts: now (chain facts-1, facts-2; chain roster-names; the flaw on readStaffRoster is not in `canon notices`: the unit raises it if it lacks). looks-403: w4-capture-family (GitHub may mark 403 merged by itself).
+  wave7-pieces-1-looks (403 keeps apart only addresses under a follow or a register, not a watch, request or sweep): looks-403. -2-operations-users: w6-worlds, w5-users-rest, w4-capture-users-rest. -3-standing-acts: 1, 2, w4-capture-family, w6-family. -4-sweeps-operations: 3, w6-after. -5-content-worlds: only if wave6-pieces-2b-users is NOT used in place of wave6-pieces-2-users. -6-content: w6-family, w6-after, the worlds. Before a piece lands: the folds of the w7 pages.
+- 08:05 UTC: wave8-contracts-1, -2 started. facts.js to start as places free. Use wave6-pieces-2b-users INSTEAD of -2-users (decided). w4-organisations must meet nv3n4x2k5 (facts) before landing. After looks-403 lands, 403 may be shown merged by itself.
