@@ -1,5 +1,7 @@
 # `slice/content` split (113.3 KB, `main`)
 
+> **The contracts are in [`contracts/`](contracts/)** (571). `slice/assistant` takes no handle; `renditions` asks content a third thing, whether an observation is still held; `PlaceFinding` changes, so `slice/inquiry` changes with it; and `slice/standing` lands with the family, since it forgets an expunged observation in content's transaction: see [`w7-content-contracts.md`](../port/owed/w7-content-contracts.md).
+
 **In short**
 - Yes, into two: about 80 and 43 KB.
 - `slice/content` keeps every piece, how far it can be trusted, and members' own accounts. `slice/renditions` takes what is made from a document and is never evidence: a picture of a part, a translation, and the copies that travel in a published case.

@@ -533,12 +533,12 @@ export type ActMove = "changed" | "set_going" | "stopped" | "taken_over";
  *    It may be dear, so where acts are chosen to run it is asked only of one whose turn has come.
  *  - `moved`: does in the owner's tables what follows from a move, in the transaction that makes it, once the act and
  *    its history are written. It may write nothing else, nor refuse.
- *  - `forget`: takes out of the owner's tables, and of what the packages beneath it keep under the act, the reasons a
- *    member wrote (`reasons`), or all that is kept of the act, its addresses among it (`whole`), in the transaction of
- *    the expunging, with the hold's answer as it was asked of the act; or answers the refusal, and all is undone. Of
- *    an address it may keep a digest, by which its owner knows it again. Once the transaction has committed this
- *    package calls `armCapture` of `intake/capture`, for the files that go with the requests let go, and then
- *    `armActs`.
+ *  - `forget`: takes out of the owner's tables, and out of the requests that `intake/gathering` keeps under the act,
+ *    the reasons a member wrote (`reasons`), or all that is kept there of the act, its addresses among it (`whole`), in
+ *    the transaction of the expunging, with the hold's answer as it was asked of the act; or answers the refusal, and
+ *    all is undone. Of an address it may keep a digest, by which its owner knows it again. The log of looks it leaves
+ *    as it is. Once the transaction has committed this package calls `armCapture` of `intake/capture`, for the files
+ *    that go with the requests let go, and then `armActs`.
  *  - `arm`: has the alarm set for what the owner's consumers now owe. The one that is waited for: `armActs` calls it,
  *    and where it fails what was done stands, since every wake is asked for again at the next firing.
  *
@@ -961,14 +961,14 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  its looks and runs with the addresses they asked, which `slice/looks` keeps as well. A proposal expunged goes
  *  whole, is open no more and is never taken up.
  *
- *  Of the whole of an act all that goes too, with what it says now and every address in its looks, runs and requests,
- *  in `slice/looks` and `intake/gathering` as well. Each row of the log stays, in its place, and says when a look was
- *  made and what came of it; only its addresses go out of it. That the project's members ended a watch of the address
- *  is still known, by a digest (`StoppedByMember` of `slice/operations`). The act ends there, for everybody, and is
- *  never set going again: it is in no list, count, item or search, and every act and read answers `act_unknown` of it
- *  but `actHistory`, which still says who did what to it and when, this act last. Nobody is sent a notice. The
- *  documents it brought in are the team's and stay, each with the address it was captured at, until it is expunged
- *  itself; so a screen shows them before the act, since nothing here names them after it.
+ *  Of the whole of an act all that goes too, with what it says now and every address in the looks, runs and requests
+ *  that its kind and `intake/gathering` keep of it. The log of looks (`slice/looks`) stays as it is, each row with the
+ *  address that was asked. That the project's members ended a watch of the address is still known here, by a digest
+ *  (`StoppedByMember` of `slice/operations`). The act ends there, for everybody, and is never set going again: it is in
+ *  no list, count, item or search, and every act and read answers `act_unknown` of it but `actHistory`, which still
+ *  says who did what to it and when, this act last. Nobody is sent a notice. The documents it brought in are the team's
+ *  and stay, each with the address it was captured at, until it is expunged itself; so a screen shows them before the
+ *  act, since nothing here names them after it.
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a

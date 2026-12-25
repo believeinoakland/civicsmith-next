@@ -4,8 +4,8 @@ The papers are [`slice-standing-acts.ts`](../../splits/contracts/slice-standing-
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-standing-acts.ts` | 78,139 | 81,061 |
-| `slice-operations.ts` | 72,113 | 74,606 |
+| `slice-standing-acts.ts` | 78,165 | 81,087 |
+| `slice-operations.ts` | 72,124 | 74,617 |
 | `slice-sweeps.ts` | 37,098 | 38,772 |
 
 None comes near the 90,000 past which a contract is cut again. `slice/standing-acts` has two checkers, the others one. `main` has the 170 items of the drawing's list, none more and none fewer. Each stands in exactly one paper, `RegistrationRefused` in all three, one for each start. 127 of them read as they did but for how a constant is declared and where lines break. One is assigned otherwise than drawn: `RecheckCode` goes to `slice/standing-acts`, with the item that says it. What stands under "Met" holds on `main` once the piece's code has landed.
@@ -23,7 +23,7 @@ On paper, for the units that move the code to make true:
 
 Six flaws of this family on `main` were met and are mended in the words, for the code to follow. Each stands as a notice on `slice/operations`, which the pull request that brings its code closes:
 
-- `n5ae0wmy8`: an act can't be expunged whole: its address or a term stays in its looks, its runs and the log, though a court order may ask for it (`2tmbhk`, `9vk4q9`), as `n115fsra4` says of a follow. `StandingWordsItem` gets `{ whole }`, decided as `qny0exanm` was for a follow (item 521): any contributing member who sees the act, and nobody is sent a notice.
+- `n5ae0wmy8`: an act can't be expunged whole: its address or a term stays in its looks, its runs and the log, though a court order may ask for it (`2tmbhk`, `9vk4q9`), as `n115fsra4` says of a follow. `StandingWordsItem` gets `{ whole }`, decided as `qny0exanm` was for a follow (item 521): any contributing member who sees the act, and nobody is sent a notice. **The log of looks isn't reached:** see "Held" below.
 - `npecr7ev7`: `standingWordsExpungedUnderHold` doesn't say whose hold it was, as `n78qx3m7p` says of a follow: `over`.
 - `nka9vbk56`: turns missed before a member looks by `checkNow` are told nowhere, since the next is then counted from that look, though `ActEntry` promises no gap unexplained: `noteTurn` writes them at every turn taken.
 - `nhdkf31v4`, its first part: an uptake of a proposal to watch what is watched already is kept in no history, though `acceptStanding` promises it: `standAsked` of `slice/operations` writes a line, so it comes with that package's landing.
@@ -32,8 +32,8 @@ Six flaws of this family on `main` were met and are mended in the words, for the
 
 ## Owed by others
 
-- `slice/looks`: `forgetLookWords`, which removes what the log keeps under an act in the caller's transaction, as `following-build.md` (A) has it: `main` doesn't have it; it comes with 403. Without it `{ whole }` can't be built, so 403 lands before `slice/standing-acts`' code.
-- `intake/gathering`: `forgetRequestsUnder`, on paper, for the same.
+- `slice/looks`: nothing for now. That the addresses an act's looks asked go out of the log too, where all of the act is expunged, is held ("Held" below), so the code of `slice/standing-acts` rests on nothing that 403 brings.
+- `intake/gathering`: `forgetRequestsUnder`, on paper, for `{ whole }`.
 - `slice/action`, then `slice/litigation-holds`: `holdCheck` answers of a standing act of no project whether any hold stands (`nzpr2d8jd`); its `RemovedUnderHold` takes `over`, as `following-build.md` (B) asks.
 - `slice/following`: today's code takes `acts: StandingActs` in its start for the pause and the addresses closed (`src/pausing.ts`, `src/address.ts`), and keeps `operating` for `registerAlsoWatched`, `registerMeetingClock` and `watchReader`. No import names the wrong package any more. Written anew in wave 8 it finds all it needs in the same two; `watchReader` answers `null` of a watch expunged whole, whose link to a plan stays, as ended.
 - `slice/import`, `slice/registers` (then `slice/register-imports`): `acts: StandingActs` in place of `operating: Operating` in the start, for `fetchingPause` alone (`src/watching.ts` of each). Nothing is missing.
@@ -43,7 +43,7 @@ Six flaws of this family on `main` were met and are mended in the words, for the
 - `ui/intake`: gives `project: null` to `due_slate`, or the project whose slate is shown, and drops the picking from the team's pages; opens one act by its id. An act expunged whole shows its documents first.
 - `intake/capture`, `intake/file-safety`, `slice/find`, `slice/inquiry`, `slice/steps`, `slice/restore`, `tools/world`, `tools/template`: nothing. None starts `slice/operations` or names it.
 - **The plan of the splits, for the coordinator:**
-  - `splits/ORDER.md`, wave 7: 2 + 5 + 2, the two for the users of this family; under "Contract first" beside `registerActKind`, "after 403". "What each wave makes stale": before `standing-acts`, the starts and worlds of `following`, `import` and `registers`; after it, `ui/intake`.
+  - `splits/ORDER.md`, wave 7: 2 + 5 + 2, the two for the users of this family; "Contract first" stays `registerActKind`. "What each wave makes stale": before `standing-acts`, the starts and worlds of `following`, `import` and `registers`; after it, `ui/intake`.
   - `splits/README.md`, the row of operations: `standing-acts` 78 (81 bound), `operations` 72 (75), `sweeps` 37 (39), measured on the contracts.
   - `splits/operations.md`, at its head: "The contracts are in `contracts/`. An address is opened by no call; `RecheckCode` and the item of a look owed stand in `standing-acts`; nothing is passed on; 3 tests' worlds start operations, not 9: see [`w7-operations-contracts.md`](../port/owed/w7-operations-contracts.md)."
 
@@ -57,7 +57,7 @@ For whoever moves the code, by piece.
 - `slice/standing-acts`: one test walks the table at `ActState`, every transition with each hold.
 - `slice/standing-acts`: `dueActs` weighs all that is due, where `turns` stops at 200: past those, an act that serves an open gap would never be weighed.
 - `slice/standing-acts`, `{ whole }`: `stop`, if it stands; `kernel/record`'s `deleteBundle`, its reason a code; `expungeHistory` of every version; the reasons and the row's words; the slot's `forget`; all in one transaction. Then each proposal it was taken up from, by `WordsSource.under`, in one of its own, as today; then `armCapture` and `armActs`, by this package, which opened the transaction. The row stays, `expunged`, with its project and the id of the document it was judged against, asked by `over` just before `forget`: by it `actHistory` tells who could see it. Where `documentFacts` knows that document no longer, it keeps nobody from the history. That `deleteBundle` and `expungeHistory` go in one transaction is what `following-build.md` counts on too; try it first.
-- `slice/operations`: tables `watch` (or one for both kinds) for the columns above, `address`, `look`, `news`, `open`, `declined`, `reached`. `forget`: of `reasons`, the own words of the frequency it keeps; of `whole`, all its rows, `forgetRequestsUnder` and `forgetLookWords`. `moved`: at `stopped`, `resume` goes; at `set_going`, the fallbacks and the quiet looks begin anew.
+- `slice/operations`: tables `watch` (or one for both kinds) for the columns above, `address`, `look`, `news`, `open`, `declined`, `reached`. `forget`: of `reasons`, the own words of the frequency it keeps; of `whole`, all its rows, and `forgetRequestsUnder`; the log of looks stays as it is. `moved`: at `stopped`, `resume` goes; at `set_going`, the fallbacks and the quiet looks begin anew.
 - `slice/operations`: the forgetter closes the address (`closeAddress`), then stops each act over the document with `haltAct` and no context, then lets go of the document.
 - `slice/operations`: a watch asked for while one stands for an investigation is `reviseAct` with `behind: "as_it_was"`. Set going again it is one `setGoing` with its fields, so one line of history, and then `noteOn` for the day and `noteTurn`, `anew`.
 - `slice/operations`, setting a stopped watch going: it finds the watch by its address and project with no sight, judges the document now given, writes the last day and the document judged against, and only then calls `setGoing`, which judges sight by that document. Else a member who may not see the document the watch was judged against while stopped is refused `act_unknown`, for which `watchDocument` has no word.
@@ -71,7 +71,7 @@ For whoever moves the code, by piece.
 - What each writes for itself: `outcome.ts`, `state.ts`, `names.ts`, `values.ts` in its own part.
 - *A starter for the tests' worlds is worth it.* Three worlds of others start operations by hand (`slice/following`, `slice/import`, `slice/registers`), each a long start; without a starter the first landing would change seven packages. It is a package of its own, `tools/world-standing-acts`, beside `tools/world-capture`, on which it rests: `tools/world` rests on packages whose tests need it. The world of `slice/operations` itself starts the three by hand, for the starter rests on it.
 
-**In what order, and in how many pull requests:** five, `main` whole after each. They come after the users of capture and of wave 6 (`claude/w6-users-find`, which changes the same worlds and the start of `slice/operations`), and after 403. The code is on `main` and is moved, so each piece lands by itself; `slice/standing-acts` first, since the other two write through it, and an item that goes up to `slice/sweeps` stays passed on by it until its own landing.
+**In what order, and in how many pull requests:** five, `main` whole after each. They come after the users of capture and of wave 6 (`claude/w6-users-find`, which changes the same worlds and the start of `slice/operations`). The code is on `main` and is moved, so each piece lands by itself; `slice/standing-acts` first, since the other two write through it, and an item that goes up to `slice/sweeps` stays passed on by it until its own landing.
 
 1. *Users, one job.* `tools/world-standing-acts`, which starts `slice/operations` and answers its handle as `operating` and as `acts`; the worlds of `slice/following`, `slice/import` and `slice/registers` take it, and their starts take `acts`; `app/plane` gives each `acts: operating`. The two are one type on `main`, so nothing else changes. Five packages.
 2. *`slice/standing-acts`:* it takes its code; `slice/operations` registers all three kinds and rests on it; `app/plane`, `edge/words` and the starter. `slice/sweeps` passes on as before.
@@ -79,6 +79,7 @@ For whoever moves the code, by piece.
 4. *`slice/operations`* as its paper has it: `readWatch`, `readNamedRequest`, `undetermined` compared anew, and what `served` tells, with `edge/words`.
 5. *After it,* one job: `readSweep` and the project of `dueSlate` in `slice/sweeps`, with `ui/intake` and `edge/words`. The comments of `slice/projects` come with its own contract.
 
+- **Held: the log of looks.** These papers first had the addresses that an act's looks asked taken out of the rows of `slice/looks` too, where all of the act is expunged, and a sentence for it on `5d3t3q`. That goes further than what Bob approved in item 558 (c): when a document is expunged, the address the team visited to capture it stays in the log. So it is out of the papers and isn't built, and the sentence wasn't folded (item 624). It waits for his answers to `qnasf4bwr` (a watch, a request, a sweep) and `qny0exanm` (a follow). Until then an address a member typed stays in the log after its act is expunged whole. If he wants it gone, `slice/looks` first keeps such an address apart from its row, under its act, by `forgetLookWords` of 403; then `forget` of the `whole` calls it.
 - **Asked of Bob:** `qnasf4bwr` on `1hmeec`, whether one member may remove all of a watch, a request or a sweep for good, and who is told. Decided while he is away, as for following a page (`qny0exanm`): any contributing member who sees it, and nobody is sent a notice; its history says that it was removed, by whom and on what ground. If he decides otherwise, `expungeStandingWords` of `{ whole }` is what changes.
 
 ## For the canon
@@ -92,7 +93,7 @@ By the architecture role, once this has merged and before a piece lands.
   - `slice/standing-acts`: `1hmeec`, `d9hd76`, `xnzykp`, `h5045t`, `5mwm51`, `qq843j`, `p6zpr9` (who puts a sweep in force, changes it and stops it), `g0z09n` (for `068rfb`, `sygewt`, `0k5j2t`). Of groups that are the others', the entries it cites alone: `d43k4p` of `p4vkeh`, `3sh80y` of `nz3eba`.
   - `slice/operations`: `4ktzmr`, `79x0sj`, `3ws79s`, `fbs21p`, `j323sj`, `g0z09n`, `nz3eba`, `5p0ksf`, `5mwm51`, `qq843j`; and `dmsfv8` and `tc3xdf` of `h5045t`.
   - `slice/sweeps`: `kg652s`, `p4vkeh`, `p6zpr9`, `h5045t`, `5mwm51`, `qq843j`; and `t39epn`, `crkvxx` and `yx4j66` of `xnzykp`.
-- `5d3t3q`, body, after the sentence on expunging: "Where all of a standing act is expunged, the addresses its looks asked are among those words, since a member typed them there: they are taken out of its rows, which otherwise stay as they were, in their place." Without it the rule names a paid result's address as the only one that leaves a row. It holds for a follow too (`qny0exanm`).
+- `5d3t3q` stays as it is: see "Held" under "Owes".
 - `m7q03v` holds: it names the consumers by what they do. `3ztv17`, `wsngq2`, `5qbxm3` and `21ce86` hold as they are.
 
 ## Must act
