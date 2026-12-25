@@ -29,6 +29,24 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
   ["two empty lists", '{"at":1,"rows":[]}', '{"at":2,"rows":[]}', {}],
   ["two empty lists of a named dataset", '{"id":1,"at":1,"rows":[]}', '{"id":1,"at":2,"rows":[]}', {}],
   [
+    "an emptied list in a record that has the key of one of its rows",
+    '{"id":1,"permits":[{"id":1},{"id":2}]}',
+    '{"id":1,"permits":[]}',
+    { undetermined: 2 },
+  ],
+  [
+    "the same of XML, filled again",
+    '<office id="1"><permits/></office>',
+    '<office id="1"><permits><permit id="1"/><permit id="2"/></permits></office>',
+    { undetermined: 2 },
+  ],
+  [
+    "a record that has an empty list",
+    '{"id":1,"status":"open","permits":[]}',
+    '{"id":1,"status":"shut","permits":[]}',
+    { changed: 1 },
+  ],
+  [
     "a feed that lists nothing",
     "<rss><channel><id>1</id><item><id>1</id></item><item><id>2</id></item></channel></rss>",
     "<rss><channel><id>1</id></channel></rss>",

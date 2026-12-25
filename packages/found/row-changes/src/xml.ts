@@ -5,9 +5,9 @@ import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { DEPTH_MAX, ROW_CHARS_MAX } from "./limits.ts";
 import { attributesOf, Markup, type MarkupMeets } from "./markup.ts";
-import { type Branch, mostOf, namesRows, Places, placesOf, placeUnder, settled } from "./places.ts";
+import { type Branch, mostOf, namesRows, Places, placesOf, placeUnder, settled, wayTo } from "./places.ts";
 import { type Field, held, keyOf, rowOf } from "./values.ts";
-import { rowOver, type Walk } from "./walk.ts";
+import { type Reading, rowOver, type Walk } from "./walk.ts";
 
 /** A place in the text: elements of one name under those of another. */
 interface Place extends Branch<Place> {
@@ -128,18 +128,21 @@ export class XmlProbe implements MarkupMeets {
     }
   }
 
-  /** The walk over the rows, or `null` where the text holds none.
+  /** The walk over the rows and where they stand, or `null` where the text holds none.
    *
    *  A feed's are its entries. Else records that have the key come first, those that stand several together before one
    *  alone; then the root, where it is the one record that has it; then records that repeat; bare values that repeat; a
    *  record alone; nothing at all; and the root as the one record. What stands within the records of a place is part of
    *  them; but one alone is no record where its name says that it lists what stands within it, or where it holds an empty
    *  element that is named as the rows are. */
-  chosen(): (() => Walk) | null {
+  chosen(): Reading | null {
     const root = this.#root;
     if (root === null) return null;
     settled(root, placesJoined);
-    const walkOf = (rows: Place | null) => () => new XmlRows(rows, root, this.#key);
+    const walkOf = (rows: Place | null): Reading => ({
+      walk: () => new XmlRows(rows, root, this.#key),
+      stand: rows === null ? null : { way: [root.name, ...wayTo(rows)], isAlone: rows.elements === 1 },
+    });
     const feed = feedOf(root);
     if (feed !== null && (feed.rows === null || this.#key === null || feed.rows.keyed > 0)) return walkOf(feed.rows);
     const [, ...places] = placesOf(root);

@@ -10,8 +10,14 @@ export interface Walk {
   end(): void;
 }
 
-/** How a text is read, once it is known: its form, and a walk that begins anew each time. */
-export type Plan = { readonly form: RowForm; readonly walk: () => Walk };
+/** Where the rows of a text that nests stand: the way to one of them from the outermost, an element of a list as
+ *  `null` and what a name leads to as that name; and whether it is one record, and no element of a list. */
+export type Stand = { readonly way: readonly (string | null)[]; readonly isAlone: boolean };
+
+/** How a text is read, once its form is known: a walk that begins anew each time; and where its rows stand, `null` for
+ *  a text that doesn't nest and for one that has none. */
+export type Reading = { readonly walk: () => Walk; readonly stand: Stand | null };
+export type Plan = Reading & { readonly form: RowForm };
 
 /** A row of this size, over the bound. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound

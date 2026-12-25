@@ -689,13 +689,13 @@ export class PlainProbe {
     if (this.#isEmpty) return null;
     const key = this.#key;
     const named = this.#named.map((one) => one.found()).find((one) => one !== null) ?? null;
-    if (named !== null) return { form: "records", walk: () => new NamedRows(named, key) };
+    if (named !== null) return { form: "records", walk: () => new NamedRows(named, key), stand: null };
     if (this.#parted !== null) {
       const parted: Parted = { ...this.#parted, strays: this.#strays };
-      return { form: "parted", walk: () => new PartedRows(parted, key) };
+      return { form: "parted", walk: () => new PartedRows(parted, key), stand: null };
     }
     const columns = this.#columns.found(key);
-    if (columns !== null) return { form: "columns", walk: () => new ColumnRows(columns, key) };
-    return { form: "lines", walk: () => new BareLines() };
+    if (columns !== null) return { form: "columns", walk: () => new ColumnRows(columns, key), stand: null };
+    return { form: "lines", walk: () => new BareLines(), stand: null };
   }
 }

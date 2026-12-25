@@ -1,13 +1,13 @@
 // Which form a text is in, and its rows. The text's own beginning says what to try; one reading of the whole settles
 // it, so that what only began as JSON or markup is read as what it is; and each reading of the rows is one more.
 
-import type { NoRows, RowOver, RowsOpened, RowsText, SourceRow } from "../contract.ts";
+import type { NoRows, RowOver, RowsGiven, RowsOpened, RowsText, SourceRow } from "../contract.ts";
 import { JsonProbe } from "./json.ts";
 import { Markup, type MarkupMeets } from "./markup.ts";
 import { PlainProbe } from "./plain.ts";
 import { TableProbe } from "./table.ts";
 import { headOf, isUtf8, newTally, OTHERWISE, slicesOf, type Tally } from "./text.ts";
-import type { Plan } from "./walk.ts";
+import type { Plan, Reading, Stand } from "./walk.ts";
 import { XmlProbe } from "./xml.ts";
 
 /** What a first reading came to: how the text is read; that it is of this form and holds no rows; or that it is not of
@@ -96,7 +96,8 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
         came: () => {
           if (probe.isOver) return "no_rows";
           const walk = probe.chosen();
-          return walk === null && !isPage ? "another_form" : planned("table", walk);
+          if (walk === null) return isPage ? "no_rows" : "another_form";
+          return { form: "table", walk, stand: null };
         },
       };
     };
@@ -112,7 +113,20 @@ function tries(head: string, { first, type, element }: Beginning, key: string | 
   return isPage ? [table(true)] : [xml, table(false), plain];
 }
 
-const planned = (form: Plan["form"], walk: Plan["walk"] | null): Tried => (walk === null ? "no_rows" : { form, walk });
+const planned = (form: Plan["form"], reading: Reading | null): Tried =>
+  reading === null ? "no_rows" : { form, ...reading };
+
+const stands = new WeakMap<RowsGiven["rows"], Stand>();
+
+/** Whether the rows of one version stand within what the other gives as its only row. Then that is no row of theirs but
+ *  what was around them, and the other lists nothing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isAround(one: RowsGiven, rows: RowsGiven): boolean {
+  const [around, within] = [stands.get(one.rows), stands.get(rows.rows)];
+  if (around?.isAlone !== true || within === undefined) return false;
+  const next = within.way[around.way.length];
+  return typeof next === "string" && around.way.every((step, at) => step === within.way[at]);
+}
 
 // canon:v4vvtc — What is followed, and how each is read
 export async function openRows(text: RowsText, key: string | null): Promise<RowsOpened | NoRows> {
@@ -128,9 +142,11 @@ export async function openRows(text: RowsText, key: string | null): Promise<Rows
     // Bytes that are no text at all have no lines either.
     if (tally.nul || tried === "no_rows") return { ok: false, code: "no_rows" };
     if (tried === "another_form") continue;
-    const { form, walk } = tried;
+    const { form, walk, stand } = tried;
     const known = encoding;
-    return { ok: true, form, rows: () => rowsOf(text, known, walk) };
+    const rows = () => rowsOf(text, known, walk);
+    if (stand !== null) stands.set(rows, stand);
+    return { ok: true, form, rows };
   }
   return { ok: false, code: "no_rows" };
 }

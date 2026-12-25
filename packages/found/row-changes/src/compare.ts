@@ -14,6 +14,7 @@ import type {
 } from "../contract.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
 import { newSeed, numberOf, type Pair, Standing, toldApart, wordsOf } from "./numbers.ts";
+import { isAround } from "./open.ts";
 import { type Mark, Shelved } from "./shelved.ts";
 import { spelling } from "./values.ts";
 
@@ -42,14 +43,17 @@ type Differing = Exclude<keyof typeof CASES, "same" | "as_often">;
  *  earlier. `partner` is where the row it changed from stands in the earlier. */
 type Found = { readonly order: number; readonly of: Differing; readonly partner: number | null };
 
+/** A version that lists nothing. */
+const NOTHING: RowsGiven = { rows: async function* () {} };
+
 const sizeOf = (row: RowChanged): number =>
   row.fields.reduce((sum, { field, was, now }) => sum + field.length + spelling(was).length + spelling(now).length, 0);
 
 // canon:v4vvtc — What is followed, and how each is read
 // canon:k96jgc — Following watches and captures, and never says what a change means
 export async function compareRows(
-  before: RowsGiven,
-  after: RowsGiven,
+  first: RowsGiven,
+  second: RowsGiven,
   shelf: RowShelf,
   page: { readonly after: string | null; readonly limit: number } | null,
 ): Promise<RowsCompared | RowOver | RowPlaceMalformed> {
@@ -58,6 +62,8 @@ export async function compareRows(
   const asked = page === null || page.after === null ? null : placeRead(page.after);
   if (asked === "malformed") return { ok: false, code: "row_place_malformed" };
 
+  const before = isAround(first, second) ? NOTHING : first;
+  const after = isAround(second, first) ? NOTHING : second;
   const shelved = new Shelved(shelf);
   // A place carries the seed it was made with, so that the numbers it is judged by come to the same.
   const seed = asked?.seed ?? newSeed();

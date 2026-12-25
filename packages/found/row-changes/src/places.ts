@@ -99,6 +99,13 @@ export function placesOf<P extends Branch<P>>(place: P): P[] {
   return all;
 }
 
+/** The way to a place from the outermost, that one's own name left out. */
+export function wayTo<P extends Branch<P> & { readonly name: string }>(place: P): (string | null)[] {
+  const { up } = place;
+  if (up === null) return [];
+  return [...wayTo(up), place === up.items ? null : place.name];
+}
+
 /** The place that has the most of something, among those that have any and stand within no other that has; the first of
  *  several. */
 export function mostOf<P extends Branch<P>>(places: readonly P[], count: (place: P) => number): P | null {

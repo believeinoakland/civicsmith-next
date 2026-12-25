@@ -5,9 +5,9 @@ import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { RowOver, SourceRow } from "../contract.ts";
 import { type JsonMeets, JsonTokens } from "./json-tokens.ts";
 import { ROW_CHARS_MAX } from "./limits.ts";
-import { type Branch, mostOf, namesRows, Places, placesOf, placeUnder, settled } from "./places.ts";
+import { type Branch, mostOf, namesRows, Places, placesOf, placeUnder, settled, wayTo } from "./places.ts";
 import { keyOf, rowOf, rowUnder } from "./values.ts";
-import { rowOver, type Walk } from "./walk.ts";
+import { type Reading, rowOver, type Walk } from "./walk.ts";
 
 /** A place in the text: what the same names lead to, through any element of the lists on the way. */
 interface Place extends Branch<Place> {
@@ -208,13 +208,13 @@ export class JsonProbe implements JsonMeets {
     }
   }
 
-  /** The walk over the rows, or `null` where the text holds none.
+  /** The walk over the rows and where they stand, or `null` where the text holds none.
    *
    *  A list whose records have the key comes first; then a single record that has it, but where it holds an empty list
    *  that is named as the rows are; then the list of the most records; an empty list; a single record; and a list of bare
    *  values. A list within the records of another is part of them, and one that describes the columns of another is no
    *  list of rows. */
-  chosen(): (() => Walk) | null {
+  chosen(): Reading | null {
     settled(this.#root, listsJoined);
     const all = placesOf(this.#root).filter(({ list }) => list !== null);
     const tops = all.filter(({ list }) => list?.told).slice(0, DESCRIBED_MAX);
@@ -246,7 +246,10 @@ export class JsonProbe implements JsonMeets {
       );
     if (best === null) return null;
     const how: Chosen = { place: best, names: null, headed: false, ...named.get(best) };
-    return () => new JsonRows(this.#root, how, this.#key);
+    return {
+      walk: () => new JsonRows(this.#root, how, this.#key),
+      stand: { way: [...wayTo(best), null], isAlone: single && best === this.#root },
+    };
   }
 
   /** What names the columns of a list of lists: another list that describes them, or its first element. */
