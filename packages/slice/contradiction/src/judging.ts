@@ -20,8 +20,9 @@ import { actRefused, type ContradictionState } from "./state.ts";
 import { lineOf } from "./values.ts";
 import { keepAct, openToAll, raise } from "./write.ts";
 
-/** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the other
- *  order than the one they are kept in; `null` where it forms none, or no words of a side can be given to judge it by. */
+/** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the
+ *  other order than the one they are kept in; `null` where it forms none, or no words of a side can be given to judge
+ *  it by. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 async function formedOf(

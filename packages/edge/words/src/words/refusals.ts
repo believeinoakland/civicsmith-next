@@ -1446,7 +1446,10 @@ export const REFUSALS = {
     "You typed this text yourself, so somebody else has to vouch for it.",
     "Ask another member to compare it with the page.",
   ],
-  place_without_text: ["There is no text at this place.", "Cite the picture itself, or type out what it says."],
+  place_without_text: [
+    "No reading gives any words at this place.",
+    "Cite the picture itself, or type out what it says.",
+  ],
   quote_absent: ["The words quoted are not there, letter for letter.", "Copy them from the place itself."],
   quote_missing: [
     "The assistant cited a place and gave none of its words.",
@@ -1514,7 +1517,10 @@ export const REFUSALS = {
     "This is only a possible contradiction, so there is nothing to correct in what your team holds.",
     "Take it up as a question, or dismiss it.",
   ],
-  pair_unformed: ["These two can no longer be compared.", "Go back to the list."],
+  pair_unformed: [
+    "These two can't be compared now. One of them may have changed, or have no words that can be given.",
+    "Go back to the list.",
+  ],
   pairs_over: ["No pair is named, or too many at once.", "Choose fewer."],
   reach_malformed: ["How to reach you must fit on one line of up to 254 characters.", "Shorten it."],
   real_in_the_record: [

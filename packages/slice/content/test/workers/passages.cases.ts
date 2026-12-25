@@ -267,7 +267,7 @@ export const Cases = casesObject({
       const unread = await w.ask("ann", markCitable, { document, place: PAGE(2), quote: null });
       assert.deepEqual(
         [!unread.ok && unread.code, !unread.ok && unread.facts],
-        ["place_without_text", [{ name: "reason", code: "not_read" }]],
+        ["place_without_text", [{ name: "reason", code: "not_read", owner: "@civicsmith/slice-content" }]],
       );
       const page = await mark(w, document, PAGE(0));
       assert.deepEqual(await opened(page), [true, "A bridge"]);

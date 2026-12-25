@@ -1,5 +1,6 @@
 // A file part of whose text nobody reads.
-/** A PDF whose first page is text and whose second is a picture, which nothing here reads; its bytes differ by the salt. */
+/** A PDF whose first page is text and whose second is a picture, which nothing here reads; its bytes differ by the
+ *  salt. */
 export function halfScanned(words: string, salt: string): Uint8Array {
   const stream = (dict: string, data: string) => `<< ${dict} /Length ${data.length} >>\nstream\n${data}\nendstream`;
   const page = (marks: number, resources: string) =>

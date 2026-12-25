@@ -9198,6 +9198,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../../slice/ai-catalog
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use

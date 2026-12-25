@@ -20,6 +20,7 @@ import type {
   WordsAbsent,
 } from "../contract.ts";
 import { contentOf, wordsKept } from "./content.ts";
+import { named } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addressOf, type Making, makePiece, type Piece, pieceAt } from "./pieces.ts";
 import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
@@ -89,12 +90,15 @@ export function partsAt(state: ContentState, ctx: CallContext, document: Id<stri
   return read.ok ? { [Symbol.iterator]: () => textParts(read.value, place), read: read.value.read } : null;
 }
 
+/** Whose codes say it: the packages that cite pass the refusal on as theirs. */
+const CONTENT = named("@civicsmith/slice-content");
+
 /** The refusal of a place without words, which says whether it holds none or was not read. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:8ghvb1 — Undetermined is a first-class answer
 const withoutText = (parts: PartsRead | null): Refused<"place_without_text", PlaceFinding> => {
   const reason: WordsAbsent = parts?.read === "whole" ? "no_text" : "not_read";
-  return refuse("place_without_text", { facts: [{ name: "reason", code: reason }] });
+  return refuse("place_without_text", { facts: [{ name: "reason", code: reason, owner: CONTENT }] });
 };
 
 /** The words at a place of a document, put together, and whether the words given for its own stand there. */

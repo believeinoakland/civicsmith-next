@@ -486,10 +486,10 @@ export type Pair = JoinedBy & {
  *  at most `PAIRS_MAX`, and whether there were more; how many were not formed for want of what a document does not
  *  state, by what was wanting; how many of those formed have a side read only in part, or not at all, by whose silence
  *  nothing is said of it (`unread`); and, where none of its pairs is a candidate, why: `nothing_to_join`: the record
- *  holds nothing of the kind to bring together, which says that it is sparse there and never that it agrees; `not_formed`:
- *  only pairs that want a date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`:
- *  pairs, of which some have been judged by nobody; `none_in_conflict`: pairs, each judged, and none said to
- *  conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  holds nothing of the kind to bring together, which says that it is sparse there and never that it agrees;
+ *  `not_formed`: only pairs that want a date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`;
+ *  `not_judged`: pairs, of which some have been judged by nobody; `none_in_conflict`: pairs, each judged, and none
+ *  said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess

@@ -431,21 +431,22 @@ export type BoundUntold = Omit<Extract<ExtentBounds, { readonly within: "undeter
 export type Withdrawn = { readonly at: Instant; readonly reason: string };
 
 /** A piece of content as it is read: its address; the document or observation it is in, and that one's capture; its
- *  place, with the form a person reads, which is never the words of whoever named it; what it is cited as; what kind of part it is, such as a footnote, a comment or
- *  a header, `null` where it is several, which its words then tell apart (`WordStretch`), or its reader did not say;
- *  whether the file is known to hide any of it, `false` never saying that all of it shows; whether more stands at its
- *  place than was read, or may (`readInPart`): of a piece of the current reading as it is now, of any other as it was
- *  when the piece was made; whether its words are of more than its place (`wordsWider`), as those of a region
- *  of a page are the whole page's where no reading tells which of them stand in it, so that whoever quotes or attests
- *  them is told that some may stand outside; its chain, `null` where there is none, and how its place was read, `null` where
- *  that cannot be told; whether a machine read or wrote any of its text; whether a member typed it; who had it made;
- *  whether the text it rests on was read otherwise, or cleared, since it was made, which is never undone (`stale`); whether its text is that of the document's
- *  current reading, or rests on none (`current`), which a stale piece's is again where the document came back to its
- *  chain; when and why the observation it is of was withdrawn, `null` where it stands or is a document; any bound of
- *  its place left unchecked; its standing; the limit the law or a register's terms put on the use of what stands in
- *  its document, `null` for none, whose words whoever shows the piece shows with it; and why its document is out of
- *  use, `null` where it is not. A piece of a document out of use still resolves, without its words, so that whoever
- *  cited it is told why. */
+ *  place, with the form a person reads, which is never the words of whoever named it; what it is cited as; what kind
+ *  of part it is, such as a footnote, a comment or a header, `null` where it is several, which its words then tell
+ *  apart (`WordStretch`), or its reader did not say; whether the file is known to hide any of it, `false` never saying
+ *  that all of it shows; whether more stands at its place than was read, or may (`readInPart`): of a piece of the
+ *  current reading as it is now, of any other as it was when the piece was made; whether its words are of more than
+ *  its place (`wordsWider`), as those of a region of a page are the whole page's where no reading tells which of them
+ *  stand in it, so that whoever quotes or attests them is told that some may stand outside; its chain, `null` where
+ *  there is none, and how its place was read, `null` where that cannot be told; whether a machine read or wrote any of
+ *  its text; whether a member typed it; who had it made; whether the text it rests on was read otherwise, or cleared,
+ *  since it was made, which is never undone (`stale`); whether its text is that of the document's current reading, or
+ *  rests on none (`current`), which a stale piece's is again where the document came back to its chain; when and why
+ *  the observation it is of was withdrawn, `null` where it stands or is a document; any bound of its place left
+ *  unchecked; its standing; the limit the law or a register's terms put on the use of what stands in its document,
+ *  `null` for none, whose words whoever shows the piece shows with it; and why its document is out of use, `null`
+ *  where it is not. A piece of a document out of use still resolves, without its words, so that whoever cited it is
+ *  told why. */
 // canon:6t411w — Content
 // canon:tpjpq2 — Content carries two intrinsic properties: its extent and its extraction method
 // canon:a7xhap — Content is the unit the record points at; a whole document is its widest extent
@@ -888,11 +889,11 @@ export const translateContent: Op<
 /** Why it cannot be told whether a passage stands in another document or reading. Of the document: the place lies
  *  outside it, and its words were not looked for elsewhere, since its text is not whole (`outside_there`). Of the
  *  record: it is held out of use; nobody has read it, as a picture whose words no engine read, or it is still being
- *  read; its reading was refused whole; it was all read, and holds no text to look in; it was read only in part, and the
- *  words are not in that part; the passage has no words to compare, being cited as itself or its place holding none that
- *  was read, or they were not kept; or it is a member's
- *  typing, whose words another reading may miss by its own errors; or its words are of more than its place
- *  (`ContentShown.wordsWider`) and do not all stand there, so that what differs may be no part of it. */
+ *  read; its reading was refused whole; it was all read, and holds no text to look in; it was read only in part, and
+ *  the words are not in that part; the passage has no words to compare, being cited as itself or its place holding
+ *  none that was read, or they were not kept; or it is a member's typing, whose words another reading may miss by its
+ *  own errors; or its words are of more than its place (`ContentShown.wordsWider`) and do not all stand there, so that
+ *  what differs may be no part of it. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
 export type SurvivalUntold =
   | "outside_there"
@@ -1654,12 +1655,12 @@ export const originalShown: Op<
 
 // ---- for the packages that cite ----
 
-/** A piece as the packages that cite it are given it: its address, what holds it and that one's capture; its place; the
- *  chain's canonical form, `null` where none applies or is held; its words as kept, with which of them are the
+/** A piece as the packages that cite it are given it: its address, what holds it and that one's capture; its place;
+ *  the chain's canonical form, `null` where none applies or is held; its words as kept, with which of them are the
  *  envelope's, `null` with why where there are none; whether more stands there than was read, or may, and whether the
- *  words are of more than its place, both as `ContentShown` has it; whether it is stale, and whether it is the current reading's all
- *  the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the use of what
- *  stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
+ *  words are of more than its place, both as `ContentShown` has it; whether it is stale, and whether it is the current
+ *  reading's all the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the
+ *  use of what stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type Content = {

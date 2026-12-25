@@ -12,6 +12,7 @@ import type * as text from "@civicsmith/intake-text";
 import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as provenance from "@civicsmith/kernel-provenance";
+import type * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as aiUse from "@civicsmith/slice-ai-use";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
@@ -63,6 +64,7 @@ type Owned = Pick<
   Pick<typeof sourceParts, "sourcePartStanding"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof provenance, "determineAuthority"> &
+  Pick<typeof aiCatalog, "aiCatalog"> &
   Pick<typeof aiUse, "myAi"> &
   Pick<
     typeof content,
@@ -121,6 +123,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   acceptReading: opRef("accept_reading"),
   addCaptureAccount: opRef("add_capture_account"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
+  aiCatalog: opRef("ai_catalog"),
   approveRedaction: opRef("approve_redaction"),
   archiveSaving: opRef("archive_saving"),
   askForRespects: opRef("ask_for_respects"),
