@@ -121,7 +121,7 @@ By the architecture role, once this has merged and before a piece lands.
 - `z2tgwv`, body: "Bringing another team's case in: the cases asked of a publisher, the files being sent, the watch on a publisher's docket with its entries, and what members are told of imported cases. The edition held and its check are `slice/import-keeping`'s, and its acceptances `slice/import`'s." Its last sentence goes.
 - `yvtns2`, body: "An imported case under this team's own view: this team's statements applied to it, its results worked out again against the team's bar or a project's, and a project's own redoing of the work set beside the source's. The edition held is `slice/import-keeping`'s." Its last sentence goes.
 - The keys that the three implement alike today, divided by which paper cites them or an entry under each:
-  - `slice/import-keeping`: `ctgmk2`, `72gswq`, `d9hd76`, `pvj60k`, `t036mr`, `e7763z`, `hps4gm`, `5mwm51`, `renb8p`; and, of `f5vcfd`, `4k6wt1`, `hb48e3` and `tzstsc`.
+  - `slice/import-keeping`: `ctgmk2`, `72gswq`, `d9hd76`, `pvj60k`, `t036mr`, `e7763z`, `hps4gm`, `5mwm51`; and, of `f5vcfd`, `4k6wt1`, `hb48e3` and `tzstsc`.
   - `slice/import`: `ctgmk2`, `pvj60k`, `c0y74n`, `f5vcfd`, `t036mr`, `962bct`, `e7763z`, `nzqapm`, `renb8p`, `hps4gm`; and `6vd4ys` of `5mwm51`.
   - `slice/import-arrivals`: `ctgmk2`, `72gswq`, `d9hd76`, `pvj60k`, `nzqapm`, `5mwm51`; and `4k6wt1` of `f5vcfd`.
   - `slice/import-lens`: `p8cfbw`, `962bct`, `y1wem8`, `jkcfra`, `qgyxh3`; and `zp4ajy`, which no contract cites, and which is its rerun and its weighing by the open checker.
