@@ -1,9 +1,14 @@
 // The contract of `found/civil-time`: local days, date-times with their precision and zone, bands, three-valued
 // comparison, time rules counted on a jurisdiction's calendar, due dates with their basis kind, bounded recurrences,
-// fiscal periods and validity. Every local fact comes from the jurisdiction it is given; "now" is always the caller's.
+// periods of whole days, fiscal periods and validity. Every local fact comes from the jurisdiction it is given; "now" is always the caller's.
 
 import type { Conflict, JsonValue, View } from "@civicsmith/found-jurisdictions";
 import { parseEdtf as parseEdtfImpl } from "./src/edtf.ts";
+import {
+  civilPeriod as civilPeriodImpl,
+  comparePeriods as comparePeriodsImpl,
+  namedPeriod as namedPeriodImpl,
+} from "./src/periods.ts";
 import { expandRecurrence as expandRecurrenceImpl, fiscalPeriod as fiscalPeriodImpl } from "./src/recurrence.ts";
 import {
   due as dueImpl,
@@ -166,6 +171,11 @@ export type ReasonCode =
   | "date_open_end"
   /** A date spans two fiscal years (`value`, `label`, `label_2`). */
   | "spans_two_fiscal_years"
+  /** A date may lie in more than one period of the unit (`value`, `unit`, and the first days of the first and the last
+   *  of them, `start` and `start_2`). */
+  | "spans_periods"
+  /** When a period begins or ends isn't known exactly, only between which days or in which day (`value`). */
+  | "period_imprecise"
   /** A body's fiscal year gives no start day (MM-DD) or `named_by` (`body`). */
   | "fiscal_year_form"
   /** The weekend is withheld (`at`). */
@@ -176,6 +186,10 @@ export type ReasonCode =
   | "weekend_counting_withheld"
   /** The weekend a business count or a roll needs is not held. */
   | "weekend_counting_absent"
+  /** On which day a week begins is withheld (`at`). */
+  | "week_start_withheld"
+  /** On which day a week begins is not held. */
+  | "week_start_absent"
   /** The computation a rule names is withheld (`computation`, `at`). */
   | "computation_withheld"
   /** The computation a rule names is not held (`computation`). */
@@ -650,6 +664,62 @@ export interface FiscalTrace {
   readonly runtime: Runtime;
 }
 
+/**
+ * What a period is a period of: a day, a week, a calendar month, a calendar quarter, a calendar year, a body's fiscal
+ * year, or none of these, only the two days it is named by.
+ */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type CivilPeriodUnit = "day" | "week" | "month" | "quarter" | "year" | "fiscal_year" | "named";
+
+/** A period of whole local days: its unit, and its first and last day, both within it. A fiscal period is one of the
+ *  unit `fiscal_year` by its own `start` and `end`. */
+export interface CivilPeriod {
+  readonly unit: CivilPeriodUnit;
+  readonly start: string;
+  readonly end: string;
+}
+
+/**
+ * What `civilPeriod` is asked: a date, or a calendar day written bare (`YYYY-MM-DD`), and the unit. A week needs the
+ * jurisdiction, whose fact says on which day it begins.
+ */
+export type CivilPeriodQuery =
+  | { readonly date: When; readonly unit: "week"; readonly jurisdiction: Jurisdiction }
+  | {
+      readonly date: When;
+      readonly unit: "day" | "month" | "quarter" | "year";
+      readonly jurisdiction?: Jurisdiction;
+    };
+
+/** How a period was found: for a week, the fact read of the day it begins on; and the runtime. */
+export interface CivilPeriodTrace {
+  readonly weekStart?: {
+    readonly day: Weekday;
+    readonly citation: JsonValue;
+    readonly status: JsonValue;
+    readonly basis: JsonValue;
+  };
+  readonly runtime: Runtime;
+}
+
+/**
+ * A period as it is held or as a source states it: a date-time, whose bounds it fills (a day, a month or a year, an
+ * interval or another band); a calendar day written bare (`YYYY-MM-DD`); or its first and last day, as a `CivilPeriod`
+ * and a `FiscalPeriod` have them.
+ */
+export type PeriodGiven = When | { readonly start: string; readonly end: string };
+
+/** How one period stands to another. Each is `yes` or `no` only where every reading of the two agrees, and else
+ *  undetermined, naming each period whose beginning or end isn't known exactly. */
+export interface PeriodsCompared {
+  /** The first lies whole within the second; so it does where they are the same. */
+  readonly within: "yes" | "no" | Undetermined<"not_settled">;
+  /** Both begin and end together. */
+  readonly same: "yes" | "no" | Undetermined<"not_settled">;
+  /** They have time in common and are not the same: one that lies within the other, longer one is such. */
+  readonly overlapping: "yes" | "no" | Undetermined<"not_settled">;
+}
+
 /** How a recurrence was expanded: its rule, start, zone and dates, the limits applied, notes, and the runtime. */
 export interface RecurrenceTrace {
   readonly rrule: string;
@@ -877,7 +947,7 @@ export const expandRecurrence: (query: {
 
 /**
  * The fiscal period holding a date under the body's fiscal year in the jurisdiction (or every body's, `*`);
- * undetermined, with both candidates, where the date spans two.
+ * undetermined, with both candidates and how they were found, where the date spans two.
  */
 // canon:8x80j0 — Fiscal period
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
@@ -887,5 +957,58 @@ export const fiscalPeriod: (query: {
   readonly jurisdiction: Jurisdiction;
 }) =>
   | (FiscalPeriod & { readonly trace: FiscalTrace })
-  | (Undetermined & { readonly candidates?: readonly FiscalPeriod[] })
+  | (Undetermined & { readonly candidates?: readonly FiscalPeriod[]; readonly trace?: FiscalTrace })
   | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported"> = fiscalPeriodImpl;
+
+/**
+ * The units that have an order, from fine to coarse. The order is this list's alone: that one unit is coarser than
+ * another doesn't say that its periods hold the other's whole, as a month doesn't hold every week it touches. A period
+ * named by its two days stands outside it.
+ */
+export const civilPeriodUnits: readonly Exclude<CivilPeriodUnit, "named">[] = Object.freeze([
+  "day",
+  "week",
+  "month",
+  "quarter",
+  "year",
+  "fiscal_year",
+] as const);
+
+/**
+ * The day, week, month, quarter or year that holds a date, by its first and last local day in the date's own zone. A
+ * date that may lie in more than one is undetermined, with the first and the last of them (`candidates`) and how they
+ * were found; one with an open or unknown end is undetermined, and so is a week where the jurisdiction withholds or
+ * lacks the day it begins on. A fiscal year is `fiscalPeriod`'s.
+ */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
+export const civilPeriod: (
+  query: CivilPeriodQuery,
+) =>
+  | (CivilPeriod & { readonly trace: CivilPeriodTrace })
+  | (Undetermined & { readonly candidates?: readonly CivilPeriod[]; readonly trace?: CivilPeriodTrace })
+  | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported"> = civilPeriodImpl;
+
+/** The period named by its first and last day (`YYYY-MM-DD`), such as an election cycle; one day may be both. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export const namedPeriod: (start: string, end: string) => CivilPeriod | Refusal<"date_invalid" | "range_inverted"> =
+  namedPeriodImpl;
+
+/**
+ * Whether the first period lies whole within the second, whether they are the same, and whether they overlap without
+ * being the same. A period with no zone is read in the other's, since it is of whole local days; two with none are set
+ * side by side by their days. A date marked uncertain or approximate, one with digits left open, and a season lie
+ * somewhere between their bounds, by whole days and each end of an interval by itself; an interval's open or unknown
+ * end lies anywhere past its other; and a date-time written in EDTF, read to its day, is a second somewhere in it.
+ * Answered bare; a caller that stores it records `runtimeVersions()` beside it.
+ */
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
+export const comparePeriods: (
+  a: PeriodGiven,
+  b: PeriodGiven,
+) => PeriodsCompared | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported" | "range_inverted"> =
+  comparePeriodsImpl;

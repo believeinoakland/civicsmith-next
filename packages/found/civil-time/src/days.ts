@@ -73,6 +73,18 @@ export function parseDay(s: unknown): number | null {
   return dayNumber(y, mo, d);
 }
 
+/** The day number of a day as `dayText` writes it, the expanded form too, else null. */
+export function parseDayText(s: string): number | null {
+  const m = /^([+-])(\d{4,})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return parseDay(s);
+  const y = (m[1] === "-" ? -1 : 1) * Number(m[2]);
+  const mo = Number(m[3]);
+  const d = Number(m[4]);
+  if (!Number.isSafeInteger(y) || mo < 1 || mo > 12 || d < 1 || d > monthLength(y, mo)) return null;
+  const n = dayNumber(y, mo, d);
+  return dayText(n) === s ? n : null;
+}
+
 export type MonthsLater = { readonly day: number } | { readonly candidates: readonly [number, number] };
 
 /**

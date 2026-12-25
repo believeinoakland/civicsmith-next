@@ -6,15 +6,25 @@ import { refuse } from "./answers.ts";
 import { dayNumber, dayText, monthLength } from "./days.ts";
 
 type Qualifiers = { uncertain: boolean; approximate: boolean; unspecified: boolean; season: boolean };
-type Read = { readonly lo: number; readonly hi: number; readonly q: Qualifiers };
+type Read = { readonly lo: number; readonly hi: number; readonly q: Qualifiers; readonly timed?: true };
 type EdtfRefusal = Refusal<"date_invalid" | "edtf_unsupported">;
 type End = "known" | "open" | "unknown";
+
+/** The days between which a band's first or last day lies, one day twice where it's known; `timed` where a date-time
+ *  is written there, a second somewhere in that day. */
+export interface EdgeDays {
+  readonly lo: number;
+  readonly hi: number;
+  readonly timed: boolean;
+}
 
 export interface BandDays {
   readonly lo: number | null;
   readonly hi: number | null;
   readonly start: End;
   readonly end: End;
+  /** Where its first day lies and where its last; null at an open or unknown end. */
+  readonly edges: { readonly first: EdgeDays | null; readonly last: EdgeDays | null };
   readonly qualifiers: Qualifiers & { interval: boolean };
 }
 
@@ -72,7 +82,7 @@ function readDate(s: string, whole: string): Read | EdtfRefusal {
     if (mo < 1 || mo > 12 || d < 1 || d > monthLength(y, mo)) return invalid;
     if (Number(m[5]) > 23 || Number(m[6]) > 59 || Number(m[7]) > 59) return invalid;
     const n = dayNumber(y, mo, d);
-    return { lo: n, hi: n, q };
+    return { lo: n, hi: n, q, timed: true };
   }
   m = /^(-?)(\d{4}|\d{3}X|\d{2}XX)(?:-(\d{2}|XX)(?:-(\d{2}|XX))?)?$/.exec(t);
   if (!m) {
@@ -123,6 +133,12 @@ function readDate(s: string, whole: string): Read | EdtfRefusal {
 
 type EndRead = Read | EdtfRefusal | { readonly kind: "open" | "unknown" };
 
+// A date marked uncertain or approximate, one with digits left open, and a season lie somewhere between their bounds.
+function edge(x: Read, side: "lo" | "hi"): EdgeDays {
+  const loose = x.q.uncertain || x.q.approximate || x.q.unspecified || x.q.season;
+  return { lo: loose ? x.lo : x[side], hi: loose ? x.hi : x[side], timed: x.timed === true };
+}
+
 /** The band as day numbers, or a refusal. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export function readEdtf(s: string): BandDays | EdtfRefusal {
@@ -134,7 +150,14 @@ export function readEdtf(s: string): BandDays | EdtfRefusal {
   if (parts.length === 1) {
     const r = readDate(s, s);
     if ("refused" in r) return r;
-    return { lo: r.lo, hi: r.hi, start: "known", end: "known", qualifiers: { ...r.q, interval: false } };
+    return {
+      lo: r.lo,
+      hi: r.hi,
+      start: "known",
+      end: "known",
+      edges: { first: edge(r, "lo"), last: edge(r, "hi") },
+      qualifiers: { ...r.q, interval: false },
+    };
   }
   const end = (p: string): EndRead => (p === ".." ? { kind: "open" } : p === "" ? { kind: "unknown" } : readDate(p, s));
   const a = end(parts[0] ?? "");
@@ -157,6 +180,7 @@ export function readEdtf(s: string): BandDays | EdtfRefusal {
     hi: "kind" in b ? null : b.hi,
     start: "kind" in a ? a.kind : "known",
     end: "kind" in b ? b.kind : "known",
+    edges: { first: "kind" in a ? null : edge(a, "lo"), last: "kind" in b ? null : edge(b, "hi") },
     qualifiers: q,
   };
 }

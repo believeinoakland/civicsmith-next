@@ -782,6 +782,17 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       statusBasis("weekend", w);
     }
   }
+  // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+  if (own(p, "week_start")) {
+    const w = p.week_start;
+    if (!isObj(w)) err("week_start", "week_start_invalid");
+    else {
+      fields("week_start", w, ["day", "citation", "status", "basis"]);
+      if (!oneOf(weekdays, w.day)) err("week_start.day", "week_start_invalid");
+      str("week_start.citation", w.citation);
+      statusBasis("week_start", w);
+    }
+  }
 
   const codeKeys = new Set(
     own(p, "vocabulary") && isObj(p.vocabulary) && Array.isArray(p.vocabulary.codes)

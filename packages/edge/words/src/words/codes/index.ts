@@ -10,7 +10,7 @@ import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcUnmet } from "./found-calc.ts";
-import { civilTime } from "./found-civil-time.ts";
+import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
 import { formatsContainer, formatsContainerUnmet } from "./found-formats-container.ts";
 import { formatsPdf } from "./found-formats-pdf.ts";
@@ -227,6 +227,7 @@ export const VOCABULARIES = {
   "ai-gate": aiGate,
   calc,
   "civil-time": civilTime,
+  "civil-time.period-unit": civilTimePeriodUnit,
   formats,
   "formats-container": formatsContainer,
   "formats-pdf": formatsPdf,
