@@ -24,10 +24,11 @@
 // Rule: what a version holds. It pins, by id, what its maker could see; its action and project are those of the first
 // version for good, while counsel, and whether it is for a claim or a defense, may change. The words of others, a
 // norm's text, a finding, an entry, a template's, are kept nowhere here: they are read anew at every look, and one held
-// no longer is left out and said to be (`gone`). What is held no longer hides a packet from nobody who could see it as
-// it went, or where that can't be told (`thingsSeen` of `slice/project-stances`). `moved` compares how each thing
-// pinned stood when the version was assembled with how it stands now, by readers that ask no caller, and is told of
-// what the call may see alone.
+// no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
+// (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
+// the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
+// a version of the packet. `moved` compares how each thing pinned stood when the version was assembled with how it
+// stands now, by readers that ask no caller, and is told of what the call may see alone.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is held once, by the act that assembled that version, and is expunged with it. It then reads `null`, and never as
@@ -303,7 +304,8 @@ export type CounselMissing = "counsel_missing";
 export type PacketMalformed = "packet_malformed";
 /** No packet has the id, or the call may not see it; the two answer alike. Whoever may not see its project's thinking,
  *  or a matter that any version of it is about, a finding a challenged statement in one rests on or pressure one names,
- *  may not see that it exists, whichever project it was made in. */
+ *  may not see that it exists, whichever project it was made in; of what is held no longer, by the rule of what a
+ *  version holds. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type PacketUnknown = "packet_unknown";

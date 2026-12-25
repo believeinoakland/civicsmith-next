@@ -1,9 +1,9 @@
 # Splitting `slice/filings`
 
-*On paper, 25 December 2026, with its contracts written: [`slice-filings.ts`](contracts/slice-filings.ts) and [`slice-counsel-packets.ts`](contracts/slice-counsel-packets.ts). Measured on them. No second reader has read it.*
+*On paper, 25 December 2026, with its contracts written: [`slice-filings.ts`](contracts/slice-filings.ts) and [`slice-counsel-packets.ts`](contracts/slice-counsel-packets.ts). Measured on them. A blind check has read them, and what it found is mended.*
 
-**In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 105 KB bound to its code.
-- `slice/filings`, **88 KB** bound: the texts the team sends, from the template to the record of the sending, with the team's templates.
+**In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 108 KB bound to its code.
+- `slice/filings`, **92 KB** bound: the texts the team sends, from the template to the record of the sending, with the team's templates.
 - `slice/counsel-packets`, **34 KB** bound, above it: the packets that brief counsel, and the theories proposed for them.
 - Nothing is asked upward and there is no slot between them. The lower one knows nothing of the upper.
 - **Worst cost:** four functions beneath are written for the upper one (3.7 KB), and what is proposed is of two kinds of work, not one.
@@ -12,22 +12,22 @@
 
 | Piece | Holds | Items of today | Assigned | Formatted | Bound | Source, a guess |
 |---|---|---|---|---|---|---|
-| `slice/filings` | templates; what the record gives; sentences; texts, their approval, sending and signatures; the hold notice; a member's own words; pointings | 104 | 61,087 | 86,132 | **88,492** | 230 KB |
-| `slice/counsel-packets` | packets, their versions and export; theories proposed | 18 | 11,287 | 32,467 | **33,791** | 65 KB |
+| `slice/filings` | templates; what the record gives; sentences; texts, their approval, sending and signatures; the hold notice; a member's own words; pointings | 104 | 61,087 | 89,485 | **91,889** | 230 KB |
+| `slice/counsel-packets` | packets, their versions and export; theories proposed | 18 | 11,287 | 32,711 | **34,035** | 65 KB |
 
 Bytes. Two items more stand in both, each its own, and four are gone. The contract was 79,486 formatted, 81,905 bound, on `main` at `4cdde6ff3`. The packets are 11 KB of it today, and not the 26 KB of the design, which counted what they use as well.
 
-The lower one has two checkers, being over 75. The halves part at "a text's sentences": 41 KB before it with the head, 45 after. It has 1.5 KB of room under 90: what is added next is weighed against the lines below.
+The lower one has two checkers, being over 75. The halves part at "a text's sentences": 42 KB before it with the head, 47 after. It is 1.9 KB past the 90 at which another cut is looked at, and 8 under the limit: what is added next is weighed against the lines below.
 
 ## The lines looked at
 
 | What goes out | The lower one then, bound | Cost | Verdict |
 |---|---|---|---|
-| Nothing | about 105 (worked out from the two papers, less the second head and binding, the second expunging and what crosses) | | over the limit of 100 |
-| **Counsel's packets, with their theories,** as the design names them | **88.5** | four functions beneath, written for it | **drawn here** |
-| The packets, and the hold notice and own words as well | about 85 | a member's own words are checked by the sentence check, some eight inside names of which become contract; the notice is no packet | held back: not needed |
-| Templates, beneath the texts | about 92, and packets still in | they are made from approved texts, and texts tell of their label: each half would ask the other | no clean line |
-| Approving and sending, above preparing | about 92, and packets still in | the judge of an approval is that of preparing; `sent` and `approvedBy` stand on every text read: a slot downward for both | no clean line |
+| Nothing | about 108 (worked out from the two papers, less the second head and binding, the second expunging and what crosses) | | over the limit of 100 |
+| **Counsel's packets, with their theories,** as the design names them | **91.9** | four functions beneath, written for it | **drawn here** |
+| The packets, and the hold notice and own words as well | about 88 | a member's own words are checked by the sentence check, some eight inside names of which become contract; the notice is no packet | held back: the next line, if anything is added |
+| Templates, beneath the texts | about 95, and packets still in | they are made from approved texts, and texts tell of their label: each half would ask the other | no clean line |
+| Approving and sending, above preparing | about 95, and packets still in | the judge of an approval is that of preparing; `sent` and `approvedBy` stand on every text read: a slot downward for both | no clean line |
 
 All but the second row are estimates from the sections' measured sizes. Were the lower one cut again, it would be at the third row.
 

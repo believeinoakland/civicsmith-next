@@ -21,9 +21,9 @@
 // (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) is withheld, and
 // said to be.
 //
-// Rule: what is so, and what is shown. That a finding stands, a breach is grounded or something moved is asked of
-// readers that ask no caller, and is told only as far as the call may see what it is about; of anything else `withheld`
-// alone is said. Everything shown goes by the call's own sight.
+// Rule: what is so, and what is shown. That a finding stands, a breach is grounded, an action rests on anything or
+// something moved is asked of readers that ask no caller, and is told only as far as the call may see what it is about;
+// of anything else `withheld` alone is said. Everything shown goes by the call's own sight.
 //
 // Rule: what a text rests on, and must disclose. `judgeFinding` of `slice/determinations` alone says whether a finding
 // is one to rest on, and `findingStands`, by the pin it gave, what became of it since. A text discloses what its action
@@ -63,8 +63,9 @@
 // | clean | a list of phrasings, a name the record holds, a proposal, on any version that has it | pointed out |
 // | pointed out | the member's words that it stands, or that it claims a breach | resolved, for the reasons that stood as that was written |
 // | resolved | a reason that came later | pointed out |
-// | not borne out | nothing: it stops no approval | |
-// | contradicted | its words rewritten, or that cite taken away; no way of stating or resolving it | as those words read |
+// | pointed out, resolved | its words rewritten | as the new words read |
+// | not borne out | a cite that bears it out, its words rewritten, or stated as other than fact; or nothing, since it stops no approval | as it then reads |
+// | contradicted | its words rewritten, or that cite taken away; no way of stating or resolving it | as it then reads |
 //
 // Rule: how a blank is filled. By the member's own words, else from the record, the profile or the team, in one pass: a
 // blank within a value is never filled. Everybody who sees the action reads the text, so the record fills one by itself
@@ -78,18 +79,19 @@
 //
 // Rule: the label. A version carries the label that it needs competent review before filing where it is a starter one,
 // or where it or an earlier version of its template was made, at whatever remove, from a starter one, reviewed or not,
-// or from an approved text that began as one. It comes off by a review of the whole of that version, one its profile
-// holds or one a member recorded here, made as a lawyer, that found `no_concerns`. One made as a lawyer that found
-// anything else, of the whole or a part, later or on the same day in the team's zone, puts it back. `needsLawyerReview`
-// of `found/jurisdictions` answers it once, of all the reviews together. No other review and no approval counts, and
-// none of another version. A template written from nothing never has it. It stops nothing: such a version is offered,
-// prepared from and sent all the same, and no page that is sent carries it.
+// or from an approved text that, in it or an earlier version, took its words from one. It comes off by a review of the
+// whole of that version, one its profile holds or one a member recorded here, made as a lawyer, that found
+// `no_concerns`. One made as a lawyer that found anything else, of the whole or a part, later or on the same day in the
+// team's zone, puts it back, until a later one of the whole finds none. `needsLawyerReview` of `found/jurisdictions`
+// answers it once, of all the reviews together. No other review and no approval counts, and none of another version. A
+// template written from nothing never has it. It stops nothing: such a version is offered, prepared from and sent all
+// the same, and no page that is sent carries it.
 //
 // Rule: whose words, and whether they are gone. What a member wrote is held once, by the act that wrote it, and is
 // expunged with that act: a version with its title or sentences, its fills and the reasons in its marks; an approval's
 // file. Expunged words read `null`, and never as none given. What went on stays: the versions, who approved and when,
 // the digests, the stamp, that it was sent. Another package's words stand in an approved file alone, whose stamp needs
-// them.
+// them, and a project's stake in that stamp; as they are expunged where they are held, they go here too.
 //
 // Rule: one spelling. Words are kept in Unicode's composed form with `\n` at line ends, and a fingerprint is of exactly
 // those bytes in UTF-8, so that a partner's copy comes to the same. A sentence is its words with the blanks filled,
@@ -99,11 +101,11 @@
 // primary subtag.
 //
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
-// writes reads again, without waiting, all it judged by, and compares. So the second of two revisions is `text_moved`;
-// of a revision and an approval, or an approval and a fall of what the text rests on, whichever is second meets what
-// the first left, and no file is made whose lines don't fit its own commit; the second of two sendings is `text_sent`,
-// and the action has one entry; two versions of one template both land, each with its number; and no act writes back
-// words expunged meanwhile.
+// writes reads again, without waiting, all it judged by, what another team says of itself too (`workNamed` of
+// `slice/import`), and compares. So the second of two revisions is `text_moved`; of a revision and an approval, or an
+// approval and a fall of what the text rests on, whichever is second meets what the first left, and no file is made
+// whose lines don't fit its own commit; the second of two sendings is `text_sent`, and the action has one entry; two
+// versions of one template both land, each with its number; and no act writes back words expunged meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
 // (`RefusalFact` of `kernel/ops`): each `sentence` and each `blank` by its words exactly as the text has them, none
@@ -132,6 +134,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -201,6 +204,7 @@ import type {
   FindingAsked,
   FindingRefused,
   RestsOn,
+  RestsOnHeld,
 } from "@civicsmith/slice-determinations";
 import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -326,9 +330,9 @@ export declare const startFilings: (
   { readonly package?: string; readonly packageCode?: string }
 >;
 /** Takes the handle, and returns what filings does over its own tables once a team's copy is put back: its feed goes on
- *  past the last position given, and what a blank or an exhibit was read from is indexed again. Every text, approval,
- *  signature, template and review is as it was. What was proposed is gone, but for the reason a resolved mark keeps;
- *  and each page is read once more before an act, since `TextSeen` begins anew. */
+ *  past the last position given, and what a blank or an exhibit was read from is indexed again. All else is as it was.
+ *  What was proposed is gone, but for the reason a resolved mark keeps; and each page is read once more before an act,
+ *  since `TextSeen` begins anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const filingsRebuild: (filings: Filings) => OwnerRebuild;
 
@@ -383,11 +387,11 @@ export type TemplateOrigin = "starter" | "team";
 export type TemplateSource = { readonly citation: string; readonly basis: string };
 /** One version of a template as it is read: the template, by the id of a team's or the name a profile gives a starter
  *  one; the version; its words, `null` once expunged; its notes; whether it is offered, which one expunged never is;
- *  who wrote it, for one that no person wrote a `named` Civicsmith, as its profile says, and what it was made from;
- *  every other member who had a hand in it, or person the profile names; its reviews; when it was written, `null` for a
- *  starter one whose profile doesn't say; for a starter one what its profile states of it, its sources and who approved
- *  it, `null` where nobody has; and `needsReview`, whether it carries the label that it needs competent review before
- *  filing (rule: the label). */
+ *  who wrote it, for one that no person wrote a `named` Civicsmith, as its profile says, and what it was made from,
+ *  `withheld` where that is a text the call may not see; every other member who had a hand in it, or person the profile
+ *  names; its reviews; when it was written, `null` for a starter one whose profile doesn't say; for a starter one what
+ *  its profile states of it, its sources and who approved it, `null` where nobody has; and `needsReview`, whether it
+ *  carries the label (rule: the label). */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export type TemplateVersion = {
@@ -397,7 +401,11 @@ export type TemplateVersion = {
   readonly notes: Written | { readonly profile: string } | null;
   readonly inUse: boolean;
   readonly by: Actor | { readonly named: string };
-  readonly from: { readonly template: string; readonly version: number } | { readonly text: TextId } | null;
+  readonly from:
+    | { readonly template: string; readonly version: number }
+    | { readonly text: TextId }
+    | { readonly withheld: true }
+    | null;
   readonly contributors: readonly (Actor | { readonly named: string })[];
   readonly reviews: readonly TemplateReview[];
   readonly at: string | null;
@@ -430,9 +438,10 @@ export type TemplateReview = {
 /** A template as it is listed: its id or name; whose it is; its title, `null` once the act that gave it was expunged;
  *  the kind of action it is for; what it is for; the purpose of the texts it is offered for, `null` for a briefing; the
  *  profiles it was written for, `null` for any place; when and why it was retired, or `null`; its latest version in
- *  use, `null` for none; and whether that version carries the label that it needs competent review before filing. */
+ *  use, `null` for none; and whether that version carries the label (rule: the label). */
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
 // canon:s8rx2c — Filing template
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export type TemplateListed = {
   readonly template: string;
   readonly origin: TemplateOrigin;
@@ -547,6 +556,7 @@ export declare const reviewTemplate: Op<
 >;
 /** Takes a kind or `null`, whether retired ones are listed too, a position (or `null`) and a limit, and answers the
  *  library: the team's templates and the starter ones, by kind and title. It suggests no act. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export declare const templates: Op<
   {
     readonly kind: string | null;
@@ -639,11 +649,11 @@ export type AccountPoint = {
 };
 /** Takes an action that has not ended and what a text would be for, and answers what the record gives for it: the
  *  templates offered, now that the act is chosen, a starter one whether or not anybody has reviewed or approved it,
- *  each version with whether it carries the label that it needs competent review before filing, the latest of each
- *  first and none at the highest risk; how each blank would be filled; the points of an account; the exhibits and the
- *  venue's standard; the official responsible in the office addressed, `null` where the record names none; what is
- *  shown once; whether anything of this is withheld from the call; and every code by which preparing one would be
- *  refused, by the very judge that refuses it.
+ *  each version with whether it carries the label (rule: the label), the latest of each first and none at the highest
+ *  risk; how each blank would be filled; the points of an account; the exhibits and the venue's standard; the official
+ *  responsible in the office addressed, `null` where the record names none; what is shown once; whether anything of
+ *  this is withheld from the call; and every code by which preparing one would be refused, by the very judge that
+ *  refuses it.
  *
  *  A template is offered for texts of its own purpose alone: a starter one for `account` or `chance_to_fix` where its
  *  profile gives it for that, and else for `action`. */
@@ -687,6 +697,7 @@ export type TextCiteAsked =
  *  the place of that sentence, from zero, in the version read. Given back with a sentence of the next version it keeps
  *  them there as they were, unseen; not given back, they are dropped. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type TextCite =
   | { readonly finding: RestsOn }
   | { readonly determination: DeterminationId }
@@ -731,17 +742,20 @@ export type PointedOut = {
   readonly phrase: string;
   readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
 };
+/** What the check finds in a sentence, and the words it is of. */
+export type FaultShown = { readonly code: SentenceFault["code"] | "language_unread"; readonly said: string | null };
 /** One sentence as it is read: its words; how it is stated and what it rests on; what the record does not bear out in
  *  it, or contradicts, by the check a case's account is held to, `null` where it cites something withheld, since it
- *  can't then be checked for this reader; what is pointed out; how that was resolved, and whether that covers every
- *  reason there is now (rule: how a sentence stands). */
+ *  can't then be checked for this reader, and `language_unread` for one stated as fact in a language that check doesn't
+ *  read, English alone being read, where it finds nothing: it is not said to be borne out; what is pointed out; how
+ *  that was resolved, and whether that covers every reason there is now (rule: how a sentence stands). */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 export type SentenceShown = {
   readonly words: string;
   readonly as: StatedAs;
   readonly cites: readonly TextCite[];
-  readonly faults: readonly Pick<SentenceFault, "code" | "said">[] | null;
+  readonly faults: readonly FaultShown[] | null;
   readonly pointed: readonly PointedOut[];
   readonly resolved:
     | (({ readonly stands: Written } | { readonly claimsBreach: true }) & {
@@ -770,8 +784,9 @@ export type TemplateNotOffered = "template_not_offered";
  *  and the text then says that its sentences were not looked through. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 export type LanguageMalformed = "language_malformed";
-/** An account is asked for, or a chance to fix, and the action rests on no determination and no question. Whether what
- *  it rests on may be an infraction is a member's to say, and is not judged here. */
+/** An account is asked for, or a chance to fix, and the action rests on no determination and no question, by what is
+ *  so: of one that rests on what the call may not see, `withheld` is said and not this. Whether what it rests on may be
+ *  an infraction is a member's to say, and is not judged here. */
 export type NothingToDocument = "nothing_to_document";
 /** Why a text is not prepared for an action. */
 export type TextPrepareRefused = ActionOver | RiskUnstated | CounselDrafts | NothingToDocument;
@@ -869,6 +884,9 @@ export type FaceDisclosure =
 // canon:1qqb0q — A request for comment states that the reply may be quoted unless it says otherwise
 // canon:0zcpjb — Press terms are noted on each press action
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+// canon:tytt9b — Everything prepared from an action resting on held findings says so
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export type FaceLine =
   | { readonly line: "stake"; readonly says: ActionWords }
   | { readonly line: "advice"; readonly says: string | null }
@@ -887,11 +905,11 @@ export type OutgoingFile = {
 };
 /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON
  *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and its stakes as
- *  they stood; the fingerprint of the words alone, the same in every copy that has the same words; whether a later one
- *  of the same member took its place; and when and why it was taken back, or `null`. `file` and `text` are `null` where
- *  they are `gone`: `expunged`, by this act, the version's or that of words the file prints; or `withheld`, whole, from
- *  a call that may not see all they hold. Whoever makes the page puts `text` in the file too, so that the stamp can be
- *  checked. */
+ *  they stood, the project's `expunged` once it was; the fingerprint of the words alone, the same in every copy that
+ *  has the same words; whether a later one of the same member took its place; and when and why it was taken back, or
+ *  `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
+ *  the file prints; or `withheld`, whole, from a call that may not see all they hold. Whoever makes the page puts
+ *  `text` in the file too, so that the stamp can be checked. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
@@ -905,7 +923,9 @@ export type Approval = {
   readonly file: OutgoingFile | null;
   readonly text: string | null;
   readonly gone: "expunged" | "withheld" | null;
-  readonly stamp: InBandStamp;
+  readonly stamp: Omit<InBandStamp, "matterStake"> & {
+    readonly matterStake: InBandStamp["matterStake"] | "expunged";
+  };
   readonly fingerprint: Sha256Hex;
   readonly replaced: boolean;
   readonly takenBack: { readonly at: Instant; readonly why: Written } | null;
@@ -941,17 +961,20 @@ export type TextListed = {
 };
 /** One version of a text as its page reads it: what a list shows, its version, by whom, when and the approvals being
  *  those of the version read, and which is the latest; its words; its sentences; its blanks, open and filled; the
- *  template version it began as, with whether a later one is in use, or its profile holds that one no longer, or it was
- *  retired since, and whether that version carries the label that it needs competent review before filing, as it stands
- *  when read; its language, and whether a list of phrasings is held for it; the lines it would carry; what is shown
- *  once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document sent
- *  holds the words approved, letters, digits and marks alone compared: `true` where its own text has them, else
+ *  template version its words were last taken from, in it or an earlier version, with whether a later one is in use, or
+ *  its profile holds that one no longer, or it was retired since, and whether that version carries the label as it
+ *  stands when read; its language, and whether a list of phrasings is held for it; the lines it would carry; what is
+ *  shown once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document
+ *  sent holds the words approved, letters, digits and marks alone compared: `true` where its own text has them, else
  *  `undetermined`, as of a scan, a venue's form, a text not read yet or words since expunged; whether something it
- *  rests on moved since the version was written (rule: what moved); whether anything is withheld; and how it read. What
- *  it says stays a draft until a member approves it. */
+ *  rests on moved since the version was written (rule: what moved); whether anything is withheld; and how it read.
+ *  Where `words` reads `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it
+ *  again. What it says stays a draft until a member approves it. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 export type OutgoingShown = TextListed & {
   readonly words: Written;
   readonly sentences: readonly SentenceShown[];
@@ -1024,8 +1047,9 @@ export type BlankOpen = "blank_open";
 // canon:0a4ywc — Every plan for an infraction offers the violating party the chance to fix and remediate
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export type AnswerDayMissing = "answer_day_missing";
-/** Something of the text, or of what it rests on, is withheld from the caller, so it can't be checked for them, nor say
- *  all that it must. Somebody who may see it approves it. */
+/** A sentence cites something withheld from the caller, or something that the file must disclose or show as an exhibit
+ *  is, so it can't be checked for them, nor say all that it must. Somebody who may see it approves it. What else of the
+ *  action is withheld refuses nothing. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
@@ -1162,10 +1186,11 @@ export declare const holdNotice: Op<
 >;
 /** Takes the caller's own hidden project, which they are asked to have joined before anything else is said of it
  *  (`gate`, then `OwnMatterReader` of `kernel/authority`), words of their own and what they say of each sentence, and
- *  answers how each claim and position in them stands to the record: borne out, not borne out, or contradicted. It
- *  keeps nothing, since what is kept here is the team's: `slice/project-journal`'s `keepOwnWords` keeps the words with
- *  their check, made anew by the same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its
- *  wording, and is told to nobody else, in no log, item, count or refusal. */
+ *  answers how each claim and position in them stands to the record: borne out, not borne out, or contradicted, one in
+ *  a language the check doesn't read being not borne out (`language_unread`). It keeps nothing, since what is kept here
+ *  is the team's: `slice/project-journal`'s `keepOwnWords` keeps the words with their check, made anew by the same
+ *  rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to nobody else, in
+ *  no log, item, count or refusal. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
 export declare const checkOwnWords: Op<
@@ -1177,7 +1202,7 @@ export declare const checkOwnWords: Op<
   },
   {
     readonly sentences: readonly (Omit<SentenceShown, "faults" | "pointed" | "resolved"> & {
-      readonly faults: readonly Pick<SentenceFault, "code" | "said">[];
+      readonly faults: readonly FaultShown[];
       readonly stands: "supported" | "not_supported" | "contradicted";
     })[];
   },
@@ -1220,29 +1245,30 @@ export type FilingsAsk = { readonly text: string; readonly version: number };
 /** The kind of work by which a member has a text looked through. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const FILINGS_WORK: WorkKind<FilingsAsk, FilingsProposal>;
-/** Takes what to look at, and asks for it: the request goes to the member, who may do it or hand it to the assistant by
- *  starting a run. Rung: reversible. */
+/** Takes what to look at, of a text that can still be revised, and asks for it: the request goes to the member, who may
+ *  do it or hand it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const askForFilings: Op<
   FilingsAsk,
   { readonly request: string },
-  ActRefused | TextUnknown | ForeignCode,
+  ActRefused | TextUnknown | TextSent | ActionOver | ForeignCode,
   "authored"
 >;
-/** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. It shows on each version of
- *  the text that has the sentence, until a member resolves it there, and is never set aside (rule: how a sentence
- *  stands). Admitted to a member's session and to the assistant. */
+/** Takes a proposal on a text that can still be revised, and holds it apart, labeled the machine's where the assistant
+ *  sent it. It shows on each version of the text that has the sentence, until a member resolves it there, and is never
+ *  set aside (rule: how a sentence stands). Admitted to a member's session and to the assistant. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
 export declare const proposeForFilings: Op<
   Proposed<FilingsProposal>,
   ProposalHeld,
-  ArgumentsMalformed | TextUnknown | SentenceUnknown | TextMalformed | TooMany,
+  ArgumentsMalformed | TextUnknown | TextSent | ActionOver | SentenceUnknown | TextMalformed | TooMany,
   "propose"
 >;
-/** Answers the proposals that no member has resolved on the latest version of their text, of the texts the call may
- *  see. */
+/** Answers the proposals open, of the texts the call may see: those of which the latest version has a sentence that no
+ *  member has resolved for that reason, while the text can still be revised. One leaves as its sentences are resolved
+ *  or rewritten, the text is sent or its action ends, and is back where that is undone. */
 // canon:3c03sk — Proposal
 export declare const openFilingsProposals: Op<
   OpenProposalsAsked,
@@ -1328,6 +1354,20 @@ export declare const filingsExpungedUnderHold: (
   limit: number,
 ) => ReturnType<RemovedUnderHoldSource>;
 
+/** Takes the handle, and returns what empties, for good, a stake that a project declared at an instant from the stamp
+ *  of every approval here, for `kernel/authority` (`registerStakeCopied`), whose `expungeWords` asks it: on the same
+ *  member's act, each text's own hold asked before anything of it goes. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export declare const stakeCopies: (
+  filings: Filings,
+) => (
+  ctx: CallContext,
+  project: Id<string>,
+  since: Instant,
+  ground: ExpungeGround,
+  reason: string,
+) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
+
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the texts seen by somebody outside those projects of which an approved file
  *  names one of the documents among its exhibits, a blank of which was filled from one, or a partner's signature to
@@ -1350,9 +1390,10 @@ export declare const exhibitsFor: (
   readonly standard: VenueStandard | null;
   readonly withheld: boolean;
 };
-/** Takes the handle, the call's context, an action or `null`, and findings as they are read, and returns everything
- *  that what is made of them must disclose, each finding once (rule: what a text rests on); and whether any of it is
- *  withheld from the call, when no file is made from it. A text and a packet disclose by this alone. */
+/** Takes the handle, the call's context, an action or `null`, and findings, and returns everything that what is made of
+ *  them must disclose, each finding once (rule: what a text rests on); and whether any of it is withheld from the call,
+ *  when no file is made from it. It answers at once, so that whoever writes asks it in the transaction. A text and a
+ *  packet disclose by this alone. */
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -1360,8 +1401,8 @@ export declare const disclosuresFor: (
   filings: Filings,
   ctx: CallContext,
   action: ActionId | null,
-  rests: readonly RestsOn[],
-) => Promise<{ readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean }>;
+  rests: readonly RestsOnHeld[],
+) => { readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean };
 /** Takes the handle, a member's session, the project what leaves is of, or `null`, its bytes and how the caller is
  *  credited, and returns its stamp, with the project's bar and stake as they stand, a project that declares none said
  *  to have none; or refuses. It answers at once. Everything the family sends or hands out is stamped by this alone. */
