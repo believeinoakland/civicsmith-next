@@ -636,6 +636,19 @@ export async function whole(
   ];
   const unread = {} as never;
   const sent = await bound(EXPORT_PACKAGE);
+  const parts = value(
+    startSourceParts({
+      ...(await bound(SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(items, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: awayCredentials(credentials.root),
+      activeMember: active,
+      activeMembers: activeMembersReader(members.root),
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
   const exporting = value(
     startExport({
       ...sent,
@@ -649,19 +662,10 @@ export async function whole(
       organisations: unread,
       people: unread,
       clock,
-    }),
-  );
-  const parts = value(
-    startSourceParts({
-      ...(await bound(SOURCE_PARTS_PACKAGE)),
-      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
-      items: value(bindItemPackage(items, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
-      away: awayCredentials(credentials.root),
-      activeMember: active,
-      activeMembers: activeMembersReader(members.root),
-      locks: partLocks(randomness),
-      clock,
-      randomness,
+      sourceParts: parts,
+      custody: custodyReader(members.root),
+      keys: { revoked: () => null },
+      zone: () => "UTC",
     }),
   );
   const restoring = value(

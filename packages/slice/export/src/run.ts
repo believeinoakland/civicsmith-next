@@ -23,6 +23,7 @@ import {
   READ_TO,
   RENDERED,
   RUNS,
+  SOURCE_PAGES,
   WHOLES,
 } from "./tables.ts";
 
@@ -66,6 +67,17 @@ export function openRun(
 
 const manifestEnds = (completed: Instant): Instant => daysAfter(completed, MANIFEST_DAYS);
 
+const forget = (query: Query, id: string): void => {
+  for (const table of [READ_TO, PARTS, PAGES, NAMES, WHOLES, FILES, RENDERED, SOURCE_PAGES])
+    query(sql`DELETE FROM ${table} WHERE export = ${id}`);
+};
+
+/** Ends an export before its time: all it was worked from is cleared, a manifest too, so that nothing opens it. */
+export function endRun(query: Query, id: string): void {
+  forget(query, id);
+  for (const table of [MANIFEST_PARTS, RUNS]) query(sql`DELETE FROM ${table} WHERE export = ${id}`);
+}
+
 /** Clears what ended exports were worked from: all but a sealed manifest at the export's end, and that at its own. */
 export function sweep(state: ExportState, query: Query): void {
   const now = state.now();
@@ -73,10 +85,8 @@ export function sweep(state: ExportState, query: Query): void {
     sql`SELECT r.export, c.at FROM ${RUNS} AS r LEFT JOIN ${COMPLETIONS} AS c ON c.export = r.export WHERE r.ends <= ${now}`,
   )) {
     const id = String(row.export);
-    for (const table of [READ_TO, PARTS, PAGES, NAMES, WHOLES, FILES, RENDERED])
-      query(sql`DELETE FROM ${table} WHERE export = ${id}`);
-    if (row.at !== null && !reached(now, manifestEnds(row.at as Instant))) continue;
-    for (const table of [MANIFEST_PARTS, RUNS]) query(sql`DELETE FROM ${table} WHERE export = ${id}`);
+    if (row.at !== null && !reached(now, manifestEnds(row.at as Instant))) forget(query, id);
+    else endRun(query, id);
   }
 }
 
