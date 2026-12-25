@@ -13,6 +13,9 @@
       "path": "../grammar"
     },
     {
+      "path": "../record-declared"
+    },
+    {
       "path": "../store"
     },
     {

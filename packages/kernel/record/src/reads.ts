@@ -181,7 +181,6 @@ export function bundleHistory(
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function wholeRestriction(given: RecordHold, bundle: Id<string>): readonly Id<string>[] | null {
   const hold = Hold.of(given);
-  hold.kernel.serve();
   for (const reach of readReaches(hold)) {
     const restriction = restrictionOf(reach, bundle);
     if (restriction !== null) return restriction;
