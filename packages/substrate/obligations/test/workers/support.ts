@@ -77,6 +77,7 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
+  type Store,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
@@ -335,6 +336,7 @@ export type Fresh = { readonly record: () => RecordHold; readonly dimension: () 
 
 /** Everything a case starts from. */
 export type World = {
+  readonly store: Store;
   readonly clock: TestClock;
   readonly obligations: Obligations;
   readonly organisations: Organisations;
@@ -648,6 +650,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
+    store,
     clock,
     obligations,
     organisations,

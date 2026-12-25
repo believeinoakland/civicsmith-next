@@ -18,6 +18,7 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { parseTransitions } from "./declare.ts";
+import { fillFeed, tell } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveOccurrence, instancesOf, isKey, transitionOf, windowStart } from "./occurrences.ts";
@@ -131,6 +132,7 @@ async function recordPart(
     for (const { occurrence, rests } of derived) {
       const last = lastRecorded(state, id, occurrence.key);
       if (last !== undefined && last.state === occurrence.state) continue;
+      tell(state, tx, { obligation: id as ObligationId, occurrence: occurrence.key, did: "state_recorded", at });
       must(
         append(tx, TRANSITION, {
           obligation: id,
@@ -183,9 +185,14 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
       const [run] = served.rows(sql`SELECT * FROM ${RUN}`);
       const isUnderWay = run !== undefined && run.cursor !== null;
       if (!isUnderWay)
-        moved(
-          sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
-        );
+        inTransaction(served, ctx, (tx) => {
+          fillFeed(tx);
+          runIn(
+            tx,
+            sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
+          );
+          return accept(true);
+        });
       const cursor = isUnderWay ? text(run.cursor) : "";
       const afterIn = (id: string): string => (isUnderWay && run.under === id ? text(run.instance) : "");
       const asOf = secondOf(Date.parse(began)) as Instant;
@@ -350,7 +357,7 @@ function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
  *  leaves it out, so its recorded changes reach no "Noticed" and no live deadline while that stands. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
-function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
+export function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
   const today = dayOf(state, state.now());
   const memo = new Map<string, boolean>();
   return (obligation) => {
