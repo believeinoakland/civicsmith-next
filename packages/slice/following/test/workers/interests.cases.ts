@@ -115,7 +115,8 @@ export const Cases = casesObject({
 
     const own = FollowingState.of(w.following);
     const mandate = mandateOf(own)(await w.as("scheduler"), stated.interest);
-    const covers = (address: string) => mandate?.covers(address as PublicAddress, "directly" as never) ?? null;
+    const covers = (address: string) =>
+      mandate?.covers(address as PublicAddress, "directly" as never, "capture") ?? null;
     assert.deepEqual([covers(`${SITE}/register/2026.csv`), covers(`${SITE}/other.csv`)], [true, false]);
     assert.equal(
       mandateOf(own)(await w.as("ann"), stated.interest),
