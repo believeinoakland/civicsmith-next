@@ -1457,6 +1457,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **591** [`substrate/organisations` is divided in three, and what is held of a person beside lines is `substrate/people`](rulings/591.md). 25 December, a session, under Bob's delegation
 - **592** [Connecting an AI account asks for the password at the door, and a loan ends of a lender who left, back or not](rulings/592.md). 25 December, a session, under Bob's delegation
 - **593** [`intake/capture` is divided in five, and the bytes of what is captured are `intake/captured-files`](rulings/593.md). 25 December, a session, under Bob's delegation
+- **594** [`substrate/calendar` is started before its code comes, and answers time's handle](rulings/594.md). 25 December, a session, under Bob's delegation
+- **595** [`substrate/calendar` holds its own code, and `substrate/time` passes nothing on](rulings/595.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
