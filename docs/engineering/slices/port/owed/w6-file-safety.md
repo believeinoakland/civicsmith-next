@@ -12,8 +12,7 @@ From `w6-acquisition-contracts.md`, "Owed by others":
 
 ## Must act
 
-- `intake/file-safety` `BytesJudged`, `judgeBytes`, `soundSince` -> none: they are new; `intake/text`, `intake/interpretation` and `intake/acquisition` take them with their code.
+- `intake/file-safety` `BytesJudged`, `judgeBytes`, `soundSince` -> none: they are new; `intake/text`, `intake/interpretation` and `intake/acquisition` take them with their code. The contract's head says that what a reading finds is kept whoever's call met it, one made for a member who is away too.
 - `intake/file-safety` `startFileSafety` -> none: its comment says that a file found altered after it was captured is read whole each day, its addresses looked up, and scanned once it is the captured one again.
 - `intake/file-safety` `FILE_SAFETY_PACKAGE` -> none: its comment says that since when a file's bytes were altered or sound again is exported too. The one new table that travels, `bytes`, has its reading in `FILE_SAFETY_READINGS`.
 - `intake/file-safety` `FILE_SAFETY_READINGS` -> none: its comment names every exported row, no longer notes and holds alone.
-- `intake/file-safety`, the contract's head -> none: what a reading of the stored bytes finds is kept whoever's call met it, a call made for a member who is away too.
