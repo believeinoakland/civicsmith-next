@@ -451,8 +451,10 @@ export const Cases = casesObject({
     const zoning = await w.project("ann", "Zoning", null);
     const eclairs = await w.project("ann", "Éclairage", "discoverable");
     const energy = await w.project("ann", "energy bills", null);
+    const street = await w.project("ann", "Østergade", null);
     await w.project("ann", "Not hers", "discoverable");
     await w.joined(zoning, "ann", "bea");
+    await w.joined(street, "ann", "bea");
     await w.joined(eclairs, "ann", "bea");
     await w.done("session:ann", agreeOwner, { project: eclairs, member: actor("bea"), reason: "co-lead" as Remark });
     await w.done("session:ann", inviteToProject, { project: energy, member: actor("bea") });
@@ -463,6 +465,7 @@ export const Cases = casesObject({
       [
         ["Éclairage", "owner", "discoverable", true],
         ["energy bills", "invited", "hidden", true],
+        ["Østergade", "joined", "hidden", true],
         ["Zoning", "joined", "hidden", false],
       ],
     );
