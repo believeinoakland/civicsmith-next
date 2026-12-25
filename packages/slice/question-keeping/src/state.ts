@@ -87,8 +87,8 @@ export const keep = (tx: Transaction, name: string, value: string): void =>
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${value}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
-/** The name the key of every stamp is kept under. It is drawn as the package starts, and anew once a copy is put back,
- *  since a read may stand in a transaction and can't draw one. */
+/** The name the key of every stamp is kept under. It is drawn as the package starts, in a copy to be put back too, since a
+ *  read may stand in a transaction and can't draw one. */
 export const STAMP_KEY = "stamp key";
 export function drawStampKey(state: State, tx: Transaction): void {
   const bytes = new Uint8Array(32);

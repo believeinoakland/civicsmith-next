@@ -33,6 +33,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
   deleteBundle,
@@ -40,13 +41,20 @@ import {
   promote,
   RECORD_PACKAGE,
   readBundle,
+  recordRebuild,
   registerEveryProjectReader,
   registerFocusReader,
   registerProjectReader,
   registerRowKind,
   registerTeamReader,
 } from "@civicsmith/kernel-record";
-import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
+import {
+  start as begin,
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+} from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   bindEveryScope,
@@ -64,16 +72,25 @@ import {
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { startPublishedFamily } from "@civicsmith/world-published";
-import { newKey, paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
+import { publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
+import {
+  type EntryFacts,
+  newKey,
+  nextEntry,
+  paperOf,
+  placeEntry,
+  publishCase,
+  soundCase,
+} from "@civicsmith/world-published/publishers";
 import {
   type HeldQuestion,
+  heldQuestion,
   INQUIRY_TYPES,
   QUESTION_KEEPING_PACKAGE,
   type QuestionKeepingStart,
+  questionKeepingRebuild,
   startQuestionKeeping,
 } from "../../contract.ts";
-import { State, shaped, viewOf } from "../../src/state.ts";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -96,16 +113,21 @@ const DOCUMENT_ID = value(declareIdKind("INFO", "opaque", null, false));
 const EVENT_ID = value(declareIdKind("EVT", "opaque", null, false));
 const DOCUMENT = value(parseObjectTypeName("information"));
 const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
-const declared = (words: string, idKinds: PackageDeclaration["idKinds"]): PackageDeclaration<"meaning"> => ({
+const declared = <S extends "corpus" | "meaning">(
+  words: string,
+  scope: S,
+  idKinds: PackageDeclaration["idKinds"],
+): PackageDeclaration<S> => ({
   name: packageName(words),
-  scope: "meaning",
+  scope,
   tables: [],
   idKinds,
   dependsOn: [],
 });
-/** What stands for every package whose things a leg names: documents, and rows that are held in `rows`. */
-const BENEATH = declared("world-beneath", [DOCUMENT_ID, EVENT_ID]);
-const LINES = declared("substrate-organisations", []);
+/** What stands for the packages whose things a leg names: documents, in the corpus; and rows of this scope that are held in
+ *  `rows`, whose owner gives the lines of the registry too. */
+const BENEATH = declared("world-beneath", "corpus", [DOCUMENT_ID]);
+const LINES = declared("substrate-organisations", "meaning", [EVENT_ID]);
 /** The names organisations gives its lines in the registry, of a post held and of a schooling. */
 const HOLDS = "line_holds_elected";
 const EDUCATED = "line_educated_at";
@@ -169,7 +191,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       },
     ]),
   );
-  const hold = value(bindRecordPackage(record, scopes.meaning, BENEATH, [documents]));
+  const hold = value(bindRecordPackage(record, scopes.corpus, BENEATH, [documents]));
   value(registerFocusReader(hold, DOCUMENT, () => ({ ok: true, value: [] })));
   /** The rows held now, each with the projects whose members alone may see it. */
   const rows = new Map<string, readonly Id<string>[] | null>();
@@ -178,7 +200,6 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     (limited === null ||
       ctx.sight.projects === "all" ||
       limited.some((one) => (ctx.sight.projects as readonly string[]).includes(one)));
-  value(registerRowKind(hold, EVENT_ID, (row, ctx) => sees(ctx, rows.get(row))));
 
   const profile = get("test-port-ellery" as never) ?? assert.fail("the test profile is gone");
   const place = combine([profile]);
@@ -196,7 +217,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   /** The lines held, which a test adds to. */
   const lines: { readonly from: string; readonly to: string; readonly kind: typeof HOLDS | typeof EDUCATED }[] = [];
-  value(bindPackage(store, LINES));
+  const owner = value(bindPackage(store, LINES));
+  const ofRows = value(bindRecordPackage(record, scopes.meaning, LINES, []));
+  value(registerRowKind(ofRows, EVENT_ID, (row, ctx) => sees(ctx, rows.get(row))));
   value(
     registerDimension(value(bindDimensionPackage(dimensions, LINES)), {
       recordTypes: [],
@@ -237,7 +260,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
 
   const files = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const { docket, publication } = startPublishedFamily({
+  const family = startPublishedFamily({
     holds: (of) => ({
       store: value(bindPackage(store, of)),
       ops: value(bindOpsPackage(ops, of)),
@@ -250,6 +273,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     displayName: () => "Oakland Team",
     projects: owners,
   });
+  const { docket, publication } = family;
 
   let whole: CallContext | null = null;
   const own = {
@@ -287,6 +311,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   const { held, writing } = value(startQuestionKeeping(start));
   whole = value(await admitCaller(ops, "scheduler"));
+  await begin(scheduler);
 
   const as = async (who: string): Promise<CallContext> => value(await admitCaller(ops, who));
   const attributed = { producedBy: { component: BENEATH.name, version: "0.1.0" }, actor: "ann" as Actor } as const;
@@ -294,6 +319,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     held,
     writing,
     start,
+    store,
+    clock,
     as,
     law,
     rows,
@@ -305,10 +332,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       transact(own.store, { ...attributed, actor: who.caller }, work),
     /** The question as the call sees it held now. */
     read(ctx: CallContext, question: Id<string>): HeldQuestion {
-      const at = State.of(held);
-      const view = viewOf(at, ctx, question) ?? assert.fail(`${question} is not held, or not seen`);
-      return shaped(at, ctx, view);
+      return value(heldQuestion(held, ctx, question));
     },
+    /** The edges a question holds, as the record has them. */
+    edges: (question: Id<string>) => value(readBundle(own.record, whole ?? assert.fail("not started"), question)).edges,
     /** Publishes a case, or its next edition, of which the question is the one finding. */
     async publish(question: Id<string>, of?: Id<"CASE">): Promise<Id<"CASE">> {
       clock.advance(1000);
@@ -318,6 +345,19 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       await publishCase(all, { ctx: await as("ann"), member: "ann" as Actor, key }, doc);
       return doc.case;
     },
+    /** Places an entry on a case's docket, about its first edition unless told otherwise. */
+    async place(of: Id<"CASE">, body: Parameters<typeof nextEntry>[2], facts: EntryFacts, edition = 1): Promise<void> {
+      clock.advance(1000);
+      const all = { ...family, clock, team: team() };
+      const by = { ctx: await as("ann"), member: "ann" as Actor, key };
+      await placeEntry(all, by, nextEntry(all, of, body, { edition }), facts);
+    },
+    /** What every package does over its tables once a copy is put back in this world. */
+    rebuilds: () => [
+      recordRebuild(scopes, () => Object.keys(PROJECTS).map(id), randomness),
+      ...publishedFamilyRebuilds(family),
+      questionKeepingRebuild(held),
+    ],
     /** Keeps a document that the members of some projects alone may see, or everybody. */
     async document(limited: readonly Id<string>[] | null): Promise<Id<string>> {
       const ann = await as("ann");
@@ -354,6 +394,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         ),
       );
       return landed.bundle;
+    },
+    /** Has every consumer that is due do its work, once. */
+    fire: () => fire(scheduler),
+    /** Has the package that owns a row set off a cascade from it. */
+    async moved(row: string): Promise<void> {
+      const ann = await as("ann");
+      const event = { cause: "date_moved", source: id(row) } as const;
+      value(transact(owner, attributed, (tx) => cascade(ofRows, tx, ann, event)));
     },
     async remove(document: Id<string>): Promise<void> {
       const ann = await as("ann");

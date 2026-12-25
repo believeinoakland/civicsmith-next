@@ -65,9 +65,22 @@ import {
   textJudged as textJudgedImpl,
 } from "./src/declare.ts";
 import { expungeHeld as expungeHeldImpl } from "./src/expunge.ts";
+import { heldFlag as heldFlagImpl, settleHeldFlag as settleHeldFlagImpl } from "./src/flag.ts";
 import { limitWhenMade as limitWhenMadeImpl, openHeld as openHeldImpl } from "./src/open.ts";
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
-import { QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl } from "./src/readings.ts";
+import {
+  QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl,
+  questionKeepingRebuild as questionKeepingRebuildImpl,
+} from "./src/readings.ts";
+import {
+  actsHeld as actsHeldImpl,
+  circleThrough as circleThroughImpl,
+  heldChangesAfter as heldChangesAfterImpl,
+  heldQuestion as heldQuestionImpl,
+  hunchOwed as hunchOwedImpl,
+  legsNaming as legsNamingImpl,
+  questionsFrom as questionsFromImpl,
+} from "./src/reads.ts";
 import { startQuestionKeeping as startQuestionKeepingImpl } from "./src/start.ts";
 import { versionRole as versionRoleImpl } from "./src/states.ts";
 import {
@@ -237,7 +250,7 @@ export const startQuestionKeeping: (
  *  its feed starts past the last position it gave, which leaves with the copy, so that no reader's position is ever
  *  above it. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild;
+export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = questionKeepingRebuildImpl;
 
 // ---- why a question is not read or written ----
 
@@ -679,11 +692,11 @@ export type HeldQuestion = {
 /** Takes the reading handle, the call's context and an id from outside, and returns the question as it is held, or
  *  refuses. It is the one door to a question, and judges whether the call may see it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const heldQuestion: (
+export const heldQuestion: (
   held: HeldQuestions,
   ctx: CallContext,
   id: unknown,
-) => Outcome<HeldQuestion, QuestionUnknown>;
+) => Outcome<HeldQuestion, QuestionUnknown> = heldQuestionImpl;
 
 /** Takes a question and a target, and returns whether the question holds that thing as a hunch: whether a leg on it,
  *  in either role, in its live basis or withdrawn from it, has the mark. A thing is a hunch in both roles or in
@@ -691,17 +704,17 @@ export declare const heldQuestion: (
  *  live leg on it that is none (`HeldUnmarked` of `slice/citing`); and to clear it takes the mark off every leg on
  *  it, those withdrawn too, after which it is cited as anything else is. Pure. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
-export declare const hunchOwed: (question: HeldQuestion, target: LegTarget) => boolean;
+export const hunchOwed: (question: HeldQuestion, target: LegTarget) => boolean = hunchOwedImpl;
 
 /** Takes the reading handle, a question and another it would rest on, and returns the circle that would close, the
  *  questions in order, beginning and ending with the first, through live legs and versions that count; or `null` for
  *  none. It applies no sight. */
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
-export declare const circleThrough: (
+export const circleThrough: (
   held: HeldQuestions,
   question: QuestionId,
   target: QuestionId,
-) => readonly QuestionId[] | null;
+) => readonly QuestionId[] | null = circleThroughImpl;
 
 // ---- across questions ----
 
@@ -711,7 +724,7 @@ export declare const circleThrough: (
  *  whether it still counts as resting there. It applies no sight, and `next` is a row's own number, which no reader
  *  is shown. */
 // canon:75741y — Severing an edge discharges support, never connection
-export declare const legsNaming: (
+export const legsNaming: (
   held: HeldQuestions,
   id: Id<string>,
   after: number | null,
@@ -724,13 +737,13 @@ export declare const legsNaming: (
     readonly through: boolean;
   } & Pick<HeldLeg, "leg" | "target" | "role" | "stood">)[];
   readonly next: number | null;
-};
+} = legsNamingImpl;
 
 /** Takes the reading handle, what is asked, each `null` for any, a place to read after (`null` for the newest) and a
  *  limit, and returns the questions that meet all of it, newest first: their states; a subject; the project they
  *  were asked in; the norm of the requirement they ask about; what another package opened one for; and that a wait
  *  not ended comes by a day. It applies no sight, and `next` is a row's own number, which no reader is shown. */
-export declare const questionsFrom: (
+export const questionsFrom: (
   held: HeldQuestions,
   asked: {
     readonly states: readonly QuestionState[] | null;
@@ -742,7 +755,7 @@ export declare const questionsFrom: (
   },
   after: number | null,
   limit: number,
-) => { readonly questions: readonly QuestionId[]; readonly next: number | null };
+) => { readonly questions: readonly QuestionId[]; readonly next: number | null } = questionsFromImpl;
 
 /** A position in the feed of what changed on questions. Positions only increase. */
 export type QuestionPosition = Branded<number, "QuestionPosition">;
@@ -774,11 +787,11 @@ export type QuestionChanged = {
  *  since, in order: what `questionsChangedAfter` of `slice/inquiry` answers, for the consumers of the packages
  *  above. It applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const heldChangesAfter: (
+export const heldChangesAfter: (
   held: HeldQuestions,
   after: QuestionPosition | null,
   limit: number,
-) => { readonly changes: readonly QuestionChanged[]; readonly next: QuestionPosition | null };
+) => { readonly changes: readonly QuestionChanged[]; readonly next: QuestionPosition | null } = heldChangesAfterImpl;
 
 // ---- what was done to a question ----
 
@@ -843,12 +856,12 @@ export type HeldActDone = ActSaid & {
  *  history, newest first, with no sight applied. What was done to a document captured for it isn't here:
  *  `asideActsOf` of `intake/review` tells that, oldest first. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const actsHeld: (
+export const actsHeld: (
   held: HeldQuestions,
   question: QuestionId,
   after: number | null,
   limit: number,
-) => readonly HeldActDone[];
+) => readonly HeldActDone[] = actsHeldImpl;
 
 // ---- writing a question ----
 
@@ -1094,17 +1107,17 @@ export type HeldFlagEvent = CascadeEvent & {
 };
 /** Takes the reading handle and a question, and returns every event under the flag on it, oldest first; none where
  *  it carries no flag. It applies no sight. */
-export declare const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[];
+export const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[] = heldFlagImpl;
 /** Takes the reading handle, the open transaction of the package that settles, which it joins, the context of a
  *  member's own act, a question, and that package's id of their re-evaluation, and clears the flag by recording it,
  *  since the record lets only the owner of a type do so. Whether the flag is still the one the member answered, and
  *  whether they may, is judged by `settleFlag` of `slice/question-reading` in the same transaction; a question with
  *  no flag, or not held, is a defect and throws. It changes nothing else of the question. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export declare const settleHeldFlag: (
+export const settleHeldFlag: (
   held: HeldQuestions,
   tx: Transaction,
   ctx: CallContext,
   question: QuestionId,
   reevaluation: string,
-) => void;
+) => void = settleHeldFlagImpl;

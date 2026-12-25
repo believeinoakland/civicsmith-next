@@ -7,7 +7,7 @@ import {
   parseObjectTypeName,
 } from "@civicsmith/kernel-grammar";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
-import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import { type MeaningScope, type PackageDeclaration, parseActor, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -17,6 +17,8 @@ export const PACKAGE_NAME = nameOf("slice-question-keeping");
 /** The package whose lines say who held which post. */
 export const ORGANISATIONS_NAME = nameOf("substrate-organisations");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+/** Who a write is attributed to that no call makes. */
+export const ITSELF = must(parseActor("question-keeping"), "the package's own name as an actor");
 /** Opaque, and one written with a sequence and a slug is still read. */
 export const INQUIRY_ID: IdKind<"INQ"> = must(
   declareIdKind("INQ", "opaque", "sequential", false, true),

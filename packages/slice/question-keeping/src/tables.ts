@@ -128,6 +128,7 @@ export const ACT = table(
   (t) => [
     sql`CREATE TABLE ${t} (place INTEGER PRIMARY KEY, question TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, leg TEXT, target TEXT, stood TEXT, v INTEGER, wait TEXT, over TEXT, ground TEXT, worded INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_question ON ${t} (question, place)`,
+    sql`CREATE INDEX ${t}_stood ON ${t} (place) WHERE stood IS NOT NULL`,
   ],
   { key: ["place"] },
 );
@@ -153,17 +154,19 @@ export const LAST = table("last", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   purge: "exempt",
   bundleColumn: null,
 });
-/** Which edition moved, and how, in the cascade this package set off for it: one row for each cascade, found again by
- *  its case and instant. */
+/** Which edition moved, how, and when the published record says it did: one row for each move that a cascade was set off
+ *  for, by which none is set off twice. `at` is the instant the record gave the cascade, by which it is found again, or
+ *  nothing where it flagged nothing. */
 export const EDITION_MOVED = table(
   "edition_moved",
   (t) => [
-    sql`CREATE TABLE ${t} (published_case TEXT NOT NULL, at TEXT NOT NULL, edition INTEGER NOT NULL, became TEXT NOT NULL, PRIMARY KEY (published_case, at, edition, became)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, published_case TEXT NOT NULL, edition INTEGER NOT NULL, became TEXT NOT NULL, moved TEXT NOT NULL, at TEXT, UNIQUE (published_case, edition, became, moved))`,
+    sql`CREATE INDEX ${t}_at ON ${t} (published_case, at)`,
   ],
-  { key: ["published_case", "at", "edition", "became"], bundleColumn: null },
+  { key: ["n"], bundleColumn: null },
 );
-/** How far each feed was read, the key that stamps are made under, and up to which question a copy put back lacks the
- *  project one was asked in. It never leaves the team. */
+/** How far each feed was read, how far the day's turn over what was purged has come, and the key that stamps are made
+ *  under. It never leaves the team. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
   bundleColumn: null,

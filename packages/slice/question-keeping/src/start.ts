@@ -6,15 +6,15 @@ import {
   registerFocusReader,
   registerReleaseJudge,
 } from "@civicsmith/kernel-record";
-import { parseActor, transact } from "@civicsmith/kernel-store";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { transact } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { registerChecks } from "./checks.ts";
-import { INQUIRY_TYPES, PRODUCED_BY } from "./declare.ts";
+import { cascadesConsumer } from "./consumer.ts";
+import { INQUIRY_TYPES, ITSELF, PRODUCED_BY } from "./declare.ts";
 import { askedIn, drawStampKey, heldOf, STAMP_KEY, State, takenUpBy, viewOf, Writing } from "./state.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, refuse } from "./values.ts";
 
-/** Who a write is attributed to that no call makes. */
-export const ITSELF = must(parseActor("question-keeping"), "the package's own name as an actor");
 const MEANINGS = {
   rests_on: "a question rests on what one of its legs names",
   relies_on: "a leg's grade was read through a row, which is itself no leg",
@@ -73,6 +73,8 @@ export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
     ];
     for (const one of registered) if (!one.ok) return from("record", one.code);
   }
+  const consumer = registerConsumer(start.scheduler, cascadesConsumer(state));
+  if (!consumer.ok) return from("scheduler", consumer.code);
   if (state.kept(STAMP_KEY) === null)
     transact(start.store, { producedBy: PRODUCED_BY, actor: ITSELF }, (tx) => {
       drawStampKey(state, tx);
