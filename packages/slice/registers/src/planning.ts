@@ -525,7 +525,7 @@ export async function stopCounting(
   const reading = numberOrNull(row.reading);
   const held = reading === null ? null : readingRow(state, reading);
   if (reading === null || held === null || !isUnderWay(String(held.doing))) return refuse("nothing_under_way");
-  state.write(ctx.caller, (tx) => cutReading(state, tx, reading, { why: "stopped", by: ctx.caller as Actor }));
+  state.write(ctx.caller, (tx) => cutReading(state, tx, ctx, reading, { why: "stopped", by: ctx.caller as Actor }));
   return accept(planTold(state, ctx, row));
 }
 

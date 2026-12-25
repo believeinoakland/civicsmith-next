@@ -56,6 +56,7 @@ export class Viewer {
   readonly state: LooksState;
   readonly ctx: CallContext;
   readonly #things = new Map<string, Standing>();
+  readonly #inUse = new Map<string, boolean>();
   readonly #entities = new Map<string, Standing>();
   readonly #acts = new Map<string, boolean>();
   readonly #purged = new Map<string, boolean>();
@@ -89,6 +90,17 @@ export class Viewer {
           : "hidden";
     this.#things.set(id, standing);
     return standing;
+  }
+
+  /** Whether a document is held and released for use now: words taken from one that is not are told to no call. */
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  inUse(id: string): boolean {
+    const known = this.#inUse.get(id);
+    if (known !== undefined) return known;
+    const held = heldAndVisible(this.state.record, this.ctx, id as Id<string>);
+    const inUse = held.ok && (held.value.held !== "bundle" || held.value.inUse);
+    this.#inUse.set(id, inUse);
+    return inUse;
   }
 
   /** How an entity stands to the call, as the registry answers it; hidden while nobody answers for it. Asked only of what

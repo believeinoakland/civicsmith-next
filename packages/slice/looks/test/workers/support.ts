@@ -503,6 +503,14 @@ export const byRun = (w: World, run = "RUN-1"): LookedBy => ({
   run: id(run),
 });
 
+/** Every row of looks' own tables, as one text. */
+export const rowsHeld = ({ storage: { sql } }: DurableObjectState): string =>
+  JSON.stringify(
+    [...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%looks%'")].map(({ name }) => [
+      ...sql.exec(`SELECT * FROM "${String(name)}"`),
+    ]),
+  );
+
 /** Every expunging of looks' words so far: the table, the key, and whether a hold stood. */
 export const expungings = (w: World): readonly (readonly [string, unknown, boolean | null])[] =>
   tombstones(w.looksStore, 0, 1000).tombstones.map((one) => [one.table, one.key, one.hold.stands]);

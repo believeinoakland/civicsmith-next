@@ -1087,7 +1087,7 @@ export const WARNED_ACTS = {
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove these words for good",
-    "What was said or asked for here is destroyed, with its history. The rows stay. This can never be undone.",
+    "What was said or asked for here is destroyed, with its history. The rows stay. So does each address asked of the source, with any name or number in it, in the record of where your team looked. This can never be undone.",
   ],
   look_at_register: [
     "Look at this file",

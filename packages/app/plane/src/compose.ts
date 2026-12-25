@@ -52,6 +52,7 @@ import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civ
 import {
   heldInConfidence,
   type RestingReader,
+  registerDocumentForgetter,
   registerPublishedReader,
   registerRestingReader,
   startWithholding,
@@ -244,7 +245,13 @@ import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice
 import { IMPORT_PACKAGE, importsResting, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
 import { INQUIRY_ITEMS, INQUIRY_PACKAGE, INQUIRY_TYPES, startInquiry } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
+import {
+  forgetLookWords,
+  LOOKS_PACKAGE,
+  leadsLeftOut,
+  registerEntityReader,
+  startLooks,
+} from "@civicsmith/slice-looks";
 import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
@@ -835,6 +842,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
   const forgetters = [
+    LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
     ACQUISITION_PACKAGE,
     CONTENT_PACKAGE,
@@ -857,6 +865,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       redactor,
       forgetters,
       resting: RESTING.map(({ name }) => name),
+    }),
+  );
+  // Withholding stands on the log of looks, so the log can't register this itself.
+  kept(
+    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (...removal) => {
+      kept(forgetLookWords(looks, ...removal));
     }),
   );
   const safety = kept(
