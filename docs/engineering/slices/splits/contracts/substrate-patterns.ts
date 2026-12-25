@@ -106,9 +106,10 @@ export type Pattern = {
  *  counted; its derivation; the ids it rests on, a use of a power by its event and the power; and `found`, when a run
  *  first raised it as it stands: one over other rows, one that answers otherwise, and one that comes back after a run
  *  that did not raise it, is found anew. Labeled the machine's and held apart from every fact, in this package's own
- *  rows: the hypothesis layer is `slice/understanding`'s, which reads results through `patternResults` and places them
- *  there, since no substrate package imports a slice. The record's gate refuses any fact, claim or leg citing a result.
- *  It reaches members as "Noticed", a question with its derivation shown, never a violation. */
+ *  rows: the hypothesis layer is `slice/understanding`'s, which lists what was noticed for a project by
+ *  `patternResults`, reads one pattern's by `patternNoticedBy`, and places them there, since no substrate package
+ *  imports a slice. The record's gate refuses any fact, claim or leg citing a result. It reaches members as "Noticed",
+ *  a question with its derivation shown, never a violation. */
 // canon:bxa6qk — Signal, a machine's judgment-like output
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
@@ -185,7 +186,8 @@ export declare const patternResults: Op<
  *  and answers a page of that version's results, exactly those that `patternResults` answers the call for the project,
  *  the latest `found` first, and, of those found at one instant, in the order of their keys. The position tells nothing
  *  of those withheld; one naming a result not shown to the call, or no longer raised, is refused as one never made.
- *  Read by `slice/understanding`, for all that one finding gathers. */
+ *  Read by `slice/understanding` where it opens one finding, for all that the finding gathers; the findings of a
+ *  project it lists by `patternResults`. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
 // canon:m3nb22 — A count is a disclosure
 export declare const patternNoticedBy: (

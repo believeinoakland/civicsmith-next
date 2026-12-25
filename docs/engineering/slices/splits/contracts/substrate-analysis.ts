@@ -410,11 +410,14 @@ export type TargetReading = {
   readonly definition: "differs" | "no_definition_stated";
 };
 
-/** Why an input has its grade, a closed list the interface words: its capture's grade; capped by how it was derived;
- *  bound to no source, so testimony at D; a third-party engine's value, undetermined until the engine's agreement
- *  is measured; or what a workbook's formula reads, undetermined where the file's formula could not be read. */
+/** Why an input has its grade, a closed list the interface words: its capture's grade, or a calculation's own; capped
+ *  by how it was derived; bound to no source, so testimony at D; a third-party engine's value, undetermined until the
+ *  engine's agreement is measured; what a workbook's formula reads, undetermined where the file's formula could not
+ *  be read; or `no_capture`, a set's, or a draw's with no question or no visit, undetermined since nothing captured and
+ *  no visit stands behind it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread";
+export type InputGradeWhy =
+  "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread" | "no_capture";
 
 /** A calculation's grade on the capture scale, which it adds no scale to: each input's grade capped by how it was
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
@@ -615,40 +618,34 @@ export declare const trialEvaluation: Op<
   "look"
 >;
 
-/** The recompute at acceptance differs from what is stored; the detail names the differing result. Nothing is written.
- *  Of a workbook: a cell for which the engine gives another value than the file cached, which `recomputeWorkbook`
- *  names. */
+/** The recompute of a recipe at acceptance differs from what is stored; the detail names the differing result. Nothing
+ *  is written. A workbook is never refused so: no result of its own is stored to differ from. */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 export type RecomputeDiffers = "recompute_differs";
-/** A workbook was not worked out again whole, so nothing says that it agrees: it is not recomputed here
- *  (`NotRecomputedWhy`), or the engine checked it only in part (`partial`). Nothing is written; what the engine finds,
- *  and why, `recomputeWorkbook` answers and keeps. */
-// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
-export type WorkbookUnchecked = "workbook_unchecked";
 /** The calculation is already accepted. */
 export type AlreadyAccepted = "already_accepted";
 
-/** Takes a calculation, recomputes it, and records the caller's acceptance where the recompute agrees; one that differs
- *  is refused, nothing written. A workbook is worked out again by the pinned engine, as `recomputeWorkbook` does it,
- *  and agrees only where that finds it `agrees`, which volatile cells and stale caches don't hinder; checked in part,
- *  or not at all, it is `workbook_unchecked`. That recompute is kept with the acceptance, in one commit, or neither is;
- *  what was found of the workbook before decides nothing. Once the engine has answered, whether the calculation is seen
- *  and not yet accepted is asked again. Results are recomputed at acceptance, at publication and in the checker, never
- *  on a read. The caller gives their reason, which is kept; no act takes an acceptance back. Rung: reasoned. */
+/** Takes a calculation, recomputes it, and records the caller's acceptance; a recipe whose recompute differs is
+ *  refused, nothing written. A workbook is worked out again by the pinned engine, as `recomputeWorkbook` does it, and
+ *  is accepted whatever that finds: that it agrees, differs or was checked in part, or that it is not recomputed here,
+ *  with why, a file that could not be read among the reasons. That recompute is kept with the acceptance, in one
+ *  commit, and answered with it, so that whoever accepts learns what was found (`null` for a recipe). Once the engine
+ *  has answered, whether the calculation is seen and not yet accepted is asked again. Results are recomputed at
+ *  acceptance, at publication and in the checker, never on a read. The caller gives their reason, which is kept; no act
+ *  takes an acceptance back. Rung: reasoned. */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
+// canon:2r71bh — Nothing about a workbook is a gate
 export declare const acceptCalculation: Op<
   { readonly calculation: string; readonly reason: string },
-  { readonly calculation: CalculationId; readonly by: Actor; readonly at: Instant },
-  | ArgumentsMalformed
-  | NotAMember
-  | CalculationUnknown
-  | RecomputeDiffers
-  | WorkbookUnchecked
-  | PortRefused
-  | AlreadyAccepted
-  | TextMalformed,
+  {
+    readonly calculation: CalculationId;
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly recompute: Recompute | null;
+  },
+  ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted | TextMalformed,
   "authored"
 >;
 
@@ -857,17 +854,18 @@ export type BindingComparison = {
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy
 export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recomputed_here";
 
-/** Why a workbook is not recomputed here, a closed list the interface words: no spreadsheet worker is bound or
- *  enabled; the worker refused it (its code beside); or it is over the worker's bound. */
-export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
+/** Why a workbook is not recomputed here, a closed list the interface words: no spreadsheet worker is bound or enabled;
+ *  the worker refused it (its code beside); it is over the worker's bound; or, at acceptance alone, its file could not
+ *  be read (the reader's code beside). */
+export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound" | "file_unread";
 
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
  *  uncached, for which the file holds no value to compare with); the first 20 cells that differ, each with the value
  *  cached and the engine's; the cells it could not compute, each with the engine's code; the volatile cells; why, when
- *  not recomputed here, with the worker's code when it refused; the engine that answered and its measured agreement
- *  (`null` when none did); who asked and when. Every statement of it carries the disclosure the interface words from
- *  these fields. */
+ *  not recomputed here, with the worker's or the reader's code when it refused; the engine that answered and its
+ *  measured agreement (`null` when none did); who asked and when. Every statement of it carries the disclosure the
+ *  interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
@@ -949,7 +947,7 @@ export type SecondCheck = {
  *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's
  *  value, whatever the recompute found; and, where a formula could not be read, the inputs it may read, undetermined as
  *  `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a second check found refuses, delays and
- *  warns of nothing, and only `acceptCalculation` judges it, by what it then finds itself. */
+ *  warns of nothing, its acceptance (`acceptCalculation`) included. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined

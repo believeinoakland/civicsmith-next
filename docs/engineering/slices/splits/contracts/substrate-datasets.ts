@@ -52,8 +52,9 @@ import type { Time } from "@civicsmith/substrate-time";
 
 // ---- ids ----
 
-/** A table's key: the SHA-256 of its canonical bytes, one fingerprint whatever delimiter the source used. A table has
- *  no other identity. */
+/** A table's key: the SHA-256 of its canonical bytes, in which each row stands with the number its sheet gave it, one
+ *  fingerprint whatever delimiter the source used. So every declaration of one key has the same rows under the same
+ *  numbers, and cells that stand at other rows of a sheet are another table. A table has no other identity. */
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type TableKey = Sha256Hex;
 
@@ -63,9 +64,9 @@ export type BindingKey = Sha256Hex;
 /** A frozen set's key: the SHA-256 of its sorted ids. */
 export type SetKey = Sha256Hex;
 
-/** A draw's key: the SHA-256 of the set or table it is drawn from, its seed, size, method and question, and of the
- *  project it names as its focus where it names one, so a draw made in a project, and the visits to it, are never
- *  answered for the same draw made outside. */
+/** A draw's key: a SHA-256 over what was asked of it and an id made at random as it is recorded, so that nobody can
+ *  work out the key of a draw they don't see, and one made in a project, or with the visits of another recording, is
+ *  never answered for the same draw recorded elsewhere. */
 export type DrawKey = Sha256Hex;
 
 // ---- the ports the composition root binds ----
@@ -567,10 +568,13 @@ export type DrawRefused = "draw_refused";
 /** Takes a frozen set, a frozen table of uses or a declared table, whose every row can then be drawn, how many to draw,
  *  the seed, the question each item is judged by (or `null`) and a project as focus (or `null`), and records the draw,
  *  as the caller's act: `found/calc`'s draw, which ranks every key on the SHA-256 of the seed and the key and reads no
- *  clock. The same draw again answers the one held. A mechanical selection, never the machine choosing what to look
+ *  clock. The same draw again (of the same set or table, seed, size, method, question and project) answers the first
+ *  held that the call sees; where it sees none, the draw is recorded as the caller's own, under a key of its own, with
+ *  no visit, and nothing tells that another is held. A mechanical selection, never the machine choosing what to look
  *  into. It carries no rung, on the ground of an observation. */
 // canon:k3jpex — A draw ranks every key on the SHA-256 of the seed and the key, takes the first n, and reads no clock
 // canon:maxqyy — A draw is a mechanical selection, not the machine choosing what to look into
+// canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export declare const recordDraw: Op<
   {
     readonly set: string;
@@ -794,15 +798,17 @@ export declare const drawWhole: (datasets: Datasets, ctx: CallContext, draw: Dra
 export type CountedRef = { readonly table: TableKey } | { readonly set: SetKey } | { readonly draw: DrawKey };
 
 /** Why what is counted has its grade: its capture's; capped at C, a table's cells being a single machine reading; or a
- *  person's word: a visit's, or, for a frozen table of uses, its weakest act's. */
+ *  person's word: a visit's, or, for a frozen table of uses, its weakest act's; or `no_capture`, undetermined since
+ *  nothing captured and no visit stands behind it, as behind a set, and a draw with no question or no visit. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
-export type CountedGradeWhy = "capture" | "derivation_cap" | "testimony";
+export type CountedGradeWhy = "capture" | "derivation_cap" | "testimony" | "no_capture";
 
 /** What is told of a table, a set or a draw without its rows, as it stands at this read. Its fingerprint: its key; or,
  *  for a draw that carries a question, the digest of how each thing drawn stands, which a visit can change. Its grade,
- *  with why: a set's, and a draw's with no question or no visit, undetermined; a visited draw's, testimony's, naming
- *  whoever recorded its first visit. And the document a table was read from: `null` for a frozen table of uses, a set
- *  and a draw, whatever rests on which is found through them. */
+ *  with why: a set's, and a draw's with no question or no visit, undetermined (`no_capture`); a visited draw's,
+ *  testimony's, naming whoever recorded its first visit. And the document a table was read from: `null` for a frozen
+ *  table of uses, a set and a draw, whatever rests on which is found through them. */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 export type CountedFacts = {
   readonly fingerprint: Sha256Hex;
