@@ -19,6 +19,7 @@ import type { ByteRange, PageTarget, PublicFile, PublicRefusal, PublicTarget } f
 import { logoBytes, logoOf } from "./face.ts";
 import type { Kernel } from "./kernel.ts";
 import { copiedSlug, teamKeys, writePublishedKeys } from "./keys.ts";
+import { casesLacking } from "./later.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openingDeletedBy, openingOf, openingOrder } from "./seals.ts";
 import { pathJudge } from "./shown.ts";
@@ -48,6 +49,7 @@ const own = (bytes: Uint8Array, name: string, media: string): PublicFile => ({
   name,
   media,
   show: "in_page",
+  laterMissing: [],
   read: async (range) => ranged(bytes, range),
 });
 
@@ -111,6 +113,7 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
     name: showing?.name ?? savedAs(places, digest),
     media: showing?.media ?? BYTES,
     show: showing === null ? "download" : "in_page",
+    laterMissing: casesLacking(kernel, places),
     // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
     read: async (range) => {
       const read = await readPublishedFile(publication, digest, range);
@@ -135,6 +138,7 @@ function opening(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   const { at, shown } = opened;
   return accept({
     ...own(utf8(shown.text), `${at.case}-${at.edition}-seal-${shown.week}.json`, JSON_TEXT),
+    laterMissing: casesLacking(kernel, [opened]),
     read: async (range) => refusal() ?? ranged(utf8(shown.text), range),
   });
 }
@@ -190,6 +194,7 @@ function program({ start: { checker } }: Kernel): PublicFile {
     name,
     media: BYTES,
     show: "download",
+    laterMissing: [],
     read: async (range) => {
       if (!within(range, size)) return refuse("range_malformed");
       const { offset, length } = range;

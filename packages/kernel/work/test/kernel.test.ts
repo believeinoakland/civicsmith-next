@@ -8,11 +8,13 @@ import {
   bindWorkPackage,
   type HandOver,
   newProposalId,
+  newRequestId,
   parseWorkProposalId,
   parseWorkRequestId,
   type Route,
   registerRoute,
   type WorkRequest,
+  type WorkRequestId,
 } from "../contract.ts";
 import {
   assistantRoute,
@@ -196,6 +198,23 @@ test("a request's id is drawn from the randomness given", async () => {
   assert.equal(request, "work-000102030405060708090a0b0c0d0e0f");
 });
 
+test("an id drawn first is the one the route is given and the one answered", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route);
+  const drawn = newRequestId(hold);
+  const { request } = value(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null, drawn));
+  assert.equal(request, drawn);
+  assert.equal(only(member.taken).request.id, drawn);
+});
+
+test("asking with an id not in the form work makes is a defect, and reaches no route", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route);
+  const made = newProposalId(hold) as string as WorkRequestId;
+  await assert.rejects(askForWork(hold, ctxs.interface, kind, { question: "q" }, null, made), TypeError);
+  assert.equal(member.taken.length, 0);
+});
+
 test("a request is plain data that does not change when the asker changes what it asked", async () => {
   const member = memberRoute();
   const { kind, hold } = ready(member.route);
@@ -269,11 +288,13 @@ test("a proposal's id is drawn from the randomness given, each its own, and only
   assert.throws(() => newProposalId(Object.create(Object.getPrototypeOf(hold))), TypeError);
 });
 
-test("once a proposal's id is drawn or a request handed over, binding a package or registering a route is a defect", async () => {
-  const received = ready();
-  newProposalId(received.hold);
-  assert.throws(() => bindWorkPackage(received.work, pkg("checks"), []), TypeError);
-  assert.throws(() => registerRoute(received.work, memberRoute().route), TypeError);
+test("once an id is drawn or a request handed over, binding a package or registering a route is a defect", async () => {
+  for (const draw of [newProposalId, newRequestId]) {
+    const received = ready();
+    draw(received.hold);
+    assert.throws(() => bindWorkPackage(received.work, pkg("checks"), []), TypeError);
+    assert.throws(() => registerRoute(received.work, memberRoute().route), TypeError);
+  }
   const member = memberRoute();
   const { work } = ready(member.route);
   const handOver = handOverOf(member.handOvers);

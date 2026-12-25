@@ -13,7 +13,7 @@ import { DOCUMENTS_MAX } from "./declare.ts";
 import { PageFurniture } from "./furniture.ts";
 import { documentsOf, type Kept, targetOf, verdictsOf } from "./judging.ts";
 import { partsOfPage, standsMade } from "./making.ts";
-import { actRefused, add, isSeen, positionAt, positionRead, State } from "./state.ts";
+import { actRefused, add, addressIn, isSeen, positionAt, positionRead, State } from "./state.ts";
 import { BESIDE, FURNITURE, LINK, toldAs } from "./tables.ts";
 import { accept, isWords, limitOf, refuse, textOrNull } from "./values.ts";
 
@@ -115,7 +115,8 @@ export async function classifyRun(
     if (refused !== null) return refuse(refused);
     const link = linkAt(state, ctx, args.document, args.index);
     if (!link.ok) return link;
-    if (!isWords(args.reason, WORDS_MAX)) return refuse("words_malformed");
+    if (!isWords(args.reason, WORDS_MAX) || addressIn(state, ctx, args.document, args.reason) === "cut")
+      return refuse("words_malformed");
     const at = state.instant();
     add(tx, FURNITURE, args.document, {
       written: link.value.written ?? null,

@@ -38,7 +38,7 @@ export class Kernel {
   readonly #kinds: Map<WorkKindName, DeclaredKind> = new Map();
   #member: MemberRouteOffered | null = null;
   #assistant: AssistantRouteOffered | null = null;
-  // Set at the first request, hand-over or proposal, whatever its outcome: from then on the packages and routes are
+  // Set at the first request, id drawn or hand-over, whatever its outcome: from then on the packages and routes are
   // fixed for the kernel's life. After a restart a hand-over or a proposal may well come before any request.
   #closed = false;
 
@@ -117,10 +117,11 @@ export class Kernel {
   async ask(
     ctx: CallContext,
     request: Omit<WorkRequest, "id">,
+    drawn: WorkRequestId | undefined,
   ): Promise<Outcome<WorkRequestId, RouteAbsent | ForeignCode>> {
     const member = this.#member;
     if (member === null) return refuse("route_absent");
-    const made: WorkRequest = Object.freeze({ id: drawRequestId(this.#randomness), ...request });
+    const made: WorkRequest = Object.freeze({ id: drawn ?? drawRequestId(this.#randomness), ...request });
     const taken = await member.take(ctx, made);
     if (!taken.ok) return refuse(taken.code);
     return accept(made.id);
@@ -130,6 +131,12 @@ export class Kernel {
   proposalId(): WorkProposalId {
     this.close();
     return drawProposalId(this.#randomness);
+  }
+
+  /** Draws a new request's id. */
+  requestId(): WorkRequestId {
+    this.close();
+    return drawRequestId(this.#randomness);
   }
 
   // The hand-over is not tied to one request: the member's route keeps a request durably and hands it over in a later
@@ -209,6 +216,10 @@ export class Hold {
     return this.#kernel.proposalId();
   }
 
+  requestId(): WorkRequestId {
+    return this.#kernel.requestId();
+  }
+
   // The kernel closes at the first request, even one refused: startup ends when asking begins.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   async ask(
@@ -216,14 +227,17 @@ export class Hold {
     kind: DeclaredKind,
     ask: JsonValue,
     subject: Id<string> | null,
+    drawn: WorkRequestId | undefined,
   ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
     this.#kernel.close();
     // canon:xrdpye — A member's standing question that runs without a member's act only reads
     if (ctx.away) throw new TypeError("work: nothing is asked for in a call made for a member who is away");
+    if (drawn !== undefined && !parseWorkRequestId(drawn).ok)
+      throw new TypeError("work: a request is asked for under an id that newRequestId drew");
     const own = this.#kinds.get(kind.name);
     if (own === undefined || !own.same(kind)) return refuse("kind_not_asked");
     const request = { kind: own.name, receiver: own.receiver.name, ask: frozenCopy(ask), subject };
-    const made = await this.#kernel.ask(ctx, request);
+    const made = await this.#kernel.ask(ctx, request, drawn);
     if (!made.ok) return refuse(made.code);
     return accept({ request: made.value });
   }
@@ -246,6 +260,10 @@ export function newProposalId(hold: WorkHold): WorkProposalId {
   return Hold.of(hold).proposalId();
 }
 
+export function newRequestId(hold: WorkHold): WorkRequestId {
+  return Hold.of(hold).requestId();
+}
+
 export function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered> {
   return Kernel.of(work).register(route);
 }
@@ -257,8 +275,9 @@ export async function askForWork<Q extends JsonValue, P extends JsonValue>(
   kind: WorkKind<Q, P>,
   ask: Q,
   subject: Id<string> | null,
+  request?: WorkRequestId,
 ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
-  return await Hold.of(hold).ask(ctx, DeclaredKind.of(kind), ask, subject);
+  return await Hold.of(hold).ask(ctx, DeclaredKind.of(kind), ask, subject, request);
 }
 
 // A frozen copy of what is asked, so the request a route keeps does not change when the asking package changes what it

@@ -8,6 +8,7 @@ import {
   type DocketEntry,
   type EntryBody,
   readDocketEntry,
+  WITHDRAWN_RESPONSE,
   writeDocketEntry,
 } from "../contract.ts";
 
@@ -57,6 +58,7 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
     },
   ],
   receipt: [{ kind: "receipt", ...listed, from: subject, received: "2026-12-20", reason: "It names a private person" }],
+  response_withdrawn: [{ kind: "response_withdrawn", ...listed, withdrawn: "2026-12-20", says: WITHDRAWN_RESPONSE }],
   new_edition: [{ kind: "new_edition", ...listed, newer: 2, whatChanged: ["One thing.", "Another."] }],
   disclosure: [
     { kind: "disclosure", ...listed, says: "We learned more", captured: null },
@@ -220,6 +222,9 @@ test("a text that is not an entry is refused at the first field that is not as i
   disclosed({ copy: cleaned, sealed: true, carried: false }, "carried");
   body({ captured: { ...reaction.captured, archived: null } }, "body.captured.archived", reaction);
   body({ from: { who: "other", name: "Dee" } }, "body.from.who", { ...response, kind: "statement" } as EntryBody);
+  const [withdrawn] = BODIES.response_withdrawn;
+  body({ says: "Bo Chen took his letter back." }, "body.says", withdrawn);
+  body({ from: { who: "subject", name: "The Port of Oakland" } }, "body.from", withdrawn);
   body({ newer: 1 }, "body.newer", BODIES.new_edition[0]);
   body({ whatChanged: [] }, "body.whatChanged", BODIES.new_edition[0]);
   body({ ground: { is: "confidential" } }, "body.ground.is", BODIES.document_deletion[0]);

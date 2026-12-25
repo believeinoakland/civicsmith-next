@@ -23,6 +23,7 @@ const KEYS = [
   "feed.stake",
   "feed.matter_stake",
   "feed.matter_stake_untold",
+  "feed.later_missing",
   "entry.withheld",
   "entry.taken_back",
   "entry.response",
@@ -74,6 +75,7 @@ const feed = (over: Partial<FeedPage> = {}): FeedPage => ({
   firstEdition: sha256("the first edition"),
   title: "The lease",
   matterStake: "stake_none",
+  laterMissing: null,
   updated: at("10:00:02"),
   entries: [entry(2), entry(1)],
   ...over,
@@ -149,6 +151,8 @@ test("the feed says the team's stake and the matter's, and that the matter's was
     named(written(feed({ matterStake: "stake_untold" })), "subtitle")[0] ?? "",
     /^feed.matter_stake_untold: /,
   );
+  const lacking = { numbers: "to_compare", since: at("09:00:00") } as const;
+  assert.match(named(written(feed({ laterMissing: lacking })), "subtitle")[0] ?? "", /^feed.later_missing: /);
 });
 
 test("no text of the page's is ever markup, and what no feed can hold is marked as lost", () => {
