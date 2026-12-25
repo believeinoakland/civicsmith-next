@@ -18,7 +18,7 @@ import {
 import { NORM_ID, normOf, portionsOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { actOn, actRefused, projectRefused, State, written } from "./state.ts";
+import { actOn, actRefused, judged, projectRefused, State, written } from "./state.ts";
 import { accept, neverBy, refuse } from "./values.ts";
 
 // ---- persons a question names ----
@@ -126,7 +126,7 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
 // ---- taken up ----
 
 /** Whether the machine raised a question and nobody has asked it. */
-const isUnasked = ({ origin, askedBy }: HeldQuestion): boolean =>
+export const isUnasked = ({ origin, askedBy }: HeldQuestion): boolean =>
   askedBy === null && (origin.from === "machine" || (origin.from === "package" && origin.raised !== null));
 
 /** A member's own words for a question, or that it stands in the machine's. */
@@ -148,9 +148,6 @@ export async function takeUpRun(state: State, ctx: CallContext, args: ArgsOf<typ
     return taken.ok ? accept({ question: taken.value.id, limited: taken.value.limitedTo !== null }) : taken;
   });
 }
-
-/** What an act that judged a question as it was seen answers. */
-const judged = ({ id, seen }: HeldQuestion): C.QuestionJudged => ({ question: id, seen });
 
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 export async function takeUpForTeamRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.takeUpForTeam>) {
