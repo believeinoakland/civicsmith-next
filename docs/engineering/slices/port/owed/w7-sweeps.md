@@ -24,3 +24,8 @@
 
 ## Must act
 
+- `slice/sweeps` `acceptStanding` -> none: it refuses another project than the proposal's, `other_project`, and never `project_unknown`. `edge/words` has its words; `ui/intake`, the only other user of this contract, takes up no proposal.
+- `slice/sweeps` `Sweeps`, `takeOutOfForce` -> none: the handle is this package's own. Nobody holds it yet but the composition root and the tests' starter.
+- `slice/sweeps` * -> none: each item is declared here in the words it had, and everybody took it from this name already.
+- `slice/operations` `OperationsStart`, `startOperations`, `OPERATIONS_ITEMS`, `OPERATIONS_PACKAGE`, `OperationsConsumer` -> none: the composition root, `edge/words` and the tests' starter are in step.
+- `slice/operations` * -> none: the items removed are `slice/sweeps`', whence everybody takes them; the comments of the others name where a sweep's stand now.
