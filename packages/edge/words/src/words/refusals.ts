@@ -1860,6 +1860,10 @@ export const REFUSALS = {
     "Work on those instead. They are listed on its page.",
   ],
   question_moved: ["The question has changed since you read it.", "Read it again as it now stands, then decide."],
+  question_over: [
+    "This question holds as much as it can, so there is no room for what you wrote.",
+    "Say it in fewer words, or divide the question.",
+  ],
   regrouping_unexplained: ["The reasons were grouped before, and you did not say why that should change.", "Say why."],
   requirement_held: ["A question already asks about that requirement.", "Open the one named here."],
   requirement_unknown: ["There is no such rule, or part of one, that you can see.", "Choose it again."],
@@ -2969,6 +2973,10 @@ export const OWNERS_REFUSALS = {
     ],
   },
   contradiction: {
+    hunch_uncleared: [
+      "This version rests on something that the question now holds as a hunch that was never cleared.",
+      "Write another version from this one, in which that stays a hunch, and conclude on that.",
+    ],
     words_missing: [
       "You gave no words of your own for something you did not take from a recommendation.",
       "Say in your own words how the two differ.",

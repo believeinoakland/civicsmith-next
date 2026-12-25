@@ -2,6 +2,7 @@
 // claimed; cases published of them; what is filed and signed on their dockets; and time let pass, with what falls due
 // run on the way.
 import assert from "node:assert/strict";
+import { DAY } from "@civicsmith/clock";
 import type { Extent } from "@civicsmith/found-passages";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
 import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
@@ -29,10 +30,9 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type About, type Finding, type Paper, publish } from "./editions.ts";
 import { type Key, sign } from "./keys.ts";
-import { DAY, really } from "./time.ts";
 import { bytesOf, type CallerName, id, type Options, TIPS, value, world as wire } from "./world.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export { ABOVE, actor, at, bytesOf, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 
@@ -47,7 +47,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** Lets the object commit what it has written. Each request is its own in production; run on without a timer between
    *  them, a case is one storage operation, which the platform ends at 30 seconds on a slow machine. */
-  const turn = (): Promise<void> => really(0);
+  const turn = (): Promise<void> => new Promise((resolve) => void setTimeout(resolve, 0));
 
   /** Calls an op as another package would, by a caller: an authored op's answer is what it wrote. */
   async function ask<A, T extends JsonValue, K extends string, N extends Nature>(

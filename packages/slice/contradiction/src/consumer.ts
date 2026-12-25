@@ -65,7 +65,7 @@ const SWEEP = { after: "sweep after", number: "sweep number", due: "sweep due" }
 function basesOf({ state, ctx }: Eyes, question: string): readonly BasisHeld[] {
   const all: BasisHeld[] = [];
   for (let after: string | null = null; ; ) {
-    const page = basesHeld(state.given.inquiries, ctx, question as Id<string>, after, 200);
+    const page = basesHeld(state.given.reading, ctx, question as Id<string>, after, 200);
     if (!page.ok) return all;
     all.push(...page.value.items);
     after = page.value.next;

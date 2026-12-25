@@ -84,6 +84,12 @@
     },
     {
       "path": "../../../../../tools/world-sources"
+    },
+    {
+      "path": "../../../../../tools/world-questions"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

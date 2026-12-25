@@ -17,6 +17,7 @@ export const REMEDIES = {
   comment_on_case_draft: {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
   },
+  conclude_candidate: { person_unacknowledged: "Say that you mean to name them, or reword the question first." },
   conclude_question: { question_aside: "Reopen the question, then conclude it." },
   declare_obligation: {
     amount_held:

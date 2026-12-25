@@ -8,10 +8,10 @@
 // its state and every mark it puts on a side are worked out at each reading from what was judged and done, and none is
 // written on a side. No act here edits, grades or removes what either side is.
 //
-// The question a candidate becomes, its legs and its conclusion are `slice/inquiry`'s. A notice to those whose finding
-// rests on a side marked stale, and to the project of a published finding, is `slice/understanding`'s, from the feed
-// here. A determination on an obligation against an act is `slice/determinations`'. Aspirations are never compared. It
-// lives in the meaning scope.
+// The question a candidate becomes is `slice/inquiry`'s, and its legs and its conclusion `slice/citing`'s. A notice to
+// those whose finding rests on a side marked stale, and to the project of a published finding, is
+// `slice/understanding`'s, from the feed here. A determination on an obligation against an act is
+// `slice/determinations`'. Aspirations are never compared. It lives in the meaning scope.
 //
 // A pair or a candidate is answered only to a call that may see both sides; to any other it answers exactly as one that
 // does not exist, and is left out of every list and count. There is one exception: a project is told of a conflict on
@@ -80,7 +80,14 @@ import type {
   WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type { FalsifierMalformed, FalsifierUnaccounted } from "@civicsmith/slice-basis";
-import type { ClaimMissing, QuestionOpener, VersionLegless, VersionNotAccepted } from "@civicsmith/slice-citing";
+import type {
+  Citing,
+  ClaimMissing,
+  HunchUncleared,
+  QuestionOpener,
+  VersionLegless,
+  VersionNotAccepted,
+} from "@civicsmith/slice-citing";
 import type {
   Contents,
   NotCitableNow,
@@ -107,7 +114,7 @@ import type {
   SubjectUnknown,
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
-import type { LegUncitable } from "@civicsmith/slice-question-reading";
+import type { LegUncitable, QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId, ReconcileDimension } from "@civicsmith/substrate-money";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
@@ -235,6 +242,8 @@ export type ContradictionStart = {
   readonly dimension: DimensionHold;
   readonly opener: QuestionOpener;
   readonly inquiries: Inquiries;
+  readonly reading: QuestionReading;
+  readonly citing: Citing;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
   readonly text: TextKeeping;
@@ -1457,10 +1466,21 @@ export type LegShowsNothing = "leg_shows_nothing";
 // canon:5h32xe — A conflict of norms is explored by the canons that reconcile rules
 export type KindUnfit = "kind_unfit";
 
+/** The conclusion would make the question longer than the record holds of one. The member says in fewer words what would
+ *  overturn it, or divides the question, which gives the conflict back to be taken up anew. */
+export type QuestionOver = "question_over";
+
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, and what the conflict turned out to be; and concludes
- *  the question by its own conclusion, the resolution landing with it or not at all. Every obligation of a conclusion
- *  holds. No project's stance resolves a conflict, and no conclusion here does without its kind.
+ *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means to
+ *  name and whether something limited to a project is cited knowingly, neither said where it is left out, and what the
+ *  conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
+ *  at all: a refusal leaves both as they were, and tells what the question's own conclusion was refused for. Every
+ *  obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does without its
+ *  kind.
+ *
+ *  A version that has as evidence what the question now holds as a hunch is not concluded on: the member writes another
+ *  from it, in which that is a hunch, and concludes on that one. Whoever asks a question is warned of the persons it
+ *  names, so this act warns of them only where nobody had asked it yet.
  *
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A
  *  question reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation
@@ -1475,6 +1495,7 @@ export type KindUnfit = "kind_unfit";
 // canon:xqfg9k — Double-speak or reversal by a subject, resolved and recorded, is a finding about the subject
 // canon:10agp6 — An irreconcilable pair is concluded as both well supported, keeping both
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
 export const concludeCandidate: Op<
   {
@@ -1483,6 +1504,8 @@ export const concludeCandidate: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
+    readonly acknowledged?: readonly string[];
+    readonly limited?: boolean;
     readonly turnedOut: TurnedOut;
   },
   { readonly candidate: CandidateId; readonly seen: Seen; readonly conclusion: AsData<ConclusionMade> },
@@ -1504,8 +1527,11 @@ export const concludeCandidate: Op<
   | ClaimMissing
   | VersionLegless
   | LegUncitable
+  | HunchUncleared
+  | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | QuestionOver
   | TextMalformed,
   "authored"
 > = concludeCandidateImpl;

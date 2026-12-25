@@ -209,7 +209,8 @@ export const Cases = casesObject({
       await post(
         {
           op: "security_period",
-          args: { from: new Date(Date.now() - 3_600_000).toISOString(), to: new Date(Date.now() + 1000).toISOString() },
+          // A period is widened to whole hours, and one that ends after the present hour is refused.
+          args: { from: new Date(Date.now() - 3_600_000).toISOString(), to: new Date().toISOString() },
         },
         { cookie },
       ),

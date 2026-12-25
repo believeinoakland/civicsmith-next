@@ -229,7 +229,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.contradictionQuestion, { question: plain }), "not_a_contradiction");
     assert.equal(await C.contradictionOf(w.contradictions, await w.as("ann"), plain), null);
     assert.equal((await w.shown(candidate)).state, "taken_up");
-    await w.done("ann", C.concludeCandidate, good);
+    await w.done("ann", C.concludeCandidate, { ...good, acknowledged: [], limited: true });
     const { resolved } = await w.shown(candidate);
     assert.equal(resolved?.kind === "obligation_against_act" && resolved.obligation, ofRule);
   },

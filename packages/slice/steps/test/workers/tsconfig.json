@@ -105,6 +105,9 @@
     },
     {
       "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-questions"
     }
   ]
 }
