@@ -40,7 +40,6 @@ function cascadeOf(scope: TeamWide, row: Row, key: string): CascadeSetOff {
 
 // The reach of a team-wide scope, or `null` when no package is bound there; a project's scope keeps no such feed.
 function feedReach(hold: Hold, scope: Scope): Reach | null {
-  hold.kernel.serve();
   if (scope === "project") throw new TypeError("record: a feed of cascades is a team-wide scope's");
   return teamWideReach(hold.kernel, scope);
 }

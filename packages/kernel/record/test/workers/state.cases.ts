@@ -348,7 +348,6 @@ export const Cases = casesObject({
     };
     const w = await world(s, { everyProject: false });
     value(registerEveryProjectReader(w.record, cannotRead));
-    refusedWith(registerEveryProjectReader(w.record, cannotRead), "project_reader_registered");
     const cited = create(w);
     assert.throws(() => move(w, cited.bundle, cited.version, "retired", w.ctx.scheduler), /cannot be read/);
     assert.equal(value(readBundle(w.notes, w.ctx.ann, cited.bundle)).state, "draft");

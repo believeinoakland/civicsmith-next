@@ -250,6 +250,7 @@ test("a code that means something else in one type has that type's words there",
 test("a code carried as text finds its owner's words, then the refusal's, then none", () => {
   assert.equal(foreignCodeWord(owner("intake-file-safety"), "scan_hold"), "file-safety.scan_hold");
   assert.equal(foreignCodeWord(owner("kernel-record"), "retirement_cited"), "refusal.retirement_cited.says");
+  assert.equal(foreignCodeWord(owner("kernel-record"), "uses_unreadable"), "record-declared.uses_unreadable");
   assert.equal(foreignCodeWord(owner("slice-looks"), "no_such_code"), null);
   assert.equal(foreignCodeWord(owner("no-such-package"), "constructor"), null);
 });

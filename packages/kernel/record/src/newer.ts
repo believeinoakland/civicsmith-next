@@ -10,8 +10,7 @@ export function registerNewerDocumentsReader(
   record: RecordKernel,
   reader: NewerDocumentsReader,
 ): Outcome<true, NewerDocumentsReaderRegistered> {
-  const kernel = Kernel.of(record);
-  kernel.starting();
+  const kernel = Kernel.starting(record);
   if (kernel.newerDocuments !== null) return refuse("newer_documents_reader_registered");
   if (typeof reader !== "function") throw new TypeError("record: a reader of newer documents is a function");
   kernel.newerDocuments = reader;

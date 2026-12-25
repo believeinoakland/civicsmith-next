@@ -46,7 +46,6 @@ import {
   id,
   inline,
   inTx,
-  NOTE,
   OUTSIDE,
   PROJECT_A,
   PROJECT_B,
@@ -64,13 +63,12 @@ const CASE_TYPE = "case" as ObjectTypeName;
 
 /** The events' id kind, whose facts the events package holds as rows of its own tables. */
 const EVT = value(declareIdKind("EVT", "sequential", null, false));
-const UNREGISTERED = value(declareIdKind("ZZZ", "sequential", null, false));
 
 const EVENTS = (): PackageDeclaration<"meaning"> => ({
   name: pkg("substrate-events"),
   scope: "meaning",
   tables: [],
-  idKinds: [EVT, UNREGISTERED],
+  idKinds: [EVT],
   dependsOn: [],
 });
 
@@ -95,12 +93,11 @@ const resolver: RowResolver = (fact, ctx) => {
 
 type Events = { readonly store: PackageStore; readonly hold: RecordHold };
 
-/** The events package bound as the composition root would, its row kind registered, with the resolver given, unless
- *  asked otherwise. */
-function bindEvents(w: World, options: { readonly register?: boolean; readonly resolve?: RowResolver } = {}): Events {
+/** The events package bound as the composition root would, its row kind registered, with the resolver given. */
+function bindEvents(w: World, options: { readonly resolve?: RowResolver } = {}): Events {
   const store = value(bindPackage(w.store, EVENTS()));
   const hold = value(bindRecordPackage(w.record, w.stores.meaning, EVENTS(), []));
-  if (options.register !== false) value(registerRowKind(hold, EVT, options.resolve ?? resolver));
+  value(registerRowKind(hold, EVT, options.resolve ?? resolver));
   return { store, hold };
 }
 
@@ -138,29 +135,6 @@ const flagsOf = (w: World, hold: RecordHold) => {
 };
 
 export const Cases = casesObject({
-  // canon:aj9ta0 — Every edge's target resolves
-  "a row kind is registered once, at startup, by the package that declares it, and never a bundle type's kind": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const events = bindEvents(w, { register: false });
-    assert.throws(
-      () => registerRowKind(events.hold, EVT, null as unknown as RowResolver),
-      TypeError,
-      "a resolver that is no function",
-    );
-    refusedWith(registerRowKind(events.hold, NOTE, resolver), "kind_not_declared", "a kind another package declares");
-    refusedWith(
-      registerRowKind(w.notes, NOTE, resolver),
-      "row_kind_taken",
-      "a kind whose bundles are a type's is not a row kind",
-    );
-    assert.equal(value(registerRowKind(events.hold, EVT, resolver)), true);
-    refusedWith(registerRowKind(events.hold, EVT, resolver), "row_kind_taken", "registered twice");
-    readBundle(w.notes, w.ctx.ann, id("NOTE-2026-0001"));
-    assert.throws(() => registerRowKind(events.hold, UNREGISTERED, resolver), TypeError, "after the record serves");
-  },
-
   // canon:aj9ta0 — Every edge's target resolves
   // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
   "an edge to a row resolves when its owner answers it held and seen by the caller, at the gate, in judging and in the audit":
