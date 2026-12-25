@@ -230,6 +230,9 @@ function answering({ readings, memory, remember }: Doorbell): View {
               tone: "primary",
               then: ({ written }) => remember({ answered: written.received }),
             }),
+            // It stands for everybody alike, so that it says nothing of whether a secret is known here.
+            // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+            layout("note", said("screen.doorbell.team-moved")),
           ),
         ),
   );
