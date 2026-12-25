@@ -2367,6 +2367,10 @@ export const REFUSALS = {
     "A figure is linked to a duty from the duty's side.",
     "Open the duty and cite the figure there.",
   ],
+  figures_wait: [
+    "Sources give more than one figure for the same thing, and nobody has said which counts.",
+    "Choose which counts. Where two figures may be one payment, say on their pages whether they are.",
+  ],
   choice_unknown: [
     "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
     "Choose one of the figures named for each payment.",

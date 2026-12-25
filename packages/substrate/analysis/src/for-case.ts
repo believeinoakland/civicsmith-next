@@ -40,11 +40,13 @@ export function calculationForCaseRun(
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
   const read = heldOrNone<EvaluationRead>(state, heldAs.read(held.id));
   if (read === null) return refuse("calculation_stale");
-  const { settings, threshold, fields } = read;
-  const inputs = inputsHeld(state, held.id).map(({ name, ref }): ComputedOver => {
+  const { settings, threshold, fields, judged } = read;
+  const computed = inputsHeld(state, held.id).filter(({ name }) => !judged?.out.includes(name));
+  const inputs = computed.map((input): ComputedOver => {
+    const { name } = input;
     const kept = fields[name];
     if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
-    const one = bindInput(state, ctx, ref);
+    const one = bindInput(state, ctx, input, held.terms.figures);
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);
   });

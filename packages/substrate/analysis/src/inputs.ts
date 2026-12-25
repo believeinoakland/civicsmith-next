@@ -23,12 +23,25 @@ import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
 import { isMeasure } from "@civicsmith/substrate-norms";
 import { policyDetail } from "@civicsmith/substrate-policies";
-import type { CalculationId, GradeFacts, Input, InputGradeWhy, InputRef, Results, Threshold } from "../contract.ts";
+import type {
+  CalculationId,
+  FiguresChosen,
+  FigureTold,
+  GradeFacts,
+  Input,
+  InputGradeWhy,
+  InputRef,
+  Results,
+  Threshold,
+} from "../contract.ts";
+import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
+import { type GivenAs, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { restsSeen } from "./stated.ts";
+import { type MoneyCounted, moneyCounted, periodOfFact, wholeOf } from "./states.ts";
 import { CALCULATION, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
 
 /** An input as given: its name in the recipe and what it refers to. */
@@ -55,7 +68,7 @@ export function inputsOf(given: readonly unknown[]): readonly InputGiven[] | nul
   return out;
 }
 
-/** One reference from outside, or `null`. */
+/** One reference from outside, or `null`. What was read beside a figure is held only where something was. */
 function refOf(value: unknown): InputRef | null {
   if (!isObject(value)) return null;
   if (keysAre(value, ["table"]) && shaKey(value.table) !== null) return { table: value.table as TableKey };
@@ -67,10 +80,12 @@ function refOf(value: unknown): InputRef | null {
     return value.moneyFacts.every((id) => idText(id) !== null)
       ? { moneyFacts: value.moneyFacts as readonly MoneyFactId[] }
       : null;
-  if (keysAre(value, ["figure", "cites"])) {
+  if (keysAre(value, ["figure", "cites"], ["says"])) {
     const figure = figureOf(value.figure);
     const cites = passage(value.cites);
-    return figure === null || cites === null ? null : { figure: figure as AsJson<Figure>, cites };
+    const says = saidOfFigure(value.says);
+    if (figure === null || cites === null || says === undefined) return null;
+    return { figure: figure as AsJson<Figure>, cites, ...(says !== null && { says }) };
   }
   return null;
 }
@@ -95,11 +110,15 @@ export type Bound = {
   readonly transfers: boolean;
   readonly refs: readonly string[];
   readonly parties: Grade | null;
-  /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
+  /** For money facts, the accounting period of each that counts in row order, `null` where it is undetermined. */
   readonly periods?: readonly (AsJson<DateTime> | null)[];
   /** Whether its rows may read otherwise later under the same reference: money facts, corrected or withdrawn, and a
    *  draw with its visits. Every other input is named by its own bytes, or never changes once held. */
   readonly changes?: true;
+  /** What it gives figures as, for a result to tell. */
+  readonly as: GivenAs;
+  /** For money facts, which of them count and what became of the others. */
+  readonly money?: MoneyCounted;
 };
 
 const fingerprintOf = (value: JsonValue): Sha256Hex => sha256(canonicalJson(value));
@@ -112,7 +131,7 @@ const CANONICAL_LOCALE = "en";
 
 /** A held table's fields as the evaluator takes them, from its columns: a unit of three capitals read as a currency,
  *  a column that states a locale read in the canonical form its cells are held in, and the column that holds each row's
- *  period said by its role, whatever its name. */
+ *  period said by its role, whatever its name, or by its name where no column has the role. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
   cols.map((column) => ({
@@ -123,8 +142,13 @@ export const fieldsOf = (cols: readonly Column[]): readonly TableField[] =>
     ...((column.locale ?? null) !== null && (column.type === "number" || column.type === "integer")
       ? { locale: CANONICAL_LOCALE }
       : {}),
-    ...(column.role === "period" ? { role: "period" as const } : {}),
+    ...(isPeriods(column, cols) ? { role: "period" as const } : {}),
   }));
+
+/** The name by which a column that nobody gave a role is taken to hold the rows' periods, as `bio-calc/1` takes it. */
+const PERIOD = "period";
+const isPeriods = ({ name, role }: Column, cols: readonly Column[]): boolean =>
+  role === "period" || (role === null && name === PERIOD && !cols.some((one) => one.role === "period"));
 
 /** A held table as the evaluator takes it: its fields, and its rows as objects of their cells as written, an empty
  *  cell empty. */
@@ -142,55 +166,85 @@ export function countedSeen(state: AnalysisState, ctx: CallContext, ref: Counted
   return told.ok ? told.value : null;
 }
 
+/** What a table's rows are told as: each by the number its sheet gave it, its own period and what its source says of how
+ *  settled it is, in the columns that hold them, else what is said of the whole table. */
+function rowsOfTable({ table, rows }: TableWhole): GivenAs {
+  const at = (role: Column["role"]) => table.columns.findIndex((one) => one.role === role);
+  const byRole = [at("period"), at("roster_period")].find((one) => one >= 0);
+  const period = byRole ?? table.columns.findIndex(({ name }) => name === PERIOD);
+  const standing = at("standing");
+  const whole = { of: null, period: wholeOf(table), standing: table.standing.standing } as const;
+  let held: ReturnType<typeof rows> | null = null;
+  return {
+    whole,
+    rows: (place) => {
+      held ??= rows();
+      const row = held[place];
+      if (row === undefined) throw new TypeError("analysis: a row taken is none of its table");
+      const written = row.cells[period] ?? "";
+      return {
+        of: { row: row.row },
+        period: whole.period ?? (written === "" ? null : { written }),
+        standing: standing < 0 ? whole.standing : standingIn(row.cells[standing] ?? ""),
+      };
+    },
+  };
+}
+
 /** What a set, a table or a draw is read as, as the evaluator takes it, or `null` where the call doesn't see it; and
  *  whether its rows are people, or may read otherwise later. */
 function rowsCounted(
   state: AnalysisState,
   ctx: CallContext,
   ref: CountedRef,
-): { readonly bound: TableInput; readonly people?: true; readonly changes?: true } | null {
+): { readonly bound: TableInput; readonly as: GivenAs; readonly people?: true; readonly changes?: true } | null {
   if ("table" in ref) {
     const whole = tableWhole(state.datasets, ctx, ref.table);
     if (!whole.ok) return null;
     const isOfPeople = whole.value.table.columns.some(({ role }) => role === "person_key" || role === "roster_person");
-    return { bound: tableInput(whole.value), ...(isOfPeople ? { people: true } : {}) };
+    return { bound: tableInput(whole.value), as: rowsOfTable(whole.value), ...(isOfPeople ? { people: true } : {}) };
   }
   if ("set" in ref) {
     const whole = setWhole(state.datasets, ctx, ref.set);
     if (!whole.ok) return null;
-    return { bound: { fields: [{ name: "id", type: "string" }], rows: whole.value.ids.map((id) => ({ id })) } };
+    const rows = whole.value.ids.map((id) => ({ id }));
+    return { bound: { fields: [{ name: "id", type: "string" }], rows }, as: "things" };
   }
   const whole = drawWhole(state.datasets, ctx, ref.draw);
   if (!whole.ok) return null;
   const { draw, standings } = whole.value;
-  if (standings === null)
-    return { bound: { fields: [{ name: "item", type: "string" }], rows: draw.sample.map((item) => ({ item })) } };
+  if (standings === null) {
+    const rows = draw.sample.map((item) => ({ item }));
+    return { bound: { fields: [{ name: "item", type: "string" }], rows }, as: "things" };
+  }
   // A draw carrying its question is bound as its visits stand, one row for each thing drawn.
   const fields: readonly TableField[] = [
     { name: "item", type: "string" },
     { name: "standing", type: "string" },
   ];
-  return { bound: { fields, rows: standings.map(({ item, standing }) => ({ item, standing })) }, changes: true };
+  const rows = standings.map(({ item, standing }) => ({ item, standing }));
+  return { bound: { fields, rows }, as: "things", changes: true };
 }
 
 /** Binds one input for the call, or says why it cannot: not held or not seen (`unknown`), or a figure whose passage
- *  the call may not see (`passage`). */
+ *  the call may not see (`passage`). Of money facts, those that count by what was chosen are bound (`chosen`, `null` for
+ *  a calculation made before that was asked, which counts each). */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function bindInput(
   state: AnalysisState,
   ctx: CallContext,
-  ref: InputRef,
-  seen: Set<string> = new Set(),
+  { name, ref }: InputGiven,
+  chosen: FiguresChosen | null,
 ): Bound | "unknown" | "passage" {
-  if ("moneyFacts" in ref) return moneyInput(state, ctx, ref.moneyFacts);
+  if ("moneyFacts" in ref) return moneyInput(state, ctx, name, ref.moneyFacts, chosen);
   if ("figure" in ref) {
     if (!state.sees(ctx, ref.cites.document)) return "passage";
     // A figure a member read from a passage is a single reading, capped at C as every single reading is.
     return {
       bound: ref.figure as unknown as Figure,
-      fingerprint: fingerprintOf({ figure: ref.figure as JsonValue, cites: ref.cites as unknown as JsonValue }),
+      fingerprint: fingerprintOf({ ...ref } as unknown as JsonValue),
       grade: { scale: "capture", letter: "C" },
       why: "derivation_cap",
       people: false,
@@ -198,12 +252,20 @@ export function bindInput(
       transfers: false,
       refs: [ref.cites.document],
       parties: null,
+      as: {
+        figure: {
+          of: null,
+          period: ref.says?.period ?? null,
+          standing: ref.says?.standing.standing ?? "undetermined",
+        },
+        chosen: null,
+      },
     };
   }
   if ("calculation" in ref) {
-    const row = calculationRow(state, ctx, ref.calculation, seen);
+    const row = calculationRow(state, ctx, ref.calculation);
     if (row === null) return "unknown";
-    const { value, apart, transfersBetweenFunds } = heldOf<Results>(state, heldAs.results(text(row.id)));
+    const { value, apart, transfersBetweenFunds, figures } = heldOf<Results>(state, heldAs.results(text(row.id)));
     if (!("figure" in value)) return "unknown";
     const graded = gradeSeen(state, ctx, row);
     return {
@@ -217,6 +279,10 @@ export function bindInput(
       transfers: transfersBetweenFunds,
       refs: [text(row.id)],
       parties: graded.parties,
+      as: {
+        figure: { of: null, period: json<AsJson<DateTime>>(row.period), standing: standingOver(figures ?? null) },
+        chosen: termsHeld(row).figures,
+      },
     };
   }
   const told = countedSeen(state, ctx, ref);
@@ -232,23 +298,32 @@ export function bindInput(
     transfers: false,
     refs: ["table" in ref ? ref.table : "set" in ref ? ref.set : ref.draw],
     parties: null,
+    as: rows.as,
     ...(rows.changes === undefined ? {} : { changes: rows.changes }),
   };
 }
 
-/** Money facts as a table: one row per standing fact the call may see, a withdrawn one counted apart and never as zero;
+/** A money fact as a result tells it. */
+export const factTold = (fact: MoneyFact): FigureTold => ({
+  of: { fact: fact.id },
+  period: periodOfFact(fact),
+  standing: fact.standing.standing,
+});
+
+/** Money facts as a table: one row per fact that counts, a withdrawn one counted apart and never as zero;
  *  its bytes the canonical JSON of the facts as read, so a fact corrected or withdrawn changes them. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
-function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyFactId[]): Bound | "unknown" {
-  const facts: MoneyFact[] = [];
-  const withdrawn: string[] = [];
-  for (const id of ids) {
-    const read = factOf(state.money, ctx, id);
-    if (!read.ok) return "unknown";
-    if (read.value.withdrawn !== null) withdrawn.push(id);
-    else facts.push(read.value);
-  }
+function moneyInput(
+  state: AnalysisState,
+  ctx: CallContext,
+  name: string,
+  ids: readonly MoneyFactId[],
+  chosen: FiguresChosen | null,
+): Bound | "unknown" {
+  const money = moneyCounted(state, ctx, name, ids, chosen);
+  if (money === null) return "unknown";
+  const { facts, withdrawn } = money;
   const side = (party: MoneyFact["payer"], what: "entity" | "fund") => (party.stated ? (party[what] ?? "") : "");
   // A period undetermined is empty, never placed by its label.
   const period = (fact: MoneyFact) => fact.period.period?.value ?? "";
@@ -293,10 +368,15 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
         fact.payer.fund !== null &&
         fact.payee.fund !== null,
     ),
-    refs: [...ids],
+    refs: [...ids, ...money.beside],
     parties: weakestParties(facts.map((fact) => fact.grade.parties?.weaker ?? null)),
     periods: facts.map((fact) => fact.period.period),
     changes: true,
+    as: {
+      rows: (row) => factTold(facts[row] as MoneyFact),
+      whole: { of: null, period: null, standing: "undetermined" },
+    },
+    money,
   };
 }
 
@@ -319,6 +399,7 @@ export function calculationRow(
   const within = new Set([...seen, id]);
   for (const input of inputsHeld(state, id)) if (!refSeen(state, ctx, input.ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
+  if (chosenHeld(row) !== null && !besideSeen(state, ctx, id)) return null;
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   if (row.target !== null) {
     const read = heldOrNone<EvaluationRead>(state, heldAs.read(id));
@@ -327,6 +408,29 @@ export function calculationRow(
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
 }
+
+/** Whether the call may see what a calculation counted or left out beside the money facts its inputs name, and the
+ *  documents that say how settled its figures are. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+function besideSeen(state: AnalysisState, ctx: CallContext, id: string): boolean {
+  const judged = heldOrNone<EvaluationRead>(state, heldAs.read(id))?.judged;
+  return (
+    judged === undefined ||
+    (Object.values(judged.beside).every((facts) => facts.every((fact) => factOf(state.money, ctx, fact).ok)) &&
+      judged.saidIn.every((document) => state.sees(ctx, document)))
+  );
+}
+
+/** The money facts that an input of a held calculation rests on: those it names, and any other state of their figures
+ *  that it counted or left out. */
+export const factsUnder = (
+  state: AnalysisState,
+  calculation: string,
+  { name, ref }: InputGiven,
+): readonly MoneyFactId[] =>
+  "moneyFacts" in ref
+    ? [...ref.moneyFacts, ...(heldOrNone<EvaluationRead>(state, heldAs.read(calculation))?.judged?.beside[name] ?? [])]
+    : [];
 
 /** The inputs a held calculation names, in the order given; none for a workbook. */
 export const inputsHeld = (state: AnalysisState, calculation: string): readonly Input[] =>

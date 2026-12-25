@@ -396,12 +396,14 @@ export function workOut(view: CalculationView, from: From | null): View {
           if (recipe !== null && "missing" in recipe) return recipe;
           return {
             question: typed("question"),
-            // Worked out again, it is held to the same limit, of the same population and as evidence of the same.
+            // Worked out again, it is held to the same limit, of the same population, by the same choice among its figures
+            // and as evidence of the same.
             terms: {
               counts: typed("counts"),
               population: again?.terms.population ?? null,
               definition: again?.terms.definition ?? null,
               measuresOn: again?.terms.measuresOn ?? null,
+              ...(again !== null && { figures: again.terms.figures }),
             },
             period: when.period,
             kind: again !== null ? (again.kind ?? "") : table === null ? "total" : kind,

@@ -352,4 +352,12 @@ export const REFUSED_WORDS = {
   "refusal.fact.cell": "Cell",
   "refusal.fact.range": "Cells",
   "refusal.fact.part": "Part",
+  // One of several figures that a member is to choose among.
+  "refusal.fact.money_fact": "Money figure",
+  "refusal.fact.figure": "Figure",
+  "refusal.fact.period": "Period",
+  "refusal.fact.standing": "What its source says of it",
+  "refusal.fact.source": "Where it was read",
+  "refusal.fact.chosen": "Chosen",
+  "refusal.fact.more": "More such figures, not named here",
 } as const;

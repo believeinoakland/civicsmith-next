@@ -527,13 +527,13 @@ export type CountedApart = { readonly undetermined: number; readonly outOfView: 
  *  written; or the first and last day of the one period that a whole table is of. */
 export type FigurePeriod = AsJson<DateTime> | { readonly written: string } | Pick<AsJson<CivilPeriod>, "start" | "end">;
 
-/** One figure behind a result: which it is (a money fact; a row, by the number its sheet gave it; or all that its input
- *  is: a cited figure, another calculation's, or a table left out whole), its own period (`null` where it can't be told)
+/** One figure behind a result: which it is (a money fact; a row, by the number its sheet gave it; or `null` where it is
+ *  all of its input: a cited figure, another calculation's, or a table left out whole), its own period (`null` where it can't be told)
  *  and its standing. A calculation's figure is of its period, and of the standing that all its own figures have, else
  *  undetermined. */
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 export type FigureTold = {
-  readonly of: { readonly fact: MoneyFactId } | { readonly row: number } | "input";
+  readonly of: { readonly fact: MoneyFactId } | { readonly row: number } | null;
   readonly period: FigurePeriod | null;
   readonly standing: FigureStanding;
 };
