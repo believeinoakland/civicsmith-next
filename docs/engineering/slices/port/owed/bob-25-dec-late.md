@@ -1,6 +1,6 @@
-# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:26 UTC, ask of code and papers
+# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:42 UTC, ask of code and papers
 
-Items [753](../../../../harvest/rulings/753.md) to [768](../../../../harvest/rulings/768.md). All are folded in the canon but the cut of `intake/file-safety`. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a. **No question named here is open any more, but `qz33zdg6k`:** prompts must not call the others open.
+Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rulings/776.md). All are folded in the canon but the cuts of `substrate/obligations` and `substrate/money`, and what goes with the code on court orders. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a, and from item 769 on at 4e0d98116. **No question named here is open any more:** prompts must not call one open.
 
 | Question, item | Asks | Where, and in which unit | By when |
 |---|---|---|---|
@@ -14,13 +14,42 @@ Items [753](../../../../harvest/rulings/753.md) to [768](../../../../harvest/rul
 | `q8275w0p9`, `q1fqc0dp9`, `qr39crbmr`, `q1kgew5dq`, `q8x8b8y9a`, 761 (a) to (d), (g) | nothing: built so | | |
 | `qp7mzrje5`, `qg9sc2vbh`, 761 (e), (f) | nothing: the papers have it | `slice/litigation-holds`, wave 14 | with wave 14 |
 | `qrk9qxynb`, 761 (h) | nothing: the paper has it | `slice/case-signing` | with its code |
-| `qy191a3bt`, 762 (a): file safety in three | contracts, then two moves | `claude/fs-contracts` has begun; `ORDER.md`, "Beside wave 5" | no wave waits |
+| `qy191a3bt`, 762 (a): file safety in three | contracts, then two moves | the contracts are on `main` (740), and the canon has them: `5e6awq` (`intake/safe-views`), `9td2dh` (`intake/file-tools`). `claude/fs-safe-views`, then `claude/fs-file-tools` ([`fs-contracts.md`](fs-contracts.md)) | no wave waits |
 | `qm1wzm2jx`, 762 (b); `qngg4eeww`, `q0qa8n273`, `q05mpyjet`, `qczjnxtbn`, `qk0f223vx`, 763 | nothing: the papers have it | `slice/determinations`, `slice/success-records`, `slice/escalation`; **none of the three waits for these answers any more** | with their code |
 | `q5w09mp0n`, 765: who may send a letter; `q4s27xpmw`, `qg9pw6yc9`, `qpsm5fvwj`, `qwvjn97v8`, `q8gesdqj9`, 766 | nothing: the papers have it | `slice/filings`, `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/escalation`; none waits for these any more | with their code |
 | `q7q96sef1`, `qvh9kvwwa`, `q97rryc59`, `qwfc7128e`, 768 | nothing: the first is built, the papers have the others | `slice/assistant` and the three beneath it; none waits for these any more | with their code |
-| `qz33zdg6k`, 764, **open** | comments, changed on paper | `slice/contradiction`, `slice/contradiction-acts` | he may still change it; the code is written as decided meanwhile |
+| `qmtnbmfd3`, 770 (d), with `qzqqgw81x`, `qz8jy3nvf`, `qteh1rkr2`, 771: the registers in three | **code**, by the papers | `slice/register-list` (`nsp705`), `slice/registers`, `slice/register-imports`: `w9-registers-pieces` and what follows it ([`fg-registers-papers.md`](fg-registers-papers.md)). **Nothing of the registers waits for him any more** | wave 9 |
+| `qcy604rqg`, 770 (c): money in two, with the rule on figures | **contracts, then code**: five jobs | `substrate/money`, `substrate/money-sums`; "The cut of money", below | before the code of `slice/contradiction`; the first installation at the latest, since tables change owner |
+| `qdpvwq3f9`, 770 (a): the record in two | **contracts, then one job** | `kernel/record`, `kernel/record-forms`; "The cut of the record", below | no wave waits; before anything is added to `kernel/record` |
+| `qfs76g4mf`, 770 (b): obligations in two | nothing now | `substrate/obligations`, `substrate/obligation-forms` ([`obligations.md`](../../splits/obligations.md)) | only with the first thing that has to be added there |
+| `qr37stc50`, 772: a document unlawful to possess | nothing: it stays as built | the unit on court orders leaves it alone ([`court-orders.md`](court-orders.md)) | with that unit |
+| `qkz15nwk3`, 769 (a): a piece of a packed register | the paper has it now | `slice/register-imports`, its working table | with its code |
+| `q7mcpz6dz`, 769 (e): a reason that begins with a web address | nothing on `main`: built so. Two papers say it now | `slice/registers`, `slice/register-imports`; the flaw `n0bhe129h`, below | with their code |
+| `qk9pwfqd5`, `q04xw76cs`, `qrydrr2dx`, `q8vg3sxr5`, `qtwdp4caf`, `qjpmgrm8r`, 769 | nothing: built so | | |
+| `q8mcrynqk`, `qt1a9dbw8`, 774 | nothing: the first stays as it is, the second is built | `slice/content` | |
+| 776, no answer of his: a preliminary count dated after the certified one | **code**: pull request 739 is mended so that a reason is asked for wherever the document that is held is the more final | `intake/interpretation` | with 739, or right after it |
+| `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | nothing: the papers have both | `slice/contradiction`, `slice/contradiction-acts` | with their code |
 
 ## Owed by others
+
+### The cut of money (770 (c))
+
+- By [`money.md`](../../splits/money.md), "When it is built": both contracts first, with what the rule on figures adds, read by somebody else against the whole of today's. The notice `nzc6x7mf5` closes with the code.
+- Two things that the drawing had as a session's reading are now his: likely doubles aren't added until a member has said whether they are one payment or two, and a detector notices nothing where the amounts differ, and counts the case as undetermined.
+- The discussion session folds the canon once the contracts are on `main`: the porting session asks for it, by the drawing's "Canon", with those two.
+
+### The cut of the record (770 (a))
+
+- By [`record-forms.md`](../../splits/record-forms.md): one job, and nothing goes with it. The mend of `n0bhe129h`, an item that cuts the reasons the record keeps, **isn't built**: he took the refusal (769 (e)) in its place.
+- `n0bhe129h` can be closed: it says that an address typed with a space gets past the refusal, and since pull request 688 `beginsWithAddress` of `kernel/provenance` refuses that too, in `intake/capture`, `intake/review`, `intake/withholding` and `slice/registers`. *Read in the code and not run.* An act yet to come that hands `kernel/record` a member's note for a document or a register (`recordReevaluation`, `annotate`, `addressAnnotation`, which nothing calls yet) refuses the same.
+- The canon has it already (`chww5bwtb`): `kernel/record-forms` is `2aj85f`. The unit is `claude/cut-record`; its key list comes from `canon package-keys`. The sources of the entry name the drawing, not a contract.
+
+### Two reasons that nothing refuses or cuts (769 (e))
+
+`pv4be6`: a reason for an act on a document that nothing could cut later is refused where it begins with a web address. Two acts keep a reason and do neither, seen in the code and not run; their notices stay open:
+
+- `intake/file-safety`, `releaseHold` and `takeBackRelease` (`n15ayfpy1`): with `claude/fs-safe-views`, which takes that notice.
+- `intake/interpretation`, `withdrawStated` (`n1mf0zwtj`): when the package is next opened. `beginsWithAddress` of `kernel/provenance` answers it.
 
 ### A match withdrawn (754)
 
@@ -79,4 +108,4 @@ What a member "left visible, with a reason" is no longer possible, in a case or 
 
 ## For the canon
 
-Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`, `cvaxr09sn`, `cqbbze6r5`, `c9zsa6wm5`, `caqg8g03w`, `c051zsymh`, `cv6bjgdhw`, `c0k0rx4aw`. The titles of `vkn739` and `e2accy` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.
+Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`, `cvaxr09sn`, `cqbbze6r5`, `c9zsa6wm5`, `caqg8g03w`, `c051zsymh`, `cv6bjgdhw`, `c0k0rx4aw`, `cknt754hf`, `cvd22m7t1`, `c47ydqbw4`, `cyajs6vv8`, `c2c9zcrzd`, `ch2nb31kz`, `chww5bwtb`, `ctr2svfaj`, `cj539sa11`, `cbknzhx7r`. The titles of `vkn739`, `e2accy` and `12yhgm` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.

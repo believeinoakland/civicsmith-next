@@ -29,7 +29,7 @@ Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`), by [`tc-c
 
 ## For the canon
 
-Nothing. What [`tc-contracts.md`](tc-contracts.md) asked of `cvdzrd`, `pg8wrt`, `2qtvrv` and `y830vm` is folded (item 712, `cvtssyzww` and `csjg7rtxr`). Bob's answer to `qtwdp4caf`, on `cvdzrd`, governs, and replaces what still stops a copy that was signed for where it differs.
+Nothing. What [`tc-contracts.md`](tc-contracts.md) asked of `cvdzrd`, `pg8wrt`, `2qtvrv` and `y830vm` is folded (item 712, `cvtssyzww` and `csjg7rtxr`). Bob has agreed to what still stops a copy that was signed for (`qtwdp4caf`, item 769 (g)).
 
 ## Must act
 

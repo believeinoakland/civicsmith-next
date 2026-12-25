@@ -154,6 +154,7 @@ type Owned = Pick<
     | "recordDraw"
     | "recordVisit"
     | "spotCheck"
+    | "stateTableData"
     | "tablesHeld"
   > &
   Pick<
@@ -222,6 +223,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),
+  stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),

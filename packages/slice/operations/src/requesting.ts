@@ -188,6 +188,17 @@ export async function namedRequests(
   });
 }
 
+/** One named request, one the call may not see answering as one not held. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export async function readNamedRequest(
+  state: OperationsState,
+  ctx: CallContext,
+  { request }: { readonly request: string },
+): Promise<Outcome<NamedRequest, ActUnknown>> {
+  const act = seenAct(state, ctx, request, "request");
+  return act === null ? refuse("act_unknown") : accept(requestOf(state, ctx, act));
+}
+
 // ---- looking there and then ----
 
 /** Looks at an act's addresses in the caller's own call, whatever keeps the act from running by itself. */

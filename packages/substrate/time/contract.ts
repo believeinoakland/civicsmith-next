@@ -1189,13 +1189,21 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
 
+/** A document set beside others in order (`statedOrder`), with the date a member says it was made or given out on, or
+ *  `null` for none. That date is the member's word, which the package that asks holds and has checked; time keeps
+ *  nothing of it. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export type DocumentDated = { readonly document: DocumentId; readonly byMember: AsJson<DateTime> | null };
+
 /** Takes the handle, the call's context and the ids of the documents to be compared, and answers, whatever the call's
  *  class, how any two of them stand: whether the first is the earlier or the later by the dates they state of
  *  themselves, or `undetermined`, as is any pair with one that wasn't given. What counts is when a document was made or
  *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale. Like is
  *  compared with like: one is the later only where they state at least one such kind both, and in every kind they both
  *  state, each of its dates is wholly after each of the other's. Any other two are `undetermined`, one that the call may
- *  not see being as one that states no date. When a document was captured never counts. The dates are read once, as they
+ *  not see being as one that states no date. A member's date (`DocumentDated`) counts only while the document, as the
+ *  call sees it, states none of those kinds unmarked; being of no kind, it is set beside each such date of the other, or
+ *  beside the other's own member's date. When a document was captured never counts. The dates are read once, as they
  *  stand at this call, so what it answers with is asked in the same turn and never kept. Read by the packages that hold
  *  states of the same data. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
@@ -1205,7 +1213,8 @@ export const statedOrder: (
   time: Time,
   ctx: CallContext,
   documents: readonly DocumentId[],
-) => (first: DocumentId, second: DocumentId) => "earlier" | "later" | "undetermined" = statedOrderImpl;
+) => (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" =
+  statedOrderImpl;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in

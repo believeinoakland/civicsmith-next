@@ -10,7 +10,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundChanged, FoundIndeterminate, FoundWaiting, SourceNews } from "../contract.ts";
-import { fallbackFrom, foundOf, isRemovalTold } from "./looks.ts";
+import { fallbackFrom, foundOf, isRemovalTold, servedAt } from "./looks.ts";
 import { type Asking, heldAsking } from "./sight.ts";
 import { type OperationsState, plan, runIn, setReached } from "./state.ts";
 import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
@@ -232,7 +232,7 @@ function lastServed(state: OperationsState, ctx: CallContext, look: Row): number
     ? fetches.value.map(({ through, at }) => msOf(through.route === "archive" ? through.archivedAt : at))
     : [];
   const found = state.row(
-    sql`SELECT MAX(CASE WHEN route IS 'archive' THEN served_ms ELSE at_ms END) AS last FROM ${LOOK} WHERE act = ${String(look.act)} AND address_key = ${String(look.address_key)} AND against = ${String(look.against)} AND word = 'unchanged'`,
+    sql`SELECT MAX(CASE WHEN route IS 'archive' THEN served_ms ELSE COALESCE(served_ms, at_ms) END) AS last FROM ${LOOK} WHERE act = ${String(look.act)} AND address_key = ${String(look.address_key)} AND against = ${String(look.against)} AND word = 'unchanged'`,
   )?.last;
   if (found != null) times.push(Number(found));
   return times.length === 0 ? null : Math.max(...times);
@@ -248,27 +248,52 @@ function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boole
   return taken !== null && served !== null && taken <= served;
 }
 
+/** When the source last served another version at a look's address than the one that look was judged against, as the
+ *  looks of its act before it have that. For `every`, as every act's looks have it, whenever they were made; and then
+ *  any other answer counts too, one that nothing was taken in from, or that there is nothing there. A version counts
+ *  as another until a look finds that the two say the same: what waits or is held from use may be one. `0` for never. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+// canon:vv9nz7 — When uncertain, monitoring is noisy
+function lastOther(state: OperationsState, look: Row, every: boolean): number {
+  const [act, number, all] = [String(look.act), Number(look.look), bit(every)];
+  const against = textOrNull(look.against);
+  const met = textOrNull(look.document) ?? against;
+  const other = state.row(
+    sql`SELECT MAX(COALESCE(l.served_ms, l.at_ms)) AS last FROM ${LOOK} l WHERE l.address_key = ${String(look.address_key)} AND l.look <> ${number} AND (${all} = 1 OR (l.act = ${act} AND l.look < ${number})) AND ((l.document NOT IN (${against}, ${met}) AND NOT EXISTS (SELECT 1 FROM ${LOOK} s WHERE s.word = 'unchanged' AND (${all} = 1 OR s.act = ${act}) AND ((s.document = l.document AND s.against = ${against}) OR (s.document = ${against} AND s.against = l.document)))) OR (${all} = 1 AND l.document IS NULL AND (l.word IN ('removed', 'not_taken', 'not_followed') OR json_extract(l.found, '$.why') IN ('not_rendered', 'version_removed'))))`,
+  );
+  return Number(other?.last ?? 0);
+}
+
+/** Whether a look that found the version judged against shows that its source serves it: at that look, or, by an
+ *  archive's copy, since the source last served another (`lastOther`). A copy that nothing dates shows no such thing. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+const showsStanding = (state: OperationsState, look: Row, every: boolean): boolean =>
+  look.route !== "archive" || Number(look.served_ms ?? 0) > lastOther(state, look, every);
+
 /** Whether an earlier look flagged the same since the version judged against was taken for that, and none between found
- *  that the source served that one again since: at that look, or as an archive's copy taken after it was flagged shows;
- *  nor flagged that it was gone from there, before what is met now was served. An archive's copy that nothing dates
- *  shows no such thing. Of a change the same is this very version flagged as one; of a version that nobody can tell
- *  from the one judged against, any flagged, whether or not it could be told: where part of the text is not read each
- *  new copy would else raise the same doubt again. */
+ *  that the source served that one again since (`showsStanding`), nor flagged that it was gone from there before what is
+ *  met now was served. Of a change the same is this very version flagged as one; of a version that nobody can tell from
+ *  the one judged against, any flagged, whether or not it could be told: where part of the text is not read each new
+ *  copy would else raise the same doubt again. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
 function isTold(state: OperationsState, { row }: Asking, look: Row, { judged }: FoundChanged): boolean {
   const [name, number, against] = [String(look.act), Number(look.look), textOrNull(look.against)];
-  const served = look.route === "archive" ? numberOrNull(look.served_ms) : Number(look.at_ms);
+  const served = look.route === "archive" ? numberOrNull(look.served_ms) : servedAt(look);
   const isUntold = judged === "undetermined";
   const told = state.row(
-    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
+    sql`SELECT look, COALESCE(served_ms, at_ms) AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
   );
   if (told === null) return false;
-  return (
-    state.row(
-      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND ((word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)})) OR (word = 'removed' AND flagged = 1 AND at_ms < ${served})) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
-    ) === null
+  const since = state.rows(
+    sql`SELECT * FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND (word = 'unchanged' OR (word = 'removed' AND flagged = 1 AND COALESCE(served_ms, at_ms) < ${served})) AND look > ${Number(told.look)} AND look < ${number}`,
+  );
+  return !since.some(
+    (one) =>
+      one.word === "removed" ||
+      (showsStanding(state, one, false) && (one.route !== "archive" || Number(one.served_ms) > Number(told.served))),
   );
 }
 
@@ -280,6 +305,15 @@ type Telling = {
   /** Whether the source serves another version than the one judged against, whether or not that was told before. */
   readonly moved: boolean;
 };
+
+/** Whether an archive's copy shows that a source went back to its document since that was said to be changed, removed or
+ *  unwatchable, and since any look had another answer of it. */
+// canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+function wentBack(state: OperationsState, look: Row, held: HeldDocument | null): boolean {
+  const said = held?.source ?? null;
+  if (said === null || said.status === "unchanged") return false;
+  return Number(look.served_ms) > msOf(said.at) && showsStanding(state, look, true);
+}
 
 /** Writes on the documents what a finding says of their source. A project's own ordinary confirmation is not written:
  *  a fresh date there would tell others that someone watches it. Nor is anything that an address the version did not
@@ -307,8 +341,13 @@ function writeSource(
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
   if (found.found === "indeterminate" && against !== null && (found.why === "shell" || found.why === "not_rendered"))
     if (isItsSource || isShell(heldAs(against))) stand(state, tx, ctx, against, "unwatchable");
-  if (document === null || !isItsSource || look.route === "archive") return;
+  if (document === null || !isItsSource) return;
   if (found.found !== "unchanged" && found.found !== "changed") return;
+  if (look.route === "archive") {
+    if (found.found === "unchanged" && against !== null && wentBack(state, look, heldAs(against)))
+      stand(state, tx, ctx, against, "unchanged");
+    return;
+  }
   const wasOther = (one: string) => (heldAs(one)?.source?.status ?? "unchanged") !== "unchanged";
   if (wasOther(document) || (found.found === "unchanged" && act.project === null))
     stand(state, tx, ctx, document, "unchanged");
