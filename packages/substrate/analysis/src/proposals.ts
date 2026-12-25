@@ -84,8 +84,12 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
     if (inputs === null || (proposed && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
     if (proposed && !inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
     const { question, kind, terms, period, recipe } = p;
-    if (proposed && "ok" in askedOf({ question, kind, terms, period, inputs, recipe, threshold: null }))
-      return "arguments_malformed";
+    if (proposed) {
+      const asked = askedOf({ question, kind, terms, period, inputs, recipe, threshold: null });
+      // A period it proposes is a suggestion, which the member accepts by taking the proposal up; nobody asked for it.
+      // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+      if ("ok" in asked || asked.terms.figures.resolution.by === "asked") return "arguments_malformed";
+    }
     return { recipe: p as unknown as Extract<AnalysisProposal, { recipe: unknown }>["recipe"] };
   }
   if (isObject(value.types)) {

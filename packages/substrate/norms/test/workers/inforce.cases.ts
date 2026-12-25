@@ -10,6 +10,7 @@ import {
   inForceAt,
   inForceResolver,
   type Norm,
+  normHeld,
   recordKnownThrough,
   roleKinds,
   versionInForce,
@@ -209,6 +210,53 @@ export const Cases = casesObject({
         }),
       );
       assert.deepEqual(at(w, n, "2022-01-01").reason, { eventUndated: later.id });
+    },
+
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
+  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
+  "an end at an event known only by its latest day is undetermined until that day, and not in force once it has passed":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const by = await event(w, { value: "../2026-06-30", precision: "edtf", zone: "America/Halifax" } as never);
+      const until = { start: on("2020-01-01", page(doc, 0)), end: { stated: true, event: by.id } };
+      const lapsed = await norm(w, { citation: "Harbour notice 21", period: until }, doc);
+      const repealed = await norm(
+        w,
+        { citation: "Harbour notice 22", period: period(doc, "2020-01-01", "2030-12-31") },
+        doc,
+      );
+      const repeal = value(
+        await writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).repeals as never,
+          from: { norm: lapsed.id, path: null },
+          to: { norm: repealed.id, path: null },
+          cites: whole(doc),
+          effective: { event: by.id },
+          detail: null,
+          reason: "Repealed by the end of June.",
+          proposal: null,
+        }),
+      );
+      const source = whole(captured(w));
+      for (const [n, lastDay, after, boundBy] of [
+        [lapsed, "2026-06-30", "2026-07-01", null],
+        [repealed, "2026-06-29", "2026-06-30", repeal.id],
+      ] as const) {
+        await wrote(w, recordKnownThrough, { norm: n.id, through: "2026-06-30", source, reason: "Checked." });
+        for (const date of ["2022-01-01", lastDay])
+          assert.deepEqual(at(w, n, date), {
+            answer: "undetermined",
+            reason: { boundNotStated: "end" },
+            version: null,
+          });
+        assert.deepEqual(at(w, n, after).reason, { excludedBy: "end", boundBy });
+        assert.deepEqual(
+          [lastDay, after].map((date) => normHeld(w.norms, n.id, date)?.ended),
+          [false, true],
+        );
+      }
     },
 
   // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force

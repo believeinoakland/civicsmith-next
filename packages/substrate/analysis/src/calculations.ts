@@ -52,6 +52,8 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
+import { choiceSheet } from "./choice-sheet.ts";
+import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
 import {
   CALCULATION_ID,
@@ -66,6 +68,7 @@ import { documentsBehind } from "./documents.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
+import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
@@ -92,7 +95,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     engine: text(row.engine) as Calculation["engine"],
     kind: textOrNull(row.kind) as Calculation["kind"],
     question: text(row.question),
-    terms: json<Terms>(row.terms),
+    terms: termsHeld(row),
     period: json<AsJson<DateTime>>(row.period),
     inputs: inputsHeld(state, id),
     recipe: heldOrNone<AsJson<Recipe>>(state, heldAs.recipe(id)),
@@ -102,7 +105,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     methodNote: textOrNull(row.method_note),
     evidenceOf: evidenceSeen(state, ctx, id),
     resultKey: text(row.result_key) as Calculation["resultKey"],
-    results: heldOf<Results>(state, heldAs.results(id)),
+    results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
     target: row.target === null ? null : json<TargetReading>(row.target),
     grade: gradeSeen(state, ctx, row),
@@ -117,6 +120,10 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     at: text(row.made_at) as Instant,
   };
 }
+
+/** The figures a held calculation was made from, or `null` for one made before they were told. */
+const figuresHeld = (state: AnalysisState, id: string): Results["figures"] =>
+  heldOf<Partial<Results>>(state, heldAs.results(id)).figures ?? null;
 
 /** What a held calculation is evidence of, in the order named: each occurrence whose obligation the call may see, and
  *  what set it running. */
@@ -166,9 +173,16 @@ type CalculationGiven = Parameters<typeof askedOf>[0] & {
   readonly focus: string | null;
 };
 
+/** What `createCalculation` may refuse with, once its arguments are parsed. */
+type CalculationRefusal = ComputeRefusal["code"] | "focus_refused" | "arguments_malformed" | "evidence_refused";
+
 /** Judges and computes a calculation from what is given, and returns what writes it in a transaction, answering its id:
  *  the act `createCalculation` and an adopted proposal perform. */
-export async function judgeCalculation(state: AnalysisState, ctx: CallContext, given: CalculationGiven) {
+export async function judgeCalculation(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: CalculationGiven,
+): Promise<Outcome<(tx: Transaction) => CalculationId, CalculationRefusal, OffendingItems>> {
   const asked = askedOf(given);
   if ("ok" in asked) return refused(asked);
   const note = given.methodNote === null ? null : given.methodNote.trim();
@@ -189,6 +203,10 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
   if (!focusAllowed(state, ctx, given.focus)) return refuse("focus_refused");
   const lost = asked.inputs.find(({ ref }) => !refSeen(state, ctx, ref));
   if (lost !== undefined) return refused({ ok: false, code: "input_unknown", facts: [inputNamed(lost.name)] });
+  // Nor may something said meanwhile of its figures have changed which of them count.
+  const told = computed.read.judged?.told ?? {};
+  const toldAgain = toldNow(state, ctx, asked.inputs, asked.terms.figures);
+  if (asked.inputs.some(({ name }) => told[name] !== toldAgain[name])) return judgeCalculation(state, ctx, given);
   const now = state.now();
   return accept((tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
@@ -223,7 +241,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const computed = compute(state, ctx, asked);
   if ("ok" in computed) return refused(computed);
   const trial: Trial = {
-    results: computed.results,
+    results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
     grade: computed.grade,
     passagesUndetermined: cited.undetermined,
@@ -234,13 +252,14 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
 /** The stored arguments of a calculation, as a recompute takes them again. */
 const askedAgain = (state: AnalysisState, row: Row): Asked => ({
   question: text(row.question),
-  terms: json<Terms>(row.terms),
+  terms: { ...termsHeld(row), figures: chosenHeld(row) ?? NOTHING_CHOSEN },
   period: json<AsJson<DateTime>>(row.period),
   kind: text(row.kind) as Asked["kind"],
   inputs: inputsHeld(state, text(row.id)).map(({ name, ref }) => ({ name, ref })),
   recipe: heldOf<JsonValue>(state, heldAs.recipe(text(row.id))),
   threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
   again: true,
+  ...(chosenHeld(row) === null && { before: true }),
 });
 
 /** Which result of a recipe worked out again differs from what is stored, or `null` where none does. */
@@ -588,11 +607,13 @@ function formulasOf(
 }
 
 /** Answers a recipe calculation as a spreadsheet: each table its inputs bind on a sheet of its own, header first, its
- *  figure inputs on a sheet of their own, and every step of its trace by name on the last, each written as the
+ *  figure inputs on a sheet of their own, what was chosen of the figures with those behind the result and those left
+ *  out on another, and every step of its trace by name on the last, each written as the
  *  formula a spreadsheet program recomputes where one states it, with the stored value cached beside it. A
  *  calculation whose inputs no longer read as it was computed over (stale) is refused, since its inputs as they are
  *  now would not recompute to the stored results. */
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export async function exportRun(
   state: AnalysisState,
   ctx: CallContext,
@@ -609,14 +630,16 @@ export async function exportRun(
   const recipe = heldOf<Recipe>(state, heldAs.recipe(text(row.id)));
   const tables: WriteTable[] = [];
   const places = new Map<string, Place>();
-  const taken = new Set([STEPS_SHEET, INPUTS_SHEET]);
+  const taken = new Set([STEPS_SHEET, INPUTS_SHEET, CHOICE_SHEET]);
   const figures = new Map<string, FigurePlace>();
   const figureRows: WriteCell[][] = [];
   let cells = 0;
   const bound = boundOf("table", "cells");
   if (statusSeen(state, ctx, row) === "stale") return about("export_refused", "reason", "stale");
+  const out = judgedHeld(state, row)?.out ?? [];
   for (const input of inputsHeld(state, text(row.id))) {
-    const one = bindInput(state, ctx, input.ref);
+    if (out.includes(input.name)) continue;
+    const one = bindInput(state, ctx, input, chosenHeld(row));
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
       return about("export_refused", "reason", "stale");
     if (!("fields" in one.bound)) {
@@ -646,6 +669,10 @@ export async function exportRun(
     if (!isRange(threshold.value)) figures.set(THRESHOLD_NAME, { at: `'${INPUTS_SHEET}'!B${figureRows.length}`, held });
   }
   if (figureRows.length > 0) tables.push({ name: INPUTS_SHEET, rows: figureRows });
+  tables.push({
+    name: CHOICE_SHEET,
+    rows: choiceSheet(termsHeld(row).figures, figuresHeld(state, text(row.id)) ?? []),
+  });
   const trace = heldOf<Results>(state, heldAs.results(text(row.id))).trace as unknown as readonly TraceStep[];
   const formulas = formulasOf(recipe, trace, places, figures);
   const steps = trace.map((one) => {
@@ -660,6 +687,8 @@ export async function exportRun(
 
 /** The sheet an export writes its figure inputs on. */
 const INPUTS_SHEET = "figures";
+/** The sheet an export writes on what was chosen of the figures, which counted and which were left out. */
+const CHOICE_SHEET = "chosen";
 /** The sheet an export writes its steps on. */
 const STEPS_SHEET = "steps";
 
@@ -758,9 +787,21 @@ const STALENESS_EVERY = 60 * 60 * 1000;
 const STALENESS_PHASE = 40;
 
 /** What made a calculation stale: the input, and the supersession where a table whose source is later by its own date,
- *  or a new reading of the same one, superseded what it was computed over, `null` for any other change, which stales it
- *  for every call. */
-type Cause = { readonly input: string; readonly by: SupersessionId | null };
+ *  or a new reading of the same one, superseded what it was computed over; or that its figures would now be judged
+ *  otherwise (`JUDGED`); or `null` for any other change, which stales it for every call. */
+type Cause = { readonly input: string; readonly by: string | null };
+
+/** What stands before the id of a calculation whose figures would now be judged otherwise, where a supersession's own id
+ *  would stand. As a supersession, it stales a calculation only for a call that sees it. */
+const JUDGED = "judged:";
+
+/** Whether a cause other than `null` holds for the call. */
+// canon:m3nb22 — A count is a disclosure
+function causeSeen(state: AnalysisState, ctx: CallContext, by: string): boolean {
+  if (!by.startsWith(JUDGED)) return supersessionSeen(state.datasets, ctx, by as SupersessionId);
+  const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${by.slice(JUDGED.length)}`);
+  return row !== undefined && judgedOtherwise(state, ctx, row) !== null;
+}
 
 /** The consumer that marks a calculation stale, once for each cause, where an input's fingerprint is no longer what it
  *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
@@ -802,7 +843,7 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
         const causes = text(row.engine) === "workbook" ? bindingCauses(state, ctx, id) : inputCauses(state, ctx, row);
         const stands = new Set(causes.map((cause) => cause.by));
         lapses.push(...standing.filter((one) => !stands.has(one.by)).map((one) => one.seq));
-        const fresh = new Map<SupersessionId | null, Cause>();
+        const fresh = new Map<Cause["by"], Cause>();
         for (const cause of causes) if (!marked.has(cause.by) && !fresh.has(cause.by)) fresh.set(cause.by, cause);
         return [...fresh.values()].map((cause) => ({ id, ...cause }));
       });
@@ -836,18 +877,30 @@ const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, tabl
     : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
- *  table superseded, or a calculation stale, whose causes it takes on. How a table, a set or a draw stands is told
- *  without its rows, which are never loaded for it. */
+ *  table superseded, a calculation stale, whose causes it takes on, or its figures judged otherwise, by which a table
+ *  that another input is a state of is told as superseded too.
+ *  How a table, a set or a draw stands is told without its rows, which are never loaded for it. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] =>
-  inputsHeld(state, text(row.id)).flatMap(({ name, ref, fingerprint }) => {
-    if ("table" in ref) return tableCauses(state, ctx, name, ref.table);
-    const now = "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, ref);
+function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] {
+  const judged = judgedHeld(state, row);
+  const otherwise = judgedOtherwise(state, ctx, row);
+  const causes = inputsHeld(state, text(row.id)).flatMap((input): readonly Cause[] => {
+    const { name, ref, fingerprint } = input;
+    if ("table" in ref) {
+      const all = tableCauses(state, ctx, name, ref.table);
+      return judged?.states.includes(name) ? all.filter(({ by }) => by === null) : all;
+    }
+    // Whether money facts read otherwise is told with how they are judged.
+    if ("moneyFacts" in ref && judged !== null) return [];
+    const now =
+      "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, input, chosenHeld(row));
     if (now === null || typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
     if (!("calculation" in ref)) return [];
     const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);
     return standing.map(({ by }) => ({ input: name, by }));
   });
+  return otherwise === null ? causes : [...causes, { input: otherwise, by: `${JUDGED}${text(row.id)}` }];
+}
 
 /** Whether a calculation's inputs, or a workbook's standing bindings, no longer read as they were computed over, by a
  *  cause the call may see, marked stale already or not, nor do those of a calculation taken as an input. */
@@ -856,7 +909,7 @@ const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly
 export function movedFor(state: AnalysisState, ctx: CallContext, row: Row, asked: Set<string> = new Set()): boolean {
   if (statusSeen(state, ctx, row) === "stale") return true;
   const causes = row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id));
-  if (causes.some(({ by }) => by === null || supersessionSeen(state.datasets, ctx, by))) return true;
+  if (causes.some(({ by }) => by === null || causeSeen(state, ctx, by))) return true;
   // A calculation keeps its result when its own input moves, so each one taken as an input is asked in its turn, once.
   return inputsHeld(state, text(row.id)).some(({ ref }) => {
     if (!("calculation" in ref) || asked.has(ref.calculation)) return false;
@@ -897,7 +950,7 @@ const stalingOf = (row: Row): Staling => ({
   id: text(row.id),
   calculation: text(row.calculation),
   input: text(row.input),
-  by: textOrNull(row.supersession) as SupersessionId | null,
+  by: textOrNull(row.supersession),
   at: text(row.made_at),
   lapsed: row.lapsed === null ? null : Number(row.lapsed),
 });
@@ -918,7 +971,7 @@ function stalingSeen(
 ): { readonly input: string; readonly since: number } | undefined {
   const all = stalingsOf(state, calculation);
   if (all.every((one) => one.lapsed !== null)) return undefined;
-  const holding = all.filter((one) => one.by === null || supersessionSeen(state.datasets, ctx, one.by));
+  const holding = all.filter((one) => one.by === null || causeSeen(state, ctx, one.by));
   const standing = holding.find((one) => one.lapsed === null);
   if (standing === undefined) return undefined;
   // Every staling that held to a call where the next was marked, and through it to the one that stands, is of one run.
