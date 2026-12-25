@@ -19,7 +19,7 @@ import type {
 } from "../contract.ts";
 import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
-import { detailRow, History, waitingWithdrawals } from "./history.ts";
+import { detailRow, History, opened, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
 import { type Behind, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -32,6 +32,31 @@ import { itemOf, OPENLY, ownSession, seesHeld, senderHeld, View } from "./view.t
 
 /** The kind of detail an entry holds, by which one claimed by a hostile party is known again. */
 const kindOf = (row: Row): string => (row.kind === "attribute" ? `attribute ${row.attribute}` : String(row.kind));
+
+/** The kinds of detail that a hostile party ever claimed of a source: what is public of one of those isn't told again,
+ *  since that would tell which claim is true. */
+// canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+export const claimedOf = (state: SourcesState, source: string): ReadonlySet<string> =>
+  new Set(
+    state.rows(sql`SELECT kind, attribute FROM ${ENTRY} WHERE source = ${source} AND how = 'hostile'`).map(kindOf),
+  );
+
+/** Where a detail that counts as the source's is public already, or `null` where its citation opens it to nobody of an
+ *  audience: one put back opens no more than it did where it came from. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export function publicWhere(
+  state: SourcesState,
+  row: Row,
+  detail: Row | null,
+  claimed: ReadonlySet<string>,
+  audience: Audience,
+): PublicAt | null {
+  const where = jsonOrNull<PublicAt>(detail?.public_at);
+  if (detail === null || where === null || row.confirms !== null || claimed.has(kindOf(row))) return null;
+  const isOpened = opened(detail, { detail: { entry: String(row.entry) as EntryId }, audience });
+  return isOpened && stillPublic(state, where) ? where : null;
+}
 
 /** The details of a source that may be shown to an audience, as its history stands to a view. A detail public already
  *  counts only where `everyone` who is to be shown it may see its entry. */
@@ -46,9 +71,7 @@ function shownOf(
 ): readonly Shown[] {
   const { state } = view;
   const history = new History(view, source);
-  const claimed = new Set(
-    state.rows(sql`SELECT kind, attribute FROM ${ENTRY} WHERE source = ${source} AND how = 'hostile'`).map(kindOf),
-  );
+  const claimed = claimedOf(state, source);
   const shown: Shown[] = [];
   const pseudonym = senderHeld(state, source)?.pseudonym ?? null;
   if (pseudonym !== null && history.consents.stands({ detail: "pseudonym", audience }))
@@ -64,10 +87,8 @@ function shownOf(
       shown.push({ detail: { entry }, is, value, basis: "consent" });
       continue;
     }
-    const where = jsonOrNull<PublicAt>(detail?.public_at);
-    if (where === null || row.confirms !== null || claimed.has(kindOf(row))) continue;
-    if (stillPublic(state, where) && everyone(entry))
-      shown.push({ detail: { entry }, is, value, basis: "already_public", where });
+    const where = publicWhere(state, row, detail, claimed, audience);
+    if (where !== null && everyone(entry)) shown.push({ detail: { entry }, is, value, basis: "already_public", where });
   }
   return shown;
 }
@@ -178,15 +199,18 @@ export function restsOf(
 
 // ---- independence ----
 
-/** The sources a document stands on, none where an arrival of it came from no person. */
+/** The sources a document stands on, those who gave its bytes untold among them; none where it stands on an arrival
+ *  that no person gave. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function sourcesBehind(state: SourcesState, document: string): readonly string[] {
-  const { arrivals } = originOf(state, document);
-  if (arrivals.some(({ gave }) => gave === "no_one")) return [];
-  return arrivals.flatMap(({ gave }) => (typeof gave === "object" ? [gave.by] : []));
+  if (originOf(state, document).arrivals.some(({ gave }) => gave === "no_one")) return [];
+  const { arrivals } = originOf(state, document, { untold: true });
+  return arrivals.flatMap(({ gave, beside }) => [...(typeof gave === "object" ? [gave.by] : []), ...beside]);
 }
 
-/** Everyone whom standing entries say is one person with a source, through any number of others. A hostile party's claim
- *  that two are one is not the team's. */
+/** Everyone whom standing entries say is one person with a source, or who presented the same secret, through any number
+ *  of others. A hostile party's claim that two are one is not the team's. */
+// canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 // canon:54kb1a — A claim that two sources are one person does not merge them
 function onePerson(state: SourcesState, source: string): ReadonlySet<string> {
   const all = new View(state, null);
@@ -194,6 +218,7 @@ function onePerson(state: SourcesState, source: string): ReadonlySet<string> {
   const look = (one: string): void => {
     if (found.has(one)) return;
     found.add(one);
+    for (const same of senderHeld(state, one)?.same ?? []) look(same);
     const links = state.rows(
       sql`SELECT e.entry, e.source, d.link_to FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry WHERE d.link_to IS NOT NULL AND (e.source = ${one} OR d.link_to = ${one})`,
     );
@@ -260,9 +285,10 @@ export function withdrawalsWaiting(sources: Sources, documents: readonly Id<stri
   const waiting = waitingSince(state);
   if (waiting.size === 0) return [];
   return [...new Set(documents)].filter((document) => {
+    const held = (arrival: Behind): boolean => isHeld(state, waiting, arrival);
+    // Whoever sent the bytes untold holds the document too, and one that came so from no person frees it of nobody.
     const { arrivals } = originOf(state, document);
-    const held = arrivals.map((arrival) => ({ arrival, held: isHeld(state, waiting, arrival) }));
-    const isPublic = held.some((one) => one.arrival.gave === "no_one" && !one.held);
-    return !isPublic && held.some((one) => one.held);
+    if (arrivals.some((arrival) => arrival.gave === "no_one" && !held(arrival))) return false;
+    return originOf(state, document, { untold: true }).arrivals.some(held);
   });
 }

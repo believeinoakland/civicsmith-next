@@ -4,16 +4,14 @@ import type { ArrivalId, DocumentUnknown } from "@civicsmith/intake-capture";
 import type { Audience } from "@civicsmith/intake-inbox";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
-import type { ArrivalGiven, ArrivalUnknown, Sources, Withdrawn } from "../contract.ts";
+import type { ArrivalGiven, ArrivalUnknown, Sources, Withdrawn, WithdrawnTold } from "../contract.ts";
 import { isHeld, waitingSince } from "./attribution.ts";
 import { Consents } from "./history.ts";
 import { arrivalBy, type Behind, type ByCopy, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
-import { ENTRY } from "./tables.ts";
 import { msOf } from "./values.ts";
-import { ownSession, seesHeld, View } from "./view.ts";
+import { ownSession, seesHeld, senderHeld, View } from "./view.ts";
 
 const givenIn = (ctx: CallContext, one: Behind, fromCopy: ByCopy): readonly ArrivalGiven[] =>
   one.arrival === null || one.gave === "no_one"
@@ -59,27 +57,61 @@ function givenSince({ item, at, throughInbox }: Behind, given: Instant | null): 
   return Math.min(msOf(at), msOf(given));
 }
 
-/** What a recorded withdrawal makes of an arrival whose giver is stated. */
-function recordedOf(state: SourcesState, behind: Behind, given: Instant | null, audience: Audience) {
-  const { gave } = behind;
-  if (typeof gave !== "object") return gave === "no_one" ? "none" : gave;
-  const names = state.rows(sql`SELECT entry FROM ${ENTRY} WHERE source = ${gave.by} AND kind = 'name'`);
-  return new Consents(state, gave.by).withdrawn(
-    new Set(names.map(({ entry }) => String(entry))),
-    audience,
-    givenSince(behind, given),
-  );
+/** Every source who counts as the giver of an arrival, in groups that are one sender under several ids: the one stated,
+ *  and one that an opened part of a team's copy says gave it. */
+// canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function giversOf(state: SourcesState, { gave, beside }: Behind): readonly (readonly string[])[] {
+  const known = new Set<string>();
+  return [...(typeof gave === "object" ? [gave.by] : []), ...beside].flatMap((giver) => {
+    if (known.has(giver)) return [];
+    const group = [giver, ...(senderHeld(state, giver)?.same ?? [])];
+    for (const one of group) known.add(one);
+    return [group];
+  });
 }
+
+/** What a recorded withdrawal makes of an arrival; and of one that stands, the first day it was made on, or the last
+ *  where the arrival was given after that. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+function recordedOf(state: SourcesState, behind: Behind, given: Instant | null, audience: Audience): WithdrawnTold {
+  const groups = giversOf(state, behind);
+  if (groups.length === 0) return without(behind.gave === "unstated" ? "unstated" : "none");
+  const since = givenSince(behind, given);
+  const said = groups.flatMap((group, at) =>
+    group.flatMap((source) => new Consents(state, source).said(state, audience).map((one) => ({ ...one, group: at }))),
+  );
+  const taken = said.filter(({ gives, row }) => gives === "withdrawal" && Number(row.given_ms) >= since);
+  if (taken.length === 0) return without("none");
+  // A consent of somebody else ends nothing but what a member said it holds against.
+  const standing = taken.filter(
+    (one) =>
+      !said.some(
+        ({ by, row, gives, what, group }) =>
+          gives === "consent" &&
+          (group === one.group ? by.isAfter(row, one.row) : by.isSaidToHold(row, one.row)) &&
+          (what === "name" || what === one.what),
+      ),
+  );
+  if (standing.length === 0) return without("ended");
+  const [first] = standing
+    .map(({ row }) => String(msOf(String(row.first)) >= since ? row.first : row.given) as Instant)
+    .sort((a, b) => msOf(a) - msOf(b)) as [Instant];
+  return { withdrawn: "stands", day: state.given.localDay(first) };
+}
+
+const without = (withdrawn: Exclude<Withdrawn, "stands">): WithdrawnTold => ({ withdrawn, day: null });
 
 // canon:f5684r — A consent covers one entry for one audience
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function withdrawnOf(
   sources: Sources,
   ctx: CallContext,
   of: { readonly document: Id<string>; readonly arrival: Id<string>; readonly given: Instant | null },
   audience: Audience,
-): Outcome<Withdrawn, DocumentUnknown | ArrivalUnknown> {
+): Outcome<WithdrawnTold, DocumentUnknown | ArrivalUnknown> {
   const state = SourcesState.of(sources);
   if (!new View(state, ctx).document(of.document)) return refuse("document_unknown");
   const named = arrivalBy(state, of.arrival);
@@ -90,7 +122,8 @@ export function withdrawnOf(
     if (whole && !origins.includes(named.document)) return refuse("arrival_unknown");
   }
   const { behind } = named;
-  if (behind === null) return accept("unstated");
+  if (behind === null) return accept(without("unstated"));
   const recorded = recordedOf(state, behind, of.given, audience);
-  return accept(recorded !== "stands" && isHeld(state, waitingSince(state), behind) ? "waits" : recorded);
+  const isWaiting = recorded.withdrawn !== "stands" && isHeld(state, waitingSince(state), behind);
+  return accept(isWaiting ? without("waits") : recorded);
 }

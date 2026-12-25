@@ -114,7 +114,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import { arrivalsGiven as arrivalsGivenImpl } from "./src/arrivals.ts";
+import { arrivalsGiven as arrivalsGivenImpl, withdrawnOf as withdrawnOfImpl } from "./src/arrivals.ts";
 import {
   attributionOf as attributionOfImpl,
   restsOf as restsOfImpl,
@@ -149,6 +149,7 @@ import {
 } from "./src/declare.ts";
 import { DETAIL_MAX as DETAIL_MAXImpl } from "./src/disclose.ts";
 import { isShownGenuine as isShownGenuineImpl } from "./src/genuine.ts";
+import { sourcesLocked as sourcesLockedImpl } from "./src/locked.ts";
 import { WITHDRAWAL_ITEMS as WITHDRAWAL_ITEMSImpl } from "./src/notices.ts";
 import { paidReader as paidReaderImpl, SERVICE_MAX as SERVICE_MAXImpl } from "./src/paid.ts";
 import { SOURCES_READINGS as SOURCES_READINGSImpl } from "./src/readings.ts";
@@ -162,8 +163,8 @@ import { sourceReader as sourceReaderImpl } from "./src/view.ts";
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source leaves locked
  *  (rule: a copy put back), and `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in
- *  every copy, and so do that a document was shown genuine, by what, by whom and when, and what each document was made
- *  from; the words that show it genuine, and why a member said so, stay behind in every copy. What is still to be told,
+ *  every copy, and so do that a document was shown genuine, by what, by whom and when, what each document was made
+ *  from and since when each Civicsmith held the record; the words that show it genuine, and why a member said so, stay behind in every copy. What is still to be told,
  *  the addresses cut back and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -243,7 +244,7 @@ export const startSources: (
  *  meanwhile. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export declare const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext>;
+export const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext> = sourcesLockedImpl;
 
 // ---- a source ----
 
@@ -1218,12 +1219,12 @@ export type WithdrawnTold = { readonly withdrawn: Withdrawn; readonly day: strin
 // canon:54kb1a — A claim that two sources are one person does not merge them
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const withdrawnOf: (
+export const withdrawnOf: (
   sources: Sources,
   ctx: CallContext,
   of: { readonly document: Id<string>; readonly arrival: Id<string>; readonly given: Instant | null },
   audience: Audience,
-) => Outcome<WithdrawnTold, DocumentUnknown | ArrivalUnknown>;
+) => Outcome<WithdrawnTold, DocumentUnknown | ArrivalUnknown> = withdrawnOfImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from,

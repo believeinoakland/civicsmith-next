@@ -45,9 +45,15 @@ const isHeld = (state: SourcesState, document: string): boolean =>
 export const stillPublic = (state: SourcesState, at: PublicAt): boolean =>
   "address" in at || isOnlyPublic(state, at.document);
 
+/** Evidence or a public citation as it is kept, with each text in it that is an address and nothing more as `cut` answers
+ *  it, a sentence that holds one staying as it is. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const withAddresses = (kept: string, cut: (text: string) => string): string =>
+  JSON.stringify(JSON.parse(kept), (_, part: unknown) => (typeof part === "string" ? cut(part) : part));
+
 /** Evidence as it is kept: as it was recorded; or, from a part of a team's copy, as that part's reader was told it, who
  *  may not have seen what it cites. */
-type EvidenceKept = EvidenceRead;
+export type EvidenceKept = EvidenceRead;
 
 /** Evidence as a reader is told it now. */
 export function evidenceRead(state: SourcesState, ctx: CallContext, evidence: unknown): EvidenceRead | null {

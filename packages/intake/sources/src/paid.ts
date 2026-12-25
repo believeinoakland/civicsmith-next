@@ -26,6 +26,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { ArrivalUnknown, PaidMark, Sources } from "../contract.ts";
+import { withAddresses } from "./evidence.ts";
 import { accept, refuse } from "./outcome.ts";
 import { add, idOf, runIn, SourcesState } from "./state.ts";
 import { CONSENT_EVIDENCE, CUT, DETAIL, DOUBT, ENTRY, GENUINE, GENUINE_WORDS, GIVER, PAID, REMOVED } from "./tables.ts";
@@ -140,7 +141,7 @@ function cutCited(state: SourcesState, tx: Transaction, address: string, kept: s
   cutInReasons(state.given.inbox, tx, address, kept);
   const isIt = (text: unknown): boolean => typeof text === "string" && text.trim() === address;
   const cutJson = (value: unknown): SqlValue =>
-    value === null ? null : JSON.stringify(JSON.parse(String(value)), (_, part: unknown) => (isIt(part) ? kept : part));
+    value === null ? null : withAddresses(String(value), (text) => (isIt(text) ? kept : text));
   const told = new Set<string>();
   let times = 0;
   const change = (statement: Statement): void => {

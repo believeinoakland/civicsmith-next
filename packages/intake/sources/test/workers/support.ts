@@ -114,6 +114,7 @@ import {
   SOURCES_PACKAGE,
   type SourceEntry,
   type SourcesStart,
+  sourcesLocked,
   sourcesOf,
   startSources,
   WITHDRAWAL_ITEMS,
@@ -205,6 +206,9 @@ export type Options = {
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
 };
+
+/** A member's part of a copy: what each owner answers for them. */
+export type Part = { readonly inbox: readonly LockedRow[]; readonly sources: readonly LockedRow[] };
 
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -648,13 +652,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     needs: async (who: CallerName, kind: string, on: string) =>
       needs(holds.above, await as(who), { kind: kind as TargetKind, id: id(on) }),
     purge: () => purge(store, value(parseStoreName("oakland-team")), { form: "whole" }),
-    /** What the inbox's part of one member holds, who is away. */
-    inboxPart: async (who: CallerName): Promise<readonly LockedRow[]> => {
+    /** What one member's part holds, who is away. */
+    part: async (who: CallerName): Promise<Part> => {
       const caller = actor(who);
       const away = { caller, class: "interface", actsFor: caller, session: null, away: true } as const;
-      return inboxLocked(inboxHandle).seen(value(await admitCaller(ops, away)));
+      const ctx = value(await admitCaller(ops, away));
+      return { inbox: inboxLocked(inboxHandle).seen(ctx), sources: sourcesLocked(sources).seen(ctx) };
     },
-    putInboxBack: (rows: readonly LockedRow[]): number => inboxLocked(inboxHandle).putBack(rows, at(clock.now())),
+    /** Puts back what a part holds, answering how many of its rows couldn't be read. */
+    opens: (part: Part): number =>
+      inboxLocked(inboxHandle).putBack(part.inbox, at(clock.now())) +
+      sourcesLocked(sources).putBack(part.sources, at(clock.now())),
     copy: () => takeCopy(storeContract, state, store, "@civicsmith/slice-export"),
     /** The instant the alarm is set for. */
     alarm: () => alarm,
@@ -664,8 +672,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 /** Takes a team's copy and puts it back in a new store over the emptied object, a day later, where nothing of the inbox
  *  nor of sources is. */
-export async function moved(w: World): Promise<World> {
-  const copy = w.copy();
+export async function moved(w: World, copy = w.copy()): Promise<World> {
   await w.state.storage.deleteAll();
   const again = await world(w.state, w.env, { startedAt: w.clock.now() + DAY });
   putBack(storeContract, again.store, "@civicsmith/slice-restore", copy);

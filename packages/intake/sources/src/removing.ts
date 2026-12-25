@@ -74,7 +74,9 @@ export async function expungeDetail(
         )
         .map((row) => ({ table: CONSENT_EVIDENCE, key: { consent: String(row.consent) } })),
     ];
-    if (held.length === 0) return refuse("entry_unknown");
+    // What isn't here and was never removed is in a part of a team's copy still closed, which then brings none of it.
+    if (held.length === 0 && state.row(sql`SELECT 1 FROM ${REMOVED} WHERE entry = ${entry}`) !== null)
+      return refuse("entry_unknown");
     return state.commit(ctx.caller, (tx): Outcome<true, Refusals> => {
       for (const { table, key } of held) {
         const removed = remove(tx, table, key, ground, ctx.caller, hold);

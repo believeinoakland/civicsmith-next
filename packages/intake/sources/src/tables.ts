@@ -1,6 +1,6 @@
 // Sources' tables, in the corpus scope. No other package reads one, and a purge clears none. What is held of a source
-// leaves locked; paid marks, that a document was shown genuine and what each document was made from travel in every
-// copy; nothing else leaves. What is known of a person stands in tables of its own (`detail`, `consent_evidence`), so
+// leaves locked; paid marks, that a document was shown genuine, what each document was made from and since when it is held
+// here travel in every copy; nothing else leaves. What is known of a person stands in tables of its own (`detail`, `consent_evidence`), so
 // that it is removed for good while the row that says something was there stays.
 //
 // A row that a part of a team's copy brought says when its part was opened (`opened`), and one written here says `null`.
@@ -47,9 +47,10 @@ export const ENTRY = table("entry", "mutable", LOCKED, ["entry"], (t) => [
 
 /** What only an entry's readers are told: the detail, or the other source of a link; the evidence; who made a hostile
  *  claim, and when. And where the public can already read it, which is told to everyone the entry is; and, for one from a
- *  part, the audiences that this opened the detail to where the part was made (`stood`, as in `CONSENT`). */
+ *  part, the audiences that this opened the detail to where the part was made, and when that was (`stood` and `judged`,
+ *  as in `CONSENT`). */
 export const DETAIL = table("detail", "mutable", LOCKED, ["entry"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL UNIQUE, value TEXT, link_to TEXT, evidence TEXT, claimed_by TEXT, claimed_on TEXT, public_at TEXT, public_document TEXT, stood TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, entry TEXT NOT NULL UNIQUE, value TEXT, link_to TEXT, evidence TEXT, claimed_by TEXT, claimed_on TEXT, public_at TEXT, public_document TEXT, stood TEXT, judged TEXT)`,
   sql`CREATE INDEX ${t}_by_link ON ${t} (link_to)`,
   sql`CREATE INDEX ${t}_by_public ON ${t} (public_document)`,
 ]);
@@ -98,18 +99,20 @@ export const GENUINE_WORDS = table("genuine_words", "mutable", "never", ["statem
   sql`CREATE TABLE ${t} (statement TEXT PRIMARY KEY, who TEXT, how TEXT, reason TEXT NOT NULL)`,
 ]);
 
-/** Each question made for a source to answer by their secret. */
-export const ASKED = table("asked", "append-only", LOCKED, ["ask"], (t) => [
-  sql`CREATE TABLE ${t} (ask TEXT NOT NULL UNIQUE, source TEXT NOT NULL, asked_to TEXT NOT NULL, entry TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+/** Each question made for a source to answer by their secret. In a part `by_member` is told to nobody but whoever
+ *  asked. */
+export const ASKED = table("asked", "mutable", LOCKED, ["ask"], (t) => [
+  sql`CREATE TABLE ${t} (ask TEXT NOT NULL UNIQUE, source TEXT NOT NULL, asked_to TEXT NOT NULL, entry TEXT, by_member TEXT, at TEXT NOT NULL)`,
 ]);
 
 /** Each consent and withdrawal: of what (`given_of`, a `ConsentTo` or everything, and `entry`, the entry it is about,
  *  `null` for none); when it was given, and first where it was sent more than once, apart from when it was recorded.
  *  `opened` says of a withdrawal that waited in a part too when that part was opened. `stood` is, for a consent from a
- *  part alone, what it opened where the part was made: a list of audiences and, for a claim, `"confirm"`. */
+ *  part alone, what it opened where the part was made, a list of audiences and, for a claim, `"confirm"`; and `judged`,
+ *  when that was, by which a later part governs over an earlier one. */
 // canon:f5684r — A consent covers one entry for one audience
-export const CONSENT = table("consent", "append-only", LOCKED, ["consent"], (t) => [
-  sql`CREATE TABLE ${t} (consent TEXT NOT NULL UNIQUE, source TEXT NOT NULL, given_of TEXT NOT NULL, entry TEXT, gives TEXT NOT NULL, given TEXT NOT NULL, given_ms INTEGER NOT NULL, first TEXT NOT NULL, recorded TEXT NOT NULL, by_member TEXT NOT NULL, by_secret INTEGER NOT NULL, opened TEXT, stood TEXT)`,
+export const CONSENT = table("consent", "mutable", LOCKED, ["consent"], (t) => [
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, consent TEXT NOT NULL UNIQUE, source TEXT NOT NULL, given_of TEXT NOT NULL, entry TEXT, gives TEXT NOT NULL, given TEXT NOT NULL, given_ms INTEGER NOT NULL, first TEXT NOT NULL, recorded TEXT NOT NULL, by_member TEXT NOT NULL, by_secret INTEGER NOT NULL, opened TEXT, stood TEXT, judged TEXT)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
 ]);
 
@@ -157,6 +160,13 @@ export const CUT = table("cut", "mutable", "never", ["kept"], (t) => [
   sql`CREATE TABLE ${t} (kept TEXT PRIMARY KEY, times INTEGER NOT NULL)`,
 ]);
 
+/** Since when each Civicsmith that has held this record has had it, one after another as the team's copy was put back:
+ *  by that a part is known to have come along, still closed, with a later copy than its own. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const BEGUN = table("begun", "mutable", "exported", ["at"], (t) => [
+  sql`CREATE TABLE ${t} (at TEXT PRIMARY KEY)`,
+]);
+
 /** The documents of which it is still to be told that what stands behind them changed, to what is made from them and,
  *  where `flags`, to what cites them. */
 export const TELLING = table("telling", "mutable", "never", ["seq"], (t) => [
@@ -198,6 +208,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PAID,
   REMOVED,
   CUT,
+  BEGUN,
   TELLING,
   CHANGED,
   MADE_FROM,

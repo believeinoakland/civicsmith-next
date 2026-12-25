@@ -39,7 +39,7 @@ import { evidenceRead, isEvidence } from "./evidence.ts";
 import { History } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { add, idOf, runIn, type SourcesState } from "./state.ts";
+import { idOf, runIn, type SourcesState } from "./state.ts";
 import { ASKED, CONSENT, CONSENT_EVIDENCE } from "./tables.ts";
 import { bit, json, msOf, pastInstant, said, written } from "./values.ts";
 import { itemOf, senderHeld, View } from "./view.ts";
@@ -54,7 +54,7 @@ export const entryIn = (of: Of): EntryId | null => {
 };
 
 /** One spelling for one thing consented to. */
-function spelled(of: Of): string {
+export function spelled(of: Of): string {
   if (of === "everything") return written(of);
   if ("confirm" in of) return written({ confirm: of.confirm });
   const detail = of.detail === "pseudonym" ? of.detail : { entry: of.detail.entry };
@@ -98,14 +98,10 @@ export function askConsent(
   if (bar !== null) return refuse(bar);
   const ask = state.drawn() as AskId;
   state.write(ctx.caller, (tx) =>
-    add(tx, ASKED, {
-      ask,
-      source,
-      asked_to: spelled(to),
-      entry: entryIn(to),
-      by_member: ctx.caller,
-      at: state.instant(),
-    }),
+    runIn(
+      tx,
+      sql`INSERT INTO ${ASKED} (ask, source, asked_to, entry, by_member, at) VALUES (${ask}, ${source}, ${spelled(to)}, ${entryIn(to)}, ${ctx.caller}, ${state.instant()})`,
+    ),
   );
   return accept({ ask, source: idOf<"SRC">(source), to });
 }
@@ -161,21 +157,10 @@ type Recorded = {
 function record(state: SourcesState, tx: Transaction, ctx: CallContext, given: Recorded): ConsentId {
   const consent = state.drawn() as ConsentId;
   changing(state, tx, given.source, () => {
-    add(tx, CONSENT, {
-      consent,
-      source: given.source,
-      given_of: spelled(given.of),
-      entry: entryIn(given.of),
-      gives: given.gives,
-      given: given.given,
-      given_ms: msOf(given.given),
-      first: given.first ?? given.given,
-      recorded: state.instant(),
-      by_member: ctx.caller,
-      by_secret: bit(given.evidence === null),
-      opened: given.opened ?? null,
-      stood: null,
-    });
+    runIn(
+      tx,
+      sql`INSERT INTO ${CONSENT} (consent, source, given_of, entry, gives, given, given_ms, first, recorded, by_member, by_secret, opened) VALUES (${consent}, ${given.source}, ${spelled(given.of)}, ${entryIn(given.of)}, ${given.gives}, ${given.given}, ${msOf(given.given)}, ${given.first ?? given.given}, ${state.instant()}, ${ctx.caller}, ${bit(given.evidence === null)}, ${given.opened ?? null})`,
+    );
     if (given.evidence !== null)
       runIn(
         tx,
@@ -287,7 +272,7 @@ export function consents(
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
   const seen = state
-    .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded DESC, write_order DESC`)
+    .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded DESC, seq DESC`)
     .filter((row) => seesConsent(view, row))
     .map((row) => ({ key: String(row.consent), item: consentTold(view, row) }));
   return pageAfter(seen, after, limit);

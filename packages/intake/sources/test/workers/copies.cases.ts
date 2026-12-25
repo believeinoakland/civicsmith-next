@@ -33,7 +33,7 @@ async function foundLater(state: DurableObjectState, env: Parameters<typeof worl
   const { receipt } = await before.knocked("a memo", { secret: { own: SECRET } });
   const earlier = await before.sourceBy(receipt);
   value(await withdrawing(before));
-  const part = await before.inboxPart("ann");
+  const part = await before.part("ann");
   const w = await moved(before);
   const again = await w.knocked("a list", { secret: { own: SECRET } });
   const source = await w.sourceBy(again.receipt);
@@ -51,7 +51,7 @@ async function foundLater(state: DurableObjectState, env: Parameters<typeof worl
   await agreed("attribute");
   assert.equal(await shown(w, source), 2);
   w.clock.advance(MINUTE);
-  assert.equal(w.putInboxBack(part), 0);
+  assert.equal(w.opens(part), 0);
   w.clock.advance(MINUTE);
   const waits = (await w.items("cy", { kind: "answer" }))[0]?.item ?? "";
   return { w, earlier, source, document, name, agreedAgain, waits };

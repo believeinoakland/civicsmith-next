@@ -18,7 +18,7 @@ import {
 import type { Sources, SourcesStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must } from "./outcome.ts";
-import { PLACE } from "./tables.ts";
+import { BEGUN, PLACE } from "./tables.ts";
 
 export class SourcesState {
   readonly given: SourcesStart;
@@ -94,6 +94,17 @@ export class SourcesState {
   place(name: string): number | null {
     const held = this.row(sql`SELECT value FROM ${PLACE} WHERE name = ${name}`);
     return held === null ? null : Number(held.value);
+  }
+
+  /** Since when this Civicsmith has held the record, written once, as soon as sources does anything here: never at the
+   *  start, since a copy is put back only where nothing that travels was written. */
+  // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+  begin(): void {
+    if (this.place("begun") !== null) return;
+    this.write(null, (tx) => {
+      runIn(tx, sql`INSERT INTO ${BEGUN} (at) VALUES (${this.instant()}) ON CONFLICT (at) DO NOTHING`);
+      setPlace(tx, "begun", 1);
+    });
   }
 
   /** Has the alarm set for the work sources now owes. */

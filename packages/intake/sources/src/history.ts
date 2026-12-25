@@ -12,12 +12,12 @@ import {
 } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type ExpungeGround, type Row, sql } from "@civicsmith/kernel-store";
-import type { ConsentEntry, Source, SourceAttribute, SourceEntry, SourceRung, Withdrawn } from "../contract.ts";
+import type { ConsentEntry, Source, SourceAttribute, SourceEntry, SourceRung } from "../contract.ts";
 import { knowsBy } from "./knowing.ts";
 import { idOf, type SourcesState } from "./state.ts";
 import { CONSENT, DETAIL, DOUBT, ENTRY, READER, REMOVED } from "./tables.ts";
 import { isSet, json, jsonOrNull, textOrNull } from "./values.ts";
-import { senderHeld, View } from "./view.ts";
+import { entryRow, senderHeld, View } from "./view.ts";
 
 export const removedOf = (row: Row): Removed => ({
   ground: json<ExpungeGround>(row.ground),
@@ -27,6 +27,16 @@ export const removedOf = (row: Row): Removed => ({
 
 // ---- consents ----
 
+const AUDIENCES: readonly Audience[] = ["team", "public"];
+
+/** One thing a source took back or consented to, among all `by` holds of them. */
+export type Said = {
+  readonly by: Consents;
+  readonly row: Row;
+  readonly gives: ConsentEntry["gives"];
+  readonly what: "everything" | "name" | "pseudonym";
+};
+
 /** A source's consents and withdrawals, by which it is judged what stands. */
 export class Consents {
   readonly rows: readonly Row[];
@@ -34,7 +44,7 @@ export class Consents {
   readonly #doubts = new Map<string, Map<string, "consent" | "withdrawal" | null>>();
 
   constructor(state: SourcesState, source: string) {
-    this.rows = state.rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded, write_order`);
+    this.rows = state.rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded, seq`);
     for (const { consent, withdrawal, holds } of state.rows(
       sql`SELECT d.* FROM ${DOUBT} d JOIN ${CONSENT} c ON c.consent = d.consent WHERE c.source = ${source}`,
     )) {
@@ -63,56 +73,63 @@ export class Consents {
     const against = this.#doubts.get(String(row.consent));
     if ([...(against?.values() ?? [])].some((holds) => holds !== "consent")) return true;
     return this.rows.some((other) => {
-      if (other.gives !== "withdrawal" || this.#isAfter(row, other)) return false;
+      if (other.gives !== "withdrawal" || this.isAfter(row, other)) return false;
       const taken = json<ConsentEntry["of"]>(other.given_of);
       return taken === "everything" || ends(taken, of);
     });
   }
 
   /** Whether a consent counts as given after a withdrawal: by their instants, or as a member said. */
-  #isAfter(consent: Row, withdrawal: Row): boolean {
-    const holds = this.#doubts.get(String(consent.consent))?.get(String(withdrawal.consent));
-    return holds === "consent" || Number(consent.given_ms) > Number(withdrawal.given_ms);
+  isAfter(consent: Row, withdrawal: Row): boolean {
+    return this.isSaidToHold(consent, withdrawal) || Number(consent.given_ms) > Number(withdrawal.given_ms);
   }
 
-  /** Whether what the source gave at an instant was taken back since, for an audience: by a withdrawal of everything, of
-   *  a name or of the pseudonym, until a later consent, standing still, that a name be shown, or that the pseudonym be
-   *  where it was of that. `names` are the entries that reveal a name. */
+  /** Whether a member said of a consent that was in doubt that it holds against a withdrawal. */
+  isSaidToHold(consent: Row, withdrawal: Row): boolean {
+    return this.#doubts.get(String(consent.consent))?.get(String(withdrawal.consent)) === "consent";
+  }
+
+  /** What the source took back, or consented to since, that says whether something they gave may be shown to an audience:
+   *  a withdrawal of everything, of a name or of the pseudonym; and a consent, standing still, that either be shown. */
   // canon:f5684r — A consent covers one entry for one audience
-  withdrawn(names: ReadonlySet<string>, audience: Audience, since: number): Exclude<Withdrawn, "waits" | "unstated"> {
-    const said = this.rows.flatMap((row) => {
+  said(state: SourcesState, audience: Audience): readonly Said[] {
+    return this.rows.flatMap((row): Said[] => {
       const of = json<ConsentEntry["of"]>(row.given_of);
-      const one = { row, gives: row.gives, at: Number(row.given_ms) };
+      const gives = String(row.gives) as Said["gives"];
+      const one = { by: this, row, gives };
       if (of === "everything") return [{ ...one, what: "everything" }];
       if (!("detail" in of)) return [];
       const { detail } = of;
-      if (row.gives === "consent" && (!opened(row, { detail, audience }) || this.#isOver(row, of))) return [];
+      if (gives === "consent" && (!opened(row, { detail, audience }) || this.#isOver(row, of))) return [];
       // A withdrawal reaches any wider audience, and a consent any narrower one.
-      if (of.audience !== audience && of.audience !== (row.gives === "consent" ? "public" : "team")) return [];
+      if (of.audience !== audience && of.audience !== (gives === "consent" ? "public" : "team")) return [];
       if (detail === "pseudonym") return [{ ...one, what: "pseudonym" }];
-      return names.has(detail.entry) ? [{ ...one, what: "name" }] : [];
+      // One taken back whose entry is in a part still closed may have been a name.
+      const kind = entryRow(state, detail.entry)?.kind ?? (gives === "withdrawal" ? "name" : null);
+      return kind === "name" ? [{ ...one, what: "name" }] : [];
     });
-    const taken = said.filter(({ gives, at }) => gives === "withdrawal" && at >= since);
-    if (taken.length === 0) return "none";
-    const isEnded = taken.every((one) =>
-      said.some(
-        ({ row, gives, what }) =>
-          gives === "consent" &&
-          this.#isAfter(row, one.row) &&
-          (what === "name" || (what === "pseudonym" && one.what === what)),
-      ),
-    );
-    return isEnded ? "ended" : "stands";
+  }
+
+  /** What a consent opens now: the audiences it shows its detail to, or `"confirm"` for one to confirm a claim. */
+  opens(row: Row): readonly string[] {
+    const of = json<ConsentEntry["of"]>(row.given_of);
+    if (row.gives !== "consent" || of === "everything" || this.#isOver(row, of)) return [];
+    if ("confirm" in of) return opened(row, of) ? ["confirm"] : [];
+    return AUDIENCES.filter((audience) => {
+      const to = { detail: of.detail, audience };
+      return covers(of, to) && opened(row, to);
+    });
   }
 
   /** The audiences a consent to show a detail stands for. */
   audiences(detail: Detail): readonly Audience[] {
-    return (["team", "public"] as const).filter((audience) => this.stands({ detail, audience }));
+    return AUDIENCES.filter((audience) => this.stands({ detail, audience }));
   }
 }
 
-/** Whether a consent opened a thing where it came from, one recorded here opening all it covers. */
-const opened = (row: Row, to: ConsentTo): boolean =>
+/** Whether a consent, or a public citation, opened a thing where it came from, one recorded here opening all it covers. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const opened = (row: Row, to: ConsentTo): boolean =>
   jsonOrNull<readonly string[]>(row.stood)?.includes("detail" in to ? to.audience : "confirm") ?? true;
 
 const sameDetail = (one: ConsentTo, other: ConsentTo): boolean =>
@@ -219,7 +236,7 @@ export class History {
     const { state } = this.view;
     const entry = String(row.entry) as EntryId;
     const kind = String(row.kind);
-    const removed = state.row(sql`SELECT * FROM ${REMOVED} WHERE entry = ${entry} ORDER BY position LIMIT 1`);
+    const removed = state.row(sql`SELECT * FROM ${REMOVED} WHERE entry = ${entry} ORDER BY at, position LIMIT 1`);
     const seen = (other: unknown): EntryId | null => {
       const id = textOrNull<EntryId>(other);
       return id !== null && this.find(id) !== null ? id : null;

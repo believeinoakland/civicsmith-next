@@ -109,7 +109,10 @@ function provide(state: SourcesState): ProvideCode | null {
         const refused = guards.find(([, holds]) => !holds(ctx, thing))?.[0];
         if (refused !== undefined) return refuse(refused, itemsOf(thing)) as Outcome<T, C, Items>;
         const answer = await run(ctx, args);
-        if (nature !== "look") await state.arm();
+        if (nature !== "look") {
+          state.begin();
+          await state.arm();
+        }
         return answer;
       },
       null,

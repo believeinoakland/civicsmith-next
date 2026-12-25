@@ -73,7 +73,7 @@ function reached(state: SourcesState, withdrawal: Row): readonly Row[] {
 export function judgeDoubts(state: SourcesState, tx: Transaction): void {
   const since = state.instant();
   for (const withdrawal of state.rows(
-    sql`SELECT * FROM ${CONSENT} WHERE gives = 'withdrawal' AND opened IS NOT NULL ORDER BY write_order`,
+    sql`SELECT * FROM ${CONSENT} WHERE gives = 'withdrawal' AND opened IS NOT NULL ORDER BY seq`,
   )) {
     const given = state.given.localDay(String(withdrawal.given) as typeof since);
     for (const { consent, source } of reached(state, withdrawal)) {

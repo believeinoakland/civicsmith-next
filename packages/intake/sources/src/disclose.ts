@@ -227,11 +227,26 @@ export function detailReads(
 ): Outcome<CapturePage<DetailRead>, SourceUnknown | PositionMalformed> {
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
+  const seen = readingsSeen(view, ctx, source).map((row) => ({
+    key: String(row.reading),
+    item: {
+      of: row.entry === null ? { consent: String(row.consent) as ConsentId } : { entry: String(row.entry) as EntryId },
+      by: String(row.by_member) as Actor,
+      at: String(row.at) as Instant,
+    },
+  }));
+  return pageAfter(seen, after, limit);
+}
+
+/** The readings of a source's details that the call is told of, newest first. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export function readingsSeen(view: View, ctx: CallContext, source: string): readonly Row[] {
+  const { state } = view;
   const isSeen = (entry: string | null): boolean => entry === null || view.entryOf(entry);
   const consents = new Map(
     state.rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source}`).map((row) => [String(row.consent), row]),
   );
-  const seen = state
+  return state
     .rows(sql`SELECT * FROM ${READING} WHERE source = ${source} ORDER BY at DESC, write_order DESC`)
     .filter((row) => {
       const entry = textOrNull(row.entry);
@@ -239,15 +254,5 @@ export function detailReads(
       const consent = consents.get(String(row.consent));
       if (consent === undefined || !isSeen(textOrNull(consent.entry))) return false;
       return ctx.sight.administers || readsConsent(view, consent);
-    })
-    .map((row) => ({
-      key: String(row.reading),
-      item: {
-        of:
-          row.entry === null ? { consent: String(row.consent) as ConsentId } : { entry: String(row.entry) as EntryId },
-        by: String(row.by_member) as Actor,
-        at: String(row.at) as Instant,
-      },
-    }));
-  return pageAfter(seen, after, limit);
+    });
 }

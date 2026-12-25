@@ -14,6 +14,7 @@ import {
   recordConsent,
   recordGiver,
   recordWithdrawal,
+  sameGiver,
   withdrawalsWaiting,
   withdrawnOf,
 } from "../../contract.ts";
@@ -26,6 +27,7 @@ import {
   HOUR,
   id,
   MINUTE,
+  moved,
   refusedWith,
   SECRET,
   STATED,
@@ -48,10 +50,12 @@ const asked = async (w: World, document: string, arrival: string, how: Asked = {
   const of = { document: id(document), arrival: id(arrival), given: (how.given ?? null) as Instant | null };
   return withdrawnOf(w.sources, await w.as(how.who ?? "ann"), of, how.audience ?? "public");
 };
+const answered = async (w: World, document: string, arrival: string, how: Asked = {}) =>
+  value(await asked(w, document, arrival, how)).withdrawn;
 /** What is answered of each arrival named, in their order. */
 const each = async (w: World, document: string, names: readonly string[]): Promise<readonly string[]> => {
   const found: string[] = [];
-  for (const name of names) found.push(value(await asked(w, document, name)).withdrawn);
+  for (const name of names) found.push(await answered(w, document, name));
   return found;
 };
 
@@ -235,12 +239,47 @@ export const Cases = casesObject({
     const names = (await arrivals(w, letter)).map(({ arrival }) => arrival);
     assert.deepEqual(await each(w, letter, names), ["stands", "none"]);
     const last = names[1] ?? "";
-    assert.equal(value(await asked(w, letter, last, { given: between })), "stands");
-    assert.equal(value(await asked(w, letter, names[0] ?? "", { given: at(w.clock.now()) })), "stands");
+    assert.equal(await answered(w, letter, last, { given: between }), "stands");
+    assert.equal(await answered(w, letter, names[0] ?? "", { given: at(w.clock.now()) }), "stands");
     // One that waits holds even what was sent since, until it is recorded.
     w.clock.advance(MINUTE);
     await withdraw(w, one);
-    assert.equal(value(await asked(w, letter, last)), "waits");
+    assert.equal(await answered(w, letter, last), "waits");
+  },
+
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  "one that stands is told with the day it was first made on, or last for what was given between the two": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const one = await person(w, "one", SECRET);
+    const [before, between] = [await w.bring("ann", "a letter"), await w.bring("ann", "a note")];
+    w.clock.advance(HOUR);
+    await withdraw(w, one);
+    w.clock.advance(DAY);
+    const then = at(w.clock.now());
+    assert.equal(await w.bring("ann", "a note"), between);
+    for (const document of [before, between])
+      for (const arrived of await arrivals(w, document)) await says(w, arrived, { source: one.source }, "ann");
+    w.clock.advance(DAY);
+    await withdraw(w, one);
+    const told = async () => {
+      const found = [];
+      for (const document of [before, between])
+        for (const { arrival } of await arrivals(w, document)) found.push(value(await asked(w, document, arrival)));
+      return found;
+    };
+    assert.deepEqual(await told(), Array(3).fill({ withdrawn: "waits", day: null }));
+    await recorded(w);
+    // A withdrawal made later still moves the day of nothing that an earlier one took back.
+    w.clock.advance(DAY);
+    await tookBack(w, one);
+    assert.equal(then.slice(0, 10), "2026-12-23");
+    assert.deepEqual(
+      (await told()).map(({ day }) => day),
+      ["2026-12-22", "2026-12-22", "2026-12-24"],
+    );
   },
 
   // canon:f5684r — A consent covers one entry for one audience
@@ -257,8 +296,8 @@ export const Cases = casesObject({
       revealed: { kind: "attribute", attribute: "role", value: "a clerk" },
     });
     const told = async () => [
-      value(await asked(w, letter, arrival, { audience: "team" })),
-      value(await asked(w, letter, arrival)),
+      await answered(w, letter, arrival, { audience: "team" }),
+      await answered(w, letter, arrival),
     ];
     const consents = (detail: object | "pseudonym", audience: "team" | "public") =>
       w.done("ann", recordConsent, {
@@ -312,7 +351,7 @@ export const Cases = casesObject({
         gave: "unstated",
       },
     ]);
-    assert.equal(value(await asked(w, letter, arrival)), "unstated");
+    assert.equal(await answered(w, letter, arrival), "unstated");
     await from(w, letter, one, "ann");
     w.clock.advance(MINUTE);
     await w.fetched("cy", PAGE, "a letter");
@@ -323,13 +362,13 @@ export const Cases = casesObject({
     );
     // A case names nobody by a public copy, and is not held; what this person sent is.
     assert.deepEqual(withdrawalsWaiting(w.sources, [id(letter)]), []);
-    assert.equal(value(await asked(w, letter, arrival)), "waits");
+    assert.equal(await answered(w, letter, arrival), "waits");
     const [stated] = await arrivals(w, letter);
     await says(w, stated, "no_one", "ann");
     assert.deepEqual((await given(w, letter)).arrivals, []);
-    assert.equal(value(await asked(w, letter, arrival)), "waits");
+    assert.equal(await answered(w, letter, arrival), "waits");
     await recorded(w);
-    assert.equal(value(await asked(w, letter, arrival)), "none");
+    assert.equal(await answered(w, letter, arrival), "none");
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -348,7 +387,7 @@ export const Cases = casesObject({
     await tookBack(w, one);
     const name = all[0]?.arrival ?? "";
     for (const who of ["cy", "away", "run", "scheduler"] as const)
-      assert.equal(value(await asked(w, copy, name, { who })), "stands", who);
+      assert.equal(await answered(w, copy, name, { who }), "stands", who);
     refusedWith(await asked(w, limited, name, { who: "cy" }), "document_unknown");
     const [elsewhere] = await arrivals(w, other);
     refusedWith(await asked(w, copy, elsewhere?.arrival ?? ""), "arrival_unknown");
@@ -384,7 +423,12 @@ export const Cases = casesObject({
       assert.deepEqual(await told(document, "cy"), [[open(fromCopy)], false]);
     }
     const names = (await arrivals(w, letter)).map(({ arrival }) => arrival);
-    await tookBack(w, two);
+    // Whoever sent the bytes so holds the open letter too, and is no independent source beside it.
+    const other = await from(w, await w.bring("ann", "a note"), two, "ann");
+    assert.deepEqual(sameGiver(w.sources, [id(letter), id(other)]), [[letter, other]]);
+    await withdraw(w, two);
+    assert.deepEqual(withdrawalsWaiting(w.sources, [id(letter)]), [letter]);
+    await recorded(w);
     assert.deepEqual(await each(w, letter, names), ["none", "stands"]);
     // Once that is expunged it can't be told from an original that a redacted copy took the place of.
     await expunged(w, whole);
@@ -490,33 +534,30 @@ export const Cases = casesObject({
     assert.deepEqual(withdrawalsWaiting(w.sources, [id(file)]), [file]);
     const left = await given(w, file);
     assert.deepEqual([left.arrivals.map((one) => one.arrival), left.whole], [[arrival], false]);
-    assert.equal(value(await asked(w, file, arrival)), "waits");
+    assert.equal(await answered(w, file, arrival), "waits");
   },
 
-  // canon:m99y27 — A source's disclosures, details, read log and marks are never exported
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   "in a team's copy put back a knock's arrival keeps its name, and when it came is said not to be known": async (
     state,
     env,
   ) => {
-    const w = await world(state, env);
-    const { receipt } = await w.knocked("a memo");
-    w.clock.advance(HOUR);
-    const between = at(w.clock.now());
-    w.clock.advance(HOUR);
-    const memo = await w.pulled("ann", receipt);
-    const [{ arrival } = assert.fail("it never arrived")] = await arrivals(w, memo);
-    // The items, as every table of sources, are in no copy.
-    const { sql } = state.storage;
-    for (const { name } of sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray())
-      if (/intake_sources.*[^a-z]item$/.test(String(name))) sql.exec(`DELETE FROM "${name}"`);
+    const before = await world(state, env);
+    const { receipt } = await before.knocked("a memo");
+    before.clock.advance(HOUR);
+    const between = at(before.clock.now());
+    before.clock.advance(HOUR);
+    const memo = await before.pulled("ann", receipt);
+    const [{ arrival } = assert.fail("it never arrived")] = await arrivals(before, memo);
+    const w = await moved(before);
     const [left, ...more] = await arrivals(w, memo);
     assert.deepEqual([left?.arrival, left?.reached, left?.throughInbox, left?.gave], [arrival, null, true, "unstated"]);
     assert.equal(more.length, 0);
-    assert.equal(value(await asked(w, memo, arrival)), "unstated");
+    assert.equal(await answered(w, memo, arrival), "unstated");
     const { source } = await says(w, left, "someone_new", "ann");
     const taken = { source: source ?? "", of: "everything", given: between, evidence: WORDS } as const;
     await w.done("ann", recordWithdrawal, taken);
-    assert.equal(value(await asked(w, memo, arrival)), "stands");
+    assert.equal(await answered(w, memo, arrival), "stands");
   },
 
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in

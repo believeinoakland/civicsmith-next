@@ -86,6 +86,7 @@ export function consumersOf(state: SourcesState): readonly ConsumerSpec[] {
       due: wake,
       run: async (ctx): Promise<ConsumerRun> => {
         const endedRows = isDue(state);
+        if (endedRows) state.begin();
         followGone(state);
         followItems(state);
         runTelling(state, ctx);

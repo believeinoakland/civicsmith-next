@@ -22,7 +22,7 @@ const named = (holds: (op: (typeof ops)[number]) => boolean): readonly string[] 
 test("no table is cleared by a purge; what is held of a source leaves locked, and the words that show genuine never", () => {
   const { tables } = contract.SOURCES_PACKAGE;
   const left: Readonly<Record<string, string>> = {
-    ...{ paid: "exported", genuine: "exported", made_from: "exported" },
+    ...{ paid: "exported", genuine: "exported", made_from: "exported", begun: "exported" },
     ...{ genuine_words: "never", cut: "never", telling: "never", changed: "never", place: "never" },
   };
   assert.ok(Object.keys(left).every((name) => tables.some((table) => table.name === name)));
