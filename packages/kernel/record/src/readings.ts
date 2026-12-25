@@ -91,7 +91,9 @@ const BUNDLE_READING: TableReading = Object.freeze({
 });
 
 // An expunging of versions accounts for the gaps in its bundle's history, and one of a text by its digest for that
-// text. One of every text of a bundle names no digest and needs none, since every version that named them went with it.
+// text. A cut of a note took no version, and its tombstone, which names the version without its bundle, accounts for
+// none. One of every text of a bundle names no digest and needs none: every version that named them went with it, or, at
+// a cut, names what was added again.
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 function accounts({ table, key }: Parameters<OwnerReadings["accounts"]>[0]): MarkerAccounts {
   const digest = table === TEXTS.name ? digestOf(key.sha256) : null;

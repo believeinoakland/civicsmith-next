@@ -86,6 +86,9 @@
       "path": "../../../../../tools/clock"
     },
     {
+      "path": "../../../../../tools/world-following"
+    },
+    {
       "path": "../../../../../tools/world-standing-acts"
     }
   ]
