@@ -99,3 +99,49 @@ test("a heading says whether its column is of streets or of telephone numbers, h
   assert.deepEqual(reads("Phone", "FILER_PHONE_NO", "TelephoneNumber", "Fax"), Array(4).fill("phone"));
   assert.deepEqual(reads("Name", "E-mail Address", "Mailing Address City", "contributor_st"), Array(4).fill(null));
 });
+
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+test("a heading is read by the words its view holds: none of English's in another language, and a profile's own beside them", () => {
+  const reads = (extra: object, ...headings: readonly string[]) => {
+    const combined = combine([
+      { id: "words-test" as ProfileId, name: "Words (test)", covers: ["W"], test: true, ...extra },
+    ]);
+    assert.ok(combined.ok);
+    return headings.map((one) => headingReads(combined.view, one));
+  };
+  // A language no words are held for: what the profile names is read, and nothing is by English's words.
+  const spanish = {
+    language: { value: "es", basis: "TEST" },
+    vocabulary: { roster_headers: [{ role: "address", pattern: { re: "^Domicilio$", flags: "i" }, basis: "TEST" }] },
+  };
+  assert.deepEqual(reads(spanish, "Domicilio", "Address", "Phone"), ["address", null, null]);
+  // Words of another language, added to English's by a profile whose documents print them: of one word or several.
+  const added = (re: string, value?: string) => [{ pattern: { re }, ...(value && { value }), basis: "TEST" }];
+  const printed = {
+    language: { value: "en", basis: "TEST" },
+    language_words: {
+      address_heading_words: [
+        ...added("dirección|lugar de residencia", "address"),
+        ...added("vía pública", "street"),
+        ...added("así como", "joining"),
+      ],
+      phone_heading_words: added("tel[eé]fono|número móvil", "word"),
+      address_part_heading_words: [...added("ciudad", "town"), ...added("código postal", "postal_code")],
+      other_address_heading_words: added("correo|correos|correo electrónico"),
+    },
+  };
+  assert.deepEqual(
+    reads(printed, "Dirección", "DIRECCIÓN, CIUDAD", "Dirección Ciudad", "Dirección (correo electrónico)", "Teléfono"),
+    ["address", "address", null, null, "phone"],
+  );
+  assert.deepEqual(
+    reads(printed, "Lugar de residencia", "LUGAR_DE_RESIDENCIA", "Vía pública", "Vía pública así como ciudad"),
+    Array(4).fill("address"),
+  );
+  assert.deepEqual(
+    reads(printed, "Número móvil", "Dirección código postal", "Vía pública código postal", "Address correos"),
+    ["phone", null, null, null],
+  );
+  // However the heading writes a letter with its mark.
+  assert.deepEqual(reads(printed, "Dirección".normalize("NFD"), "Teléfono".normalize("NFD")), ["address", "phone"]);
+});
