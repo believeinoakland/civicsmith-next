@@ -15,6 +15,7 @@ import { claimedOf, publicWhere } from "./attribution.ts";
 import { seesConsent } from "./consent.ts";
 import { readingsSeen, readsConsent } from "./disclose.ts";
 import { evidenceRead } from "./evidence.ts";
+import { genuineGone, genuineWordsSeen } from "./genuine.ts";
 import { detailRow, History, waitingWithdrawals } from "./history.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { putBack } from "./put-back.ts";
@@ -27,6 +28,7 @@ import {
   DETAIL,
   DOUBT,
   ENTRY,
+  GENUINE_WORDS,
   GIVER,
   GONE,
   KNOWING,
@@ -70,6 +72,7 @@ class Part {
     return [
       ...sources.flatMap((source) => this.#ofSource(source)),
       ...locked(GIVER, this.#givers()),
+      ...locked(GENUINE_WORDS, genuineWordsSeen(this.#state, this.#ctx)),
       ...locked(GONE, this.#state.rows(sql`SELECT mark FROM ${GONE} ORDER BY mark`)),
     ];
   }
@@ -253,14 +256,14 @@ function seenLocked(state: SourcesState, ctx: CallContext): readonly LockedRow[]
   return new Part(state, ctx).rows();
 }
 
-/** How many details were removed for good, here or as a part says, and how many texts had an address cut: none is ever
- *  taken back, so it only grows. */
+/** How many details were removed for good, here or as a part says, how many texts had an address cut, and how many
+ *  statements of what shows a document genuine went with their documents: none is ever taken back, so it only grows. */
 const goneFor = (state: SourcesState): number =>
   Number(
     state.row(
       sql`SELECT (SELECT count(*) FROM ${REMOVED}) + (SELECT count(*) FROM ${GONE} WHERE own = 0) + (SELECT coalesce(sum(times), 0) FROM ${CUT}) AS n`,
     )?.n,
-  );
+  ) + genuineGone(state);
 
 export function sourcesLocked(sources: Sources): OwnerLocked<CallContext> {
   const state = SourcesState.of(sources);

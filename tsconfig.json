@@ -140,6 +140,9 @@
       "path": "packages/substrate/money/test"
     },
     {
+      "path": "packages/substrate/money-sums"
+    },
+    {
       "path": "packages/substrate/organisations/test"
     },
     {

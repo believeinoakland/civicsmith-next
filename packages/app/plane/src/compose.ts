@@ -53,6 +53,7 @@ import {
   type Reviewing,
   registerContested,
   registerWatchedReader,
+  reviewLocked,
   startReview,
 } from "@civicsmith/intake-review";
 import {
@@ -416,18 +417,22 @@ import {
 import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
-  contractMoneyReader,
   factsOutside,
   factsResting,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerHypothesisTest as moneyHypotheses,
   moneyLane,
-  registerPositionReader as moneyPositions,
   registerBindingResolver,
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
+import {
+  contractMoneyReader,
+  MONEY_SUMS_PACKAGE,
+  startMoneySums,
+  registerPositionReader as sumsPositions,
+} from "@civicsmith/substrate-money-sums";
 import {
   bindingResting,
   NORM_BINDING_PACKAGE,
@@ -1037,12 +1042,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the substrate ----
 
-  const money = kept(
-    startMoney({
-      ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS),
+  const fiscalYear = teamFiscalYearReader(instance);
+  const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  const moneySums = kept(
+    startMoneySums({
+      ...holds(MONEY_SUMS_PACKAGE),
       ...common,
+      record: recordOf(MONEY_SUMS_PACKAGE),
+      money,
+      entities,
       time,
-      fiscalYear: teamFiscalYearReader(instance),
+      traverse,
+      fiscalYear,
     }),
   );
   const contracts = kept(
@@ -1082,14 +1093,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on; the last two rest on nothing
-  // locked.
+  // What a part holds is put back in this order, so that each finds what it rests on; the last three rest on
+  // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
   for (const owner of [
     inboxLocked(inbox),
     sourcesLocked(sources),
     peopleLocked(people),
     captureLocked(capturing),
+    reviewLocked(reviewing),
     provenanceLocked(provenance),
   ])
     kept(registerLockedOwner(parts, owner));
@@ -1670,9 +1682,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
-    () => registerMoneyReader(contracts, contractMoneyReader(money)),
+    () => registerMoneyReader(contracts, contractMoneyReader(moneySums)),
     () => registerLineReader(money, lineReader(organisations)),
-    () => moneyPositions(money, position),
+    () => sumsPositions(moneySums, position),
     () => registerBindingResolver(money, bindingResolver(datasets)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),

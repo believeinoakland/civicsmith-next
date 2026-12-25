@@ -18,6 +18,7 @@ import * as entities from "@civicsmith/substrate-entities";
 import * as judgments from "@civicsmith/substrate-judgments";
 import * as law from "@civicsmith/substrate-law";
 import * as money from "@civicsmith/substrate-money";
+import * as moneySums from "@civicsmith/substrate-money-sums";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
@@ -223,6 +224,7 @@ test("each op is asked for by its own name", () => {
     ...policies,
     ...standards,
     ...money,
+    ...moneySums,
     ...datasets,
     ...analysis,
     ...norms,
@@ -1658,7 +1660,7 @@ test("what was committed against what was paid is noticed at the level looked at
       ]),
     },
   });
-  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money.no_award_held"])
+  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"])
     assert.ok(keys.includes(key), key);
 });
 
