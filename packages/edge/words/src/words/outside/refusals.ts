@@ -331,6 +331,10 @@ export const REFUSED_WORDS = {
   "refusal.fact.last_day": "Last day possible",
   "refusal.fact.export": "Copy",
   "refusal.fact.package": "Part of Civicsmith",
+  "refusal.fact.version": "Version",
+  "refusal.fact.wait": "Wait",
+  "refusal.fact.leg": "Thing the answer rests on",
+  "refusal.fact.ground": "Set of reasons",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",

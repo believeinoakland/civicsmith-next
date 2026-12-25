@@ -22,6 +22,8 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { withLooks } from "./followed.ts";
+import { askPlaces } from "./from-places.ts";
+import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -46,7 +48,7 @@ import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn } from "./person-lines.ts";
-import { keepsKey, officesIn, officesOn, whoKey } from "./person-offices.ts";
+import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
 import type { Memory, More, NamingAsked, OfficeAsked, Part, Reads, SourceKey, WhomKey } from "./person-page.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
@@ -61,6 +63,7 @@ const DOCUMENTS = 25;
 const NAMING = 10;
 const REGISTERS = 200;
 const FOLLOWS = 20;
+const REMOVED = 25;
 
 const askLines = (
   entity: string,
@@ -100,8 +103,11 @@ const askOffices = (
   return {
     officeNames: askLines(entity, given),
     offices: bundled(look(OPS.linesOf, { entity, ...given }), ({ items }) =>
-      Object.fromEntries(
-        officesIn(items).flatMap((office): readonly (readonly [string, Ask<OfficeAsked>])[] => {
+      Object.fromEntries([
+        ...(officesIn(items).length === 0
+          ? []
+          : [[ORIGINS, taken(askOrigins(officesIn(items)), (it): OfficeAsked => ({ origins: it }))] as const]),
+        ...officesIn(items).flatMap((office): readonly (readonly [string, Ask<OfficeAsked>])[] => {
           const who = askWho({ id: office as Entity["id"], kind: "office" }, now);
           const keeps = askLines(office, {
             kinds: ["custodian_of", "responsible_for"],
@@ -115,7 +121,7 @@ const askOffices = (
             [keepsKey(office), taken(keeps, (it): OfficeAsked => ({ keeps: it }))],
           ];
         }),
-      ),
+      ]),
     ),
   };
 };
@@ -161,8 +167,12 @@ function askMore(
     ),
     events: askEvents(id, memory.turned.events),
     graph: askGraph(id, memory, now),
+    removedLines: look(OPS.linesRemovedOf, { entity: id, after: after(memory.turned.removedLines), limit: REMOVED }),
+    ...((sort === "office" || sort === "organization") && { places: askPlaces() }),
+    ...(sort === "office" && { origins: askOrigins([id]) }),
     ...(who !== null && { who }),
     ...(sort === "person" && {
+      removedFacts: look(OPS.removedOfPerson, { person: id, after: after(memory.turned.removedFacts), limit: REMOVED }),
       facts: named(look(OPS.personFactsOf, { person: id }), (all) => ({
         documents: all.map(({ cites }) => cites.document),
       })),
@@ -236,7 +246,16 @@ export const person: Screen<Reads, Memory> = {
   opens: ["entity"],
   memory: {
     trail: [],
-    turned: { lines: [], offices: [], events: [], documents: [], naming: [], follows: [] },
+    turned: {
+      lines: [],
+      offices: [],
+      events: [],
+      documents: [],
+      naming: [],
+      follows: [],
+      removedLines: [],
+      removedFacts: [],
+    },
     source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE },
     stating: "",
@@ -305,6 +324,7 @@ export const person: Screen<Reads, Memory> = {
         { thing: called(entity.label), card: [kindWord(entity.kind)] },
         underTheName(part),
       ),
+      sortOf(entity.kind) === "office" ? layout("note", originSaid(more.origins, entity.id, more.places)) : null,
       connectionsOn(part),
       waysOn(part),
       officesOn(part),

@@ -35,6 +35,7 @@ import {
   FINDINGS,
   oneOf,
   parseDrawsFrom,
+  parseDrawsHeld,
   parseFreezeSet,
   parseReadDraw,
   parseRecordDraw,
@@ -77,6 +78,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const IDS_MAX = 100_000;
 /** The most things or draws one page answers. */
 const PAGE_MAX = 500;
+/** The most draws on a page of all that are held. */
+const DRAWS_MAX = 100;
 /** The most judged items an interval is worked out for, as `found/calc`'s `interval` takes at most. */
 const JUDGED_MAX = 2_000;
 /** The most exhibits one visit names. */
@@ -319,6 +322,44 @@ export async function drawsFromRun(
   return accept({ items, next: from + limit < seen.length ? (items.at(-1)?.key ?? null) : null });
 }
 
+/** Answers a page of the draws the call may see, whatever each was drawn from, the last made first. */
+// canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+// canon:m3nb22 — A count is a disclosure
+export async function drawsHeldRun(
+  state: DatasetsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<DrawMade>, "arguments_malformed" | "position_malformed"> {
+  const args = parseDrawsHeld(given);
+  if (!args.ok) return args;
+  const limit = wholeIn(args.value.limit, 1, DRAWS_MAX);
+  if (limit === null) return refuse("arguments_malformed");
+  const from = args.value.after === null ? null : drawRow(state, ctx, args.value.after);
+  if (args.value.after !== null && from === null) return refuse("position_malformed");
+  let before = from === null ? Number.MAX_SAFE_INTEGER : Number(from.write_order);
+  const found: Row[] = [];
+  // Many draws may be made from one set or table, whose every id is judged, so each is judged once.
+  const frames = new Map<string, boolean>();
+  const isFrameSeen = (frame: string): boolean => {
+    const isSeen = frames.get(frame) ?? frameSeen(state, ctx, frame);
+    frames.set(frame, isSeen);
+    return isSeen;
+  };
+  // One more than the page is looked for, so that a next page is told of only where the call sees something on it.
+  while (found.length <= limit) {
+    const rows = state.rows(
+      sql`SELECT * FROM ${DRAW} WHERE write_order < ${before} ORDER BY write_order DESC LIMIT ${DRAWS_MAX}`,
+    );
+    for (const row of rows)
+      if (found.length <= limit && drawSeen(state, ctx, row) && isFrameSeen(text(row.frame))) found.push(row);
+    const last = rows.at(-1);
+    if (last === undefined) break;
+    before = Number(last.write_order);
+  }
+  const items = found.slice(0, limit).map((row) => drawMade(ctx, row));
+  return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null });
+}
+
 const visitOf = (row: Row): Visit => ({
   draw: text(row.draw) as DrawKey,
   item: text(row.item),
@@ -409,12 +450,13 @@ function quotient(count: number, of: number): string {
 }
 
 /** Answers the estimate over a draw's visits with the visits: the share of judged items found yes, the exact interval
- *  for the set at the confidence, the estimated count never rounded, what was counted apart by reason, the items in
- *  tension and the assumption, at testimony's grade. A draw the call may not see whole is answered as absent. */
+ *  for the set at the confidence, the estimated count never rounded to a whole one, what was counted apart by reason,
+ *  the items in tension and the assumption, at testimony's grade. A draw the call may not see whole is answered as
+ *  absent. */
 // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
-// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded
+// canon:t6hk4d — The interval is exact for sampling without replacement, at 0.95 unless the terms state another, and the count is never rounded to a whole one
 // canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export async function spotCheckRun(

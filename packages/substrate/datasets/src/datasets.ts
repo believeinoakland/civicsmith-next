@@ -411,8 +411,9 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
     key: text(row.key) as TableKey,
-    capture: text(row.capture) as Table["capture"],
-    extent: json<SourceExtent>(row.extent),
+    // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
+    capture: row.document === null ? null : (text(row.capture) as Table["capture"]),
+    extent: row.document === null ? null : json<SourceExtent>(row.extent),
     columns: json<readonly Column[]>(row.columns),
     header: json<readonly string[]>(row.header),
     rows: Number(row.rows),
@@ -562,6 +563,8 @@ function givenByTypes(
   if (!Array.isArray(columns)) return refuse("arguments_malformed");
   const row = key === null ? null : tableRow(state, ctx, key);
   if (row === null) return refuse("table_unknown");
+  // A frozen table of uses was read from no capture, so there is none to read again.
+  if (row.document === null) return refuse("capture_unknown");
   return {
     capture: text(row.capture),
     extent: json<SourceExtent>(row.extent),

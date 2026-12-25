@@ -7,6 +7,7 @@ import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
 import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
+import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcUnmet } from "./found-calc.ts";
 import { civilTime } from "./found-civil-time.ts";
@@ -176,6 +177,7 @@ import {
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
+import { questionKeeping } from "./slice-question-keeping.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -221,6 +223,7 @@ export const VOCABULARIES = {
   "file-scanner": fileScanner,
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
+  "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
   "civil-time": civilTime,
@@ -370,6 +373,7 @@ export const VOCABULARIES = {
   "inquiry.question-act.did": inquiryQuestionActDid,
   "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
   "inquiry.leg-in.in": inquiryLegInIn,
+  "question-keeping": questionKeeping,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,

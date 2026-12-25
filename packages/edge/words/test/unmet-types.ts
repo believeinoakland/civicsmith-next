@@ -214,16 +214,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "fleet/sheet-worker": {
     between_programs: [
-      "CellCause",
       "CellError",
       "CellValue",
       "EngineFault",
       "NotAWorkbook",
       "OverLimit",
-      "RequestCode",
       "RequestMalformed",
-      "RouteUnknown",
-      "Unanswered",
       "UnsupportedSetting",
       "VersionAnswer",
       "WorkbookRefusal",
@@ -1329,6 +1325,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "PublishedReceipt",
     ],
     names: ["PublishedList"],
+  },
+  "slice/question-keeping": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],
   },
   "slice/registers": {
     starting: ["RegistrationRefused"],
