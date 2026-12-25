@@ -94,6 +94,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-file-tools':
+        specifier: workspace:*
+        version: link:../../intake/file-tools
       '@civicsmith/intake-gathering':
         specifier: workspace:*
         version: link:../../intake/gathering
@@ -672,6 +675,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-file-tools':
+        specifier: workspace:*
+        version: link:../../intake/file-tools
       '@civicsmith/intake-gathering':
         specifier: workspace:*
         version: link:../../intake/gathering
@@ -10413,6 +10419,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-file-tools':
+        specifier: workspace:*
+        version: link:../../intake/file-tools
       '@civicsmith/intake-source-parts':
         specifier: workspace:*
         version: link:../../intake/source-parts
