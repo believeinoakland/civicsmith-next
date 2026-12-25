@@ -25,6 +25,7 @@
 //   waiting       30 days with no member's act on it       deferred, or passed over where the writing refuses it
 //   passed over   nothing: it stands as it stood
 //
+//   Where a wait stands is worked out from its day, its last look and the clock (`standsAt` of `waits.ts`).
 //   A reminder is asked for, moved to another day or taken back by its member, and is nothing once its wait has ended.
 //
 // Which one place answers each fact:
@@ -41,17 +42,21 @@
 //   the last position the feed of drawings gave         the table `last`
 //   whether drawings are told in a copy put back        `untold` of the table `kept`, where a package tells them
 //   a member's day to be reminded                       the table `reminder`
+//   whether a wait has ended                            its `ended`, by which a reminder of it is nothing any more
 //   what work over a question serves                    the reader registered, asked each time
 //   what day it is                                      the clock, in the zone of the team's jurisdiction
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
+import { parseActor, type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type HeldQuestion, heldQuestion, type WriteRefused, writeHeld } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { ACTS, type ActName, type Gives, type Meets } from "./states.ts";
 import { must, refuse } from "./values.ts";
+
+/** Who a write is attributed to that no call makes. */
+const ITSELF = must(parseActor("inquiry"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.InquiryStart;
@@ -74,9 +79,16 @@ export class State {
   rows(statement: Statement): readonly Row[] {
     return must(read(this.given.store, statement), "a statement");
   }
-  /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
-  transact<T, K extends string>(ctx: CallContext, work: (tx: Transaction) => Outcome<T, K, OffendingItems>) {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work) as Outcome<
+  /** So many random bytes as lower-case hexadecimal. */
+  draw(bytes: number): string {
+    const drawn = new Uint8Array(bytes);
+    this.given.randomness.fill(drawn);
+    return [...drawn].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  /** Runs the work as one transaction, attributed to the caller, or to this package where no call makes it; a refusal
+   *  it returns undoes it. */
+  transact<T, K extends string>(ctx: CallContext | null, work: (tx: Transaction) => Outcome<T, K, OffendingItems>) {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as Outcome<
       T,
       K,
       OffendingItems
@@ -88,10 +100,13 @@ export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => 
 
 // ---- a member's own act ----
 
+/** Whether a call isn't a member's own session. */
+export const sessionRefused = (ctx: CallContext): boolean =>
+  ctx.class !== "interface" || ctx.session === null || ctx.away;
 /** Why a call may make no act of a member's: ops admit the class, and the package judges the session and the
  *  capability. */
 export function actRefused(state: State, ctx: CallContext): NotASession | CapabilityMissing | null {
-  if (ctx.class !== "interface" || ctx.session === null || ctx.away) return "not_a_session";
+  if (sessionRefused(ctx)) return "not_a_session";
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
 /** Why a member may not work in a project they name. An act asks for the position, never for the sight. */
@@ -170,3 +185,6 @@ export function written<N extends ActName>(
   if (!done.ok && !met.includes(done.code)) throw new Error(`inquiry: ${name} was refused as ${done.code}`);
   return done as Outcome<HeldQuestion, Meets<N>, OffendingItems>;
 }
+
+/** What an act that judged a question as it was seen answers. */
+export const judged = ({ id, seen }: HeldQuestion): C.QuestionJudged => ({ question: id, seen });

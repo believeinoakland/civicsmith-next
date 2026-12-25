@@ -1,20 +1,25 @@
-// Starting: the consumer registered, every op provided, and the handle made. The slots that a package above fills are
+// Starting: the producer of items and the consumer registered, every op provided, and the handle made. The slots that a package above fills are
 // fields of `State`.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { ageingConsumer } from "./ageing.ts";
+import * as Aside from "./aside.ts";
 import * as Asking from "./asking.ts";
 import * as D from "./declare.ts";
+import { producer } from "./items.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
+import * as Waits from "./waits.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 export const startInquiry: typeof C.startInquiry = (start) => {
   const state = new State(start);
   const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, ageingConsumer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -47,6 +52,11 @@ export const startInquiry: typeof C.startInquiry = (start) => {
     provide(D.rewordQuestion, PARSE.rewordQuestion, Asking.rewordRun),
     provide(D.tieSubjects, PARSE.tieSubjects, Asking.tieRun),
     provide(D.makeTeamQuestion, PARSE.makeTeamQuestion, Asking.makeTeamRun),
+    provide(D.reopenQuestion, PARSE.reopenQuestion, Aside.reopenRun),
+    provide(D.setQuestionAside, PARSE.setQuestionAside, Aside.setAsideRun),
+    provide(D.setWait, PARSE.setWait, Waits.setWaitRun),
+    provide(D.answerWait, PARSE.answerWait, Waits.answerWaitRun),
+    provide(D.remindMeOfWait, PARSE.remindMeOfWait, Waits.remindRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(state as object as C.Inquiries);

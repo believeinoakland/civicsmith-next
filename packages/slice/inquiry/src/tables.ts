@@ -72,8 +72,7 @@ export const PASSED_OVER = table(
   (t) => [sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, why TEXT NOT NULL)`],
   { key: ["question"] },
 );
-/** What this copy alone keeps of itself: that its drawings are to be told anew, and the secret that positions of a page
- *  are sealed under. */
+/** What this copy alone keeps of itself: `untold`, that its drawings are to be told anew. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   key: ["name"],
   bundleColumn: null,
