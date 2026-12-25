@@ -665,8 +665,10 @@ export type StandingAsked = {
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, a label, a standing's words or words as written are blank or past their limit, or a detector's label,
- *  denominator or derivation uses a word no result says; the detail names it. */
+/** A reason, a label, a standing's words or words as written are blank or past their limit; a member's reason, which is
+ *  kept for good, begins with a web address; or a detector's label, denominator or derivation uses a word no result
+ *  says. The detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
@@ -1578,6 +1580,6 @@ export const acceptMoneyProposal: Op<
 export const setAsideMoneyProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideMoneyProposalImpl;

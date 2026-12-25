@@ -24,7 +24,7 @@ import {
 } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { spanOf } from "./period.ts";
-import { idText, isObject, keysAre, LIST_MAX, memberText, text } from "./shapes.ts";
+import { idText, isObject, keysAre, LIST_MAX, memberReason, text } from "./shapes.ts";
 import { standingInRow } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { ATTESTATION, FACT, WITHDRAWAL } from "./tables.ts";
@@ -87,7 +87,7 @@ export async function withdrawFactRun(
   const args = parseWithdrawFact(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");

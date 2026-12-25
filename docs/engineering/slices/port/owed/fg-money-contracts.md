@@ -4,10 +4,10 @@ The papers are [`substrate-money.ts`](../../splits/contracts/substrate-money.ts)
 
 | Paper | Formatted | Bound | At most | The drawing expected |
 |---|---|---|---|---|
-| `substrate-money.ts` | 85,220 | 88,003 | 88,958 | 79 KB |
+| `substrate-money.ts` | 85,392 | 88,175 | 89,130 | 79 KB |
 | `substrate-money-sums.ts` | 42,076 | 43,104 | 43,377 | 33 KB |
 
-"Bound" is worked out by script: each constant bound from the file of `src/` it comes from today, a new one from a file for ops or for functions. "At most" has every constant that is no op in a file of its own. Neither passes 90,000. `money` has some 1,040 to spare at the worst, so what `slice/registers` wants of it (some 1 KB) still just fits; after that it is cut again, as the drawing names it, its types beneath.
+"Bound" is worked out by script: each constant bound from the file of `src/` it comes from today, a new one from a file for ops or for functions. "At most" has every constant that is no op in a file of its own. Neither passes 90,000. `money` has some 870 to spare at the worst, so what `slice/registers` wants of it (some 1 KB) is measured before it is added; past the line it is cut again, as the drawing names it, its types beneath.
 
 **Every item is there, by script.** `main` has the 167 items of the drawing, none more and none fewer. Each stands in exactly one paper: 128 in `money`, 39 in `money-sums`. 134 read as they did, comment and canon lines word for word, but for how a constant is declared. 33 are changed, below, and 33 are new, 20 and 13. No citation is lost between the two. Both were type-checked together, in a scratch copy, with the contract of every other package on `main`, and with every paper of `splits/contracts/` in place of its package's; and once more by a small use of both, in which what `statesOf` answers goes through `statesCounted`. The papers of `slice/action`, `action-keeping`, `sweeps` and `tool/team-copy` have errors there of their own, which don't touch money.
 

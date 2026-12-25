@@ -3,6 +3,7 @@
 // as the member's own, the uptake kept.
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -31,7 +32,7 @@ import { seenRow } from "./facts.ts";
 import { holdFact, type Judging, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
-import { isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
+import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -224,7 +225,7 @@ export async function acceptMoneyProposalRun(
   const args = parseAcceptMoneyProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
@@ -265,10 +266,12 @@ export async function setAsideMoneyProposalRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const { reason } = args.value;
+  if (reason !== null && beginsWithAddress(reason)) return refuse("text_malformed", tells(field("reason")));
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !seen(state, ctx, heldIn(row))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));

@@ -19,7 +19,7 @@ import {
 } from "./declare.ts";
 import { factRow, factSeen, seenRow } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { idText, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
+import { idText, memberReason, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { MONEY_SET, PROPOSAL, SET_ACT } from "./tables.ts";
 import { field, tells, textTold, timeFault } from "./told.ts";
@@ -95,7 +95,7 @@ export async function createSetRun(
   if (!oneOf(SET_PURPOSES, args.value.purpose)) return refuse("vocabulary_unknown", tells(field("purpose")));
   const purpose: SetPurpose = args.value.purpose;
   const label = memberText(args.value.label, NAME_MAX);
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (label === null) return refuse("text_malformed", textTold("label", args.value.label, NAME_MAX));
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   let concerns: EntityId | null = null;
@@ -164,7 +164,7 @@ export async function actInSetRun(
   const args = parseActInSet(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const set = setRow(state, args.value.set);
   if (set === null) return refuse("set_unknown");

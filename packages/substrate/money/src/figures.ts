@@ -14,7 +14,7 @@ import { parseSayWhetherSame } from "./declare.ts";
 import { boundOf, concernsSeen, factRow, factSeen, figureOf, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
-import { idText, memberText, text, textOrNull } from "./shapes.ts";
+import { idText, memberReason, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
 import { MoneyState, runIn } from "./state.ts";
 import { FACT, SAME_FACT, SAME_SAID, WITHDRAWAL } from "./tables.ts";
@@ -556,7 +556,7 @@ export async function sayWhetherSameRun(
   const args = parseSayWhetherSame(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const { same } = args.value;
   const facts = [...new Set(args.value.facts)] as MoneyFactId[];

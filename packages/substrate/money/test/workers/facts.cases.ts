@@ -586,6 +586,8 @@ export const Cases = casesObject({
     const doc = document(w);
     const id = await fact(w, doc);
     refusedWith(await act(w, withdrawFact, { fact: id, reason: " " }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(await act(w, withdrawFact, { fact: id, reason: "https://paid.example/?q=paving" }), "text_malformed");
     refusedWith(await act(w, withdrawFact, { fact: "MNY-2026-9999", reason: "a typo" }), "fact_unknown");
     refusedWith(await act(w, withdrawFact, { fact: id, reason: "a typo" }, w.ctx.sessionless), "not_a_member");
     const done = await wrote(w, withdrawFact, { fact: id, reason: "a typo" });
