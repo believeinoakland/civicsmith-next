@@ -13,9 +13,9 @@ import {
   ownersAi,
   setLimits,
   switchAccount,
-} from "../../contract.ts";
-import { adapter, ai, dollars, from, listOf, plan, reached, stated } from "./lists.ts";
-import { HOUR, LIMITS, refusedWith, value, world } from "./support.ts";
+} from "../../../contract.ts";
+import { adapter, ai, dollars, from, listOf, plan, reached, stated } from "../lists.ts";
+import { HOUR, LIMITS, refusedWith, value, world } from "../support.ts";
 
 const TEAM = { kind: "team" } as const;
 const OWN = { kind: "own" } as const;

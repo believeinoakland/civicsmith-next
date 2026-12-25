@@ -1,16 +1,15 @@
 // Where a day and a month begin and end for the team, placed when it is asked.
 import { dayRange, localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { profiles, teamZone } from "@civicsmith/kernel-instance";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { Day } from "@civicsmith/slice-ai-catalog";
-import type { AiState } from "./state.ts";
+import { DAY_MS } from "../instants.ts";
+import type { UseState } from "./state.ts";
 
 /** A stretch of time in milliseconds, its first instant included and its last not. */
 export type Stretch = { readonly begins: number; readonly ends: number };
-
-export const DAY_MS = 86_400_000;
 
 const second = (ms: number): string => instantAt(ms, "second");
 
@@ -48,7 +47,7 @@ function known(day: string | { readonly refused: string }): string {
 
 /** The team's days now: in its governing zone, and in UTC while neither it nor its profiles give one. */
 // canon:0c78dx — Set a limit on your account, if you want one: for everything or for one use, a day or a month
-export async function daysFor(state: AiState, ctx: CallContext): Promise<Days> {
+export async function daysFor(state: UseState, ctx: CallContext): Promise<Days> {
   const [stated, chosen] = [
     await call(state.given.ops, ctx, teamZone, {}),
     await call(state.given.ops, ctx, profiles, {}),
@@ -61,6 +60,5 @@ export async function daysFor(state: AiState, ctx: CallContext): Promise<Days> {
 
 /** The day in UTC, which counts sent to Civicsmith's service are placed by. */
 export const utcDay = (ms: number): Day => second(ms).slice(0, 10) as Day;
-export const instantOf = (ms: number): Instant => instantAt(ms, "millisecond");
 /** Whole days from one calendar day to another. */
 export const daysApart = (from: Day, to: Day): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);

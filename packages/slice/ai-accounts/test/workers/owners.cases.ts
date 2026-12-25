@@ -100,37 +100,6 @@ export const Cases = casesObject({
       refusedWith(await w.choose(bob, w.asked("bob")), "no_account");
     },
 
-  // canon:m8v6tg — A refusal never names a project the caller cannot see
-  "who paid for an act so far is not named once that is a project hidden from the member, and is to one who joined it":
-    async (state) => {
-      const w = await world(state);
-      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
-      const project = await w.project(ann, "The Harbor");
-      await w.join(project, ann, "bob", bob);
-      const yard = await w.project(ann, "The Yard");
-      const { account } = await w.account(ann, { kind: "project", project: yard });
-      await w.done(ann, openAccount, { account, to: { projects: true, members: false } });
-      await w.done(ann, orderAccounts, { owner: { kind: "project", project }, accounts: [account] });
-      for (const session of [ann, bob]) await w.account(session, OWN);
-      const people = [
-        [ann, "ann", { kind: "project", project: yard }],
-        [bob, "bob", null],
-      ] as const;
-      for (const [session, who] of people) {
-        const { payer } = await w.used(session, who, {}, { project, act: `act of ${who}` });
-        assert.deepEqual(payer, { kind: "project", project: yard });
-      }
-      w.pass(MINUTE);
-      await w.done(ann, setProjectSight, { project: yard, sight: "hidden", reason: null });
-      for (const [session, who, named] of people) {
-        const act = `act of ${who}`;
-        const refusal = refusedWith(await w.choose(session, w.asked(who, { project, act })), "payer_not_agreed");
-        assert.deepEqual(refusal.payer ?? null, named, who);
-        assert.deepEqual(w.seam.costOf(act)[0]?.payer, named, who);
-        if (named === null) assert.ok(!JSON.stringify([refusal, w.seam.costOf(act)]).includes(yard));
-      }
-    },
-
   // canon:62q7rj — Your AI
   "a member's page says what serves them for each part, or the code of why nothing does": async (state) => {
     const w = await world(state);

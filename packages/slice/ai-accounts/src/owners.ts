@@ -12,14 +12,17 @@ import {
   type ProjectId,
   projectStanding,
 } from "@civicsmith/kernel-authority";
-import { type ForTeam, runOf } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
-import type { AccountOwner } from "../contract.ts";
+import type { AccountOwner, AiAccountsStart } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import type { Running } from "./running.ts";
 import type { AiState } from "./state.ts";
+
+/** A state by which `kernel/authority` is asked of projects and of members. */
+export type Asking = Running & { readonly given: Pick<AiAccountsStart, "ops" | "joined" | "hidden"> };
 
 /** An owner as the tables name one. */
 export type OwnerKey = "team" | `project:${string}` | `member:${string}`;
@@ -41,12 +44,12 @@ export const isSession = (ctx: CallContext): boolean => ctx.class === "interface
 /** Whether a call is by a session whose member is active still: they may be deactivated while an act of theirs waits,
  *  and what it then connected would count as connected since they left. */
 // canon:szpcqh — A member is never deleted
-export const isActiveSession = (state: AiState, ctx: CallContext): boolean =>
+export const isActiveSession = (state: Running, ctx: CallContext): boolean =>
   isSession(ctx) && memberOf(state, ctx.caller).active;
 
 /** Whether a member may own an account now, and when their latest deactivation was. */
 // canon:szpcqh — A member is never deleted
-export function memberOf(state: AiState, member: Actor): { readonly active: boolean; readonly left: string | null } {
+export function memberOf(state: Running, member: Actor): { readonly active: boolean; readonly left: string | null } {
   const row = state.row(sql`SELECT active, deactivated_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
   return {
     active: row !== null && Number(row.active) === 1,
@@ -58,7 +61,7 @@ export function memberOf(state: AiState, member: Actor): { readonly active: bool
 // canon:4f53bk — Sight is asked before position
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export async function placeIn(
-  state: AiState,
+  state: Asking,
   ctx: CallContext,
   project: ProjectId,
 ): Promise<Outcome<"joined" | "owner", ProjectAbsent | NotAParticipant | NotJoined>> {
@@ -72,28 +75,16 @@ export async function placeIn(
   return refuse(position === "invited" ? "not_joined" : "not_a_participant");
 }
 
-/** Whether a member whom the call is not by has joined a project, and the code where they have not. */
-// canon:m8v6tg — A refusal never names a project the caller cannot see
-export function placeOf(
-  state: AiState,
-  project: ProjectId,
-  member: Actor,
-): Outcome<true, ProjectAbsent | NotAParticipant> {
-  if (state.given.joined(project, member) === true) return accept(true);
-  return refuse(state.given.hidden(project)?.hidden === false ? "not_a_participant" : "project_absent");
-}
-
-/** The member a call acts for, by a session of theirs or by an open run of an AI credential of theirs; `null` where it
- *  acts for none. The scheduler's calls act for none either. */
-// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
-export async function actsFor(state: AiState, ctx: CallContext): Promise<Actor | null> {
-  if (isSession(ctx)) return ctx.caller;
-  if (ctx.class !== "assistant" || ctx.run === null) return null;
-  // An assistant's context names its credential, and not whose it is.
-  const run = await call(state.given.ops, ctx, runOf, { run: ctx.run.id });
-  if (!run.ok || run.value.closed !== null) return null;
-  const { principal } = run.value;
-  return principal === ("team" satisfies ForTeam) ? null : principal;
+/** The code that refuses a caller with no session, or no place in the project named, or `null`. */
+export async function notPlaced(
+  state: Asking,
+  ctx: CallContext,
+  project: ProjectId | null,
+): Promise<NotASession | PositionCode | null> {
+  if (!isSession(ctx)) return "not_a_session";
+  if (project === null) return null;
+  const place = await placeIn(state, ctx, project);
+  return place.ok ? null : place.code;
 }
 
 /** Whether the caller may set what an owner owns: the team's is an administrator's, a project's any one owner's, and a
@@ -128,14 +119,4 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
 }
 
 /** Whether a project is, or must be taken to be, hidden. */
-export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
-
-/** An owner as a member may be told of one, or `null` where it is a project hidden from them; for no member's work, any
- *  hidden one. */
-// canon:m8v6tg — A refusal never names a project the caller cannot see
-export const namedTo = (state: AiState, member: Actor | null, owner: AccountOwner): AccountOwner | null =>
-  owner.kind !== "project" ||
-  !isHidden(state, owner.project) ||
-  (member !== null && state.given.joined(owner.project, member) === true)
-    ? owner
-    : null;
+export const isHidden = (state: Asking, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;

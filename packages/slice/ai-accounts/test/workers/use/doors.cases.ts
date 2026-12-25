@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
 import { type AiList, type ListedPlan, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { orderAccounts } from "../../contract.ts";
-import { ai, from, KEYS, listOf, plan, reached, SMALL } from "./lists.ts";
-import { refusedWith, value, world } from "./support.ts";
+import { orderAccounts } from "../../../contract.ts";
+import { ai, from, KEYS, listOf, plan, reached, SMALL } from "../lists.ts";
+import { refusedWith, value, world } from "../support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const SEATS = from<ListedPlan["plan"]>("teams-seats");
