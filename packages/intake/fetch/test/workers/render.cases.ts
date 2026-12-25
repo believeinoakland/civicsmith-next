@@ -545,16 +545,21 @@ export const Cases = casesObject({
     const lost = `${WEB}/20200302000000id_/${gone}`;
     w.net.on(`${WEB}/20200102030405id_/${gone}`, { status: 302, headers: { location: lost } });
     w.net.on(lost, "unreachable");
-    const parts = [rows, plain, gone].map((url) => ({ url }));
+    const refused = "https://data.example.org/refused";
+    const unheld = `${WEB}/20190101000000id_/${refused}`;
+    w.net.on(`${WEB}/20200102030405id_/${refused}`, { status: 302, headers: { location: unheld } });
+    w.net.on(unheld, { status: 404 });
+    const parts = [rows, plain, gone, refused].map((url) => ({ url }));
     w.team.shown.set(original, { parts, movesTo: next });
     const visit = await visited(w, order);
     const { answer, loads } = await render(w, visit, order);
     assert.deepEqual(
-      loads.map(({ address, archivedAt }) => [address, archivedAt]),
+      loads.map(({ address, status, archivedAt }) => [address, status, archivedAt]),
       [
-        [rows, "2020-03-01T00:00:00Z"],
-        [plain, null],
-        [gone, null],
+        [rows, 200, "2020-03-01T00:00:00Z"],
+        [plain, 200, null],
+        [gone, null, null],
+        [refused, 404, null],
       ],
     );
     const page = value(answer);

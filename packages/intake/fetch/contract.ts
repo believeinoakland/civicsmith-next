@@ -1006,8 +1006,9 @@ export const fetchPart: (
  *  whose loads is a copy of its own, taken days or years from the page. It is what the archive itself named in leading
  *  this very load to its copy. It is `null` where that isn't known, the archive having led the load nowhere, or while
  *  others were being loaded, whose it could have been: when that copy was taken is then to be stated as unknown, and the
- *  page's own instant never stands in for it. It is `null` too for a load that nothing answered, and for every load of a
- *  page its publisher served. */
+ *  page's own instant never stands in for it. It is `null` too for a load answered with any status but one of success,
+ *  since a copy of a refusal can't be told from the archive's own; for one that nothing answered; and for every load of
+ *  a page its publisher served. */
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type RenderLoad = {
   readonly address: string;

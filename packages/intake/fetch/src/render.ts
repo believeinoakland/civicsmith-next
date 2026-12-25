@@ -104,6 +104,8 @@ class Loads {
         this.originals.add(`https://${url.hostname}`);
     }
     const archivedAt = this.#archived ? this.#overseer.handedOver(address) : null;
+    // Led to a copy, the archive may still answer with a refusal of its own, which a copy of a refusal can't be told from.
+    const isServed = status !== null && status >= 200 && status < 300;
     const digest = addressSha256 === null ? null : parseSha256(addressSha256);
     await this.#take({
       address,
@@ -112,7 +114,7 @@ class Loads {
       outcome: OUTCOMES[outcome],
       status,
       bytes,
-      archivedAt: status === null ? null : archivedAt,
+      archivedAt: isServed ? archivedAt : null,
     });
   };
 }
