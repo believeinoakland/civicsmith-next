@@ -233,19 +233,20 @@ test("what a machine read, and what the file carries beside its text, is labeled
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
 // canon:315838 — Type a transcription of a part, and have a second member attest it
 test("a document whose reading was refused whole can be read again and typed", () => {
-  const { acts } = drawn(document, {
+  const { acts, keys } = drawn(document, {
     memory: { reread: "whole" },
     readings: {
       document: holding(),
       text: yes({ ...TEXT, bytes: 1, state: { text: "not_read", why: { why: "encrypted" } } }),
       rereading: yes({
         each: [{ item: "INFO-1", outcome: { ok: true, value: {} } }],
-        all: { pages: 1, ocrPages: 1, pictures: 0, about: null, stales: false },
+        all: { pages: null, ocrPages: null, pictures: 0, about: null, stales: false },
         seen: "s",
       }),
     },
   });
   assert.ok(acts.includes("read_again") && acts.includes("type_part"));
+  assert.ok(keys.includes("screen.document.reread-pages-untold"));
 });
 
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
@@ -348,7 +349,7 @@ test("a page with no words says why, and shows none of the next page's", () => {
       unread: yes(page({ of: "page", page: 6, why: "no-ocr-worker", refusal: null, owed: true })),
     },
   });
-  assert.equal(keys.filter((key) => key === codeWord("acquisition", "no-ocr-worker")).length, 2);
+  assert.equal(keys.filter((key) => key === codeWord("text", "no-ocr-worker")).length, 2);
   assert.ok(!text.includes("Words of page eight."));
 });
 
@@ -362,7 +363,7 @@ test("what a reader could not tell of a text it read whole is shown, and never a
   const untold = { ...part, code: "hidden-words-untold", textLost: false };
   const whole = showing(untold);
   assert.ok(whole.includes("screen.document.text-noted") && !whole.includes("screen.document.not-read"));
-  assert.ok(whole.includes(codeWord("acquisition", "hidden-words-untold")));
+  assert.ok(whole.includes(codeWord("text", "hidden-words-untold")));
   const both = showing(untold, { ...part, code: "part-unreadable", textLost: true });
   assert.ok(both.includes("screen.document.text-noted") && both.includes("screen.document.not-read"));
 });

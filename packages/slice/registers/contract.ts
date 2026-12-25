@@ -1969,8 +1969,8 @@ export const interestSource: (registers: Registers) => InterestSource = interest
 export const standingBehind: (registers: Registers) => PauseReader = standingBehindImpl;
 
 /** Takes the handle, and returns what `slice/content` asks of a document that is a register's kept file, at most
- *  `ROWS_ANSWER_MAX` bytes of cells at a time. Given to `intake/acquisition` too, as its `registerRegisterFiles`,
- *  `holds` tells it that the document is not to be read into the text of the record. */
+ *  `ROWS_ANSWER_MAX` bytes of cells at a time. Given to `intake/text` too, as its `registerRegisterFiles`,
+ *  `holds` tells it that the document is not to be read into the text of the record, from the commit that files it. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export const rowPlaces: (registers: Registers) => RowPlaces = rowPlacesImpl;

@@ -3027,6 +3027,7 @@ export const SCREEN_WORDS = {
   "screen.document.readers-differ": {
     en: "The two copies were read by different programs, so a difference may come from the reading and not from the document.",
   },
+  "screen.document.reads-alike": { en: "The two read alike, though the files differ." },
   "screen.document.record": { en: "The record of this copy" },
   "screen.document.record-means": { en: "When this copy came in, how, and who gave it." },
   "screen.document.redact": { en: "Make a copy with parts covered" },
@@ -3054,6 +3055,7 @@ export const SCREEN_WORDS = {
   "screen.document.reread-about": { en: "about {seconds} seconds" },
   "screen.document.reread-count-pictures": { en: "{pictures} pictures" },
   "screen.document.reread-pages": { en: "{pages} pages" },
+  "screen.document.reread-pages-untold": { en: "How many pages it has isn't known." },
   "screen.document.reread-pictures": { en: "The pictures beside its text that nobody has read" },
   "screen.document.reread-refused": { en: "This can't be read again:" },
   "screen.document.reread-says": {
@@ -5469,6 +5471,9 @@ export const SCREEN_WORDS = {
     en: "The table is kept as it stands in its document. Nothing in the document changes.",
   },
   "screen.calculation.table-title": { en: "A table your team holds" },
+  "screen.calculation.table-unordered": {
+    en: "Another version of this table is held, and neither file's own date says which is the later:",
+  },
   "screen.calculation.table-which": { en: "The table they come from" },
   "screen.calculation.tables": { en: "Tables your team holds" },
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },

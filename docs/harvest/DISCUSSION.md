@@ -49,6 +49,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - The contracts are presumed right. Known faults aren't accepted (481), nor reported as routine.
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
 - Of 25 December: when a published case's document must be destroyed, it goes alone (559, 606).
+- Published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed: nothing more is designed or built for it. What is taken out of what exists isn't decided yet (727).
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
 - A member who left a project still gets the answer of a run they started there, without what rests on its documents (597).
 - A litigation hold covers what prompted it too, and an escalation can end with "no breach" (598).

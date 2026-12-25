@@ -270,6 +270,7 @@ test("the fiscal period holding a date follows the body's fiscal year with its s
     code: "spans_two_fiscal_years",
     fills: { value: "2026", label: "FY2025-26", label_2: "FY2026-27" },
   });
+  assert.deepEqual(two.trace, sb, "the candidates are counted on the same fiscal year");
   assert.equal(fiscalPeriod({ date: edtf("2026-08", HFX), body: SB, jurisdiction: t }).label, "FY2026-27");
   assert.deepEqual(period({ date: edtf("2026/..", HFX), body: SB, jurisdiction: t }).why, {
     code: "date_open_end",

@@ -16,7 +16,8 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -365,49 +366,161 @@ export function tableSeen(state: DatasetsState, ctx: CallContext, row: Row): boo
   return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
+/** A declaration by its number. */
+const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
+  state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`)[0];
+
 /** Whether the call may see a declaration, by its number. */
 export function declarationSeen(state: DatasetsState, ctx: CallContext, declaration: number): boolean {
-  const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`);
+  const row = declarationOf(state, declaration);
   return row !== undefined && tableSeen(state, ctx, row);
 }
 
-/** A supersession as it is kept: the number of the declaration superseded, and of the one superseding, which stand in a
- *  table that travels, so a copy put back has the same. */
-const SUPERSESSION = /^(\d+)-(\d+)$/;
-const declarationsIn = (one: SupersessionId): readonly [number, number] => {
-  const read = SUPERSESSION.exec(one);
-  if (read === null) throw new TypeError("datasets: what was given is no supersession");
-  return [Number(read[1]), Number(read[2])];
+/** A supersession as it is kept: the number of the declaration superseded, of the one superseding, and of each further
+ *  declaration of the superseded table that the superseding one isn't later than. They stand in a table that travels,
+ *  so a copy put back has the same. */
+const SUPERSESSION = /^\d+-\d+(?:-\d+)*$/;
+
+/** The declarations of one vintage key and period, those of each table together, in the order declared, and whether one
+ *  of them is later than another. */
+type Dataset = {
+  readonly tables: ReadonlyMap<string, readonly Row[]>;
+  readonly isLater: (one: Row, other: Row) => boolean;
+  /** Whether one table supersedes another, each pair judged once. */
+  readonly isSuperseded: (key: string, by: string) => boolean;
 };
 
-/** Every supersession of a table, whoever may see it, the earliest superseding declaration first: each of a declaration
- *  of it by a later one of another table with the same vintage and period. */
-export const supersessionsIn = (state: DatasetsState, key: string): readonly SupersessionId[] => {
-  const period = (vintage: unknown) => canonicalJson(json<Vintage>(vintage).valid as unknown as JsonValue);
-  return state
+/** The datasets read for one page or table, each once, by vintage key and period. */
+type Datasets = Map<string, Dataset>;
+
+/** The vintages a table was declared with, whoever may see the declarations. */
+const vintagesOf = (state: DatasetsState, key: string): readonly Row[] =>
+  state.rows(
+    sql`SELECT DISTINCT vintage_key, vintage FROM ${DATA_TABLE} WHERE key = ${key} AND vintage_key IS NOT NULL ORDER BY vintage_key, vintage`,
+  );
+
+/** The declarations of a vintage that are asked about, and their order: by the dates their documents state of
+ *  themselves, as far as the call may see these, all read at once. Two readings of one place in one capture have the
+ *  same dates, so there alone the later reading is the later. A table supersedes another where one of its declarations
+ *  is later than every one of the other's, so that no two supersede each other. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: (row: Row) => boolean): Dataset {
+  const rows = state
     .rows(
-      sql`SELECT a.seq AS superseded, a.vintage AS held, b.seq AS superseding, b.vintage AS later FROM ${DATA_TABLE} a JOIN ${DATA_TABLE} b ON b.vintage_key = a.vintage_key AND b.seq > a.seq AND b.key != a.key WHERE a.key = ${key} ORDER BY b.seq, a.seq`,
+      sql`SELECT seq, key, capture, extent, document, focus FROM ${DATA_TABLE} WHERE vintage_key = ${text(vintage.vintage_key)} AND vintage = ${text(vintage.vintage)} ORDER BY seq`,
     )
-    .filter((one) => period(one.held) === period(one.later))
-    .map((one) => `${Number(one.superseded)}-${Number(one.superseding)}` as SupersessionId);
-};
-
-/** Whether a supersession holds for the call: only where it may see both declarations. */
-// canon:m3nb22 — A count is a disclosure
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export const isSupersessionSeen = (state: DatasetsState, ctx: CallContext, one: SupersessionId): boolean =>
-  declarationsIn(one).every((declaration) => declarationSeen(state, ctx, declaration));
-
-/** The first table the call may see that superseded a table, or `null`. */
-function supersededBy(state: DatasetsState, ctx: CallContext, key: string): TableKey | null {
-  const first = supersessionsIn(state, key).find((one) => isSupersessionSeen(state, ctx, one));
-  if (first === undefined) return null;
-  const [later] = state.rows(sql`SELECT key FROM ${DATA_TABLE} WHERE seq = ${declarationsIn(first)[1]}`);
-  return later === undefined ? null : (text(later.key) as TableKey);
+    .filter(asked);
+  const tables = new Map<string, Row[]>();
+  for (const row of rows) {
+    const of = tables.get(text(row.key));
+    if (of === undefined) tables.set(text(row.key), [row]);
+    else of.push(row);
+  }
+  const documentOf = (row: Row) => text(row.document) as DocumentId;
+  // Most tables stand alone in their vintage, and then no date is read.
+  let order: ReturnType<typeof statedOrder> | undefined;
+  const isLater = (one: Row, other: Row) =>
+    one.capture === other.capture && one.extent === other.extent
+      ? Number(one.seq) > Number(other.seq)
+      : (order ??= statedOrder(state.time, ctx, rows.map(documentOf)))(documentOf(one), documentOf(other)) === "later";
+  const judged = new Map<string, boolean>();
+  const isSuperseded = (key: string, by: string) => {
+    const pair = `${key} ${by}`;
+    const known = judged.get(pair);
+    if (known !== undefined) return known;
+    const own = tables.get(key) ?? [];
+    const found = own.length > 0 && (tables.get(by) ?? []).some((other) => own.every((one) => isLater(other, one)));
+    judged.set(pair, found);
+    return found;
+  };
+  return { tables, isLater, isSuperseded };
 }
 
-/** A held table as the call reads it: a table that superseded it is named only where the call may see that one. */
-export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table {
+/** Every supersession of a table by the dates the call may see, whoever may see the declarations, the superseding one
+ *  declared first before the others: each keeps by which declarations of its own the table would stand, for a call that
+ *  sees one of them. */
+export const supersessionsIn = (state: DatasetsState, ctx: CallContext, key: string): readonly SupersessionId[] =>
+  vintagesOf(state, key).flatMap((vintage) => {
+    const { tables, isLater } = datasetOf(state, ctx, vintage, () => true);
+    const own = tables.get(key) ?? [];
+    return [...tables]
+      .filter(([other]) => other !== key)
+      .flatMap(([, others]) => others)
+      .sort((a, b) => Number(a.seq) - Number(b.seq))
+      .flatMap((other) => {
+        const earlier = own.filter((one) => isLater(other, one));
+        const standing = own.filter((one) => !earlier.includes(one));
+        return earlier.map(
+          (one) => [one, other, ...standing].map(({ seq }) => Number(seq)).join("-") as SupersessionId,
+        );
+      });
+  });
+
+/** Whether a supersession holds for the call: it sees both declarations, and none by which the table stands. One of
+ *  these no longer held says that the supersession is no longer as it was named, so it holds for nobody. */
+// canon:m3nb22 — A count is a disclosure
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function isSupersessionSeen(state: DatasetsState, ctx: CallContext, one: SupersessionId): boolean {
+  if (!SUPERSESSION.test(one)) throw new TypeError("datasets: what was given is no supersession");
+  const [own, other, ...standing] = one.split("-").map((declaration) => declarationOf(state, Number(declaration)));
+  if (own === undefined || other === undefined) return false;
+  return (
+    tableSeen(state, ctx, own) &&
+    tableSeen(state, ctx, other) &&
+    standing.every((row) => row !== undefined && !tableSeen(state, ctx, row))
+  );
+}
+
+/** Of several tables, one that no other of them supersedes: the one declared first where they stand in no order. */
+function latestOf(keys: readonly string[], isSuperseded: (key: string, by: string) => boolean): TableKey | null {
+  let latest = keys[0];
+  const passed = new Set<string>();
+  for (let moved = latest !== undefined; moved; ) {
+    moved = false;
+    for (const key of keys)
+      if (latest !== undefined && !passed.has(key) && isSuperseded(latest, key)) {
+        passed.add(latest);
+        latest = key;
+        moved = true;
+      }
+  }
+  return (latest as TableKey | undefined) ?? null;
+}
+
+/** The latest table that superseded a table, and the latest of those that stand beside it in no order, among those the
+ *  call may see. */
+// canon:m3nb22 — A count is a disclosure
+function standingOf(
+  state: DatasetsState,
+  ctx: CallContext,
+  key: string,
+  read: Datasets,
+): Pick<Table, "supersededBy" | "unordered"> {
+  const among = vintagesOf(state, key).map((vintage) => {
+    const name = canonicalJson([text(vintage.vintage_key), text(vintage.vintage)]);
+    const held = read.get(name) ?? datasetOf(state, ctx, vintage, (row) => tableSeen(state, ctx, row));
+    read.set(name, held);
+    return held;
+  });
+  const isSuperseded = (one: string, by: string) => among.some((dataset) => dataset.isSuperseded(one, by));
+  // A vintage of which the call sees no declaration of this table says nothing of it.
+  const beside = among.filter(({ tables }) => tables.has(key)).flatMap(({ tables }) => [...tables.keys()]);
+  const others = [...new Set(beside)].filter((other) => other !== key);
+  return {
+    supersededBy: latestOf(
+      others.filter((other) => isSuperseded(key, other)),
+      isSuperseded,
+    ),
+    unordered: latestOf(
+      others.filter((other) => !isSuperseded(key, other) && !isSuperseded(other, key)),
+      isSuperseded,
+    ),
+  };
+}
+
+/** A held table as the call reads it: another table is named only where the call may see that one. */
+export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
     key: text(row.key) as TableKey,
@@ -423,7 +536,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
     vintage,
-    supersededBy: supersededBy(state, ctx, text(row.key)),
+    ...standingOf(state, ctx, text(row.key), read),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
@@ -826,7 +939,8 @@ export async function tablesHeldRun(
     if (last === undefined) break;
     before = Number(last.seq);
   }
-  const items = found.slice(0, limit).map((row) => tableOf(state, ctx, row));
+  const read: Datasets = new Map();
+  const items = found.slice(0, limit).map((row) => tableOf(state, ctx, row, read));
   return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null });
 }
 

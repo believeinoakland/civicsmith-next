@@ -876,14 +876,16 @@ export const calculationForCase: (
 // canon:m3nb22 — A count is a disclosure
 export type StalePosition = Branded<string, "StalePosition">;
 
-/** One staling: the calculation, the input whose fingerprint changed, and when it was marked. */
+/** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. */
 export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
- *  staling of a calculation the call may see whole recorded after it, once, by the first cause the call may see, with
- *  the position to read after: the one given where nothing it may see was marked since. A position must be one this
- *  package made, and the limit within its range. Read by the slices that re-evaluate what cites a calculation; stored
- *  results do not change. */
+ *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
+ *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
+ *  lifted. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
+ *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
+ *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
+ *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,

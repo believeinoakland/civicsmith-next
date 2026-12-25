@@ -679,8 +679,9 @@ export function gradeFactsOfRun(
   });
 }
 
-/** The stalings after a position, of calculations the call may see whole, each once, by the first cause it may see; and
- *  the position of the last answered, or the one given where none is. What is withheld moves nothing. */
+/** The calculations the call may see whole that became stale to it after a position and still are, each once however
+ *  many causes came or went since; and the position of the last answered, or the one given where none is. What is
+ *  withheld moves nothing. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function staleSinceRun(
@@ -699,10 +700,11 @@ export function staleSinceRun(
   let next = after;
   for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
     if (items.length === limit) break;
-    const { seq, id, calculation, input, at } = stalingOf(row);
+    const { seq, id, calculation, at } = stalingOf(row);
     if (calculationRow(state, ctx, calculation) === null) continue;
-    if (stalingSeen(state, ctx, calculation)?.seq !== seq) continue;
-    items.push({ calculation: calculation as CalculationId, input, at: at as Instant });
+    const stale = stalingSeen(state, ctx, calculation);
+    if (stale?.since !== seq) continue;
+    items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant });
     next = id as string as StalePosition;
   }
   return accept({ items, next });
@@ -741,16 +743,18 @@ const STALENESS_BATCH = 100;
 const STALENESS_EVERY = 60 * 60 * 1000;
 const STALENESS_PHASE = 40;
 
-/** What made a calculation stale: the input, and the supersession where a later table superseded what it was computed
- *  over, `null` for any other change, which stales it for every call. */
+/** What made a calculation stale: the input, and the supersession where a table whose source is later by its own date,
+ *  or a new reading of the same one, superseded what it was computed over, `null` for any other change, which stales it
+ *  for every call. */
 type Cause = { readonly input: string; readonly by: SupersessionId | null };
 
 /** The consumer that marks a calculation stale, once for each cause, where an input's fingerprint is no longer what it
  *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
  *  calculation stale) or the input can no longer be read, and a workbook where a standing binding's source is
  *  superseded or no longer read. A supersession is marked as itself, so it stales the calculation only for a call
- *  it holds for, and a calculation so marked is still watched. It re-reads the held calculations in passes, a batch
- *  a firing, a pass an hour; nothing recomputes, and stored results do not change. */
+ *  it holds for, and a calculation so marked is still watched: the pass after a date is drawn, corrected or marked
+ *  stale marks what stands since, and that what stands no more has lapsed. It re-reads the held calculations in passes,
+ *  a batch a firing, a pass an hour; nothing recomputes, and stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
@@ -775,11 +779,15 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
       const rows = state.rows(
         sql`SELECT * FROM ${CALCULATION} WHERE seq > ${after} ORDER BY seq LIMIT ${STALENESS_BATCH}`,
       );
+      const lapses: number[] = [];
       const marks = rows.flatMap((row) => {
         const id = text(row.id);
-        const marked = new Set(stalingsOf(state, id).map((one) => one.by));
+        const standing = stalingsOf(state, id).filter((one) => one.lapsed === null);
+        const marked = new Set(standing.map((one) => one.by));
         if (marked.has(null)) return [];
         const causes = text(row.engine) === "workbook" ? bindingCauses(state, ctx, id) : inputCauses(state, ctx, row);
+        const stands = new Set(causes.map((cause) => cause.by));
+        lapses.push(...standing.filter((one) => !stands.has(one.by)).map((one) => one.seq));
         const fresh = new Map<SupersessionId | null, Cause>();
         for (const cause of causes) if (!marked.has(cause.by) && !fresh.has(cause.by)) fresh.set(cause.by, cause);
         return [...fresh.values()].map((cause) => ({ id, ...cause }));
@@ -793,22 +801,25 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
             sql`INSERT INTO ${STALED} (id, calculation, input, supersession, made_at) VALUES (${staling}, ${id}, ${input}, ${by}, ${state.now()})`,
           );
         }
+        // After the marks, so that a calculation stale by one cause and then by another is stale all along.
+        for (const seq of lapses)
+          runIn(tx, sql`UPDATE ${STALED} SET lapsed = (SELECT max(seq) FROM ${STALED}) WHERE seq = ${seq}`);
         runIn(
           tx,
           sql`INSERT INTO ${STALENESS_CURSOR} (one, after, began) VALUES (1, ${end}, ${began}) ON CONFLICT (one) DO UPDATE SET after = excluded.after, began = CASE WHEN ${after} = 0 THEN excluded.began ELSE began END`,
         );
       });
-      return { endedRows: marks.length > 0 };
+      return { endedRows: marks.length + lapses.length > 0 };
     },
     holdsItself: false,
   };
 }
 
-/** What stales a table's reader: the table no longer read, or each supersession of it. */
+/** What stales a table's reader: the table no longer read, or each supersession of it by the dates the call may see. */
 const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, table: TableKey): readonly Cause[] =>
   countedSeen(state, ctx, { table }) === null
     ? [{ input, by: null }]
-    : supersessionsOf(state.datasets, table).map((by) => ({ input, by }));
+    : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
  *  table superseded, or a calculation stale, whose causes it takes on. How a table, a set or a draw stands is told
@@ -819,7 +830,9 @@ const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly
     if ("table" in ref) return tableCauses(state, ctx, name, ref.table);
     const now = "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, ref);
     if (now === null || typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
-    return "calculation" in ref ? stalingsOf(state, ref.calculation).map(({ by }) => ({ input: name, by })) : [];
+    if (!("calculation" in ref)) return [];
+    const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);
+    return standing.map(({ by }) => ({ input: name, by }));
   });
 
 /** Whether a calculation's inputs, or a workbook's standing bindings, no longer read as they were computed over, by a
@@ -855,8 +868,15 @@ const bindingCauses = (state: AnalysisState, ctx: CallContext, calculation: stri
       return source.cites !== undefined && state.sees(ctx, source.cites.document) ? [] : [{ input, by: null }];
     });
 
-/** A staling held: its number, its id, its calculation, its cause and when it was marked. */
-type Staling = Cause & { readonly seq: number; readonly id: string; readonly calculation: string; readonly at: string };
+/** A staling held: its number, its id, its calculation, its cause, when it was marked and where in the feed it lapsed,
+ *  `null` while its cause stands. */
+type Staling = Cause & {
+  readonly seq: number;
+  readonly id: string;
+  readonly calculation: string;
+  readonly at: string;
+  readonly lapsed: number | null;
+};
 
 const stalingOf = (row: Row): Staling => ({
   seq: Number(row.seq),
@@ -865,16 +885,34 @@ const stalingOf = (row: Row): Staling => ({
   input: text(row.input),
   by: textOrNull(row.supersession) as SupersessionId | null,
   at: text(row.made_at),
+  lapsed: row.lapsed === null ? null : Number(row.lapsed),
 });
 
-/** A calculation's stalings, in the order marked, whoever may see their causes. */
+/** A calculation's stalings, in the order marked, whoever may see their causes, those lapsed among them. */
 const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling[] =>
   state.rows(sql`SELECT * FROM ${STALED} WHERE calculation = ${calculation} ORDER BY seq`).map(stalingOf);
 
-/** The staling that made a calculation stale to the call: the first whose cause holds for it; `undefined` for none. */
+/** How a calculation is stale to the call: the input of the first cause that stands and holds for it, and the number of
+ *  the staling since which it has been stale to it without a break, by whatever causes; `undefined` where it isn't. What
+ *  the feed told of it at that number is so never told again while it stays stale, and is told anew once it was not. */
 // canon:m3nb22 — A count is a disclosure
-const stalingSeen = (state: AnalysisState, ctx: CallContext, calculation: string): Staling | undefined =>
-  stalingsOf(state, calculation).find((one) => one.by === null || supersessionSeen(state.datasets, ctx, one.by));
+// canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+function stalingSeen(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+): { readonly input: string; readonly since: number } | undefined {
+  const all = stalingsOf(state, calculation);
+  if (all.every((one) => one.lapsed !== null)) return undefined;
+  const holding = all.filter((one) => one.by === null || supersessionSeen(state.datasets, ctx, one.by));
+  const standing = holding.find((one) => one.lapsed === null);
+  if (standing === undefined) return undefined;
+  // Every staling that held to a call where the next was marked, and through it to the one that stands, is of one run.
+  let since = standing.seq;
+  for (const one of holding.toReversed())
+    if (one.seq < since && one.lapsed !== null && one.lapsed >= since) since = one.seq;
+  return { input: standing.input, since };
+}
 
 /** Where a held calculation stands to the call: stale by a cause it may see, or as last recomputed. */
 export const statusSeen = (state: AnalysisState, ctx: CallContext, row: Row): RecomputeStatus =>

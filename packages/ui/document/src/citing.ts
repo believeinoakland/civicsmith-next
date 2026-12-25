@@ -152,7 +152,7 @@ type Words = Extract<PieceRead["text"], { readonly stretches: unknown }>;
 // canon:a91wgz — Document
 const saidOf = ({ part, says, hidden, machineRead }: Omit<Words["stretches"][number], "from" | "to">): View | null => {
   const all = [
-    part === null || RUNNING.has(part) ? null : said(codeWord("acquisition", part)),
+    part === null || RUNNING.has(part) ? null : said(codeWord("text", part)),
     says === "envelope" ? said("screen.document.beside-the-text") : null,
     hidden ? said("screen.document.hidden") : null,
     machineRead ? said("screen.document.machine-read") : null,

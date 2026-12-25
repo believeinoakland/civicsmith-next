@@ -59,7 +59,16 @@ import {
 } from "./calculation-page.ts";
 import { recomputesOn } from "./calculation-recompute.ts";
 import { type Frame, type Frames, framesFound, sampleOn, spotCheckOn } from "./calculation-spot.ts";
-import { askFile, askTables, newerOf, readInBy, sourceOf, tablesHeld, vintageOf } from "./calculation-tables.ts";
+import {
+  askFile,
+  askTables,
+  newerOf,
+  readInBy,
+  sourceOf,
+  tablesHeld,
+  unorderedOf,
+  vintageOf,
+} from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -566,6 +575,7 @@ const tableOn = (view: CalculationView): View =>
       layout("note", readInBy(table, from)),
       table.vintage === null ? null : layout("note", vintageOf(table)),
       table.supersededBy === null ? null : layout("note", newerOf(table)),
+      table.unordered === null ? null : layout("note", unorderedOf(table)),
       layout(
         "sheet",
         ...table.columns.map(({ name, type, unit }, nth) =>

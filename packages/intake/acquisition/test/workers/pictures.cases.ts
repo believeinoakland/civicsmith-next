@@ -1,282 +1,183 @@
-// Pictures that stand beside a document's text: told of, read one by one at a member's request, and given at their own
-// place alone.
 import assert from "node:assert/strict";
+import { picturesOf, textsHeld } from "@civicsmith/intake-text";
+import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { readFrontier } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  besideText,
-  citedFacts,
-  contentOf,
-  contentRead,
-  linesOf,
-  passageText,
-  picturesOf,
-  pictureTriesOf,
-  type RereadWhat,
-  readAgain,
-  readingsAfter,
-  readingsOf,
-  readText,
-  rereadCost,
-  textReader,
-  unreadOf,
-} from "../../contract.ts";
-import { docx, pdf } from "./made.ts";
-import { fakeOcr, HOUR, sha256Of, value, type World, world } from "./support.ts";
+import { type PdfPage, pdfOf, zipOf } from "./files.ts";
+import { ENDED, ocrRead, ocrStandIn, refusal } from "./workers.ts";
+import { HOUR, type World, world } from "./world.ts";
 
-const page = { after: null, limit: 200 };
-const BIG = [60, 100, 460, 400] as const;
-const SMALL = [100, 450, 400, 700] as const;
-const REPORT = pdf([
-  { text: ["The bridge report of the engineer", "The cracks are shown below"], pictures: [BIG, SMALL] },
-  { text: ["The second page has words alone and no picture"] },
-]);
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+type Rect = readonly [number, number, number, number];
+const UPPER: Rect = [72, 420, 540, 700];
+const LOWER: Rect = [72, 100, 540, 380];
+/** A page of words that shows two pictures beside them. */
+const CHARTS: PdfPage = { lines: ["Spending by year."], pictures: [UPPER, LOWER] };
 
-async function again(w: World, document: string, what: RereadWhat): Promise<void> {
-  const documents = [{ document, what }];
-  const { seen } = await w.done("ann", rereadCost, { documents });
-  const [asked] = await w.done("ann", readAgain, { documents, seen, reason: "the sign in it matters" });
-  if (asked === undefined || !asked.outcome.ok) assert.fail(JSON.stringify(asked));
-}
-const picturesIn = async (w: World, document: string) => (await w.done("ann", picturesOf, { document, ...page })).items;
+const shown = async (w: World, document: Id<string>) =>
+  (await w.done("ann", picturesOf, { document, after: null, limit: 20 })).items;
+/** The pictures beside a document's text, as a member asks for them. */
+const placesOf = async (w: World, document: Id<string>) =>
+  (await shown(w, document)).map(({ picture }) => picture) as unknown as readonly JsonValue[];
+const askPictures = async (w: World, who: "ann" | "bo", document: Id<string>): Promise<void> => {
+  const pictures = await placesOf(w, document);
+  const [asked] = await w.askAgain(who, [{ document, what: { again: "pictures", pictures } }]);
+  if (asked?.ok !== true) assert.fail(`not asked for: ${JSON.stringify(asked)}`);
+};
+const readingOf = (w: World, document: Id<string>) => {
+  const [held] = textsHeld(w.text, w.whole, [document]);
+  return typeof held === "object" && held !== null ? held.reading.reading : assert.fail("nothing is read");
+};
+/** What is told of each picture: that it was read, or why it was not. */
+const told = async (w: World, document: Id<string>) =>
+  (await shown(w, document)).map(({ words }) => (words.are === "read" ? "read" : [words.why, words.refusal]));
 
 export const Cases = casesObject({
-  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-  "a picture beside a page's text is read when asked for, as a unit of its own that moves nothing else": async (
+  // canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+  // canon:arfq6z — What each level's looks record
+  "pictures are read one at a time, two members' requests in turn, and nothing else of the document changes": async (
     state,
     env,
   ) => {
-    const ocr = fakeOcr();
-    ocr.say(`rect ${BIG}`, ["WEIGHT LIMIT 3 TONS"]);
-    const w = await world(state, env, { ocr });
-    const document = await w.read(REPORT);
-    assert.deepEqual(await w.stands(document), {
-      text: "read",
-      complete: "partial",
-      picturesUnread: true,
-      onlyPictures: true,
-      overLimit: false,
-    });
-    assert.deepEqual(ocr.asked, [], "nothing is asked of the engine by itself");
-    assert.deepEqual((await w.items("ann")).length, 0, "pictures unread are no stopping short");
-    const [first, second] = await picturesIn(w, document);
-    assert.deepEqual(first?.words, { are: "unread", why: "not-reached", refusal: null, owed: true, asked: null });
-    assert.equal(first?.askable, true);
-    assert.deepEqual((await w.shown(document)).better, ["pictures_now_readable"]);
-    const before = await w.shown(document);
-    const facts = value(citedFacts(w.acquiring, document));
-    const cost = await w.done("ann", rereadCost, {
-      documents: [{ document, what: { again: "pictures", pictures: "unread" } }],
-    });
-    assert.deepEqual([cost.all.pictures, cost.all.pages, cost.all.stales], [2, 0, false]);
-    await again(w, document, { again: "pictures", pictures: [first?.picture as never] });
-    assert.equal((await w.shown(document)).again?.what, "pictures");
+    const ocr = ocrStandIn((asked, n) => ocrRead(asked, `Chart ${n}.`));
+    const w = await world(state, env, ocr);
+    const [one, other] = [await w.bring(pdfOf([CHARTS])), await w.bring(pdfOf([CHARTS, CHARTS]))];
+    const before = readingOf(w, one);
+    const digest = (document: Id<string>) => w.digests.get(document);
+    await askPictures(w, "ann", one);
+    await askPictures(w, "bo", other);
     await w.settle();
-    assert.deepEqual(ocr.asked, [`rect ${BIG}`]);
-    const [read] = await picturesIn(w, document);
-    if (read?.words.are !== "read") assert.fail(JSON.stringify(read));
     assert.deepEqual(
-      read.words.chain.map(({ step }) => step),
-      ["pixels", "ocr"],
-    );
-    assert.equal(read.words.cap.letter, null);
-    assert.deepEqual([read.words.digestChecked, read.words.asked.by, read.words.triedSince], [true, "ann", null]);
-    const units = (await w.done("ann", readText, { document, from: null, limit: 9 })).items;
-    assert.deepEqual(
-      units.map(({ kind, machineRead }) => [kind, machineRead]),
+      ocr.asked.map((ask) => [ask.digest === digest(one), ask.page, ask.picture]),
       [
-        ["body", false],
-        ["picture-words", true],
-        ["body", false],
+        [true, 0, { rect: UPPER }],
+        [false, 0, { rect: UPPER }],
+        [true, 0, { rect: LOWER }],
+        [false, 0, { rect: LOWER }],
+        [false, 1, { rect: UPPER }],
+        [false, 1, { rect: LOWER }],
       ],
     );
-    assert.ok(w.index.texts(document).includes("WEIGHT LIMIT 3 TONS"));
-    // Its words are given at its own place, and at no other.
-    const ann = await w.as("ann");
-    const at = (place: object) => passageText(w.acquiring, ann, document as never, place as never);
-    const own = value(at(read.picture));
+    assert.deepEqual([...w.found(one)].sort(), ["Chart 1.", "Chart 3.", "Spending by year."]);
+    assert.equal(readingOf(w, one), before);
+    const [first] = await shown(w, one);
+    if (first?.words.are !== "read") assert.fail("its words are not told");
+    assert.deepEqual([first.words.asked.by, first.words.digestChecked], ["ann", false]);
+    assert.equal(w.rowsOf("work").length, 0);
     assert.deepEqual(
-      [own.parts.map(({ text }) => text), own.machineRead, own.cap?.letter],
-      [["WEIGHT LIMIT 3 TONS"], true, null],
+      w.rowsOf("told").map(({ member, short }) => [member, short]),
+      [
+        ["ann", 0],
+        ["bo", 0],
+      ],
     );
-    for (const place of [
-      { kind: "document", ref: "it" },
-      { kind: "pdf-page", ref: "page 1", page: 0 },
-    ]) {
-      const other = value(at(place));
-      assert.equal(other.machineRead, false);
-      assert.ok(other.parts.every(({ text }) => !text.includes("TONS")));
-    }
-    const bytes = { kind: "image", ref: "it", page: 0, rect: BIG };
-    assert.deepEqual(at(bytes), { ok: false, code: "place_not_text" });
-    assert.deepEqual(at({ ...bytes, rect: SMALL, citedAs: "text" }), { ok: false, code: "place_not_text" });
-    const after = await w.shown(document);
-    assert.equal(after.reading?.reading, before.reading?.reading);
-    assert.deepEqual(after.reading?.chain, before.reading?.chain);
-    const now = value(citedFacts(w.acquiring, document));
-    assert.deepEqual([now.chain, now.pictures.length, facts.pictures.length], [facts.chain, 1, 0]);
-    const told = w.heard.at(-1);
-    assert.deepEqual([told?.pages, told?.pictures.map((one) => [one.before, one.now?.length])], [[], [[null, 2]]]);
+    const { entries } = await w.done("ann", readFrontier, { level: "content", part: "looked", after: null, limit: 10 });
+    const values = entries.items.map((item) => (item as never as { latest: { detail: object } }).latest.detail);
+    const detail = (read: number, pictures: number) => ({
+      code: "text_tried",
+      values: { stands: "whole", read, unread: 0, pictures },
+    });
     assert.deepEqual(
-      readingsAfter(w.acquiring, null, 9).readings.map((one) => one.reading === one.before),
-      [false, true],
+      values.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      [detail(1, 2), detail(2, 4)],
     );
-    assert.equal((await w.done("ann", readingsOf, { document, ...page })).items.length, 1);
-    assert.deepEqual(
-      (await w.done("ann", linesOf, { document, of: { picture: read.picture }, ...page })).items.map(
-        ({ text }) => text,
-      ),
-      ["WEIGHT LIMIT 3 TONS"],
-    );
-    // The other is still unread, so the document is read in part.
-    assert.deepEqual(
-      (await w.done("ann", unreadOf, { document, ...page })).items.map(
-        (one) => one.of === "page_in_part" && one.unreadPictures,
-      ),
-      [1],
-    );
-    await again(w, document, { again: "pictures", pictures: [second?.picture as never] });
-    await w.settle();
-    // One the engine found nothing in stays unread for that, and is offered no more.
-    const [, tried] = await picturesIn(w, document);
-    assert.deepEqual(tried?.words.are === "unread" && [tried.words.why, tried.words.owed, tried.words.asked?.by], [
-      "nothing-read",
-      false,
-      "ann",
-    ]);
-    assert.deepEqual((await w.shown(document)).better, []);
-    assert.equal(after.state.text === "read" && after.state.complete, "partial");
   },
-
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
-  "words once read stand until words are read there again, and every request is told": async (state, env) => {
-    const ocr = fakeOcr();
-    ocr.say(`rect ${BIG}`, ["WEIGHT LIMIT 3 TONS"]);
-    const w = await world(state, env, { ocr });
-    const document = await w.read(REPORT);
-    const [first] = await picturesIn(w, document);
-    const picture = first?.picture as never;
-    await again(w, document, { again: "pictures", pictures: [picture] });
+  // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
+  "each picture that gives no words says why, and a worker that answers nothing is waited for once in a request":
+    async (state, env) => {
+      const ocr = ocrStandIn((asked, n) => {
+        if (n === 1) return ocrRead(asked, "The first chart.");
+        if (n === 2) return ocrRead(asked, "By another engine.", "6.0");
+        if (n === 3) return refusal("nothing-read", { digestChecked: false });
+        if (n === 4) return refusal("picture-not-taken", { why: "several-there" });
+        return ENDED;
+      });
+      const w = await world(state, env, ocr);
+      const document = await w.bring(pdfOf([CHARTS, CHARTS, CHARTS]));
+      ocr.isThere = false;
+      await askPictures(w, "ann", document);
+      await w.settle();
+      await w.pass(HOUR);
+      assert.equal(ocr.asked.length, 8);
+      assert.deepEqual(await told(w, document), [
+        "read",
+        ["engine-differs", null],
+        ["nothing-read", "nothing-read"],
+        ["refused", "picture-not-taken"],
+        ["worker-failed", "worker-unreachable"],
+        ["worker-failed", "worker-unreachable"],
+      ]);
+      assert.deepEqual([w.rowsOf("work").length, w.rowsOf("told")[0]?.short], [0, 1]);
+    },
+  "a picture of an office file is asked for by the digest of its part": async (state, env) => {
+    const ocr = ocrStandIn((asked) => ocrRead(asked, "A plan of the park."));
+    const w = await world(state, env, ocr);
+    const picture = "a picture, as its bytes stand in the file";
+    const document = await w.bring(docxOf("The park is planned.", picture));
+    await askPictures(w, "ann", document);
     await w.settle();
-    ocr.say(`rect ${BIG}`, { code: "picture-not-taken", why: "encrypted" });
-    await again(w, document, { again: "pictures", pictures: [picture] });
-    await w.settle();
-    const [kept] = await picturesIn(w, document);
-    if (kept?.words.are !== "read") assert.fail(JSON.stringify(kept));
-    assert.deepEqual([kept.words.triedSince?.why, kept.words.triedSince?.refusal], ["refused", "picture-not-taken"]);
-    ocr.say(`rect ${BIG}`, ["WEIGHT LIMIT 5 TONS"]);
-    const cost = await w.done("ann", rereadCost, {
-      documents: [{ document, what: { again: "pictures", pictures: [picture] } }],
-    });
-    assert.equal(cost.all.stales, true);
-    await again(w, document, { again: "pictures", pictures: [picture] });
-    await w.settle();
-    const tries = (await w.done("ann", pictureTriesOf, { document, picture, ...page })).items;
     assert.deepEqual(
-      tries.map(({ gave }) => (gave.gave === "words" ? gave.current : gave.why)),
-      [true, "refused", false],
+      ocr.asked.map(({ page, picture: named }) => [page, named]),
+      [[0, { part: sha256(new TextEncoder().encode(picture)) }]],
     );
-    assert.deepEqual(
-      w.index.texts(document).filter((text) => text.includes("TONS")),
-      ["WEIGHT LIMIT 5 TONS"],
-    );
-    assert.notEqual(w.heard.at(-1)?.pictures[0]?.before, null);
-    assert.equal(
-      await w.refused("ann", pictureTriesOf, { document, picture: { kind: "image", ref: "x", page: 1 }, ...page }),
-      "picture_absent",
-    );
-    // Read again whole, the document still shows it there, and keeps its words with their chain.
-    await again(w, document, { again: "whole" });
-    await w.settle();
-    const [carried] = await picturesIn(w, document);
-    assert.equal(carried?.words.are, "read");
-    assert.deepEqual(
-      w.index.texts(document).filter((text) => text.includes("TONS")),
-      ["WEIGHT LIMIT 5 TONS"],
-    );
-    assert.deepEqual(w.heard.at(-1)?.pictures, []);
+    assert.deepEqual(await told(w, document), ["read"]);
   },
-
-  // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  "an office file's picture is asked for by its member, and the document is whole once each is read": async (
+  // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+  "a request for pictures says about when it ends": async (state, env) => {
+    const ocr = ocrStandIn((asked) => {
+      w.clock.advance(10_000);
+      return ocrRead(asked, "A chart.");
+    });
+    const w = await world(state, env, ocr);
+    const document = await w.bring(pdfOf(Array(5).fill(CHARTS)));
+    await askPictures(w, "ann", document);
+    await w.once();
+    const progress = (await w.standing(document)).again?.progress ?? assert.fail("nothing is asked of it");
+    const { about, read, total } = progress;
+    assert.ok(read > 0 && total === 10);
+    assert.equal(Date.parse(String(about)) - w.clock.now(), (total - read) * 10_000);
+  },
+  // canon:arfq6z — What each level's looks record
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a request for pictures ends short once the bytes are found to be others, and whoever asked is told": async (
     state,
     env,
   ) => {
-    const ocr = fakeOcr();
-    const part = sha256Of(PNG);
-    ocr.say(`part ${part}`, ["ORG CHART OF THE CLERK"]);
-    const w = await world(state, env, { ocr });
-    const document = await w.read(docx(["The clerk's office."], [], PNG));
-    const reader = textReader(w.acquiring);
-    const ann = await w.as("ann");
-    assert.equal(await reader(ann, document as never, "CHART"), null, "a picture unread may hold it");
-    assert.equal(await reader(ann, document as never, "clerk"), true);
-    const [shown] = await picturesIn(w, document);
-    assert.deepEqual([shown?.at, shown?.picture.kind === "image" && shown.picture.part], [null, part]);
-    assert.deepEqual(
-      (await w.done("ann", unreadOf, { document, ...page })).items.map((one) => one.of === "part" && one.code),
-      ["picture-unread"],
-    );
-    await again(w, document, { again: "pictures", pictures: "unread" });
-    await w.settle();
-    assert.deepEqual(await w.stands(document), {
-      text: "read",
-      complete: "whole",
-      picturesUnread: false,
-      onlyPictures: false,
-      overLimit: false,
+    const ocr = ocrStandIn(({ digest }) => {
+      w.altered.add(digest);
+      return refusal("digest-mismatch");
     });
-    assert.deepEqual((await w.done("ann", unreadOf, { document, ...page })).items, []);
-    assert.equal(await reader(ann, document as never, "CHART"), true);
-    assert.equal(await reader(ann, document as never, "sheriff"), false);
-    const content = await w.done("ann", contentOf, { document, ...page });
-    assert.equal(content.ofPart, false);
-    // The read a package makes where no op is reached answers the same.
-    const read = contentRead(w.acquiring, ann, { document: document as never, ...page });
-    assert.deepEqual(read, { ok: true, value: content });
-    const images = await w.done("ann", besideText, { document, what: "image", ...page });
-    assert.deepEqual(
-      images.items.map((one) => one.of === "image" && one.digest),
-      [part],
-    );
-  },
-
-  // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
-  "without an engine no picture can be asked for, and one that stops answering is waited for once": async (
-    state,
-    env,
-  ) => {
-    const without = await world(state, env);
-    const document = await without.read(REPORT);
-    const [first] = await picturesIn(without, document);
-    assert.deepEqual(
-      [first?.askable, first?.words.are === "unread" && first.words.why],
-      ["no_ocr_worker", "no-ocr-worker"],
-    );
-    assert.deepEqual((await without.shown(document)).better, []);
-    const ask = { documents: [{ document, what: { again: "pictures", pictures: "unread" } as const }] };
-    assert.deepEqual(
-      (await without.done("ann", rereadCost, ask)).each.map(({ outcome }) => !outcome.ok && outcome.code),
-      ["no_ocr_worker"],
-    );
-    const ocr = fakeOcr();
-    ocr.state.down = true;
-    const w = await world(state, env, { ocr });
-    await again(w, document, { again: "pictures", pictures: "unread" });
+    const w = await world(state, env, ocr);
+    const document = await w.bring(pdfOf([CHARTS]));
+    await askPictures(w, "ann", document);
     await w.settle();
-    assert.equal((await w.shown(document)).again?.stalled?.code, "worker-unreachable");
-    await w.pass(HOUR);
-    assert.deepEqual(ocr.asked.length, 3);
+    assert.deepEqual([textsHeld(w.text, w.whole, [document])[0], w.index.units.size], ["held", 0]);
     assert.deepEqual(
-      (await picturesIn(w, document)).map(({ words }) => words.are === "unread" && [words.why, words.owed]),
-      [
-        ["worker-failed", true],
-        ["worker-failed", true],
-      ],
+      w.rowsOf("told").map(({ member, short, what }) => [member, short, what]),
+      [["ann", 1, "pictures"]],
     );
-    assert.equal((await w.shown(document)).again, null);
+    assert.equal(w.rowsOf("work").length, 0);
+    await w.mend(document);
+    const { entries } = await w.done("ann", readFrontier, { level: "content", part: "looked", after: null, limit: 10 });
+    assert.equal(entries.items.length, 1);
   },
 });
+
+/** A word-processing file of one paragraph and one picture. */
+function docxOf(words: string, picture: string): Uint8Array {
+  const types = "http://schemas.openxmlformats.org/package/2006/content-types";
+  const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const relations = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const main = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>';
+  return zipOf({
+    "[Content_Types].xml": `${xml}<Types xmlns="${types}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="${main}"/></Types>`,
+    "_rels/.rels": `${xml}<Relationships xmlns="${relations}"><Relationship Id="rId1" Type="${office}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/document.xml": `${xml}<w:document xmlns:w="${word}" xmlns:r="${office}" xmlns:a="${drawing}"><w:body><w:p><w:r><w:t>${words}</w:t></w:r></w:p><w:p><w:r><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:r></w:p></w:body></w:document>`,
+    "word/_rels/document.xml.rels": `${xml}<Relationships xmlns="${relations}"><Relationship Id="rId1" Type="${office}/image" Target="media/image1.png"/></Relationships>`,
+    "word/media/image1.png": picture,
+  });
+}

@@ -1,35 +1,51 @@
-// What this package declares to the store and to ops: its name, the corpus and what it depends on.
-import {
-  type CorpusScope,
-  type PackageDeclaration,
-  type PackageName,
-  parsePackageName,
-} from "@civicsmith/kernel-store";
+// What the package declares: itself, and the fixed values of its contract.
+import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { TABLES } from "./tables.ts";
+import { must } from "./values.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`interpretation: ${name} is not a package's name`);
-  return parsed.value;
-}
+const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME = nameOf("intake-interpretation");
+/** Opaque, with no slug: an id tells nothing, not even how many there are. */
+export const PART_ASK_ID: IdKind<"PART"> = must(
+  declareIdKind("PART", "opaque", null, false),
+  "the id kind of a request to interpret",
+);
 
 export const INTERPRETATION_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
-  name: named("@civicsmith/intake-interpretation"),
+  name: PACKAGE_NAME,
   scope: "corpus",
-  tables: Object.freeze([]),
-  idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-authority"),
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-record"),
-    named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-review"),
-    named("@civicsmith/intake-withholding"),
-    named("@civicsmith/intake-file-safety"),
-    named("@civicsmith/intake-text"),
-    named("@civicsmith/intake-acquisition"),
-    named("@civicsmith/slice-looks"),
-  ]),
+  tables: TABLES,
+  idKinds: Object.freeze([PART_ASK_ID]),
+  // Every package of `dependencies` whose handle, ops or rows it reaches; a call to any other's op is refused.
+  dependsOn: Object.freeze(
+    [
+      "kernel-store",
+      "kernel-ops",
+      "kernel-record",
+      "kernel-scheduler",
+      "kernel-work",
+      "intake-capture",
+      "intake-file-safety",
+      "intake-review",
+      "intake-text",
+      "intake-withholding",
+      "slice-looks",
+      "substrate-entities",
+      "substrate-ties",
+      "substrate-time",
+    ].map(nameOf),
+  ),
+}) as PackageDeclaration<CorpusScope>;
+
+export const WHAT_IS_READ: typeof C.WHAT_IS_READ = Object.freeze({
+  always: Object.freeze(["profile", "text", "content"] as const),
+  whenAsked: Object.freeze(["cells", "names", "dates", "agenda_files"] as const),
 });
+export const NAMES_MAX: typeof C.NAMES_MAX = 200;
+export const TABLE_CELLS_MAX: typeof C.TABLE_CELLS_MAX = 2_000;
+export const CLEANED_MAX: typeof C.CLEANED_MAX = 20_000;
+export const PARTS_MAX: typeof C.PARTS_MAX = 50;
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;

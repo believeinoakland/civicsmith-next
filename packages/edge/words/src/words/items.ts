@@ -19,12 +19,12 @@ export const ITEMS = {
       stopped_short: "The reading stopped before the end.",
     },
   },
-  engine_measures_worse: {
+  engine_worse: {
     name: "A program that reads documents does worse than thought",
     says: {
       engine_measures_worse:
-        "A program that read these documents was measured again and does worse than their grades say. Nothing was graded anew.",
-      by_measurement: "Measured before at {was}, now at {now}.",
+        "{engine} now measures worse than when it read {documents} of your documents. Nothing was graded anew.",
+      by_measurement: "Measured on {on} by {probe}.",
     },
   },
   capture_ended: {

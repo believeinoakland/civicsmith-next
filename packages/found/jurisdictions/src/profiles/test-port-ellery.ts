@@ -1219,6 +1219,7 @@ export const portEllery: Profile = {
     },
   ],
   weekend: { days: ["sun"], citation: "Test Stat. § 0.12", status: "researched", basis: "TEST" },
+  week_start: { day: "mon", citation: "Test Stat. § 0.13", status: "researched", basis: "TEST" },
   computation: [
     {
       key: "clear_days",

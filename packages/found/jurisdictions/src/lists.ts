@@ -23,6 +23,7 @@ export const sections = Object.freeze([
   "locale",
   "time_zone",
   "weekend",
+  "week_start",
   "computation",
   "fiscal_year",
   "law_ranks",

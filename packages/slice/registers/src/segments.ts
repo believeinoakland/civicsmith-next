@@ -1,5 +1,6 @@
 // The kept files of a register's rows and the index of each, as the tables name them: which hold a register, which rows
 // of one are the latest and stand, and a row's record read back from its file.
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -74,6 +75,11 @@ export function segmentIn(state: RegistersState, document: string): Segment | nu
   const row = state.row(sql`SELECT * FROM ${SEGMENT} WHERE document = ${document}`);
   return row === null ? null : segmentOf(row);
 }
+
+/** Whether a document first came to the record as a register's kept file. It is filed before its row is written here, so
+ *  one of a reading that was stopped between the two has none. */
+export const isFiledAsPart = (state: RegistersState, document: string): boolean =>
+  arrivalsOf(state.given.capturing, document as Id<string>)[0]?.came === "register_part";
 
 /** The kept files in use of a register, of one part or of all, in the order they were kept. */
 export function segmentsOf(state: RegistersState, register: string, part: string | null = null): readonly Segment[] {

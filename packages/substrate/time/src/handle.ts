@@ -22,7 +22,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
-import { datedFactOfRun } from "./dated-facts.ts";
+import { datedFactOfRun, statedOrderRun } from "./dated-facts.ts";
 import {
   eventDocumentsRun,
   eventIdsConcerningRun,
@@ -93,6 +93,10 @@ export function eventOf(
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
+export function statedOrder(time: Time, ctx: CallContext, documents: readonly DocumentId[]) {
+  return statedOrderRun(TimeState.of(time).serve(), ctx, documents);
 }
 
 export function eventDocuments(

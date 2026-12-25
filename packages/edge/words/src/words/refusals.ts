@@ -221,7 +221,7 @@ export const REFUSALS = {
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   addresses_differ: [
-    "These two documents did not come from the same address, so they are not two versions of one thing.",
+    "These two documents did not come from one address, or the address kept of one was cut short, so they can't be taken for two versions of one thing.",
     "Choose two copies captured from the same address.",
   ],
   cannot_regrade: [
@@ -233,7 +233,7 @@ export const REFUSALS = {
     "Open the original file to read them, or bring in another copy of it.",
   ],
   table_malformed: [
-    "The table proposed is not complete enough to use.",
+    "The table's place, its size or one of its cells does not fit.",
     "Set the proposal aside, or write the table yourself from the document.",
   ],
   table_engine_unmeasured: [
@@ -241,11 +241,11 @@ export const REFUSALS = {
     "Read the table yourself, or have the reader measured first.",
   ],
   cleaned_malformed: [
-    "The cleaned text proposed is not complete enough to use.",
+    "The cleaned text is blank or too long.",
     "Set the proposal aside; the document's own text stays as it is.",
   ],
   parts_malformed: [
-    "The parts proposed do not fit the document.",
+    "No part is named, there are too many at once, or it isn't said which question or project they are for.",
     "Set the proposal aside, or mark the parts yourself.",
   ],
   cost_changed: [
@@ -256,17 +256,17 @@ export const REFUSALS = {
     "No document is named, one is named twice, or there are too many for one request.",
     "Choose the documents again, each once, in smaller groups if there are many.",
   ],
-  engine_unmeasured: [
-    "Nobody has switched on measuring for this text reader.",
-    "An administrator can switch its measuring on.",
-  ],
+  engine_unmeasured: ["Nobody has switched on measuring for this text reader.", "Switch its measuring on first."],
   letter_malformed: ["That is not a grade this scale has.", "Choose one of the letters offered."],
   measurement_malformed: [
-    "This measurement is missing a part: what was measured, its version, the decision, its source, or the scores.",
-    "Fill in what is missing and record it again.",
+    "Something this measurement or announcement has to say is empty or too long.",
+    "Fill it in or shorten it, and record it again.",
   ],
   measurement_misdated: ["This measurement is dated in the future, or before the one now in use.", "Check its date."],
-  names_malformed: ["The names given are not complete enough to use.", "Give each name with the passage it stands in."],
+  names_malformed: [
+    "No name is given, there are too many at once, or one of them is blank or too long.",
+    "Give each name with the passage it stands in.",
+  ],
   grade_offered: [
     "A proposal cannot grade itself. Civicsmith works out grades from what a proposal cites.",
     "Set the proposal aside, or ask for it again without a grade.",
@@ -292,7 +292,10 @@ export const REFUSALS = {
     "That page already has text.",
     "Read the text it has. If the text is wrong, type the passage yourself beside it.",
   ],
-  page_not_a_picture: ["That page is not a picture, so there is nothing to read off it.", "Use the page's own text."],
+  page_not_a_picture: [
+    "Nothing says that this page is a picture, so it can't be read as one.",
+    "Use the page's own text. If that is missing, ask for the whole document to be read again.",
+  ],
   part_not_interpreted: [
     "Nobody has opened, cited or asked for this part yet, so it has not been read closely.",
     "Open the part first.",
@@ -307,7 +310,7 @@ export const REFUSALS = {
     "Mark the place again in the document as it is now shown.",
   ],
   program_misstated: [
-    "This names the wrong program as having read the document.",
+    "The assistant has to name the program that read the document, and a member names none.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
   ],
   project_not_joined: [
@@ -325,10 +328,13 @@ export const REFUSALS = {
   ],
   stated_unknown: ["There is no such reading of yours.", "Go back to the document to see the readings you stated."],
   text_not_read: [
-    "This document's text could not be read at all; the document says why.",
+    "This document has no text here: it could not be read, or it is a public register, searched with the registers. The document says which.",
     "Read the original, or type the passage you need yourself.",
   ],
-  text_waiting: ["Nothing of this document has been read yet.", "Ask again once its reading has begun."],
+  text_waiting: [
+    "This document has not been read to its end yet, or some of its pages are being read again.",
+    "Ask again later. The document says how far its reading has come.",
+  ],
   words_unreadable: [
     "The words of the question or project can't be read just now.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
@@ -2265,11 +2271,11 @@ export const REFUSALS = {
   alias_absent: ["It has no other name like that.", "Open its page to see its names."],
   alias_held: ["It already has that other name.", "There is nothing more to do."],
   phone_in_text: [
-    "This holds what looks like a telephone number, and your team's record never keeps a person's.",
+    "This holds what looks like a telephone number, which your team's record doesn't keep here.",
     "Take it out.",
   ],
   street_address_in_text: [
-    "This holds what looks like a street address, and your team's record never keeps a person's.",
+    "This holds what looks like a street address, which your team's record doesn't keep here.",
     "Take it out.",
   ],
   entity_unknown: [
