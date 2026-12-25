@@ -778,23 +778,26 @@ export function statusSeen(
 }
 
 /** Whether an event gives no date, by each status the call may see, the latest first, down to the first that every member
- *  may see, with all that it is judged by for whoever sees less. */
+ *  may see, with all that it is judged by for whoever sees less; or, read `whole`, down to the last, as though none were
+ *  open to every member. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function offsSeen(state: TimeState, ctx: CallContext, id: EventId): EventOffs | null {
+export function offsSeen(state: TimeState, ctx: CallContext, id: EventId, whole: boolean): EventOffs | null {
   const place = placeOf(state, ctx, id, true);
   if (typeof place === "string") return null;
   const { when } = place;
   const limited: Record<string, LimitedTo> = {};
   const known = new Map<AttestationId, number | null>();
-  /** How many of the documents an attestation rests on are limited, or `null` where the call may not see it. */
+  /** How many of the documents an attestation rests on are limited (one at least where read whole), or `null` where the
+   *  call may not see it. */
   const limits = (by: AttestationId): number | null => {
     const held = known.get(by);
     if (held !== undefined) return held;
     const to = attestationIdSeen(state, ctx, by) ? limitedToOf(state, by) : null;
-    if (to !== null && to.length > 0) limited[by] = to;
-    known.set(by, to?.length ?? null);
-    return to?.length ?? null;
+    const count = to === null ? null : whole ? Math.max(1, to.length) : to.length;
+    if (to !== null && count !== 0) limited[by] = to;
+    known.set(by, count);
+    return count;
   };
   const before: Record<string, StatusBeforeOff> = {};
   const judge = (day: DateTime | null) => isPutOff("rescheduled", () => day, when);

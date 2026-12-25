@@ -10,6 +10,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type ExpungeGround, parsePackageName, type Scope } from "@civicsmith/kernel-store";
 import type { ExportManifest, ManifestEntry, TableStated } from "../contract.ts";
+import { goes } from "./carried.ts";
 import { EXPORT_FORM, EXPORT_ID, EXPORTED_FILES } from "./constants.ts";
 import { isObject } from "./values.ts";
 
@@ -27,7 +28,7 @@ const instant: Judge = (value) => parseInstant(value).ok;
 const owner: Judge = (value) => parsePackageName(value).ok;
 const named: Judge = (value) => typeof value === "string" && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(value);
 const table = named;
-const travels: Judge = (value) => value === "exported" || value === "administrators_only";
+const travels: Judge = goes;
 const only =
   (...values: readonly unknown[]): Judge =>
   (value) =>
@@ -49,7 +50,7 @@ const PLACE = { scope: isScope, owner, table };
 const STATED: readonly Judge[] = [
   record({ ...PLACE, carried: only("rows"), class: travels, step: count, key: list(text) }),
   record({ ...PLACE, carried: only("rule"), class: travels, derivedFrom: list(text) }),
-  record({ ...PLACE, carried: only("none"), class: only("never") }),
+  record({ ...PLACE, carried: only("none"), class: only("leaves_locked", "never") }),
 ];
 
 const isStated = (value: unknown): value is TableStated => STATED.some((judge) => judge(value));

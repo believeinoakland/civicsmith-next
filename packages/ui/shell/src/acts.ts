@@ -5,7 +5,7 @@ import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
 import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, SignsIn, ViewPart } from "../contract.ts";
 import { weightMark, weightMeans } from "./kit/marks.ts";
 import { couldNotRead, refusal } from "./kit/states.ts";
-import { type Came, mayPass, type Program, RETRIED, saysSessionOver } from "./reach.ts";
+import { type Came, mayPass, type Program, RETRIED, refusalFrom, refusalsFrom, saysSessionOver } from "./reach.ts";
 import {
   type AnyActOptions,
   type Content,
@@ -121,10 +121,8 @@ function refusedOf(written: unknown): Standing["itemsRefused"] {
   return written.flatMap((one: unknown) => {
     const item = textIn(one, "item");
     const outcome = isObject(one) ? one.outcome : null;
-    const code = textIn(outcome, "code");
-    return item === null || code === null || !isObject(outcome) || outcome.ok !== false
-      ? []
-      : [{ item, refusal: { ...outcome, code } as RefusalCame }];
+    const refusal = isObject(outcome) && outcome.ok === false ? refusalFrom(outcome) : null;
+    return item === null || refusal === null ? [] : [{ item, refusal }];
   });
 }
 
@@ -267,7 +265,7 @@ export class Acts {
     const needs = this.#desk.needsOf({ kind: op.target, id: options.on });
     if (needs.is !== "read") return needs;
     const own = needs.value.find((one) => one.op.name === op.name);
-    return { is: "read", value: own === undefined ? null : (own.refusals as readonly RefusalCame[]) };
+    return { is: "read", value: own === undefined ? null : refusalsFrom(own.refusals) };
   }
 
   #refusal(op: OpDescription | null, options: AnyActOptions, came: RefusalCame, act: boolean): Content {
@@ -582,10 +580,7 @@ export class Acts {
     if (this.#standing.get(key) !== at || at.look !== look) return;
     if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
     if (came.is === "read" && Array.isArray(came.value))
-      at.foresight = {
-        is: "read",
-        refusals: came.value.filter((one) => textIn(one, "code") !== null) as readonly RefusalCame[],
-      };
+      at.foresight = { is: "read", refusals: refusalsFrom(came.value) };
     else {
       at.foresight = {
         is: "unread",

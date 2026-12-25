@@ -148,12 +148,15 @@ type Owned = Pick<
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
   Pick<typeof authority, "ownProjects"> &
-  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds"> & {
+  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
     readonly normRelationsOf: typeof norms.relationsOf;
-  } & Pick<typeof obligations, "arisingIn" | "namesOfObligations" | "occurrencesOf" | "readObligation"> &
+  } & Pick<
+    typeof obligations,
+    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation" | "reviseObligation"
+  > &
   Pick<typeof traverse, "explore"> &
   Pick<typeof capture, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -189,6 +192,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   decideQuestion: opRef("decide_question"),
   declareBenchmark: opRef("declare_norm_benchmark"),
   declareNorm: opRef("declare_norm"),
+  declareObligation: opRef("declare_obligation"),
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),
@@ -268,6 +272,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   reportWrongResolution: opRef("report_wrong_resolution"),
   resolutionsFor: opRef("resolutions_for"),
   resolve: opRef("resolve_references"),
+  responseStatuses: opRef("response_statuses"),
+  reviseObligation: opRef("revise_obligation"),
   samePersonCandidates: opRef("same_person_candidates"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),

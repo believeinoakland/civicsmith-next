@@ -11,6 +11,9 @@
       "path": "packages/found/signatures/test"
     },
     {
+      "path": "packages/found/part-locks/test"
+    },
+    {
       "path": "packages/found/civil-time/test"
     },
     {
@@ -134,6 +137,9 @@
       "path": "packages/substrate/people"
     },
     {
+      "path": "packages/substrate/interest-checks/test"
+    },
+    {
       "path": "packages/substrate/norms/test"
     },
     {
@@ -156,6 +162,9 @@
     },
     {
       "path": "packages/substrate/datasets"
+    },
+    {
+      "path": "packages/substrate/patterns"
     },
     {
       "path": "packages/substrate/judgments/test"

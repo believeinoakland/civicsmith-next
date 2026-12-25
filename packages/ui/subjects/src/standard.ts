@@ -46,6 +46,7 @@ import {
   AT,
   after,
   askHeld,
+  askWordsOf,
   atTimes,
   bundled,
   dateOf,
@@ -73,6 +74,7 @@ import {
   type Turned,
   timelineOf,
   wordFor,
+  wordsSaid,
 } from "./parts.ts";
 import {
   adopted,
@@ -100,7 +102,6 @@ import {
   type StandardView,
   sent,
   type WhomKey,
-  type Words,
 } from "./standard-page.ts";
 import { askEventsOf, eventSaid } from "./timeline-page.ts";
 
@@ -263,19 +264,7 @@ const askWords = (norm: string): Ask<NonNullable<Reads["words"]>> =>
   bundled(askNorm(norm), (read) =>
     Object.fromEntries(
       readOut(read).flatMap(([key, { document, extent }]) =>
-        extent.kind === "document"
-          ? []
-          : [
-              [
-                key,
-                taken(
-                  look(OPS.readText, { document, from: { place: extent as never }, limit: 1 }),
-                  ({ items }): Words => ({
-                    items,
-                  }),
-                ),
-              ],
-            ],
+        extent.kind === "document" ? [] : [[key, askWordsOf({ document, extent })]],
       ),
     ),
   );
@@ -431,19 +420,9 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
       : line("not-public", strong(said("screen.standard.not-public")), said("screen.standard.not-public-says")),
   );
 }
-/** The words that stand where a passage begins, as they were read, or that they could not be. Whether the passage ends
- *  with them can be told only where the part of the document that was read is the passage itself. */
-// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-function wordsAt({ readings }: StandardView, key: string, { extent }: CitedPassage): ViewPart {
-  if (extent.kind === "document") return null;
+function wordsAt({ readings }: StandardView, key: string, passage: CitedPassage): ViewPart {
   const words = atTimes(readings.words);
-  const one = words?.is === "read" ? words.value.more[key] : words;
-  if (one === undefined || one.is === "waiting") return note("screen.shell.loading");
-  if (one.is !== "read") return undetermined(said("screen.standard.words-unread"));
-  const [unit] = one.value.items;
-  if (unit === undefined) return note("screen.standard.words-none");
-  const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
-  return together(layout("passage", written(unit.text)), isWhole ? null : note("screen.standard.words-begin"));
+  return wordsSaid(passage, words?.is === "read" ? words.value.more[key] : words);
 }
 /** Its own words, as they were read, and where they stand. */
 function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPart {

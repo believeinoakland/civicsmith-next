@@ -10,6 +10,9 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*"
   },
   "devDependencies": {

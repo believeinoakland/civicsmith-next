@@ -388,7 +388,8 @@ export const Cases = casesObject({
       refusedWith(await expungeIn(published, editions, { bundle: "B1" }, ground), "table_unreachable");
     assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "as published" }]);
     assert.deepEqual(tombstones(published, 0, 10).tombstones, []);
-    // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+    // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+    // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
     const rest = { bundle: "B1", entry: "e2", body: "published after" };
     value(transact(published, attribution(), (tx) => append(tx, editions, rest)));
     for (const [entry, ground] of [

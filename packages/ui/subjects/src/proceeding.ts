@@ -58,6 +58,7 @@ import {
   noticed,
   pager,
   passageNamed,
+  placeZone,
   proceedingAt,
   standardAt,
   thisMinute,
@@ -66,11 +67,10 @@ import {
   UNTOLD,
   wordFor,
 } from "./parts.ts";
-import { aCopy, aLink, aParty, aRegister, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import { aCopy, aLink, anOrder, aParty, aRegister, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
 import { askKinds, kindSaid } from "./proceeding-kinds.ts";
 import {
   BEGUN,
-  type Judged,
   type JudgedAsked,
   type Memory,
   type OrdersAsked,
@@ -79,6 +79,7 @@ import {
   type Reads,
   type WhomKey,
 } from "./proceeding-page.ts";
+import { askStatuses } from "./response-statuses.ts";
 import { cameFrom, merged, unreadSources, untoldSaid, whatItIs, whenOf } from "./timeline-lanes.ts";
 import { askEventsOf, becameOf, knownFrom } from "./timeline-page.ts";
 
@@ -86,7 +87,7 @@ const LISTED = 50;
 /** The most courts and numbers the op gives at once. */
 const FACETS = 200;
 const DATES = 50;
-const WHOM: readonly WhomKey[] = ["forum", "party"];
+const WHOM = Object.keys(BEGUN.whom) as readonly WhomKey[];
 type Read = NonNullable<Reads["read"]> extends Named<infer T> ? Named<T> : never;
 
 const roleSaid = (role: string | null): ViewPart =>
@@ -314,10 +315,8 @@ const untoldOf = (reading: Reading<unknown> | undefined): View =>
   said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
 /** What its orders and reports require, of whom and by when, each date leading to how it was worked out. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-function ordersOn(view: ProceedingView): View {
+function ordersOn(view: ProceedingView, id: string): View {
   const { readings, memory } = view;
-  const judged = atTimes(readings.judged);
-  const decisions: readonly Judged[] = judged?.is === "read" ? judged.value.given.items : [];
   return section(
     "screen.proceeding.orders",
     together(
@@ -382,8 +381,13 @@ function ordersOn(view: ProceedingView): View {
               }),
             );
       }),
-      layout("acts", opens(view, "link", "screen.proceeding.link")),
-      memory.form === "link" ? section("screen.proceeding.link", aLink(view, decisions)) : null,
+      layout(
+        "acts",
+        opens(view, "order", "screen.proceeding.hold-order"),
+        opens(view, "link", "screen.proceeding.link"),
+      ),
+      memory.form === "order" ? section("screen.proceeding.hold-order", anOrder(view, id)) : null,
+      memory.form === "link" ? section("screen.proceeding.link", aLink(view)) : null,
       note("screen.proceeding.facts"),
     ),
   );
@@ -446,7 +450,13 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law, turned, turnedFollows, turnedDecisions }, _me, _beside, now) =>
+  asks: (
+    { subject },
+    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
+    _me,
+    _beside,
+    now,
+  ) =>
     ({
       kinds: askKinds(),
       ...(subject === null
@@ -474,6 +484,7 @@ export const proceeding: Screen<Reads, Memory> = {
               };
             }),
             [`about-${subject}`]: askEventsOf(subject),
+            ...(form === "order" && { zone: placeZone(now), statuses: askStatuses() }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
             follows: look(OPS.follows, {
               which: "all",
@@ -535,6 +546,7 @@ export const proceeding: Screen<Reads, Memory> = {
             ),
           }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
+      ...(reported.words !== "" && reported.chosen === null && { reported: lookForSource(reported.words) }),
       ...(law.words !== "" &&
         law.chosen === null && {
           laws: look(OPS.normsIn, {
@@ -552,7 +564,7 @@ export const proceeding: Screen<Reads, Memory> = {
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null
             ? []
-            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key))]],
+            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from))]],
         ),
       ),
     }) as ReturnType<Screen<Reads, Memory>["asks"]>,
@@ -607,7 +619,7 @@ export const proceeding: Screen<Reads, Memory> = {
                   registerOn(view, id),
                   datesOn(view, id),
                   decisionsOn(view),
-                  ordersOn(view),
+                  ordersOn(view, id),
                   memory.form === "correct"
                     ? section("screen.proceeding.correct", registering(view, id, whole.given.facet))
                     : null,

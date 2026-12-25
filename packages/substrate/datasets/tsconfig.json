@@ -4,8 +4,11 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
+    {
+      "path": "../../kernel/store"
+    },
     {
       "path": "../analysis"
     }

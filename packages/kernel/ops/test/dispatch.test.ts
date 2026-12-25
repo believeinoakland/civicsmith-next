@@ -216,6 +216,53 @@ test("a refusal says why its document is held, the bound its passage is outside,
   });
 });
 
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+test("a refusal's named facts reach the caller, in an op's refusal and in one item's outcome, and nothing else it carries does", async () => {
+  const told = [
+    { name: "size", value: 1_200_000 },
+    { name: "bound", value: 1_000_000 },
+    { name: "column", value: "Vendor name" },
+    { name: "unit", value: null },
+    { name: "fault", code: "over-limit" },
+    { name: "fault", code: "width", owner: pkg("found-passages") },
+    // Of sentences, or of anything that has no id, an op names each: none is left out, and none cut.
+    ...Array.from({ length: 30 }, (_, at) => ({ name: "sentence", value: `${at} ${"a".repeat(300)}` })),
+  ];
+  const refusal = {
+    code: "text_too_long",
+    facts: told.map((fact) => ({ ...fact, project: "PRJ-2026-0009" })),
+    size: 1_200_000,
+  };
+  const reaches = { code: "text_too_long", facts: told };
+  const { notes, desk, ctx } = await world();
+  const op = opOf("look");
+  value(provideOp(notes, op, async () => ({ ok: false, ...refusal }) as never, null, null));
+  assert.deepEqual(await call(desk, await ctx("session-ann"), op, { text: "a" }), { ok: false, ...reaches });
+
+  const itemwise = await itemWise("look", [{ item: "N-1", outcome: { ok: false, ...refusal } }]);
+  assert.deepEqual(await call(itemwise.desk, itemwise.ann, itemwise.op, { text: "a" }), {
+    ok: true,
+    value: [{ item: "N-1", outcome: { ok: false, ...reaches } }],
+  });
+});
+
+test("facts not of their form are the op's defect and throw", async () => {
+  for (const facts of [
+    [{ name: "The size", value: 1 }],
+    [{ name: "size", value: Number.NaN }],
+    [{ name: "size", value: { project: "PRJ-2026-0009" } }],
+    [{ name: "fault", code: "" }],
+    [{ name: "fault", code: "The Vendor name is blank in row 3." }],
+    [{ name: "size", value: 3, code: "over" }],
+    [{ name: "fault", code: "over", owner: "passages" }],
+  ]) {
+    const { desk, ann, op } = await itemWise("look", [
+      { item: "N-1", outcome: { ok: false, code: "note_locked", facts } },
+    ]);
+    await assert.rejects(call(desk, ann, op, { text: "a" }), TypeError);
+  }
+});
+
 /** `notes` provides `notes_check`, a set act answering item by item with the answer given, of the nature given. */
 async function itemWise<N extends "look" | "authored">(nature: N, answer: unknown) {
   const { ops, notes, desk, ctx } = await world();

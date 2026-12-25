@@ -1,7 +1,26 @@
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
-import type { OpDescription } from "@civicsmith/kernel-ops";
-import type { ActWords, CodeIn, ItemKindKeys, RefusalWords, Refused, VocabularyName, WordKey } from "../contract.ts";
-import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, shortOf, wordAt } from "./list.ts";
+import type { OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
+import type {
+  ActWords,
+  CodeIn,
+  ItemKindKeys,
+  RefusalWords,
+  Refused,
+  Said,
+  VocabularyName,
+  WordKey,
+} from "../contract.ts";
+import {
+  held,
+  keyOfCode,
+  type ListedWord,
+  lacks,
+  lacksRefusal,
+  ofRefusal,
+  placeholdersOf,
+  shortOf,
+  wordAt,
+} from "./list.ts";
 
 const keyOf = (key: string): WordKey | null => (wordAt(key) === null ? null : (key as WordKey));
 /** The same of a key that may be among the words that have not come. */
@@ -58,24 +77,87 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
   return keyIn(short, code) ?? ownersOwn(short, code) ?? keyOrLacking(`refusal.${code}.says`);
 }
 
+/** The words a look finds for a code that a refusal tells, or `null` where it is said by itself: a sentence that asks for
+ *  a value has none to take. */
+function toldBy(look: () => WordKey | null): WordKey | null {
+  const key = ofRefusal(look);
+  const word = key === null ? null : wordAt(key);
+  return word === null || placeholdersOf(word.en).length > 0 ? null : key;
+}
+
+const orItself = (key: WordKey | null, itself: string): Said | string => (key === null ? itself : { key });
+const told = (name: string, value: Said | string | number): Said => ({
+  key: mustHave("refusal.fact-told"),
+  values: { name: orItself(keyOf(`refusal.fact.${name}`), name), value },
+});
+
+/** The sentence that tells a refusal's fact. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Said {
+  if (fact.code === undefined) return told(fact.name, fact.value ?? { key: mustHave("refusal.fact-none") });
+  const { name, code, owner = opOwner } = fact;
+  return told(name, orItself(owner === null ? null : toldBy(() => foreignCodeWord(owner, code)), code));
+}
+
+/** Where the words of each code stand that a refusal tells in a field of its own: a document is held out of use by its
+ *  files' safety or because that can't be read, and can't be cited now by `kernel/passages`. */
+const WHY = {
+  heldFor: ["file-safety", "record-declared", "passages.not-citable"],
+  outside: ["passages"],
+  browser: ["fetch.browser-fault"],
+} as const satisfies Readonly<Record<string, readonly VocabularyName[]>>;
+const reasonSaid = (by: keyof typeof WHY, code: string): Said => {
+  const found = toldBy(() => WHY[by].reduce<WordKey | null>((key, one) => key ?? keyIn(one, code), null));
+  return told("reason", orItself(found, code));
+};
+
+/** The fields of a place that count from zero, where a person counts from one; a slide goes by its number. */
+const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"]);
+
+/** The sentences that tell what a passage lies outside: its code, the place given, and the figure it is past. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+function outsideSaid({ code, field, value, figure }: OutsideBound): readonly Said[] {
+  // The place an item of the envelope stands at is named by a path (`at.para`).
+  const name = field?.split(".").at(-1) ?? "value";
+  const given = typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
+  return [
+    reasonSaid("outside", code),
+    ...(given === undefined ? (field === undefined ? [] : [told("field", field)]) : [told(name, given)]),
+    ...(typeof figure === "number" ? [told("bound", figure)] : []),
+  ];
+}
+
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
-export function refusalWords({ code, op = null }: Refused): RefusalWords {
+export function refusalWords({ code, op = null, heldFor, outside, browser, facts = [] }: Refused): RefusalWords {
   const short = op === null ? null : shortOf(op.owner);
   // Until it is known whether the owner means something else by the code, the sentence of others may be a wrong one.
   const isOwnerHere = short === null || Object.hasOwn(held().ownersRefusals, short) || held().isWhole;
   const own = short === null ? null : keyOf(`refusal.${short}.${code}.says`);
   const base = own === null ? `refusal.${code}` : `refusal.${short}.${code}`;
   const nothingWritten = mustHave("refusal.nothing-written");
+  // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  const tells = [
+    ...(heldFor === undefined ? [] : [reasonSaid("heldFor", heldFor)]),
+    ...(outside === undefined ? [] : outsideSaid(outside)),
+    ...(browser === undefined ? [] : [reasonSaid("browser", browser)]),
+    ...facts.map((fact) => factSaid(fact, op === null ? null : op.owner)),
+  ];
   if (!isOwnerHere || keyOf(`${base}.says`) === null) {
     lacksRefusal();
     return {
       says: { key: mustHave("refusal.unworded.says"), values: { code } },
+      facts: tells,
       next: { key: mustHave("refusal.unworded.next") },
       nothingWritten,
     };
   }
   const remedy = op === null ? null : keyOf(`act.${op.name}.refused.${code}`);
-  return { says: { key: mustHave(`${base}.says`) }, next: { key: remedy ?? mustHave(`${base}.next`) }, nothingWritten };
+  return {
+    says: { key: mustHave(`${base}.says`) },
+    facts: tells,
+    next: { key: remedy ?? mustHave(`${base}.next`) },
+    nothingWritten,
+  };
 }
 
 export function actWords(op: Pick<OpDescription, "name">): ActWords | null {

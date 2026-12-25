@@ -243,14 +243,23 @@ export type PurgeExempt = "exempt";
 export type Exported = "exported";
 /** The table's rows travel in a full export marked for administrators alone: security and audit rows. */
 export type AdministratorsOnly = "administrators_only";
-/** The table's rows never leave: the export names the table and carries no row of it. Secrets, digests of secrets, a
- *  source's details and their logs. */
+/** The table's rows never leave: the export names the table and carries no row of it. Such as secrets, and
+ *  digests of secrets. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type NeverExported = "never";
+/** The table's rows are a source's: they leave in a complete copy alone, and there only locked, each member's part
+ *  under a passphrase of their own. No reader of an export is given one, in either kind of copy: every copy names the
+ *  table and carries no row of it outside those parts, and the table's owner answers, member by member, what is to be
+ *  locked (`OwnerLocked`). While no complete copy is made, they leave in none. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export type LeavesLocked = "leaves_locked";
 
 /** How a table's rows may leave the team, which every table states. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export type ExportClass = Exported | AdministratorsOnly | NeverExported;
+export type ExportClass = Exported | AdministratorsOnly | LeavesLocked | NeverExported;
 
 /** The table a migration changes, as the migration's statements interpolate it; the store gives it when it runs the
  *  migration, so a migration names its table as every statement does, never by text. */
@@ -273,7 +282,9 @@ export type Migration = {
  *
  *  `derivedFrom` names what every row of the table can be rebuilt from: tables of the same package by their names, or
  *  another package by its own; empty for a table that cannot be rebuilt. A derivable table's rows never travel in an
- *  export, only this rule.
+ *  export, only this rule. Its tombstones and its purges go by its class, as any table's do. So a table made from one
+ *  whose class is `never` or `leaves_locked`, a full-text index of its rows included, states a class that withholds as
+ *  much, or a copy would tell of what the other keeps back.
  *
  *  A mutable table may be a full-text index, created by its migration with `CREATE VIRTUAL TABLE ${t} USING fts5(…)`
  *  and searched with `MATCH`. It holds its own text, or indexes the rows of one other table of its package
@@ -766,10 +777,11 @@ export const askHold: <T>(
  *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
  *  keeps the holds, since only it knows who placed one; each package that removes tells it of such acts by a feed of
  *  its own. The key names some of the table's declared key columns and its bundle column, and no other, so the
- *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition stands, and its tables are unreachable,
- *  but on the two grounds an edition may be deleted for: that a court orders it, or that its material is unlawful to
- *  hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
- *  admitted as a member's before it reaches here. */
+ *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition
+ *  stands, and its tables are unreachable, but on the two grounds there are for destroying a document in one, or for
+ *  deleting one whole: that a court orders it, or, of a document alone, that it is unlawful to hold. The tombstone is
+ *  append-only and outlives every purge and every later expunging. The act is admitted as a member's before it reaches
+ *  here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -912,7 +924,8 @@ export const exportTables: (exporter: Exporter, scope: Scope) => readonly Export
 
 /** No bound package keeps a table of that name in that scope. */
 export type TableUnknown = "table_unknown";
-/** The table's rows do not travel: its class is `never`, or it is derivable and travels as its rule. */
+/** No reader of an export is given the table's rows: its class is `never` or `leaves_locked`, or it is derivable and
+ *  travels as its rule. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type RowsWithheld = "rows_withheld";
 /** The position given is not one a page of that table answered. */
@@ -970,8 +983,8 @@ export type ExportedTombstones = {
 
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  tombstones, every project's in the project scope, in the order written. A page passes over at most the limit, and at
- *  most 1,000. A tombstone in a table whose class is `never`, or that no bound package declares, is withheld and
- *  counted, since its key alone may tell what never leaves. */
+ *  most 1,000. A tombstone in a table whose class is `never` or `leaves_locked`, or that no bound package declares, is
+ *  withheld and counted, since its key alone may tell what never leaves, or leaves only locked. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportTombstones: (
@@ -993,10 +1006,10 @@ export type ExportedPurge = {
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  purges, at most 1,000, in the order they ran, with the position to read the next page after, which also tells a
  *  later purge from these. None remain once a page holds none. A purge of the whole store is given whether or not it
- *  cleared a row; one of a bundle only where it cleared a row of a table it names. A table whose class is `never`, or
- *  that no bound package declares, is left out, since that its rows were cleared tells that it held some; so a purge of
- *  the whole store may name no table, and one of a bundle that cleared rows of such tables alone is not given. In the
- *  project scope it is of every project the storage object holds. */
+ *  cleared a row; one of a bundle only where it cleared a row of a table it names. A table whose class is `never` or
+ *  `leaves_locked`, or that no bound package declares, is left out, since that its rows were cleared tells that it held
+ *  some; so a purge of the whole store may name no table, and one of a bundle that cleared rows of such tables alone is
+ *  not given. In the project scope it is of every project the storage object holds. */
 // canon:0c6kn6 — Purge
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportPurges: (
@@ -1042,10 +1055,11 @@ export const nameRestorer: (
 ) => Outcome<Restorer, RestorerNamed, { readonly heldBy?: PackageName }> = nameRestorerImpl;
 
 /** Takes the restorer and the tables whose rows are to be put back, and returns whether the copy is new and empty for
- *  them: no declared table whose class is not `never`, and none of those given, holds a row in any scope, the ledger
- *  holds no id, and nothing was ever expunged or purged. Any other table whose rows never leave is passed over, since a
- *  package may write one as it starts, such as a key of its own. One given is not, its class having become `never` since
- *  the copy was taken: what its owner wrote there is neither lost under the rows put back nor mixed with them. */
+ *  them: no declared table whose class is neither `never` nor `leaves_locked`, and none of those given, holds a row in
+ *  any scope, the ledger holds no id, and nothing was ever expunged or purged. Any other table whose rows never leave,
+ *  or leave locked, is passed over, since a package may write one as it starts, such as a key of its own. One given is
+ *  not, its class having become one of those two since the copy was taken: what its owner wrote there is neither lost
+ *  under the rows put back nor mixed with them. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export const isNewCopy: (restorer: Restorer, tables: readonly Omit<RestoredTable, "step">[]) => boolean = isNewCopyImpl;
 
@@ -1242,8 +1256,8 @@ export type MarkerAccounts = { readonly items: readonly string[]; readonly texts
 
 /** One package's statement about its own tables, which its contract offers: a reading for every table whose rows
  *  travel, by the table's name, one whose rows say nothing included; and a reader of what a tombstone in one of its
- *  tables accounts for. A table whose rows never leave, or which travels as its rule, has none. Pure, as every reader
- *  here. */
+ *  tables accounts for. A table whose rows never leave, leave locked, or travel as its rule, has none. Pure, as
+ *  every reader here. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type OwnerReadings = {
   readonly owner: PackageName;
@@ -1251,11 +1265,37 @@ export type OwnerReadings = {
   readonly accounts: (marker: ExportedTombstone) => MarkerAccounts;
 };
 
+// ---- what leaves locked, as its owner answers it ----
+
+/** One row that is to be locked, as one member may see it: its table, by its name; a key, the same for every member who
+ *  may see the row, by which it is told whether it is in anybody's part; and the row, without what that member may not
+ *  see, and without a word that anything is left out. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type LockedRow = { readonly table: string; readonly key: string; readonly row: Row };
+
+/** What one package offers of its tables of the class `leaves_locked`, which its contract gives. `seen` takes the
+ *  context of a call made for one member, who may be away, `kernel/ops`' own (`Call`), answers as in a session of
+ *  theirs, and answers every row that member may see, at once, whole and awaiting nothing, so that all that is locked
+ *  is of one instant. `expungings` answers how many rows were ever expunged of these tables, by which it is known that
+ *  what was read before is to be read anew. `putBack` takes rows as `seen` answered them, whoever they were for, and
+ *  the instant their part was opened, and writes them into its tables in one transaction of its own, keeping what is
+ *  held there: the same rows again change nothing, and what two parts say of one row is put together, but nothing comes
+ *  back that was expunged there, or that another part says was expunged. It answers how many of them it couldn't read,
+ *  which it leaves out. What it puts back is seen by nobody who couldn't have seen it where it came from. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export type OwnerLocked<Call> = {
+  readonly owner: PackageName;
+  readonly seen: (call: Call) => readonly LockedRow[];
+  readonly expungings: () => number;
+  readonly putBack: (rows: readonly LockedRow[], opened: Instant) => number;
+};
+
 // ---- files ----
 
 /** The files the team captured. */
 export type CapturedFiles = "captured";
-/** The files the team published, which no act removes. */
+/** The files the team published, which stay, but for cause (`FilesStand`). */
 export type PublishedFiles = "published";
 /** The files the system made from captured ones, such as a safe view or the picture of a page as it looked: none is
  *  ever taken for a capture. Each package that makes some keeps them in a space of its own, so that one that removes a
@@ -1410,8 +1450,9 @@ export const readFile: (
   Outcome<{ readonly bytes: Uint8Array; readonly size: number }, FileAbsent | RangeMalformed | FilesUnavailable>
 > = readFileImpl;
 
-/** The store is of published files, which stay, but for those of an edition deleted for cause
- *  (`deletePublishedFile`) and those that nothing published ever named (`deleteUnnamedFile`). */
+/** The store is of published files, which stay, but for a document destroyed for cause, those of an edition deleted
+ *  whole for cause (`deletePublishedFile`), and those that nothing published ever named (`deleteUnnamedFile`). */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
 
@@ -1429,12 +1470,14 @@ export const deleteFile: (
 ) => Promise<Outcome<boolean, FilesStand | FilesUnavailable>> = deleteFileImpl;
 
 /** Takes the published files, a digest and the ground, and removes the file, returning whether one was held. It is for the
- *  one package that keeps published editions, and for the files of an edition deleted on that ground alone; a file no
- *  edition or entry ever named is `deleteUnnamedFile`'s. The caller has
- *  the owner's signed act, has seen that no edition or docket entry that still stands carries the bytes, and abandons
- *  every open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other
+ *  one package that keeps published editions, and for two cases alone: a document destroyed on that ground,
+ *  whose edition or docket entry stands without it; and the files of an edition deleted whole, for an order that names
+ *  the whole of it. A file no edition or entry ever named is `deleteUnnamedFile`'s. The caller has the owner's signed
+ *  act, has seen that no edition or docket entry carries the bytes still, but those deleted and those the document was
+ *  destroyed in, and abandons every open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other
  *  files is a defect and throws. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export const deletePublishedFile: (
   files: FileStore,
@@ -1443,11 +1486,11 @@ export const deletePublishedFile: (
 ) => Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> = deletePublishedFileImpl;
 
 /** Takes the published files and a digest, and removes a file put there for an edition or a docket entry that was then
- *  refused, withdrawn, stopped or expunged before it was committed, returning whether one was held. It asks no ground,
- *  since nothing was published. The caller, which alone knows the editions and the entries, has seen that none that was
- *  ever committed names the bytes, deleted or not, and that no other act under way carries them, and abandons every
- *  open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other files
- *  is a defect and throws. */
+ *  refused, withdrawn, stopped or expunged before it was committed, or put there while a team's copy was put back that
+ *  was then given up for another, returning whether one was held. It asks no ground, since nothing was published here.
+ *  The caller, which alone knows the editions and the entries, has seen that none that was ever committed names the
+ *  bytes, deleted or not, and that no other act under way carries them, and abandons every open upload of the digest
+ *  first, as for `deleteFile`. It calls again until this accepts. A store of any other files is a defect and throws. */
 // canon:2fvj3r — Expunging
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export const deleteUnnamedFile: (files: FileStore, digest: Sha256Hex) => Promise<Outcome<boolean, FilesUnavailable>> =

@@ -36,10 +36,16 @@ const all = TIERS.flatMap((tier) =>
   }),
 );
 
-/** Whether a contract holds nothing but items passed on from others' contracts: its package has no code to start. */
+/** Whether a contract holds nothing but items passed on from others' contracts, with at most its package's declaration,
+ *  its readings, and its handle, which is another's: such a package has no code to start. */
 function onlyPassesOn(contract: string): boolean {
   const said = contract.replace(/\/\*[^]*?\*\/|\/\/.*/g, "").trim();
-  return said !== "" && said.replace(/export (?:type )?\{[^}]*\} from "@civicsmith\/[^"]+";/g, "").trim() === "";
+  const more = said
+    .replace(/^export (?:type )?\{[^}]*\} from "@civicsmith\/[^"]+";$/gmu, "")
+    .replace(/^import (?:type )?\{[^}]*\} from "[^"]+";$/gmu, "")
+    .replace(/^export const [A-Z_]+_(?:PACKAGE|READINGS): [^;]+;$/gmu, "")
+    .replace(/^export type \w+ = \w+;$/gmu, "");
+  return said !== "" && more.trim() === "";
 }
 
 /** The functions of a package's contract that begin with one of the words given. */
