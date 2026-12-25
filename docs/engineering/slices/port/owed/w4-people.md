@@ -14,7 +14,8 @@
 
 - `ui/subjects`: the person's page shows `removedOfPerson`, beside `linesRemovedOf` once that is there, in place of saying that it can't (`w4-organisations-contracts.md`).
 - `slice/action`, once it has code: `registerRemovedUnderHold` is given `peopleExpungedUnderHold`. In a copy put back, each act made before reads `unknown`, since the store's tombstones travel without the hold's answer.
-- `substrate/people`, once `kernel/store` has the export class of what leaves locked (item 556): as `w4-organisations-contracts.md` says of `source_link`.
+- `substrate/people`, notice `n2jwbxa3a`: `kernel/store` has the class `leaves_locked` since pull request 565. `source_link` and `source_link_replaced` take it, and are offered by an `OwnerLocked`, with the job that builds `intake/source-parts`, where the root registers what an owner offers ([`w5-sources-contracts.md`](w5-sources-contracts.md)). Until then both stay `never`: no complete copy can be made, so either class keeps every row in.
+- `substrate/people`, once `kernel/ops` passes on what a refusal names (`nhn74j751`): the names promised by its refusals, which came from `substrate/organisations` without reaching the caller.
 
 ## Owes
 
