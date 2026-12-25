@@ -53,6 +53,7 @@ import {
 } from "../contract.ts";
 import { daysBetween } from "../src/days.ts";
 import { draw, wordsAlone } from "../src/drawn.ts";
+import { readTold } from "../src/reach.ts";
 import { contentOf } from "../src/view.ts";
 
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
@@ -285,18 +286,39 @@ test("what was asked is drawn in one of the ordinary states, its own only once i
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-test("a refusal says its condition, then what to do next, and names its items; the program's own codes have words too", () => {
+test("a refusal says its condition, then what to do next, tells its facts and names its items; the program's own codes have words too", () => {
+  const facts = [
+    { name: "size", value: 12 },
+    { name: "reason", code: "present" },
+  ];
+  const why = {
+    code: "capability_missing",
+    items: ["a"],
+    heldFor: "scan_hold",
+    outside: { code: "extent_outside", field: "page", value: 9, figure: 4 },
+    browser: "stopped",
+    askAgain: "2026-12-21T10:30:00Z",
+  };
+  const misshapen = [{ name: "size" }, { name: "reason", code: "a", owner: 5 }];
+  const came = readTold({ ok: false, ...why, facts: [...facts, ...misshapen] });
+  assert.ok(came.is === "refused");
+  assert.deepEqual(came.refusal, { ...why, facts });
   const keys = keysIn(
     refusal({
-      refusal: { code: "capability_missing", items: ["a"] },
+      refusal: came.refusal,
       act: true,
       names: () => said("screen.shell.pick"),
     }),
   );
   const at = [
     "refusal.capability_missing.says",
+    "file-safety.scan_hold",
+    "passages.extent_outside",
+    "fetch.browser-fault.stopped",
+    "refusal.fact.size",
     "screen.shell.pick",
     "refusal.capability_missing.next",
+    "screen.shell.ask-again-from",
     "refusal.nothing-written",
   ].map((key) => (keys as readonly string[]).indexOf(key));
   assert.deepEqual(
