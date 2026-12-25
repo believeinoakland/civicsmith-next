@@ -9,7 +9,7 @@ The paper is [`slice-escalation.ts`](../../splits/contracts/slice-escalation.ts)
 
 One package and one checker. No cut was needed, and none is drawn.
 
-`main` has 78 items, 77 exported and `ActRefused`. 40 stand word for word; 22 are changed in their words or citations alone, and 15 in their code too, as said below; one is gone, `registerOpened`; three are new: `EscalationEnding`, `JudgedAnew`, `BreachNotCleared`. No op's name changed. It was type-checked, in a scratch copy, with every paper on `main`, with the package's own test of types, against the three slots it fills (`registerOutwardActSource`, `registerRemovedUnderHold`, `registerTimelineSource`), and with the contracts of `slice/plans` and `slice/filings`, whose imports were divided as [`w14-action-contracts.md`](w14-action-contracts.md) says: nothing else in them has to change to compile. One name was missing without this paper too: `TeamCopyKind`, which `kernel/store` is still to get.
+`main` has 78 items, 77 exported and `ActRefused`. 40 stand word for word; 25 are changed in their words or citations alone, and 12 in their code too, as said below; one is gone, `registerOpened`; three are new: `EscalationEnding`, `JudgedAnew`, `BreachNotCleared`. No op's name changed. It was type-checked, in a scratch copy, with every paper on `main`, with the package's own test of types, against the three slots it fills (`registerOutwardActSource`, `registerRemovedUnderHold`, `registerTimelineSource`), and with the contracts of `slice/plans` and `slice/filings`, whose imports were divided as [`w14-action-contracts.md`](w14-action-contracts.md) says: nothing else in them has to change to compile. One name was missing without this paper too: `TeamCopyKind`, which `kernel/store` is still to get.
 
 ## Met
 
