@@ -17,7 +17,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
 import { claimRests, claimRow, claimSeen } from "./identity.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factRow, factView } from "./people.ts";
+import { factRow, factView, namesReader } from "./people.ts";
 import { KEPT, KEPT_OF_CONTACT, type Kept, type KeptIn, keepRemoved } from "./removed.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import type { PeopleState } from "./state.ts";
@@ -100,13 +100,18 @@ function removingOf(
   }
   if (keysAre(item, ["source", "person"])) {
     const [row] = state.rows(
-      sql`SELECT link, sight FROM ${SOURCE_LINK} WHERE source = ${String(item.source)} AND person = ${String(item.person)}`,
+      sql`SELECT link, source, person, sight FROM ${SOURCE_LINK} WHERE source = ${String(item.source)} AND person = ${String(item.person)}`,
     );
-    if (row === undefined || !(JSON.parse(text(row.sight)) as string[]).includes(ctx.caller)) return "source_unknown";
-    const key = { link: text(row.link) };
-    const replaced = state.rows(sql`SELECT 1 AS h FROM ${SOURCE_LINK_REPLACED} WHERE link = ${key.link}`);
+    if (row === undefined || !namesReader(row, ctx.caller)) return "source_unknown";
+    // In a copy put back, a link of the pair made before a part was opened has another id than the one the part brought.
+    const replaced = state.rows(
+      sql`SELECT DISTINCT link FROM ${SOURCE_LINK_REPLACED} WHERE source = ${text(row.source)} AND person = ${text(row.person)}`,
+    );
     return {
-      removals: [{ table: SOURCE_LINK, key }, ...(replaced.length > 0 ? [{ table: SOURCE_LINK_REPLACED, key }] : [])],
+      removals: [
+        { table: SOURCE_LINK, key: { link: text(row.link) } },
+        ...replaced.map(({ link }) => ({ table: SOURCE_LINK_REPLACED, key: { link: text(link) } })),
+      ],
       kept: null,
     };
   }

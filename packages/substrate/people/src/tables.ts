@@ -1,4 +1,5 @@
-// People's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A claim and
+// People's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears, but
+// for what a copy says was expunged. A claim and
 // a person fact are never changed in place but by their withdrawal, kept with them; the tables an expunging reaches
 // declare the key it names, so its tombstone holds no content.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -16,8 +17,8 @@ const table = (
   key: readonly string[],
   migrations: readonly Migration[],
   bundleColumn: string | null = null,
-) =>
-  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
+  purge: "clear" | "exempt" = "clear",
+) => must(declareTable({ name, mode, key, purge, exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
@@ -72,10 +73,11 @@ export const PERSON_FACTS: readonly TableDeclaration[] = Object.freeze([PERSON_F
  *  and by which it is expunged, so that its tombstone names neither end; its evidence, the members who may read it (as
  *  JSON), who linked it and when. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const SOURCE_LINK = table(
   "source_link",
-  "never",
+  "leaves_locked",
   "mutable",
   ["link"],
   created((t) => [
@@ -84,16 +86,37 @@ export const SOURCE_LINK = table(
   ]),
 );
 
-/** The links a later link of the same pair replaced, each at its place among them (`place`), kept with who replaced
- *  them and when; read by no one. */
+/** The links a later link of the same pair replaced, as they stood; answered to no call but as a part of a copy is made
+ *  (`seenLocked`). Who replaced one, and when, is what the next of the pair says of itself: said here too, it would
+ *  tell a member of a later link that they may not see. Mutable, since what a part of a copy brought is taken out again
+ *  where another part says that it was expunged. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const SOURCE_LINK_REPLACED = table(
   "source_link_replaced",
-  "never",
-  "append-only",
-  ["link", "place"],
+  "leaves_locked",
+  "mutable",
+  ["link"],
   created((t) => [
-    sql`CREATE TABLE ${t} (link TEXT NOT NULL, place INTEGER NOT NULL, source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, replaced_by TEXT NOT NULL, replaced_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, link TEXT NOT NULL, source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (source, person)`,
+    sql`CREATE INDEX ${t}_by_link ON ${t} (link)`,
   ]),
+);
+
+/** The links that an opened part of a copy says were expunged where the copy was taken: the link's opaque id, the
+ *  member who expunged it and when. The tombstone it stands for travels in no copy. Like one it outlives a purge, so
+ *  that no part opened later brings the link back. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const SOURCE_LINK_REMOVED = table(
+  "source_link_removed",
+  "leaves_locked",
+  "mutable",
+  ["link"],
+  created((t) => [sql`CREATE TABLE ${t} (link TEXT PRIMARY KEY, author TEXT NOT NULL, removed_at TEXT NOT NULL)`]),
+  null,
+  "exempt",
 );
 
 /** The shape of a table of what is kept of things removed for good, each beside its tombstone: an opaque id of its own,
@@ -143,6 +166,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONTACT,
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
+  SOURCE_LINK_REMOVED,
   PERSON_REMOVED,
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,

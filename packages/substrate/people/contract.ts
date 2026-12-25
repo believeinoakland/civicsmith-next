@@ -30,6 +30,7 @@ import type {
   HoldInPlace,
   HoldUnknown,
   MeaningScope,
+  OwnerLocked,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
@@ -95,6 +96,7 @@ import {
   registerSourceReader as registerSourceReaderImpl,
 } from "./src/handle.ts";
 import { personFactsListed as personFactsListedImpl } from "./src/listed.ts";
+import { peopleLocked as peopleLockedImpl } from "./src/locked.ts";
 import { PEOPLE_READINGS as PEOPLE_READINGSImpl } from "./src/readings.ts";
 import { peopleOutside as peopleOutsideImpl, peopleResting as peopleRestingImpl } from "./src/resting.ts";
 import { startPeople as startPeopleImpl } from "./src/start.ts";
@@ -121,12 +123,14 @@ export type PersonFactId = Id<"PFA">;
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kinds (the two
- *  above, and one whose ids mark its own rows and are answered as positions alone) and its dependencies. */
+ *  above, and one whose ids mark its own rows and are answered as positions, and by `peopleLocked`, alone) and its
+ *  dependencies. */
 // canon:3yeakw — The registry of people is team-wide
 export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = PEOPLE_PACKAGEImpl;
 
 /** What this package's rows name, for an export, stated for each table whose rows travel: no history, file or text.
- *  The composition root registers it with the package that exports the record. */
+ *  The tables of source links have none, since their rows leave locked (`peopleLocked`). The composition root registers
+ *  it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const PEOPLE_READINGS: OwnerReadings = PEOPLE_READINGSImpl;
@@ -572,18 +576,43 @@ export const peopleExpungedUnderHold: (
   peopleExpungedUnderHoldImpl;
 
 /** The kinds of record this package holds, each with its export class: identity claims and person facts but contacts
- *  are exported, each with its citation; contacts and source links never; of whom something removed for good is told,
- *  to administrators alone, and of whom a contact removed is told, never. Read by the slice that exports or shares a
+ *  are exported, each with its citation; contacts never; source links, those a later one replaced among them, only
+ *  locked, as `peopleLocked` answers them, and so what an opened part of a copy says was removed of them; of whom
+ *  something removed for good is told, to administrators alone, and of whom a contact removed is told, never. Read by the slice that exports or shares a
  *  pack. Contacts, and what is kept of one removed, are kept in tables apart from every other person fact's, so each
  *  table holds one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const PEOPLE_EXPORT_CLASSES: Readonly<
   Record<
-    "identity_claim" | "person_fact" | "contact" | "source_link" | "person_removed" | "contact_removed",
+    | "identity_claim"
+    | "person_fact"
+    | "contact"
+    | "source_link"
+    | "source_link_removed"
+    | "person_removed"
+    | "contact_removed",
     ExportClass
   >
 > = PEOPLE_EXPORT_CLASSESImpl;
+
+/** Takes the handle, and returns what this package offers of its tables that leave locked, those of source links, for the
+ *  package that makes the source part of a team's copy. A member's part holds each link that `sourceLinksOf` would
+ *  answer them in a session of their own, whether or not they are away; of each such pair, the replaced links that named
+ *  them too; and of each link they expunged themselves its opaque id and when they did, so that no part of an
+ *  earlier copy brings it back once theirs is opened. Nobody else's part says that one was expunged. To any other caller, one
+ *  of the assistant's class among them, it answers nothing. Neither a replaced link's row nor its key says that there
+ *  were others.
+ *
+ *  Put back, the latest link of a pair governs, by when it was made, one made here meanwhile among them, and the others
+ *  stand as replaced; so a link put back is read by nobody whom a later one held here leaves out. What a part says was
+ *  expunged is taken out of what another brought before; a link that a member made here since stays. `expungings` counts what tells of each expunging here or in a
+ *  part opened here, a tombstone or such a word, and only grows. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export const peopleLocked: (people: People) => OwnerLocked<CallContext> = peopleLockedImpl;
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be
  *  limited to some projects, by no edge of the record. An identity claim or a person fact is seen only with every
