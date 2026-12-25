@@ -1,5 +1,6 @@
 // People: the directory of whom and what the record follows.
 
+import type { HeldPlace } from "@civicsmith/kernel-instance";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import {
   type Ask,
@@ -29,6 +30,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { adding } from "./adding.ts";
 import { chooseWhom, type Looking, lookForWhom, NOWHERE, type Whom } from "./choosing.ts";
+import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import { AT, after, atTimes, ELSEWHERE, gapless, note, pager, type Turned } from "./parts.ts";
 import { askHolders, type HeldPosts, holdersIn } from "./people-holding.ts";
@@ -73,6 +75,8 @@ type Reads = {
   readonly holding?: HeldPosts;
   readonly bodies?: Page<Entity>;
   readonly near?: Page<Entity>;
+  /** The places by their names, where an office may be listed. */
+  readonly places?: readonly HeldPlace[];
 };
 type People = ScreenView<Reads, Memory>;
 
@@ -83,6 +87,9 @@ function kindsLookedIn(shown: Shown): readonly EntityKind[] | null {
   // Somebody who types the name of an office looks for whoever holds it, and the office's row says who that is.
   return shown === "both" ? [...SHOWN.both[1], "office"] : SHOWN[shown][1];
 }
+
+const listsOffices = (shown: Shown, { words }: Memory): boolean =>
+  (words === "" ? SHOWN[shown][1] : kindsLookedIn(shown))?.some((kind) => kind === "office") ?? true;
 
 const listed = (shown: Shown, { words, order, turned }: Memory): Ask<Page<Entity>> =>
   words === ""
@@ -161,7 +168,7 @@ function directory(view: People, list: Reading<Reads["list"]>): View {
       rows.length === 0 && memory.turned.length === 0
         ? nobody(view)
         : together(
-            layout("sheet", ...rows.map(personRow)),
+            layout("sheet", ...rows.map((one) => personRow(one, atTimes(view.readings.places)))),
             pager("list", memory.turned, next, (turned) => remember({ turned })),
           ),
     ),
@@ -199,6 +206,7 @@ export const people: Screen<Reads, Memory> = {
   memory: { shown: null, order: "newest", words: "", turned: [], body: NOWHERE, near: "" },
   asks: ({ subject }, memory, _me, _beside, now) => ({
     list: rowsFor(listed(shownNow(memory, subject), memory), now),
+    ...(listsOffices(shownNow(memory, subject), memory) && { places: askPlaces() }),
     ...(memory.body.words !== "" && { bodies: lookForWhom(memory.body.words, SHOWN.organizations[1]) }),
     ...(memory.body.chosen !== null && { holding: askHolders(memory.body.chosen.id, now) }),
     ...(memory.near !== "" && { near: lookForWhom(memory.near, null) }),

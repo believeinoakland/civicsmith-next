@@ -91,8 +91,9 @@ const told = (name: string, value: Said | string | number): Said => ({
   values: { name: orItself(keyOf(`refusal.fact.${name}`), name), value },
 });
 
-/** The fields of a place that count from zero, where a person counts from one; a slide goes by its number. */
-const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"]);
+/** What counts from zero, where a person counts from one: the fields of a place, but for a slide, which goes by its
+ *  number; and which sentence, entry or cite it is. */
+const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape", "cite", "place"]);
 const counted = <V extends string | number>(name: string, value: V): V | number =>
   typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
 

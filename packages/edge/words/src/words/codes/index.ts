@@ -7,6 +7,7 @@ import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
 import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
+import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcUnmet } from "./found-calc.ts";
 import { civilTime } from "./found-civil-time.ts";
@@ -121,7 +122,7 @@ import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
-import { caseDraftsUnmet } from "./slice-case-drafts.ts";
+import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -177,6 +178,7 @@ import {
 } from "./slice-operations.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
+import { publicationEditionRefusal } from "./slice-publication.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -188,6 +190,7 @@ import {
   registersUnmet,
 } from "./slice-registers.ts";
 import { restore } from "./slice-restore.ts";
+import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
@@ -221,6 +224,7 @@ export const VOCABULARIES = {
   "file-scanner": fileScanner,
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
+  "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
   "civil-time": civilTime,
@@ -387,6 +391,8 @@ export const VOCABULARIES = {
   "registers.reading-cut": registersReadingCut,
   "registers.register-form": registersRegisterForm,
   "registers.register-kind": registersRegisterKind,
+  "publication.edition-refusal": publicationEditionRefusal,
+  "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   restore,
   "seal-format": sealFormat,
   standing,
@@ -444,7 +450,6 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/ai-catalog": aiCatalogUnmet,
   "slice/basis": basisUnmet,
   "slice/case-document": caseDocumentUnmet,
-  "slice/case-drafts": caseDraftsUnmet,
   "slice/content": contentUnmet,
   "slice/export": exportedUnmet,
   "slice/filings": filingsUnmet,
@@ -452,6 +457,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/looks": looksUnmet,
   "slice/public-read": publicReadUnmet,
   "slice/public-docket": publicDocketUnmet,
+  "slice/review-copies": reviewCopiesUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "tool/case-checker": caseCheckerUnmet,

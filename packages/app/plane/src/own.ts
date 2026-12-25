@@ -96,6 +96,12 @@ import {
 import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
+import {
+  REVIEW_COPIES_PACKAGE,
+  REVIEW_COPIES_READINGS,
+  type ReviewCopies,
+  reviewCopiesRebuild,
+} from "@civicsmith/slice-review-copies";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
@@ -194,6 +200,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
@@ -264,6 +271,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   CASE_DRAFTS_READINGS,
+  REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
@@ -296,6 +304,7 @@ export const RESTING: readonly Declared[] = [
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  REVIEW_COPIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -337,6 +346,7 @@ export const rebuildsOf = (made: {
   readonly publicDocket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
+  readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
   readonly operating: Operating;
   readonly following: Following;
@@ -359,6 +369,7 @@ export const rebuildsOf = (made: {
   publicDocketRebuild(made.publicDocket),
   publicationRebuild(made.publication),
   publicReadRebuild(made.publicRead),
+  reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
   operationsRebuild(made.operating),
   followingRebuild(made.following),

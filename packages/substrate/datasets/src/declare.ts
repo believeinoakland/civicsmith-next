@@ -276,6 +276,9 @@ export const readDraw: typeof C.readDraw = lookOp("read_draw", parseReadDraw);
 export const parseDrawsFrom = parser<Args<typeof C.drawsFrom>>({ set: "text", after: "text?", limit: "number" });
 export const drawsFrom: typeof C.drawsFrom = lookOp("draws_from", parseDrawsFrom);
 
+export const parseDrawsHeld = parser<Args<typeof C.drawsHeld>>({ after: "text?", limit: "number" });
+export const drawsHeld: typeof C.drawsHeld = lookOp("draws_held", parseDrawsHeld);
+
 export const parseSpotCheck = parser<Args<typeof C.spotCheck>>({ draw: "text", confidence: "text?" });
 export const spotCheck: typeof C.spotCheck = lookOp("spot_check", parseSpotCheck);
 

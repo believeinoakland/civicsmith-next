@@ -55,6 +55,7 @@ import { OPS } from "./ops.ts";
 import { asked, joined, line, named, plain } from "./parts.ts";
 
 type Reads = { readonly copy?: CopyForReader };
+type Part = CopyForReader["copy"]["removed"][number];
 type Sent = { readonly receipt: string; readonly at: string };
 type Memory = { readonly commented: Sent | null; readonly acknowledged: Sent | null };
 type Shown = ScreenView<Reads, Memory>;
@@ -63,7 +64,7 @@ const linkOf = ({ secret }: Address) => (secret === null ? null : readReviewSecr
 
 /** The draft's words and evidence as the facts of a case, each part that isn't there `null`. */
 // What a draft states has the form of a published case, but for what a publication would still refuse, which each
-// drawing takes as absent. An order withholds nothing here: nothing of a draft is public.
+// drawing takes as absent. What an order withholds stands covered in the words already, and the copy says so.
 const factsOf = ({ words, evidence }: CopyForReader["copy"]): Some & Cited => {
   const { statements, ...own } = words;
   const none = { findings: null, chain: null, materials: null };
@@ -87,6 +88,11 @@ const received = ({ receipt, at }: Sent): View =>
       beneath: line(identifier(receipt), moment(at)),
     }),
   );
+
+/** Whether something of a part is covered whole, so that nobody could say that they read it: a number or an address
+ *  covered within a text leaves the rest to be read. */
+const coveredWhole = (covered: CopyForReader["copy"]["covered"], of: Part): boolean =>
+  covered.some(({ part, why }) => part === of && why !== "contact");
 
 /** What the case leaves out, which leads the copy, and where its reader says that they have read it. */
 // canon:zds795 — The statement of what was left out leads the review copy
@@ -117,36 +123,56 @@ function leftOut(
               ? received(memory.acknowledged)
               : opened === null
                 ? null
-                : form(
-                    field({
-                      name: "note",
-                      label: "screen.review-outside.note",
-                      help: "screen.review-outside.note-help",
-                      takes: "lines",
-                      ownWords: true,
-                    }),
-                    act(OPS.sendReading, {
-                      key: "acknowledgment",
-                      label: "screen.review-outside.acknowledge",
-                      args: ({ typed }) =>
-                        typed("note").trim() === ""
-                          ? { missing: "screen.review-outside.note-needed" }
-                          : {
-                              ...opened,
-                              sent: { is: "acknowledgment" as const, statement: statement.stamp, words: typed("note") },
-                            },
-                      then: ({ written: sent }) => remember({ acknowledged: sent }),
-                    }),
-                  ),
+                : // canon:n55d14 — Who may acknowledge the statement
+                  coveredWhole(copy.covered, "left_out")
+                  ? layout("note", said("screen.review-outside.left-out-covered"))
+                  : form(
+                      field({
+                        name: "note",
+                        label: "screen.review-outside.note",
+                        help: "screen.review-outside.note-help",
+                        takes: "lines",
+                        ownWords: true,
+                      }),
+                      act(OPS.sendReading, {
+                        key: "acknowledgment",
+                        label: "screen.review-outside.acknowledge",
+                        args: ({ typed }) =>
+                          typed("note").trim() === ""
+                            ? { missing: "screen.review-outside.note-needed" }
+                            : {
+                                ...opened,
+                                sent: {
+                                  is: "acknowledgment" as const,
+                                  statement: statement.stamp,
+                                  words: typed("note"),
+                                },
+                              },
+                        then: ({ written: sent }) => remember({ acknowledged: sent }),
+                      }),
+                    ),
         ),
     { means: "screen.review-outside.left-out-means" },
   );
 }
 
-type Part = CopyForReader["copy"]["removed"][number];
 /** What a part of a draft is called. */
-const partCalled = (part: Part): View =>
-  said(part === "disclosures" ? "screen.published.publisher-says" : codeWord("case-document", part));
+const partCalled = (part: Part): View => said(codeWord("case-drafts", part));
+
+/** What of the draft's words is covered from this reader, each part once for each reason: `COVER_MARK` stands there. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+const coveredOf = (covered: CopyForReader["copy"]["covered"]): ViewPart =>
+  covered.length === 0
+    ? null
+    : together(
+        layout("note", said("screen.review-outside.covered")),
+        list(
+          [...new Map(covered.map((one) => [`${one.part} ${one.why}`, one])).values()].map(({ part, why }) =>
+            line(partCalled(part), said(codeWord("review-copies", why))),
+          ),
+        ),
+      );
 
 /** What a publication would still refuse, as gaps, and what isn't in the copy though the case has it: none listed is said
  *  to be none only where all of it was judged and all of it is here. */
@@ -157,10 +183,15 @@ function missingFrom({
   unshown,
   absent,
   removed,
+  covered,
   evidence,
 }: CopyForReader["copy"]): View {
   const undrawn = evidence?.undrawn ?? [];
-  const all = drawn.drawn && [unshown, absent, removed, undrawn].every((one) => one.length === 0);
+  const moved = drawn.drawn ? drawn.moved : [];
+  const numbers = (told(evidence?.facts.findings ?? []) ?? []).flatMap((one, at) =>
+    moved.includes((told(one) as { readonly key: string } | null)?.key ?? "") ? [at + 1] : [],
+  );
+  const all = drawn.drawn && [moved, unshown, absent, removed, covered, undrawn].every((one) => one.length === 0);
   return section(
     "screen.review-outside.missing",
     together(
@@ -168,7 +199,7 @@ function missingFrom({
         ? judged === "whole" && !more && all
           ? layout("note", said("screen.review-outside.missing-none"))
           : null
-        : list([...new Set(missing.map(({ check }) => check))].map((check) => said(codeWord("case-drafts", check)))),
+        : list([...new Set(missing.map(({ check }) => check))].map((check) => said(codeWord("review-copies", check)))),
       more ? layout("note", said("screen.review-outside.missing-more")) : null,
       judged === "undetermined" ? undetermined(said("screen.review-outside.missing-untold")) : null,
       drawn.drawn
@@ -177,9 +208,18 @@ function missingFrom({
             "note",
             said("screen.review-outside.evidence-none"),
             called(" "),
-            said(codeWord("case-drafts", drawn.why)),
+            said(codeWord("review-copies", drawn.why)),
           ),
-      ...unshown.map((one) => layout("note", said(codeWord("case-drafts", one)))),
+      // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+      moved.length === 0
+        ? null
+        : together(
+            layout("note", said("screen.review-outside.moved")),
+            numbers.length === 0
+              ? null
+              : list(numbers.map((n) => said({ key: "screen.published.finding", values: { n } }))),
+          ),
+      ...unshown.map((one) => layout("note", said(codeWord("review-copies", one)))),
       absent.length === 0
         ? null
         : together(
@@ -193,7 +233,7 @@ function missingFrom({
             named(
               "screen.review-outside.undrawn",
               joined(
-                undrawn.map((one) => said(codeWord("case-drafts.evidence-part", one))),
+                undrawn.map((one) => said(codeWord("review-copies.evidence-part", one))),
                 ", ",
               ),
             ),
@@ -201,6 +241,7 @@ function missingFrom({
       removed.length === 0
         ? null
         : layout("note", named("screen.review-outside.removed", joined(removed.map(partCalled), ", "))),
+      coveredOf(covered),
     ),
   );
 }
@@ -246,7 +287,7 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
           ),
           called(" · "),
           copy.edition === "first"
-            ? said(codeWord("case-drafts", "first"))
+            ? said(codeWord("review-copies", "first"))
             : said({ key: "screen.published.edition", values: { edition: copy.edition.edition } }),
           called(" · "),
           said("screen.review-outside.is-draft"),
@@ -322,7 +363,7 @@ function comment({ memory, remember, address }: Shown, { comments }: CopyForRead
             layout("small", said("screen.review-outside.comments-yours")),
             list(comments.map(({ text, at }) => line(written(text), moment(at)))),
           ),
-      layout("small", said(codeWord("case-drafts", "comments_by_others"))),
+      layout("small", said(codeWord("review-copies", "comments_by_others"))),
     ),
   );
 }
@@ -336,7 +377,7 @@ function shown(view: Shown, copy: CopyForReader): View {
         : together(said("screen.review-outside.until"), called(" "), day(copy.lastDay)),
     ),
     // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
-    layout("note", said("screen.review-outside.comments-go"), called(" "), said(codeWord("case-drafts", copy.told))),
+    layout("note", said("screen.review-outside.comments-go"), called(" "), said(codeWord("review-copies", copy.told))),
     leftOut(view, copy, facts),
     missingFrom(copy.copy),
     draftOf(copy.copy, facts),

@@ -2,6 +2,7 @@
 // them.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { HeldPlace } from "@civicsmith/kernel-instance";
 import type { ConcernedDocument, Entity, Page } from "@civicsmith/substrate-entities";
 import type { HolderAt, Line, Structure } from "@civicsmith/substrate-organisations";
 import type { PersonAt } from "@civicsmith/substrate-people";
@@ -22,6 +23,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { askOrigins, type OriginsRead, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
 import {
   basisOf,
@@ -42,6 +44,7 @@ import {
   type Named,
   named,
   namedBeside,
+  only,
   period,
   sortOf,
   today,
@@ -189,6 +192,8 @@ export type Row = {
   readonly entity: Entity;
   readonly documents: Reading<Page<ConcernedDocument>>;
   readonly who: Reading<Named<Who>> | null;
+  /** Where the offices of the page came from, for one that is an office. */
+  readonly origins: Reading<OriginsRead> | null;
 };
 /** Entities as rows, with what is asked of each. */
 export const rowsFor = (
@@ -196,36 +201,37 @@ export const rowsFor = (
   now: () => number,
 ): Ask<{ readonly rows: readonly Row[]; readonly next: string | null }> =>
   taken(
-    bundled<Page<Entity>, Record<string, Asked>>(ask, ({ items }) =>
-      Object.fromEntries(
-        items.flatMap((one): readonly (readonly [string, Ask<Asked>])[] => {
+    bundled<Page<Entity>, Record<string, Asked>>(ask, ({ items }) => {
+      const offices = items.filter(isOffice).map(({ id }) => id);
+      return Object.fromEntries([
+        ...(offices.length === 0
+          ? []
+          : [[ORIGINS, taken(askOrigins(offices), (origins): Asked => ({ origins }))] as const]),
+        ...items.flatMap((one): readonly (readonly [string, Ask<Asked>])[] => {
           const who = askWho(one, now);
           return [
             [documentsKey(one), taken(countDocuments(one.id), (documents): Asked => ({ documents }))],
             ...(who === null ? [] : [[whoKey(one), taken(who, (given): Asked => ({ who: given }))] as const]),
           ];
         }),
-      ),
-    ),
+      ]);
+    }),
     ({ given, more }) => ({
       next: given.next,
       rows: given.items.map((entity) => ({
         entity,
         documents: only(more[documentsKey(entity)], (one) => ("documents" in one ? one.documents : null)),
         who: whoKey(entity) in more ? only(more[whoKey(entity)], (one) => ("who" in one ? one.who : null)) : null,
+        origins: isOffice(entity) ? only(more[ORIGINS], (one) => ("origins" in one ? one.origins : null)) : null,
       })),
     }),
   );
-type Asked = { readonly documents: Page<ConcernedDocument> } | { readonly who: Named<Who> };
+type Asked =
+  { readonly documents: Page<ConcernedDocument> } | { readonly who: Named<Who> } | { readonly origins: OriginsRead };
+const ORIGINS = "origins";
+const isOffice = ({ kind }: Entity): boolean => sortOf(kind) === "office";
 const documentsKey = ({ id }: Entity): string => `documents ${id}`;
 const whoKey = ({ id }: Entity): string => `who ${id}`;
-/** One of two kinds of answer, by what it holds. */
-function only<T, U>(reading: Reading<T> | undefined, take: (value: T) => U | null): Reading<U> {
-  if (reading === undefined) return { is: "waiting" };
-  if (reading.is !== "read") return reading;
-  const value = take(reading.value);
-  return value === null ? { is: "waiting" } : { is: "read", value };
-}
 /** The documents that name somebody, by a reference resolved to them. */
 export const countDocuments = (entity: string): Ask<Page<ConcernedDocument>> =>
   look(OPS.concerns, { entity, after: null, limit: COUNTED });
@@ -258,7 +264,10 @@ export function namedIn(documents: Reading<Page<ConcernedDocument>>): ViewPart {
 
 /** One row: who they are, opening their page, and the way to explore from them. */
 // canon:3j471j — People
-export const personRow = ({ entity, documents, who }: Row): View =>
+export const personRow = (
+  { entity, documents, who, origins }: Row,
+  places: Reading<readonly HeldPlace[]> | undefined,
+): View =>
   row({
     key: entity.id,
     mark: withIcon(iconOf(entity.kind)),
@@ -270,7 +279,8 @@ export const personRow = ({ entity, documents, who }: Row): View =>
     ],
     end: link(exploreFrom(entity.id), said("screen.explore.title"), { as: "button" }),
     beneath: [
-      // An office says what its holder is known by, so that whoever checks the offices sees where each came from.
+      isOffice(entity) ? originSaid(origins ?? undefined, entity.id, places) : null,
+      // What its holder is known by stands beside it, for whoever checks the offices.
       who?.is === "read" ? sourceOf(who.value) : null,
       namedIn(documents),
       together(said("screen.people.followed-since"), gapless, moment(entity.registered)),

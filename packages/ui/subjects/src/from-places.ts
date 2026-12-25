@@ -31,7 +31,7 @@ export const askPlaces = (): Ask<Held> => look(OPS.heldPlaces, {});
 /** What of a screen this rests on: the places it read, and the member's language. */
 export type FromPlaces = Pick<ScreenView<PlacesRead, never>, "readings" | "liking">;
 
-const placeNamed = (reading: Reading<Held> | undefined, id: string): View => {
+export const placeNamed = (reading: Reading<Held> | undefined, id: string): View => {
   if (reading?.is !== "read")
     return said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
   const name = reading.value.find(({ profile }) => profile === id)?.name;
