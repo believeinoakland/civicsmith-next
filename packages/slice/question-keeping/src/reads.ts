@@ -126,7 +126,15 @@ export const actsHeld: typeof C.actsHeld = (held, question, after, limit) => {
         version,
         words: orNull(row.words),
         wait: orNull(row.wait) as C.WaitId | null,
-        over: orNull(row.over) as C.HeldActDone["over"],
+        suggestion:
+          row.proposal === null
+            ? null
+            : ({
+                proposal: String(row.proposal),
+                over: orNull(row.over),
+                limited: JSON.parse(String(row.limited)),
+                stands: row.stands === 1,
+              } as C.SuggestionActed),
         removed: nameGone || (row.worded === 1 && row.has_words === null),
         ground: parsed<ExpungeGround>(row.ground),
       };

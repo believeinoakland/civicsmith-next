@@ -11,7 +11,7 @@ import type { FormatKey } from "@civicsmith/found-formats";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice, Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Gathering, HeldLater, PageAs } from "@civicsmith/intake-gathering";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -121,8 +121,9 @@ import { SILENT_RUNS as SILENT_RUNSImpl, YIELD_ANOMALY as YIELD_ANOMALYImpl } fr
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. The acts
  *  themselves are `slice/standing-acts`'; here is what a sweep adds to its own: its runs with their pages and links,
  *  and what it filed; and the proposals. The runs are exported, marked with their sweep's project; proposals, claims
- *  and what is waiting never are. No table keeps a word of a captured document but the addresses its pages list, and
- *  none asks who gave the team something, so none is a source's. */
+ *  and what is waiting never are. Of a captured document's words a table keeps the addresses its pages list; those of a
+ *  link, until it is fetched or passed over; and those by which a document held says how settled its data is
+ *  (`LinkPassed`), which go with that document. None asks who gave the team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const SWEEPS_PACKAGE: PackageDeclaration<CorpusScope> = SWEEPS_PACKAGEImpl;
@@ -427,6 +428,11 @@ export type LinkSkipped =
   | "already_filed"
   /** The record holds a capture of that address that the whole team may see. */
   | "already_held"
+  /** The team holds the same data in a later or more final state, by the words of the link, in a document that the whole
+   *  team may see. Of a link that the run found matching more than once, any of the first 10 wordings may say so. A run that finds the link again asks anew, and fetches it once no such document is held. A member
+   *  brings one in all the same by `captureAddress` of `intake/gathering`, with a reason. */
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  | "later_held"
   /** The run's fetches were spent. A later run comes to it: a run takes first the links this sweep has never asked for,
    *  in the order it first met them, and only then those it asked for and brought nothing from, the longest ago
    *  first. */
@@ -439,9 +445,18 @@ export type LinkSkipped =
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   | AddressClosed;
 
-/** One link a run passed over: its address, the listing page that carried it, and why. */
+/** One link a run passed over: its address, the listing page that carried it, and why; and for `later_held` the document
+ *  held, as it stood when the run came to the link, `null` once the call may not see that document or it was removed.
+ *  For every other reason `held` is `null`. */
 // canon:1g9bz7 — What a sweep's run does
-export type LinkPassed = { readonly address: string; readonly from: string; readonly why: LinkSkipped };
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+// canon:m3nb22 — A count is a disclosure
+export type LinkPassed = {
+  readonly address: string;
+  readonly from: string;
+  readonly why: LinkSkipped;
+  readonly held: HeldLater | null;
+};
 
 /** One listing page of a run: its address; what looking at it found, `null` where the run ended before it came to it;
  *  whether its links were read, which waits for its safety check, and why not: it still waits, is held out of use, is no

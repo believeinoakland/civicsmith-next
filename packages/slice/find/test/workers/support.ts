@@ -29,8 +29,9 @@ import {
   recordUncaptured,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
+import { registerDimensions, statesOfData } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments } from "@civicsmith/intake-review";
+import { newerDocuments, registerLaterHeld } from "@civicsmith/intake-review";
 import { textReader } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import {
@@ -684,6 +685,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     randomness,
   });
   const { text, interpreting, acquiring } = readings;
+  value(registerDimensions(interpreting, { entities, time }));
+  value(
+    registerLaterHeld(reviewing, (ctx, document) => {
+      const told = statesOfData(interpreting, ctx, { document });
+      if (!told.ok || told.value.length === 0) return null;
+      const later = told.value.flatMap(({ states }) =>
+        states.flatMap(({ document: one, state: is, standing }) =>
+          is === "later" && typeof standing !== "string"
+            ? [{ document: one, standing: standing.is, words: standing.quote }]
+            : [],
+        ),
+      );
+      return { later, more: false };
+    }),
+  );
   value(registerTextReader(ties, textReader(text)));
 
   const contentStart: ContentStart = {

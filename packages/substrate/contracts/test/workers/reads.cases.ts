@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { Figure } from "@civicsmith/found-calc";
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
-import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { ForeignCode, RefusalFact } from "@civicsmith/kernel-ops";
 import { judge, type Promotion } from "@civicsmith/kernel-record";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -16,6 +16,8 @@ import {
   contractValue,
   type DebtService,
   debtService,
+  type MoneyChosen,
+  type MoneyChosenAsked,
   type PartyReader,
   readContract,
   registerMoneyReader,
@@ -26,40 +28,46 @@ import { act, bound, contract, contractDocument, entity, refusedWith, value, wor
 
 const figure = (amount: string) => ({ amount, unit: "USD" }) as unknown as AsJson<Figure>;
 const FACT = "MNY-2026-0001" as Id<string>;
+const NATURAL: MoneyChosen = { states: null, facts: [], resolution: { by: "natural" } };
+const WAITS = { facts: [FACT], leftOut: [], waitsOn: [] };
 const MONEY: ContractMoney = {
-  committed: { sum: figure("2000000"), facts: [FACT] },
-  paid: { refused: "axes_differ" as ForeignCode, facts: [FACT] },
+  chosen: NATURAL,
+  committed: { sum: figure("2000000"), facts: [FACT], leftOut: [] },
+  paid: { refused: "axes_differ" as ForeignCode, ...WAITS },
 };
 const ROWS: DebtService["rows"] = [
   {
     due: { value: "2027-01-01", precision: "day", zone: "America/Halifax" },
-    principal: { sum: figure("100000"), facts: [FACT] },
+    principal: { sum: figure("100000"), facts: [FACT], leftOut: [] },
     interest: null,
     facts: [FACT],
   },
   {
     due: { value: "2027-07-01", precision: "day", zone: "America/Halifax" },
-    principal: { refused: "axes_differ" as ForeignCode, facts: [FACT] },
-    interest: { refused: "unit_mixed" as ForeignCode, facts: [FACT] },
+    principal: { refused: "axes_differ" as ForeignCode, ...WAITS },
+    interest: { refused: "unit_mixed" as ForeignCode, ...WAITS },
     facts: [FACT],
   },
 ];
-const SCHEDULE: DebtService = { rows: ROWS, undated: [{ fact: FACT, why: "event_put_off" }] };
+const SCHEDULE: DebtService = { chosen: NATURAL, rows: ROWS, undated: [{ fact: FACT, why: "event_put_off" }] };
 
-/** A money reader answering what the case sets, and noting who asked about which contract. */
+/** A money reader answering what the case sets, and noting who asked about which contract, and what was chosen. */
 function moneyReader() {
   const fake = {
     money: { ok: true, value: MONEY } as ReturnType<ContractMoneyReader["money"]>,
     schedule: { ok: true, value: SCHEDULE } as ReturnType<ContractMoneyReader["debtService"]>,
     asked: [] as string[],
+    chosen: [] as (MoneyChosenAsked | null)[],
   };
   const reader: ContractMoneyReader = {
-    money: (ctx, made) => {
+    money: (ctx, made, chosen) => {
       fake.asked.push(`${ctx.caller} ${made}`);
+      fake.chosen.push(chosen);
       return fake.money;
     },
-    debtService: (ctx, made) => {
+    debtService: (ctx, made, chosen) => {
       fake.asked.push(`${ctx.caller} ${made}`);
+      fake.chosen.push(chosen);
       return fake.schedule;
     },
   };
@@ -109,17 +117,21 @@ export const Cases = casesObject({
       const { fake, reader } = moneyReader();
       const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
       const made = await contract(w);
-      assert.deepEqual(value(await act(w, contractValue, { contract: made }, w.ctx.bo)), MONEY);
-      fake.money = { ok: true, value: { ...MONEY, committed: { sum: figure("3400000"), facts: [FACT] } } };
-      assert.deepEqual(value(await act(w, contractValue, { contract: made })).committed, {
+      assert.deepEqual(value(await act(w, contractValue, { contract: made, chosen: null }, w.ctx.bo)), MONEY);
+      fake.money = { ok: true, value: { ...MONEY, committed: { sum: figure("3400000"), facts: [FACT], leftOut: [] } } };
+      assert.deepEqual(value(await act(w, contractValue, { contract: made, chosen: null })).committed, {
         sum: figure("3400000"),
         facts: [FACT],
+        leftOut: [],
       });
       fake.money = { ok: false, code: "facts_unreadable" as ForeignCode };
-      refusedWith(await act(w, contractValue, { contract: made }), "facts_unreadable");
+      refusedWith(await act(w, contractValue, { contract: made, chosen: null }), "facts_unreadable");
       assert.deepEqual(fake.asked, [`bo ${made}`, `ann ${made}`, `ann ${made}`]);
-      refusedWith(await act(w, contractValue, { contract: await entity(w) }), "record_absent");
-      refusedWith(await act(w, contractValue, { contract: await entity(w, "fund", "F") }), "not_a_contract");
+      refusedWith(await act(w, contractValue, { contract: await entity(w), chosen: null }), "record_absent");
+      refusedWith(
+        await act(w, contractValue, { contract: await entity(w, "fund", "F"), chosen: null }),
+        "not_a_contract",
+      );
       refusedWith(await act(w, contractValue, {}), "arguments_malformed");
     },
 
@@ -130,31 +142,80 @@ export const Cases = casesObject({
       const { fake, reader } = moneyReader();
       const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
       const bond = await contract(w, "debt_instrument");
-      const schedule = value(await act(w, debtService, { contract: bond }));
+      const schedule = value(await act(w, debtService, { contract: bond, chosen: null }));
       assert.deepEqual(schedule, SCHEDULE);
       assert.deepEqual(
         schedule.rows.map((row) => [row.principal, row.interest]),
         [
-          [{ sum: figure("100000"), facts: [FACT] }, null],
+          [{ sum: figure("100000"), facts: [FACT], leftOut: [] }, null],
           [
-            { refused: "axes_differ", facts: [FACT] },
-            { refused: "unit_mixed", facts: [FACT] },
+            { refused: "axes_differ", ...WAITS },
+            { refused: "unit_mixed", ...WAITS },
           ],
         ],
         "a refused side is the refusal, never a figure, and a side no fact states is null",
       );
       fake.schedule = { ok: false, code: "kind_unread" as ForeignCode };
-      refusedWith(await act(w, debtService, { contract: bond }), "kind_unread");
-      refusedWith(await act(w, debtService, { contract: await contract(w, "grant") }), "not_a_debt_instrument");
-      refusedWith(await act(w, debtService, { contract: await entity(w) }), "record_absent");
-      refusedWith(await act(w, debtService, { contract: "ENT-2026-9999" }), "not_a_contract");
+      refusedWith(await act(w, debtService, { contract: bond, chosen: null }), "kind_unread");
+      refusedWith(
+        await act(w, debtService, { contract: await contract(w, "grant"), chosen: null }),
+        "not_a_debt_instrument",
+      );
+      refusedWith(await act(w, debtService, { contract: await entity(w), chosen: null }), "record_absent");
+      refusedWith(await act(w, debtService, { contract: "ENT-2026-9999", chosen: null }), "not_a_contract");
+    },
+
+  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  "what is chosen for one answer goes to the money reader as it was given, and what it says of the sums comes back whole":
+    async (s) => {
+      const { fake, reader } = moneyReader();
+      const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
+      const bond = await contract(w, "debt_instrument");
+      const other = "MNY-2026-0002" as Id<string>;
+      const chosen: MoneyChosenAsked = {
+        states: { by: "standing", standing: "final" },
+        facts: [other],
+        resolution: { by: "asked", over: { unit: "fiscal_year", body: "Harbor" } },
+      };
+      const states = [FACT, other].map((fact) => ({ fact, figure: figure("5"), standing: "final" as const }));
+      const settled: ContractMoney = {
+        chosen: chosen as MoneyChosen,
+        committed: { sum: figure("5"), facts: [other], leftOut: [{ fact: FACT, why: "other_standing" }] },
+        paid: {
+          refused: "states_to_choose" as ForeignCode,
+          facts: [FACT, other],
+          leftOut: [],
+          waitsOn: [{ why: "choice_meets_several", states }],
+        },
+      };
+      fake.money = { ok: true, value: settled };
+      assert.deepEqual(value(await act(w, contractValue, { contract: bond, chosen })), settled);
+      await act(w, debtService, { contract: bond, chosen });
+      await act(w, debtService, { contract: bond, chosen: null });
+      assert.deepEqual(fake.chosen, [chosen, chosen, null]);
+      const facts: readonly RefusalFact[] = [
+        { name: "field", code: "standing", owner: "@civicsmith/substrate-money-sums" as never },
+      ];
+      fake.money = { ok: false, code: "vocabulary_unknown" as ForeignCode, facts };
+      assert.deepEqual(await act(w, contractValue, { contract: bond, chosen }), {
+        ok: false,
+        code: "vocabulary_unknown",
+        facts,
+      });
     },
 
   "with no money reader, a contract's money is unread": async (s) => {
     const w = await world(s);
-    refusedWith(await act(w, contractValue, { contract: await contract(w) }), "money_unread");
-    refusedWith(await act(w, debtService, { contract: await contract(w, "debt_instrument") }), "money_unread");
-    refusedWith(await act(w, debtService, { contract: await contract(w, "grant") }), "not_a_debt_instrument");
+    refusedWith(await act(w, contractValue, { contract: await contract(w), chosen: null }), "money_unread");
+    refusedWith(
+      await act(w, debtService, { contract: await contract(w, "debt_instrument"), chosen: null }),
+      "money_unread",
+    );
+    refusedWith(
+      await act(w, debtService, { contract: await contract(w, "grant"), chosen: null }),
+      "not_a_debt_instrument",
+    );
   },
 
   "records are read a page at a time, of one kind or of every kind, in the order of their contracts": async (s) => {

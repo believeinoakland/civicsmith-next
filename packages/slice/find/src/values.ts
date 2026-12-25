@@ -24,6 +24,10 @@ export const DOCUMENTS_AT_ONCE = 200;
 export const PARTS_MAX = 200;
 export const WAYS_MAX = 64;
 
+/** How many other holders of the same data one answer goes through: each has its words looked at, and once more for every
+ *  document on the page that holds the same. */
+export const HOLDERS_LOOKED = 400;
+
 /** How many things of a lane one look goes through, and the most text it reads of them, in characters. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
 export const LOOK_THINGS = 2_000;

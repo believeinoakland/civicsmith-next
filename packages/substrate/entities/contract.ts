@@ -56,6 +56,7 @@ import {
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
   entitySeen as entitySeenImpl,
+  identifiersHeld as identifiersHeldImpl,
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
   reachedFrom as reachedFromImpl,
@@ -698,6 +699,16 @@ export const entityOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
+
+/** Takes the handle and an id from outside, and answers the standing scheme identifiers of the entity, each once by its
+ *  space and its value in the space's normal form, in the order given, or `null` for an id the registry doesn't hold. It
+ *  is for a package that must know an entity's identifiers where no call asks, so it takes no context and applies no
+ *  sight; and so it gives nothing that only some may see: neither the passage an identifier was read from nor that there
+ *  is one, nor the period it holds over. What it answers, every call may read of the entity by `entityOf`. */
+export const identifiersHeld: (
+  entities: Entities,
+  id: unknown,
+) => readonly Pick<SchemeIdentifier, "space" | "value">[] | null = identifiersHeldImpl;
 
 /** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
  *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever

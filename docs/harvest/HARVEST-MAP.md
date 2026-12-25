@@ -1660,10 +1660,22 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **793** [How a reason beside a norm that begins with a web address is refused](rulings/793.md). 25 December, a session, under Bob's delegation
 - **794** [How the program takes a complete copy](rulings/794.md). 25 December, a session, under Bob's delegation
 - **795** [What a member is told of a watch judged against a document they may not see](rulings/795.md). 25 December, a session, under Bob's delegation; one decision settled with 799
-- **796** [The federal limit on campaign finance data, and the words of registers' file names, stand in the profiles](rulings/796.md). 25 December, a session, under Bob's delegation
+- **796** [The federal limit on campaign finance data, and the words of registers' file names, stand in the profiles](rulings/796.md). 25 December, a session, under Bob's delegation; its tradeoff (1) replaced by 804
 - **797** [The safe view has its package, `intake/safe-views`](rulings/797.md). 25 December, a session, under Bob's delegation
 - **798** [How a complete copy is signed for and opened on the screens](rulings/798.md). 25 December, a session, under Bob's delegation
 - **799** [Three more things stand as recommended: a watch that goes on over a withheld source, no new citing of a withdrawn edition, and no removing of a whole import](rulings/799.md). 25 December, Bob
+- **800** [The documents behind a calculation, and a cut list of connections](rulings/800.md). 25 December, a session, under Bob's delegation
+- **801** [What counts as a member's reason, in the eight packages of the substrate that were mended first](rulings/801.md). 25 December, sessions, under Bob's delegation
+- **802** [How money facts are held and counted, now that `substrate/money` is two](rulings/802.md). 25 December, a session, under Bob's delegation
+- **803** [`substrate/obligations` cut in two, and a member's reason there](rulings/803.md). 25 December, a session, under Bob's delegation
+- **804** [The federal limit on campaign finance data is told to every team, whatever its profiles state](rulings/804.md). 25 December, a session, under Bob's delegation
+- **805** [The outside security tools have their package, `intake/file-tools`](rulings/805.md). 25 December, a session, under Bob's delegation
+- **806** [An import given again under its caller's mark is told what it wrote](rulings/806.md). 25 December, a session, under Bob's delegation
+- **807** [What counts as a member's reason in the last four packages of the substrate](rulings/807.md). 25 December, a session, under Bob's delegation
+- **808** [What is found is listed where a better document is held, by the words of its link](rulings/808.md). 25 December, a session, under Bob's delegation
+- **809** [A lesser document stands behind the later one on its page, and says why it is here](rulings/809.md). 25 December, a session, under Bob's delegation
+- **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for isn't settled there
+- **811** [How a choice reaches a contract's money, and a table's standing its facts](rulings/811.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

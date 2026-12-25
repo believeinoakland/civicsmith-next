@@ -4,7 +4,7 @@ By [`record-forms.md`](../../splits/record-forms.md) (item 770 (a)). The 76 type
 
 ## Met
 
-- `kernel/record`: "Its contract is 96,476 bytes of 100,000: nothing is added before its second cut". What is left of `n0bhe129h` is `claude/cut-reasons`'.
+- `kernel/record`: "Its contract is 96,476 bytes of 100,000: nothing is added before its second cut". What was left of `n0bhe129h` is met by [`cut-reasons.md`](cut-reasons.md) (749).
 - `kernel/record`, `kernel/record-forms`: "The cut of the record" in [`bob-25-dec-late.md`](bob-25-dec-late.md).
 
 ## Must act

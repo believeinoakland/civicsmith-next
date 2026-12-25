@@ -17,6 +17,7 @@ import {
   openUploads,
   putUploadPart,
   recordUncaptured,
+  registerReasonKept,
   spendUpload,
   UPLOAD_PART_BYTES,
   uploadReady,
@@ -100,6 +101,22 @@ export const Cases = casesObject({
     const [open] = await w.done("ann", openUploads, {});
     assert.equal(open?.upload, upload, "a refused filing leaves the upload as it was");
     assert.deepEqual(await w.done("ann", putUploadPart, { upload, index: 0, bytes }), open);
+  },
+
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  "why a member brings a file is handed on as it is filed, where it was held already too": async (state, env) => {
+    const w = await world(state, env);
+    const kept: unknown[] = [];
+    value(registerReasonKept(w.gathering, (_, document, reason, by, at) => void kept.push([document, reason, by, at])));
+    const bytes = bytesOf("the count of the first night");
+    const first = await brought(w, "ann", bytes);
+    assert.deepEqual(kept, []);
+    const reason = "To show how the count changed";
+    const at = w.now();
+    const upload = await sent(w, "bo", bytes, { reason });
+    await w.pass(DAY);
+    assert.equal((await w.done("bo", finishUpload, { upload })).outcome, "already_held");
+    assert.deepEqual(kept, [[first.document, reason, "bo", at]]);
   },
 
   "bytes other than those stated end the upload": async (state, env) => {

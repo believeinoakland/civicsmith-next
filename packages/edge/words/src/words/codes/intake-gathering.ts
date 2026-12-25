@@ -5,6 +5,7 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | At<Gathering.CaptureListed, "outcome">
   | At<Gathering.GoingOn, "outcome">
   | At<Gathering.GoingOn, "doing">
   | At<Gathering.NotCaptured, "outcome">
@@ -58,6 +59,7 @@ const ELSEWHERE = {
 
 export const gathering = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
+    listed: "Listed and not asked for, since your team already holds these figures in a later or more final state",
     going_on: "Under way",
     fetching: "Being fetched",
     keeping: "Being kept",
@@ -93,6 +95,15 @@ export const gathering = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
   },
   ELSEWHERE,
 );
+
+/** Said on a list of what was found and not brought in, by what the document held says of its data, in its `{words}`. */
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+export const gatheringHeldLater = vocabulary<Codes<At<Gathering.HeldLater, "standing">>>()({
+  partial: "You hold these figures already, in a document that says they are partial: “{words}”",
+  preliminary: "You hold these figures already, in a document that says they are preliminary: “{words}”",
+  final: "You hold these figures already, in a document that says they are final: “{words}”",
+  amended: "You hold these figures already, in a document that says they were amended: “{words}”",
+});
 
 export const gatheringAskedByBy = vocabulary<Codes<At<Gathering.AskedBy, "by">>>()({
   member: "A member",

@@ -107,7 +107,8 @@
 // `pages.ts`, over `page` and `part`, and no count of either is kept. What to ask next for a page: `plan`, which says
 // nothing of what came: that is `part`'s. Which of an archive's files stand how: `entry`. Whether a document is held, seen
 // or limited, its address and its letter: `intake/capture`. Whether a file is held, and who names it:
-// `intake/captured-files`. What asking a source came to: `intake/fetch`.
+// `intake/captured-files`. What asking a source came to: `intake/fetch`. Why a member brings a document in: `request` or
+// `upload`, until its filing hands that on (`handOn` of `later.ts`), and `intake/review` from then on.
 import type { PositionMalformed } from "@civicsmith/intake-capture";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -141,6 +142,8 @@ export class State {
   readonly given: C.GatheringStart;
   named: C.NamedRequestReaders | null = null;
   runs: C.RunReader | null = null;
+  heldLater: C.HeldLaterReader | null = null;
+  reasonKept: C.ReasonKeeper | null = null;
   constructor(given: C.GatheringStart) {
     this.given = given;
   }

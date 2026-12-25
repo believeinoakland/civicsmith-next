@@ -39,6 +39,7 @@ import {
   AT,
   asked,
   asText,
+  besideTold,
   documentAt,
   documentOf,
   exploring,
@@ -123,6 +124,7 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
                     ...standsSo(held),
                     untold(fields),
                   ),
+            says: held === undefined ? null : besideTold(held, documents),
             end: fromDocument(key, id),
           },
         };
@@ -146,6 +148,7 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
               ...(held === undefined ? [] : standsSo(held)),
               untold(hit.undetermined),
             ),
+            says: held === undefined ? null : besideTold(held, documents),
             end: fromDocument(key, id),
           },
         };
@@ -191,7 +194,7 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
               ...(held === undefined ? [] : standsSo(held)),
               untold(fields),
             ),
-            says:
+            says: [
               !readInPart && !wordsWider && useLimit === null
                 ? null
                 : sentences(
@@ -202,6 +205,8 @@ export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
                     useLimit === null ? null : called(useLimit.law),
                     useLimit === null ? null : written(useLimit.words),
                   ),
+              held === undefined ? null : besideTold(held, documents),
+            ],
             end: held === undefined ? null : fromDocument(key, id),
           },
         };
