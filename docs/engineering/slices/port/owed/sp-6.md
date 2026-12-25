@@ -7,13 +7,13 @@
 
 ## Owed by others
 
-- `substrate/datasets`, `countedOf` (flaw notice raised with this unit): no read tells the documents behind a frozen table of uses, nor those behind the visits to a draw. `restsOn` answers `null` for these, so a finding on such a calculation still reads with no mark "source withheld", and its origins undetermined. *Recommendation:* a read by the handle, at once and under the call's sight, of the documents behind a table, a set or a draw; `src/documents.ts` of `substrate/analysis` then asks it.
+- `substrate/datasets`, `countedOf` (flaw notice `ng187tmv8`): no read tells the documents behind a frozen table of uses, nor those behind the visits to a draw. `restsOn` answers `null` for these, so a finding on such a calculation still reads with no mark "source withheld", and its origins undetermined. *Recommendation:* a read by the handle, at once and under the call's sight, of the documents behind a table, a set or a draw; `src/documents.ts` of `substrate/analysis` then asks it.
 
 ## For the landing of `slice/question-reading`
 
-The lines by which it takes both up. None is written or run on its branch yet.
+The lines by which it takes both up. They are not on its branch; laid over it with this unit merged in, they type-check, and its cases of conditions and of legs pass.
 
-`src/earns.ts`, `connectionsRead`, which becomes asynchronous. From `@civicsmith/kernel-ops` it imports `call`, from `@civicsmith/substrate-ties` `connectionsOf` and `type Connection`; `NEIGHBOURS_PAGE_MAX`, `NeighboursCursor`, `NeighboursPage`, `neighbours`, `Relationship` and `TIES_PACKAGE` go, with the sentences that say the ops of ties refuse the call that sees the whole record:
+`src/earns.ts`, `connectionsRead`, which becomes asynchronous. From `@civicsmith/kernel-ops` it imports `call`, from `@civicsmith/substrate-ties` `connectionsOf` and `type Connection`, from `@civicsmith/substrate-entities` `type Page`; `NEIGHBOURS_PAGE_MAX`, `NeighboursCursor`, `NeighboursPage`, `neighbours`, `Relationship` and `TIES_PACKAGE` go, with the sentences that say the ops of ties refuse the call that sees the whole record:
 
 ```ts
 /** The most connections one page of ties' answers. */
@@ -29,7 +29,7 @@ async function connectionsRead(
   for (let after: string | null = null; ; ) {
     const read = await call(state.given.ops, state.whole, connectionsOf, { of: node, after, limit: CONNECTIONS });
     if (!read.ok && read.code === "end_unknown") return { found: [], allFound: true };
-    const page = must(read, "a document's connections");
+    const page: Page<Connection> & { readonly truncated: boolean } = must(read, "a document's connections");
     found.push(...page.items);
     allFound &&= !page.truncated;
     if (page.next === null) return { found, allFound };
