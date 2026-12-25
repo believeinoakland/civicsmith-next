@@ -263,3 +263,8 @@ Written after 670 merged. It replaces every older line above on what waits for w
 **What the scripts carry:** amend-670.py (waves 5 to 14; list in lst.py), six-pieces-build.py and flaws-d-build.py, over p16i_common.py; the scripts as they were are in prev/item670. To bring them up to a later main: change MAIN and RUNS in p16i_common.py and run the three again, but take out of lst.py, and out of the `out(...)` line of the other two, what has started by then.
 - flaws-d-1-time and flaws-d-2 started 13:35. substrate/obligations 98,462 and kernel/record 96,463 bytes: a split of each has to be drawn before their next change.
 - 668, 669, 671: Arch folded escalation, filings, plans. 673 (w9-register-files) auto-merges. claude/p16-records-5: last handoff, mend of slice-plans.ts:441 (ruling 598 (b)).
+- 673 merged; 675 (last handoff) merging. wave6-pieces-5-acquisition started 13:45.
+- 676 (w5-publication) merging; then 401 closes unmerged. w5-document-deletion and w5-removed-shown (run w5-publication-b) land after it.
+- 676 failed ci (slice/public-read), mend running. land-w5-sources started. Then 406 closes unmerged once source-parts (3c) isn't part of it: see ORDER.md.
+- 678 (looks-403) merging ahead of 676; then 403 shows merged or closes; its description says it waits for 676: no longer so.
+- 678 merged; 676's mend pushed, merging.

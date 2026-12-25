@@ -1,3 +1,5 @@
+# LANDED TO A PULL REQUEST: 676, head 76102ce9d; question q8nmbh9zk raised on t5w5rx. Left: the workflow merges once ci passes, then the notices listed in pr.md as closed are closed with 676.
+
 # STATE (f699cf1cd, 25 December, after #667 and #652 merged): nothing is left to build
 
 The five steps below are done, main (up to #667) is merged in and committed, not pushed. The checker reads `git show --remerge-diff f699cf1cd`; then the lander pushes, opens the pull request with pr.md (both places filled in) and closes the notices it lists. `canon merged --dry-run` raises the two notices as before. The checker's four findings (V1 to V4) are mended in the commit after it.

@@ -1,0 +1,8 @@
+V1 defect packages/intake/review/src/fitting.ts:149-151 (contract.ts:1158-1160)
+cutReviewed skips the matches of a document cut that the caller doesn't see (`if (isSeen(...))`). cutArrivals puts in `documents` every document at the address whose arrival is the caller's own, signed in, or of unknown sign-in, with no question of sight. So a document limited to a project the cutter isn't in keeps the longer address as its match's reason in every version, unless the other end is itself a seen document of the cut. Nothing tells anyone, and cutPaidAddress's contract promises the cut without that exception; cutWords, a line above, does cut the other reasons of the same document. Breaks pv4be6 and the task's (b).
+
+V2 gap packages/intake/review/src/matches.ts:85-88
+A match recorded after the cut with the longer address alone is taken as given, and no later act can cut it: cutPaidAddress given again reads the arrival's now shorter address and returns at `kept === address` (withholding/src/cutting.ts:125). Before this change it was refused. Neither contract says so. Breaks pv4be6 as the contract of cutReviewed puts it.
+
+V3 gap packages/kernel/provenance/src/address.ts:46-49
+isAddressAlone is false for `https://db.example.com/s?q=jane doe`, which isSameAddress says is `...?q=jane+doe` and nothing more (probed). So a weighing, release, retirement, limit, opening, handing on, removal, or register removal takes it and keeps it for good, where no cut reaches. The contracts of cutReviewed and cutPaidAddress promise the opposite. The acts on a held document could compare the reason with the document's own addresses by isSameAddress.
