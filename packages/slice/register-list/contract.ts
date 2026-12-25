@@ -72,18 +72,41 @@ import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type { PositionMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, SpaceUnknown } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
+import {
+  correctRegister as correctRegisterImpl,
+  lookAtRegister as lookAtRegisterImpl,
+  measureRegister as measureRegisterImpl,
+  nameRegister as nameRegisterImpl,
+  REGISTER_LIST_PACKAGE as REGISTER_LIST_PACKAGEImpl,
+  REGISTERS_BUNDLES as REGISTERS_BUNDLESImpl,
+  REGISTERS_WAIT as REGISTERS_WAITImpl,
+  registers as registersImpl,
+} from "./src/declare.ts";
+import { fileSaid as fileSaidImpl } from "./src/file-said.ts";
+import { NAMED_REGISTER_ID as NAMED_REGISTER_IDImpl } from "./src/ids.ts";
+import { openRegisterFile as openRegisterFileImpl, registerRead as registerReadImpl } from "./src/reading.ts";
+import {
+  describedNow as describedNowImpl,
+  forgetStatedWords as forgetStatedWordsImpl,
+  REGISTER_LIST_READINGS as REGISTER_LIST_READINGSImpl,
+  registerListRebuild as registerListRebuildImpl,
+  registerOf as registerOfImpl,
+  registerRegisterUse as registerRegisterUseImpl,
+  startRegisterList as startRegisterListImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the corpus, its tables, the kind of id of a named
- *  register and its dependencies. Exported are the registers a member named, with their history, and how big each
- *  register was measured to be and when. None asks who gave the team something, so none is a source's. */
+ *  register and its dependencies. Exported are the registers a member named, with their history; how big each register
+ *  was measured to be and when; and what the profiles last said of each they list or listed. None asks who gave the
+ *  team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const REGISTER_LIST_PACKAGE: PackageDeclaration<CorpusScope>;
+export const REGISTER_LIST_PACKAGE: PackageDeclaration<CorpusScope> = REGISTER_LIST_PACKAGEImpl;
 
 /** The id kind of a register a member named: prefix `NREG`, opaque. */
-export declare const NAMED_REGISTER_ID: IdKind<"NREG">;
+export const NAMED_REGISTER_ID: IdKind<"NREG"> = NAMED_REGISTER_IDImpl;
 
 /** A register's id: for one Civicsmith knows, the key the active profiles list it under; for one a member named, its
  *  id of the kind above. */
@@ -92,7 +115,7 @@ export type RegisterId = Branded<string, "RegisterId">;
 /** The bundle type of a register a member named, given by the composition root to `kernel/record`'s
  *  `bindRecordPackage`. It is written by a member's own act, and its changes stay in its history. */
 // canon:97q32s — A member authors every transition that binds
-export declare const REGISTERS_BUNDLES: readonly [BundleType];
+export const REGISTERS_BUNDLES: readonly [BundleType] = REGISTERS_BUNDLESImpl;
 
 /** This package's handle, given by the composition root to `slice/registers` and `slice/register-imports`. */
 export type RegisterList = Branded<object, "RegisterList">;
@@ -169,22 +192,22 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what is given; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup, before `slice/registers`. It has no consumer: nothing here is done with nobody asking. */
-export declare const startRegisterList: (
+export const startRegisterList: (
   start: RegisterListStart,
 ) => Outcome<
   RegisterList,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startRegisterListImpl;
 
 /** What this package's exported rows say to whoever checks an export of the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const REGISTER_LIST_READINGS: OwnerReadings;
+export const REGISTER_LIST_READINGS: OwnerReadings = REGISTER_LIST_READINGSImpl;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back, before
  *  `registersRebuild` of `slice/registers`: nothing has to be made again, and it arms no alarm. */
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-export declare const registerListRebuild: (list: RegisterList) => OwnerRebuild;
+export const registerListRebuild: (list: RegisterList) => OwnerRebuild = registerListRebuildImpl;
 
 // ---- what waits ----
 
@@ -194,10 +217,10 @@ export declare const registerListRebuild: (list: RegisterList) => OwnerRebuild;
  *  says; the screens read it to say what waits. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:6w0wxd — Public registers
-export declare const REGISTERS_WAIT: {
+export const REGISTERS_WAIT: {
   readonly companyOfficers: "until_beta" | null;
   readonly assisted: "until_providers_proven" | null;
-};
+} = REGISTERS_WAITImpl;
 
 /** The register is one of company officers, which is listed and not brought in yet, whole or in part
  *  (`REGISTERS_WAIT.companyOfficers`). */
@@ -334,7 +357,7 @@ export type Register = {
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const REGISTERS_PAGE_MAX: 200;
+export const REGISTERS_PAGE_MAX: 200 = 200;
 
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows; a page may be short of its limit and not the last. It says nothing of what it passed
@@ -348,15 +371,16 @@ export type RegisterUnknown = "register_unknown";
 /** Takes which registers to read (all, those the team holds rows of, or those it holds none of), a position (or `null`)
  *  and a limit, and answers them, by kind and then name. It asks no source anything. Admitted to a member's session and
  *  to the assistant. */
-export declare const registers: Op<
+export const registers: Op<
   { readonly which: "all" | "held" | "not_held"; readonly after: string | null; readonly limit: number },
   RegistersPage<Register>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = registersImpl;
 
 /** The source could not be asked, or gave nothing that could be read: told as the fact `reason`: the code of
- *  `intake/fetch`, or that of what came (`FileUnread` of `found/register-files`), such as `no_rows`. */
+ *  `intake/fetch`, or that of what came (`FileUnread` of `found/register-files`), such as `no_rows`; and, where a register
+ *  of several files is measured, `part`, the first whose source gave nothing: what the others came to is kept. */
 export type SourceUnread = "source_unread";
 
 /** The active profiles list the register no longer, so it is not read again; what is held of it stays. */
@@ -367,18 +391,19 @@ export type NoLongerListed = "no_longer_listed";
 export type ActRequired = "act_required";
 
 /** Takes a register and asks its source now, as the caller's own act, how big it is and in what parts, answering it so;
- *  what it learned is kept for the team. It takes in no row, and is the member's own look at how big it is, so the log
- *  of looks has none of it. Admitted to a session of a member who holds contribute; its effect outside the record
- *  cannot be taken back. */
+ *  what it learned is kept for the team. Where one asking takes too long for all its files, those asked longest ago come
+ *  first, each part says when its figures are of, and asking again goes on. It takes in no row, and is the member's own
+ *  look at how big it is, so the log of looks has none of it. Admitted to a session of a member who holds contribute;
+ *  its effect outside the record cannot be taken back. */
 // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export declare const measureRegister: Op<
+export const measureRegister: Op<
   { readonly register: string },
   Register,
   ArgumentsMalformed | NotASession | CapabilityMissing | RegisterUnknown | NoLongerListed | ActRequired | SourceUnread,
   "authored"
->;
+> = measureRegisterImpl;
 
 // ---- a register a member names ----
 
@@ -423,7 +448,7 @@ export type DocumentLimited = "document_limited";
  *  log of looks has none of it. Admitted to a session of a member who holds contribute; its effect outside the record
  *  cannot be taken back. */
 // canon:x2ecqv — A member's own search, view or read is not an observation
-export declare const lookAtRegister: Op<
+export const lookAtRegister: Op<
   {
     readonly file: { readonly address: string } | { readonly document: string };
     readonly inside: string | null;
@@ -440,7 +465,7 @@ export declare const lookAtRegister: Op<
   | DocumentNotInUse
   | DocumentLimited,
   "authored"
->;
+> = lookAtRegisterImpl;
 
 /** One file of a register a member names: its name, its address, `null` for one not open, and the file within an
  *  archive, `null` for none. */
@@ -494,7 +519,7 @@ export type RegisterListed = "register_listed";
  *  people-search service is none, and the screen says so. Admitted to a session of a member who holds contribute. */
 // canon:waqscn — A paid people-search database is used only by a member's own act, on their own account or the team's, under the vendor's terms
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export declare const nameRegister: Op<
+export const nameRegister: Op<
   RegisterStated,
   Register,
   | ArgumentsMalformed
@@ -507,7 +532,7 @@ export declare const nameRegister: Op<
   | AddressCode
   | OwnHost,
   "authored"
->;
+> = nameRegisterImpl;
 
 /** The register comes from the profiles, and no member changes what it says. */
 export type RegisterKnown = "register_known";
@@ -523,7 +548,7 @@ export type RegisterInUse = "register_in_use";
  *  reading that had kept nothing yet is cut (`register_changed`); a later one goes by what is said now. Admitted to a
  *  session of a member who holds contribute. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-export declare const correctRegister: Op<
+export const correctRegister: Op<
   { readonly register: string; readonly stated: RegisterStated },
   Register,
   | ArgumentsMalformed
@@ -539,7 +564,7 @@ export declare const correctRegister: Op<
   | AddressCode
   | OwnHost,
   "authored"
->;
+> = correctRegisterImpl;
 
 // ---- a register as its files are read ----
 
@@ -577,10 +602,10 @@ export type RegisterRead = {
 /** Takes the handle and a register's id, and answers it as a reading goes by it now, or why none may be read. A reading
  *  asks it as it begins and again at every step, in each commit too: where the stamp is another, or it is refused, the
  *  register changed meanwhile. */
-export declare const registerRead: (
+export const registerRead: (
   list: RegisterList,
   register: string,
-) => Outcome<RegisterRead, RegisterUnknown | NoLongerListed | OfficersWait | ColumnsUnsaid>;
+) => Outcome<RegisterRead, RegisterUnknown | NoLongerListed | OfficersWait | ColumnsUnsaid> = registerReadImpl;
 
 /** A register's file opened for one reading: what it tells of itself, and `stretch`, its next rows, as `readStretch` of
  *  `found/register-files` answers them. Nothing of it is kept. */
@@ -594,13 +619,13 @@ export type RegisterFileOpened = {
  *  says it is written. Refused where it can't be read, and where its headings are not the register's: every column kept
  *  stands in it under one heading, in any order, and a heading the register does not name is left out. It asks no
  *  source itself and writes nothing: under whose act the bytes are asked is the caller's. */
-export declare const openRegisterFile: (
+export const openRegisterFile: (
   list: RegisterList,
   read: RegisterRead,
   part: string,
   bytes: RegisterBytes,
   headings: readonly string[] | null,
-) => Promise<Outcome<RegisterFileOpened, FileUnread | NotThatRegister>>;
+) => Promise<Outcome<RegisterFileOpened, FileUnread | NotThatRegister>> = openRegisterFileImpl;
 
 // ---- what a file says of itself, and what a member says of it ----
 
@@ -626,8 +651,9 @@ export type DataOf = { readonly part: string; readonly covers: FileCovers };
 /** A file's own date, and how it is known.
  *
  *  - `stated`: the file, by its headings or its name, or its address states it, or the document it is states it was
- *    published then, as the whole team saw that in `substrate/time` when the file was first read; with the words,
- *    `null` once that document was expunged.
+ *    published then, as the whole team saw that in `substrate/time` when the file was first read; with the words of the
+ *    file or its address, `null` for the day a document states, of which `substrate/time` gives no words, and once the
+ *    document that had them was expunged.
  *  - `changed`: its source says that it was last changed then.
  *  - `served`: the source gave it then, or said that it is unchanged, at the part's own address or in answer to a
  *    query, and nothing says more.
@@ -696,7 +722,7 @@ export type FileSaid = {
  *  reading ask it alike. It asks no source anything. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const fileSaid: (
+export const fileSaid: (
   list: RegisterList,
   ctx: CallContext,
   read: RegisterRead,
@@ -709,7 +735,7 @@ export declare const fileSaid: (
     readonly changed: string | null;
     readonly served: Instant | null;
   },
-) => FileSaid;
+) => FileSaid = fileSaidImpl;
 
 /** What a member says of a file: what it covers, which they confirm or correct so; its own date, with a reason; and its
  *  standing, with the source's words for it and where they stand, or that the source says nothing of it. A date or a
@@ -756,17 +782,17 @@ export type FileOrigin =
 
 /** Takes the handle, the call's context and a register's id, and answers it as `registers` lists it, or `null` where
  *  that lists none such to this call. By it whoever shows a row says what its register is and what limits its use. */
-export declare const registerOf: (list: RegisterList, ctx: CallContext, register: string) => Register | null;
+export const registerOf: (list: RegisterList, ctx: CallContext, register: string) => Register | null = registerOfImpl;
 
 /** Takes the handle and a register's id, and answers how it is described now and what limits its use, by the profiles
  *  as they stand or a member's word, also of one listed no longer; or `null` where no such register was ever listed. By
  *  it `slice/registers` finds what the profiles changed (`rowsMovedAfter`), and tells the limit on a document.
  *  Internal: it applies no sight. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-export declare const describedNow: (
+export const describedNow: (
   list: RegisterList,
   register: RegisterId,
-) => { readonly then: RegisterThen; readonly useLimit: UseLimit | null } | null;
+) => { readonly then: RegisterThen; readonly useLimit: UseLimit | null } | null = describedNowImpl;
 
 /** Takes the handle, the open transaction of `forgetNamedWords` of `slice/registers`, which it joins, a register a
  *  member named, the ground, the member whose act it is and what the litigation hold's check answered of that register,
@@ -774,14 +800,14 @@ export declare const describedNow: (
  *  name, a source or an address, so that its caller takes it from the rows; `null` where there is none; or refuses. In
  *  either of the last two it writes nothing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const forgetStatedWords: (
+export const forgetStatedWords: (
   list: RegisterList,
   tx: Transaction,
   register: string,
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<readonly string[] | null, GroundIncomplete | HoldInPlace | HoldUnknown>;
+) => Outcome<readonly string[] | null, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetStatedWordsImpl;
 
 // ---- the slot ----
 
@@ -819,4 +845,5 @@ export type RegisterUse = {
 /** Takes the handle and what `slice/registers` answers, and registers it; there is one. Until it is filled no register
  *  is held or in use, which is then true. What one of the three throws is passed on, and a correction is then
  *  undone. */
-export declare const registerRegisterUse: (list: RegisterList, use: RegisterUse) => Outcome<true, SlotFilled>;
+export const registerRegisterUse: (list: RegisterList, use: RegisterUse) => Outcome<true, SlotFilled> =
+  registerRegisterUseImpl;

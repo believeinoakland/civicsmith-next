@@ -474,6 +474,15 @@
     },
     {
       "path": "packages/slice/question-keeping/test/workers"
+    },
+    {
+      "path": "packages/slice/register-list"
+    },
+    {
+      "path": "packages/slice/register-list/test"
+    },
+    {
+      "path": "packages/slice/register-list/test/workers"
     }
   ]
 }
