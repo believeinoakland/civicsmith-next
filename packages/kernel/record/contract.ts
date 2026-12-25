@@ -1192,11 +1192,14 @@ export type EdgeNotesCut = {
  *
  *  Each version so cut keeps all but the note, and with it its document's digest and size: its key, its place, its base,
  *  who wrote it and how, its instant and its stamp. No version is made and no change is told in the feed, so a match
- *  stays whose it was; a digest of its document read before the cut is held no more. The longer text goes from the
- *  store once no version of the bundle holds it. Each version cut leaves a tombstone on the confidential ground in the
- *  caller's name, by which a projector is told to read it again (`RowsExpunged`), and which the bundle's history tells
- *  apart from a removal (`VersionCut`). `withdrawEdges` withdraws what it did before, but for an edge with a note that
- *  a member's write carried on from a version cut, which counts as the member's.
+ *  stays whose it was, and `withdrawEdges` withdraws what it did before. The longer texts go from the store, and no
+ *  tombstone names their digests. Each version cut leaves a tombstone on the confidential ground in the caller's name,
+ *  by which a projector is told to read it again (`RowsExpunged`), which the bundle's history tells apart from a removal
+ *  (`VersionCut`), and which accounts for no gap in that history (`RECORD_READINGS`).
+ *
+ *  The version's key being the same, no write can tell that its base was read before the cut: one composed then brings
+ *  the longer note back, and lands as any other. So the package composes a write to such a bundle from what is held in
+ *  the write's own transaction, or cuts again after one that wasn't.
  *
  *  Refused is a bundle the caller may not see, or of a type not the package's, one deleted being named as one held; a
  *  call that is no member's own; any cut in the published scope, whose editions stand with the notes they have; and a
@@ -1522,8 +1525,9 @@ export type BundleChanged = { readonly happened: "changed"; readonly change: Cha
 // canon:0c6kn6 — Purge
 export type BundlePurged = { readonly happened: "purged"; readonly bundle: Id<string> };
 /** An expunging removed rows from a table of a package in the place's scope: the package, the table and the key named,
- *  as the store's tombstone holds them. The projection drops what it holds from those rows and reads again what is
- *  left, which may be the same row: a version of which a note was cut is told so, and is still held (`cutEdgeNotes`). */
+ *  as the store's tombstone holds them, a version's bundle always among them. The projection drops what it holds from
+ *  those rows and reads again what is left, which may be the same rows: a version of which a note was cut is still held
+ *  (`cutEdgeNotes`), and so are the texts its bundle's versions name. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type RowsExpunged = {

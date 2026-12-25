@@ -24,7 +24,7 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
-import { tombstonesTold } from "./expunge.ts";
+import { cutsOf, expungedOf } from "./expunge.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
@@ -175,7 +175,8 @@ export function bundleHistory(
     deletion,
     releases: releasesOf(reach, bundle, ctx.sight),
     restrictions: restrictionsOf(reach, bundle, ctx.sight),
-    ...tombstonesTold(reach, bundle, versions),
+    expunged: expungedOf(reach, bundle),
+    cut: cutsOf(reach, bundle),
     next: from + page.length,
   });
 }

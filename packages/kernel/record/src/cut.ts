@@ -9,7 +9,6 @@ import {
   readDocument,
   type Sha256Hex,
   sha256,
-  writeDocument,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { CITES } from "@civicsmith/kernel-record-declared";
@@ -26,10 +25,11 @@ import type {
 import { expungeable, expungeRows } from "./expunge.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { bundleRow, DOCUMENT, deletedType, edgesIn, query, type Reach, textOf } from "./rows.ts";
-import { TEXTS, VERSIONS } from "./tables.ts";
+import { bundleRow, DOCUMENT, deletedType, edgesIn, query, type Reach, textOf, versionRows } from "./rows.ts";
+import { BUNDLES, TEXTS, VERSIONS } from "./tables.ts";
+import { machineEdgesOf } from "./withdraw.ts";
 import { utf8Length } from "./words.ts";
-import { add, writeEdges, writeReach } from "./write.ts";
+import { add, write, writeEdges, writeReach, writerReader } from "./write.ts";
 
 /** The words are confidential, which is the ground a cut goes by. */
 const CONFIDENTIAL = { ground: "confidential" } as const;
@@ -56,17 +56,24 @@ const sameFields = (one: FrontMatterFields, other: FrontMatterFields): boolean =
   canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
 
 /** The document with its fields made those given, which differ from its own in one note, written so in its place; every
- *  other byte stays, since a replayed creation's are the past's. */
+ *  other byte stays, since a replayed creation's are the past's. The grammar escapes nothing, so a note stands in its
+ *  document as it is, within quotation marks where it needs them, and the shorter one may need them where the longer
+ *  did not. */
 // canon:5mzwff — A replayed creation carries the past's bytes verbatim
 function withNote(text: string, fields: FrontMatterFields, body: string, note: string, shorter: string): string {
   const end = text.length - body.length;
+  const spellings = [shorter, `"${shorter}"`, `'${shorter}'`];
   for (let at = text.indexOf(note); at !== -1 && at < end; at = text.indexOf(note, at + 1)) {
-    const cut = `${text.slice(0, at)}${shorter}${text.slice(at + note.length)}`;
-    const read = readDocument(cut);
-    if (read.body === body && read.fields !== null && sameFields(read.fields, fields)) return cut;
+    // As it stands, then with a mark on each side of it.
+    for (const around of [0, 1]) {
+      for (const spelt of spellings) {
+        const cut = `${text.slice(0, at - around)}${spelt}${text.slice(at + note.length + around)}`;
+        const read = readDocument(cut);
+        if (read.body === body && read.fields !== null && sameFields(read.fields, fields)) return cut;
+      }
+    }
   }
-  // The shorter one needs a spelling of its own, which only the whole front matter written anew gives it.
-  return writeDocument(fields as Parameters<typeof writeDocument>[0], body);
+  throw new Error("record: a note stands in its document's text, and front matter carries the shorter one there");
 }
 
 /** The document with each note that is to be cut, or `null` where it holds none. */
@@ -127,13 +134,17 @@ export function cutEdgeNotes(
     const type = bundleRow(reach, holder)?.type ?? deletedType(reach, holder);
     if (type === null || hold.typeOf(type) === null) continue;
     const isMeant = (target: string, of: string): boolean => of === kind && (holder === bundle || target === bundle);
-    cutIn(reach, holder, isMeant, shorten, ctx, answer);
+    cutIn(hold, reach, holder, isMeant, shorten, ctx, answer);
   }
   return accept(true);
 }
 
-/** Cuts the notes meant in every version of one bundle, and the longer texts once no version holds them. */
+/** Cuts the notes meant in every version of one bundle, and takes away the longer texts. A version goes by its own key
+ *  alone, which holds its bundle's id: a tombstone that names the bundle accounts for a version gone from its history
+ *  (`RECORD_READINGS`), and none goes here. The texts go by the bundle's, since the digest of a longer one would let
+ *  whoever holds it test a guess of the words, all else of the document being held; those still named are added again. */
 function cutIn(
+  hold: Hold,
   reach: Reach,
   bundle: string,
   isMeant: (target: string, kind: string) => boolean,
@@ -146,8 +157,8 @@ function cutIn(
     // A refusal here would leave some versions cut and others not.
     if (!removed.ok) throw new Error(`record: a cut is refused midway (${removed.code})`);
   };
-  const live = bundleRow(reach, bundle)?.version;
-  const longer = new Set<Sha256Hex>();
+  const live = bundleRow(reach, bundle);
+  let begun = false;
   const held = new Set<Sha256Hex>();
   for (const { write_order: _, ...row } of query(
     reach,
@@ -161,16 +172,23 @@ function cutIn(
       for (const { sha256 } of files) held.add(sha256);
       continue;
     }
+    if (!begun && live !== null) {
+      const machine = machineEdgesOf(reach, live, versionRows(reach, bundle, writerReader(hold.kernel)));
+      write(reach, sql`UPDATE ${BUNDLES} SET machine_edges = ${JSON.stringify(machine)} WHERE id = ${bundle}`);
+    }
+    begun = true;
     const written: HeldFile = { ...document, sha256: sha256(cut), bytes: utf8Length(cut) };
     const now = files.map((file) => (file === document ? written : file));
-    longer.add(document.sha256);
     for (const file of now) held.add(file.sha256);
-    remove(VERSIONS, { bundle, version: row.version ?? null });
+    remove(VERSIONS, { version: row.version ?? null });
     add(reach, TEXTS, { bundle, sha256: written.sha256, text: cut });
     if (!add(reach, VERSIONS, { ...row, files: JSON.stringify(now) })) {
       throw new Error("record: a version cut stands again under its own key");
     }
-    if (row.version === live) writeEdges(reach, bundle, edgesIn(readDocument(cut).fields ?? {}).edges);
+    if (row.version === live?.version) writeEdges(reach, bundle, edgesIn(readDocument(cut).fields ?? {}).edges);
   }
-  for (const digest of longer) if (!held.has(digest)) remove(TEXTS, { bundle, sha256: digest });
+  if (!begun) return;
+  const texts = [...held].map((digest) => ({ sha256: digest, text: textOf(reach, bundle, digest) }));
+  remove(TEXTS, { bundle });
+  for (const { sha256, text } of texts) if (text !== null) add(reach, TEXTS, { bundle, sha256, text });
 }

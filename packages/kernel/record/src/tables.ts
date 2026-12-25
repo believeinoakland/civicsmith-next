@@ -16,7 +16,8 @@ function table(declared: Parameters<typeof declareTable>[0]): TableDeclaration {
 
 /** The live record: one row per bundle not deleted, naming its live version, the producing team its creation wrote,
  *  whether a member has authored any live version of it, its pending annotations as its last write left them, and its
- *  re-evaluation flag. */
+ *  re-evaluation flag; and, once notes of its edges were cut (`cutEdgeNotes`), which edges mechanical writes alone had
+ *  made by then, which the versions no longer tell: by their places in the version live at the cut, as JSON. */
 export const BUNDLES = table({
   name: "bundles",
   mode: "mutable",
@@ -36,6 +37,7 @@ export const BUNDLES = table({
         sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.id, OLD.project); END`,
       ],
     },
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN machine_edges TEXT`] },
   ],
 });
 
