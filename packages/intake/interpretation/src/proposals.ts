@@ -63,6 +63,8 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
     return refuse(code);
   }
   const { request } = asked.value;
+  // One expunged while the request was handed over keeps no row here.
+  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
   state.transact(ctx, (tx) => {
     runIn(
       tx,
