@@ -144,3 +144,29 @@ export function endOf(when: DateTime | null): string | null {
   const span = bounds(when);
   return "refused" in span ? null : span.latest;
 }
+
+/** Compares as `order` does, for many pairs of the same dates: what a date covers is worked out at most once, since each
+ *  working out asks the zone's data anew, and not at all for two days of one zone, which their calendar orders. */
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function orderOfMany(): (a: DateTime, b: DateTime) => "before" | "after" | "undetermined" {
+  const spans = new Map<DateTime, { readonly from: string | null; readonly to: string | null }>();
+  const spanOf = (when: DateTime) => {
+    const known = spans.get(when);
+    if (known !== undefined) return known;
+    const span = bounds(when);
+    const [from, to] = "refused" in span ? [null, null] : [span.earliest, span.latest];
+    const keyed = { from: from === null ? null : instantKey(from), to: to === null ? null : instantKey(to) };
+    spans.set(when, keyed);
+    return keyed;
+  };
+  const isBefore = (a: DateTime, b: DateTime) => {
+    const [{ to }, { from }] = [spanOf(a), spanOf(b)];
+    return to !== null && from !== null && to <= from;
+  };
+  return (a, b) => {
+    if (a.precision === "day" && b.precision === "day" && a.zone === b.zone)
+      return a.value === b.value ? "undetermined" : a.value < b.value ? "before" : "after";
+    return isBefore(a, b) ? "before" : isBefore(b, a) ? "after" : "undetermined";
+  };
+}

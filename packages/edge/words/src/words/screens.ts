@@ -5483,6 +5483,9 @@ export const SCREEN_WORDS = {
     en: "The table is kept as it stands in its document. Nothing in the document changes.",
   },
   "screen.calculation.table-title": { en: "A table your team holds" },
+  "screen.calculation.table-unordered": {
+    en: "Another version of this table is held, and neither file's own date says which is the later:",
+  },
   "screen.calculation.table-which": { en: "The table they come from" },
   "screen.calculation.tables": { en: "Tables your team holds" },
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
