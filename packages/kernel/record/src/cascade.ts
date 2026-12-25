@@ -243,7 +243,7 @@ function flagFrom(reach: Reach, row: BundleRow): ReevaluationFlag {
     cause: row.flagCause as CascadeEvent["cause"],
     source: row.flagSource as Id<string>,
   });
-  return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
+  return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id) });
 }
 
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -257,31 +257,22 @@ export function flagOn(
   return accept(found.row.flagAt === null ? null : flagFrom(found.reach, found.row));
 }
 
-// The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows.
+// The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows: those
+// after the last re-evaluation, told from what that answered by their order, since both may be of one instant. The
+// first of them set the flag.
 // canon:cqpe2q — A cascade flags every direct dependent
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:tnxf4b — The removal of cited material is never silent
-function laterEvents(
-  reach: Reach,
-  bundle: string,
-  setAt: Instant,
-  first: CascadeEvent,
-): readonly { readonly at: Instant; readonly event: CascadeEvent }[] {
+function laterEvents(reach: Reach, bundle: string): readonly { readonly at: Instant; readonly event: CascadeEvent }[] {
   const rows = query(
     reach,
-    sql`SELECT entry, at FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} AND change = ${"flagged"} AND at >= ${setAt} ORDER BY write_order`,
+    sql`SELECT entry, at FROM ${FEED} WHERE bundle = ${bundle} AND project IS ${reach.project} AND change = ${"flagged"} AND write_order > (SELECT coalesce(max(write_order), 0) FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"reevaluated"}) ORDER BY write_order`,
   );
-  // The row that set the flag is the first of its event at the flag's own instant; the event may have been set off
-  // earlier, in another scope, and one of the same cause and source may have followed it in the same instant.
-  const setting = rows.findIndex(
-    (row) => String(row.at) === setAt && String(row.entry).startsWith(`${first.cause}:${first.source}:`),
-  );
-  return rows
-    .filter((_row, i) => i !== setting)
-    .map((row) => {
-      const [cause, source] = String(row.entry).split(":");
-      return Object.freeze({
-        at: String(row.at) as Instant,
-        event: Object.freeze({ cause: cause as CascadeEvent["cause"], source: source as Id<string> }),
-      });
+  return rows.slice(1).map((row) => {
+    const [cause, source] = String(row.entry).split(":");
+    return Object.freeze({
+      at: String(row.at) as Instant,
+      event: Object.freeze({ cause: cause as CascadeEvent["cause"], source: source as Id<string> }),
     });
+  });
 }

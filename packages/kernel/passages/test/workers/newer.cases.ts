@@ -1,13 +1,10 @@
 // The newer documents of a document's address: the one reader of them, what a passage's read says while there is none,
 // and which of them it names.
 import assert from "node:assert/strict";
+import { deleteBundle, type PassageRef, type Promoted, readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  deleteBundle,
   type NewerDocumentsReader,
-  type PassageRef,
-  type Promoted,
-  readBundle,
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,

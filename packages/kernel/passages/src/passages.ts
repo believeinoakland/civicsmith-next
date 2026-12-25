@@ -3,23 +3,26 @@
 import type { ExtentBounds } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { keepAt, keptAt, recordPlace, startingAt } from "@civicsmith/kernel-record-declared";
+import { openVersionReader, type VersionRead, type VersionReader } from "@civicsmith/kernel-record";
 import {
-  type DocumentNotInUse,
-  type NotCitable,
-  openVersionReader,
-  type PassageRead,
-  type PassageReader,
-  type PassageReaderRegistered,
+  keepAt,
+  keptAt,
   type PassageRef,
-  type PassagesUnreadable,
-  type PassageUnknown,
   type RecordHold,
   type RecordKernel,
+  recordPlace,
+  startingAt,
   type UsesUnreadable,
   type VersionKey,
-  type VersionRead,
-  type VersionReader,
+} from "@civicsmith/kernel-record-declared";
+import type {
+  DocumentNotInUse,
+  NotCitable,
+  PassageRead,
+  PassageReader,
+  PassageReaderRegistered,
+  PassagesUnreadable,
+  PassageUnknown,
 } from "../contract.ts";
 import { boundsIn, notCitableIn } from "./bounds.ts";
 import { newerDocuments } from "./newer.ts";
@@ -37,9 +40,9 @@ export function registerPassageReader(
   reader: PassageReader,
 ): Outcome<true, PassageReaderRegistered> {
   if (startingAt(record, READERS) !== null) return refuse("passage_reader_registered");
-  if (typeof reader !== "function") throw new TypeError("record: a passage reader is a function");
+  if (typeof reader !== "function") throw new TypeError("passages: a passage reader is a function");
   const versions = openVersionReader(record);
-  if (!versions.ok) throw new TypeError("record: the reader of versions is given to nobody but the passages");
+  if (!versions.ok) throw new TypeError("passages: the reader of versions is given to nobody but the passages");
   keepAt(record, READERS, Object.freeze({ reader, versionOf: versions.value }));
   return accept(true);
 }
