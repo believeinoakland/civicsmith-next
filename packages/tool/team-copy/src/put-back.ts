@@ -4,7 +4,10 @@ import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex } from "@ci
 import {
   type ExportManifest,
   type ExportVerdict,
+  type FormUnknown,
+  type KindUnread,
   kindOf,
+  type ManifestMalformed,
   readManifest,
   toBase64,
   verifyExport,
@@ -35,6 +38,13 @@ export type PutBackAsked = {
   readonly reason: string;
   readonly fingerprint: Sha256Hex | null;
 };
+
+/** What a Civicsmith answers of a manifest it cannot read, as one of an earlier release may: asking again never helps. */
+const UNREAD: ReadonlySet<string> = new Set<ManifestMalformed | FormUnknown | KindUnread>([
+  "manifest_malformed",
+  "form_unknown",
+  "kind_unread",
+]);
 
 const giveRange = (
   civicsmith: Civicsmith,
@@ -189,7 +199,12 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   if (!read.ok) return session.end(2, "program.copy_unreadable");
   const manifest = canonicalJson(read.value.manifest as unknown as JsonValue);
   const named = [{ scope: "text", owner: "text", table: "text", why: "text" }] as const;
-  const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named }));
+  const asking = await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named });
+  if (!asking.ok && UNREAD.has(asking.code)) {
+    await session.describe(given.copy);
+    return session.refused(asking.code, 1);
+  }
+  const found = giver.must(asking);
   if (found.misfits.length > 0) {
     await session.describe(given.copy);
     for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));

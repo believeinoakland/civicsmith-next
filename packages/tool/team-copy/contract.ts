@@ -25,8 +25,11 @@ import type {
   ExportEnded,
   ExportUnknown,
   ExportVerdict,
+  FormUnknown,
+  KindUnread,
   LacksCode,
   LeftOutCode,
+  ManifestMalformed,
   ReadingsUnready,
   ReasonMalformed,
   RemarkCode,
@@ -95,7 +98,9 @@ export type OwnCivicsmith = {
 
 // ---- its words ----
 
-/** The codes the program tells apart where a Civicsmith refuses to go on; any other is told as `other`, by its code. */
+/** The codes the program tells apart where a Civicsmith refuses to go on; any other is told as `other`, by its code.
+ *  `manifest_malformed`, `form_unknown` and `kind_unread` say that the Civicsmith a copy is put back into cannot read
+ *  it, though this program can. */
 export type ToldRefusal =
   | Unreachable
   | Extract<AdmissionCode, "class_refused">
@@ -107,6 +112,9 @@ export type ToldRefusal =
   | ExportUnknown
   | ExportEnded
   | FilesUnavailable
+  | ManifestMalformed
+  | FormUnknown
+  | KindUnread
   | RestoreUnready
   | CopyNotEmpty
   | CopyDisturbed
@@ -126,7 +134,8 @@ export type ToldRefusal =
  *  asked for; `signed`, who signed for a complete copy, with which key; `choosing`, until when members choose
  *  passphrases for it, so that the program is run again after that; `parts_unmade`, that its parts are still being
  *  made, so that it is run again a little later; `taking_again` what a check found torn, tables whose rows moved
- *  while they were read, or the parts of a complete copy, made again, so that the words give no reason; `restless`, where the record changed faster than it was taken;
+ *  while they were read, or the parts of a complete copy, made again, so that the words give no reason; `parts_other`, that the parts the folder held of a complete copy are
+ *  not those it was completed with, in another folder, and are destroyed; `restless`, where the record changed faster than it was taken;
  *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
  *  destroyed; `parts_unfollowed`, said of every complete copy that is completed, each time: whether its parts hold
@@ -165,6 +174,7 @@ export type TeamCopyWordKey =
   | "program.parts_unmade"
   | "program.took"
   | "program.taking_again"
+  | "program.parts_other"
   | "program.restless"
   | "program.completed"
   | "program.fingerprint"
@@ -236,7 +246,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  made. While the parts are being made it pauses and asks again, ten minutes at most, and then ends, to be run again.
  *  They may have to be taken again once the copy is checked: it destroys those it has and takes the new ones, and says
  *  that it does and no more, since it is told no more. A folder lost while the copy is under way is made good by
- *  another: the same copy goes on there.
+ *  another: the same copy goes on there. Where it was completed there with other parts than the first folder holds,
+ *  those are destroyed when the program is run on the first again, which says so: none can be taken any more.
  *
  *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
  *  without it the program says that it cannot tell whether this is the copy the team took. Of a complete copy it checks

@@ -373,6 +373,12 @@ export const TEAM_COPY = {
   "refused.export_ended":
     "This copy can't be taken any further: its time is over, or it was ended before that, as when an administrator withdraws a complete one. Use an empty folder to begin a new one.",
   "refused.files_unavailable": "Your team's files can't be reached just now. Run this again to go on.",
+  "refused.manifest_malformed":
+    "That Civicsmith can't read this copy's list of contents, and nothing was given to it. The copy itself is unharmed. A Civicsmith of a newer release may read it.",
+  "refused.form_unknown":
+    "That Civicsmith can't read copies of this form, and nothing was given to it. The copy itself is unharmed. Put it back into a Civicsmith of a newer release.",
+  "refused.kind_unread":
+    "That Civicsmith can't read copies of this kind, and nothing was given to it. The copy itself is unharmed. Put it back into a Civicsmith of a newer release.",
   "refused.restore_unready": "A part of the record can't be put back yet.",
   "refused.copy_not_empty": "That Civicsmith is not new and empty. Install a new one and put the copy back there.",
   "refused.copy_disturbed": "Something else was written there meanwhile. Begin again with a new, empty Civicsmith.",
@@ -396,7 +402,7 @@ export const TEAM_COPY = {
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",
   "kind.complete":
-    "It is a complete copy. What it holds of your team's sources, and the words that may name who gave something, are locked. They stay closed until the members who locked them open their parts.",
+    "It is a complete copy. What it holds of your team's sources, and of the words that may name who gave something, is locked. It stays closed until the members who locked it open their parts.",
   "kind.reduced": "It is a reduced copy.",
   "lacks.sources": "Who your team's sources are and what is held of them is left out.",
   "lacks.sources_unlocked":
@@ -423,6 +429,8 @@ export const TEAM_COPY = {
   "program.parts_unmade": "The locked parts of the copy are still being made. Run this again in a while to go on.",
   "program.took": "Taken: {what} ({count})",
   "program.taking_again": "Some of the copy has to be taken again, which is done now.",
+  "program.parts_other":
+    "This copy was finished in another folder, with other locked parts than this folder held. Those held here have been destroyed, and the others can't be taken any more. Use the copy in that folder, or take a new one if it is lost.",
   "program.restless": "The record changes faster than it can be copied. Run this again when less is going on.",
   "program.completed": "The copy {what} is finished.",
   "program.fingerprint": "The copy's fingerprint is {fingerprint}. Compare it with the one shown in Civicsmith.",

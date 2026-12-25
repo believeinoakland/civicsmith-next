@@ -53,6 +53,9 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "export_unknown",
   "export_ended",
   "files_unavailable",
+  "manifest_malformed",
+  "form_unknown",
+  "kind_unread",
   "restore_unready",
   "copy_not_empty",
   "copy_disturbed",
@@ -105,10 +108,10 @@ export class Session {
     throw new Ended(status);
   }
 
-  /** Ends the program for a code a Civicsmith refused with. */
-  refused(code: string): never {
-    if (TOLD.has(code)) return this.end(2, `refused.${code as ToldRefusal}`);
-    return this.end(2, "refused.other", { code: isPlain(code) ? code : "-" });
+  /** Ends the program for a code a Civicsmith refused with: it could not go on, unless the copy itself is refused. */
+  refused(code: string, status: ProgramStatus = 2): never {
+    if (TOLD.has(code)) return this.end(status, `refused.${code as ToldRefusal}`);
+    return this.end(status, "refused.other", { code: isPlain(code) ? code : "-" });
   }
 
   async folder(path: string, make: boolean): Promise<CopyFolder> {

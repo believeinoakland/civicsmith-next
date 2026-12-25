@@ -102,10 +102,12 @@ export const Cases = casesObject({
     const folder = new MemoryFolder();
     await chosenFor(w, folder);
     const makings = () => [...new Set(folder.names("sources/").map((name) => name.split("/")[1]))];
+    const first = new MemoryFolder();
     let before: readonly (string | undefined)[] = [];
     const removing: Civicsmith = async (op, args) => {
       if (op === "complete_export" && before.length === 0) {
         before = makings();
+        for (const [name, bytes] of folder.files) first.files.set(name, bytes);
         w.forgetGivers();
       }
       return w.at("operator")(op, args);
@@ -118,5 +120,12 @@ export const Cases = casesObject({
     assert.ok(took.keys.includes("program.taking_again"));
     assert.ok(!took.keys.includes("program.destroyed"));
     assert.equal((await program(["check", "copy"], folder, null, w.own)).status, 0);
+
+    assert.equal(first.names("sources/").length > 0, true);
+    const late = await program(COMPLETE, first, w.at("operator"), w.own);
+    assert.deepEqual(first.names("sources/"), [], "nor in a folder that the copy was not completed in");
+    assert.equal(late.status, 1, late.lines.join("\n"));
+    assert.ok(late.keys.includes("program.parts_other") && !late.keys.includes("program.taking_again"));
+    assert.ok(late.keys.includes("found.source_page_missing"));
   },
 });

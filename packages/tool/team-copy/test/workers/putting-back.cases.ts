@@ -317,6 +317,12 @@ export const Cases = casesObject({
           ],
         ],
       );
+      const earlier = await putBack(lacking, folder, async () => ({ ok: false, code: "kind_unread" }));
+      assert.deepEqual(
+        [earlier.status, earlier.keys],
+        [1, [...ran.keys.slice(0, -1), "refused.kind_unread"]],
+        "one that knows no copy of its kind never will, however often it is asked",
+      );
       await emptied(s);
       const w = await world(s, env, "tool-back-refused-new");
       write(w, version("ITEM-0", 1));

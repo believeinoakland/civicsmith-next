@@ -98,6 +98,8 @@ class Taker {
   readonly #folder: CopyFolder;
   readonly #export: string;
   #taking: Taking;
+  /** The making the copy was completed with, once it is known. */
+  #sealed: number | null = null;
   #paused = 0;
   /** How many makings of the parts this run let go of, none of which counts as a round of its own. */
   remade = 0;
@@ -136,17 +138,33 @@ class Taker {
   }
 
   /** Destroys what the folder holds of a making of the parts that no longer stands, and says no more than that something
-   *  is taken again, whatever the reason: no answer tells one. */
+   *  is taken again, whatever the reason: no answer tells one. Where the copy was completed with another making, as in
+   *  another folder, none is taken again, and that is said. */
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
   async #letGo(sources: SourcePartsProgress | null | undefined): Promise<void> {
     const { making, ...taking } = this.#taking;
-    if (making === undefined || !sources || sources.stands === "completed") return;
-    if (sources.stands === "made" && sources.making === making) return;
+    if (making === undefined || !sources) return;
+    const isCompleted = sources.stands === "completed";
+    if (isCompleted) this.#sealed ??= await this.#sealedMaking();
+    if (making === (sources.stands === "made" ? sources.making : isCompleted ? this.#sealed : null)) return;
     await this.#remove(makingName(making));
     await this.#note(taking);
+    if (isCompleted) return this.#session.say("program.parts_other");
     this.#session.say("program.taking_again");
     this.remade += 1;
     if (this.remade > MAKINGS) this.#session.end(2, "program.parts_unmade");
+  }
+
+  /** The making a copy completed was sealed with, which its manifest alone tells. */
+  async #sealedMaking(): Promise<number> {
+    const { manifest } = this.#answer(await this.#manifest()) ?? this.#session.refused("unreachable");
+    const making = manifest.sources?.making;
+    return making !== undefined && Number.isSafeInteger(making) ? making : this.#session.refused("unreachable");
+  }
+
+  #manifest() {
+    const shape = { manifest: "object", fingerprint: "text" } as const;
+    return ask(this.#civicsmith, makeManifest, { export: this.#export }, shape);
   }
 
   async #note(taking: Taking): Promise<void> {
@@ -351,10 +369,7 @@ class Taker {
   /** Has the manifest made and keeps it, and answers its fingerprint, or `null` where something is still to be taken. */
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
   async manifest(): Promise<Sha256Hex | null> {
-    const made = this.#answer(
-      await ask(this.#civicsmith, makeManifest, { export: this.#export }, { manifest: "object", fingerprint: "text" }),
-      "export_incomplete",
-    );
+    const made = this.#answer(await this.#manifest(), "export_incomplete");
     if (made === null || !Array.isArray(made.manifest.parts)) return null;
     await this.#remove(PARTS);
     for (const part of made.manifest.parts.keys()) {
@@ -376,7 +391,11 @@ class Taker {
   async complete(fingerprint: Sha256Hex): Promise<boolean> {
     const args = { export: this.#export, fingerprint };
     const sealed = await ask(this.#civicsmith, completeExport, args, { completed: "text" });
-    if (this.#answer(sealed, "export_incomplete", "manifest_unmade", "manifest_other") !== null) return true;
+    if (this.#answer(sealed, "export_incomplete", "manifest_unmade", "manifest_other") !== null) {
+      // The parts in the folder were just checked against the manifest that is sealed.
+      this.#sealed = this.#taking.making ?? null;
+      return true;
+    }
     // It may be the parts that are made again, which their progress tells, and then what was taken of them goes.
     if (this.#taking.making !== undefined) await this.progress();
     return false;
