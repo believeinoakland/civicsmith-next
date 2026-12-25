@@ -379,13 +379,13 @@ export const TEAM_COPY = {
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
   "misfit.table_not_rebuilt": "This part of the record can't be put back: {what}",
   "misfit.table_only_locked":
-    "This is about your team's sources, which leave only locked, and the copy holds it unlocked, so the copy can't be put back: {what}",
+    "This is about your team's sources, or about who gave something. It leaves only locked, and the copy holds it unlocked, so the copy can't be put back: {what}",
   "misfit.table_repeated": "The copy names this part of the record twice: {what}",
   "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
   "empty.only_locked":
-    "This will be empty, because it is about your team's sources, which leave only locked, in a complete copy: {what}",
+    "This will be empty, because it is about your team's sources, or about who gave something, and leaves only locked, in a complete copy: {what}",
   "empty.kept_closed":
-    "This is about your team's sources. Whatever of it members locked comes back closed, and each of them opens what they may see: {what}",
+    "This is about your team's sources, or about who gave something. Whatever of it members locked comes back closed, and each of them opens what they may see: {what}",
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",

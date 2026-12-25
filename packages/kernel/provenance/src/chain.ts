@@ -29,8 +29,9 @@ import type {
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
  *  came from when received, how many containers it lies inside itself, with the document of each, its own first, the
- *  document of the page whose fetch it states, if any, whether the address it came at was cut back, and the number of
- *  the receipt all this was read from. */
+ *  document of the page whose fetch it states, if any, whether the address it came at was cut back, the number of the
+ *  receipt all this was read from, and that of the one whose giver it repeats, which is its own where it repeats
+ *  none. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
@@ -41,6 +42,7 @@ export type ContainerChain = {
   readonly page: Id<string> | null;
   readonly addressCut: boolean;
   readonly receipt: number;
+  readonly giverReceipt: number;
 };
 
 /** How the page a part was served with was fetched: from its source or from an archive. */
