@@ -10,7 +10,7 @@
 
 - `intake/gathering`: a reason given before the document is in is kept with the request or the upload, and handed over in the filing's transaction through a slot of its own, `registerReasonKept`, which `app/plane` fills with `keepReasonBroughtIn(reviewing, tx, document, reason, by, at)`. It judges the words as they are given: they say something, are no longer than `WORDS_MAX`, and begin with no web address (`beginsWithAddress` of `kernel/provenance`). Any others throw as they are kept, and undo the filing.
 - `slice/find`: `reasonsBroughtIn(reviewing, ctx, documents)`, in the context of the member who reads the list, for the link to the later state, the reason or its lack in `DocumentTold`. It throws for a context that sees every project, and takes 200 documents at most.
-- `ui/find`, `ui/intake`: the same by the op `why_brought_in`; the act `give_reason_brought_in`, before which the member is told that whoever reads the document reads the reason. The answer's codes are `review.why-brought-in` of `edge/words`. A later state that came in only after the document is told in `later`, and asks for no reason (`none_needed`): the mark and the question go by `why`, and the link by `later`.
+- `ui/find`, `ui/intake`: the same by the op `why_brought_in`; the act `give_reason_brought_in`, before which the member is told that whoever reads the document reads the reason. The answer's codes are `review.why-brought-in` of `edge/words`. `cannot_be_told` may stand beside later states: more are held than are told. A later state that came in only after the document is told in `later`, and asks for no reason (`none_needed`): the mark and the question go by `why`, and the link by `later`.
 
 ## For the canon
 

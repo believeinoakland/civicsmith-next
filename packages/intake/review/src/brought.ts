@@ -130,16 +130,21 @@ function broughtInSeen(state: State, ctx: CallContext, documents: readonly strin
     if (held === null) return null;
     const { document } = held;
     const reasons = given.get(document) ?? [];
-    const later = state.laterHeld?.(ctx, document) ?? null;
+    const told = state.laterHeld?.(ctx, document) ?? null;
+    const later = told?.later ?? null;
     const why =
       reasons.length > 0
         ? "given"
         : (reasonOfComing(state, ctx, held) ??
-          (later === null
+          (told === null
             ? "cannot_be_told"
-            : wasHeldBefore(state, later, held) && !isMadeHere(state, document)
-              ? "none_yet"
-              : "none_needed"));
+            : isMadeHere(state, document)
+              ? "none_needed"
+              : wasHeldBefore(state, told.later, held)
+                ? "none_yet"
+                : told.more
+                  ? "cannot_be_told"
+                  : "none_needed"));
     return { document, why, reasons, later };
   });
 }

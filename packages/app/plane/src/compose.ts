@@ -976,7 +976,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         ),
       );
       // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
-      return [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
+      const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
+      // The later states come first, so where another state is told too, no later one was left out.
+      const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
+      return { later: each, more };
     }),
   );
   // The two holds by which a reading is landed go to this package and to no other.

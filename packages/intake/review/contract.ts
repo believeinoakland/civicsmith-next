@@ -1087,7 +1087,8 @@ export type WhyBroughtIn =
   /** No such state was held as it came in, so far as the call may see: one that came in after it asks for no reason, though
    *  it is told (`BroughtIn.later`). Nor does a redacted copy that the team made need one, since nobody brought it in. */
   | "none_needed"
-  /** Nothing can be read of the data it holds now, or nothing here can ask (`registerLaterHeld`). */
+  /** Nothing can be read of the data it holds now; or nothing here can ask (`registerLaterHeld`); or more later states are
+   *  held than are told, and each of those told came in after it. */
   | "cannot_be_told";
 
 /** One reason given for bringing a document in: in which words, by whom and when. */
@@ -1103,8 +1104,8 @@ export type LaterHeld = {
 };
 
 /** Why one document was brought in, for a call that may see it: the answer; every reason given, the latest first; and
- *  the documents that hold its data in a later or more final state and that the call may see, `null` where that can't be
- *  told now. Of one that the call may not see nothing here says that there is one, so of one document one member may be
+ *  the documents that hold its data in a later or more final state and that the call may see, of which there may be more
+ *  than are told (`LaterHeldTold`), `null` where that can't be told now. Of one that the call may not see nothing here says that there is one, so of one document one member may be
  *  told `none_yet` and another `none_needed`. Which act or case it came by is not said either, and one that the call may
  *  not see is no answer. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
@@ -1169,11 +1170,15 @@ export const keepReasonBroughtIn: (
   at: Instant,
 ) => void = keepReasonBroughtInImpl;
 
-/** Takes the call's context and a document it may see, and answers the documents that hold the same data in a later or
- *  more final state and that the call may see, none where there is none; or `null` where nothing can be read of its data
+/** The documents that hold the same data in a later or more final state and that the call may see, none where there is
+ *  none, and whether there are more than are told here. */
+export type LaterHeldTold = { readonly later: readonly LaterHeld[]; readonly more: boolean };
+
+/** Takes the call's context and a document it may see, and answers which others hold its data in a later or more final
+ *  state; or `null` where nothing can be read of its data
  *  now, as of a document held out of use or one of whose data nobody stated what it measures and for which period. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-export type LaterHeldReader = (ctx: CallContext, document: Id<string>) => readonly LaterHeld[] | null;
+export type LaterHeldReader = (ctx: CallContext, document: Id<string>) => LaterHeldTold | null;
 
 /** A reader of later states is already registered. */
 export type LaterHeldRegistered = "later_held_registered";

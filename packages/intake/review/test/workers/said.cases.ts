@@ -182,10 +182,11 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const watched = await w.bring("ann", "an hour after the polls closed");
     const certified = await w.bring("ann", "certified", { limitedTo: [DUES] });
-    const [night, budget, unread] = [
+    const [night, budget, unread, much] = [
       await w.bring("ann", "night"),
       await w.bring("ann", "b"),
       await w.bring("ann", "u"),
+      await w.bring("ann", "m"),
     ];
     assert.deepEqual(await whyOf(w, "ann", night), ["cannot_be_told"], "nobody can ask yet");
     const later: LaterHeld = { document: certified, standing: "final", words: "Certified results" };
@@ -193,12 +194,14 @@ export const Cases = casesObject({
       registerLaterHeld(w.reviewing, (ctx, document) =>
         document === unread
           ? null
-          : (document === night || document === watched) && ctx.sight.projects.includes(DUES)
-            ? [later]
-            : [],
+          : {
+              later: (document === night || document === watched) && ctx.sight.projects.includes(DUES) ? [later] : [],
+              more: document === much,
+            },
       ),
     );
     assert.deepEqual(await whyOf(w, "cy", night, budget, unread), ["none_yet", "none_needed", "cannot_be_told"]);
+    assert.deepEqual(await whyOf(w, "cy", much), ["cannot_be_told"], "one left out may have been held before it");
     assert.deepEqual(await whyOf(w, "bo", night, certified), ["none_needed", null]);
     const told = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night, watched]);
     assert.deepEqual(told, [
@@ -228,7 +231,7 @@ export const Cases = casesObject({
           seen: (ctx) => ctx.caller !== "bo",
         }),
       );
-      value(registerLaterHeld(w.reviewing, () => []));
+      value(registerLaterHeld(w.reviewing, () => ({ later: [], more: false })));
       const under = async (act: Id<string>, address: string) => {
         const came = value(
           await captureUnder(w.gathering, await w.as("ann"), {
