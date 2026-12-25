@@ -7,12 +7,13 @@
 // A REQUEST (`request`). Its states, and what moves it, are the comment on `RequestState` of the contract. Beside them:
 //   | what is kept            | counted, or set                                      | put back                               |
 //   | `failures`              | the source failed, and refused nothing               | an answer; an act that takes it up     |
-//   | `stops`                 | one more as it goes to `working`: a call that is cut | an answer, a host's hold, a browser's  |
-//   |                         | off has counted itself                               | wait; an act that takes it up          |
+//   | `stops`                 | one more as it goes to `working`: a call that is cut | that one, as a call ends that nothing  |
+//   |                         | off has counted itself                               | of ours stopped; all, by an answer, or |
+//   |                         |                                                      | an act that takes it up                |
 //   | `until` while `waiting` | a host's or a browser's instant; else an hour after  | as it goes to `working`                |
 //   |                         | the first of either count and a day after the second |                                        |
-//   | `until` while `working` | when the claim `request:<id>` of the call at it ends | as that call ends; past it, the call   |
-//   |                         |                                                      | was cut off, and the request waits     |
+//   | `until` while `working` | when the claim of the call at it ends, which the row | as that call ends; past it, the call   |
+//   |                         | is                                                   | was cut off, and the request waits     |
 //   | `ended`                 | a run's or an act's request comes to the first of    | a run takes it up from `refused`       |
 //   |                         | `captured`, `refused`, `expired`, `withdrawn`        |                                        |
 //   At the third of either count it reads `refused`; at the first, where it was asked signed in. A request brings in what

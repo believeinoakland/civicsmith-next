@@ -7,25 +7,25 @@ import { registerActReader } from "@civicsmith/kernel-provenance";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
+import * as A from "./asking.ts";
 import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { entriesRun } from "./entries.ts";
-import { mandateOf, type OwnRequests, seenBy } from "./readers.ts";
+import { mandateOf, seenBy } from "./readers.ts";
 import { follows } from "./slot.ts";
 import { State } from "./state.ts";
+import { listRun, ownRequests } from "./told.ts";
 import * as U from "./uploads.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
-/** No request is made yet by any act here, so none authorizes or shows anything. */
-const NO_REQUESTS: OwnRequests = { mandate: () => null, seen: () => false };
-
 export const startGathering: typeof C.startGathering = (start) => {
   const state = new State(start);
   const held: object = state;
-  const mandate = mandateOf(state, NO_REQUESTS);
-  const seen = seenBy(state, NO_REQUESTS);
+  const own = ownRequests(state);
+  const mandate = mandateOf(state, own);
+  const seen = seenBy(state, own);
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["intake/capture", () => registerFollowsFiling(start.captureHold, follows(state))],
     ["intake/fetch", () => registerMandateReader(start.fetching, "request", mandate)],
@@ -60,6 +60,13 @@ export const startGathering: typeof C.startGathering = (start) => {
     );
   const { PARSE } = D;
   const provided = [
+    provide(D.captureAddress, PARSE.captureAddress, A.captureRun),
+    provide(D.askForCapture, PARSE.askForCapture, A.askRun),
+    provide(D.requestCapture, PARSE.requestCapture, A.requestRun),
+    provide(D.captureRequests, PARSE.captureRequests, listRun),
+    provide(D.retryCaptureRequest, PARSE.retryCaptureRequest, A.retryRun),
+    provide(D.withdrawCaptureRequest, PARSE.withdrawCaptureRequest, A.withdrawRun),
+    provide(D.takeOverCaptureRequest, PARSE.takeOverCaptureRequest, A.takeOverRun),
     provide(D.beginUpload, PARSE.beginUpload, U.beginRun),
     provide(D.putUploadPart, PARSE.putUploadPart, U.partRun),
     provide(D.finishUpload, PARSE.finishUpload, U.finishRun),
@@ -70,4 +77,20 @@ export const startGathering: typeof C.startGathering = (start) => {
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Gathering);
+};
+
+// ---- the slots other packages fill ----
+
+// canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
+export const registerNamedRequests: typeof C.registerNamedRequests = (handle, readers) => {
+  const state = State.of(handle);
+  if (state.named !== null) return refuse("named_requests_registered");
+  state.named = readers;
+  return accept(true);
+};
+export const registerRunReader: typeof C.registerRunReader = (handle, reader) => {
+  const state = State.of(handle);
+  if (state.runs !== null) return refuse("run_reader_registered");
+  state.runs = reader;
+  return accept(true);
 };

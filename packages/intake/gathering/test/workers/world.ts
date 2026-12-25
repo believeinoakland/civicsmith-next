@@ -1,6 +1,7 @@
 // The world of this package's tests: the package over the real packages beneath it, with a clock that stands until it is
 // moved, a browser that reaches only the addresses a test gives it, and members who call by their names.
 import assert from "node:assert/strict";
+import { browserNotices, type Oversight, type Visit } from "@civicsmith/fleet-browser";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
@@ -17,8 +18,16 @@ import {
   registerFileUse,
   startCapturedFiles,
 } from "@civicsmith/intake-captured-files";
-import { FETCH_PACKAGE, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
-import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import {
+  armMemberSignIns,
+  beginSourceSignIn,
+  forgetPlacesOf,
+  MEMBER_SIGN_INS_PACKAGE,
+  openSourceSignIn,
+  ownBrowserName,
+  startMemberSignIns,
+} from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
@@ -28,13 +37,15 @@ import {
   type Nature,
   type Op,
   type ResolvedCaller,
+  type RunId,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
-import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   type BundleType,
   bindRecordPackage,
@@ -52,9 +63,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type CorpusScope,
+  type HoldAnswer,
   openFiles,
   openStore,
   type PackageDeclaration,
@@ -64,14 +77,21 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
+import { LOOKS_PACKAGE, type Look, registerAuthority, startLooks, subjectsLooked } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { GATHERING_PACKAGE, type LargeArchives, startGathering } from "../../contract.ts";
+import { GATHERING_PACKAGE, type LargeArchives, registerRunReader, startGathering } from "../../contract.ts";
+
+import { wholeness } from "../../src/pages.ts";
+import { State } from "../../src/state.ts";
 
 export const DAY = 24 * 60 * 60_000;
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
-/** Ann and bo bring documents in, and see `TIPS`; cy is a member who holds no capability to. */
-export type Who = "ann" | "bo" | "cy" | "scheduler";
+export const RUN = "run-1" as RunId;
+/** A watch that a package above keeps, of ann's. */
+export const WATCH = { directed: "act", kind: "follow", act: "FOLW-2026-aaaaaaaaaaaaaaaa" as Id<string> } as const;
+/** Ann and bo bring documents in, and see `TIPS`; cy is a member who holds no capability to; the assistant works for
+ *  ann, in the run `RUN`. */
+export type Who = "ann" | "bo" | "cy" | "scheduler" | "assistant";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -86,7 +106,23 @@ export async function* stream(...chunks: readonly Uint8Array[]): AsyncIterable<U
   yield* chunks;
 }
 
-type Page = { readonly type: string; readonly body: Uint8Array };
+/** What an address serves: its body and its type, with more of the answer where a case needs it; what stands in the way
+ *  of an answer, by the browser's own code; and how it shows itself in a browser. */
+type Page = {
+  readonly type: string;
+  readonly body: Uint8Array;
+  readonly status?: number;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly stands?: string;
+  /** Whether the body breaks off at its end. */
+  readonly isBroken?: boolean;
+  readonly shown?: {
+    readonly html?: string;
+    readonly parts?: readonly string[];
+    readonly asksPassword?: boolean;
+    readonly stands?: string;
+  };
+};
 
 export async function world(state: DurableObjectState, env: CasesEnv, largeArchives: LargeArchives | null = null) {
   let now = Date.UTC(2026, 11, 22, 9, 30);
@@ -106,6 +142,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       const who = presented as Who;
       const caller = actor(who);
+      if (who === "assistant") {
+        const run = { id: RUN, context: { kind: "record" } } as const;
+        return { ok: true, value: { caller, class: "assistant", actsFor: actor("ann"), session: null, run } };
+      }
       if (who === "scheduler") return { ok: true, value: { caller, class: "scheduler", actsFor: null, session: null } };
       return { ok: true, value: { caller, class: "interface", actsFor: caller, session: `s-${who}` as SessionId } };
     }),
@@ -120,6 +160,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       },
     })),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSourceKey(ops, "a key of the tests' own, long enough"));
 
   // ---- the packages beneath ----
@@ -163,17 +204,104 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   value(registerFileUse(keeping, () => ({ use: "released" })));
   const own = holds(PROVENANCE_PACKAGE);
   const provenance = value(startProvenance(own.store, own.record, own.ops, clock));
+  /** What each address serves. */
   const pages = new Map<string, Page>();
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
+  /** Every request that left, in order: its address, and what it was asked with. */
+  const sent: { readonly address: string; readonly headers: Readonly<Record<string, string>>; readonly as: unknown }[] =
+    [];
+  /** What the team's browser does in place of anything asked of it, by its own code, while set. */
+  const stands: { browser: string | null; source: string | null } = { browser: null, source: null };
+  const refusal = (code: string) => {
+    if (code === "throws") throw new Error("the call was cut off");
+    if (code === "browser-full") return { ok: false, code, until: new Date(now + 60_000).toISOString() };
+    return { ok: false, code, status: null };
+  };
+  type Asked = { readonly name: string; readonly value: string };
+  const served = (address: string, asked: readonly Asked[], as: unknown = null) => {
+    const headers = Object.fromEntries(asked.map(({ name, value }) => [name, value]));
+    sent.push({ address, headers, as });
+    const page = pages.get(address);
+    if (page === undefined) return refusal("unreachable");
+    if (page.stands !== undefined) return refusal(page.stands);
+    const etag = page.headers?.etag;
+    const isSame = etag !== undefined && headers["if-none-match"] === etag;
+    const from = /^bytes=([0-9]+)-$/.exec(headers.range ?? "")?.[1];
+    const isRest = from !== undefined && headers["if-range"] === etag;
+    const at = Number(isRest ? from : 0);
+    const range = isRest ? { "content-range": `bytes ${at}-${page.body.length - 1}/${page.body.length}` } : {};
+    const all = Object.entries({ "content-type": page.type, ...page.headers, ...range });
+    const body = bodyOf(isSame ? new Uint8Array() : page.body.subarray(at), page.isBroken === true && !isRest);
+    const status = isSame ? 304 : isRest ? 206 : (page.status ?? 200);
+    return { ok: true, status, headers: all.map(([name, value]) => ({ name, value })), body, at: when() };
+  };
+  /** The sites ann is remembered at, and those she was forgotten at. */
+  const sites: string[] = [];
+  const forgotten: string[] = [];
+  const when = () => new Date(now).toISOString() as Instant;
+  const visit = async (asked: Visit, oversight: Oversight) => {
+    if (stands.browser !== null) return refusal(stands.browser);
+    const rule = await oversight.rule({
+      address: asked.address,
+      given: "whole",
+      for: "document",
+      by: "asked",
+      kind: "document",
+    });
+    if (!rule.go) return { ok: false, code: "stopped" };
+    const got = served(asked.address, asked.headers, asked.as);
+    if (!got.ok || !("body" in got)) return got;
+    const { status, headers, body, at } = got;
+    oversight.answered(new URL(asked.address).hostname, status, null);
+    const observed = { sent: [], redirects: [], servedFrom: asked.address, status, headers, at };
+    if (asked.what !== "rendered") return { ok: true, what: asked.what, observed, body };
+    const { shown = {}, body: own } = pages.get(asked.address) as Page;
+    if (shown.stands !== undefined) return refusal(shown.stands);
+    for (const address of shown.parts ?? []) {
+      const part = pages.get(address);
+      const outcome = part === undefined ? "failed" : "completed";
+      await asked.take({
+        address,
+        addressSha256: null,
+        kind: "script",
+        outcome,
+        status: 200,
+        bytes: part?.body ?? null,
+      });
+    }
+    const document = shown.html === undefined ? own : bytesOf(shown.html);
+    const engine = {
+      engine: "Engine 1",
+      window: null,
+      locale: null,
+      timeZone: null,
+      origins: [new URL(asked.address).origin],
+    };
+    const asksPassword = shown.asksPassword === true;
+    return { ok: true, what: "rendered", observed, document, ended: "settled", asksPassword, ...engine };
+  };
   const browser = new Proxy(
     {
-      send: async ({ address }: { readonly address: string }) => {
-        const page = pages.get(address);
-        if (page === undefined) return { ok: false, code: "unreachable" };
-        const headers = [{ name: "content-type", value: page.type }];
-        const at = new Date(now).toISOString() as Instant;
-        return { ok: true, status: 200, headers, body: new Response(page.body).body, at };
+      send: async ({ address, headers }: { readonly address: string; readonly headers: readonly Asked[] }) =>
+        stands.browser === null ? served(address, headers) : refusal(stands.browser),
+      visit,
+      open: async ({ secret }: { readonly secret: string }) =>
+        stands.browser !== null
+          ? refusal(stands.browser)
+          : secret === "theirs"
+            ? { ok: true, opening: "an-opening", until: new Date(now + 15 * 60_000).toISOString() }
+            : { ok: false, code: "not-remembered" },
+      close: async () => ({ ok: true }),
+      forgetPlace: async ({ site }: { readonly site: string }) => {
+        forgotten.push(site);
+        return { ok: true, places: 1 };
       },
+      remembered: async () => {
+        const kept = { whose: "own", way: "page", since: when(), used: when(), asksAgain: false, saved: false };
+        const presents = { identification: null, hints: [] };
+        return { ok: true, places: sites.map((site) => ({ site, ...kept, presents })) };
+      },
+      beginSignIn: async () => ({ ok: true, ticket: "a-ticket", until: new Date(now + 60_000).toISOString() }),
     },
     { get: (target, asked) => Reflect.get(target, asked) ?? unreachable },
   ) as never;
@@ -231,6 +359,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
       largeArchives,
     }),
   );
+  // What a package above keeps of a run and of a watch: whether it stands, and what it covers.
+  const acts = { run: true, watch: true, directsLogin: true, covers: (_address: string): boolean => true };
+  const mandate = (isStanding: () => boolean, finishes: boolean) => () =>
+    isStanding()
+      ? { member: actor("ann"), covers: acts.covers, finishes, directsLogin: () => acts.directsLogin }
+      : null;
+  value(registerMandateReader(fetching, "run", mandate(() => acts.run, true) as never));
+  value(registerMandateReader(fetching, "follow", mandate(() => acts.watch, false) as never));
+  for (const kind of ["run", "follow"] as const) {
+    value(registerActReader(provenance, kind, () => true));
+    value(registerAuthority(looks, kind, () => true));
+  }
+  value(
+    registerRunReader(gathering, (ctx, run) => (run === RUN && ctx.caller !== "cy" ? { member: actor("ann") } : null)),
+  );
   await startScheduler(scheduler);
 
   async function ask<A, T extends JsonValue, C extends string, N extends Nature>(
@@ -253,10 +396,47 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     }
     assert.fail("the consumers never rest");
   };
+  const inOne = <R extends Outcome<unknown, string>>(work: (tx: Transaction) => R): R => {
+    const producedBy = { component: GATHERING_PACKAGE.name, version: "0.1.0" };
+    return transact(given.store, { producedBy, actor: actor("ann") }, work as never) as R;
+  };
   return {
     gathering,
     capturing,
+    provenance,
     pages,
+    /** How whole a page is, as its filing would say it now. */
+    whole: (document: string) => [wholeness(State.of(gathering).rows, document)],
+    sent,
+    stands,
+    acts,
+    /** The latest look at an address that a caller may see. */
+    looked: async (who: Who, address: string): Promise<Look | null> => {
+      const ctx = value(await admitCaller(ops, who));
+      const subject = { kind: "address", address } as const;
+      const [found] = subjectsLooked(looks, ctx, "internet", [{ subject, entered: null, trace: "none" }]);
+      return found?.looked === true ? found.latest : null;
+    },
+    /** Ann signs in at a site, whose secret there is "theirs". */
+    signIn: async (site: string): Promise<void> => {
+      value(await ask("ann", ownBrowserName, {}));
+      const window = { width: 800, height: 600 };
+      const place = { site, whose: "own", page: `https://${site}/login`, window, told: browserNotices } as const;
+      sites.push(site);
+      value(await ask("ann", beginSourceSignIn, { ...place, charge: null, secret: "theirs" as never }));
+    },
+    /** Forgets every place a document came through, answering the sites that this forgets her at. */
+    forgetPlaces: async (document: Id<string>): Promise<readonly string[]> => {
+      inOne((tx) => ({ ok: true, value: forgetPlacesOf(signIns, tx, document) }));
+      await armMemberSignIns(signIns);
+      await settle();
+      return forgotten;
+    },
+    /** Her page opens that site for the run. */
+    openForRun: async (site: string) => {
+      const asked = { place: { site, whose: "own" }, run: RUN as never, secret: "theirs" as never } as const;
+      return value(await openSourceSignIn(signIns, value(await admitCaller(ops, "ann")), asked)).opening;
+    },
     active,
     ask,
     done: async <A, T extends JsonValue, C extends string, N extends Nature>(who: Who, op: Op<A, T, C, N>, args: A) =>
@@ -281,11 +461,24 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
     waiting: waitingFiles(capturing),
     naming: (bytes: Uint8Array) => namingOf(fileHold(keeping), sha256(bytes)),
     /** A transaction of a package above, by this package's own handle, which stands in for theirs. */
-    inOne: <R extends Outcome<unknown, string>>(work: (tx: Transaction) => R): R => {
-      const producedBy = { component: GATHERING_PACKAGE.name, version: "0.1.0" };
-      return transact(given.store, { producedBy, actor: actor("ann") }, work as never) as R;
-    },
+    inOne,
+    /** The same, for an act that expunges, with what the litigation hold's check answered of the whole store. */
+    expunging: <R extends Outcome<unknown, string>>(work: (tx: Transaction, hold: HoldAnswer) => R): Promise<R> =>
+      askHold(given.store, { form: "whole" }, (hold) => inOne((tx) => work(tx, hold))),
   };
+}
+/** A body in two pieces, that may break off before its end. */
+function bodyOf(bytes: Uint8Array, isBroken: boolean): ReadableStream<Uint8Array> {
+  const half = bytes.length >> 1;
+  const pieces = isBroken ? [bytes.slice(0, half)] : [bytes.slice(0, half), bytes.slice(half)];
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const piece = pieces.shift();
+      if (piece !== undefined) controller.enqueue(piece);
+      else if (isBroken) controller.error(new Error("broke off", { cause: "broke-off" }));
+      else controller.close();
+    },
+  });
 }
 export type World = Awaited<ReturnType<typeof world>>;
 export const page = (filed: { readonly outcome: string }) => (filed as Captured).page;

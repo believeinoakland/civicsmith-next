@@ -1,13 +1,6 @@
 // A file a member brings, from its first part to its filing. Its states are the head's of `state.ts`. Whatever waits is
 // judged again after it: another call of the same member may have filed or dropped the upload meanwhile.
-import {
-  armCapture,
-  CAPTURE_LIMITS,
-  type DocumentFiling,
-  fileCitation,
-  judgeFiling,
-  type SizedKind,
-} from "@civicsmith/intake-capture";
+import { armCapture, CAPTURE_LIMITS, type DocumentFiling, fileCitation, judgeFiling } from "@civicsmith/intake-capture";
 import { type FileBegun, keptFiles, letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
 import { instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -17,6 +10,7 @@ import type * as C from "../contract.ts";
 import { filingOf } from "./arrivals.ts";
 import { type AnswerOf, type ArgsOf, UPLOAD_PART_BYTES } from "./declare.ts";
 import { fileKept } from "./filing.ts";
+import { LARGEST } from "./nothing.ts";
 import { actRefused, runIn, State, sessionRefused } from "./state.ts";
 import { UPLOAD } from "./tables.ts";
 import { accept, only, refuse } from "./values.ts";
@@ -67,11 +61,6 @@ function shown(state: State, one: Upload): C.UploadOpen | null {
     until: instantAt(Date.parse(one.touched) + UPLOAD_KEPT, "millisecond"),
   };
 }
-
-/** The kind that may be largest: a file larger than its limit is over that of every kind. */
-const LARGEST = (["pdf", "text", "sheet", "image", "archive", "other"] satisfies readonly SizedKind[]).reduce(
-  (most, kind) => (CAPTURE_LIMITS[kind] > CAPTURE_LIMITS[most] ? kind : most),
-);
 
 // ---- the acts ----
 

@@ -9,6 +9,7 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   shapes,
 } from "@civicsmith/kernel-ops";
 import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
@@ -90,6 +91,16 @@ export const act = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
+/** What an assistant's run asks of the system, told to a model. */
+export const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> => {
+  const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
+  const spec = { ...base, name, classes: ["assistant"], nature: "propose", parse: parses, model } as const;
+  return must(declareOp<A, "one", T, K, ProposeNature>(spec), `the op ${name}`);
+};
 /** A read of a member's own session. One that admits the assistant too says what it is for and what it takes, in words
  *  for a model. */
 export const look = <A, T extends JsonValue, K extends string>(
@@ -138,6 +149,20 @@ const ARRIVAL: Check = either(
   record({ came: oneOf("in_person"), madeAt: text, deviceOrSetting: text, custody: text, attestation: text }),
 );
 const UPLOAD = record({ upload: text });
+const PAGES_AS = ["as_served", "as_seen"] as const satisfies readonly C.PageAs[];
+const PAGE_AS: Check = oneOf(...PAGES_AS);
+const CAPTURE = {
+  address: text,
+  page: PAGE_AS,
+  weighing: WEIGHING,
+  purpose: PURPOSE,
+  archiveSave: oneOf("ask", "declined", "team_setting"),
+};
+const WHOSE = ["own", "team"] as const;
+const PLACE: Check = record({ site: text, whose: oneOf(...WHOSE) });
+const MEMBER_SIGN_IN: Check = record({ place: PLACE, secret: text, chargeShown: orNull(text) });
+const REQUESTED = record({ request: text });
+const WHICH = ["open", "refused", "all"] as const;
 
 export const ENTRY_STATES = ["filed", "already_held", "not_filed", "no_file", "waiting"] as const;
 
@@ -169,6 +194,19 @@ export const PARSE = {
       purpose: PURPOSE,
     }),
   ),
+  captureAddress: parser<ArgsOf<typeof C.captureAddress>>(record({ ...CAPTURE, signIn: orNull(MEMBER_SIGN_IN) })),
+  askForCapture: parser<ArgsOf<typeof C.askForCapture>>(record(CAPTURE)),
+  requestCapture: parser<ArgsOf<typeof C.requestCapture>>(
+    record({ address: text, page: PAGE_AS, signIn: orNull(record({ place: PLACE, opening: text })) }),
+  ),
+  captureRequests: parser<ArgsOf<typeof C.captureRequests>>(
+    record({ which: oneOf(...WHICH), after: orNull(text), limit: number }),
+  ),
+  retryCaptureRequest: parser<ArgsOf<typeof C.retryCaptureRequest>>(
+    record({ request: text, signIn: orNull(MEMBER_SIGN_IN) }),
+  ),
+  withdrawCaptureRequest: parser<ArgsOf<typeof C.withdrawCaptureRequest>>(REQUESTED),
+  takeOverCaptureRequest: parser<ArgsOf<typeof C.takeOverCaptureRequest>>(REQUESTED),
   archiveEntries: parser<ArgsOf<typeof C.archiveEntries>>(
     record({ document: text, state: orNull(oneOf(...ENTRY_STATES)), after: orNull(text), limit: number }),
   ),
@@ -190,3 +228,49 @@ export const archiveEntries: typeof C.archiveEntries = look("archive_entries", P
     limit: LIMIT,
   }),
 });
+
+export const captureAddress: typeof C.captureAddress = act("capture_address", PARSE.captureAddress, true);
+export const askForCapture: typeof C.askForCapture = act("ask_for_capture", PARSE.askForCapture, true);
+export const requestCapture: typeof C.requestCapture = propose("request_capture", PARSE.requestCapture, {
+  purpose:
+    "Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read what came of it with capture_requests.",
+  args: shapes.record("What to capture.", {
+    address: shapes.text("The address, as you found it."),
+    page: shapes.word(
+      "as_served for the document as the source sends it, or as_seen for a page as a visitor's browser shows it.",
+      PAGES_AS,
+    ),
+    signIn: shapes.orNull(
+      shapes.record("The sign-in your member directed you to use, or null for none.", {
+        place: shapes.record("Where it is kept.", {
+          site: shapes.text("The site's host."),
+          whose: shapes.word("Whose account it is: your member's own, or the team's.", WHOSE),
+        }),
+        opening: shapes.text("The opening you were given for this run."),
+      }),
+    ),
+  }),
+});
+export const captureRequests: typeof C.captureRequests = look("capture_requests", PARSE.captureRequests, {
+  purpose:
+    "Lists the captures this run asked for, newest first, with where each stands and the document it brought in.",
+  args: shapes.record("Which requests.", {
+    which: shapes.word("open for those still going on, refused for those that brought nothing, or all.", WHICH),
+    after: AFTER,
+    limit: LIMIT,
+  }),
+});
+export const retryCaptureRequest: typeof C.retryCaptureRequest = act(
+  "retry_capture_request",
+  PARSE.retryCaptureRequest,
+  true,
+);
+export const withdrawCaptureRequest: typeof C.withdrawCaptureRequest = act(
+  "withdraw_capture_request",
+  PARSE.withdrawCaptureRequest,
+);
+export const takeOverCaptureRequest: typeof C.takeOverCaptureRequest = act(
+  "take_over_capture_request",
+  PARSE.takeOverCaptureRequest,
+  true,
+);

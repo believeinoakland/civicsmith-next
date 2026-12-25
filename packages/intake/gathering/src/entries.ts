@@ -14,7 +14,7 @@ type Document = NonNullable<Extract<C.EntryState, { readonly entry: "filed" }>["
 /** Which of these documents are held, and may be told of. */
 type Told = (documents: readonly string[]) => ReadonlySet<string>;
 
-const sees = (state: State, ctx: CallContext, document: string): boolean =>
+export const sees = (state: State, ctx: CallContext, document: string): boolean =>
   heldAndVisible(state.given.record, ctx, document as Id<string>).ok;
 
 /** What stands for the name of the one file of a compressed file that states none: the archive's own as that is now,

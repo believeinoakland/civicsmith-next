@@ -2027,6 +2027,9 @@ importers:
         specifier: workspace:*
         version: link:../../slice/looks
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../attestations

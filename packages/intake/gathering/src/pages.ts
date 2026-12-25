@@ -14,11 +14,12 @@ import { stackRegistry } from "@civicsmith/found-recognisers";
 import type { Completeness, PartNotHeld } from "@civicsmith/intake-capture";
 import { type FileKept, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
 import { fenceOf, type RenderLoad } from "@civicsmith/intake-fetch";
-import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { ended, isBrought, orNull, type Rows, runIn, type State } from "./state.ts";
-import { PAGE, PART, PLAN } from "./tables.ts";
+import { ended, isBrought, orNull, type Rows, rowsIn, runIn, type State } from "./state.ts";
+import { ARCHIVE, ENTRY, PAGE, PART, PLAN } from "./tables.ts";
+import { accept, refuse } from "./values.ts";
 
 /** A part's file, kept. */
 export type PartFile = { readonly capture: Sha256Hex; readonly bytes: number; readonly mediaType: string | null };
@@ -54,9 +55,27 @@ const HELD_BACK: readonly string[] = ["deferred", "platform_limit"];
 /** What relative addresses are read against where a page has no address: none of them resolves. */
 const NOWHERE = "about:blank";
 
-/** Reads a page's file for the parts it names, asking no source; `null` where the files can't be reached. It is part of
- *  the capture, so it awaits no safety verdict, and gives out nothing. */
+/** What a page's file reads as; or why it can't be read, `files_unavailable` where that is only for now. It is part of the
+ *  capture, so it awaits no safety verdict, and gives out nothing. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+export async function markupOf(
+  state: State,
+  file: Pick<FileKept, "capture" | "bytes">,
+  charset: string | null,
+): Promise<Outcome<string, "files_unavailable" | "page_too_large" | "page_unreadable">> {
+  // Text of two bytes a character may be twice as long as what the bound is of; past that no reading can be within it.
+  if (file.bytes > 2 * pageBounds.bytes.bound) return refuse("page_too_large");
+  const held = await keptFiles(state.given.fileHold).read(file.capture, 0, file.bytes);
+  if (!held.ok) return refuse(held.code === "files_unavailable" ? held.code : "page_unreadable");
+  const decoded = decodeText(held.value, { declared: charset, kind: "html" });
+  return decoded.ok ? accept(decoded.text) : refuse("page_unreadable");
+}
+/** Whether a page is only an application's shell. */
+// canon:v4374t — A shell is recognized and not captured as evidence
+export const isShell = (text: string, locator: string | null, charset: string | null): boolean =>
+  stackRegistry().identify({ text, locator, charset, contentType: "text/html" }).shell === true;
+
+/** Reads a page's file for the parts it names, asking no source; `null` where the files can't be reached. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 export async function readPage(
   state: State,
@@ -64,14 +83,10 @@ export async function readPage(
   base: string | null,
   charset: string | null,
 ): Promise<PageRead | null> {
-  // Text of two bytes a character may be twice as long as what the bound is of; past that no reading can be within it.
-  if (file.bytes > 2 * pageBounds.bytes.bound) return { page: "unreadable", why: "page_too_large", named: null };
-  const held = await keptFiles(state.given.fileHold).read(file.capture, 0, file.bytes);
-  if (!held.ok)
-    return held.code === "files_unavailable" ? null : { page: "unreadable", why: "page_unreadable", named: null };
-  const decoded = decodeText(held.value, { declared: charset, kind: "html" });
-  if (!decoded.ok) return { page: "unreadable", why: "page_unreadable", named: null };
-  const html = decoded.text;
+  const markup = await markupOf(state, file, charset);
+  if (!markup.ok)
+    return markup.code === "files_unavailable" ? null : { page: "unreadable", why: markup.code, named: null };
+  const html = markup.value;
   const scan = scanPage(html);
   if (!scan.ok) return { page: "unreadable", why: scan.code, named: scan.code === "page_too_large" ? null : scan.size };
   // With no request allowed, the plan takes every part up at once and holds back all that it would ask for: so what is
@@ -101,8 +116,7 @@ export async function readPage(
     if (other === undefined || (other.why !== null && part.why === null)) parts.set(one.addressNorm, part);
     else if (other.why === part.why && part.place < other.place) other.place = part.place;
   }
-  const shell =
-    stackRegistry().identify({ text: html, locator: base, charset, contentType: "text/html" }).shell === true;
+  const shell = isShell(html, base, charset);
   return { page: "read", shell, plan, parts: [...parts.values()].sort((a, b) => a.place - b.place) };
 }
 
@@ -267,4 +281,26 @@ export function wholeness(rows: Rows, document: string, brought = false): Comple
     outstanding,
     shell,
   };
+}
+
+/** How many parts of a page, and files of an archive, are still to come: an archive not listed yet, and a page not read
+ *  yet, count one. */
+export function outstandingOf(rows: Rows, document: string): { readonly parts: number; readonly files: number } {
+  const [archive] = rows(
+    sql`SELECT (SELECT count(*) FROM ${ENTRY} e WHERE e.document = a.document AND e.state = 'waiting') AS cutting,
+      a.state = 'waiting' AND NOT EXISTS (SELECT 1 FROM ${ENTRY} e WHERE e.document = a.document) AS unlisted FROM ${ARCHIVE} a WHERE a.document = ${document}`,
+  );
+  const files = archive === undefined ? 0 : Number(archive.cutting) + Number(archive.unlisted);
+  return { parts: wholeness(rows, document)?.outstanding ?? 0, files };
+}
+
+/** Gives up what is still to come of a page that no request brings in any longer: it is asked for no more, though the
+ *  page is met again. Called as a request that names it ends. */
+export function giveUpParts(tx: Transaction, document: string): void {
+  if (isBrought(rowsIn(tx), document)) return;
+  const [page] = runIn(
+    tx,
+    sql`UPDATE ${PART} SET why = 'deferred' WHERE document = ${document} AND capture IS NULL AND why IS NULL RETURNING document`,
+  );
+  if (page !== undefined) keepPlan(tx, document, "");
 }

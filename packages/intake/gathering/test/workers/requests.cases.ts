@@ -1,0 +1,346 @@
+// A request from its asking to its end: every state it goes through, what is counted on the way, and who is told of it.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  askForCapture,
+  type CaptureRequest,
+  captureAddress,
+  captureRequests,
+  captureUnder,
+  filesInArchive,
+  forgetRequestsUnder,
+  registerNamedRequests,
+  registerRunReader,
+  requestCapture,
+  requestsEnded,
+  requestsToPause,
+  requestsUnder,
+  retryCaptureRequest,
+  type StandingOrder,
+  takeOverCaptureRequest,
+  withdrawCaptureRequest,
+} from "../../contract.ts";
+import { zip } from "./archives.ts";
+import { asking } from "./capturing.cases.ts";
+import { bytesOf, codeOf, TIPS, value, WATCH, type Who, type World, world } from "./world.ts";
+
+const PLAN = "https://city.example.org/plan.pdf";
+const PAGE = "https://city.example.org/minutes";
+const PICTURE = "https://city.example.org/seal.png";
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+const pdf = { type: "application/pdf", body: bytesOf("%PDF-1.7\na plan\n%%EOF") };
+const page = {
+  type: "text/html",
+  body: bytesOf(`<!doctype html><title>t</title><p>${"The council met. ".repeat(40)}</p><img src="${PICTURE}">`),
+};
+
+const ask = (w: World, address: string, over = {}, who: Who = "ann"): Promise<CaptureRequest> => {
+  const { signIn: _, ...args } = asking(address, over);
+  return w.done(who, askForCapture, args);
+};
+const all = async (w: World, who: Who, which: "open" | "refused" | "all" = "all") =>
+  (await w.done(who, captureRequests, { which, after: null, limit: 50 })).items;
+const now = async (w: World, { request }: { readonly request: string }, who: Who = "ann"): Promise<CaptureRequest> => {
+  const found = (await all(w, who)).find((one) => one.request === request);
+  assert.ok(found !== undefined, "the request is not told");
+  return found;
+};
+const why = ({ refusal }: CaptureRequest) => (typeof refusal === "string" ? refusal : refusal?.why);
+const login = {
+  place: { site: "city.example.org", whose: "own" as const },
+  secret: "theirs" as never,
+  chargeShown: null,
+};
+const standing = (address: string): StandingOrder => {
+  const { signIn: _, ...args } = asking(address);
+  return { ...args, directedBy: WATCH, look: { kind: "follow", act: WATCH.act }, formats: null, archives: "not_yet" };
+};
+type ArgsSignIn = { readonly place: typeof login.place; readonly opening: never } | null;
+const requesting = (address: string, signIn: ArgsSignIn = null) => ({ address, page: "as_served" as const, signIn });
+
+export const Cases = casesObject({
+  // canon:q719ej — Standing intent
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a request waits its turn, and a source that fails is asked an hour and a day later before it reads refused": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const asked = await ask(w, PLAN);
+    assert.equal(asked.state, "waiting");
+    await w.settle();
+    // The browser being down says nothing of the source, and is counted as no failure of its.
+    w.stands.browser = "browser-absent";
+    const other = await ask(w, PAGE);
+    await w.settle();
+    assert.deepEqual([(await now(w, other)).state, (await now(w, other)).browser], ["waiting", "browser_down"]);
+    w.stands.browser = null;
+    for (const [passed, expected] of [
+      [0, "waiting"],
+      [HOUR - 1000, "waiting"],
+      [1000, "waiting"],
+      [DAY - 1000, "waiting"],
+      [1000, "refused"],
+    ] as const) {
+      await w.pass(passed);
+      assert.equal((await now(w, asked)).state, expected);
+    }
+    const ended = await now(w, asked);
+    assert.equal(why(ended), "source_failed");
+    assert.equal(w.sent.filter(({ address }) => address === PLAN).length, 3);
+    // The last of it is in the log in its member's name, though the system made the attempt.
+    const look = await w.looked("cy", PLAN);
+    assert.deepEqual([look?.state, look?.condition, look?.by], ["looked_indeterminate", "source_unreachable", "ann"]);
+
+    w.pages.set(PLAN, pdf);
+    assert.equal(
+      await w.refused("bo", retryCaptureRequest, { request: asked.request, signIn: null }),
+      "request_unknown",
+    );
+    assert.equal((await w.done("ann", retryCaptureRequest, { request: asked.request, signIn: null })).state, "waiting");
+    await w.settle();
+    const captured = await now(w, asked);
+    assert.deepEqual([captured.state, captured.refusal, captured.outstanding], ["captured", null, 0]);
+    assert.ok(captured.document !== null);
+    const refused = await w.refused("ann", retryCaptureRequest, { request: asked.request, signIn: null });
+    assert.equal(refused, "request_standing");
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a request at which each call is cut off is let be for longer each time, and then says that we stopped": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.pages.set(PLAN, { ...pdf, stands: "throws" });
+    const asked = await ask(w, PLAN);
+    await w.stoppedIn(0);
+    assert.equal((await now(w, asked)).state, "working");
+    for (const passed of [20 * 60_000, HOUR, 20 * 60_000, DAY]) await w.stoppedIn(passed);
+    assert.equal((await now(w, asked)).state, "working");
+    assert.equal(w.sent.length, 3);
+    await w.stoppedIn(20 * 60_000);
+    assert.deepEqual([(await now(w, asked)).state, why(await now(w, asked))], ["refused", "capture_stopped"]);
+    assert.equal((await w.looked("cy", PLAN))?.condition, "capture_stopped");
+  },
+
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "what is withdrawn is asked no more, and the log says what was tried where anything was": async (state, env) => {
+    const w = await world(state, env);
+    const untried = await ask(w, PAGE);
+    assert.equal(await w.refused("bo", withdrawCaptureRequest, { request: untried.request }), "request_unknown");
+    const { state: at } = await w.done("ann", withdrawCaptureRequest, { request: untried.request });
+    assert.equal(at, "withdrawn");
+    const tried = await ask(w, PLAN);
+    await w.settle();
+    await w.done("ann", withdrawCaptureRequest, { request: tried.request });
+    assert.equal(await w.refused("ann", withdrawCaptureRequest, { request: tried.request }), "request_standing");
+    await w.pass(2 * DAY);
+    assert.equal(w.sent.filter(({ address }) => address === PLAN).length, 1);
+    assert.equal(await w.looked("ann", PAGE), null);
+    assert.equal((await w.looked("cy", PLAN))?.condition, "capture_unfinished");
+    // What a page still lacks is given up with the last request that brought it in.
+    w.pages.set(PAGE, page);
+    const filed = await w.done("ann", captureAddress, asking(PAGE));
+    assert.ok(filed.outcome === "captured" && filed.page?.outstanding === 1);
+    const [open] = await all(w, "ann", "open");
+    assert.ok(open !== undefined && open.outstanding === 1);
+    await w.done("ann", withdrawCaptureRequest, { request: open.request });
+    assert.deepEqual(w.whole(filed.document)[0]?.partsNotHeld, [{ why: "deferred", count: 1 }]);
+    assert.equal((await now(w, open)).document, filed.document);
+  },
+
+  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  // canon:m3nb22 — A count is a disclosure
+  "a request whose member left is paused until another takes it over, and is shown to who may see what it was for":
+    async (state, env) => {
+      const w = await world(state, env);
+      const open = await ask(w, PLAN);
+      const inProject = await ask(w, PAGE, { purpose: { question: null, project: TIPS } });
+      await w.settle();
+      const toPause = async (who: Who) =>
+        value(requestsToPause(w.gathering, await w.as(who), "ann" as never, null, 10)).items;
+      assert.deepEqual(
+        (await toPause("bo")).map(({ request, state: at }) => [request, at]),
+        [
+          [inProject.request, "paused"],
+          [open.request, "paused"],
+        ],
+      );
+      assert.equal((await toPause("cy")).length, 1);
+      assert.deepEqual(await all(w, "bo"), []);
+      w.active.delete("ann");
+      // It is told at once, and written at the next firing.
+      assert.equal((await now(w, open, "bo")).state, "paused");
+      await w.settle();
+      await w.pass(HOUR);
+      assert.deepEqual(
+        (await all(w, "cy")).map(({ request }) => request),
+        [open.request],
+      );
+      assert.equal(w.sent.filter(({ address }) => address === PLAN).length, 1);
+      assert.equal(await w.refused("cy", takeOverCaptureRequest, { request: open.request }), "capability_missing");
+      w.pages.set(PLAN, pdf);
+      const taken = await w.done("bo", takeOverCaptureRequest, { request: open.request });
+      assert.deepEqual([taken.state, taken.askedBy], ["waiting", { by: "member", member: "bo" }]);
+      await w.settle();
+      assert.equal((await now(w, open, "bo")).state, "captured");
+      // What was tried for the member who left stands in their name.
+      assert.equal((await w.looked("cy", PLAN))?.state, "present");
+      w.active.add("ann");
+      assert.equal((await now(w, inProject)).state, "paused");
+    },
+
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a run's request is one for each address, runs out in a day, and its end is told once": async (state, env) => {
+    const w = await world(state, env);
+    await w.done("ann", captureAddress, asking(PAGE));
+    w.pages.set(PLAN, pdf);
+    const asked = await w.done("assistant", requestCapture, requesting(PLAN));
+    assert.deepEqual([asked.state, asked.askedBy], ["waiting", { by: "run", run: "run-1" }]);
+    assert.equal((await w.done("assistant", requestCapture, requesting(PLAN))).request, asked.request);
+    await w.settle();
+    const late = await w.done("assistant", requestCapture, requesting(PAGE));
+    await w.settle();
+    assert.deepEqual(
+      (await all(w, "assistant")).map(({ state: at }) => at),
+      ["waiting", "captured"],
+    );
+    // A member who may see the run sees its requests; another doesn't.
+    assert.equal((await all(w, "bo")).length, 2);
+    assert.equal((await all(w, "cy")).length, 0);
+    await w.pass(DAY);
+    assert.equal((await now(w, late, "assistant")).state, "expired");
+    const { ended, next } = requestsEnded(w.gathering, null, 10);
+    assert.deepEqual(
+      ended.map(({ request, state: at }) => [request, at]),
+      [
+        [asked.request, "captured"],
+        [late.request, "expired"],
+      ],
+    );
+    assert.equal(requestsEnded(w.gathering, next, 10).ended.length, 0);
+    w.acts.covers = () => false;
+    const refused = await w.refused("assistant", requestCapture, requesting("https://city.example.org/other"));
+    assert.equal(refused, "address_not_covered");
+  },
+
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
+  "a run's request that was refused goes on signed in, is recorded by the system, and is told again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await w.done("ann", captureAddress, asking(PAGE));
+    await w.signIn("city.example.org");
+    w.pages.set(PLAN, { ...pdf, status: 401 });
+    const asked = await w.done("assistant", requestCapture, requesting(PLAN));
+    await w.settle();
+    assert.equal((await now(w, asked, "assistant")).state, "refused");
+    const { next } = requestsEnded(w.gathering, null, 10);
+    w.pages.set(PLAN, pdf);
+    const opening = (await w.openForRun("city.example.org")) as never;
+    const signedIn = requesting(PLAN, { place: login.place, opening });
+    const going = await w.done("assistant", requestCapture, signedIn);
+    assert.deepEqual([going.request, going.document], [asked.request, null]);
+    const sent = w.sent.filter(({ address }) => address === PLAN).length;
+    await w.settle();
+    assert.equal(w.sent.filter(({ address }) => address === PLAN).length, sent);
+    const { ended } = requestsEnded(w.gathering, next, 10);
+    assert.deepEqual(
+      ended.map(({ request, state: at }) => [request, at]),
+      [[asked.request, "captured"]],
+    );
+    assert.ok(ended[0]?.document != null);
+  },
+
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "a member goes on signed in, in their own calls alone": async (state, env) => {
+    const w = await world(state, env);
+    await w.signIn("city.example.org");
+    w.pages.set(PAGE, { ...page, status: 401 });
+    const refused = await w.done("ann", captureAddress, asking(PAGE));
+    assert.ok(refused.outcome === "not_captured" && refused.reason === "login");
+    const [{ request }] = (await all(w, "ann")) as [CaptureRequest];
+    // A stop of our own is no refusal of the source's, but a sign-in isn't used by itself again.
+    w.pages.set(PAGE, { ...page, stands: "browser-stopped" });
+    const stopped = await w.done("ann", retryCaptureRequest, { request, signIn: login });
+    assert.deepEqual([stopped.state, why(stopped)], ["refused", "browser_stopped"]);
+    w.pages.set(PAGE, { ...page, stands: "browser-full" });
+    const waits = await w.done("ann", retryCaptureRequest, { request, signIn: login });
+    assert.deepEqual([waits.state, waits.browser], ["needs_login", "browser_full"]);
+    assert.equal(await w.refused("ann", retryCaptureRequest, { request, signIn: null }), "request_standing");
+    w.pages.set(PAGE, page);
+    await w.pass(HOUR);
+    const other = { ...login, secret: "others" as never };
+    assert.equal(await w.refused("ann", retryCaptureRequest, { request, signIn: other }), "not_remembered");
+    assert.equal((await now(w, { request })).state, "needs_login");
+    const filed = await w.done("ann", retryCaptureRequest, { request, signIn: login });
+    // Its document is in, and its picture must be asked for signed in too.
+    assert.deepEqual([filed.state, filed.outstanding], ["needs_login", 1]);
+    assert.ok(filed.document !== null);
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a file cut from an archive that came signed in is known to have come through that place": async (state, env) => {
+    const w = await world(state, env);
+    await w.signIn("city.example.org");
+    const body = zip([{ name: "letter.txt", data: bytesOf("a letter") }]);
+    w.pages.set(PLAN, { type: "application/zip", body });
+    const filed = await w.done("ann", captureAddress, asking(PLAN, { signIn: login }));
+    assert.ok(filed.outcome === "captured");
+    await w.settle();
+    const { entries } = value(filesInArchive(w.gathering, filed.document, null, 10));
+    const [cut] = entries.items;
+    assert.ok(cut?.state.entry === "filed" && cut.state.document !== null);
+    assert.deepEqual(await w.forgetPlaces(cut.state.document), ["city.example.org"]);
+  },
+
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an act's requests go on as the act does, and go with its words": async (state, env) => {
+    const w = await world(state, env);
+    await w.done("ann", captureAddress, asking(PAGE));
+    const ctx = await w.as("scheduler");
+    const going = value(await captureUnder(w.gathering, ctx, standing(PLAN)));
+    assert.ok(going.outcome === "going_on" && going.doing === "waiting");
+    // What waits already is not asked for a second time.
+    const again = value(await captureUnder(w.gathering, ctx, standing(PLAN)));
+    assert.ok(again.outcome === "going_on" && again.request === going.request);
+    const one = () => {
+      const [first] = value(requestsUnder(w.gathering, WATCH, null, 10)).items;
+      assert.ok(first !== undefined);
+      return first;
+    };
+    w.active.delete("ann");
+    await w.pass(HOUR);
+    assert.equal(one().state, "paused");
+    w.active.add("ann");
+    await w.pass(DAY);
+    assert.equal(one().state, "waiting");
+    w.acts.watch = false;
+    await w.pass(DAY);
+    assert.deepEqual([one().state, one().refusal], ["refused", "act_not_in_force"]);
+    assert.equal(requestsEnded(w.gathering, null, 10).ended.length, 1);
+    const ground = { ground: "confidential" } as never;
+    const gone = await w.expunging((tx, hold) =>
+      forgetRequestsUnder(w.gathering, tx, WATCH, ground, "ann" as never, hold),
+    );
+    assert.equal(value(gone as never), 1);
+    assert.deepEqual(value(requestsUnder(w.gathering, WATCH, null, 10)).items, []);
+    assert.deepEqual(requestsEnded(w.gathering, null, 10).ended, []);
+  },
+
+  "each slot is filled once": async (state, env) => {
+    const w = await world(state, env);
+    const readers = { mandate: () => null, seen: (_: unknown, act: Id<string>) => act === WATCH.act };
+    value(registerNamedRequests(w.gathering, readers));
+    assert.equal(codeOf(registerNamedRequests(w.gathering, readers)), "named_requests_registered");
+    assert.equal(codeOf(registerRunReader(w.gathering, () => null)), "run_reader_registered");
+  },
+});

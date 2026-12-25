@@ -32,8 +32,9 @@ const OF_DOCUMENT = { bundleColumn: "document" } as const;
  *  position in the feed of those that ended; both numbers are given by `numbers`. `member` is whom it presents as now,
  *  `first_member` who asked first where it was taken over. `place_site` and `place_whose` are where it was last signed
  *  in, `may_have_asked` whether its last attempt may have asked the source and `attempted` when that was. `file` is what
- *  a fetch of it holds that is not filed yet, as JSON: the file begun or kept, what was observed, how it was rendered.
- *  `told_by_item` says that it ended, or came to need a login, in no call of its member's. */
+ *  a fetch of it holds that is not filed yet, as JSON (`Held` of `requests.ts`), and `visit` the leave its page was
+ *  served with. `looks` are looks still to be given to the log, as JSON (`looked.ts`). `told_by_item` says that it ended,
+ *  or came to need a login, in no call of its member's. */
 export const REQUEST = table(
   "request",
   (t) => [
@@ -47,13 +48,15 @@ export const REQUEST = table(
       since TEXT NOT NULL, until TEXT, doing TEXT, browser TEXT, failures INTEGER NOT NULL DEFAULT 0,
       stops INTEGER NOT NULL DEFAULT 0, may_have_asked INTEGER NOT NULL DEFAULT 0, attempted TEXT, file TEXT, visit TEXT,
       document TEXT, confirmed TEXT, served TEXT, refusal TEXT, expires TEXT, ended INTEGER UNIQUE,
-      told_by_item INTEGER NOT NULL DEFAULT 0)`,
+      looks TEXT, told_by_item INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, until)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (address)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, n)`,
     sql`CREATE INDEX ${t}_by_run ON ${t} (run, n)`,
     sql`CREATE INDEX ${t}_by_act ON ${t} (act, n)`,
+    sql`CREATE INDEX ${t}_expiring ON ${t} (expires) WHERE state IN ('waiting', 'working', 'needs_login', 'captured')`,
+    sql`CREATE INDEX ${t}_owing ON ${t} (n) WHERE looks IS NOT NULL`,
   ],
   { ...NEVER, key: ["request"] },
 );
@@ -103,6 +106,7 @@ export const PAGE = table(
     sql`CREATE TABLE ${t} (
       document TEXT PRIMARY KEY, capture TEXT NOT NULL, state TEXT NOT NULL CHECK (state IN ('unread', 'read', 'unreadable')),
       base TEXT, charset TEXT, rendered TEXT, shell INTEGER NOT NULL DEFAULT 0, why TEXT, named INTEGER)`,
+    sql`CREATE INDEX ${t}_unread ON ${t} (document) WHERE state = 'unread'`,
   ],
   { ...OF_DOCUMENT, key: ["document"] },
 );
@@ -117,6 +121,7 @@ export const PART = table(
       document TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, norm TEXT NOT NULL,
       kind TEXT NOT NULL, capture TEXT, bytes INTEGER, media_type TEXT, why TEXT, reused INTEGER NOT NULL DEFAULT 0,
       served TEXT, made TEXT, PRIMARY KEY (document, n), CHECK (capture IS NULL OR why IS NULL))`,
+    sql`CREATE INDEX ${t}_to_come ON ${t} (document) WHERE capture IS NULL AND why IS NULL`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (address)`,
   ],
