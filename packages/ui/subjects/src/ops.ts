@@ -50,7 +50,15 @@ type Owned = Pick<
 > &
   Pick<
     typeof organisations,
-    "expunge" | "holderAt" | "linesOf" | "recordLine" | "staffingAt" | "structureAt" | "withdrawLine"
+    | "expunge"
+    | "holderAt"
+    | "linesOf"
+    | "linesRemovedOf"
+    | "officesAsHeld"
+    | "recordLine"
+    | "staffingAt"
+    | "structureAt"
+    | "withdrawLine"
   > &
   Pick<
     typeof people,
@@ -60,6 +68,7 @@ type Owned = Pick<
     | "personAt"
     | "personFactsOf"
     | "recordPersonFact"
+    | "removedOfPerson"
     | "samePersonCandidates"
     | "withdrawIdentityClaim"
     | "withdrawPersonFact"
@@ -134,7 +143,18 @@ type Owned = Pick<
     | "setAsideMoneyProposal"
     | "setsOf"
   > &
-  Pick<typeof datasets, "declareTable" | "freezeSet" | "readTable" | "recordDraw" | "recordVisit" | "spotCheck"> &
+  Pick<
+    typeof datasets,
+    | "declareTable"
+    | "drawsFrom"
+    | "freezeSet"
+    | "readDraw"
+    | "readTable"
+    | "recordDraw"
+    | "recordVisit"
+    | "spotCheck"
+    | "tablesHeld"
+  > &
   Pick<
     typeof analysis,
     | "acceptCalculation"
@@ -145,6 +165,7 @@ type Owned = Pick<
     | "noteLint"
     | "readCalculation"
     | "readWorkbook"
+    | "recomputeWorkbook"
     | "recordMethodNote"
     | "recordSecondCheck"
     | "unbindWorkbookInput"
@@ -202,6 +223,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareTable: opRef("declare_table"),
   deriveThrough: opRef("derive_connections_through"),
   dischargeStage: opRef("discharge_stage"),
+  drawsFrom: opRef("draws_from"),
   entityDirectory: opRef("entity_directory"),
   eventsFor: opRef("events_for"),
   explore: opRef("explore"),
@@ -227,6 +249,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   judgmentsIn: opRef("judgments_in"),
   labelsOf: opRef("labels_of"),
   linesOf: opRef("lines_of_entity"),
+  linesRemovedOf: opRef("lines_removed_of"),
   linkJudgment: opRef("link_judgment"),
   moneyOf: opRef("money_of"),
   myObservations: opRef("my_observations"),
@@ -236,6 +259,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   normsIn: opRef("norms_in"),
   noteLint: opRef("note_lint"),
   occurrencesOf: opRef("occurrences_of"),
+  officesAsHeld: opRef("offices_as_held"),
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
@@ -245,6 +269,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   proposals: opRef("norm_proposals"),
   proposeDeadline: opRef("propose_deadline"),
   readCalculation: opRef("read_calculation"),
+  readDraw: opRef("read_draw"),
   readEntity: opRef("read_entity"),
   readEvent: opRef("read_event"),
   readFact: opRef("read_money_fact"),
@@ -257,6 +282,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readTable: opRef("read_table"),
   readText: opRef("read_text"),
   readWorkbook: opRef("read_workbook"),
+  recomputeWorkbook: opRef("recompute_workbook"),
   reconcile: opRef("money_reconcile"),
   recordAdoption: opRef("record_norm_adoption"),
   recordDraw: opRef("record_draw"),
@@ -275,6 +301,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   relateEvents: opRef("relate_events"),
   relateLaw: opRef("relate_law"),
   relationsOf: opRef("relations_of"),
+  removedOfPerson: opRef("removed_of_person"),
   reportWrongResolution: opRef("report_wrong_resolution"),
   resolutionsFor: opRef("resolutions_for"),
   resolve: opRef("resolve_references"),
@@ -291,6 +318,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
+  tablesHeld: opRef("tables_held"),
   testify: opRef("testify_resolution"),
   timeline: opRef("timeline"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),

@@ -1,15 +1,16 @@
 // What the parts of the Calculation share: what it reads and remembers, and how a value and an input are told.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { CapturePage } from "@civicsmith/intake-capture";
-import type { AddressVersion, HeldDocument } from "@civicsmith/intake-review";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { Calculation, Input, Workbook } from "@civicsmith/substrate-analysis";
-import type { Column, Estimate, RecordedDraw, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
+import type { Calculation, Input, Recompute, Workbook } from "@civicsmith/substrate-analysis";
+import type { Column, DrawMade, Estimate, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { MoneySet } from "@civicsmith/substrate-money";
 import { called, link, type Reading, type ScreenView, said, undetermined, type View } from "@civicsmith/ui-shell";
+import type { DrawnRead } from "./calculation-draw.ts";
+import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
 import {
   type Bundle,
@@ -43,12 +44,22 @@ export type Memory = {
   readonly columns: readonly string[];
   /** Whether an input cell comes from a table or is a figure somebody read. */
   readonly tied: string;
-  /** The sample drawn here: no op reads one again, so what was drawn stands until the member leaves. */
-  readonly draw: RecordedDraw | null;
+  /** The table chosen that an input cell comes from. */
+  readonly table: Table | null;
+  /** Which of several things a sample is to be drawn from, by its key among them. */
+  readonly from: string;
+  /** The sample drawn here, by its key: what it is, the record tells. */
+  readonly draw: string | null;
+  /** What was found as this member accepted the spreadsheet here. */
+  readonly accepted: Recompute | null;
   /** The account of the member's own that a visit is to rest on. */
   readonly testimony: Account | null;
-  /** The pages turned to: of what was worked out from the same thing, and of the member's accounts. */
+  /** The pages turned to: of what was worked out from the same thing, of the tables, of the things drawn, of the samples
+   *  drawn from each table or set by its key, and of the member's accounts. */
   readonly turnedOver: Turned;
+  readonly turnedTables: Turned;
+  readonly turnedThings: Turned;
+  readonly turnedDraws: Readonly<Record<string, Turned>>;
   readonly turnedAccounts: Turned;
 };
 export const BEGUN: Memory = {
@@ -60,9 +71,15 @@ export const BEGUN: Memory = {
   test: "",
   columns: [],
   tied: "",
+  table: null,
+  from: "",
   draw: null,
+  accepted: null,
   testimony: null,
   turnedOver: [],
+  turnedTables: [],
+  turnedThings: [],
+  turnedDraws: {},
   turnedAccounts: [],
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
@@ -75,24 +92,33 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   test: "",
   columns: [],
   tied: "",
+  table: null,
+  from: "",
   turnedAccounts: [],
 });
 
 export type TableRead = { readonly table: Table; readonly rows: Page<TableRow> };
+/** What is asked because of what a calculation counts: the sample it rests on, what members found of it, and the samples
+ *  drawn from a table or a set it counts. */
+export type Rested = { readonly drawn: DrawnRead } | { readonly spot: SpotRead } | { readonly draws: Page<DrawMade> };
 export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly Visit[] };
 export type Reads = {
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
   /** A table, with the documents that hold the file it was read from. */
-  readonly table?: Bundle<TableRead, { readonly from: CapturePage<AddressVersion> }>;
+  readonly table?: Bundle<TableRead, { readonly from: FileRead }>;
+  /** The tables held, to go to or to choose from. */
+  readonly tables?: TablesRead;
   /** The member's own accounts of what they saw, the newest first. */
   readonly accounts?: ContentPage<ObservationShown>;
   /** What was worked out from what the page is of. */
   readonly over?: Page<Calculation>;
   readonly set?: MoneySet;
+  /** A sample, what members found of it, and the samples drawn from the table that the page is of. */
+  readonly drawn?: DrawnRead;
   readonly spot?: SpotRead;
-  /** The spot-check over each sample that the calculation rests on. */
-  readonly spots?: Bundle<Calculation, Readonly<Record<string, SpotRead>>>;
+  readonly draws?: Page<DrawMade>;
+  readonly rests?: Bundle<Calculation, Readonly<Record<string, Rested>>>;
   readonly zone?: string | null;
   /** The document chosen to be read in, for the fingerprint of its file. */
   readonly chosen?: HeldDocument;
