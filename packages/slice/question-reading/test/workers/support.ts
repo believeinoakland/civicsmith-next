@@ -3,18 +3,21 @@
 import assert from "node:assert/strict";
 import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
 import {
+  type Arrival,
   beginUpload,
   type FileStated,
   finishUpload,
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
+import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
 import { type GradeLetter, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type Answer, call, type Nature, type Op } from "@civicsmith/kernel-ops";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { transact } from "@civicsmith/kernel-store";
 import { compositionDigest, type FrozenStrength, type LegTarget } from "@civicsmith/slice-basis";
+import { attestText, contentNamed } from "@civicsmith/slice-content";
 import {
   type HeldAct,
   type HeldLeg,
@@ -107,9 +110,11 @@ export function using(w: World) {
     text: string,
     address = "https://port.example.org/letter",
     question: Id<string> | null = null,
+    arrival: Arrival | null = null,
   ): Promise<Id<string>> {
     const body = bytesOf(text);
-    const { upload } = await done("ann", beginUpload, statedOf(body, address, question));
+    const stated = statedOf(body, address, question);
+    const { upload } = await done("ann", beginUpload, arrival === null ? stated : { ...stated, arrival });
     for (let i = 0; i * UPLOAD_PART_BYTES < body.length; i += 1) {
       const bytes = body.slice(i * UPLOAD_PART_BYTES, (i + 1) * UPLOAD_PART_BYTES);
       await done("ann", putUploadPart, { upload, index: i, bytes });
@@ -117,6 +122,12 @@ export function using(w: World) {
     const { document } = await done("ann", finishUpload, { upload });
     await settle();
     return document;
+  }
+  /** A text that a member's own browser fetched, which nobody gave. */
+  async function fetched(text: string, address: string): Promise<Id<string>> {
+    const costsShown = [...OWN_BROWSER_COSTS];
+    const { ticket } = await done("ann", beginOwnBrowserFetch, { address: address as never, costsShown });
+    return read(text, address, null, { came: "own_browser", ticket, means: "saved_file", signedInAs: null });
   }
   /** Limits a document to projects by the record alone, as one given in confidence is. */
   async function limit(document: Id<string>, restrictedTo: readonly Id<string>[]): Promise<void> {
@@ -237,6 +248,31 @@ export function using(w: World) {
     );
     return one;
   }
+  /** Cites a leg of another question on this one, by an act that can wait for nothing. */
+  async function carried(question: string, leg: HeldLeg): Promise<HeldLeg> {
+    const ctx = await w.as("ann");
+    const before = await held(question);
+    const attribution = { producedBy: BY, actor: ctx.caller };
+    const carrying = { carried: leg, limited: false };
+    const made = value(
+      transact(w.keepingStore, attribution, (tx) => citableStill(w.reading, tx, ctx, before, carrying)),
+    );
+    const one = { ...leg, ...made };
+    const live = { ...before.live, legs: [...before.live.legs, one] };
+    await write(
+      question,
+      { live },
+      { did: "leg_cited", said: { on: { leg: one.leg, target: one.target, stood: one.stood } } },
+    );
+    return one;
+  }
+  /** A member's word that the text of a passage matches the page. */
+  async function attested(leg: HeldLeg): Promise<void> {
+    const { document, address } = leg.target as Extract<LegTarget, { readonly kind: "content" }>;
+    const [piece] = contentNamed(w.contents, await w.as("ann"), [{ document, address }]);
+    const { digest } = piece?.text as { readonly digest: string };
+    await done("ann", attestText, { document, address, shown: digest, compared: "The page itself." });
+  }
   const shown = async (question: string, leg: HeldLeg, who: CallerName = "ann"): Promise<LegShown> =>
     legRead(w.reading, await w.as(who), await held(question, who), null, leg.leg);
   /** Lets another team's findings stand for legs of any letter, where what a leg earns is shown elsewhere. */
@@ -289,8 +325,8 @@ export function using(w: World) {
       { did: "legs_grouped" },
     );
   }
-  /** Concludes a question on what its live basis holds now. */
-  async function conclude(question: string, name: string, claim: string): Promise<HeldQuestion> {
+  /** Writes what the live basis holds now as an account of the question. */
+  async function account(question: string, name: string, claim: string) {
     const before = await held(question);
     const when = at(w.clock.now());
     const frame = {
@@ -313,6 +349,12 @@ export function using(w: World) {
       legLeftBehind: false,
       suggested: null,
     } as const satisfies HeldVersion;
+    await write(question, { versions: [...before.versions, version] }, { did: "version_written" });
+    return version;
+  }
+  /** Concludes a question on what its live basis holds now. */
+  async function conclude(question: string, name: string, claim: string): Promise<HeldQuestion> {
+    const version = await account(question, name, claim);
     const conclusion = {
       version: name,
       digest: version.digest,
@@ -322,10 +364,9 @@ export function using(w: World) {
       applied: [],
       lens: { project: null, lens: { inForce: false } },
       by: "ann" as never,
-      at: when,
+      at: version.at,
       adopted: true,
     } as never as NonNullable<HeldQuestion["conclusion"]>;
-    await write(question, { versions: [...before.versions, version] }, { did: "version_written" });
     await write(question, { state: "concluded", conclusion }, { did: "concluded" });
     return await held(question);
   }
@@ -335,6 +376,8 @@ export function using(w: World) {
     settle,
     pass,
     read,
+    fetched,
+    attested,
     limit,
     held,
     asked,
@@ -344,10 +387,12 @@ export function using(w: World) {
     judged,
     cites,
     cited,
+    carried,
     shown,
     accepting,
     worth,
     group,
+    account,
     conclude,
   };
 }

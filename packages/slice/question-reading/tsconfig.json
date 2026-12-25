@@ -16,6 +16,9 @@
       "path": "../../found/query"
     },
     {
+      "path": "../../found/text-chain"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
@@ -53,6 +56,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"

@@ -17,6 +17,7 @@
 //   whether sets of reasons share an origin                  `originsWithin` (`origins.ts`)
 //   a chain, and what of it a call may see                   `chainRead` (`chain.ts`)
 //   the strength a call is given of a chain                  `strengthShown` (`strength.ts`)
+//   which findings and legs of a chain a call may see        `sightOf` (`show.ts`)
 //   what of a leg a call is shown                            `basisShown` (`show.ts`)
 //   what is said of a question in a list and on its page     `listed`, `questionRun` (`listed.ts`)
 //   a page of what a call may see, over a read of all        `pageThrough` (`listed.ts`)
@@ -36,7 +37,8 @@
 //   any                             the question is purged                               none
 //
 //   a condition of a leg            what moves it                                        it is told
-//   none                            its owner tells the move, and the leg's `compared`   yes, beside every strength
+//   none                            its owner tells the move, or no longer answers for   yes, beside every strength
+//                                     the thing (`gone`), and the leg's `compared`
 //                                     doesn't have it
 //   told                            a member's act writes the leg anew (`citableStill`)  no: `compared` has it now
 //   told                            its owner tells the move no longer                   no
@@ -139,9 +141,14 @@ const markOf = (secret: string, list: string, said: string): string =>
 /** JSON in ASCII alone, so that each character is one byte. */
 const ascii = (place: JsonValue): string =>
   JSON.stringify(place).replace(/[^ -~]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
+/** What a position seals is filled up to a multiple of this many characters: it holds a row's own number, whose length
+ *  would tell how many rows there are. */
+// canon:m3nb22 — A count is a disclosure
+const SEALED = 256;
 /** An opaque position in a list: where to read on after, sealed, so that it tells nothing of what was passed over. */
 export function positionAt(state: State, list: string, place: JsonValue): string {
-  const said = ascii(place);
+  const plain = ascii(place);
+  const said = plain.padEnd(Math.ceil(plain.length / SEALED) * SEALED);
   const secret = state.secret();
   const mark = markOf(secret, list, said);
   return `${mark}${toHex(

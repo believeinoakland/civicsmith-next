@@ -16,24 +16,22 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { Look } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
 import { namedBy } from "./now.ts";
-import { legsSeen } from "./show.ts";
+import { legsSeen, type Sight, sightOf } from "./show.ts";
 import type { State } from "./state.ts";
 import { accept, digestOf, refuse } from "./values.ts";
 import { basisNamed, type Walked, walk } from "./walk.ts";
 
 /** The hunches of every finding of a walk, the one asked for first, each with whether the call may see it; and whether
- *  the call may see everything the walk read. */
+ *  the call may see every leg the walk read. */
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
 export function hunchesIn(
-  state: State,
-  ctx: CallContext,
   walked: Walked,
+  sight: Sight,
 ): { readonly hunches: readonly (C.HunchHeld & { readonly seen: boolean })[]; readonly seen: boolean } {
   let all = true;
   const hunches = [...walked.findings.values()].flatMap((one) => {
-    const known = one === walked.root || heldQuestion(state.given.held, ctx, one.question.id).ok;
-    const seen = legsSeen(state, ctx, one.basis.legs).map((leg) => leg && known);
-    all &&= !seen.includes(false) && known;
+    const { known, legs: seen } = sight.get(one.question.id) ?? { known: null, legs: [] };
+    all &&= !seen.includes(false) && known !== null;
     return one.basis.legs.flatMap((leg, place) =>
       leg.hunch
         ? [
@@ -74,7 +72,7 @@ export async function hunchesRun(
     basis,
     stands: new Map(),
   });
-  const { hunches, seen } = hunchesIn(state, ctx, walked);
+  const { hunches, seen } = hunchesIn(walked, sightOf(state, ctx, walked));
   return accept({
     hunches: hunches.flatMap(({ seen: shown, ...hunch }) => (shown ? [hunch] : [])),
     whole: seen && !walked.deeper && !walked.unread,

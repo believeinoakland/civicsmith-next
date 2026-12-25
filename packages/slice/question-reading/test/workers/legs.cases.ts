@@ -4,12 +4,13 @@ import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { drawCaseId, editionsOf } from "@civicsmith/slice-publication";
+import type { HeldLeg } from "@civicsmith/slice-question-keeping";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf, withdrawObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
-import { hunchesToClear, lettersJudged } from "../../contract.ts";
+import { hunchesToClear, lettersJudged, strengthOf } from "../../contract.ts";
 import { State } from "../../src/state.ts";
 import { actor, bytesOf, DUES, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
@@ -164,6 +165,16 @@ export const Cases = casesObject({
     const hunch = lettersJudged(passage, stated, true, "A hunch.");
     assert.ok(!hunch.ok && hunch.code === "hunch_graded");
     assert.deepEqual(hunch.facts, [{ name: "axis", code: "connection" }]);
+    // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
+    // A letter that was earned as it was stated counts for nothing once nothing is earned there.
+    const { id } = question;
+    const leg = await t.cited(id, t.cites({ document, place: para(1) }), { stated: { connection: "B" } });
+    assert.equal((await t.shown(id, leg)).connection.state, "none");
+    const { axes } = await t.done("ann", strengthOf, { question: id, version: null, asPublished: false });
+    assert.deepEqual(
+      axes.connection.legs.map((one) => one.state),
+      ["inert"],
+    );
   },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target
@@ -189,6 +200,26 @@ export const Cases = casesObject({
     const again = await t.shown(after.id, later);
     assert.deepEqual(codes(again), ["set_aside"]);
     assert.notEqual(again.conditions[0]?.move, aside.conditions[0]?.move);
+    const { id } = await t.asked("Who signed last?");
+    assert.deepEqual(codes(await t.shown(id, await t.carried(id, later))), []);
+
+    // Divided, which an account rejected doesn't hold back, it has no conclusion, and nobody reopened it.
+    const whole = await t.asked("Was it signed and paid?");
+    for (const text of ["It was signed.\n", "It was paid.\n"])
+      await t.cited(whole.id, t.cites({ document: await t.read(text), place: null }));
+    await t.conclude(whole.id, "First", "It was.");
+    const last = await t.asked("Is it settled?");
+    await t.cited(last.id, t.cites({ kind: "inquiry", inquiry: whole.id }));
+    const account = await t.account(last.id, "Rejected", "It is.");
+    const moved = { by: "ann" as never, at: account.at, reason: "It isn't." };
+    await t.write(last.id, { versions: [{ ...account, state: "rejected", moved }] }, { did: "version_moved" });
+    await t.write(last.id, { live: { legs: [], grounds: [] } }, { did: "leg_withdrawn" });
+    await t.divided(whole.id, ["Was it signed?", "Was it paid?"]);
+    const asked = { question: last.id, version: "Rejected", asPublished: false };
+    const [divided] = (await t.done("ann", strengthOf, asked)).conditions;
+    assert.ok(divided !== undefined);
+    assert.deepEqual(codes(divided), ["set_aside"]);
+    assert.notEqual(divided.conditions[0]?.since, null);
   },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target
@@ -276,12 +307,14 @@ export const Cases = casesObject({
     async (state, env) => {
       const t = await begin(state, env);
       const { id } = await t.asked("Was the lease posted in time?");
+      const papers: Id<string>[] = [];
       const declare = async (
         text: string,
         supersedes: string | null,
         restrictedTo: readonly string[] | null = null,
       ) => {
         const document = await t.read(text);
+        papers.push(document);
         return await t.done("ann", declareNorm, {
           citation: "Oakland Municipal Code 1.01",
           kind: "ordinance",
@@ -299,7 +332,14 @@ export const Cases = casesObject({
       };
       const law = await declare("Every lease is posted within ten days.\n", null);
       const leg = await t.cited(id, t.cites({ kind: "standard", norm: law.id, portion: null }));
+      // How the text was read bounds it as it bounds a passage of it, until a member attests that text.
+      // canon:nvqmnn — Each step of derivation can only weaken a grade
+      const passage = await t.cited(id, t.cites({ document: papers[0] as Id<string>, place: para(0) }));
+      const capture = async (one: HeldLeg) => (await t.shown(id, one)).capture;
+      assert.deepEqual([(await capture(passage)).state, (await capture(leg)).state], ["undetermined", "undetermined"]);
+      await t.attested(passage);
       const read = await t.shown(id, leg);
+      assert.equal(read.capture.letter, (await capture(passage)).letter);
       assert.deepEqual([read.capture.state, read.capture.bounds.map((one) => one.kind)], ["earned", ["held_text"]]);
       assert.deepEqual([read.connection.state, codes(read)], ["none", []]);
 
@@ -378,6 +418,8 @@ export const Cases = casesObject({
     inForce = false;
     const ended = await t.shown(id, leg);
     assert.deepEqual([codes(ended), ended.inherits], [["acceptance_ended"], null]);
+    State.of(t.w.reading).accepted = () => null;
+    assert.deepEqual(codes(await t.shown(id, leg)), ["gone"]);
   },
 
   // canon:2t8z0b — A standing "Hunches to clear" list sits where the work lives

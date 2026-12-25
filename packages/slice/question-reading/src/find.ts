@@ -65,14 +65,16 @@ function once<T>(read: () => T): () => T {
   };
 }
 
+/** The questions a search looks at. One whose evidence is withheld from the call in part is left out whole. */
 function* questionsAfter(state: State, ctx: CallContext, from: number | null): Generator<FindRecord> {
   const any = { states: null, about: null, askedIn: null, norm: null, opened: null, awaitedBy: null };
   for (let after = from; ; ) {
     // One at a time, since each needs a place of its own to be read on after.
     const { questions, next } = questionsFrom(state.given.held, any, after, 1);
     for (const id of questions) {
-      const held = heldQuestion(state.given.held, ctx, id);
-      if (held.ok) yield recordOf(state, ctx, held.value, next);
+      const held = orNull(heldQuestion(state.given.held, ctx, id));
+      if (held !== null && !legsSeen(state, ctx, held.live.legs).includes(false))
+        yield recordOf(state, ctx, held, next);
     }
     if (next === null) return;
     after = next;
@@ -82,11 +84,7 @@ function* questionsAfter(state: State, ctx: CallContext, from: number | null): G
 function recordOf(state: State, ctx: CallContext, question: HeldQuestion, place: number | null): FindRecord {
   const { id, words, live, versions, conclusion } = question;
   const letters = once(() => lettersKept(state, id));
-  const legs = once(() => {
-    const seen = legsSeen(state, ctx, live.legs);
-    return live.legs.filter((_, at) => seen[at]);
-  });
-  const cites = once(() => placesOf(state, ctx, legs()));
+  const cites = once(() => placesOf(state, ctx, live.legs));
   const concerns = question.about.flatMap((one) => (one.seen && "entity" in one.subject ? [one.subject.entity] : []));
   const type = once(() => {
     const held = orNull(heldAndVisible(state.given.record, ctx, id));
@@ -124,7 +122,7 @@ function recordOf(state: State, ctx: CallContext, question: HeldQuestion, place:
         case "claim":
           return keysHeld(yesNo(conclusion !== null));
         case "legs":
-          return numberHeld(legs().length);
+          return numberHeld(live.legs.length);
         case "capture":
         case "connection": {
           const held = letter(name);
@@ -146,7 +144,7 @@ function recordOf(state: State, ctx: CallContext, question: HeldQuestion, place:
         asked: question.at,
         surfaced: yesNo(raisedByMachine(question)),
         claim: yesNo(conclusion !== null),
-        legs: legs().length,
+        legs: live.legs.length,
         capture: letter("capture"),
         connection: letter("connection"),
         stood: letters()?.stood,

@@ -15,7 +15,7 @@ import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { hunchesIn } from "./hunches.ts";
 import { originsWithin } from "./origins.ts";
-import { conditionsTold, legsSeen } from "./show.ts";
+import { conditionsTold, isWithheld, sightOf } from "./show.ts";
 import { State } from "./state.ts";
 import { accept, orNull, refuse } from "./values.ts";
 import { basisNamed, factsOf, type Walked, walk } from "./walk.ts";
@@ -33,27 +33,20 @@ export async function chainRead(
   },
 ): Promise<Reading> {
   const walked = await walk(new Look(state), asked);
-  const known = new Map(
-    [...walked.findings].map(([id, one]) => [
-      id,
-      one === walked.root ? one.question : orNull(heldQuestion(state.given.held, ctx, id)),
-    ]),
-  );
-  const seen = new Map(
-    [...walked.findings].map(([id, one]) => {
-      const legs = legsSeen(state, ctx, one.basis.legs);
-      return [id, known.get(id) === null ? legs.map(() => false) : legs];
-    }),
-  );
+  const sight = sightOf(state, ctx, walked);
+  const seen = new Map([...sight].map(([id, one]) => [id, one.legs]));
+  let all = true;
   const findings = new Map<string, C.FindingResolved>();
   for (const [id, one] of walked.findings) {
     const { question, version, basis } = one;
+    const known = sight.get(id)?.known ?? null;
+    all &&= known !== null && !isWithheld(known, one.legs, seen.get(id) ?? []);
     findings.set(id, {
       question: question.id,
       words: question.words,
       version,
       claim: "claim" in basis ? (basis as C.SuggestedAccount).claim : null,
-      seen: known.get(id) !== null,
+      seen: known !== null,
       legs: one.legs.map(({ held, conditions }, place) => ({
         leg: held.leg,
         target: held.target,
@@ -63,19 +56,21 @@ export async function chainRead(
       })),
       grounds: basis.grounds,
       origins: originsWithin(state, ctx, walked, id, seen),
-      dividedFrom: dividedFrom(known.get(id) ?? question),
+      dividedFrom: dividedFrom(state, ctx, question.id),
     });
   }
-  const { hunches, seen: all } = hunchesIn(state, ctx, walked);
+  const { hunches } = hunchesIn(walked, sight);
   const chain = { facts: factsOf(walked), findings, hunches, whole: !walked.deeper && !walked.unread, seen: all };
   return { walked, chain };
 }
-/** What a question was divided from, as the call reads it where it may see the question: one that it may not see is
- *  left out of what it was divided from, and has no word beside it that says so. */
+/** What a question was divided from, and into what else, whole, and whether the call may see all of them. */
 // canon:7xjzw9 — A published child names its parent and its siblings
-function dividedFrom({ origin }: HeldQuestion): C.FindingResolved["dividedFrom"] {
-  if (origin.from !== "division" || origin.parent === null) return null;
-  return { parent: origin.parent satisfies QuestionId, siblings: origin.siblings };
+function dividedFrom(state: State, ctx: CallContext, question: QuestionId): C.FindingResolved["dividedFrom"] {
+  const { held } = state.given;
+  const origin = orNull(heldQuestion(held, state.whole, question))?.origin;
+  if (origin?.from !== "division" || origin.parent === null) return null;
+  const { parent, siblings } = origin;
+  return { parent, siblings, seen: [parent, ...siblings].every((one) => heldQuestion(held, ctx, one).ok) };
 }
 
 /** A question as the call may see it, and the basis of it that a name asks for. */

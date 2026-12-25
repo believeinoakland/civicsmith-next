@@ -69,7 +69,8 @@ function standsAs(now: Now, occurrence: Earns["occurrence"]): readonly C.LegCond
         ...(now.out ? ["out_of_use" as const] : []),
       ];
     case "imported_finding":
-      return now.accepted?.inForce ? [] : ["acceptance_ended"];
+      if (now.accepted === null) return ["gone"];
+      return now.accepted.inForce ? [] : ["acceptance_ended"];
     case "standard":
       return now.text === null ? ["gone"] : [];
     case "calculation":
@@ -85,7 +86,8 @@ function standsAs(now: Now, occurrence: Earns["occurrence"]): readonly C.LegCond
 }
 
 /** The bounds of the letters a leg has of its own: the record's, and the letter stated beside them. A D stated on
- *  connection where the record earns nothing there, or can't tell, is the leg's one bound, on the member's word. */
+ *  connection where the record earns nothing there, or can't tell, is the leg's one bound, on the member's word. Any
+ *  other letter only lowers what the record earns, and counts for nothing where the record earns nothing any longer. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
 // canon:55n1ah — Grade D rests on a person's word alone
 function ownBounds(held: HeldLeg, earns: Earns, counts: ReturnType<typeof weightOf>): LegFacts["own"] {
@@ -105,7 +107,8 @@ function ownBounds(held: HeldLeg, earns: Earns, counts: ReturnType<typeof weight
     const { state, bounds } = earns[axis];
     if (letter === undefined) return bounds;
     const stated: Bound = { kind: "stated", letter };
-    return axis === "connection" && letter === "D" && state !== "earned" ? [stated] : [...bounds, stated];
+    if (axis === "connection" && letter === "D" && state !== "earned") return [stated];
+    return state === "none" ? [] : [...bounds, stated];
   };
   return { capture: beside("capture"), connection: beside("connection") };
 }
