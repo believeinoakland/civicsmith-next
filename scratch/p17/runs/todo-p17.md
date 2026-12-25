@@ -421,3 +421,9 @@ Bob typed to Port #17: "I'd like to start a refresh while allowing this one to c
 Port #18 starts, by start.py: figures-3-datasets and figures-9-interpretation once 728 is on main; wave8-pieces-6 once w7-content is on main (then -7, -8, -9 on its branch), wave8-pieces-11 once w7-operations-after is; then by the graph. Held: wave9-pieces-2 to -5 (qmtnbmfd3), figures-4a to -4d (qcy604rqg) with 5 and 8 after them, team-copy-5 to -7 (qs50tj6m6), kernel/record-forms (qdpvwq3f9, q7mcpz6dz), substrate/obligations (qfs76g4mf). flaws-e-2-analysis is done by 706: never start it. In Port #18's scratch: replace the path /tmp/claude-0/s/429246476114/scratchpad and the session session_01RAN5eo6uRf2uHgmdezUQLw by its own; the pnpm limit is told in HANDOFF.md.
 - 727 MERGED (w7-standing-acts), its notices closed.
 - 728 checked late (4 mends), auto-merge on. Flaw raised on substrate/analysis Terms (approximate months added in bio-calc/1), job figures-5-analysis.
+- 18:01 save.sh run by Bob's word. 728 MERGED. 730 (fe-parts) auto-merges. nb4dwtpyv (intake/sources attributionsChanged) has no job: a small unit after tc-source-key, Port #18's (in its prompt).
+- 731 (fg-calc-case) auto-merges, closes nine. nkdyj18w9 (found/civil-time) open: see its job. acceptance_raised.deleted_by_publisher in edge/words items.ts still says 'unlawful to hold' (slice/import, nwyam7e8z).
+- 731 merged. 732 (tc-source-key) auto-merges; it closes nb4dwtpyv too (no job needed).
+- 737, 733, 741 merged, notices closed. Left: w7-content-after (landing), w7-operations-after (being written).
+- 746 merged. w7-operations-after: checked, none found (the check read), landing ahead of 739. It is Port #17's last.
+- 747 merged: wave 7 whole. PORT #17 HAS NOTHING LEFT.
