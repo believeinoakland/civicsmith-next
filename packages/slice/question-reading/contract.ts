@@ -125,6 +125,7 @@ import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import type { Organisations } from "@civicsmith/substrate-organisations";
 import { chainOf as chainOfImpl } from "./src/chain.ts";
 import {
   drawingsOf as drawingsOfImpl,
@@ -149,6 +150,7 @@ import {
 } from "./src/judge.ts";
 import { questionReadingRebuild as questionReadingRebuildImpl } from "./src/letters.ts";
 import { purposeWordsReader as purposeWordsReaderImpl, questionCheck as questionCheckImpl } from "./src/listed.ts";
+import { originsMark as originsMarkImpl } from "./src/marks.ts";
 import { QUESTION_READING_READINGS as QUESTION_READING_READINGSImpl } from "./src/readings.ts";
 import {
   basesHeld as basesHeldImpl,
@@ -187,7 +189,7 @@ export type QuestionReading = Branded<object, "QuestionReading">;
  *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
  *  nothing is written under it but those kept for a search, and what is read under it is shown to nobody who may not
  *  see it. A body's lines are read through the registry of dimensions, since the ops of organisations refuse that
- *  context. */
+ *  context; its handle is asked for the mark of those lines alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionReadingStart = {
   readonly store: PackageStore;
@@ -206,6 +208,7 @@ export type QuestionReadingStart = {
   readonly sources: Sources;
   readonly publication: Publication;
   readonly entities: Entities;
+  readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
   readonly analysis: Analysis;
@@ -1175,6 +1178,30 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+
+/** Takes the handle, a question and a version, with the version each question beneath is read at (`stands`, as
+ *  `ChainAsked` has it), and answers at once a mark of which of its legs share an origin, opaque; `null` where that
+ *  can't be told: where the question or the version isn't held, or a leg on an occurrence, which must be waited for, is
+ *  among its legs or those beneath them that its sets of reasons are compared by. It is another once its sets of
+ *  reasons share an origin otherwise than they did, or other legs are independent evidence beside each other, as
+ *  `chainOf` finds both; and, though neither is so, once a document that one of these legs is taken from was said to
+ *  have another issuer, a calculation came to stand otherwise (`standingMark` of `substrate/analysis`), or a line that
+ *  puts the issuer of a law here, or a body above it, under another changed, or any line that led from such a body was
+ *  expunged, since what is kept of one doesn't say its kind (`linesAboveMark` of `substrate/organisations`). Else it is
+ *  the same. So one of these undone since leaves it another than it was at first. Not so where what changed was who
+ *  gave a document or the version a question beneath stands on, of which the feeds of `intake/sources` and
+ *  `slice/inquiry` tell: undone, it gives the first mark again. In a team's copy put back it may be another where a
+ *  person gave a document, since who did is told there only once a member opens their part, or where the copy left out
+ *  what is kept of the lines expunged. Internal: it applies no sight, and is told to nobody; whoever holds one with the
+ *  ids it is of could find by trial what it says, so a package that keeps one lets it leave in no export but the team's
+ *  own copy. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+// canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
+export const originsMark: (
+  reading: QuestionReading,
+  asked: Pick<ChainAsked, "question" | "stands"> & { readonly version: string },
+) => string | null = originsMarkImpl;
 
 // ---- the record's flag on a question ----
 

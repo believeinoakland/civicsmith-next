@@ -30,9 +30,9 @@ export type FindingRead = {
 };
 /** What a walk found: the finding asked for, and each it comes to rest on, by the question's id; whether a finding lies
  *  beyond the depth a reading reaches, and whether one could not be read. */
-export type Walked = {
-  readonly root: FindingRead;
-  readonly findings: ReadonlyMap<string, FindingRead>;
+export type Walked<Read = FindingRead> = {
+  readonly root: Read;
+  readonly findings: ReadonlyMap<string, Read>;
   readonly deeper: boolean;
   readonly unread: boolean;
 };
@@ -64,21 +64,53 @@ export function standingBasis(
   return basis === undefined ? null : { version, basis };
 }
 
+/** What a walk is asked: the basis of a question to begin from, and the version chosen for each question beneath. */
+type WalkAsked = {
+  readonly question: HeldQuestion;
+  readonly version: string | null;
+  readonly basis: HeldBasis;
+  readonly stands: ReadonlyMap<Id<string>, string>;
+  /** How many findings deep, the one asked for counted. */
+  readonly depth?: number;
+};
+/** The steps of a walk, whichever way its legs are read: each asks for one finding to be read, and is given it. */
+// canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
+export function* steps<Read extends { readonly legs: readonly { readonly facts: Pick<LegFacts, "inherits"> }[] }>(
+  state: State,
+  asked: WalkAsked,
+): Generator<Omit<FindingRead, "legs">, Walked<Read>, Read> {
+  const root = yield { question: asked.question, version: asked.version, basis: asked.basis };
+  const findings = new Map<string, Read>([[asked.question.id, root]]);
+  let unread = false;
+  let level: readonly Read[] = [root];
+  for (let depth = 1; level.length > 0; depth += 1) {
+    const beneath = new Set(level.flatMap((one) => one.legs.flatMap(({ facts }) => findingOf(facts))));
+    const next: Read[] = [];
+    for (const id of beneath) {
+      if (findings.has(id)) continue;
+      if (depth === (asked.depth ?? DEPTH_BOUND)) return { root, findings, deeper: true, unread };
+      const question = orNull(heldQuestion(state.given.held, state.whole, id));
+      const stands = question && standingBasis(question, asked.stands);
+      if (question === null || stands === null) {
+        unread = true;
+        continue;
+      }
+      const one = yield { question, ...stands };
+      findings.set(id, one);
+      next.push(one);
+    }
+    level = next;
+  }
+  unread ||= [...findings.values()].some((one) => one.legs.some(({ facts }) => facts.inherits?.from === "unread"));
+  return { root, findings, deeper: false, unread };
+}
+const findingOf = (facts: Pick<LegFacts, "inherits">): readonly string[] =>
+  facts.inherits?.from === "finding" ? [facts.inherits.finding] : [];
+
 /** Walks from one basis of a question. Every hunch and every leg that cuts against is followed like any other: what it
  *  counts for is the method's to say. */
-// canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
-export async function walk(
-  look: Look,
-  asked: For & {
-    readonly question: HeldQuestion;
-    readonly version: string | null;
-    readonly basis: HeldBasis;
-    readonly stands: ReadonlyMap<Id<string>, string>;
-    /** How many findings deep, the one asked for counted. */
-    readonly depth?: number;
-  },
-): Promise<Walked> {
-  const read = async (question: HeldQuestion, version: string | null, basis: HeldBasis): Promise<FindingRead> => {
+export async function walk(look: Look, asked: For & WalkAsked): Promise<Walked> {
+  const read = async ({ question, version, basis }: Omit<FindingRead, "legs">): Promise<FindingRead> => {
     const about = question.about.map((one) => one.subject);
     const legs: LegRead[] = [];
     for (const leg of basis.legs) legs.push(await readLeg(look, leg, about, asked));
@@ -91,34 +123,11 @@ export async function walk(
     }));
     return { question, version, basis, legs: borne };
   };
-  const { state } = look;
-  const root = await read(asked.question, asked.version, asked.basis);
-  const findings = new Map<string, FindingRead>([[asked.question.id, root]]);
-  let unread = false;
-  let level: readonly FindingRead[] = [root];
-  for (let depth = 1; level.length > 0; depth += 1) {
-    const beneath = new Set(level.flatMap((one) => one.legs.flatMap(({ facts }) => findingOf(facts))));
-    const next: FindingRead[] = [];
-    for (const id of beneath) {
-      if (findings.has(id)) continue;
-      if (depth === (asked.depth ?? DEPTH_BOUND)) return { root, findings, deeper: true, unread };
-      const question = orNull(heldQuestion(state.given.held, state.whole, id));
-      const stands = question && standingBasis(question, asked.stands);
-      if (question === null || stands === null) {
-        unread = true;
-        continue;
-      }
-      const one = await read(question, stands.version, stands.basis);
-      findings.set(id, one);
-      next.push(one);
-    }
-    level = next;
-  }
-  unread ||= [...findings.values()].some((one) => one.legs.some(({ facts }) => facts.inherits?.from === "unread"));
-  return { root, findings, deeper: false, unread };
+  const walking = steps<FindingRead>(look.state, asked);
+  let at = walking.next();
+  while (!at.done) at = walking.next(await read(at.value));
+  return at.value;
 }
-const findingOf = (facts: LegFacts): readonly string[] =>
-  facts.inherits?.from === "finding" ? [facts.inherits.finding] : [];
 
 /** The strength of one finding of a walk, as it is taken by a leg on it. It is worked out here each time, and kept only
  *  beside a leg, for a later reading to be compared with. */

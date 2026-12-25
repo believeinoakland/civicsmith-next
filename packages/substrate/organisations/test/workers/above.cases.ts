@@ -4,6 +4,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareTie,
   expunge,
+  linesAboveMark,
   linesConcerning,
   linesMark,
   peopleWithLines,
@@ -83,5 +84,34 @@ export const Cases = casesObject({
       const { line: tie } = await wrote(w, declareTie, mine);
       await wrote(w, expunge, { item: { line: tie }, ground: { ground: "unlawful_to_hold" } });
       assert.ok(!(await moved(Promise.resolve())));
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "the mark of the lines that put a body under another tells of one recorded and withdrawn between two looks, and of no other body's":
+    async (s) => {
+      const w = await world(s);
+      const [port, town, firm] = [
+        await entity(w, "body", "Port of Harbor"),
+        await entity(w, "body", "Town of Harbor"),
+        await entity(w, "institution", "Paving Co"),
+      ];
+      const marks = [linesAboveMark(w.organisations, port)];
+      const moved = () => {
+        const mark = linesAboveMark(w.organisations, port);
+        const isNew = !marks.includes(mark);
+        marks.push(mark);
+        return isNew;
+      };
+      const under = { kind: "part_of", capacity: null };
+      const over = linesAboveMark(w.organisations, town);
+      const brief = await line(w, port, town, under);
+      await wrote(w, withdrawLine, { line: brief, reason: "Misread." });
+      assert.ok(moved());
+      await wrote(w, expunge, { item: { line: brief }, ground: { ground: "unlawful_to_hold" } });
+      assert.ok(moved());
+      await line(w, port, firm, { kind: "contracts_with", capacity: null });
+      await line(w, firm, port, { ...under, kind: "acts_for" });
+      assert.ok(!moved(), "neither puts the port under another");
+      assert.equal(linesAboveMark(w.organisations, town), over, "nor does a line that leads to a body move its mark");
     },
 });

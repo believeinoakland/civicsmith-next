@@ -20,6 +20,7 @@ import { publicationOf } from "./slice-publication.ts";
 import { analysisOf } from "./substrate-analysis.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { obligationsOf } from "./substrate-obligations.ts";
+import { organisationsOf } from "./substrate-organisations.ts";
 import { normsOf } from "./substrate-policies.ts";
 import { type ArgsOf, actor, at, SCHEDULER, starter, value, type Who, type World } from "./world.ts";
 
@@ -43,6 +44,7 @@ const started = starter("slice-inquiry", (w) => {
     bias: biasOf(w),
     publication: publicationOf(w),
     entities: entitiesOf(w),
+    organisations: organisationsOf(w),
     norms: normsOf(w),
     obligations: obligationsOf(w),
     analysis: analysisOf(w),
