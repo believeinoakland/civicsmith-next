@@ -1,0 +1,6 @@
+- after w2-members lands: cover shown to the member themselves (item 543; memberFacts, ownFacts; ui/settings has 2 notices)
+- ruling 546 in ui/published goes with the docket, wave 10 (row in OWED.md; the program must do it before the page says it)
+- rulings text of units 468, 474, 475, 477, 479 and later: from PR descriptions, numbers from Arch (next free 547)
+- question qfaxh2a1r: look before wave3-4-ai starts
+- description of 488 recommends a canon entry under wx0txe for the list of published cases: tell Arch
+- w3-calendar's landing must meet ncq3q58xk, npxntfkp0 (norms no longer registers its in-force read), nm473151q (obligations takes calendar's handle): check in its return

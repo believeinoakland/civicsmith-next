@@ -1,0 +1,16 @@
+V1 defect packages/substrate/money/src/detectors.ts:551 (key at 500-502)
+ A held result is not renewed when its answer changes over the same inputs. The key is detector+version+subject+union of fact ids read; the upsert's WHERE renews only on a flip of `undetermined`. A set detector whose recipe reads `population`: set {a:$300} of population {a:$300,b:$100} is noticed at 0.75 (300/400); b is then included and the detectors run: the result still says numerator 300, ratio 0.75 (should be 400, 1.00). Shown by probe (check/p/probe.cases.ts "stale"). Existed before (DO NOTHING), but this change rewrote the statement and its doc.
+ Breaks: contract Noticed ("with its derivation and denominator"); canon 7078en.
+V2 gap contract.ts:1321-1326 against src/detectors.ts:551,561-564
+ `found` promises "when a run first raised it over the facts it names, however often it was raised since". A result is deleted when not raised, so the same result, version and facts raised again gets a new instant: include a, run (17:30), exclude, run, include, run: found 17:32 (probe "reraised"). Same where noticed -> undetermined -> noticed resets made_at. Text and code disagree.
+ Breaks: contract Noticed.found; task item 2.
+V3 gap contract.ts ParameterAsked (~629)
+ States the names a parameter may have (lower-case words, underscores, 64, once) but not that `facts` and `population` are refused (detectors.ts:231, TABLE_INPUTS), nor that digits are taken. Task item 4: "The one shape the reader takes is what the type says, no more and no less."
+V4 standard contract.ts:1613-1636 acceptMoneyProposal
+ ContactInText went, but six other codes that judgeProposed's own type (judge.ts ProposedCode) proves can't occur stay listed: BalanceClassRefused, SourceNotOne, EventUnknown, LineUnknown, LinesUnreadable, ConcernsObligation. Same fault as the OWED row, left. Task item 3 ("what can't occur is dropped by the types"); 19f91f (callers must handle every listed code).
+V5 gap src/reads.ts:236, src/record.ts:255-259 (existing)
+ factLabelsOf promises "its figure as the source printed it", but a fact from a table whose currency stands in its own column holds `asRead` as "USD 5" for a cell printed "5" (withCurrency), and the label answers that. Breaks FactLabel's promise and zmnmcn.
+V6 gap src/tables.ts:52-58,235-238
+ FACT's migration 3 reads WITHDRAWAL and so needs it made first; that rests on TABLES' order, which kernel/store's contract doesn't state (bindPackage: "runs the package's outstanding migrations in order"; Migration: statements "made from the table being changed"). Works today; rests on an unstated promise. gjgwft/pg6v0z (packages read the contract).
+A1 gap src/detectors.ts:580-593 (from the account's "Left for others", owed/money.md "Owes")
+ Stating a fiscal year (team or profile) doesn't make the detectors due (only markDetectorsDue on money's own writes), so results stay undetermined and counted so, and noticed ones withheld, until something else changes in money, perhaps never. Breaks AccountingPeriod's promise ("read afresh at every read, so the fact is placed from the read after the year is stated"), detectorsConsumer's "due while anything it reads changed since its last run", and BUILDERS.md rule 7 (written down as owed, not mended).

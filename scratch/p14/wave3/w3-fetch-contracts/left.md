@@ -1,0 +1,1 @@
+Pull request #485 is open from claude/w3-fetch-contracts (03ec6b00, main merged in). Nothing left for this unit but its merge, and a mend if ci fails. The coordinator corrects ORDER.md, README.md and fetch.md (owed page).

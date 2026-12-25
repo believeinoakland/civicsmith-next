@@ -1,0 +1,30 @@
+{
+ "about": "Port #14: the screens that wait for no slice, beside the splits. ui/question waits for slice/inquiry (wave 8). Start with Workflow, scriptPath runs/screens.js.",
+ "plan": "the port of Civicsmith goes on by his items 200 to 202, 309, 311, 313 and 458, and \"continue with the other screens\" (item 493, 24 December 2026), in the order of docs/engineering/slices/port/e-ui-port.md; how a package is built is his by items 471, 486, 489, 525, 526, 528 and 533.",
+ "scratch": "/tmp/claude-0/s/247088040317/scratchpad/screens",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_018BhceeaP173JYcjbhbhiCz",
+ "session": "https://claude.ai/code/session_018BhceeaP173JYcjbhbhiCz",
+ "chains": [
+  [
+   {
+    "name": "substrate/entities: accented names stand among the plain ones",
+    "short": "p14-name-order",
+    "wt": "/home/user/wt/p14-name-order",
+    "branch": "claude/p14-name-order",
+    "dir": "packages/substrate/entities",
+    "npm": "@civicsmith/substrate-entities",
+    "old": "/home/user/neobobkrause/civicsmith-copy",
+    "mode": "a change to a merged contract",
+    "workers": true,
+    "read": "the canon's `3j471j`; docs/engineering/slices/port/owed/p14-subjects-needs.md",
+    "owed": "substrate/entities",
+    "check": "blind",
+    "task": "Bob answered question qsxxe19zt on 25 December 2026, \"As recommended\": option 2 of that question. In `entityDirectory` (contract.ts; order made in src/reads.ts, the fold in src/shapes.ts) the order `name` puts accented letters among the plain ones, so that \u00c1ngel stands beside Angela, whatever marks the language uses, Spanish, Vietnamese (\u0111 too) and the rest alike; names stay as they were entered and are shown so. Names that are plain-equal come in one settled order, so that no page skips or repeats one. A plain form of every name is kept with it, filled in for the names already held, kept in step wherever a name is written, changed, expunged or put back, and expunged with it. Nothing is guessed about family names (option 3 was refused). Bring the contract's comment into line first, then the code; look for every other place in this package that orders by name and treat it alike.",
+    "notes": "packages/found/ and packages/intake/acquisition are not touched: another branch, claude/w1-405, is landing there. No fault is written down and left (BUILDERS.md, rules 6 and 7): what you find wrong is mended in this unit, or shown to be no fault; a flaw in another package that can be mended at once, in this unit's packages or by a small settled change, is mended (item 533), and one that can't is named in your account with the exact item, for whoever lands. No test, check, gate, measurement or report is added that Bob hasn't asked for. A step that the permission check refuses is left alone and told of: never done in smaller steps, with another tool or by a script (item 491). The known flaws of main stand as 87 flaw notices (docs/engineering/slices/port/faults-now.md has each one's state), so `canon notices --below` exits 1 for any unit that touches app/plane or edge/words. By Bob's item 533 this unit may land past an open notice on a flaw that it doesn't touch and that can't be mended at once: its pull request's description then names each such notice by its id and says in a few words why it isn't touched. A flaw that it can mend at once, it mends. The packages: substrate/entities, edge/words. substrate/organisations is not changed: it is split in wave 4. Bob's open questions are in the canon viewer (`canon questions`): build what the contract says now, in one place easy to change, name it, and don't raise it again. Port #14 coordinates. Other units run beside this one, on substrate/money, substrate/obligations, slice/steps and the splits among them: change no package that this unit's list of packages doesn't name. The machine has four processors and is shared: one test command at a time. Commit and push in parts. No model identifier stands in a commit, a pull request or a file, but in the trailer given. Stay under 500,000 tokens of context: if the work proves larger, stop at a whole screen or section, commit, push, and leave the rest in left.md as said above. ",
+    "title": "The directory by name puts accented letters among the plain ones",
+    "probes": "a name written, changed, merged, expunged or restored whose plain form lags or stays behind; a page that skips or repeats where two names are plain-equal; letters that don't decompose (\u0111, \u00f8, \u0142); names held before the change",
+    "land": "The question qsxxe19zt is answered; Arch folds it. An open pull request holds this one back only if it changes code in a package that this unit changes too."
+   }
+  ]
+ ]
+}

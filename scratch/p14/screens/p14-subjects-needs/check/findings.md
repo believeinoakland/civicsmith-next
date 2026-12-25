@@ -1,0 +1,10 @@
+V1 — defect (small) — packages/substrate/entities/contract.ts:633-634 (`entityDirectory`), src/reads.ts:235
+The comment promises of the order `name`: "compared character by character by code point (so a letter with a mark comes after every plain one)". The conclusion is false for a marked letter that has no single code point once folded: `fold` (src/shapes.ts) is NFC then toLowerCase, so "İ" becomes "i" + U+0307 and "J̌" becomes "j" + U+030C, and they sort among the plain letters.
+Evidence (probe in workerd): Ilya, İlker, Jan, jz, J̌an, O'Brien, Oakley, zoe, Ángel: "İlker" and "J̌an" come before "O'Brien" and "zoe". The comparison by code point itself holds; the parenthesis does not.
+Breaks: the contract's own promise (xh1y8s: a user reads the contract alone). Mend: drop the parenthesis, or say "most letters with a mark".
+
+Looked for and not found: skips or repeats with entities registered between pages, the clock moving both ways; limits, order, kind, position of the other order refused; empty kinds; 20,000 entities listed whole in both orders, each page read from the kind's index and the ids' key index; purge; the assistant's call; words lacking in edge/words (no new code); stale citations; open notices.
+
+From the account:
+A1 — gap (small) — contract.ts:631-636, src/reads.ts:224-230. The account: "The kinds aren't in it [the position], so the caller repeats them." The contract does not say so: it promises, with no condition, that "pages read one after another give each entity held ... exactly once", and says only that a position belongs to its order. `PositionMalformed` is "not one this read made", yet a position on an entity of a kind not asked for is accepted, and with other kinds the page starts silently in the middle. Mend: say in the contract that the kinds are to be the same from page to page, or refuse.
+A2 — gap — contract.ts:633, account "Possible question for Bob". Whether "Ángel" stands after "zoe" changes what members see on People (3j471j). It is settled in the contract and left in the account as a possible question; the root CLAUDE.md has whoever finds one raise it in the viewer first.
