@@ -156,7 +156,7 @@ For whoever writes the code, by piece. There is no code of today's to open.
 
 No user changes after the code, since none has any.
 
-- **Asked of Bob,** by whoever lands this, in the form he asked for while he is away, ending "Do you agree, Bob?": whether what only the first project's members can see is left out of a project begun from it (`8q1yq0`). It is decided as recommended and built so in the papers. The account of the unit has the options. Who is told that a member removed their own checked words under a litigation hold isn't asked: `5qbxm3` says it.
+- **Asked of Bob,** `q45jh8qfz`: whether what only the first project's members can see is left out of a project begun from it (`8q1yq0`). It is decided as recommended and written so in the papers; his answer governs. Who is told that a member removed their own checked words under a litigation hold isn't asked: `5qbxm3` says it.
 
 ## For the canon
 
