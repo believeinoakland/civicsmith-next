@@ -60,6 +60,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
   - A withdrawn match has to be told somewhere, since "the record keeps who recorded it, who withdrew it, when and why": the edge's versions have it. If no read of the package gives them, say so and add the least that does.
 - `ui/document` (`src/keeping.ts`, `src/ops.ts`): the act beside each match shown, with its reason.
 - `edge/words`: the act's words and the new code.
+- Met by pull request 752: [`bl-match-withdrawn.md`](bl-match-withdrawn.md).
 
 ### A removed link's fingerprint (757, 758)
 

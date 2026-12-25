@@ -77,6 +77,8 @@ export type Reads = {
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
+  /** The matches with a posted copy that members recorded of it, on either side, those taken back too. */
+  readonly matched: With<Answer<"matchesRecorded">, HeldDocument>;
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
@@ -104,6 +106,7 @@ export type ListName =
   | "typings"
   | "proposals"
   | "drawn"
+  | "matched"
   | "links"
   | "parts"
   | "seen"

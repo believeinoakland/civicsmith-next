@@ -43,9 +43,11 @@ type Owned = Pick<
     | "heldDocument"
     | "linkVerdicts"
     | "linksOf"
+    | "matchesRecorded"
     | "releaseDocuments"
     | "retireDocument"
     | "reviewForRelease"
+    | "withdrawMatch"
   > &
   Pick<
     typeof withholding,
@@ -165,6 +167,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   markPaidResult: opRef("mark_paid_result"),
   markPhoto: opRef("mark_photo"),
   marksOn: opRef("marks_on"),
+  matchesRecorded: opRef("matches_recorded"),
   myAi: opRef("my_ai"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   newerCopiesOf: opRef("newer_copies_of"),
@@ -228,6 +231,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   withdrawConnection: opRef("withdraw_connection"),
   withdrawFromTheme: opRef("withdraw_from_theme"),
   withdrawMark: opRef("withdraw_photo_mark"),
+  withdrawMatch: opRef("withdraw_match"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

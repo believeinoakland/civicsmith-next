@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { captureAccountStatement } from "@civicsmith/found-signatures";
 import type { SigningKey } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { readBundle } from "@civicsmith/kernel-record";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { takeCopy } from "@civicsmith/workers-test/copies";
 import {
   addCaptureAccount,
   answerSuggestion,
@@ -14,12 +17,15 @@ import {
   declareOrigin,
   heldAt,
   heldSuggestions,
+  matchesRecorded,
   originReader,
   originsDeclared,
   releaseDocuments,
+  retireDocument,
   suggestHeldCapture,
   suggestionsAnswered,
   wantSuggestions,
+  withdrawMatch,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
 import { bytesOf, codeOf, DUES, TIPS, value, world } from "./world.ts";
@@ -184,6 +190,115 @@ export const Cases = casesObject({
     assert.deepEqual([(await of("ann", posted)).sort(), await of("cy", posted)], [[held, limited].sort(), [held]]);
     assert.equal(codeOf(corroborationOf(w.reviewing, await w.as("cy"), limited)), "document_unknown");
   },
+
+  // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  "a match is withdrawn by a member who didn't record it, whatever became of its documents, is told with both, and can be recorded again":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [held, limited] = [await w.bring("ann", "in hand"), await w.bring("ann", "l", { limitedTo: [TIPS] })];
+      const posted = await w.fetched("ann", PLAN, "as posted");
+      for (const document of [held, posted])
+        await w.done("ann", releaseDocuments, { documents: [{ document, seen: null }], reason: "Read.", alike: null });
+      const pair = { held, posted };
+      await w.done("ann", corroborateCopy, { ...pair, reason: "Page by page." });
+      const first = { ...pair, by: "ann", at: w.now(), reason: "Page by page.", withdrawn: null };
+      w.wait(1000);
+      await w.done("ann", corroborateCopy, { held: limited, posted, reason: "The seals." });
+      const toldTo = async (who: "ann" | "cy", document = posted, after: string | null = null, limit = 9) =>
+        w.done(who, matchesRecorded, { document, after, limit });
+      assert.deepEqual(
+        (await toldTo("ann")).items.map((one) => one.held),
+        [limited, held],
+      );
+      assert.deepEqual(await toldTo("cy", posted, null, 1), { items: [first], next: null });
+
+      const retire = (document: string) => w.ask("ann", retireDocument, { document, reason: "It was replaced." });
+      assert.equal(codeOf(await retire(posted)), "retirement_cited");
+      value(await retire(held));
+      const reason = "It is an earlier draft.";
+      const round = { held: posted, posted: held, reason };
+      assert.equal(await w.refused("bo", withdrawMatch, round), "not_matched");
+      w.use(posted, "scan_threat");
+      assert.deepEqual(await w.done("bo", withdrawMatch, { ...pair, reason }), pair);
+      const withdrawn = { ...first, withdrawn: { by: "bo", at: w.now(), reason } };
+      assert.equal(await w.refused("bo", withdrawMatch, { ...pair, reason }), "not_matched");
+      w.use(posted, null);
+      const corroborating = async () => value(corroborationOf(w.reviewing, await w.as("cy"), posted));
+      assert.deepEqual([await corroborating(), await toldTo("cy", held)], [[], { items: [withdrawn], next: null }]);
+
+      w.wait(1000);
+      await w.done("bo", corroborateCopy, { ...pair, reason: "It is the same after all." });
+      assert.deepEqual(
+        (await corroborating()).map((one) => one.record),
+        [held],
+      );
+      const again = { ...pair, by: "bo", at: w.now(), reason: "It is the same after all.", withdrawn: null };
+      const page = await toldTo("cy", posted, null, 1);
+      assert.deepEqual(
+        [page.items, await toldTo("cy", posted, page.next, 1)],
+        [[again], { items: [withdrawn], next: null }],
+      );
+      for (const one of [held, limited]) await w.done("bo", withdrawMatch, { held: one, posted, reason });
+      value(await retire(posted));
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a match's reason and its withdrawal's that are the address are cut with it": async (state, env) => {
+    const w = await world(state, env);
+    const kept = "https://records.example.org/search";
+    const [held, posted] = [await w.bring("bo", "in hand"), await w.fetched("ann", `${kept}?q=Doe`, "what was found")];
+    const pair = { held, posted, reason: `${kept}?q=Doe` };
+    await w.done("bo", corroborateCopy, pair);
+    await w.done("bo", withdrawMatch, pair);
+    await w.cutBack(posted, kept);
+    const { items } = await w.done("cy", matchesRecorded, { document: held, after: null, limit: 9 });
+    assert.deepEqual(
+      items.map((one) => [one.reason, one.withdrawn?.reason]),
+      [[kept, kept]],
+    );
+    assert.deepEqual(
+      value(readBundle(w.record, await w.as("bo"), held)).edges.map((edge) => edge.note),
+      [kept],
+    );
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "who recorded a match stays with the document in hand when the posted copy is expunged, told to nobody, and leaves a tombstone when it goes itself":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [held, gone] = [await w.bring("ann", "in hand"), await w.bring("ann", "in hand too")];
+      const [first, second] = [await w.fetched("ann", PLAN, "one"), await w.fetched("ann", `${PLAN}/2`, "two")];
+      for (const pair of [
+        { held, posted: first },
+        { held, posted: second },
+        { held: gone, posted: second },
+      ])
+        await w.done("ann", corroborateCopy, { ...pair, reason: "Page by page." });
+      await w.expunge(first);
+      await w.expunge(gone);
+      for (const document of [held, second]) {
+        const { items } = await w.done("ann", matchesRecorded, { document, after: null, limit: 9 });
+        assert.deepEqual(
+          items.map((one) => [one.held, one.posted]),
+          [[held, second]],
+        );
+      }
+      const copy = takeCopy(kernelStore, state, w.store, "@civicsmith/slice-export");
+      const acts = Object.entries(copy.rows).find(([table]) => table.endsWith("match_act"))?.[1];
+      assert.deepEqual(
+        acts?.map((act) => [act.document, Number(act.n), act.posted]),
+        [
+          [held, 1, first],
+          [held, 2, second],
+        ],
+      );
+      const markers = Object.values(copy.markers).flat() as readonly { readonly table: string; readonly key: object }[];
+      assert.deepEqual(
+        markers.filter(({ table }) => table === "match_act").map(({ key }) => key),
+        [{ document: gone }],
+      );
+    },
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   "the member who captured a document signs an account of it, over its words and its bytes": async (state, env) => {
