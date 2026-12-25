@@ -2,11 +2,11 @@
 // each function is one move, and nothing else writes the tables they stand in. A move from a state it isn't made from
 // changes nothing and says so.
 import type { PartLock } from "@civicsmith/found-part-locks";
-import { compareInstants, type Instant, instantAt } from "@civicsmith/kernel-grammar";
-import { lastWholePurge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
-import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT } from "./tables.ts";
+import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT, UNDER_WAY } from "./tables.ts";
 
 // ---- a copy's parts: asked for, made, done with ----
 
@@ -28,23 +28,10 @@ export type Copy = {
   readonly anew: boolean | null;
 };
 
-/** Whether the whole store was purged after a copy's parts were asked for. No purge tells this package of itself, and
- *  its tables are exempt, so the store is asked each time. */
-export function isPurged(state: State, askedAt: Instant): boolean {
-  const purged = lastWholePurge(state.given.store);
-  return purged !== null && compareInstants(askedAt, purged) <= 0;
-}
-/** The instant at which parts are asked for now: later than every purge before it, in the same millisecond too, so that
- *  `isPurged` tells the two apart. */
-export function askedNow(state: State, now: Instant): Instant {
-  const purged = lastWholePurge(state.given.store);
-  return purged === null || compareInstants(now, purged) > 0 ? now : instantAt(Date.parse(purged) + 1, "millisecond");
-}
-
 /** A copy as it stands. Here alone its state is worked out: what a purge ended is done with, whatever its row says. */
-const copyOf = (state: State, row: Row): Copy => ({
+const copyOf = (row: Row): Copy => ({
   copy: String(row.copy),
-  state: isPurged(state, String(row.asked_at) as Instant) ? "done" : (String(row.state) as CopyState),
+  state: row.mark !== null ? (String(row.state) as CopyState) : "done",
   askedAt: String(row.asked_at) as Instant,
   until: String(row.until) as Instant,
   making: Number(row.making),
@@ -56,15 +43,16 @@ const copyOf = (state: State, row: Row): Copy => ({
 });
 
 export const copyHeld = (state: State, copy: string): Copy | null => {
-  const row = state.row(sql`SELECT * FROM ${COPY} WHERE copy = ${copy}`);
-  return row === null ? null : copyOf(state, row);
+  const row = state.row(
+    sql`SELECT c.*, u.copy AS mark FROM ${COPY} c LEFT JOIN ${UNDER_WAY} u ON u.copy = c.copy WHERE c.copy = ${copy}`,
+  );
+  return row === null ? null : copyOf(row);
 };
 /** Every copy that isn't done with, the first asked first. */
 export const copiesTaken = (state: State): readonly Copy[] =>
   state
-    .rows(sql`SELECT * FROM ${COPY} WHERE state <> 'done' ORDER BY seq`)
-    .map((row) => copyOf(state, row))
-    .filter((copy) => copy.state !== "done");
+    .rows(sql`SELECT c.*, u.copy AS mark FROM ${COPY} c JOIN ${UNDER_WAY} u ON u.copy = c.copy ORDER BY c.seq`)
+    .map(copyOf);
 
 /** Whether the making stands, as far as that is settled. */
 export const stands = (copy: Copy): boolean => copy.state === "made" && copy.anew !== true;
@@ -73,11 +61,10 @@ export const isToSettle = (copy: Copy): boolean =>
   copy.state === "made" && copy.anew === null && copy.given.every((given) => given === 1);
 
 /** Nobody asked before -> asked for. */
-export const askedFor = (tx: Transaction, copy: string, until: Instant, at: Instant): void =>
-  void runIn(
-    tx,
-    sql`INSERT INTO ${COPY} (copy, state, asked_at, until) VALUES (${copy}, 'asked', ${at}, ${until}) ON CONFLICT (copy) DO NOTHING`,
-  );
+export function askedFor(tx: Transaction, copy: string, until: Instant, at: Instant): void {
+  runIn(tx, sql`INSERT INTO ${COPY} (copy, state, asked_at, until) VALUES (${copy}, 'asked', ${at}, ${until})`);
+  runIn(tx, sql`INSERT INTO ${UNDER_WAY} (copy) VALUES (${copy})`);
+}
 
 /** Asked for -> asked for, with one member's lock in the place of the one they gave before. */
 export const chosen = (tx: Transaction, copy: string, member: string, lock: PartLock, at: Instant): void =>
@@ -165,8 +152,14 @@ export const settled = (tx: Transaction, { copy, making }: Copy, anew: boolean):
     sql`UPDATE ${COPY} SET anew = ${anew ? 1 : 0} WHERE copy = ${copy} AND making = ${making} AND state = 'made' AND anew IS NULL`,
   );
 
-/** Asked for, or made -> done with: the locks and the pages go. */
+/** Asked for, or made -> done with: the locks and the pages go. Who had something that stayed out is still told so, but
+ *  where a purge ended the copy before it was let go of: its row says something else than "done", and its mark is gone. */
 export function doneWith(tx: Transaction, copy: string): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${STAYED_OUT} WHERE copy IN (SELECT copy FROM ${COPY} WHERE copy = ${copy} AND state <> 'done') AND copy NOT IN (SELECT copy FROM ${UNDER_WAY})`,
+  );
+  runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE copy = ${copy}`);
   runIn(
     tx,
     sql`UPDATE ${COPY} SET state = 'done', pages = NULL, locks = NULL, expunged = NULL, given = NULL, anew = NULL WHERE copy = ${copy}`,
@@ -174,6 +167,15 @@ export function doneWith(tx: Transaction, copy: string): void {
   runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
   runIn(tx, sql`DELETE FROM ${CHOICE} WHERE copy = ${copy}`);
 }
+
+/** The copies of which something of a member's stayed out, and since when that is known, the first asked first: every one
+ *  but those that a purge ended. */
+export const stayedOutOf = (state: State, member: string): readonly { readonly copy: string; readonly at: string }[] =>
+  state
+    .rows(
+      sql`SELECT s.copy, s.at FROM ${STAYED_OUT} s JOIN ${COPY} c ON c.copy = s.copy WHERE s.member = ${member} AND (c.state = 'done' OR s.copy IN (SELECT copy FROM ${UNDER_WAY})) ORDER BY c.seq`,
+    )
+    .map(({ copy, at }) => ({ copy: String(copy), at: String(at) }));
 
 // ---- one part, where a copy was put back: closed, open ----
 

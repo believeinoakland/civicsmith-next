@@ -103,9 +103,9 @@ export const Cases = casesObject({
     C.askForParts(parts, COPY, at(START + 9 * HOUR));
     assert.deepEqual(await w.done("ann", C.partsAsked, {}), [], "a copy that is done with isn't asked for again");
 
-    // Done with by a purge of the whole store, without a call: asked for, and made. What is asked for after it in the
-    // same millisecond isn't touched.
-    const [second, third] = [id("COPY-2"), id("COPY-3")];
+    // Done with by a purge of the whole store, without a call: asked for, and made. In one millisecond, what is asked
+    // for between two purges is ended by the second, and what is asked for after it isn't touched.
+    const [second, third, fourth, fifth] = [id("COPY-2"), id("COPY-3"), id("COPY-4"), id("COPY-5")];
     w.clock.advance(1);
     const until = at(w.clock.now() + HOUR);
     C.askForParts(parts, second, until);
@@ -115,20 +115,28 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "ann"), []);
     assert.equal(await lock("ann", ann.lock, second), "copy_not_asked");
     C.askForParts(parts, third, until);
+    await w.purge(null);
+    assert.deepEqual(await w.done("ann", C.partsAsked, {}), []);
+    for (const copy of [fourth, fifth]) {
+      C.askForParts(parts, copy, until);
+      await w.done("cy", C.lockMyPart, { copy, lock: other.lock });
+    }
     await C.armParts(parts);
-    await w.done("cy", C.lockMyPart, { copy: third, lock: other.lock });
     await w.pass(HOUR);
     assert.equal(C.partsMade(parts, second), null);
-    const { making } = take(parts, third).made;
-    assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
+    const { making } = take(parts, fifth).made;
+    assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy", "stayed_out_of_copy"]);
+    // What stayed out of a copy that was let go of before a purge is told after it too.
+    C.endParts(parts, fourth);
     await w.purge(null);
-    assert.equal(C.partsMade(parts, third), null);
-    const purged = C.partPage(parts, third, making, 0, 0);
+    assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
+    assert.equal(C.partsMade(parts, fifth), null);
+    const purged = C.partPage(parts, fifth, making, 0, 0);
     assert.equal(purged.ok || purged.code, "part_page_unknown");
     assert.notDeepEqual(w.keeps(C.SOURCE_PARTS_PACKAGE, other.lock), []);
-    C.endParts(parts, third);
+    for (const copy of [fourth, fifth]) C.endParts(parts, copy);
     assert.deepEqual(w.keeps(C.SOURCE_PARTS_PACKAGE, other.lock), []);
-    assert.deepEqual(await told(w, "ann"), []);
+    assert.deepEqual(await told(w, "ann"), ["stayed_out_of_copy"]);
   },
 
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them

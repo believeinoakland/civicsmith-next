@@ -1,28 +1,36 @@
-// The tables, in the corpus. A purge clears none. Only that a copy was put back here travels; everything else says who
-// chose, who opened, or what a part holds, sealed, and never leaves.
+// The tables, in the corpus. A purge clears only the marks of the copies being taken, which ends them. Only that a
+// copy was put back here travels; everything else says who chose, who opened, or what a part holds, sealed, and never
+// leaves.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-const table = (
+const tableOf = (
+  purge: "clear" | "exempt",
   name: string,
   exportClass: ExportClass,
   key: readonly string[],
-  ...steps: readonly Migration["statements"][]
+  steps: readonly Migration["statements"][],
 ): TableDeclaration =>
   must(
     declareTable({
       name,
       mode: "mutable",
       key,
-      purge: "exempt",
+      purge,
       exportClass,
       bundleColumn: null,
       migrations: steps.map((statements, at) => ({ step: at + 1, statements })),
     }),
     `the table ${name}`,
   );
+const table = (
+  name: string,
+  exportClass: ExportClass,
+  key: readonly string[],
+  ...steps: readonly Migration["statements"][]
+): TableDeclaration => tableOf("exempt", name, exportClass, key, steps);
 
 /** Each copy whose parts were asked for, and where they stand, but for a purge that ended it, which only `states.ts`
  *  tells. Of the making that stands: its number; how many pages each part has; the locks, in the order of the parts; how
@@ -31,6 +39,16 @@ const table = (
 export const COPY = table("copy", "never", ["copy"], (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, copy TEXT NOT NULL UNIQUE, state TEXT NOT NULL, asked_at TEXT NOT NULL, until TEXT NOT NULL, making INTEGER NOT NULL DEFAULT 0, pages INTEGER, locks TEXT, expunged TEXT, given BLOB, anew INTEGER)`,
 ]);
+
+/** A mark for each copy being taken, from the asking until `endParts`, which says nothing else. A purge of the whole store
+ *  clears it, and so ends the copy in the purge's own transaction, whatever a clock says. */
+export const UNDER_WAY = tableOf(
+  "clear",
+  "under_way",
+  "never",
+  ["copy"],
+  [(t) => [sql`CREATE TABLE ${t} (copy TEXT PRIMARY KEY)`]],
+);
 
 /** The lock each member gave last for a copy. */
 export const CHOICE = table("choice", "never", ["copy", "member"], (t) => [
@@ -69,6 +87,7 @@ export const OPENED = table("opened", "never", ["copy", "member"], (t) => [
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COPY,
+  UNDER_WAY,
   CHOICE,
   PAGE,
   STAYED_OUT,

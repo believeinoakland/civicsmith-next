@@ -37,7 +37,7 @@ What a change must keep:
 - What stayed out is told by what a row says, value by value, inside lists and objects too (`src/staying-out.ts`): a member who alone may see one of them, or sees it more exactly, is told, though the row is in another's part. An instant that is held holds its day.
 - What a member sees of a source is looked for at each reading of their queue, whether or not a copy is taken, so that the time it takes tells of none.
 - `askForParts` and `partsMade` await nothing, since their caller writes beside them with no wait between, so they arm no alarm: the caller awaits `armParts` after them.
-- That a purge of the whole store ended a copy is written nowhere here: `copyOf` of `src/states.ts` asks the store each time. So nothing goes by the column `state` alone, and what a making writes after a wait looks again (`isStillMade`).
+- A purge of the whole store ends a copy being taken by clearing its mark, the one table a purge clears (`UNDER_WAY` of `src/tables.ts`), so no clock has a say in it. The copy's row still says "asked" or "made", and `copyOf` of `src/states.ts` alone puts the two together. So nothing goes by the column `state` alone, and what a making writes after a wait looks again (`isStillMade`).
 - An opened part is written over at the next firing, which `openMyPart` arms; the owners' own consumers run at the same one.
 - `part_page` is `never` until Bob has answered `qs50tj6m6`: parts put back stay behind in every further copy, while `put_back` goes along. So a copy named there may have no part here, and whatever goes by a part asks `part_page`.
 

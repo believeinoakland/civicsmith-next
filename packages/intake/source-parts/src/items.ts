@@ -1,6 +1,5 @@
 // What members are told, each of them alone: to choose a passphrase, and that something they may see stayed out of a
 // copy. An item is derived at each reading.
-import type { Instant } from "@civicsmith/kernel-grammar";
 import {
   declareItemKind,
   type Item,
@@ -15,8 +14,8 @@ import { isChosenFor } from "./choosing.ts";
 import { lockMyPart, PACKAGE_NAME } from "./declare.ts";
 import { seesSomething } from "./owners.ts";
 import type { State } from "./state.ts";
-import { copiesTaken, isPurged } from "./states.ts";
-import { CHOICE, COPY, STAYED_OUT } from "./tables.ts";
+import { copiesTaken, stayedOutOf } from "./states.ts";
+import { CHOICE } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -88,17 +87,12 @@ function itemsFor(state: State, ctx: CallContext): readonly Item[] {
   const sees = seesSomething(state, ctx);
   const open = copiesTaken(state).filter((copy) => isChosenFor(state, copy) && !chose.has(copy.copy));
   const toChoose = sees ? open : [];
-  const stayed = state
-    .rows(
-      sql`SELECT s.copy, s.at, c.asked_at FROM ${STAYED_OUT} s JOIN ${COPY} c ON c.copy = s.copy WHERE s.member = ${ctx.caller} ORDER BY c.seq`,
-    )
-    .filter((row) => !isPurged(state, String(row.asked_at) as Instant));
   return [
     ...toChoose.map(({ copy, askedAt, until }) =>
       itemOf(ctx, CHOOSE, "choose_passphrase", { copy, at: askedAt, until }),
     ),
-    ...stayed.map(({ copy, at }) =>
-      itemOf(ctx, STAYED, "stayed_out_of_copy", { copy: String(copy), at: String(at), until: null }),
+    ...stayedOutOf(state, ctx.caller).map(({ copy, at }) =>
+      itemOf(ctx, STAYED, "stayed_out_of_copy", { copy, at, until: null }),
     ),
   ];
 }
