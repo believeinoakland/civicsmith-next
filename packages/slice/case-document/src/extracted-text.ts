@@ -9,10 +9,9 @@ import {
   readExtent,
 } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { CitedPassage, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import type {
-  CitedPassage,
   ExtractedTextMalformed,
-  ExtractedUnit,
   PassageAddressDiffers,
   PassageNotFound,
   PassageNotLookedFor,

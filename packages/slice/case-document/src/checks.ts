@@ -14,28 +14,34 @@ import {
   gradeFinding,
   type Strength,
 } from "@civicsmith/slice-basis";
+import {
+  type CalculationStep,
+  type CaseCalculation,
+  type CaseLeg,
+  type ChainFinding,
+  calculationKey,
+  type LevelSearched,
+  lackingVouchers,
+  type Material,
+  officeTexts,
+  type RecipeCalculation,
+  rowQuoted,
+  type SearchOutcome,
+  type StandardAccess,
+  writeCalculationInput,
+} from "@civicsmith/slice-case-facts";
 import type {
-  CalculationStep,
-  CaseCalculation,
   CaseDocument,
   CaseFinding,
-  CaseLeg,
-  ChainFinding,
   CheckFault,
   Cite,
   DocumentCheck,
-  LevelSearched,
-  Material,
   NamedPerson,
-  RecipeCalculation,
   RecordCheck,
-  SearchOutcome,
   Sentence,
   SentenceFault,
-  StandardAccess,
   StatementKind,
 } from "../contract.ts";
-import { calculationKey, writeCalculationInput } from "./calculations.ts";
 import { LEVELS } from "./content.ts";
 import {
   carriedOf,
@@ -45,13 +51,13 @@ import {
   unsupportedOutcomes,
   wordedIn,
 } from "./determined.ts";
-import { lensFingerprint } from "./digests.ts";
-import { caseEvidence, officeTexts } from "./evidence.ts";
+import { caseEvidence } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
-import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, type Lists, lackingOf, listsOf, materialsOf, withheldDigests } from "./facts.ts";
+import { isOfCells, unsoundExtracts } from "./extracts.ts";
+import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
+import { lensFingerprint } from "./lens.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
 
@@ -931,7 +937,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .filter((one) => {
         if (one.is === "observation") return false;
         const { selfAttested: said } = one;
-        const isCoAttested = lackingOf(one).length === 0;
+        const isCoAttested = lackingVouchers(one).length === 0;
         if (said === null) return relied.has(one) && !isCoAttested;
         return !relied.has(one) || isCoAttested || blank(said.reason) || ("name" in said.by && blank(said.by.name));
       })

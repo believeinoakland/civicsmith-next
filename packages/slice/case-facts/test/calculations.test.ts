@@ -6,15 +6,15 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   calculationKey,
+  calculationMalformedAt,
   calculationResults,
+  DATA_NESTING,
   evaluationOptions,
   type RecipeCalculation,
   readCalculationInput,
-  readCaseDocument,
   writeCalculationInput,
-  writeCaseDocument,
 } from "../contract.ts";
-import { calculation, caseOf, digest, input, LEASE, RENTS, RENTS_FILE, resultsOf, SHARE } from "./support.ts";
+import { calculation, digest, input, LEASE, RENTS, RENTS_FILE, resultsOf, SHARE } from "./support.ts";
 
 const AMOUNT: Figure = { value: "4200000", sign: "+", precision: "rounded", currency: "USD", asRead: "$4.2 million" };
 const inputOf = (text: string): TableInput | Figure => {
@@ -49,6 +49,18 @@ test("a table and a figure are read back as they were written, and a table as of
   assert.equal(writeCalculationInput(read), RENTS_FILE);
 });
 
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("a cell nested as deep as a carried input may be is read back, and a deeper one is never written", () => {
+  // The table, its rows and the row are three levels of the text themselves.
+  const nested = (levels: number): TableInput => ({
+    fields: [{ name: "a", type: "string" }],
+    rows: [{ a: JSON.parse("[".repeat(levels) + "]".repeat(levels)) }],
+  });
+  const deepest = writeCalculationInput(nested(DATA_NESTING - 3));
+  assert.equal(writeCalculationInput(inputOf(deepest)), deepest);
+  assert.throws(() => writeCalculationInput(nested(DATA_NESTING - 2)), TypeError);
+});
+
 test("a text that is no input's is refused", () => {
   const table = '{"fields":[{"name":"a","type":"string"}],"rows":[["x"]]}';
   assert.ok(readCalculationInput(table).ok);
@@ -72,12 +84,11 @@ test("a text that is no input's is refused", () => {
     assert.deepEqual(readCalculationInput(text), { ok: false, code: "calculation_input_malformed" }, text);
 });
 
-/** What a stranger has of a calculation: its case as signed, and the files the case carries by their digests. */
+/** What a stranger has of a calculation: what the case states of it, as data from outside, and the files the case
+ *  carries by their digests. */
 function again(one: RecipeCalculation, files: readonly string[]) {
-  const read = readCaseDocument(writeCaseDocument(caseOf({ calculations: [one] })));
-  assert.ok(read.ok);
-  const [stated] = read.value.calculations;
-  assert.ok(stated?.recipe);
+  const stated = JSON.parse(JSON.stringify(one)) as RecipeCalculation;
+  assert.equal(calculationMalformedAt(stated, ""), null);
   const held = new Map<Sha256Hex, string>(files.map((text) => [sha256(text), text]));
   const file = (of: Sha256Hex | null) => {
     const text = of === null ? undefined : held.get(of);

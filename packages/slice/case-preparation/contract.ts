@@ -159,7 +159,7 @@ export type Preparing = Branded<object, "Preparing">;
  *  readers; the team's slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a
  *  period of a calculation, an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness. The
  *  day an unnamed source's material came in, and every time cut to a day for its sake, is never read in that zone: it is
- *  by UTC (`dayOf` of `slice/case-document`). */
+ *  by UTC (`dayOf` of `slice/case-facts`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type CasePreparationStart = {
@@ -462,7 +462,7 @@ export declare const READY_AT_ONCE: 10;
  *
  *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
  *  fingerprint the case states (`slice/content`'s `originalSeal`), and that is what is asked for: over
- *  `slice/case-document`'s `sealedOriginal`, by `intake/fetch`'s `timestampMade`. The one the team holds over the file
+ *  `slice/case-facts`' `sealedOriginal`, by `intake/fetch`'s `timestampMade`. The one the team holds over the file
  *  itself gives its digest, from which what the copy leaves out can be found by trying, so it is kept and not shown, and
  *  is lacking here like one never asked for. It is later than that one, and shows that the team had the file by then. A
  *  member's signed account is shown of such a document only where it is over that fingerprint too.

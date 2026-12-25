@@ -61,9 +61,13 @@ import type {
   CaseTooLarge,
   FindingRole,
   PreviousEdition,
-  Travels,
 } from "@civicsmith/slice-case-document";
-import type { EntryRef as CaseEntryRef, CaseMoment, OrderRef as CaseOrderRef } from "@civicsmith/slice-case-facts";
+import type {
+  EntryRef as CaseEntryRef,
+  CaseMoment,
+  OrderRef as CaseOrderRef,
+  Travels,
+} from "@civicsmith/slice-case-facts";
 import type { CaseFileEntry, CheckFault, Manifest, RecordNamed } from "@civicsmith/slice-case-judging";
 import {
   abandonCarrying as abandonCarryingImpl,
@@ -805,10 +809,10 @@ export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_
  *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
  *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
- *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
+ *  copy's own digest, or, where `sealed`, `slice/case-facts`' `sealedFingerprint` of it, the same that a case states
  *  of the same document. It is sealed where the copy carried is another file, since the plain one would let what a copy
  *  leaves out be found by trying; where the captured copy itself is carried it is plain. Where nothing is carried it is
- *  sealed of every document that a case would state by a sealed one alone (`slice/case-document`'s `Material`), and else
+ *  sealed of every document that a case would state by a sealed one alone (`slice/case-facts`' `Material`), and else
  *  plain. So one carried with `copy` `null` is said to be as it was captured, and not to be cleaned. That a copy leaves
  *  out what it is said to, and that a fingerprint stated alone and plain need not be sealed, is the signer's word, and
  *  for whoever has the entry placed to judge: the form is all that is judged here. An entry that brings nothing from

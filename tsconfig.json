@@ -269,7 +269,7 @@
       "path": "packages/slice/case-document/test"
     },
     {
-      "path": "packages/slice/case-facts"
+      "path": "packages/slice/case-facts/test"
     },
     {
       "path": "packages/slice/case-judging"

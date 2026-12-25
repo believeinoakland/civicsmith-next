@@ -2,15 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import {
-  checkPassage,
-  checkPassages,
-  type ExtractedUnit,
-  lensFingerprint,
-  pixelsDigest,
-  startPixelsDigest,
-  writeExtractedText,
-} from "../contract.ts";
+import { type ExtractedUnit } from "@civicsmith/slice-case-facts";
+import { checkPassage, checkPassages, lensFingerprint, writeExtractedText } from "../contract.ts";
 import { digest, extent, LEASE, MINUTES, PAGE_3, passage, statement } from "./support.ts";
 
 const page = (place: number, rect?: readonly number[]) =>
@@ -101,33 +94,6 @@ test("the lens fingerprint is of what is in force, in whatever order it is given
     lensFingerprint([one]),
     sha256(JSON.stringify([{ id: one.id, kind: one.kind, subject: one.subject, text: one.text }])),
   );
-});
-
-// canon:fdjans — A published rendering that is an image is verified by its pixels
-test("a picture's digest is of its size and its samples, and samples of another size are a defect", () => {
-  const samples = Uint8Array.from({ length: 2 * 3 * 3 }, (_, place) => place);
-  const read = pixelsDigest(2, 3, samples);
-  assert.equal(pixelsDigest(2, 3, samples.slice()), read);
-  assert.notEqual(pixelsDigest(3, 2, samples), read);
-  const other = samples.slice();
-  other[17] = 0;
-  assert.notEqual(pixelsDigest(2, 3, other), read);
-  assert.equal(
-    read,
-    sha256(Uint8Array.from([...`civicsmith-pixels/1\n2x3\n`].map((one) => one.charCodeAt(0)).concat([...samples]))),
-  );
-  for (const [width, height] of [
-    [2, 2],
-    [0, 0],
-    [-2, -3],
-    [1.5, 4],
-    [Number.NaN, 3],
-  ] as const)
-    assert.throws(() => pixelsDigest(width, height, samples), RangeError);
-  const begun = startPixelsDigest(2, 3).update(samples.slice(0, 5));
-  assert.throws(() => begun.digest(), RangeError);
-  assert.equal(begun.update(samples.slice(5)).digest(), read);
-  assert.throws(() => startPixelsDigest(2, 3).update(new Uint8Array(19)), RangeError);
 });
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file

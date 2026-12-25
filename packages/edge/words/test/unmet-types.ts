@@ -1110,7 +1110,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-document": {
     between_packages: [
-      "CalculationInputMalformed",
       "CaseFormatUnknown",
       "CaseMalformed",
       "CaseMethodUnknown",
@@ -1135,6 +1134,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MissingToldTo",
       "StatementFacts",
     ],
+  },
+  "slice/case-facts": {
+    between_packages: ["CalculationInputMalformed"],
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],

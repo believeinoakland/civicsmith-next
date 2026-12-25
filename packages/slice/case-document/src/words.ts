@@ -2,7 +2,8 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { CaseFormat, FixedWordKey, OrderRef } from "../contract.ts";
+import type { OrderRef } from "@civicsmith/slice-case-facts";
+import type { CaseFormat, FixedWordKey } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.what_changed": "What changed in this edition, and why",
@@ -93,6 +94,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.came.served":
     "The file was read from {address}, at {at}. Its source says that it was last changed: {changed}",
   "register.came.given": "The file was given to a member, at {at}. Where they say it is published: {published}",
+  "register.address_removed": "an address since removed from the team's record",
   "register.inside": "It is the file {inside} of an archive.",
   "register.digest.file": "SHA-256 of the whole file, {bytes} bytes: {sha256}",
   "register.digest.file_in_archive": "SHA-256 of that file, taken out of its archive, {bytes} bytes: {sha256}",

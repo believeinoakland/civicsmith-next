@@ -296,7 +296,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
                     }),
                   ),
                   "deletedBy" in one ? deletedBy(one.deletedBy) : null,
-                  "fingerprintOnly" in one ? said(codeWord("case-document", "fingerprint")) : null,
+                  "fingerprintOnly" in one ? said(codeWord("case-facts", "fingerprint")) : null,
                   "path" in one && typeof one.path === "string" ? null : placeOf(one),
                 )
               : line(

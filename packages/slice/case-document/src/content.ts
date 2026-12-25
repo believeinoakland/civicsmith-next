@@ -20,47 +20,51 @@ import {
   type LoweredBy,
   type Strength,
 } from "@civicsmith/slice-basis";
+import {
+  type AcceptedWork,
+  type Attestation,
+  type AttestationByDay,
+  type CalculationOutput,
+  type CalculationStep,
+  type CaseCalculation,
+  type CaseDay,
+  type CaseLeg,
+  type CaseMoment,
+  type ChainFinding,
+  type CitedEdition,
+  type Credit,
+  type CustodyHopByDay,
+  isFigure,
+  type LevelSearched,
+  lackingVouchers,
+  type Material,
+  type OfficePart,
+  type Recipient,
+  type RegisterExtract,
+  rowQuoted,
+  type SearchLevel,
+  type TimelineItem,
+} from "@civicsmith/slice-case-facts";
 import type {
-  AcceptedWork,
-  Attestation,
-  AttestationByDay,
-  CalculationOutput,
-  CalculationStep,
-  CaseCalculation,
-  CaseDay,
   CaseDocument,
   CaseFinding,
-  CaseLeg,
-  CaseMoment,
   CaseOutcome,
-  ChainFinding,
   Cite,
-  CitedEdition,
-  Credit,
-  CustodyHopByDay,
   DeterminedOn,
   DraftablePart,
   EditionSection,
   JudgedRef,
-  LevelSearched,
-  Material,
   NormJudged,
-  OfficePart,
   PreviousEdition,
-  Recipient,
-  RegisterExtract,
   SaidAndShown,
-  SearchLevel,
   Sentence,
   ShownBy,
   StatementKind,
-  TimelineItem,
   WithheldByOrder,
 } from "../contract.ts";
-import { figure as figureShape } from "./calculation-shape.ts";
 import { cureStands, fellShort } from "./determined.ts";
-import { rowQuoted, rowsOf } from "./extracts.ts";
-import { chainFacts, lackingOf, listsOf, materialsOf, withheldAs } from "./facts.ts";
+import { rowsOf } from "./extracts.ts";
+import { chainFacts, listsOf, materialsOf, withheldAs } from "./facts.ts";
 import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
@@ -190,8 +194,7 @@ export function figureWords(say: Say, figure: Figure | Undetermined): string {
 }
 
 /** The figure a cell of a table holds, which a step that totals its rows puts there, or `null` for any other cell. */
-export const figureIn = (cell: JsonValue): Figure | null =>
-  figureShape(cell, "") === null ? (cell as unknown as Figure) : null;
+export const figureIn = (cell: JsonValue): Figure | null => (isFigure(cell) ? cell : null);
 
 /** A cell of a table as it is printed: a text as it stands, a figure as one, nothing for an empty one, and anything else
  *  as data. */
@@ -1246,7 +1249,7 @@ function captureGrade(say: Say, version: CaseDocument["method"]["grading"], mate
 function captureLines(say: Say, version: CaseDocument["method"]["grading"], material: Material): readonly string[] {
   if (material.is === "observation") return [];
   const { selfAttested, attestations } = material;
-  const lacking = lackingOf(material);
+  const lacking = lackingVouchers(material);
   return [
     captureGrade(say, version, material),
     ...(["timestamp", "archive"] as const)
@@ -1397,7 +1400,11 @@ function extractLines(say: Say, row: RegisterExtract): Item {
       ),
       ...(leftOut.length === 0 ? [] : [say("register.left_out", { headings: leftOut.join("; ") })]),
       origin.came === "served"
-        ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
+        ? say("register.came.served", {
+            address: origin.address ?? say("register.address_removed"),
+            at,
+            changed: origin.changed ?? unknown,
+          })
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
       file.sha256 === null || file.bytes === null

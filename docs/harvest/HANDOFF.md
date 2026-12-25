@@ -34,7 +34,7 @@ As of 25 December 2026 (01:15 UTC), written by Port #14 for Port #15. **This is 
 ## Queued, in this order
 
 1. **The jobs above:** `w2-passages` and the check of `w2-members` first, side by side; then what waits for each. Eight workers at once are the most this machine takes.
-2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export`, `slice/restore` and `ui/published`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The decisions in the descriptions of 486, 488, 490, 495, 496, 497, 500, 499 and 501 are items 560 to 568, in that order; those of 455, 458, 459, 469, 472, 470, 473, 482 and 503 are items 570 to 578, in that order. The entry that 488 recommends under `wx0txe`, for the list of published cases, is folded (`5c6yd3`).
+2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export`, `slice/restore` and `ui/published`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The decisions in the descriptions of 486, 488, 490, 495, 496, 497, 500, 499 and 501 are items 560 to 568, in that order; those of 455, 458, 459, 469, 472, 470, 473, 482, 503 and 505 are items 570 to 579, in that order. The entry that 488 recommends under `wx0txe`, for the list of published cases, is folded (`5c6yd3`).
 3. **Wave 4 onward,** by `ORDER.md`. Contracts may be prepared a wave ahead: on paper first, checked blind, folded, then the pieces, which worked well for waves 2 and 3. A family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it. Ruling 546's words in `ui/published` go with the docket, wave 10.
 4. **Not in the waves:** each tie of a product to a step (555, in `slice/steps`), before `slice/action` and `slice/assistant` are written; what the designs ask of `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
 5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). `ui/question` waits for `slice/inquiry` (wave 8); the others for their packages.
@@ -77,7 +77,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 579 (569 is kept for a point still with the discussion session), given out by the discussion session |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 580 (569 is kept for a point still with the discussion session), given out by the discussion session |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
