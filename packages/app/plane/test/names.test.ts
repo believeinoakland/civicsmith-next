@@ -9,7 +9,14 @@ const PACKAGES = new URL("../../../", import.meta.url);
 const TIERS = ["kernel", "intake", "substrate", "slice"] as const;
 
 /** Libraries of their tier: they keep nothing, start nothing and offer no op. */
-const LIBRARIES = ["kernel/grammar", "slice/basis", "slice/case-document", "slice/case-facts", "slice/seal-format"];
+const LIBRARIES = [
+  "kernel/grammar",
+  "slice/basis",
+  "slice/case-document",
+  "slice/case-facts",
+  "slice/case-judging",
+  "slice/seal-format",
+];
 
 const all = TIERS.flatMap((tier) =>
   readdirSync(new URL(`${tier}/`, PACKAGES)).map((name) => {

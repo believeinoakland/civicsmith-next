@@ -1,8 +1,8 @@
 // A public register's rows, which travel as extracts in the place of the file they stand in: whether what is quoted of one
 // is its cells, and whether an extract is as it must be.
 
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { Material, RegisterExtract } from "@civicsmith/slice-case-facts";
-import type { CaseDocument } from "../contract.ts";
 import { plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
 

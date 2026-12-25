@@ -37,7 +37,7 @@ const ELSEWHERE = {
     "over-declared-size",
     "stream-end-mismatch",
   ],
-  "case-document": ["passage_text_not_carried"],
+  "case-judging": ["passage_text_not_carried"],
 } as const satisfies Elsewhere<Met>;
 
 export const caseChecker = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(

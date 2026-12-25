@@ -1103,22 +1103,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "slice/case-document": {
-    between_packages: [
-      "CaseFormatUnknown",
-      "CaseMalformed",
-      "CaseMethodUnknown",
-      "CasePageDiffers",
-      "CaseTooLarge",
-      "ExtractedTextMalformed",
-      "ManifestFaultCode",
-      "PassageAddressDiffers",
-      "PassageNotFound",
-      "PassageNotLookedFor",
-      "RecordNamed",
-    ],
+    between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
     names: ["Moments"],
     quote: ["FixedLabel", "FixedWordKey"],
-    between_programs: ["ManifestMalformed"],
   },
   "slice/case-drafts": {
     starting: ["ComposerRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
@@ -1132,6 +1119,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
+  },
+  "slice/case-judging": {
+    between_packages: [
+      "ExtractedTextMalformed",
+      "ManifestFaultCode",
+      "PassageAddressDiffers",
+      "PassageNotFound",
+      "PassageNotLookedFor",
+      "RecordNamed",
+    ],
+    between_programs: ["ManifestMalformed"],
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],

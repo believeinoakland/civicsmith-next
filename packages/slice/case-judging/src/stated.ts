@@ -404,7 +404,8 @@ function signsIn(text: string): (from: number, to: number) => Signs {
 }
 
 type Written = {
-  said: string;
+  /** Which of the figures found it is. */
+  place: number;
   from: number;
   to: number;
   core: string;
@@ -465,7 +466,7 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     const read = amount.unit === null && scaled === "" && ofEdition(text, from) ? { ...amount, unit: EDITION } : amount;
     const signs = signsAt(from, to);
     const said = `${before.endsWith("-") && signs === BELOW ? "-" : ""}${match[0].trim()}`;
-    written.push({ said, from, to, core, scale: scaled, unit: read.unit, signs });
+    written.push({ place: found.length, from, to, core, scale: scaled, unit: read.unit, signs });
     // `points` alone may be a percentage's or a score's.
     const isPoints = read.unit === null && /^ points?(?!\p{L})/u.test(text.slice(to, to + 8));
     found.push({
@@ -474,24 +475,24 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     });
   }
   // `$2 to 3 million` is two million to three, and either end may be read as the other's kind.
-  const ranged = new Map<string, readonly Reading[]>();
+  const ranged = new Map<number, readonly Reading[]>();
   for (let i = 1; i < written.length; i++) {
     const [low, high] = [written[i - 1] as Written, written[i] as Written];
     if (!/^ ?(?:to|-|and) ?-?$/.test(text.slice(low.to, high.from))) continue;
     if (low.scale === "" && high.scale !== "") {
       const read = inDigits(low.core, high.scale, low.unit ?? high.unit, "");
-      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
+      if (read !== null) ranged.set(low.place, readingsOf(read, low.signs));
     } else if (low.unit === null && high.unit !== null) {
       const read = inDigits(low.core, low.scale, high.unit, "");
-      if (read !== null) ranged.set(low.said, readingsOf(read, low.signs));
+      if (read !== null) ranged.set(low.place, readingsOf(read, low.signs));
     }
     if (high.unit === null && low.unit !== null) {
       const read = inDigits(high.core, high.scale, low.unit, "");
-      if (read !== null) ranged.set(high.said, readingsOf(read, high.signs));
+      if (read !== null) ranged.set(high.place, readingsOf(read, high.signs));
     }
   }
-  return found.map((figure) => {
-    const also = ranged.get(figure.said);
+  return found.map((figure, place) => {
+    const also = ranged.get(place);
     return also === undefined ? figure : { ...figure, readings: [...figure.readings, ...also] };
   });
 }

@@ -111,6 +111,7 @@ import {
   caseFactsCaseCalculationRecomputed,
   caseFactsSearchOutcome,
 } from "./slice-case-facts.ts";
+import { caseJudging } from "./slice-case-judging.ts";
 import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -306,6 +307,7 @@ export const VOCABULARIES = {
   "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
   "case-facts.search-outcome": caseFactsSearchOutcome,
   "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
+  "case-judging": caseJudging,
   content,
   "content.carried.is": contentCarriedIs,
   "content.photo-copy-stands.is": contentPhotoCopyStandsIs,

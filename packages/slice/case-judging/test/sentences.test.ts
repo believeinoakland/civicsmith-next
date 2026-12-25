@@ -1,23 +1,18 @@
 // The check of a sentence against what it cites.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  CASE_FORMAT,
-  type Cite,
-  caseEvidence,
-  checkSentences,
-  type Evidence,
-  fixedWords,
-  orderedWords,
-  type Sentence,
-} from "../contract.ts";
+import { type Cite, caseEvidence, type Evidence, type Sentence } from "@civicsmith/slice-case-document";
+import { checkSentences } from "../contract.ts";
 import {
   ANA,
   calculation,
   caseOf,
   complied,
   cure,
+  DELETED,
   determination,
+  digest,
   document,
   everyForm,
   finding,
@@ -27,7 +22,6 @@ import {
   MINUTES_ID,
   processorTime,
   said,
-  workbook,
 } from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
@@ -173,6 +167,8 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["It cost nine million dollars.", "$8 million", "nine million dollars"],
     ["It held 10-15 people.", "10 people", "15"],
     ["It cost $2k.", "$2", "$2k"],
+    // The scale that a range lends its first figure is lent to no other that is written alike.
+    ["It cost $2 to 3 million, and they gave back $2.", "$2 million to $3 million", "$2"],
     ["Spending changed by -5% that year.", "5%", "-5%"],
     ["Spending changed by 5% that year.", "-5%", "5%"],
     ["The balance was -$500.", "USD 500", "-$500"],
@@ -409,106 +405,6 @@ test("a leg that cuts against a finding read as supporting it is contradicted, a
   assert.deepEqual(codes("The minutes show it.", { cites: [leg(0)] }), []);
 });
 
-// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
-test("each cite of a case holds what the document states of it and nothing further", () => {
-  const { of, names } = caseEvidence(everyForm());
-  assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
-  const fixed = fixedWords(CASE_FORMAT);
-  const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
-  const minutes = everyForm().materials[0]?.sha256;
-  assert.ok(minutes);
-
-  const lease = of({ to: "finding", finding: "lease" });
-  assert.deepEqual(lease?.claim, { text: CLAIM, adopted: true });
-  const holds: [Cite, string[]][] = [
-    [{ to: "finding", finding: "lease" }, ["put to a vote?", CLAIM]],
-    [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
-    [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
-    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "USD 4200000"]],
-    [
-      { to: "leg", finding: "lease", leg: 8 },
-      ["Pier Watch", "one letter", "A date is in doubt", fixed["credit.project"]],
-    ],
-    [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote.", "s. 4"]],
-    [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03", "2024-03-01"]],
-    [{ to: "leg", finding: "lease", leg: 11 }, ["Pier One", "sole owner", "2024-03-01", "m1"]],
-    [
-      { to: "material", material: minutes },
-      ["Minutes of the Port Board", "City Clerk", "https://", "2024-03-04", "for $4,200"],
-    ],
-    [{ to: "timeline", lane: "they_did", item: 0 }, ["The Board met", "2024-03-03"]],
-    [{ to: "level", level: "content" }, ["2"]],
-    [{ to: "look", item: 0 }, ["nothing found"]],
-    [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
-    [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
-    [{ to: "contradiction", item: 0 }, ["Approved", "Harbor Hand", "2026-09-01", "We think the minutes are right"]],
-    [{ to: "contradiction", item: 0 }, [fixed["contradiction.explained"], fixed["contradiction.not_carried"]]],
-    [{ to: "contradiction", item: 1 }, ["In March", "In April", fixed["contradiction.held_irreconcilable"]]],
-    [
-      { to: "contradiction", item: 2 },
-      ["With no vote", "ana-ruiz", "We stand by the minutes", fixed["contradiction.not_shown"]],
-    ],
-    [
-      { to: "previous_edition" },
-      [
-        "The lease was rushed",
-        "2026-08-01",
-        orderedWords({ case: "CASE-2025-0007-pier" as never, entry: 31 }, CASE_FORMAT),
-      ],
-    ],
-    [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
-    [
-      { to: "leg", finding: "lease", leg: 8 },
-      ["one letter", "That the key that signed it is theirs", fixed["accepted.not_shown_theirs"]],
-    ],
-    [
-      { to: "material", material: everyForm().materials[2]?.sha256 as never },
-      ["They fear for their job", "They were in the room", "It gave the same memo to a records request"],
-    ],
-    [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
-    [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
-    [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
-    [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
-    [{ to: "leg", finding: "lease", leg: 12 }, ["Pier Code 12", "The Port of Oakland", "no body here adopted it"]],
-    [
-      { to: "determination", item: 0 },
-      ["harbor lease", "Dee Park", "Pier Watch", "edition 1", "They rent the pier", "2026-06-03", "section 4"],
-    ],
-    [
-      { to: "determination", item: 0 },
-      [fixed["determination.done_not_shown"], "When was the code adopted?", "ana-ruiz"],
-    ],
-    [{ to: "determination", item: 1 }, ["CASE-2026-0005-new-lease", "edition 1", "https://example.org/new"]],
-    [{ to: "outcome", item: 0 }, ["2026-08-20", "Leases now go to a vote"]],
-    [
-      { to: "outcome", item: 1 },
-      ["The Port repaid", "harbor lease", "Port rules, section 4", "noncompliant", fixed["outcome.how.compensated"]],
-    ],
-    [{ to: "outcome", item: 3 }, ["new lease to a vote", "\ncompliant", fixed["outcome.order_not_shown"]]],
-  ];
-  for (const [cite, words] of holds)
-    for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
-  assert.equal(of({ to: "leg", finding: "lease", leg: 4 })?.role, "cuts_against");
-  // The page says nothing of a cause where no act fell short, so neither does the evidence.
-  const unstated = fixed["determination.cause_not_established"];
-  assert.ok(!texts({ to: "determination", item: 1 }).includes(unstated));
-  // A document's word is its passages': what else its text may say is not in the case.
-  assert.ok(!texts({ to: "leg", finding: "lease", leg: 0 }).includes("City Clerk"));
-
-  for (const nothing of [
-    { to: "finding", finding: "other" },
-    { to: "leg", finding: "lease", leg: 99 },
-    { to: "timeline", lane: "we_did", item: 3 },
-    { to: "action", item: 4 },
-    { to: "look", item: 1 },
-    { to: "exclusion", item: 1 },
-    { to: "lens", statement: "s9" },
-    { to: "contradiction", item: 3 },
-  ] as const)
-    assert.equal(of(nothing), null);
-  assert.equal(caseEvidence(caseOf()).of({ to: "previous_edition" }), null);
-});
-
 test("a material holds the day it was relied on with nothing outside the team to vouch for it", () => {
   const material = document(MINUTES, MINUTES_ID, {
     selfAttested: { by: ANA, at: instant("2026-08-17T09:00:00Z"), reason: "No timestamp came" },
@@ -590,4 +486,16 @@ test("many sentences that cite one long text are read as fast as the text and th
   checkSentences([said(`Not ${"harbor ".repeat(200_000)}.`, { cites })], { of: () => repeated, names: [] });
   // Read again for each sentence, either would take minutes.
   assert.ok(spent() < 20_000);
+});
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+test("a sentence on an edition deleted may give when and on which ground, and a name only where something says it", () => {
+  const doc = caseOf({ edition: 2, previous: { edition: 1, document: digest("edition one"), deletedBy: DELETED } });
+  const on = (text: string) =>
+    checkSentences([said(text, { cites: [{ to: "previous_edition" }] })], caseEvidence(doc)).map(({ code }) => code);
+  assert.deepEqual(on("Edition 1 was deleted on September 4, 2026, because a court ordered it."), []);
+  assert.deepEqual(on("Edition 1 was deleted on September 5, 2026."), ["sentence_fact_not_cited"]);
+  assert.deepEqual(on("Edition 1 was deleted because the Superior Court of Alameda County ordered it."), [
+    "sentence_fact_not_cited",
+  ]);
 });

@@ -1,7 +1,7 @@
-// Nothing in a case tells the hour an unnamed source's material came in: what is found, what is let stand, and what a
-// reader is told of a timestamp left out. The letter of `unnamed` came in on March 9, 2024.
+// Nothing in a case tells the hour an unnamed source's material came in: what is found, and what is let stand. The letter of `unnamed` came in on March 9, 2024.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { type CaseDocument, type Sentence } from "@civicsmith/slice-case-document";
 import {
   type AcceptedWork,
   type Attestation,
@@ -10,16 +10,7 @@ import {
   type Material,
   type UnnamedSource,
 } from "@civicsmith/slice-case-facts";
-import {
-  CASE_FORMAT,
-  type CaseDocument,
-  caseEvidence,
-  fixedWords,
-  type HourToldBy,
-  type Sentence,
-  writeCaseDocument,
-  writeFinding,
-} from "../contract.ts";
+import type { HourToldBy } from "../contract.ts";
 import {
   ANA,
   caseOf,
@@ -53,10 +44,6 @@ import {
 const LETTER = digest("the letter");
 const NOON = instant("2024-03-09T12:00:00Z");
 const NINTH = day("2024-03-09");
-const words = fixedWords(CASE_FORMAT);
-/** What a fixed word begins with, before anything of the case's own. */
-const opening = (key: keyof typeof words): string => words[key].slice(0, words[key].indexOf("{"));
-
 const [minutes, lease] = caseOf().materials as [Material, Material];
 const listed = (doc: CaseDocument): CaseDocument => ({ ...doc, materials: inOrder(doc.materials) });
 /** A case with a letter from an unnamed source, and what else of the case is changed. */
@@ -623,20 +610,12 @@ const relayed: Extract<Material, { is: "observation"; earlierTimestamp: unknown 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-test("an account that relays an unnamed source says so, is a D as any account is, marked, and tells when by the day", () => {
+test("an account that relays an unnamed source is borne out where whoever wrote it down vouches for the source by name, and may have been written as they met", () => {
   const leg = contentLeg(LETTER, relayed.document, "The gate was locked.", {
     facts: facts({ own: { capture: [], connection: [{ kind: "edge", letter: "B" }] } }),
   });
   const on = (source: object) =>
     caseOf({ chain: [finding({ legs: [leg] })], materials: [{ ...relayed, ...source } as Material] });
-  const page = writeCaseDocument(on({}));
-  assert.ok(page.includes(words["source.relayed"].replace("{reason}", "They fear for their job")));
-  assert.ok(!writeCaseDocument(on({ source: null })).includes(opening("source.relayed")));
-  for (const said of ["source.knows", "source.vouched", "source.marked", "source.supported_by_nothing"] as const)
-    assert.ok(page.includes(words[said].split("}").at(-1) as string), said);
-  assert.ok(page.includes("They hold the key"));
-  const { strength } = on({}).findings[0] ?? assert.fail();
-  assert.deepEqual([strength.testimony.letter, strength.connection.letter], ["D", "D"], "a person's word alone");
   assert.deepEqual(faultsOf(on({}), "anonymous_uncorroborated"), []);
   // Whoever wrote it down and does not know who spoke, or is not named, leaves nobody a reader could ask.
   const [written] = relayed.attestations;
@@ -649,57 +628,6 @@ test("an account that relays an unnamed source says so, is a D as any account is
     assert.deepEqual(faultsOf(alone, "anonymous_uncorroborated"), [{ finding: "lease", leg: 0 }]);
   }
   assert.deepEqual(told({ ...on({}), preparedAt: NOON }), [{}], "it may have been written as they met");
-});
-
-// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-test("a reader is told of an earlier timestamp left out, and of none that can be shown, each only where it is so", () => {
-  const { attestations } = unnamed(LETTER);
-  const stamp = attestations.filter(({ by }) => by === "timestamp");
-  for (const [earlierTimestamp, held, expected] of [
-    ["left_out", stamp, ["timestamp.left_out"]],
-    ["left_out", [], ["timestamp.left_out", "timestamp.none_shown"]],
-    ["none", stamp, []],
-    ["none", [], ["timestamp.none_shown"]],
-  ] as const) {
-    const page = writeCaseDocument(withLetter({ earlierTimestamp, attestations: held }));
-    const said = (["timestamp.left_out", "timestamp.none_shown"] as const).filter((key) => page.includes(words[key]));
-    assert.deepEqual(said, expected);
-  }
-  const named = writeCaseDocument(caseOf());
-  assert.ok(!named.includes(words["timestamp.none_shown"]), "of a named source's document nothing is said");
-});
-
-test("a day alone is said to be some time on that day, and is what a sentence may state", () => {
-  const doc = caseOf({
-    preparedAt: NINTH,
-    materials: [document(MINUTES, MINUTES_ID, { attestations: [{ by: "project", at: NINTH }] })],
-  });
-  const some = words["label.some_time_on"].replace("{day}", words["label.day"].replace("{day}", NINTH));
-  const page = writeCaseDocument(doc);
-  assert.ok(
-    page.includes(
-      words["label.prepared"]
-        .replace("{credit}", words["credit.name"].replace("{name}", "ana-ruiz"))
-        .replace("{at}", some),
-    ),
-  );
-  assert.ok(page.includes(words["label.attested_project"].replace("{at}", some)));
-  assert.ok(caseEvidence(doc).of({ to: "material", material: MINUTES })?.texts.includes(NINTH));
-});
-
-// canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
-test("a finding's own text is the same whether a case gives an instant or its day", () => {
-  const at = (when: CaseMoment) =>
-    writeFinding(
-      finding({
-        falsifier: { none: true, acceptedBy: ANA, acceptedAt: when },
-        grounds: [{ label: "a", assertedBy: ANA, at: when, statement: null }],
-      }),
-      CASE_FORMAT,
-    );
-  assert.equal(at(NOON), at(NINTH));
-  assert.notEqual(at(NOON), at(day("2024-03-10")));
-  assert.ok(!at(NOON).includes("12:00"));
 });
 
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing

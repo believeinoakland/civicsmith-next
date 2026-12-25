@@ -1,9 +1,8 @@
 // Which of a case's documents a leg's evidence is taken from, and what of them may be carried in no file.
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type CaseDocument, type CaseLists, capturesOf } from "@civicsmith/slice-case-document";
 import type { CaseLeg, Material } from "@civicsmith/slice-case-facts";
-import type { CaseDocument, CaseLists } from "../contract.ts";
-import { capturesOf } from "./facts.ts";
 
 /** The documents and observations of the case that a leg's evidence is taken from. */
 export const materialsOf = (lists: CaseLists, leg: CaseLeg): readonly Material[] =>

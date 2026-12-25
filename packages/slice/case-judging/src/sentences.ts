@@ -2,7 +2,8 @@
 // record holds. It never says that a sentence is true, or that what it cites shows it.
 
 import { canonicalJson } from "@civicsmith/kernel-grammar";
-import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence, SentenceFault } from "../contract.ts";
+import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
+import type { SentenceFault } from "../contract.ts";
 import { type Held, heldIn, namesHeld, notHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----

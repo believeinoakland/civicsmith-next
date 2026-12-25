@@ -2,9 +2,15 @@
 // does.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
+import {
+  type CaseDocument,
+  caseEvidence,
+  type MomentPath,
+  type Sentence,
+  type StatementKind,
+} from "@civicsmith/slice-case-document";
 import type { CaseDay, CaseMoment, Material } from "@civicsmith/slice-case-facts";
-import type { CaseDocument, CheckFault, HourToldBy, MomentPath, Sentence, StatementKind } from "../contract.ts";
-import { caseEvidence } from "./evidence.ts";
+import type { CheckFault, HourToldBy } from "../contract.ts";
 import { opaqueId } from "./shape.ts";
 import { datesIn, ownWords, plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
