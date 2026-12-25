@@ -18,6 +18,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
 import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { RULE } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 /** The rules' keys, in the order every read answers them. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
@@ -75,7 +76,7 @@ export async function editRuleRun(
   const bound = args.pairBound;
   if (key === "pair" ? bound === null || !isPairBound(bound) : bound !== null) return refuse("bound_malformed");
   const reason = memberText(args.reason, PROSE_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     const current = currentRule(state, key, tx);
     if (args.revises !== current.version) return refuse("rule_version_stale");

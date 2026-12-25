@@ -31,7 +31,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { pageKept, savedToo } from "./address.ts";
-import { addressList, foundWords, lookRow, pausedNow, turnOf } from "./found.ts";
+import { addressList, failingTold, foundWords, lookRow, pausedNow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
 import { documentAt, orNull, projectNamed, type Standings, turning } from "./parts.ts";
 import type { Watching } from "./watched.ts";
@@ -184,6 +184,7 @@ const lastDay = ({ watch }: Watch): View =>
 export function watchShown(view: Watching, watch: Watch, standings: Standings): View {
   const { address, against, project, basis, schedule, running, until, last, lastReached, failing } = watch;
   const on = watch.watch;
+  const unread = failingTold(failing);
   return together(
     layout(
       "box",
@@ -205,17 +206,7 @@ export function watchShown(view: Watching, watch: Watch, standings: Standings): 
         ...(against === null ? [] : [["screen.watched.compared", documentAt(against)] as const]),
       ]),
       last?.rendered ? layout("small", said("screen.watched.rendered")) : null,
-      failing === null
-        ? null
-        : paragraph(
-            said({ key: "screen.watched.failing", values: { count: failing.times } }),
-            space,
-            moment(failing.since),
-            called(". "),
-            failing.heldBack === 0
-              ? null
-              : said({ key: "screen.watched.failing-held", values: { count: failing.heldBack } }),
-          ),
+      unread === null ? null : paragraph(unread),
     ),
     layout(
       "acts",
