@@ -12,11 +12,11 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Fetch, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
+import { type Fetch, type Receipt, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type ArrivalRow, arrivalRows, arrivalsAt, isOwnCopy } from "./arrivals.ts";
+import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy } from "./arrivals.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
 import { gradeHeld, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
@@ -80,9 +80,14 @@ const behindOf = (ctx: CallContext, filing: C.DocumentFiling): Actor | null =>
 
 /** How deep a document lies within archives, by the way it lies least deep: one that also came by itself lies in none,
  *  as `kernel/provenance` builds its chain. */
-function depthOf(state: State, document: string): number {
+function depthOf(state: State, document: string, within: ReadonlySet<string> = new Set()): number {
+  // An archive may hold itself, at any depth: that way lies deeper than any other.
+  if (within.has(document)) return Number.POSITIVE_INFINITY;
+  const inside = new Set([...within, document]);
   const ways = arrivalRows(state, document).map(({ came, from }) =>
-    came !== "unpacked" ? 0 : 1 + (from === null || documentRow(state, from) === null ? 0 : depthOf(state, from)),
+    came !== "unpacked"
+      ? 0
+      : 1 + (from === null || documentRow(state, from) === null ? 0 : depthOf(state, from, inside)),
   );
   return Math.min(...ways);
 }
@@ -214,7 +219,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
         earlier.findLast(({ ownReceipt }) => ownReceipt))
       : earlier.find((one) => one.ownReceipt && one.said === said);
   const receipt = stated === undefined ? receiptOf(state, tx, ctx, arriving, page) : null;
-  const at = freeInstant(receipt ?? state.instant(), earlier);
+  const at = freeInstant(receipt?.at ?? state.instant(), earlier);
   const { directed, signedIn } = asOf(state, filing, page);
   const letter = letterKept(state, came, filing, behindOf(ctx, filing), from, page?.at ?? null, how.unprotected);
   const given = givenByPerson(state, came, from);
@@ -227,10 +232,47 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   const arrival = id.value;
   const flag = (value: boolean | null) => (value === null ? null : Number(value));
   const json = (value: unknown) => (value === null ? null : canonicalJson(value as JsonValue));
-  runIn(
-    tx,
-    sql`INSERT INTO ${ARRIVAL} (n, arrival, document, at, own_receipt, receipt_at, came, route, confirmed, caller, by_actor, asked, name, media_type, address, normal, served_by, served_at, directed, signed_in, from_document, from_copy, page_at, letter, letter_by, lowered, unprotected, fetched, public, given, said, transport, copy_said) VALUES (${nextOf(tx, ARRIVAL)}, ${arrival}, ${document}, ${at}, ${Number(receipt !== null)}, ${receipt ?? stated?.receiptAt ?? null}, ${came}, ${observed.route}, ${confirmed ?? "first"}, ${ctx.caller}, ${by}, ${filing.asked}, ${filing.name}, ${filing.mediaType}, ${how.address}, ${how.normal}, ${how.servedBy}, ${how.servedAt}, ${json(directed)}, ${flag(signedIn)}, ${from}, ${came === "unpacked" && from !== null ? Number(isOwnCopy(state, from)) : null}, ${page?.at ?? null}, ${letter.letter}, ${letter.letterBy}, ${Number(letter.lowered)}, ${Number(letter.unprotected)}, ${Number(fetched)}, ${Number(how.public)}, ${Number(given)}, ${said}, ${json(filing.transport)}, ${json(filing.copy)})`,
-  );
+  const root = receipt === null ? null : rootOf(state, observed, receipt);
+  insertArrival(tx, {
+    n: nextOf(tx, ARRIVAL),
+    arrival,
+    document,
+    at,
+    own_receipt: Number(receipt !== null),
+    receipt_at: receipt?.at ?? stated?.receiptAt ?? null,
+    came,
+    route: observed.route,
+    confirmed: confirmed ?? "first",
+    caller: ctx.caller,
+    by_actor: by,
+    asked: filing.asked,
+    name: filing.name,
+    media_type: filing.mediaType,
+    address: how.address,
+    normal: how.normal,
+    address_cut: 0,
+    served_by: how.servedBy,
+    served_at: how.servedAt,
+    directed: json(directed),
+    signed_in: flag(signedIn),
+    from_document: from,
+    from_copy: came === "unpacked" && from !== null ? Number(isOwnCopy(state, from)) : null,
+    page_at: page?.at ?? null,
+    letter: letter.letter,
+    letter_by: letter.letterBy,
+    lowered: Number(letter.lowered),
+    unprotected: Number(letter.unprotected),
+    fetched: Number(fetched),
+    public: Number(how.public),
+    given: Number(given),
+    said,
+    transport: json(filing.transport),
+    copy_said: json(filing.copy),
+    root_arrival: root?.arrival ?? null,
+    root_address: root?.address ?? null,
+    root_by: root?.by ?? null,
+    root_signed_in: flag(root?.signedIn ?? null),
+  });
   if (filing.note !== null)
     runIn(tx, sql`INSERT INTO ${NOTE} (arrival, document, words) VALUES (${arrival}, ${document}, ${filing.note})`);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
@@ -259,15 +301,43 @@ function freeInstant(at: Instant, earlier: readonly ArrivalRow[]): Instant {
   while (taken.has(time)) time += 1;
   return instantAt(time, "millisecond");
 }
-/** Records what provenance keeps of an arrival, and returns the instant of its receipt. What it could refuse was judged
- *  before anything was written. */
+/** The arrival by which the receipt of a file cut from an archive says that it came, where that one has an address: of
+ *  those of the archive, and those by which the archive's own receipts say that it came, the one whose address the
+ *  receipt states. Of several at one address it is one that was fetched as the receipt says; what they differ in still
+ *  is not told. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function rootOf(state: State, observed: C.DocumentFiling["observed"], receipt: Receipt): ArrivalRow["root"] {
+  if (observed.route !== "unpacked") return null;
+  const { fetch, hops } = receipt;
+  const stated = hops.flatMap(({ asserts: { locator } }) => (locator.locator === "address" ? [locator.address] : []));
+  const ways = arrivalRows(state, observed.containerDocument)
+    .filter(({ ownReceipt }) => ownReceipt)
+    .flatMap(
+      ({ arrival, address, by, signedIn, root }) =>
+        root ?? (address === null ? [] : { arrival, address, by, signedIn }),
+    )
+    .filter(
+      ({ address, by, signedIn }) =>
+        // A file's inner path may follow the address.
+        stated.some((text) => text.startsWith(address)) &&
+        (fetch === null || (by === fetch.onBehalfOf && signedIn === (fetch.signedInAs !== null))),
+    );
+  // Where one address begins another, the longer is the one that is stated.
+  const longest = Math.max(...ways.map(({ address }) => address.length));
+  const [first, ...rest] = ways.filter(({ address }) => address.length === longest);
+  if (first === undefined) return null;
+  const isOne = rest.every(({ by, signedIn }) => by === first.by && signedIn === first.signedIn);
+  return isOne ? first : { ...first, by: null, signedIn: null };
+}
+/** Records what provenance keeps of an arrival, and returns its receipt. What it could refuse was judged before anything
+ *  was written. */
 function receiptOf(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   { document, file, filing }: Arriving,
   page: ArrivalRow | null,
-): Instant {
+): Receipt {
   const { observed } = filing;
   // An arrival of the page with no receipt of its own is known to provenance by the one that states the same.
   const told =
@@ -276,7 +346,7 @@ function receiptOf(
       : observed;
   const receipt = recordReceipt(state.given.provenance, tx, ctx, file.capture, document, filing.evidence, told);
   if (!receipt.ok) throw new TypeError(`capture: an arrival had no receipt (${receipt.code})`);
-  return receipt.value.at;
+  return receipt.value;
 }
 // canon:fycvfs — A project's interest in material is a property of the project
 export function recordPurpose(
@@ -309,11 +379,12 @@ export function insertDocument(
   of: { readonly capture: string | null; readonly bytes: number | null; readonly uncaptured: string | null },
   broughtBy: Actor | null,
   holder: Actor | null,
+  isLimited: boolean,
 ): void {
   const at = state.instant();
   runIn(
     tx,
-    sql`INSERT INTO ${DOCUMENT} (n, document, capture, bytes, uncaptured, brought_by, out_since) VALUES (${nextOf(tx, DOCUMENT)}, ${document}, ${of.capture}, ${of.bytes}, ${of.uncaptured}, ${broughtBy}, ${of.capture === null ? null : at})`,
+    sql`INSERT INTO ${DOCUMENT} (n, document, capture, bytes, uncaptured, brought_by, out_since, ever_limited) VALUES (${nextOf(tx, DOCUMENT)}, ${document}, ${of.capture}, ${of.bytes}, ${of.uncaptured}, ${broughtBy}, ${of.capture === null ? null : at}, ${Number(isLimited)})`,
   );
   runIn(
     tx,
@@ -377,7 +448,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
         : { to: sight.limited };
   const { document } = createBundle(state, tx, ctx, file, limited);
   const holder = filing.limitedTo === "as_source" && from !== null ? heldBy(state, from) : sight.broughtBy;
-  insertDocument(state, tx, ctx, document, { ...file, uncaptured: null }, sight.broughtBy, holder);
+  insertDocument(state, tx, ctx, document, { ...file, uncaptured: null }, sight.broughtBy, holder, limited !== null);
   const home = registerBytes(state.given.provenance, tx, ctx, file.capture, document, [], sight.broughtBy ?? undefined);
   if (!home.ok) throw new TypeError(`capture: a document was no home of its bytes (${home.code})`);
   const { arrival, at } = recordArrival(state, tx, ctx, { document, confirmed: null, file, filing });

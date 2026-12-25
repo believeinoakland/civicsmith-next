@@ -36,18 +36,20 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called.
-
 - `state.ts` has, in its head, the table of everything that goes through states and the list of which one place answers each fact: change it first, and the code after it. `tables.ts` says what each table's rows mean, `declare.ts` what the package declares of itself.
-- `filing.ts` is the one act of filing, with what is judged before it and the second sighting; `citing.ts` files a source with no bytes; `asking.ts` says by which copy an address is asked; `ready.ts` has a file made ready and the slot after a filing; `record.ts` alone writes a document's bundle.
+- `filing.ts` is the one act of filing, with what is judged before it and the second sighting; `citing.ts` files a source with no bytes; `asking.ts` says by which copy an address is asked; `ready.ts` has a file made ready and the slot after a filing; `record.ts` creates a document's bundle, moves its state and writes its edges.
 - `observed.ts` alone turns what was observed into what a row of `arrival` states; `arrivals.ts` reads the rows.
 - `ways.ts` tells how a document came (its arrivals, fetches and observations, and what stands at an address), `brought.ts` who captured it, what for and what was done to it, `facts.ts` what is told of it whole and what others state of it, `feeds.ts` the two feeds, and `waiting.ts` keeps what waits outside the record and arms the alarm.
+- `holding.ts` says whom a document is limited to and who holds it, and limits, opens and hands on; `forgetting.ts` removes a document and leaves to others what they have of it; `cutting.ts` cuts an address back; `readings.ts` has the export's readings and the rebuild.
 - `grade.ts` works a letter out at each reading, from the arrivals. A row keeps what a member or an edition put on it, and what another document gave it, which is read only once that one is gone.
 
 Rules for a change:
 
 - `kernel/provenance` judges what was observed only as it records it, when a document is written already. So `judgeObserved` judges it beforehand by the same rules, those of its `ObservationMalformed`: a change there is made here too. What gets past it throws.
 - Provenance builds a cut file's chain on the way its archive lies least deep, and `depthOf` counts so.
+- An archive may hold itself, at any depth, so whatever goes up from a file to its archives keeps which it has passed.
+- Whatever else comes to rest on the document an arrival names in `from_document` must be written to that arrival by `keepForOthers` of `forgetting.ts` too, or it changes once that document is removed.
+- A new place that keeps an address is reached by `cutting.ts`, or a mark of a paid result leaves it whole there.
 - Every list a member pages through takes its positions from `placeShown`, in one numbering, since the record hides one for each package: a new list goes last in `LISTS`.
 - `useJudged` has no call by which to ask the record, so it asks the reader that `intake/captured-files` holds, which is the same one.
 - A bundle's own words say nothing of the document (its title is `Information`), since the record keeps every version of them.

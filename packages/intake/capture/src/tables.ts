@@ -25,9 +25,12 @@ const table = (
 
 /** Every document: its file and size, `null` for a source cited, with why it couldn't be captured; who brought it in,
  *  as the register of its homes has it; since when it has been out of use, as last told here, `null` while it is in use;
- *  how its source stands; its content's hash; and whether a part of its page came over an unprotected connection. */
+ *  how its source stands; its content's hash; whether a part of its page came over an unprotected connection; and whether
+ *  it was ever limited here, by which the limited ones are found without asking the record of every document: whether
+ *  one is limited now is the record's to say. */
 export const DOCUMENT = table("document", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0, ever_limited INTEGER NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_limited ON ${t} (n) WHERE ever_limited = 1`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
 ]);
 
@@ -44,14 +47,19 @@ export const DOCUMENT = table("document", (t) => [
  *    document (`from_document`) they are that document's as it was at the filing, with `lowered` and `unprotected`; they
  *    are read once that one is held no more, and its forgetting writes them anew. So it is with `from_copy`.
  *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that its receipt states.
- *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. */
+ *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
+ *    from a document that one says the first while it is held, and its forgetting writes it here.
+ *  - `root_arrival` and the three after it are of a file cut from an archive: which arrival, of that archive or of one it
+ *    lies in, its own receipt says it came by; where that has an address, the address, the member behind it, and whether
+ *    it came signed in. They stay when the archives are gone, since the receipt does. */
 export const ARRIVAL = table(
   "arrival",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, UNIQUE (document, at))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, root_arrival TEXT, root_address TEXT, root_by TEXT, root_signed_in INTEGER, UNIQUE (document, at))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (normal) WHERE normal IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (from_document) WHERE from_document IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_root ON ${t} (root_address) WHERE root_address IS NOT NULL`,
   ],
   { key: ["arrival"] },
 );

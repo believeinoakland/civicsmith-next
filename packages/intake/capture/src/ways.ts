@@ -31,7 +31,7 @@ export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
 /** From which documents a document's bytes came though no arrival says so: those that brought it in itself, and those
  *  that so brought in an archive it was cut from, or one of the documents found here. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function untoldOf(state: State, document: string): readonly C.InformationId[] {
+export function untoldOf(state: State, document: string): readonly C.InformationId[] {
   const found = new Set<string>();
   const looked = new Set([document]);
   for (const at of looked) {

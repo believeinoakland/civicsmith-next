@@ -106,6 +106,7 @@ import type {
 import { askedUnchanged as askedUnchangedImpl } from "./src/asking.ts";
 import { documentCourse as documentCourseImpl, documentsBrought as documentsBroughtImpl } from "./src/brought.ts";
 import { fileCitation as fileCitationImpl } from "./src/citing.ts";
+import { cutArrivals as cutArrivalsImpl } from "./src/cutting.ts";
 import {
   ARRIVAL_ID as ARRIVAL_IDImpl,
   CAPTURE_PACKAGE as CAPTURE_PACKAGEImpl,
@@ -140,16 +141,31 @@ import {
   fileUnchanged as fileUnchangedImpl,
   judgeFiling as judgeFilingImpl,
 } from "./src/filing.ts";
+import { forgetCaptured as forgetCapturedImpl } from "./src/forgetting.ts";
 import { gradeOf as gradeOfImpl } from "./src/grade.ts";
-import { later } from "./src/later.ts";
+import {
+  holdersOf as holdersOfImpl,
+  holdingOf as holdingOfImpl,
+  limitDocuments as limitDocumentsImpl,
+  limitedHeldBy as limitedHeldByImpl,
+  limitedSeen as limitedSeenImpl,
+  openDocuments as openDocumentsImpl,
+  passDocuments as passDocumentsImpl,
+} from "./src/holding.ts";
+import { CAPTURE_READINGS as CAPTURE_READINGSImpl, captureRebuild as captureRebuildImpl } from "./src/readings.ts";
 import {
   readyFile as readyFileImpl,
   registerFollowsFiling as registerFollowsFilingImpl,
   waitingReady as waitingReadyImpl,
 } from "./src/ready.ts";
+import { moveDocument as moveDocumentImpl, setDocumentEdge as setDocumentEdgeImpl } from "./src/record.ts";
 import { registerPaidReader as registerPaidReaderImpl, startCapture as startCaptureImpl } from "./src/start.ts";
 import { captureHold as captureHoldImpl } from "./src/state.ts";
-import { waitingFiles as waitingFilesImpl } from "./src/waiting.ts";
+import {
+  armCapture as armCaptureImpl,
+  registerWake as registerWakeImpl,
+  waitingFiles as waitingFilesImpl,
+} from "./src/waiting.ts";
 import {
   addressServings as addressServingsImpl,
   arrivalNamed as arrivalNamedImpl,
@@ -195,7 +211,7 @@ export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURE_PACKAGEI
 /** What capture's exported rows name, for an export: each file a document holds, as a captured file. Its other rows
  *  name nothing a check follows. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const CAPTURE_READINGS: OwnerReadings = later("CAPTURE_READINGS");
+export const CAPTURE_READINGS: OwnerReadings = CAPTURE_READINGSImpl;
 
 /** Capture's handle, given by the composition root to the packages that depend on capture. */
 export type Capturing = Branded<object, "Capturing">;
@@ -212,7 +228,7 @@ export const captureHold: (capturing: Capturing) => CaptureHold = captureHoldImp
  *  made of it is made again by `intake/gathering` and `intake/review`. The composition root registers it with the
  *  package that puts a copy back, before the rebuilds of those two. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const captureRebuild: (capturing: Capturing) => OwnerRebuild = later("captureRebuild");
+export const captureRebuild: (capturing: Capturing) => OwnerRebuild = captureRebuildImpl;
 
 /** What capture is given at startup: its store handle; its hold on the captured files (`fileHold` of
  *  `intake/captured-files`); its holds on ops and the record; the handles of provenance and of attestations; the
@@ -254,13 +270,13 @@ export const startCapture: (
 /** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
  *  package has one, and a second replaces none: it throws. */
 export const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void =
-  later("registerWake");
+  registerWakeImpl;
 /** Takes the handle, and leaves the alarm armed at what the consumers want of `intake/captured-files`, of
  *  `intake/attestations` (`armAttestations`) and of the three packages above this one (`registerWake`). Called, in no
  *  transaction, once one has committed that filed, limited, opened, cut or removed anything. Work never armed for is
  *  still found at the next start, at the next firing, or at a request. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export const armCapture: (capturing: Capturing) => Promise<void> = later("armCapture");
+export const armCapture: (capturing: Capturing) => Promise<void> = armCaptureImpl;
 
 // ---- the information document ----
 
@@ -854,7 +870,7 @@ export type HolderTold = { readonly member: Actor } | { readonly ownersOf: reado
 export const holdersOf: (
   capturing: Capturing,
   capture: Sha256Hex,
-) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = later("holdersOf");
+) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 // ---- filing a document ----
 
@@ -1170,7 +1186,7 @@ export const moveDocument: (
   document: Id<string>,
   to: Exclude<InformationState, "collected">,
   reason: string,
-) => Outcome<{ readonly at: Instant }, RetirementCited> = later("moveDocument");
+) => Outcome<{ readonly at: Instant }, RetirementCited> = moveDocumentImpl;
 /** Takes the hold, the open transaction, the call's context, a document, a kind of edge, the document it leads to and
  *  whether the edge is to stand, and writes or withdraws it on the first: as the caller's own act with their words, or
  *  with `null` as the system's own. One that stands so already changes nothing. */
@@ -1184,7 +1200,7 @@ export const setDocumentEdge: (
   to: Id<string>,
   stands: boolean,
   words: string | null,
-) => void = later("setDocumentEdge");
+) => void = setDocumentEdgeImpl;
 /** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
  *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
  *  brought it in, `null` once they have left the team. */
@@ -1195,9 +1211,9 @@ export type DocumentHolding = {
   readonly holder: Actor | null;
 };
 /** Takes the hold and a document, and answers its holding. */
-export const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding = later("holdingOf");
+export const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding = holdingOfImpl;
 /** Takes the hold and a member, and answers every limited document that member holds. */
-export const limitedHeldBy: (hold: CaptureHold, member: Actor) => readonly InformationId[] = later("limitedHeldBy");
+export const limitedHeldBy: (hold: CaptureHold, member: Actor) => readonly InformationId[] = limitedHeldByImpl;
 /** Takes the hold, the call's context, a position (or `null`) and a limit, and answers the limited documents that the
  *  call may see, newest first; or refuses. It is answered under the call's sight. */
 export const limitedSeen: (
@@ -1205,7 +1221,7 @@ export const limitedSeen: (
   ctx: CallContext,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<InformationId>, PositionMalformed> = later("limitedSeen");
+) => Outcome<CapturePage<InformationId>, PositionMalformed> = limitedSeenImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, open documents that the caller holds,
  *  projects and why, and limits them all, the caller then holding each; or refuses, limiting none: `PublicNotLimited`
  *  by the same judgment as at a filing; and `RestrictionCited` where the record holds an edge to one of them from
@@ -1219,7 +1235,7 @@ export const limitDocuments: (
   documents: readonly Id<string>[],
   projects: readonly Id<string>[],
   reason: string,
-) => Outcome<true, LimitRefused | RestrictionCited> = later("limitDocuments");
+) => Outcome<true, LimitRefused | RestrictionCited> = limitDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds
  *  and why, and opens them to the team. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -1229,7 +1245,7 @@ export const openDocuments: (
   ctx: CallContext,
   documents: readonly Id<string>[],
   reason: string,
-) => void = later("openDocuments");
+) => void = openDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds,
  *  a member and why, and makes that member their holder. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -1240,7 +1256,7 @@ export const passDocuments: (
   documents: readonly Id<string>[],
   to: Actor,
   reason: string,
-) => void = later("passDocuments");
+) => void = passDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones and the names of its arrivals (`arrivalNamed`),
@@ -1257,7 +1273,7 @@ export const forgetCaptured: (
   ground: ExpungeGround,
   reason: string,
   answer: HoldAnswer,
-) => Pick<DocumentExpunged, "cutFrom" | "removals"> = later("forgetCaptured");
+) => Pick<DocumentExpunged, "cutFrom" | "removals"> = forgetCapturedImpl;
 /** An address that was cut back: the longer one and the shorter one kept; each document an arrival of which stood at
  *  the longer and stands there no more; and whether an arrival that is no paid result keeps the longer whole. */
 export type AddressShortened = {
@@ -1280,7 +1296,7 @@ export const cutArrivals: (
   document: Id<string>,
   arrived: Instant,
   kept: string,
-) => AddressShortened = later("cutArrivals");
+) => AddressShortened = cutArrivalsImpl;
 
 // ---- for the packages above ----
 

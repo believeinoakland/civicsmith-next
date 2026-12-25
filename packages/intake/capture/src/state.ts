@@ -15,11 +15,13 @@
 // | its holder            | whoever brought it in    | another by `passDocuments`, or as it is limited                | a row of `holding`            |
 // | its source            | not looked at            | one of four by `recordSourceStatus`, and from each to any      | over the one before           |
 // | a letter              | the first                | another, by a second sighting or `markUnprotected`, and by a mark of a paid result or its taking back | a row of `course` for the first two alone |
-// | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document      | `letter`, `letter_by`, `lowered`, `unprotected`, `from_copy` of the arrival |
+// | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document      | `letter`, `letter_by`, `lowered`, `unprotected`, `from_copy`, `public` of the arrival |
 // |  of `from_document`   |                          | the same by a purge of it, and is then as it was at the filing |                               |
 // | an arrival's address  | none                     | nothing                                                        |                               |
 // |                       | whole                    | cut back by `cutArrivals`                                      | the row anew, `address_cut` 1, `said` empty |
 // |                       | cut back                 | cut back further by `cutArrivals`                              | the same                      |
+// | where a cut file's    | whole, or none           | cut back by `cutArrivals`, and further                         | `root_address` of its arrival |
+// |  archive came from    |                          |                                                                |                               |
 // | an arrival's name     | of an arrival held       | of one gone, by `forgetCaptured`; a purge takes either         | a row of `gone_arrival` for that of `arrival` |
 // | a place in a feed     | none                     | the last position, at each change                              | over the one before           |
 //
@@ -33,7 +35,8 @@
 // - which documents hold these bytes: `document`, by its `capture`; which files a document names: `intake/captured-files`.
 // - its letter: `gradeHeld` of `grade.ts`, from its arrivals, and nothing keeps it but as `course` dates it.
 // - what is attested or owed: `intake/attestations`, asked at each reading.
-// - how an arrival came: its row of `arrival`, written from what was observed by `observed.ts` alone.
+// - how an arrival came: its row of `arrival`, written from what was observed by `observed.ts` alone. Whether a document
+//   is public, so that it can't be limited: `isPublic` of `holding.ts`, from its arrivals and those of what it came of.
 // - what it is called and its address: `calledBy` of `facts.ts`, from its arrivals. Who captured it, and for whom:
 //   `captorOf` of `brought.ts`, from the first of them. From where its bytes came though no arrival says so: `untold`
 //   (`untoldOf` of `ways.ts`).
@@ -54,6 +57,7 @@ import {
 import {
   type Actor,
   joinTransaction,
+  type PackageName,
   parseActor,
   type Row,
   read,
@@ -76,11 +80,16 @@ export class State {
   readonly given: C.CaptureStart;
   /** The operation by which a document is filed where no member's own call files it. */
   readonly filing: MechanicalOperation;
+  /** The operation by which an edge of a document is written or withdrawn as no member's act. */
+  readonly linking: MechanicalOperation;
+  /** What arms the alarm for the consumers of each package of the family (`registerWake`). */
+  readonly wakes = new Map<PackageName, () => Promise<void>>();
   follows: C.FollowsFiling | null = null;
   paid: C.PaidReader | null = null;
-  constructor(given: C.CaptureStart, filing: MechanicalOperation) {
+  constructor(given: C.CaptureStart, filing: MechanicalOperation, linking: MechanicalOperation) {
     this.given = given;
     this.filing = filing;
+    this.linking = linking;
   }
   static of(handle: C.Capturing | State): State {
     if (!(handle instanceof State)) throw new TypeError("capture: the handle was not made by startCapture");

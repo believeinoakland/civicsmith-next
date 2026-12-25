@@ -9,6 +9,7 @@ import {
   type FileKept,
   fileHold,
   keptFiles,
+  nameFile,
   registerFileUse,
   startCapturedFiles,
 } from "@civicsmith/intake-captured-files";
@@ -20,6 +21,7 @@ import {
   type Instant,
   type JsonValue,
   type Outcome,
+  type Sha256Hex,
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
@@ -65,9 +67,11 @@ import {
 } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
+  askHold,
   bindEveryScope,
   bindPackage,
   declareTable,
+  type HoldAnswer,
   openFiles,
   openStore,
   type PackageDeclaration,
@@ -122,7 +126,7 @@ export const DUES = id("PROJ-2026-bbbbbbbbbbbbbbbb");
 export const MINE = id("PROJ-2026-cccccccccccccccc");
 export const SCHEDULER = "scheduler";
 
-const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
+export const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
 const INQUIRY_ID = value(declareIdKind("INQ", "opaque", null, false));
 const INQUIRY = value(
   declareBundleType("inquiry" as BundleType["name"], INQUIRY_ID, [
@@ -404,6 +408,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     pages,
     follows,
     above: above.store,
+    record: above.record,
     /** Calls an op at the package's own seam, as a package above does. */
     call: async <A, T extends JsonValue, C extends string, N extends Nature>(
       who: string,
@@ -425,6 +430,28 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const filed = value(await file(who, words, filing));
       return filed.outcome === "already_held" ? filed : assert.fail("the bytes were new");
     },
+    digestOf: (words: string) => sha256(bytesOf(words)),
+    /** Names a file as one that an archive holds, as the package that opens archives does. */
+    nameEntry: (document: Id<string>, capture: Sha256Hex): void =>
+      void value(
+        transact(
+          above.store,
+          { producedBy: { component: ABOVE.name, version: "0.1.0" }, actor: actor("ann") },
+          (tx) => {
+            nameFile(files, tx, capture, { as: "entry", document });
+            return { ok: true, value: true } as const;
+          },
+        ),
+      ),
+    /** One act of a package above, given what the litigation hold's check answers of a document, or of the whole store. */
+    underHold: <T, C extends string>(
+      ctx: CallContext,
+      document: Id<string> | null,
+      work: (tx: Transaction, answer: HoldAnswer) => Outcome<T, C>,
+    ): Promise<Outcome<T, C>> =>
+      askHold(above.store, document === null ? { form: "whole" } : { form: "bundle", bundle: document }, (answer) =>
+        act(ctx, (tx) => work(tx, answer)),
+      ),
     /** What the acts above wrote and what followed a filing. */
     marks: (): readonly string[] =>
       value(read(above.store, sql`SELECT words FROM ${MARK}`)).map(({ words }) => String(words)),
