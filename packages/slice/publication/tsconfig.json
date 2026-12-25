@@ -19,6 +19,9 @@
       "path": "../../found/signatures"
     },
     {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/credentials"
     },
     {
@@ -50,6 +53,9 @@
     },
     {
       "path": "../case-judging"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

@@ -120,6 +120,10 @@ export const ACTS = {
   ],
   record_withdrawal: ["Record that the source took it back", "The source's agreement no longer stands from that time."],
   return_item: ["Put back", "The item is among the new ones again."],
+  settle_consent: [
+    "Say which of the two holds",
+    "Either the agreement holds, as though it was given after the source took it back, or it is over. This is said once.",
+  ],
   say_knows_source: [
     "Say whether you know this source",
     "No other member is shown your answer. A published case that does not name the source says which member knows and vouches for them, credited as that member chooses.",
@@ -1083,7 +1087,7 @@ export const WARNED_ACTS = {
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove these words for good",
-    "What was said or asked for here is destroyed, with its history. The rows stay. This can never be undone.",
+    "What was said or asked for here is destroyed, with its history. The rows stay. So does each address asked of the source, with any name or number in it, in the record of where your team looked. This can never be undone.",
   ],
   look_at_register: [
     "Look at this file",

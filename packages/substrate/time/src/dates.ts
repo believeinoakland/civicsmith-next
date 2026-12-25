@@ -1,6 +1,6 @@
 // World dates as time reads them from outside and compares them: every value carries its precision and zone, every
 // comparison is three-valued, and every day computation is `found/civil-time`'s.
-import { bounds, compare, type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
+import { bounds, compare, type DateTime, isCalendarDate, localDay, parseEdtf } from "@civicsmith/found-civil-time";
 import { isObject, keysAre } from "./shapes.ts";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,12 +75,68 @@ export function within(
   return true;
 }
 
+/** The first and the last of some days, as text that sorts as the days do: one that is open, unknown or of a year not
+ *  written in four digits sorts before every day (`first`) or after it (`last`). */
+export type DaySpan = { readonly first: string; readonly last: string };
+
+const BEFORE_ALL = "";
+const AFTER_ALL = "~";
+const dayOr = (day: unknown, open: string): string => (typeof day === "string" && DAY.test(day) ? day : open);
+
+/** The days a date covers, as written in its own zone, so that no change of a zone's rules moves them. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function daysCovered({ value, precision }: DateTime): DaySpan {
+  const band = precision === "edtf" ? parseEdtf(value) : { earliest: value.slice(0, 10), latest: value.slice(0, 10) };
+  if ("refused" in band) return { first: BEFORE_ALL, last: AFTER_ALL };
+  return { first: dayOr(band.earliest, BEFORE_ALL), last: dayOr(band.latest, AFTER_ALL) };
+}
+
+/** The zones whose clocks stand furthest ahead and furthest behind. */
+const AHEAD = "Etc/GMT-14";
+const BEHIND = "Etc/GMT+12";
+
+/** The days, whatever zone they are written in, that a date `within` some inclusive local days can cover: from two days
+ *  before the first to two after the last, since the clocks of two zones never stand as much as two days apart. */
+export function daysAround(range: { readonly from: string | null; readonly to: string | null }): DaySpan {
+  const day = (value: string, zone: string) => bounds({ value, precision: "day", zone });
+  const start = range.from === null ? null : day(range.from, AHEAD);
+  const end = range.to === null ? null : day(range.to, BEHIND);
+  return {
+    first:
+      start === null || "refused" in start || start.earliest === null
+        ? BEFORE_ALL
+        : dayOr(localDay(start.earliest, BEHIND), BEFORE_ALL),
+    last:
+      end === null || "refused" in end || end.latest === null
+        ? AFTER_ALL
+        : dayOr(localDay(end.latest, AHEAD), AFTER_ALL),
+  };
+}
+
 /** The earliest instant a when covers, for ordering; `null` for an open or unknown start. */
 export function startOf(when: DateTime | null): string | null {
   if (when === null) return null;
   const span = bounds(when);
   return "refused" in span ? null : span.earliest;
 }
+
+/** More digits than the year of any instant `found/civil-time` answers has. */
+const YEAR_DIGITS = 15;
+const SIGNED_YEAR = /^([+-])(\d+)(-.*)$/;
+const INSTANT_KEY = /^(\d{4}|[.:]\d{15})-\d{2}-\d{2}T[\d:.]+Z$/;
+
+/** An instant as text that sorts as the instants do, whatever the year: one of a year written in four digits as it is;
+ *  one before the year 0 before those, its year counted up from the earliest; one after 9999 after them. All come after
+ *  "-" and before "~". */
+export function instantKey(instant: string): string {
+  const [, sign, year, rest] = SIGNED_YEAR.exec(instant) ?? [];
+  if (year === undefined) return instant;
+  const counted = sign === "+" ? year : String(10 ** YEAR_DIGITS - Number(year));
+  return `${sign === "+" ? ":" : "."}${counted.padStart(YEAR_DIGITS, "0")}${rest}`;
+}
+
+/** Whether a text is written as `instantKey` writes one. */
+export const isInstantKey = (value: string): boolean => INSTANT_KEY.test(value);
 
 /** The latest instant a when covers, for ordering; `null` for an open or unknown end. */
 export function endOf(when: DateTime | null): string | null {

@@ -137,7 +137,7 @@ export type CaptureFamily = {
   readonly withholding: WithholdingActs;
   /** The captured files as they are, for `intake/file-safety`. */
   readonly rawFiles: RawFiles;
-  /** The files that wait outside the record, for `intake/sources`. */
+  /** The files that wait outside the record, for `intake/inbox`. */
   readonly waitingFiles: WaitingFiles;
   /** Says whether files may be used, in a world that starts no `intake/file-safety`. */
   readonly registerFileUse: (reader: UseReader) => Outcome<true, UseReaderRegistered>;

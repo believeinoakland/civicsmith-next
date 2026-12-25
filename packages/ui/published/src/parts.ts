@@ -80,7 +80,7 @@ export const coded = (text: Partly<string>): ViewPart => seen(text, (value) => i
 export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4)}…${digest.slice(-4)}`);
 
 /** That something was deleted for cause, and the entry that says why. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
 
@@ -88,9 +88,9 @@ export const deletedBy = (entry: EntryRef): View =>
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 export const stoodAs = ({ deletedBy: gone, withdrawn, withheld }: EditionStanding): ViewPart => {
   const marks = [
-    gone === null ? null : changed(codeWord("publication", "deleted")),
-    withdrawn ? changed(codeWord("publication", "withdrawn")) : null,
-    withheld.length === 0 ? null : changed(codeWord("publication", "ordered")),
+    gone === null ? null : changed(codeWord("public-docket", "deleted")),
+    withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
+    withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
   ].filter((one) => one !== null);
   return marks.length === 0 ? null : line(...marks);
 };

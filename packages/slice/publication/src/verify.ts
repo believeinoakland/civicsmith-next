@@ -1,12 +1,10 @@
-// Verifying a signed act: what its text states, every signature over it by one key, the key's standing, and that the
+// Verifying a signed edition: what its text states, every signature over it by one key, the key's standing, and that the
 // member owns the project. Nothing is stored here.
 import {
   captureAccountStatement,
   caseRatifyStatement,
-  docketStatement,
   keyOfSignature,
   type Namespace,
-  NS_DOCKET,
   NS_RATIFY,
   ratifyStatement,
   type Sha256Hex as SignedDigest,
@@ -15,19 +13,18 @@ import {
   verifySshsig,
 } from "@civicsmith/found-signatures";
 import { type KeyAbsent, type KeyUnaccepted, keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Accepted, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
-import { CASE_LIMITS, readCaseDocument } from "@civicsmith/slice-case-document";
+import type { Actor } from "@civicsmith/kernel-store";
+import { CASE_LIMITS, type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import { type CheckFault, checkCaseDocument } from "@civicsmith/slice-case-judging";
+import type { KeyNotAccepted, SignatureWhy } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
-import type { KeyNotAccepted, SignatureWhy, SignedEdition, SignedEntry } from "../contract.ts";
+import type { SignedEdition } from "../contract.ts";
 import { evidenceFiles, findingText } from "./contents.ts";
-import { Crossing, type EditionAct, type EntryAct, type SignedPart } from "./crossing.ts";
-import { fileOf, readDocketEntry } from "./entry-format.ts";
-import { Kernel, text } from "./kernel.ts";
+import { Crossing, type EditionAct, type SignedPart } from "./crossing.ts";
+import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { EDITIONS } from "./tables.ts";
 import { written } from "./texts.ts";
 
 const WHY = {
@@ -79,25 +76,31 @@ function unmatched(needed: readonly string[], given: readonly string[]): string 
 }
 
 type VerifyEdition = typeof Contract.verifyEdition;
+type TextRefused = Exclude<ReturnType<typeof Contract.foreseeEdition>, { readonly ok: true }>;
 
-// canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
-// canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+/** Reads a text as a case document of this team that passes every check it can be judged by alone, or refuses it. */
 // canon:36t8tj — The checks before signing
-export const verifyEdition: VerifyEdition = async (publication, ctx, signed: SignedEdition, signer) => {
-  const kernel = Kernel.of(publication);
-  const read = readCaseDocument(signed.text);
+export function readEdition(kernel: Kernel, text: string): Accepted<CaseDocument> | TextRefused {
+  const read = readCaseDocument(text);
   if (!read.ok) return read;
   const document = read.value;
-  const owed = evidenceFiles(document);
   // The case file has three files of its own, two for each finding of the chain and one for each document's signature.
   // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-  if (3 + 2 * document.chain.length + document.materials.length + owed.length > CASE_LIMITS.manifestFiles)
-    return refuse("case_too_large", { at: "manifestFiles" });
+  const files = 3 + 2 * document.chain.length + document.materials.length + evidenceFiles(document).length;
+  if (files > CASE_LIMITS.manifestFiles) return refuse("case_too_large", { at: "manifestFiles" });
   // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
   if (kernel.start.team() !== document.team.slug) return refuse("team_differs");
   const faults: readonly CheckFault[] = checkCaseDocument(document);
-  if (faults.length > 0) return refuse("case_checks_failed", { faults });
+  return faults.length > 0 ? refuse("case_checks_failed", { faults }) : accept(document);
+}
 
+// canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
+// canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+export const verifyEdition: VerifyEdition = async (publication, ctx, signed: SignedEdition, signer) => {
+  const kernel = Kernel.of(publication);
+  const read = readEdition(kernel, signed.text);
+  if (!read.ok) return read;
+  const document = read.value;
   const whole = written(signed.text);
   const by = keyOfSignature(signed.signature);
   if (!by.ok) return refuse("signature_refused", { why: "malformed" });
@@ -155,56 +158,13 @@ export const verifyEdition: VerifyEdition = async (publication, ctx, signed: Sig
   if (!standing.ok) return standing;
   if (!kernel.owns(signer, document.project)) return refuse("signer_not_owner");
   const act: EditionAct = {
-    is: "edition",
     text: whole,
     signature: signed.signature,
     key,
     signer,
     document,
     parts,
-    owed,
+    owed: evidenceFiles(document),
   };
-  return accept(new Crossing(kernel, "verified", act) as unknown as Contract.VerifiedEdition);
-};
-
-type VerifyEntry = typeof Contract.verifyDocketEntry;
-
-/** The project whose case it is, or `null` for a case not published. */
-export function projectOf(kernel: Kernel, of: Id<"CASE">): Id<string> | null {
-  const row = kernel.one(sql`SELECT project FROM ${EDITIONS} WHERE case_id = ${of} LIMIT 1`);
-  return row === null ? null : (text(row, "project") as Id<string>);
-}
-
-// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export const verifyDocketEntry: VerifyEntry = async (publication, ctx, signed: SignedEntry, signer) => {
-  const kernel = Kernel.of(publication);
-  const read = readDocketEntry(signed.text);
-  if (!read.ok) return read;
-  const entry = read.value;
-  if (kernel.start.team() !== entry.team) return refuse("team_differs");
-  const project = projectOf(kernel, entry.case);
-  if (project === null) return refuse("case_unknown");
-  const whole = written(signed.text);
-  const by = keyOfSignature(signed.signature);
-  if (!by.ok) return refuse("signature_refused", { why: "malformed" });
-  const statement = docketStatement(entry.case, entry.entry, overDigest(whole.sha256));
-  if (!statement.ok) throw new Error("publication: an entry read has no statement to sign");
-  const why = await faultOf(signed.signature, statement.bytes, NS_DOCKET, by.key);
-  if (why !== null) return refuse("signature_refused", { why });
-  const standing = await keyAccepted(kernel, ctx, signer, by.key);
-  if (!standing.ok) return standing;
-  if (!kernel.owns(signer, project)) return refuse("signer_not_owner");
-  const captured = "captured" in entry.body ? entry.body.captured : null;
-  const act: EntryAct = {
-    is: "entry",
-    text: whole,
-    signature: signed.signature,
-    key: by.key,
-    signer,
-    entry,
-    project,
-    owed: captured?.carried === true ? [{ sha256: fileOf(captured), as: "captured_copy" }] : [],
-  };
-  return accept(new Crossing(kernel, "verified", act) as unknown as Contract.VerifiedEntry);
+  return accept(new Crossing(kernel, "verified", act, null) as unknown as Contract.VerifiedEdition);
 };

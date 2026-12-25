@@ -99,9 +99,11 @@ import type {
   EntryBody,
   EntryDay,
   EntryFrom,
+  EntryRef,
   EntryRefusal,
   FileNotCarried,
   KeyNotAccepted,
+  OtherForm,
   PublicDocket,
   SignatureRefused,
   TeamDiffers,
@@ -244,7 +246,7 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Inbox kinds.** `docket_response` is what someone sends who says they are the subject, or hold the subject's
  *  rights, and `docket_submission` what anyone else sends. Both are seen by every member. A member may discard the
- *  second there (`intake/sources`' `discardItems`), and never the first, since each response of the subject's has to be
+ *  second there (`intake/inbox`'s `discardItems`), and never the first, since each response of the subject's has to be
  *  listed: it ends by `fileToDocket`, which files it as theirs for any member and as anything else for an owner alone,
  *  or by `setClaimAside`, an owner's act.
  *
@@ -1299,7 +1301,9 @@ export type PrepareRefused =
   | TextMalformed;
 
 /** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
- *  whatever case it withholds something from, `null` where that could not be worked out; whether it can never be taken
+ *  whatever case it withholds something from, `null` where that could not be worked out, every docket entry it
+ *  withholds, and the other fingerprints under which a document it names stands, which anyone can then see are of one
+ *  document (`OtherForm`); whether it can never be taken
  *  back, as a listing can and a withdrawal, an order, a deletion and standing given cannot; whether it answers a
  *  conflict whose other side not every member may see (`otherLimited`), so that nothing of that side belongs in its
  *  words, which nothing here can judge; and the persons in no public role whom the words the owner wrote may name, with
@@ -1312,6 +1316,8 @@ export type PrepareRefused =
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly reaches: readonly EditionRef[] | null;
+  readonly entries: readonly EntryRef[];
+  readonly otherForms: readonly OtherForm[];
   readonly final: boolean;
   readonly otherLimited: boolean;
   readonly persons: readonly PersonNamed[];
@@ -1681,7 +1687,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  response of the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the
  *  team's record alone, never the public docket, and not the document, which `intake/withholding` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
- *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
+ *  that still hold the same words, which `intake/inbox` expunges. Under a litigation hold the confidential ground
  *  waits, and the other three go on. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

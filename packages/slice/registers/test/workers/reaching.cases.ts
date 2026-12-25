@@ -2,6 +2,7 @@
 // stopped anywhere, which ends with the same rows.
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
+import { looksUnder } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ImportReading, importRegister, readPlan, stopCounting, stopReading } from "../../contract.ts";
 import {
@@ -21,6 +22,7 @@ import {
   serve_,
   THREE,
   TIPS,
+  value,
   type World,
   world,
 } from "./support.ts";
@@ -247,6 +249,43 @@ export const Cases = casesObject({
     const { last } = await importOf(w, made.import);
     assert.deepEqual(last.cut, { why: "source", code: "source_failed" });
     assert.equal((await rowsOf(w)).length, 3);
+  },
+
+  // canon:sygewt — Every look is recorded, including one that found nothing
+  "the log of looks says what came of each file asked for, however its count or its reading ended": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.listed.push(listing());
+    const text = filed(...many(600));
+    serve_(w, text);
+    const logged = async (act: string) =>
+      value(looksUnder(w.looks, await w.as("ann"), { kind: "register", act: act as never }, null, 50)).items.map(
+        (look) => {
+          assert.deepEqual(look.subject, { kind: "address", address: FILE_AT });
+          return [look.state, look.condition, look.result?.kind ?? null];
+        },
+      );
+    const whole = await plan(w, { by: "count" });
+    await w.settle();
+    assert.deepEqual(await logged(whole.plan), [["present", null, "address"]]);
+
+    // One stopped with a part of its file read, after its source broke off.
+    w.pages.set(FILE_AT, { type: "text/csv", body: text, etag: '"1"', breaks: 50_000 });
+    const parted = await plan(w, { by: "count" });
+    await w.settle();
+    await w.done("ann", stopCounting, { plan: parted.plan });
+    const [failed, stopped, ...more] = await logged(parted.plan);
+    assert.deepEqual([failed?.[0], stopped, more], ["looked_indeterminate", ["partial", "stopped", null], []]);
+
+    serve_(w, text);
+    const made = await brought(w, { project: TIPS });
+    assert.deepEqual(await logged(made.import), [["present", null, "capture"]]);
+    serve_(w, "id,other\n1,2", '"2"');
+    await w.again(made.import);
+    await w.settle();
+    assert.deepEqual((await logged(made.import))[1], ["looked_indeterminate", "headings_changed", null]);
   },
 
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim

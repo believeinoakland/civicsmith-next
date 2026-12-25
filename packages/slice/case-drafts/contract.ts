@@ -1563,7 +1563,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  `GrantShown`); a proposal is simply gone from `openDraftings`. With the account go the flags on its
  *  sentences, open and decided, whose reasons may repeat it; a proposal the part was taken up from is a place of its
  *  own, to be named in the same act (`Began`). The evidence drawn into the copy goes too, and is drawn again. It answers
- *  the inbox items that still hold the same words, which `intake/sources` expunges. A grant
+ *  the inbox items that still hold the same words, which `intake/inbox` expunges. A grant
  *  whose reader's name goes stays as it is, and says that the name was removed. A published edition does not change.
  *  Under a litigation hold the confidential ground waits, and the other three go on; a lawful demand only of a kind an
  *  active profile lists (`DemandKindReader`). Rung: terminal; it can never be undone. */
@@ -1656,7 +1656,7 @@ export type CopyEvidenceCode = "evidence_no_longer_shown" | "findings_changed";
  *  only by who has joined the project.
  *
  *  A To-do for each thing a reader sent that waits in the inbox, to the project's owners; any member who has joined and
- *  holds contribute may resolve it. It leaves by `recordReading`, or by sources' `discardItems`.
+ *  holds contribute may resolve it. It leaves by `recordReading`, or by the inbox's `discardItems`.
  *
  *  A To-do for each draft with a live grant whose evidence is `no_longer_shown`, or names a finding in `Drawn.moved`,
  *  to the member whose sight it was drawn with and the owners. It leaves by `drawCopy`, and by itself once no grant is

@@ -169,7 +169,7 @@ function pointsTo({ look: { result } }: LeadLook): View | null {
   switch (result?.kind) {
     case "address":
     case "cut_address":
-      return identifier(result.address);
+      return result.address === null ? expunged : identifier(result.address);
     case "record":
       return result.id.startsWith("INFO-")
         ? documentAt(result.id)

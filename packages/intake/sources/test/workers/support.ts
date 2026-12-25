@@ -1,9 +1,10 @@
 // Helpers shared by the cases run in workerd: every package sources depends on, bound over the case's own object and
 // started as the composition root starts them; callers known by name, and people with no account by their address; a
-// package that stands for those above; and sources started over them.
+// package that stands for those above; and the inbox and sources started over them.
 import assert from "node:assert/strict";
+import { DAY, HOUR, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { arrivalsOf, type WaitingFiles } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   type Arrival,
@@ -13,6 +14,21 @@ import {
   finishUpload,
   putUploadPart,
 } from "@civicsmith/intake-gathering";
+import {
+  type Audience,
+  bindInboxKind,
+  INBOX_PACKAGE,
+  type InboxHold,
+  type InboxItem,
+  type InboxKindSpec,
+  type InboxStart,
+  inbox,
+  inboxLocked,
+  type KnockReceipt,
+  pullItem,
+  SOURCES_ITEMS,
+  startInbox,
+} from "@civicsmith/intake-inbox";
 import {
   beginOwnBrowserFetch,
   MEMBER_SIGN_INS_PACKAGE,
@@ -72,10 +88,12 @@ import {
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
+import * as storeContract from "@civicsmith/kernel-store";
 import {
   bindEveryScope,
   bindPackage,
   hasFile,
+  type LockedRow,
   openFiles,
   openStore,
   type PackageDeclaration,
@@ -87,32 +105,25 @@ import {
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
-  type Audience,
   attributionOf,
-  bindInboxKind,
-  type InboxHold,
-  type InboxItem,
-  type InboxKindSpec,
-  inbox,
-  type KnockReceipt,
-  pullItem,
   recordDisclosure,
   recordGiver,
-  SOURCES_ITEMS,
   SOURCES_PACKAGE,
   type SourceEntry,
   type SourcesStart,
+  sourcesLocked,
   sourcesOf,
   startSources,
+  WITHDRAWAL_ITEMS,
 } from "../../contract.ts";
 import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
 export type { CasesEnv };
+export { DAY, HOUR, MINUTE };
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -142,6 +153,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   idKinds: [],
   dependsOn: [
     SOURCES_PACKAGE.name,
+    INBOX_PACKAGE.name,
     ...CAPTURE_FAMILY.map(({ name }) => name),
     FETCH_PACKAGE.name,
     MEMBER_SIGN_INS_PACKAGE.name,
@@ -191,12 +203,12 @@ export type CallerName = "ann" | "bo" | "cy" | "adm" | "away" | "run" | "schedul
 export const KEY = "a key of knockers' secrets, of these cases only";
 
 export type Options = {
-  readonly secretKey?: unknown;
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
-  /** What stands in the way of the files that wait. */
-  readonly files?: (waiting: WaitingFiles) => WaitingFiles;
 };
+
+/** A member's part of a copy: what each owner answers for them. */
+export type Part = { readonly inbox: readonly LockedRow[]; readonly sources: readonly LockedRow[] };
 
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -216,6 +228,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: value(bindPackage(store, MEMBER_SIGN_INS_PACKAGE)),
     attesting: value(bindPackage(store, ATTESTATIONS_PACKAGE)),
     looks: value(bindPackage(store, LOOKS_PACKAGE)),
+    inbox: value(bindPackage(store, INBOX_PACKAGE)),
     sources: value(bindPackage(store, SOURCES_PACKAGE)),
     scheduler: value(bindPackage(store, SCHEDULER_PACKAGE)),
   };
@@ -229,6 +242,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: value(bindOpsPackage(ops, MEMBER_SIGN_INS_PACKAGE)),
     attesting: value(bindOpsPackage(ops, ATTESTATIONS_PACKAGE)),
     looks: value(bindOpsPackage(ops, LOOKS_PACKAGE)),
+    inbox: value(bindOpsPackage(ops, INBOX_PACKAGE)),
     sources: value(bindOpsPackage(ops, SOURCES_PACKAGE)),
     above: value(bindOpsPackage(ops, ABOVE)),
     scheduler: value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -240,8 +254,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     idle: new Set<string>(),
     /** What the litigation hold's check answers. */
     hold: false as boolean | null,
-    /** What the package that draws safe views was told to forget. */
-    forgotten: [] as string[],
   };
   value(registerHoldCheck(store, async () => here.hold));
 
@@ -252,6 +264,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
+      if (typeof presented === "object" && presented !== null) return { ok: true, value: presented as ResolvedCaller };
       const name = presented === undefined ? "stranger" : presented;
       const found = typeof name === "string" && Object.hasOwn(CALLERS, name) ? CALLERS[name] : undefined;
       return found === undefined ? { ok: false, code: "credential_unknown" } : { ok: true, value: found };
@@ -272,7 +285,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
   value(registerUseReader(record, () => ({ use: "released" })));
-  const owners: SourcesStart["owners"] = (project) =>
+  const owners: InboxStart["owners"] = (project) =>
     project === TIPS || project === DUES
       ? { owners: [actor("ann")], active: here.gone.has("ann") ? [] : [actor("ann")] }
       : null;
@@ -403,26 +416,42 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   });
   value(registerFileUse(() => ({ use: "released" })));
 
-  const sourcesRecord = recordOf(SOURCES_PACKAGE);
-  const start: SourcesStart = {
-    store: stores.sources,
-    waiting: (options.files ?? ((waiting) => waiting))(waitingFiles),
-    forgetWaiting: (_tx, item) => void here.forgotten.push(item),
-    ops: holds.sources,
-    record: sourcesRecord,
-    scheduler: value(bindSchedulerPackage(scheduler, SOURCES_PACKAGE)),
-    items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...SOURCES_ITEMS])),
-    provenance,
+  const shared = {
     capturing,
-    gathering,
     withholding,
-    secretKey: "secretKey" in options ? options.secretKey : KEY,
     contribute,
     activeMember,
-    owners,
-    demandKnown: (kind) => kind === "records_act_order",
+    demandKnown: (kind: string) => kind === "records_act_order",
     clock,
     randomness,
+  };
+  const inboxHandle = value(
+    startInbox({
+      ...shared,
+      store: stores.inbox,
+      waiting: waitingFiles,
+      forgetWaiting: () => undefined,
+      ops: holds.inbox,
+      record: recordOf(INBOX_PACKAGE),
+      scheduler: value(bindSchedulerPackage(scheduler, INBOX_PACKAGE)),
+      items: value(bindItemPackage(catalog, INBOX_PACKAGE.name, [...SOURCES_ITEMS])),
+      gathering,
+      secretKey: KEY,
+      owners,
+    }),
+  );
+  const sourcesRecord = recordOf(SOURCES_PACKAGE);
+  const start: SourcesStart = {
+    ...shared,
+    store: stores.sources,
+    inbox: inboxHandle,
+    ops: holds.sources,
+    record: sourcesRecord,
+    provenance,
+    scheduler: value(bindSchedulerPackage(scheduler, SOURCES_PACKAGE)),
+    items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...WITHDRAWAL_ITEMS])),
+    // The team's day begins eight hours after UTC's.
+    localDay: (instant) => at(Date.parse(instant) - 8 * HOUR).slice(0, 10),
   };
   const sources = value(startSources(start));
   await startScheduler(scheduler);
@@ -572,6 +601,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     team,
     here,
     start,
+    inbox: inboxHandle,
     sources,
     capturing,
     gathering,
@@ -603,7 +633,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       done(who, openToTeam, { documents: [document], reason: "the giver agreed" }),
     attribution: async (document: string, audience: Audience = "public", who: CallerName = "ann") =>
       value(attributionOf(sources, await as(who), id(document), audience)),
-    bind: (kind: Partial<InboxKindSpec> = {}): InboxHold => value(bindInboxKind(sources, { ...KIND, ...kind })),
+    bind: (kind: Partial<InboxKindSpec> = {}): InboxHold => value(bindInboxKind(inboxHandle, { ...KIND, ...kind })),
     isHeld: (digest: string) => hasFile(files, digest as Sha256Hex),
     /** The documents whose citations were flagged, in order. */
     flagged: async (): Promise<readonly string[]> => {
@@ -623,22 +653,44 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     needs: async (who: CallerName, kind: string, on: string) =>
       needs(holds.above, await as(who), { kind: kind as TargetKind, id: id(on) }),
     purge: () => purge(store, value(parseStoreName("oakland-team")), { form: "whole" }),
+    /** What one member's part holds, who is away. */
+    part: async (who: CallerName): Promise<Part> => {
+      const caller = actor(who);
+      const away = { caller, class: "interface", actsFor: caller, session: null, away: true } as const;
+      const ctx = value(await admitCaller(ops, away));
+      return { inbox: inboxLocked(inboxHandle).seen(ctx), sources: sourcesLocked(sources).seen(ctx) };
+    },
+    /** Puts back what a part holds, answering how many of its rows couldn't be read. */
+    opens: (part: Part): number =>
+      inboxLocked(inboxHandle).putBack(part.inbox, at(clock.now())) +
+      sourcesLocked(sources).putBack(part.sources, at(clock.now())),
+    copy: () => takeCopy(storeContract, state, store, "@civicsmith/slice-export"),
     /** The instant the alarm is set for. */
     alarm: () => alarm,
     fire: () => fire(scheduler),
   };
 }
 
+/** Takes a team's copy and puts it back in a new store over the emptied object, a day later, where nothing of the inbox
+ *  nor of sources is. */
+export async function moved(w: World, copy = w.copy()): Promise<World> {
+  await w.state.storage.deleteAll();
+  const again = await world(w.state, w.env, { startedAt: w.clock.now() + DAY });
+  putBack(storeContract, again.store, "@civicsmith/slice-restore", copy);
+  return again;
+}
+
 const HOUR_BUDGET = 60 * 60_000;
 
-/** Every row sources holds, as the text of it, by which what must not be kept is looked for. */
+/** Every row the inbox and sources hold, as the text of it, by which what must not be kept is looked for. The inbox's
+ *  feed, which keeps the ids of what was cleared, is left out. */
 export function kept(w: World): string {
   const { sql } = w.state.storage;
   return sql
     .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
     .toArray()
     .map(({ name }) => String(name))
-    .filter((name) => name.includes("intake_sources"))
+    .filter((name) => /intake_(?:sources|inbox)/.test(name) && !/intake_inbox.*changed/.test(name))
     .map((name) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
     .join("\n");
 }

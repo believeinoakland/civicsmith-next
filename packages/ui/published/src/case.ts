@@ -167,7 +167,7 @@ const stampOf = (caseId: string, stamp: Stamp): View => {
       ? [entryAddress(stamp.by), null]
       : [entryAddress({ case: caseId, entry: stamp.entry }), stamp.reason];
   return paragraph(
-    changed(codeWord("publication", stamp.is)),
+    changed(codeWord("public-docket", stamp.is)),
     called(" "),
     moment(stamp.at),
     called(" · "),

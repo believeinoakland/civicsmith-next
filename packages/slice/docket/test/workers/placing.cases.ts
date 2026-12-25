@@ -55,6 +55,8 @@ export const Cases = casesObject({
     assert.deepEqual(told, {
       stamps: [],
       reaches: [],
+      entries: [],
+      otherForms: [],
       final: false,
       otherLimited: false,
       persons: [],

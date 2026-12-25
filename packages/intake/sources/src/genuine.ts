@@ -2,24 +2,30 @@
 import type { CapturePage, DocumentUnknown, PositionMalformed, WordsMalformed } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { Attribution, GenuineStated, ShownGenuine, Sources } from "../contract.ts";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Attribution, GenuineKept, GenuineStated, ShownGenuine, Sources } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import { runIn, SourcesState } from "./state.ts";
-import { GENUINE } from "./tables.ts";
+import { GENUINE, GENUINE_WORDS } from "./tables.ts";
 import { tell } from "./telling.ts";
-import { said } from "./values.ts";
+import { said, textOrNull } from "./values.ts";
 import { seesHeld } from "./view.ts";
 
 /** The statements of a document, the latest first. */
 const statedOf = (state: SourcesState, document: string): readonly Row[] =>
-  state.rows(sql`SELECT * FROM ${GENUINE} WHERE document = ${document} ORDER BY seq DESC`);
+  state.rows(
+    sql`SELECT g.*, w.who, w.how, w.reason FROM ${GENUINE} g LEFT JOIN ${GENUINE_WORDS} w ON w.statement = g.statement WHERE g.document = ${document} ORDER BY g.seq DESC`,
+  );
 
-const shownIn = (row: Row | undefined): ShownGenuine | null =>
-  row === undefined || row.shown_by === null
-    ? null
-    : { by: String(row.shown_by) as ShownGenuine["by"], who: String(row.who), how: String(row.how) };
+/** What a statement says shows the document genuine, by its kind alone where the words stayed behind. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+function shownIn(row: Row | undefined): GenuineKept | null {
+  if (row === undefined || row.shown_by === null) return null;
+  const by = String(row.shown_by) as ShownGenuine["by"];
+  const [who, how] = [textOrNull(row.who), textOrNull(row.how)];
+  return who === null || how === null ? { by, who: null, how: null } : { by, who, how };
+}
 
 /** What shows a document genuine by the statement that governs, and whose it is, whoever asks. */
 export function genuineNow(state: SourcesState, document: string): Attribution["genuine"] {
@@ -39,13 +45,28 @@ export function recordShownGenuine(
   const at = state.instant();
   const wasNothing = genuineNow(state, document) === null;
   state.write(ctx.caller, (tx) => {
+    const statement = state.drawn();
     runIn(
       tx,
-      sql`INSERT INTO ${GENUINE} (statement, document, shown_by, who, how, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${shown?.by ?? null}, ${shown?.who ?? null}, ${shown?.how ?? null}, ${ctx.caller}, ${at}, ${reason})`,
+      sql`INSERT INTO ${GENUINE} (statement, document, shown_by, by_member, at) VALUES (${statement}, ${document}, ${shown?.by ?? null}, ${ctx.caller}, ${at})`,
+    );
+    runIn(
+      tx,
+      sql`INSERT INTO ${GENUINE_WORDS} (statement, who, how, reason) VALUES (${statement}, ${shown?.who ?? null}, ${shown?.how ?? null}, ${reason})`,
     );
     if (shown !== null || !wasNothing) tell(tx, [document], false);
   });
   return accept({ shown, by: ctx.caller, at, reason });
+}
+
+/** Removes all that was said to show a document genuine, once it is gone: the words may tell what it held. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function forgetGenuine(tx: Transaction, document: string): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${GENUINE_WORDS} WHERE statement IN (SELECT statement FROM ${GENUINE} WHERE document = ${document})`,
+  );
+  runIn(tx, sql`DELETE FROM ${GENUINE} WHERE document = ${document}`);
 }
 
 export function shownGenuineStated(
@@ -62,7 +83,7 @@ export function shownGenuineStated(
       shown: shownIn(row),
       by: String(row.by_member) as Actor,
       at: String(row.at) as Instant,
-      reason: String(row.reason),
+      reason: textOrNull(row.reason),
     },
   }));
   return pageAfter(stated, after, limit);

@@ -1,5 +1,4 @@
-// Sources' own name and version, as every write and declaration names them, and the kinds of id it mints.
-import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+// Sources' own name and version, as every write and declaration names them.
 import { type Actor, type PackageName, parseActor, parsePackageName } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -13,12 +12,3 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 
 /** What sources writes on no member's behalf is written as its own. */
 export const ITSELF: Actor = must(parseActor(PACKAGE_NAME), "sources' own name");
-
-// canon:dcw5xt — An id carries no count and is never issued again
-export const INBOX_ID: IdKind<"INBX"> = must(
-  declareIdKind("INBX", "opaque", null, false),
-  "the kind of a receipt's id",
-);
-
-// canon:dcw5xt — An id carries no count and is never issued again
-export const SOURCE_ID: IdKind<"SRC"> = must(declareIdKind("SRC", "opaque", null, false), "the kind of a source's id");

@@ -57,7 +57,7 @@ const listed = ({
         : standing.withdrawn
           ? changed("screen.front.case-withdrawn")
           : null,
-      standing.withheld.length === 0 ? null : changed(codeWord("publication", "ordered")),
+      standing.withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
     ],
     says: together(
       firstReliedOn === null

@@ -10,10 +10,13 @@
       "path": "../capture"
     },
     {
+      "path": "../captured-files"
+    },
+    {
       "path": "../gathering"
     },
     {
-      "path": "../sources"
+      "path": "../review"
     },
     {
       "path": "../withholding"
@@ -25,7 +28,13 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"

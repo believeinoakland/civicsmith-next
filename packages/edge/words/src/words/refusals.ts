@@ -46,6 +46,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
@@ -676,12 +677,16 @@ export const REFUSALS = {
   ],
   given_malformed: ["The date it was given can't be read, or lies in the future.", "Check the date."],
   no_secret: [
-    "This source has no secret by which they could answer.",
+    "This source has no secret by which they could answer, or it came from before your team's copy was put back and can't be recognized here.",
     "Ask the source yourself and record what they say.",
   ],
   not_given: [
     "No person gave you this, so there is no source to name for it.",
     "Its page already says where it came from.",
+  ],
+  not_in_doubt: [
+    "This agreement is in no doubt against that withdrawal, or a member has said already which of the two holds.",
+    "Open the source's history to see how it stands. If something changed, record it as a new agreement or withdrawal.",
   ],
   not_the_bringer: ["Another member brought this in, and is still on the team.", "Ask that member."],
   readers_missing: [
@@ -2849,6 +2854,18 @@ export const REFUSALS = {
     "This was filed on another case or as something else, and that can't be changed.",
     "Take it back, then file it again as what it is.",
   ],
+  material_unlawful: [
+    "This would show a document that your team deleted because it may not be held.",
+    "Leave the document out.",
+  ],
+  bytes_unknown: [
+    "Your team no longer holds the original of a document this would publish, so nobody can tell whether a court order withholds it.",
+    "Bring the original in again, or leave the document out.",
+  ],
+  numbers_unsure: [
+    "This copy of your team's Civicsmith was put back, and something may have been published after it was made. Nothing new can be numbered in this case until that is known.",
+    "Compare the case with what your team's old public address or a reader's copy shows, and publish nothing on it before.",
+  ],
   material_under_order: [
     "This would show a document that a court order withholds.",
     "Leave the document out. It can be shown again only after a later order.",
@@ -3073,7 +3090,7 @@ export const OWNERS_REFUSALS = {
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
   },
-  publication: {
+  "public-docket": {
     entry_unknown: [
       "The case's docket has no such entry, or it is of another kind.",
       "Open the docket to see its entries.",
@@ -3156,7 +3173,7 @@ export const OWNERS_REFUSALS = {
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
-  publication: OwnRefusals<typeof Publication>;
+  "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
   ties: OwnRefusals<typeof Ties>;

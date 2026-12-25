@@ -2,12 +2,15 @@
 // else is told after.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { docketEntryAt } from "@civicsmith/slice-public-docket";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { docketEntryAt, publicDocketRebuild, settleNumbers } from "@civicsmith/slice-public-docket";
 import { destroyedAt, publishedEdition, readPublishedFile, whereIs } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { rebuilt } from "@civicsmith/workers-test/copies";
 import * as C from "../../contract.ts";
 import { fileOf, publish } from "./editions.ts";
 import {
+  actor,
   DAY,
   DUES,
   deletionOrdered,
@@ -338,7 +341,34 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
     await w.settle();
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
+    const findings = [{ ...finding, claim: "Nobody recorded a vote" }] as const;
+    const third = await publish(w, { project: TIPS, title: "A third", findings });
+    await remove(w, deletion(third.case));
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "material_unlawful", "it was unlawful to hold there");
   },
+
+  // canon:krb8v7 — A published case is revised only as a new edition
+  "in a copy put back a case is read as before, nothing is prepared for it until its numbers are settled, and then the lost edition may be named":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const standing = () => w.done("dee", C.standingOf, { case: of, after: null, limit: 5 });
+      const before = await standing();
+      const withdrawal = (editions: C.WithdrawalAsked["editions"]) =>
+        w.refused("bo", C.prepareEntry, { place: "withdrawal", case: of, editions, reason: "We were wrong." });
+      assert.equal(await withdrawal(1), "accepted");
+      rebuilt(publicDocketRebuild(w.publicDocket));
+      assert.deepEqual(await standing(), before);
+      assert.equal(await withdrawal(1), "numbers_unsure");
+      const edition = { number: 2, sha256: sha256("the second edition, which this copy lacks") };
+      value(
+        settleNumbers(w.publicDocket, { case: of, project: TIPS as Id<string> }, { edition, entry: null }, actor("bo")),
+      );
+      const named = [1, 2, { through: 2 }, { through: 1 }, 3] as const;
+      const said: string[] = [];
+      for (const editions of named) said.push(await withdrawal(editions));
+      assert.deepEqual(said, ["accepted", "accepted", "accepted", "entry_stale", "edition_unknown"]);
+    },
 
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
   "standing ended by an entry that an order withholds since is ended all the same": async (state, env) => {
