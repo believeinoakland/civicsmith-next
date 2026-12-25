@@ -28,3 +28,14 @@
 - HOLD: `complete_copy_only` isn't built until Bob answers qs50tj6m6 (Arch's stop). store-copies-1 was stopped and goes on as store-copies-1b. store-copies-2 and the sources stages (3b, 3c) must be amended likewise before they start: sort no table into it.
 - Folded and on main: all of wave 5 (557, 559); entries p3j3mz source-parts, 7y9861 part-locks. Left out: j3d8gp (q945n7yqb), numbers in a copy put back (qpbfggyy6).
 - 554 merged. Gap: an office's answer quoted wrongly can't be taken back on a duty's page (ui/subjects): see with the next ui/subjects unit whether substrate/obligations has the act. netzz0wfn (ui/subjects, failing follows) after w4-capture-users-watch.
+- 561 merged (wave 6 contracts), told Arch.
+- 562 merged (interest-checks).
+- ui/shell test/session.test.ts stood still 26 minutes under load (07:14 UTC, killed by hand): if it does so again, a flaw notice and a mend with the other tests that fail under load.
+- Prepared scripts and what each waits for (07:15 UTC):
+  store-copies-2-declared: p16-store-copies, w4-organisations. 3b-sources, 3c-source-parts as before (3c also p16-copy-kinds).
+  small-flaws-1-time: now (562 merged; load). -2-subjects: w4-capture-users-watch, and w4-people and w4-norms ended. -3-reading: w4-capture-users-intake ended. -4-readers, -5-captured: now. -6-tests: w4-capture-users-intake, p16-copy-kinds.
+  wave6-pieces-1-file-safety: w4-capture-users-intake. -2-users: w5-starts, w4-capture-users-intake. -3-ground: w4-capture-family, file-safety, w6-starts, p16-refusal-facts. -4 after 3; -5 after 4; -6-family after 5 and w6-worlds; -7-after after 6.
+  wave7-contracts-1-operations, -2-content: started 07:15.
+- intake/file-safety's contract would reach 98,984 of 100,000 bytes with wave 6's additions: a cut is near.
+- 565, 566, 567 merged; 568 (refusal facts) merging. Eleven packages must fill `facts` (their flaw notices, port/owed/p16-refusal-facts.md): those not written anew in a wave need one job, before any installation.
+- Capture: w4-capture's last fault (3) being mended (build-w4-capture); kernel's two by below-capture. Stage 3 review runs since 07:30. Stage 4 withholding when w4-gathering 4/4 and w4-review's last writer are done.
