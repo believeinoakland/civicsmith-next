@@ -356,6 +356,16 @@ export const Cases = casesObject({
     const page = await answering("ann", null, null, 1);
     const rest = await answering("ann", null, page.next, 1);
     assert.deepEqual([rest.items.map(({ proposal }) => proposal.proposes), rest.next], [[names(trust)], null]);
+
+    // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+    w.route.ends = true;
+    await assert.rejects(w.ask("bo", askForReading, asked), /the program ended/);
+    const unanswered = w.requests[1]?.id ?? assert.fail("nobody was asked");
+    await w.done("assistant", proposeReading, { request: unanswered, proposal: sent(document, names(contract)) });
+    assert.deepEqual(
+      (await answering("bo", unanswered)).items.map((one) => one.request),
+      [unanswered],
+    );
   },
   "a document expunged takes its proposals and stated readings with it": async (state, env) => {
     const w = await world(state, env, { text: true });

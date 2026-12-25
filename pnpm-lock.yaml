@@ -6952,6 +6952,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture

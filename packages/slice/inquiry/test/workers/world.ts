@@ -892,6 +892,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     provenance,
     ties,
     capturing,
+    safety,
     sources,
     docket,
     publication,

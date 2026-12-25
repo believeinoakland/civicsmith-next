@@ -1,13 +1,10 @@
 // A leg on a passage as its document is published again or read again, and as a member narrows it.
 import assert from "node:assert/strict";
-import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
-import { forgetText, type ReadingId } from "@civicsmith/intake-text";
-import { askHold, transact } from "@civicsmith/kernel-store";
+import { judgeBytes, releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { pairReadAnew } from "../../src/consumers.ts";
-import { InquiryState } from "../../src/state.ts";
-import { DAY, inDocument, onQuestion, PARA, text, type World, world } from "./support.ts";
+import { bytesOf, DAY, inDocument, MINUTE, onQuestion, PARA, text, type World, world } from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const VOTE = "The Board approved the lease of pier one without a vote on Tuesday.";
@@ -232,40 +229,42 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const inquiry = InquiryState.of(w.inquiries);
-    const document = await w.read(text(VOTE, FEES));
+    const said = text(VOTE, FEES);
+    const document = await w.read(said);
     const { question } = await w.open(LEASE, { about: [{ document }] });
     const { leg } = await w.cite(question, inDocument(document, PARA(0)));
     await w.settle();
-    const ground = { ground: "unlawful_to_hold" } as const;
-    const { store } = w.capture;
-    const by = {
-      producedBy: { component: C.INQUIRY_PACKAGE.name, version: "1.0.0" },
-      actor: (await w.as("ann")).caller,
+    /** Has the storage hold other bytes in the place of the file's, or its own again. */
+    const store = async (bytes: Uint8Array) => {
+      const { objects } = await env.FILES.list();
+      for (const { key } of objects) if (key.includes(sha256(bytesOf(said)))) await env.FILES.put(key, bytes);
     };
-    const forgotten = await askHold(store, { form: "bundle", bundle: document }, (hold) =>
-      transact(store, by, (tx) => forgetText(inquiry.given.text, tx, document, ground, by.actor, hold)),
-    );
-    assert.ok(forgotten.ok);
-    w.readOtherwise(document);
-    await w.settle();
     const told = async () =>
       (await w.items("ann")).map((one) => [one.summary.code, one.detail?.code, one.door?.length]);
     const conditions = async () => (await w.shown(question)).basis.legs[0]?.conditions.map((one) => one.what);
-    const cleared = ["undetermined", "text_cleared", 1];
-    assert.deepEqual([await told(), await conditions()], [[cleared], ["text_cleared"]]);
-    // The consumer's own step is told of the first reading after, as no contract can have a text cleared here.
-    const anew = async (reading: string) => {
-      const ctx = inquiry.given.whole();
-      const readings = [{ document, reading: reading as ReadingId, before: null }];
-      inquiry.write(null, (tx) => pairReadAnew(inquiry, tx, ctx, readings));
-      await w.settle();
+    const altered = async () => {
+      await store(bytesOf(said.toUpperCase()));
+      const now = new Date(w.clock.now()).toISOString() as Instant;
+      w.clock.advance(MINUTE);
+      const judged = await judgeBytes(w.safety, await w.as("scheduler"), document, null, now);
+      assert.deepEqual(judged, { ok: true, value: "altered" });
     };
-    await anew("reading-1");
-    assert.deepEqual(await told(), [cleared]);
+    await altered();
+    // What is cited is of another chain than the reading to come has, and in other words.
+    w.readOtherwise(document);
+    const { sql } = state.storage;
+    const [piece] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_content%_piece'").toArray();
+    sql.exec(`UPDATE "${piece?.name}" SET words = 'The Board let pier nine go.', digest = '${"a".repeat(64)}'`);
+    await w.settle();
+    const cleared = ["undetermined", "text_cleared", 1];
+    assert.deepEqual([await told(), await conditions()], [[cleared], ["out_of_use", "text_cleared"]]);
     assert.equal(await w.refused("ann", C.keepCited, { question, leg, document, reason }), "accepted");
     assert.deepEqual(await told(), []);
-    await anew("reading-2");
+    await store(bytesOf(said));
+    await w.pass(2 * DAY);
+    assert.deepEqual([await told(), await conditions()], [[["undetermined", "read_again", 2]], ["read_again"]]);
+    await altered();
+    await w.settle();
     assert.deepEqual(await told(), [cleared]);
   },
 });
