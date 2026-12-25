@@ -161,7 +161,8 @@ export const called: (text: string) => View = calledImpl;
 export const identifier: (text: string) => View = identifierImpl;
 /** Shows a number, as the member's language writes it. */
 export const figure: (value: number) => View = figureImpl;
-/** Shows a local day, `YYYY-MM-DD`, written out. */
+/** Shows a local day, `YYYY-MM-DD`, written out; or, where no more than that is known, a month, `YYYY-MM`, or a year,
+ *  `YYYY`. */
 export const day: (value: string) => View = dayImpl;
 /** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
 export const moment: (at: string) => View = momentImpl;
@@ -603,11 +604,12 @@ export type FactShown = { readonly name: Phrase; readonly value: ViewPart; reado
 /** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
 export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
 
-/** A thing in a graph of connections: its key; its name, as the record has it; what it is, `unstated` where a source says
+/** A thing in a graph of connections: its key; its name, as the record has it, or `null` where the record has none, which
+ *  is then said in the name's place; what it is, `unstated` where a source says
  *  that there was one and not which; what its card says; and whether exploring stopped at it by its limit. */
 export type GraphThing = {
   readonly key: string;
-  readonly name: string;
+  readonly name: string | null;
   readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated";
   readonly card: readonly ViewPart[];
   readonly stopped?: boolean;

@@ -1,0 +1,123 @@
+// Entering somebody or something for the record to follow, for People.
+
+import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import {
+  act,
+  type Choice,
+  field,
+  fold,
+  form,
+  layout,
+  type Phrase,
+  type Reading,
+  row,
+  said,
+  strong,
+  together,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { OPS } from "./ops.ts";
+import { entityThing, iconOf, kindWord, note } from "./parts.ts";
+
+/** What can be entered here, by whether something other than a person or an organization is looked at. A court case is
+ *  entered where its court and its number are asked for, so it is not among them. */
+const KINDS: Readonly<Record<"whom" | "anything", readonly (readonly [EntityKind, Phrase])[]>> = {
+  whom: [
+    ["person", "screen.people.kind-person"],
+    ["body", "screen.people.kind-body"],
+    ["institution", "screen.people.kind-institution"],
+    ["movement", "screen.people.kind-movement"],
+  ],
+  anything: [
+    ["person", "screen.people.kind-person"],
+    ["body", "screen.people.kind-body"],
+    ["institution", "screen.people.kind-institution"],
+    ["movement", "screen.people.kind-movement"],
+    ["office", "screen.people.kind-office"],
+    ["ordinance", "screen.people.kind-ordinance"],
+    ["contract", "screen.people.kind-contract"],
+    ["fund", "screen.people.kind-fund"],
+    ["parcel", "screen.people.kind-parcel"],
+    ["source", "screen.people.kind-source"],
+  ],
+};
+
+/** Those that already have a name like the one typed, so that nobody is entered twice. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+function alreadyThere(near: Reading<Page<Entity>> | undefined): View | null {
+  if (near?.is !== "read") return null;
+  const { items } = near.value;
+  return items.length === 0
+    ? note("screen.people.near-none")
+    : together(
+        note("screen.people.near"),
+        layout(
+          "sheet",
+          ...items.map((one) =>
+            row({
+              key: one.id,
+              mark: withIcon(iconOf(one.kind)),
+              words: strong(entityThing(one)),
+              end: kindWord(one.kind),
+            }),
+          ),
+        ),
+      );
+}
+
+export const adding = (given: {
+  readonly anything: boolean;
+  readonly near: Reading<Page<Entity>> | undefined;
+  readonly typed: (name: string) => void;
+  readonly made: (entity: string) => void;
+}): View =>
+  fold(
+    "add",
+    given.anything ? "screen.people.add-anything" : "screen.people.add",
+    form(
+      field({
+        name: "new-name",
+        label: given.anything ? "screen.people.new-name-anything" : "screen.people.new-name",
+        takes: "line",
+        paused: (name) => given.typed(name.trim()),
+      }),
+      alreadyThere(given.near),
+      field({
+        name: "new-kind",
+        label: given.anything ? "screen.people.new-kind-anything" : "screen.people.new-kind",
+        takes: {
+          one: KINDS[given.anything ? "anything" : "whom"].map(
+            ([value, word]): Choice => ({ value, words: said(word) }),
+          ),
+        },
+        choices: given.anything ? "menu" : "plain",
+      }),
+      field({
+        name: "new-aliases",
+        label: "screen.people.new-aliases",
+        help: "screen.people.new-aliases-help",
+        takes: "lines",
+      }),
+      note("screen.people.new-says"),
+      layout(
+        "acts",
+        act(OPS.createEntity, {
+          args: ({ typed, chosen }) => {
+            const [label, kind] = [typed("new-name").trim(), chosen("new-kind")];
+            if (label === "") return { missing: "screen.people.new-name-needed" };
+            if (kind === null || kind === "") return { missing: "screen.people.new-kind-needed" };
+            const aliases = typed("new-aliases")
+              .split("\n")
+              .map((one) => one.trim())
+              .filter((one) => one !== "" && one !== label);
+            return { kind, label, aliases: [...new Set(aliases)] };
+          },
+          reason: "none",
+          label: "screen.people.follow-them",
+          tone: "primary",
+          then: ({ written: { entity } }) => given.made(entity),
+        }),
+      ),
+    ),
+  );

@@ -18,7 +18,8 @@
     "@civicsmith/ui-find": "workspace:*",
     "@civicsmith/ui-intake": "workspace:*",
     "@civicsmith/ui-settings": "workspace:*",
-    "@civicsmith/ui-shell": "workspace:*"
+    "@civicsmith/ui-shell": "workspace:*",
+    "@civicsmith/ui-subjects": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

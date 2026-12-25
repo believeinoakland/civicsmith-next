@@ -20,6 +20,7 @@ import {
   updates,
 } from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
+import { people, person } from "@civicsmith/ui-subjects";
 
 export const SCREENS: readonly AnyScreen[] = [
   // `ui/entry`
@@ -50,6 +51,9 @@ export const SCREENS: readonly AnyScreen[] = [
   ask,
   explore,
   registers,
+  // `ui/subjects`
+  people,
+  person,
   // `ui/settings`
   settings,
   account,

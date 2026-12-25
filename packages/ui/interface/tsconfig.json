@@ -14,6 +14,7 @@
     { "path": "../find" },
     { "path": "../intake" },
     { "path": "../settings" },
-    { "path": "../shell" }
+    { "path": "../shell" },
+    { "path": "../subjects" }
   ]
 }

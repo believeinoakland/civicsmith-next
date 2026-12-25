@@ -1,0 +1,130 @@
+// The offices in an organization: who holds each today, and which records each keeps, for whoever asks for some.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { Line } from "@civicsmith/substrate-organisations";
+import {
+  act,
+  type Choice,
+  called,
+  layout,
+  paragraph,
+  row,
+  said,
+  section,
+  state,
+  strong,
+  together,
+  type View,
+  type ViewPart,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { OPS } from "./ops.ts";
+import {
+  basisOf,
+  entityNamed,
+  gapless,
+  gradeOf,
+  labelIn,
+  type Named,
+  type Names,
+  note,
+  pager,
+  period,
+} from "./parts.ts";
+import { whoSaid } from "./people-rows.ts";
+import { type Part, turning, unasked } from "./person-page.ts";
+import { addKeeper } from "./person-stating.ts";
+
+const officeOf = (line: Line): string | null => ("entity" in line.from ? line.from.entity : null);
+export const whoKey = (office: string): string => `who ${office}`;
+export const keepsKey = (office: string): string => `keeps ${office}`;
+/** The offices whose post is in the organization, each once, as its lines have them. */
+export const officesIn = (lines: readonly Line[]): readonly string[] => [
+  ...new Set(lines.flatMap((line) => (line.withdrawn === null ? (officeOf(line) ?? []) : []))),
+];
+
+/** One statement that an office keeps the records on something, or answers for it. */
+const keeperRow = (names: Names, office: string, { names: ends, given }: Named<Line>): View =>
+  row({
+    key: given.id,
+    mark: withIcon("group"),
+    words: [
+      strong(entityNamed(names, office)),
+      gapless,
+      said(codeWord("organisations", given.kind)),
+      gapless,
+      entityNamed(ends, given.to.entity),
+    ],
+    end: gradeOf(given.assertion),
+    beneath: [
+      period(given.valid),
+      basisOf(ends, given.basis),
+      act(OPS.withdrawLine, {
+        key: given.id,
+        args: ({ reason }) => ({ line: given.id, reason }),
+        label: "screen.person.withdraw-statement",
+        tone: "quiet",
+      }),
+    ],
+  });
+
+// canon:27322k — Person
+export function officesOn(part: Part): ViewPart {
+  const { more, view } = part;
+  if (more.offices === undefined) return null;
+  const names = more.officeNames?.is === "read" ? more.officeNames.value.names : NO_NAMES;
+  return state(more.offices, ({ given: { items, next }, more: asked }) => {
+    const offices = officesIn(items);
+    const kept = offices.flatMap((office) => {
+      const reading = asked[keepsKey(office)];
+      if (reading?.is !== "read" || !("keeps" in reading.value)) return [];
+      const { given, names: ends } = reading.value.keeps;
+      return given.items.map((line) => keeperRow(names, office, { given: line, names: ends }));
+    });
+    const untold = offices.some((office) => (asked[keepsKey(office)] ?? unasked).is !== "read");
+    const choices = offices.flatMap((office): readonly Choice[] => {
+      const label = labelIn(names, office);
+      return label === null ? [] : [{ value: office, words: called(label) }];
+    });
+    return together(
+      section(
+        "screen.person.offices",
+        together(
+          offices.length === 0
+            ? note("screen.person.offices-none")
+            : layout(
+                "sheet",
+                ...offices.map((office) => {
+                  const who = asked[whoKey(office)] ?? unasked;
+                  return row({
+                    key: office,
+                    mark: withIcon("group"),
+                    words: strong(entityNamed(names, office)),
+                    beneath:
+                      who.is === "read" && "who" in who.value
+                        ? whoSaid(who.value.who)
+                        : who.is === "waiting"
+                          ? null
+                          : said("screen.subject.who-unread"),
+                  });
+                }),
+              ),
+          pager("offices", view.memory.turned.offices, next, turning(view, "offices")),
+        ),
+      ),
+      offices.length === 0
+        ? null
+        : section(
+            "screen.person.keeps",
+            together(
+              paragraph(said("screen.person.keeps-says")),
+              kept.length === 0 ? null : layout("sheet", ...kept),
+              untold ? note("screen.person.keeps-unread") : kept.length === 0 ? note("screen.person.keeps-none") : null,
+              addKeeper(part, choices),
+              note("screen.person.keeps-withdraw"),
+            ),
+          ),
+    );
+  });
+}
+const NO_NAMES: Names = { entity: () => "unread", document: () => "unread" };

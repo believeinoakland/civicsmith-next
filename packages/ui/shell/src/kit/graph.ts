@@ -69,6 +69,8 @@ const [LINE, UNDER] = [15, 16];
 const [LETTER, SMALLER, WORDS_LEAST, FREE, RING, EDGE] = [7.4, 6.4, 80, 8, 7, 16];
 
 const text = (value: string): Content => ({ is: "text", text: value });
+/** What a thing is called: its name, or, where the record has none, that it has none. */
+const callOf = (name: string | null): Content => (name === null ? sayIt("screen.shell.graph-unnamed") : text(name));
 const letters = (of: Content, most = Number.POSITIVE_INFINITY): Content => ({ is: "letters", of, most });
 const at = (value: number): string => value.toFixed(1);
 
@@ -243,7 +245,7 @@ function graphIn(
     const { name, is } = one;
     const limit = one.stopped === true && one.key !== center;
     const under = Math.max(long(sayIt(THINGS[is])), limit ? long(sayIt(LIMIT)) : 0);
-    const half = Math.max(WORDS_LEAST, LETTER * long(letters(text(name), NAME_MOST)), SMALLER * under) / 2;
+    const half = Math.max(WORDS_LEAST, LETTER * long(letters(callOf(name), NAME_MOST)), SMALLER * under) / 2;
     return [one.key, { is, limit, half }];
   });
   const joined = steps
@@ -255,7 +257,7 @@ function graphIn(
     pictured(center, new Map(sized), joined),
   );
   const drawn = steps.filter(({ from, to }) => bodies.has(from) && bodies.has(to) && from !== to);
-  const nameOf = (key: string): string => known.get(key)?.name ?? "";
+  const nameOf = (key: string): string | null => known.get(key)?.name ?? null;
   // One already on the trail is gone back to; any other goes at its end.
   const follow = (key: string): void => {
     const on = trail.indexOf(key);
@@ -267,7 +269,7 @@ function graphIn(
     const d = `M${start} Q${towards} ${end}`;
     const word = parts(one.word).map((part) => letters(part));
     const [, kind, means] = KINDS[one.kind];
-    const between = [text(`${nameOf(one.from)} → `), ...word, text(` → ${nameOf(one.to)}`)];
+    const between = [callOf(nameOf(one.from)), text(" → "), ...word, text(" → "), callOf(nameOf(one.to))];
     return element(
       "g",
       {
@@ -324,19 +326,19 @@ function graphIn(
         transform: `translate(${at(x)} ${at(y)})`,
         role: "button",
         "aria-current": middle ? "true" : null,
-        "aria-label": { words: [text(`${one.name}, `), sayIt(THINGS[one.is])] },
+        "aria-label": { words: [callOf(one.name), text(", "), sayIt(THINGS[one.is])] },
       },
       [
         shapeOf(one.is, r),
         ...(limit ? [element("circle", { class: "lim", r: r + RING })] : []),
-        element("text", { class: "n", "text-anchor": "middle", y: under(0) }, [letters(text(one.name), NAME_MOST)]),
+        element("text", { class: "n", "text-anchor": "middle", y: under(0) }, [letters(callOf(one.name), NAME_MOST)]),
         element("text", { "text-anchor": "middle", y: under(1) }, [sayIt(THINGS[one.is])]),
         ...(limit ? [element("text", { class: "lim", "text-anchor": "middle", y: under(2) }, [sayIt(LIMIT)])] : []),
       ],
       {
         key: `t-${one.key}`,
         tip: mark(
-          element("b", {}, [text(one.name)]),
+          element("b", {}, [callOf(one.name)]),
           ...parts(one.card),
           ...(limit ? [sayIt("screen.shell.graph-limit-means")] : []),
           sayIt(middle ? "screen.shell.graph-center" : "screen.shell.graph-click"),
@@ -383,11 +385,11 @@ function graphIn(
               class: now ? "mk-trailbtn now" : "mk-trailbtn",
               "aria-current": now ? "true" : null,
             },
-            [text(nameOf(key))],
+            [callOf(nameOf(key))],
             {
               key: `b-${key}`,
               tip: mark(
-                element("b", {}, [text(nameOf(key))]),
+                element("b", {}, [callOf(nameOf(key))]),
                 sayIt(now ? "screen.shell.graph-center" : "screen.shell.graph-trail-back"),
               ),
               on: { click: () => follow(key) },
@@ -410,7 +412,11 @@ function graphIn(
             words: [
               sayIt({
                 key: "screen.shell.graph",
-                values: { name: nameOf(center), count: bodies.size - 1, steps: drawn.length },
+                values: {
+                  name: nameOf(center) ?? { key: "screen.shell.graph-unnamed" },
+                  count: bodies.size - 1,
+                  steps: drawn.length,
+                },
               }),
             ],
           },
