@@ -888,7 +888,7 @@ export type DocumentForgetterRegistered = "document_forgetter_registered";
 export type DocumentForgetterUnexpected = "document_forgetter_unexpected";
 
 /** Takes the handle, a package's name and what that package offers to remove all it holds of a document:
- *  `intake/file-safety` its notes, views and copies, `intake/acquisition` the text and its place in the index, and
+ *  `intake/file-safety` its notes, views and copies, `intake/text` the text and its place in the index, and
  *  whichever packages of the corpus above them keep any of it. A package of another scope can't join the transaction
  *  and registers none: it answers nobody of a document held no more, and removes what it kept by `documentsGone`. There
  *  is one for each package. All are called in the transaction that expunges a document, in the order of

@@ -324,7 +324,7 @@ export const registerHypothesisTest: (ties: Ties, test: HypothesisTest) => Outco
 export type TextReader = (ctx: CallContext, document: DocumentId, value: string) => Promise<boolean | null>;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
- *  the reader of captured text that `intake/acquisition` keeps, which ties does not import. A captured document's bytes
+ *  the reader of captured text that `intake/text` keeps, which ties does not import. A captured document's bytes
  *  are a large file, which the record does not read; so a shared identifier is looked for in one through this reader
  *  alone, and until it is filled `judgeSharedIdentifier` refuses such an end `texts_unreadable`. */
 // canon:4c74gj — A connection's grade states how it was established, and nothing else

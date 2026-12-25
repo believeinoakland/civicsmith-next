@@ -560,7 +560,7 @@ function textRead(tally: Tally): View {
     ]),
     tally.nothingReads === null
       ? null
-      : paragraph(said("screen.find.nothing-reads"), space, said(codeWord("acquisition", tally.nothingReads))),
+      : paragraph(said("screen.find.nothing-reads"), space, said(codeWord("text", tally.nothingReads))),
   );
 }
 

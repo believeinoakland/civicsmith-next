@@ -160,7 +160,7 @@ function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more
             letter: standing.mayClaim,
             short: true,
           }),
-      part === null || RUNNING.has(part) ? null : said(codeWord("acquisition", part)),
+      part === null || RUNNING.has(part) ? null : said(codeWord("text", part)),
       machineRead ? tag("screen.document.machine-read") : null,
       typed ? said("screen.document.typed") : null,
       stale && !current ? tag("screen.document.read-otherwise-since", { as: "attention" }) : null,

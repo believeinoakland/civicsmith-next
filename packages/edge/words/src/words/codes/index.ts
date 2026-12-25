@@ -25,7 +25,7 @@ import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
-import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
+import { acquisition } from "./intake-acquisition.ts";
 import { addresses } from "./intake-addresses.ts";
 import { attestations, attestationsFailedOutcome } from "./intake-attestations.ts";
 import { capture } from "./intake-capture.ts";
@@ -55,6 +55,7 @@ import {
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
 import { inbox } from "./intake-inbox.ts";
+import { interpretation, interpretationReadingTakenTaken } from "./intake-interpretation.ts";
 import { memberSignIns, memberSignInsLoginKind } from "./intake-member-sign-ins.ts";
 import {
   review,
@@ -74,6 +75,7 @@ import {
   sourcesShownIs,
   sourcesSourceEntryDetail,
 } from "./intake-sources.ts";
+import { text, textBesideItemOf, textLookStands } from "./intake-text.ts";
 import {
   withholding,
   withholdingOpeningTells,
@@ -247,8 +249,11 @@ export const VOCABULARIES = {
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
   acquisition,
-  "acquisition.beside-item.of": acquisitionBesideItemOf,
-  "acquisition.reading-taken.taken": acquisitionReadingTakenTaken,
+  interpretation,
+  "interpretation.reading-taken.taken": interpretationReadingTakenTaken,
+  text,
+  "text.beside-item.of": textBesideItemOf,
+  "text.look-stands": textLookStands,
   attestations,
   "attestations.attestation-failed.outcome": attestationsFailedOutcome,
   capture,

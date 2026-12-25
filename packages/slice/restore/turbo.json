@@ -5,6 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**"
       ]

@@ -95,7 +95,9 @@ function again(view: DocumentView, document: string): View | null {
                   layout(
                     "small",
                     line(
-                      said({ key: "screen.document.reread-pages", values: { pages: all.pages } }),
+                      all.pages === null
+                        ? said("screen.document.reread-pages-untold")
+                        : said({ key: "screen.document.reread-pages", values: { pages: all.pages } }),
                       all.pictures === 0
                         ? null
                         : said({ key: "screen.document.reread-count-pictures", values: { pictures: all.pictures } }),
