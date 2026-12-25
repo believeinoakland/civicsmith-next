@@ -164,7 +164,7 @@ function citations(state: InquiryState): ConsumerSpec {
       state.write(ctx, (tx) => {
         runIn(tx, sql`DELETE FROM ${CITED_OWED} WHERE n = ${n}`);
         // What was newer already when the passage was cited is held against it too.
-        for (const newer of newerDocuments(state.given.capturing)(document) ?? [])
+        for (const newer of newerDocuments(state.given.reviewing)(document) ?? [])
           pair(state, tx, document, newer, "", null);
       });
       return true;
@@ -217,14 +217,14 @@ function feeds(state: InquiryState, limit: number) {
 function takeFeeds(state: InquiryState, ctx: CallContext): boolean {
   const { read, facts, stale } = feeds(state, 200);
   if (read.readings.length + facts.changed.length + stale.stale.length === 0) return false;
-  const { capturing } = state.given;
+  const { capturing, reviewing } = state.given;
   const documents = [...new Set([...read.readings, ...facts.changed].map((one) => one.document as Id<string>))];
   state.write(ctx, (tx) => {
     for (const document of documents) {
       const address = documentFacts(capturing, [document])[0]?.address ?? null;
       for (const older of address === null ? [] : documentsAt(capturing, address)) {
         if (older === document || !isCited(tx, older)) continue;
-        if ((newerDocuments(capturing)(older) ?? []).includes(document)) pair(state, tx, older, document, "", null);
+        if ((newerDocuments(reviewing)(older) ?? []).includes(document)) pair(state, tx, older, document, "", null);
       }
     }
     for (const { document, address, position } of stale.stale)

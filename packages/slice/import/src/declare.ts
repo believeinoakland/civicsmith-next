@@ -25,7 +25,7 @@ const DEPENDENCIES = [
     (name) => `kernel-${name}`,
   ),
   "found-signatures",
-  ...["fetch", "capture", "file-safety"].map((name) => `intake-${name}`),
+  ...["fetch", "capture", "file-safety", "gathering", "review", "withholding"].map((name) => `intake-${name}`),
   ...["basis", "bias", "case-document", "inquiry", "operations", "public-read", "publication"].map(
     (name) => `slice-${name}`,
   ),

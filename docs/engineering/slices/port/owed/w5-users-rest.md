@@ -13,7 +13,7 @@ Of "Owed by others" in [`w5-publication-contracts.md`](w5-publication-contracts.
 
 ## Owes
 
-- `slice/import`, `slice/inquiry`, `slice/steps`: their worlds still start capture by `startCapture`, and give `startSourcesFamily` its one handle three times, as `capture`. Whoever brings them `startCaptureFamily` gives what it answered there instead. `slice/restore`'s starts capture by hand too, and needs no sources.
+- `slice/steps`: its world still starts capture by `startCapture`, and gives `startSourcesFamily` its one handle three times, as `capture`. Whoever brings it `startCaptureFamily` (`claude/w4-capture-users-rest`) gives what it answered there instead. `slice/restore`'s starts capture by hand too, and needs no sources.
 - `docs/engineering/substrate/workflows/move-imports.mjs`: it takes for a new name only a package that holds nothing but items passed on, so it passes over the four pieces since they have their declarations. This unit ran a copy that names them.
 
 **What each landing still changes outside its pieces:**
