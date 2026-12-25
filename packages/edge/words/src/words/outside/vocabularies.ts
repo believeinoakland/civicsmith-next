@@ -2,13 +2,9 @@
 // (`../../outside.ts`), by their names.
 
 import { authority } from "../codes/kernel-authority.ts";
+import { members } from "../codes/kernel-members.ts";
 import { basis, basisLoweredBy, basisOriginKind, basisWithheldAs } from "../codes/slice-basis.ts";
-import {
-  caseDocument,
-  caseDocumentCalculationOutputIs,
-  caseDocumentCaseCalculationRecomputed,
-  caseDocumentSearchOutcome,
-} from "../codes/slice-case-document.ts";
+import { caseDocument } from "../codes/slice-case-document.ts";
 import {
   caseDrafts,
   caseDraftsEvidencePart,
@@ -16,6 +12,12 @@ import {
   caseDraftsMissingShownJudged,
   caseDraftsReadingSentIs,
 } from "../codes/slice-case-drafts.ts";
+import {
+  caseFacts,
+  caseFactsCalculationOutputIs,
+  caseFactsCaseCalculationRecomputed,
+  caseFactsSearchOutcome,
+} from "../codes/slice-case-facts.ts";
 import { docket, docketHomeDetails, docketPressureKind } from "../codes/slice-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication, publicationEntryBodyKind } from "../codes/slice-publication.ts";
@@ -23,20 +25,22 @@ import { browserCapture } from "../codes/tool-browser-capture.ts";
 
 export const OUTSIDE_VOCABULARIES = {
   "browser-capture": browserCapture,
+  members,
   authority,
   basis,
   "basis.origin-kind": basisOriginKind,
   "basis.lowered-by": basisLoweredBy,
   "basis.withheld-as": basisWithheldAs,
   "case-document": caseDocument,
-  "case-document.calculation-output.is": caseDocumentCalculationOutputIs,
-  "case-document.search-outcome": caseDocumentSearchOutcome,
-  "case-document.case-calculation.recomputed": caseDocumentCaseCalculationRecomputed,
   "case-drafts": caseDrafts,
   "case-drafts.reading-sent.is": caseDraftsReadingSentIs,
   "case-drafts.expunged-place.at": caseDraftsExpungedPlaceAt,
   "case-drafts.evidence-part": caseDraftsEvidencePart,
   "case-drafts.missing-shown.judged": caseDraftsMissingShownJudged,
+  "case-facts": caseFacts,
+  "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
+  "case-facts.search-outcome": caseFactsSearchOutcome,
+  "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
   docket,
   "docket.home-details": docketHomeDetails,
   "docket.pressure-kind": docketPressureKind,

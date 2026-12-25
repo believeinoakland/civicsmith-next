@@ -105,11 +105,11 @@ function restsOn(
           line(
             plain(maker),
             plain(citedAs),
-            seen(access, (how) => said(codeWord("case-document", how as "free"))),
+            seen(access, (how) => said(codeWord("case-facts", how as "free"))),
             seen(binding, ({ answer, body, because }) =>
               sentences(
                 seen(answer, (is) =>
-                  said({ key: codeWord("case-document", is as "binds"), values: { body: told(body) ?? "" } } as Phrase),
+                  said({ key: codeWord("case-facts", is as "binds"), values: { body: told(body) ?? "" } } as Phrase),
                 ),
                 quoted(because),
               ),
@@ -273,7 +273,7 @@ const independenceOf = ({ independence }: Beneath): ViewPart =>
             each(pair.through, (kind) =>
               said(
                 kind === "not_stated"
-                  ? codeWord("case-document", "not_stated")
+                  ? codeWord("case-facts", "not_stated")
                   : codeWord("basis.origin-kind", kind as "document"),
               ),
             ),

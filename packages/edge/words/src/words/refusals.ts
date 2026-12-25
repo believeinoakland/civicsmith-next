@@ -20,6 +20,7 @@ import type * as Withholding from "@civicsmith/intake-withholding";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
+import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
@@ -94,6 +95,7 @@ type OfOps =
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
   | RefusedBy<typeof Withholding>
+  | RefusedBy<typeof Members>
   | RefusedBy<typeof Authority>
   | RefusedBy<typeof Credentials>
   | RefusedBy<typeof Instance>
@@ -2874,6 +2876,12 @@ export const OWNERS_REFUSALS = {
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
+  authority: {
+    nothing_to_expunge: [
+      "There are no such words that you can see, or they are already gone.",
+      "Reload the page to see what is still there.",
+    ],
+  },
   capture: {
     hand_over_absent: [
       "The time for sending this file is over, or it was sent already.",
@@ -2999,6 +3007,7 @@ export const OWNERS_REFUSALS = {
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
+  authority: OwnRefusals<typeof Authority>;
   capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;

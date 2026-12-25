@@ -80,6 +80,9 @@
       "path": "packages/kernel/passages"
     },
     {
+      "path": "packages/kernel/members/test"
+    },
+    {
       "path": "packages/kernel/authority/test"
     },
     {
@@ -212,7 +215,7 @@
       "path": "packages/slice/ai-accounts/test"
     },
     {
-      "path": "packages/slice/ai-catalog"
+      "path": "packages/slice/ai-catalog/test"
     },
     {
       "path": "packages/slice/ai-use"
@@ -266,7 +269,7 @@
       "path": "packages/slice/case-document/test"
     },
     {
-      "path": "packages/slice/case-facts"
+      "path": "packages/slice/case-facts/test"
     },
     {
       "path": "packages/slice/case-judging"

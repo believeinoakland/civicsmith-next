@@ -9,6 +9,7 @@ import type * as Sources from "@civicsmith/intake-sources";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
+import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Docket from "@civicsmith/slice-docket";
@@ -20,14 +21,14 @@ import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../../bind.ts";
 /** The ops that a page for somebody outside the team asks or presses, by the owner each names. Joining is among them, and
  *  so is claiming a new installation. */
 type Asked = {
-  readonly authority: Pick<
-    typeof Authority,
-    "checkHandle" | "claim" | "enroll" | "inviteThroughJoinLink" | "ownFacts" | "readInvitation"
-  >;
   readonly "case-drafts": Pick<typeof ReviewCopies, "openReviewCopy" | "sendReading">;
   readonly credentials: Pick<typeof Credentials, "recover" | "resetPassword" | "signIn" | "signOut">;
   readonly docket: Pick<typeof Docket, "docketDoor" | "sendToDocket">;
   readonly instance: Pick<typeof Instance, "courtNotice" | "teamLanguages" | "teamZone" | "toldOfCourt">;
+  readonly members: Pick<
+    typeof Members,
+    "checkHandle" | "claim" | "enroll" | "inviteThroughJoinLink" | "ownFacts" | "readInvitation"
+  >;
   readonly "public-read": Pick<
     typeof PublicRead,
     | "checkFingerprint"
@@ -245,12 +246,6 @@ export const OUTSIDE_REFUSALS = {
 /** The codes by which an owner of these ops means something else than the others do: each owner is named, so that a code
  *  not listed here is known to mean what it does elsewhere. */
 export const OUTSIDE_OWNERS_REFUSALS = {
-  authority: {
-    nothing_to_expunge: [
-      "There are no such words that you can see, or they are already gone.",
-      "Reload the page to see what is still there.",
-    ],
-  },
   "case-drafts": {
     link_unknown: [
       "This link does not open anything. It may have ended, or have been copied incompletely.",
@@ -283,14 +278,20 @@ export const OUTSIDE_OWNERS_REFUSALS = {
     ],
   },
   instance: {},
+  members: {
+    nothing_to_expunge: [
+      "There are no such words that you can see, or they are already gone.",
+      "Reload the page to see what is still there.",
+    ],
+  },
   "public-read": {},
   sources: {},
 } as const satisfies {
-  readonly authority: OwnRefusals<typeof Authority>;
   readonly "case-drafts": OwnRefusals<typeof CaseDrafts>;
   readonly credentials: OwnRefusals<typeof Credentials>;
   readonly docket: OwnRefusals<typeof Docket>;
   readonly instance: OwnRefusals<typeof Instance>;
+  readonly members: OwnRefusals<typeof Members>;
   readonly "public-read": OwnRefusals<typeof PublicRead>;
   readonly sources: OwnRefusals<typeof Sources>;
 } & { readonly [Owner in keyof Asked]: unknown };

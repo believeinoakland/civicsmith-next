@@ -1,14 +1,14 @@
 // A public register's row in a case: an extract in the place of the file it stands in, held to what is quoted of it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { CitedPassage, RegisterExtract } from "@civicsmith/slice-case-facts";
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CitedPassage,
   caseEvidence,
   checkSentences,
   fixedWords,
-  type RegisterExtract,
+  readCaseDocument,
   writeCaseDocument,
 } from "../contract.ts";
 import {
@@ -170,6 +170,13 @@ test("a reader is told of the file a row stood in, how it came and by which dige
   const second = writeCaseDocument(citing([rowPassage(ROW)], [given]));
   assert.ok(second.includes(words["register.standing.stands"]));
   assert.ok(second.includes(words["register.came.given"].split("{")[0] ?? "-"));
+  // The address it was served from may since have been removed from the record, and is then said to be.
+  const { origin } = extract().file;
+  assert.ok(origin.came === "served");
+  const removed = citing([rowPassage(ROW)], [extract({ file: { ...rest, origin: { ...origin, address: null } } })]);
+  const third = writeCaseDocument(removed);
+  assert.ok(third.includes(words["register.address_removed"]) && !third.includes("bulk.zip"));
+  assert.deepEqual(readCaseDocument(third), { ok: true, value: removed });
   const { texts } = caseEvidence(citing()).of({ to: "material", material: REGISTER }) ?? assert.fail();
   assert.ok(texts.includes("PORT PIER LLC") && texts.includes("Contributions"));
   const on = (text: string) =>

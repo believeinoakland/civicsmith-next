@@ -20,7 +20,7 @@ import type {
   ListedPlan,
   Money,
   PriceLine,
-} from "../../contract.ts";
+} from "@civicsmith/slice-ai-catalog";
 import { result } from "./gate.ts";
 
 const CHECKS = [
@@ -60,11 +60,6 @@ const stated = <T extends string | boolean | Money | CheckAnswer | readonly Pric
 /** The ways a check is answered. */
 export const MET: CheckAnswer = { met: "yes", exceptions: [] };
 export const UNMET: CheckAnswer = { met: "no", exceptions: [] };
-export const EXCEPTED: CheckAnswer = {
-  met: "with_exceptions",
-  exceptions: ["Staff may read what is reported as abuse."],
-};
-
 /** The first program of the catalog whose sign-in ends so. */
 export function programEnding(ends: ProgramFacts["signInEnds"]): ProgramFacts {
   const found = programCatalog.find((one) => one.signInEnds === ends);

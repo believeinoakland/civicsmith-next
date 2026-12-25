@@ -21,7 +21,7 @@ import {
   startCapture,
   waitingFiles,
 } from "@civicsmith/intake-capture";
-import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
+import { armAttestations, FETCH_PACKAGE, forgetMemberSignIns, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
   FILE_SAFETY_ITEMS,
@@ -51,29 +51,17 @@ import {
   registerRestingReader,
 } from "@civicsmith/intake-withholding";
 import {
-  ACCESS_ITEMS,
   AUTHORITY_PACKAGE,
-  activeMemberReader,
   activeProjectReader,
-  contributeReader,
   counselMatterReader,
-  coverReader,
-  custodyReader,
   everyProjectReader,
   hiddenReader,
-  installClaim,
   joinedReader,
-  memberContributesReader,
   ownMatterReader,
   positionReader,
   projectFence,
   projectReader,
-  registerAccessItems,
-  registerConfidentialReader,
-  registerDemandKinds,
   registerKeepAway,
-  registerMemberSecrets,
-  registerPauseReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
@@ -105,6 +93,23 @@ import {
   teamReader,
   teamZoneReader,
 } from "@civicsmith/kernel-instance";
+import {
+  ACCESS_ITEMS,
+  activeMemberReader,
+  contributeReader,
+  coverReader,
+  custodyReader,
+  installClaim,
+  MEMBERS_PACKAGE,
+  memberContributesReader,
+  registerAccessItems,
+  registerConfidentialReader,
+  registerDemandKinds,
+  registerDepartureWatcher,
+  registerMemberSecrets,
+  registerPauseReader,
+  startMembers,
+} from "@civicsmith/kernel-members";
 import { itemReader } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -132,7 +137,7 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { fileKey, nameExporter, nameRestorer, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
@@ -142,7 +147,7 @@ import {
   startAiAccounts,
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
-import { keepAwayReader } from "@civicsmith/slice-ai-catalog";
+import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -394,7 +399,7 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import type { Installed, Release } from "../contract.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { isHypothesis, PACKAGES, PLANE_ACTOR, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -450,8 +455,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const instance = kept(
     startInstance(storeOf(INSTANCE_PACKAGE), opsOf(INSTANCE_PACKAGE), partsProbe(env, release, fleet), clock),
   );
-  const authority = kept(startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness));
-  const members = authority.root;
+  const { root: members, asked } = kept(
+    startMembers(storeOf(MEMBERS_PACKAGE), opsOf(MEMBERS_PACKAGE), clock, randomness),
+  );
+  const authority = kept(
+    startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness, asked),
+  );
+  const projects = authority.root;
   const credentials = kept(
     startCredentials(
       storeOf(CREDENTIALS_PACKAGE),
@@ -487,7 +497,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
-  kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
+  kept(registerAccessItems(members, itemsOf(MEMBERS_PACKAGE, ACCESS_ITEMS)));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----
@@ -495,8 +505,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const team = teamReader(instance);
   kept(registerTeamReader(record, team));
   const profiles = jurisdictionOf(profilesReader(instance), teamZoneReader(instance));
-  const position = positionReader(members);
-  const owners = projectReader(members);
+  const position = positionReader(projects);
+  const owners = projectReader(projects);
   kept(registerRecordProjects(record, owners));
   // The scheduler's own context, which sees the whole record: admitted once everything here has started.
   let whole: CallContext | null = null;
@@ -505,14 +515,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     position,
     owners,
     activeMember: activeMemberReader(members),
-    everyProject: everyProjectReader(members),
-    activeProject: activeProjectReader(members),
-    joined: joinedReader(members),
+    everyProject: everyProjectReader(projects),
+    activeProject: activeProjectReader(projects),
+    joined: joinedReader(projects),
     custody: custodyReader(members),
-    fence: projectFence(members),
-    hidden: hiddenReader(members),
-    ownMatter: ownMatterReader(members),
-    counselMatter: counselMatterReader(members),
+    fence: projectFence(projects),
+    hidden: hiddenReader(projects),
+    ownMatter: ownMatterReader(projects),
+    counselMatter: counselMatterReader(projects),
     cover: coverReader(members),
     jurisdiction: profiles.jurisdiction,
     view: profiles.view,
@@ -533,10 +543,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const aiCatalog = kept(
+    startAiCatalog({
+      ...holds(AI_CATALOG_PACKAGE),
+      confirmPassword: credentials.confirmPassword,
+      reach: {
+        fetchList: service === null ? null : listSource(service),
+        tester: fleet.tester,
+        send: service === null ? null : sendToService(service),
+      },
+      // With no adapter no AI is offered for any work.
+      adapters: [],
+      marks: PASS_MARKS,
+      listKeys: release.listKeys,
+      shippedList: release.list,
+    }),
+  );
   const aiAccounts = kept(
     startAiAccounts({
       ...holds(AI_ACCOUNTS_PACKAGE),
       ...common,
+      catalog: aiCatalog,
       projects: owners,
       secrets: kept(
         bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [
@@ -551,18 +578,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        fetchList: service === null ? null : listSource(service),
-        tester: fleet.tester,
         send: service === null ? null : sendToService(service),
       },
-      // With no adapter no AI is offered for any work.
-      adapters: [],
-      marks: PASS_MARKS,
-      listKeys: release.listKeys,
-      shippedList: release.list,
     }),
   );
-  kept(registerKeepAway(members, keepAwayReader(aiAccounts)));
+  kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
   const hosting =
     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
   kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
@@ -1081,6 +1101,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
       return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
+    }),
+  );
+  // The members are in the head and the sign-ins in the corpus, and no transaction joins two scopes, so fetch's opens
+  // here, once the member has left.
+  const itself = { producedBy: { component: PLANE_PACKAGE.name, version: release.build }, actor: PLANE_ACTOR };
+  kept(
+    registerDepartureWatcher(members, async (member) => {
+      transact(storeOf(FETCH_PACKAGE), itself, (tx) => {
+        forgetMemberSignIns(fetching, tx, member);
+        return { ok: true, value: true };
+      });
+      await armAttestations(fetching);
     }),
   );
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));

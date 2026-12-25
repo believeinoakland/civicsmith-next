@@ -7,10 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../fleet/agent"
+      "path": "../../kernel/members"
     },
     {
-      "path": "../../fleet/ai-tester"
+      "path": "../../fleet/agent"
     },
     {
       "path": "../../fleet/keyholder"
@@ -29,9 +29,6 @@
     },
     {
       "path": "../../found/jurisdictions"
-    },
-    {
-      "path": "../../found/signatures"
     },
     {
       "path": "../../kernel/authority"
@@ -53,6 +50,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../ai-catalog"
     }
   ]
 }

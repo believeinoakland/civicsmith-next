@@ -6,20 +6,20 @@ import type { ForTeam } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import { type Account, healthOf, lineOf, liveAccount, servedBy } from "./account.ts";
-import { Catalog, type Form, isAsked, judgeShipped, type ServingView } from "./catalog.ts";
+import { isAsked, ruledOutOn, type ServingAi } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
 import { type Against, against, againstLoan, covers, freeLeft, isMeasurable, unitOf } from "./limits.ts";
 import { isLentFor, loanTo } from "./loans.ts";
 import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
-import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, memberOf, namedTo, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
 import { sequenceFor } from "./ranking.ts";
-import { keptNow, setting } from "./settings.ts";
+import { setting } from "./settings.ts";
 import { flag, said, whole } from "./shapes.ts";
 import type { AiState, Put } from "./state.ts";
 import { END_USER, TOLD, USE_HOLD } from "./tables.ts";
@@ -48,9 +48,8 @@ export type Work = {
 /** What judging needs, read once for the call. */
 type Bench = {
   readonly state: AiState;
-  readonly catalog: Catalog;
+  readonly catalog: Catalog.CatalogNow;
   readonly days: Days;
-  readonly terms: Terms;
 };
 
 type Refusal<Code extends string = C.ChooseCode> = {
@@ -58,7 +57,7 @@ type Refusal<Code extends string = C.ChooseCode> = {
   readonly code: Code;
 } & C.ChooseDetail;
 
-type Serves = { readonly ok: true; readonly held: Account; readonly view: ServingView; readonly room: C.Room };
+type Serves = { readonly ok: true; readonly held: Account; readonly view: ServingAi; readonly room: C.Room };
 /** Why work goes on past an account that cannot serve it, where it does though it is the first. */
 type Passes = "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "unattended_ruled_out";
 type Cannot = Refusal & { readonly passes: Passes | null };
@@ -76,7 +75,7 @@ const PASSED_AS: { readonly [C in NoRoom]: Passes | null } = {
 /** Judges one account for a piece of work: its own state first, then its AIs, then its provider, then its limits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot {
-  const { state, catalog, terms } = bench;
+  const { state, catalog } = bench;
   const cannot = (code: C.ChooseCode, detail: C.ChooseDetail = {}, passes: Cannot["passes"] = null): Cannot => ({
     ok: false,
     code,
@@ -92,14 +91,14 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
   if (!isWarningAccepted(catalog, held)) return cannot("warning_unaccepted");
   if (!pays(held, work)) return cannot("use_switched_off");
   if (work.isUnattended) {
-    const words = catalog.ruledOutOn(held);
+    const words = ruledOutOn(catalog, held);
     if (words !== null)
       return cannot("unattended_ruled_out", { ruledOut: [{ account: held.account, words }] }, "unattended_ruled_out");
   }
 
   const served = servedBy(catalog, held).map((view) => ({
     view,
-    why: reasonsOn(catalog, view, work.part, terms, held),
+    why: catalog.offered(view.ai, held, { part: work.part, project: work.project, member: work.answers }),
   }));
   const offered = served.flatMap(({ view, why }) => (why.length === 0 && isAsked(view) ? [view] : []));
   const prefers =
@@ -124,7 +123,7 @@ export function judge(bench: Bench, held: Account, work: Work): Serves | Cannot 
 }
 
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
-export function isWarningAccepted(catalog: Catalog, held: Account): boolean {
+export function isWarningAccepted(catalog: Catalog.CatalogNow, held: Account): boolean {
   const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
   return warning === null || warning.version === held.warning?.version;
 }
@@ -140,12 +139,12 @@ function pays(held: Account, { part, use }: Work): boolean {
 export function roomFor(
   { state, catalog, days }: Bench,
   held: Account,
-  view: ServingView,
+  view: ServingAi,
   work: Work,
 ): C.Room | { readonly code: NoRoom; readonly detail: C.ChooseDetail } {
   let { tokens, calls } = work.room;
-  const most = boundBy(view.prices(held.plan), "most", tokens, calls);
-  let money: C.Money | null = null;
+  const most = boundBy(view.prices, "most", tokens, calls);
+  let money: Catalog.Money | null = null;
   let taken: C.ChooseDetail | null = null;
   /** The money a step may take where so much is left, or less if another limit has said so. */
   const holdTo = (free: Decimal, currency: string): void => {
@@ -212,7 +211,7 @@ function stepBefore(state: AiState, act: string): Pick<Account, "account" | "own
 /** Whether a recipient may be sent the work: the member it is for was told of it, or, for work of no one member's, one
  *  of the paying account's owners. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner, to: C.Recipient): boolean {
+export function isTold(state: AiState, { answers }: Work, payer: C.AccountOwner, to: Catalog.Recipient): boolean {
   const who = answers === null ? ownersNow(state, payer) : [answers];
   return who.some(
     (member) =>
@@ -368,7 +367,7 @@ type Ready = { readonly place: Outcome<unknown, PositionCode>; readonly days: Da
 export async function ready(state: AiState, ctx: CallContext, work: Pick<Work, "project" | "member">): Promise<Ready> {
   const place = await placeFor(state, ctx, work);
   const days = await daysFor(state, ctx);
-  await judgeShipped(state);
+  await state.catalog.ready();
   return { place, days };
 }
 
@@ -393,7 +392,7 @@ async function placeFor(
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export function barred(state: AiState, ctx: CallContext, work: Work, { place }: Ready): Refusal | null {
   const no = (code: C.ChooseCode): Refusal => ({ ok: false, code });
-  const kept = keptNow(state);
+  const kept = state.keptNow();
   if (kept === null) return no("keep_away_unreadable");
   if (kept.team) return no("team_kept_away");
   const { member, project } = work;
@@ -411,18 +410,13 @@ export function barred(state: AiState, ctx: CallContext, work: Work, { place }: 
 export const wantsSuggestions = (state: AiState, member: Actor): boolean =>
   setting(state, { kind: "member", member }, "suggestions")?.value === true;
 
-export const benchOf = (state: AiState, days: Days, work: Pick<Work, "project" | "answers">): Bench => ({
-  state,
-  catalog: new Catalog(state),
-  days,
-  terms: termsFor(state, work.project, work.answers),
-});
+export const benchOf = (state: AiState, days: Days): Bench => ({ state, catalog: state.catalog.now(), days });
 
 // ---- holding ----
 
 /** The name a member goes by with a provider, drawn when it is first needed. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-function endUser(state: AiState, put: Put, member: Actor | null, provider: C.AiProviderId): C.EndUserId | null {
+function endUser(state: AiState, put: Put, member: Actor | null, provider: Catalog.AiProviderId): C.EndUserId | null {
   if (member === null) return null;
   const row = state.row(sql`SELECT name FROM ${END_USER} WHERE member = ${member} AND provider = ${provider}`);
   if (row !== null) return row.name as C.EndUserId;
@@ -432,12 +426,12 @@ function endUser(state: AiState, put: Put, member: Actor | null, provider: C.AiP
 }
 
 /** The door a call under an account's key goes by, or `null` where the gateway adds none or the list names none. */
-const doorOf = (catalog: Catalog, { plan, way }: Account): C.Chosen["door"] =>
+const doorOf = (catalog: Catalog.CatalogNow, { plan, way }: Account): C.Chosen["door"] =>
   isAtGateway(way) ? (catalog.plan(plan)?.keyDoor ?? null) : null;
 
 /** What a step was given to ask its AI by, as its hold keeps it: once the account asks it otherwise, what the account
  *  presents no longer fits what the step would send. */
-export const askedAs = (catalog: Catalog, held: Account, form: Form | null): string | null =>
+export const askedAs = (catalog: Catalog.CatalogNow, held: Account, form: Catalog.AskedAi["form"]): string | null =>
   form === null ? null : JSON.stringify([form.adapter.name, doorOf(catalog, held)]);
 
 /** How often an AI raised what was not there, from how often what it raised was: the same counts seen from the other
@@ -462,9 +456,9 @@ export function hold(
   also: (put: Put) => void = () => undefined,
 ): C.Chosen {
   const id = state.draw("hold") as C.UseHoldId;
-  const found = view.form.part(work.part);
+  const found = view.form.parts[work.part];
   const now = state.nowMs();
-  const prices = catalog.plan(held.plan)?.money === "none" ? null : view.prices(held.plan);
+  const prices = catalog.plan(held.plan)?.money === "none" ? null : view.prices;
   // Kept whether or not a limit in money stands now, for one set later counts what this step's calls leave unstated.
   const money =
     room.money ??
@@ -474,7 +468,7 @@ export function hold(
     put(
       sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended, asked_by)
         VALUES (${id}, ${held.account}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
-          ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0}, ${askedAs(catalog, held, view.form)})`,
+          ${JSON.stringify([view.model, ...view.answersAs])}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.isUnattended ? 1 : 0}, ${askedAs(catalog, held, view.form)})`,
     );
     also(put);
     return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
@@ -518,7 +512,7 @@ export async function choose(
   const waited = await ready(state, ctx, work);
   const refused = barred(state, ctx, work, waited);
   if (refused !== null) return refused;
-  const bench = benchOf(state, waited.days, work);
+  const bench = benchOf(state, waited.days);
   const decided = decide(bench, work, asked);
   if (!decided.ok) return decided;
   const chosen = hold(bench, ctx, work, decided, decided.movedFrom);
@@ -532,7 +526,7 @@ export async function others(state: AiState, ctx: CallContext, asked: C.UseAsked
   if (work === null) return [];
   const waited = await ready(state, ctx, work);
   if (barred(state, ctx, work, waited) !== null) return [];
-  const bench = benchOf(state, waited.days, work);
+  const bench = benchOf(state, waited.days);
   const { list, end } = along(bench, work);
   if (end === null || end.ok || end.code !== "provider_down" || end.account === undefined) return [];
   const down = end.account;
@@ -569,7 +563,7 @@ export async function estimate(
       continue;
     }
     const waited = await ready(state, ctx, work);
-    const bench = benchOf(state, waited.days, work);
+    const bench = benchOf(state, waited.days);
     const decided = barred(state, ctx, work, waited) ?? decide(bench, work, asked);
     if (!decided.ok) {
       const { code, ruledOut } = decided;

@@ -8,8 +8,17 @@ import { mainConfiguration, ownCivicsmith } from "../contract.ts";
 const PACKAGES = new URL("../../../", import.meta.url);
 const TIERS = ["kernel", "intake", "substrate", "slice"] as const;
 
-/** Libraries of their tier: they keep nothing, start nothing and offer no op. */
-const LIBRARIES = ["kernel/grammar", "intake/addresses", "slice/basis", "slice/case-document", "slice/seal-format"];
+/** Libraries of their tier: they keep nothing, start nothing and offer no op. The two readers of `kernel/passages` are
+ *  registered with the record. */
+const LIBRARIES = [
+  "kernel/grammar",
+  "kernel/passages",
+  "intake/addresses",
+  "slice/basis",
+  "slice/case-document",
+  "slice/case-facts",
+  "slice/seal-format",
+];
 
 /** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */
 const STARTED_BY_THE_RECORD = "kernel/record-declared";

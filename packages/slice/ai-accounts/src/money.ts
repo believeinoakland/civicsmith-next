@@ -9,7 +9,7 @@ import {
   multiply,
   parseDecimal,
 } from "@civicsmith/found-calc";
-import type { Metered, Money, PriceLine } from "../contract.ts";
+import type { Metered, Money, PriceLine } from "@civicsmith/slice-ai-catalog";
 import type { Read } from "./shapes.ts";
 import { record } from "./shapes.ts";
 

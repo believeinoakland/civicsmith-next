@@ -23,14 +23,13 @@ import {
   expungeHistory,
   focusOf,
   type HistoryExpunging,
+  openVersionReader,
   type Promoted,
   promote,
   readBundle,
   readFile,
-  readPassage,
   registerFileReferences,
   registerFocusReader,
-  registerPassageReader,
   registerUseReader,
   type VersionKey,
 } from "../../contract.ts";
@@ -38,7 +37,6 @@ import {
   bindTerms,
   cites,
   documentOf,
-  INSIDE,
   id,
   inline,
   inTx,
@@ -94,7 +92,7 @@ export const Cases = casesObject({
     const w = await world(s);
     value(registerFileReferences(w.notes, NOTE, () => []));
     value(registerUseReader(w.record, () => ({ use: "released" })));
-    value(registerPassageReader(w.record, () => INSIDE));
+    const versionOf = value(openVersionReader(w.record));
     const first = value(
       writeNote(w, {
         files: [
@@ -130,8 +128,11 @@ export const Cases = casesObject({
       ["clean words", "plain words"],
       "what a version left holds",
     );
-    const cited = { document: first.bundle, extent: { kind: "document" } };
-    refusedWith(await readPassage(w.notes, w.ctx.ann, cited, first.version), "passage_unknown");
+    assert.equal(
+      versionOf(w.notes, w.ctx.ann, first.bundle, first.version),
+      null,
+      "a passage cited from it is in none",
+    );
     refusedWith(writeNote(w, { target: { bundle: first.bundle, base: first.version } }), "base_unknown");
     assert.equal(revise(w, second, "later words").landed, "promoted", "the document goes on");
   },

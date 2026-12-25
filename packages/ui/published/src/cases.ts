@@ -71,6 +71,7 @@ const listed = ({
 export const toCases: PathStep = { words: said("screen.cases.title"), to: screenAddress(AT.case) };
 
 /** Every published case, the most recently published first, with whose they are and what the team has at stake. */
+// canon:5c6yd3 — Published cases
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 export const casesOf = (reading: Reading<CasesPage>, turned: Turned, turn: (to: Turned) => void): View =>
   together(

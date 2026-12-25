@@ -3,26 +3,28 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Recipe, TableInput } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type {
+  AcceptedWork,
+  AttestationByDay,
+  CaseLeg,
+  ChainFinding,
+  CitedStandard,
+  Credit,
+  CustodyHopByDay,
+  Material,
+  MemberAttestation,
+  RecipeCalculation,
+} from "@civicsmith/slice-case-facts";
 import {
-  type AcceptedWork,
-  type AttestationByDay,
   type CaseDocument,
-  type CaseLeg,
   CHECKS,
   CHECKS_VERSION,
-  type ChainFinding,
-  type CitedStandard,
-  type Credit,
-  type CustodyHopByDay,
   chainFacts,
   checkCaseDocument,
   type DisclosedContradiction,
   type DocumentCheck,
   lensFingerprint,
-  type Material,
-  type MemberAttestation,
   type NormJudged,
-  type RecipeCalculation,
   type Sentence,
 } from "../contract.ts";
 import {

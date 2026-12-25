@@ -11,9 +11,3 @@ test("every table whose rows travel in an export has a reading, and no other doe
   assert.equal(AUTHORITY_READINGS.owner, AUTHORITY_PACKAGE.name);
   assert.deepEqual(Object.keys(AUTHORITY_READINGS.tables).sort(), [...travelling].map(String).sort());
 });
-
-// canon:5eypw9 — Your account
-test("no export carries what members chose for themselves, which nobody else reads", () => {
-  const settings = AUTHORITY_PACKAGE.tables.find((table) => String(table.name) === "member_settings");
-  assert.equal(settings?.exportClass, "never");
-});

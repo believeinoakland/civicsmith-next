@@ -117,12 +117,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConnectionEnd",
       "ConnectionMalformed",
       "ConnectionState",
+      "GatewayChanged",
+      "GatewayCode",
+      "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
       "KeyGiveCode",
       "KeyReturned",
       "Keyholder",
       "OtherProvider",
+      "OwnAiNameMalformed",
       "PlaceMalformed",
       "ProviderRoute",
       "ProviderSignIn",
@@ -642,23 +646,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["InboxKindTaken"],
   },
   "kernel/authority": {
-    between_packages: [
-      "ClaimSpent",
-      "FenceFenced",
-      "FenceOpen",
-      "MaterialKeptAway",
-      "NotTheScheduler",
-      "ProjectPrefix",
-    ],
-    starting: [
-      "ClaimSecretEmpty",
-      "ConfidentialReaderRegistered",
-      "DemandKindsRegistered",
-      "KeepAwayRegistered",
-      "PauseReaderRegistered",
-      "SecretsRegistered",
-      "StakeWatcherRegistered",
-    ],
+    between_packages: ["FenceFenced", "FenceOpen", "MaterialKeptAway", "NotTheScheduler", "ProjectPrefix"],
+    starting: ["KeepAwayRegistered", "StakeWatcherRegistered"],
   },
   "kernel/credentials": {
     between_packages: [
@@ -721,6 +710,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     starting: ["KeyDuplicated", "SlugMismatch"],
     names: ["CoreFieldName"],
+  },
+  "kernel/members": {
+    between_packages: ["ClaimSpent"],
+    starting: [
+      "ClaimSecretEmpty",
+      "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
+      "DepartureWatcherRegistered",
+      "PauseReaderRegistered",
+      "SecretsRegistered",
+    ],
   },
   "kernel/notice": {
     between_packages: [
@@ -802,6 +802,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TargetKindMalformed",
     ],
   },
+  "kernel/passages": {
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
+    between_packages: ["NotCitableYet"],
+  },
   "kernel/provenance": {
     starting: [
       "ActReaderRegistered",
@@ -840,14 +844,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/record": {
-    starting: [
-      "AnnotationEmpty",
-      "FilesUndeclared",
-      "NewerDocumentsReaderRegistered",
-      "PassageReaderRegistered",
-      "StandsOutside",
-      "VersionReaderTaken",
-    ],
+    starting: ["AnnotationEmpty", "FilesUndeclared", "VersionReaderTaken"],
     between_packages: [
       "AddressedAnnotation",
       "AnnotationAddressed",
@@ -873,7 +870,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HeldRow",
       "HistoryExpunged",
       "IdUnknown",
-      "NotCitableYet",
       "NotFlagged",
       "OverlappingDivergence",
       "PendingAnnotation",
@@ -1065,14 +1061,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CallCredential",
       "CallMade",
       "HoldAbsent",
-      "ListFormatUnknown",
-      "ListMalformed",
       "NotAnswered",
       "NotThisAccounts",
       "ProviderTrouble",
       "QuestionHidden",
-      "SendToService",
     ],
+  },
+  "slice/ai-catalog": {
+    between_packages: ["ChangesFrom", "ListFormatUnknown", "ListMalformed", "SendToService"],
+    starting: ["AccountsRegistered"],
   },
   "slice/basis": {
     between_packages: [
@@ -1113,7 +1110,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-document": {
     between_packages: [
-      "CalculationInputMalformed",
       "CaseFormatUnknown",
       "CaseMalformed",
       "CaseMethodUnknown",
@@ -1138,6 +1134,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MissingToldTo",
       "StatementFacts",
     ],
+  },
+  "slice/case-facts": {
+    between_packages: ["CalculationInputMalformed"],
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],

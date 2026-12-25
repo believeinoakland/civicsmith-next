@@ -15,7 +15,6 @@ for (const cases of [
   "capture",
   "files",
   "focus",
-  "newer",
   "versions",
   "cascades",
   "expunge",

@@ -4,6 +4,7 @@
 
 import { AUTHORITY_PACKAGE } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE } from "@civicsmith/kernel-members";
 import {
   declareTable,
   type ExportClass,
@@ -193,7 +194,7 @@ export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
     SEALED_SECRETS,
   ],
   idKinds: [],
-  dependsOn: [AUTHORITY_PACKAGE.name],
+  dependsOn: [MEMBERS_PACKAGE.name, AUTHORITY_PACKAGE.name],
 });
 
 /** What the exported rows name: no file, text or history. A table that comes to name one states it here. */

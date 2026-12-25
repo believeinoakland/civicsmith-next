@@ -1,6 +1,6 @@
 // A throwaway key that signs a list as `ssh-keygen -Y sign` does, so the tests hold the package to a real signature.
 import { NS_AI_LIST } from "@civicsmith/found-signatures";
-import type { SignedList } from "../../contract.ts";
+import type { SignedList } from "@civicsmith/slice-ai-catalog";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 function joined(...parts: readonly Uint8Array[]): Uint8Array {

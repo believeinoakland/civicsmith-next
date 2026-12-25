@@ -41,6 +41,7 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   type Answer,
   admitCaller,
@@ -152,7 +153,13 @@ const CAPTURE: PackageDeclaration<"corpus"> = {
   scope: "corpus",
   tables: [],
   idKinds: [DOC],
-  dependsOn: [PROVENANCE_PACKAGE.name, AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name, FETCH_PACKAGE.name],
+  dependsOn: [
+    PROVENANCE_PACKAGE.name,
+    MEMBERS_PACKAGE.name,
+    AUTHORITY_PACKAGE.name,
+    CREDENTIALS_PACKAGE.name,
+    FETCH_PACKAGE.name,
+  ],
 };
 
 /** Each member's browser, as their requests carry it. */
@@ -251,6 +258,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
+  const membersStore = value(bindPackage(store, MEMBERS_PACKAGE));
   const authorityStore = value(bindPackage(store, AUTHORITY_PACKAGE));
   const credentialsStore = value(bindPackage(store, CREDENTIALS_PACKAGE));
   const provenanceStore = value(bindPackage(store, PROVENANCE_PACKAGE));
@@ -259,6 +267,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
 
   const ops = createOps<string, string>(clock);
+  const membersOps = value(bindOpsPackage(ops, MEMBERS_PACKAGE));
   const authorityOps = value(bindOpsPackage(ops, AUTHORITY_PACKAGE));
   const credentialsOps = value(bindOpsPackage(ops, CREDENTIALS_PACKAGE));
   const provenanceOps = value(bindOpsPackage(ops, PROVENANCE_PACKAGE));
@@ -266,7 +275,8 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   const captureOps = value(bindOpsPackage(ops, CAPTURE));
   const schedulerOps = value(bindOpsPackage(ops, SCHEDULER_PACKAGE));
 
-  const authority = value(startAuthority(authorityStore, authorityOps, clock, randomness));
+  const roster = value(startMembers(membersStore, membersOps, clock, randomness));
+  const authority = value(startAuthority(authorityStore, authorityOps, clock, randomness, roster.asked));
   const sealKey = options.sealKey === null ? undefined : (options.sealKey ?? SEAL_KEY);
   const credentials = value(startCredentials(credentialsStore, credentialsOps, clock, randomness, undefined, sealKey));
   const known = (name: unknown): ResolvedCaller | undefined =>
@@ -289,10 +299,10 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(roster.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
-  value(registerConfidentialReader(authority.root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(roster.root, kind, async () => []));
+  value(registerConfidentialReader(roster.root, async () => 0));
   value(registerQuestionCheck(credentials.root, async () => true));
 
   const record = createRecord(clock, randomness);
@@ -334,9 +344,9 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     gate: true as boolean | null,
     acts: new Map<string, Mandate>(),
   };
-  const contributes = contributeReader(authority.root);
-  const active = activeMemberReader(authority.root);
-  const memberContributes = memberContributesReader(authority.root);
+  const contributes = contributeReader(roster.root);
+  const active = activeMemberReader(roster.root);
+  const memberContributes = memberContributesReader(roster.root);
   const start: FetchStart = {
     store: fetchStore,
     ops: fetchOps,
@@ -429,7 +439,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     const enter = async (handle: string) => ({
       session: (await done(stranger, signIn, { handle, password: PASSWORD, computer: "own" })).session as string,
     });
-    value(installClaim(authority.root, ONE_TIME));
+    value(installClaim(roster.root, ONE_TIME));
     await done(stranger, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
     const fay = await enter("fay");
     const sessions: Record<string, { readonly session: string }> = { fay };

@@ -34,7 +34,7 @@ As of 25 December 2026 (01:15 UTC), written by Port #14 for Port #15. **This is 
 ## Queued, in this order
 
 1. **The jobs above:** `w2-passages` and the check of `w2-members` first, side by side; then what waits for each. Eight workers at once are the most this machine takes.
-2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export` and `slice/restore`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The decisions in the descriptions of 486, 488, 490, 495, 496 and 497 have no number yet, unless the discussion session says otherwise. The description of 488 recommends a canon entry under `wx0txe` for the list of published cases.
+2. **With the discussion session:** `canon package-keys` is to be run anew for wave 3's packages, `fleet/keyholder`, `kernel/passages`, `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/export`, `slice/restore` and `ui/published`. It folds a later wave's contracts once the porting session tells it that they are on `main`. The decisions in the descriptions of 486, 488, 490, 495, 496, 497, 500, 499 and 501 are items 560 to 568, in that order; those of 455, 458, 459, 469, 472, 470, 473, 482, 503 and 505 are items 570 to 579, in that order. The entry that 488 recommends under `wx0txe`, for the list of published cases, is folded (`5c6yd3`).
 3. **Wave 4 onward,** by `ORDER.md`. Contracts may be prepared a wave ahead: on paper first, checked blind, folded, then the pieces, which worked well for waves 2 and 3. A family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it. Ruling 546's words in `ui/published` go with the docket, wave 10.
 4. **Not in the waves:** each tie of a product to a step (555, in `slice/steps`), before `slice/action` and `slice/assistant` are written; what the designs ask of `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
 5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). `ui/question` waits for `slice/inquiry` (wave 8); the others for their packages.
@@ -64,7 +64,7 @@ He can't look a question up by its key: name it by what it asks. Most were decid
 - **For the screens:** which notes about a document's text a member sees when nothing is missing from it (`q3nxh09s0`).
 - **Nothing built:** a judgment whose rule didn't apply (`q6nvarze9`); a hold keeps the threat that prompted it (`qnyhe57s7`); an escalation that ends for no breach (`qtf3kk4sw`); when a plan's phase starts (`qc5c2wp2h`); the assistant's work of a member who left the project (`qwxyq8vv6`).
 - **Raised last:** whether a member may take out of a stage what another member put there (`q21epqkh7`); whether a response taken back after it was listed stays on the public docket, or only a notice of it (`q7tgj9am9`).
-- **Answered, not folded yet:** six answers of his, recorded as rulings 558 and 559, are the next discussion session's first job.
+- **Answered and folded:** six answers of his, recorded as rulings 558 and 559 (pull request 502).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
 
 Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, Devin and Tabnine, aren't offered before they are tried. Technical: a recipe from outside is held to `found/calc`'s `cells` bound, with a figure in `found/runtime-limits`.
@@ -77,7 +77,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 560, given out by the discussion session |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 580 (569 is kept for a point still with the discussion session), given out by the discussion session |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
