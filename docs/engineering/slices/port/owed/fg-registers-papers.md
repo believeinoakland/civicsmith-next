@@ -50,8 +50,8 @@ What the prompt of each unit must now say otherwise. For all: read this page, `r
 
 ## For the canon
 
-- A new entry for `slice/register-list`, and `12yhgm` and `s2v2jc` as `w9-registers-contracts.md` now words them, with the keys divided among the three.
-- `0vxfpt` stays until the landing, and goes with it. One sentence of it is untrue already: "No code brings rows in from a register yet." The code of `slice/registers` on `main` does, though the profiles list no register yet, so only one that a member names. In its place: "The code there is goes by the order in which files were read, and knows no period.".
+- Written, and waiting for `qmtnbmfd3` (`fold-730-register-list-WAITS.json`): a new entry for `slice/register-list`, and `12yhgm` and `s2v2jc` as `w9-registers-contracts.md` now words them, with the keys divided among the three.
+- `0vxfpt` stays until the landing, and goes with it. Folded (item 730, `ctgsq7gcm`): one sentence of it was untrue: "No code brings rows in from a register yet." The code of `slice/registers` on `main` does, though the profiles list no register yet, so only one that a member names. In its place: "The code there is goes by the order in which files were read, and knows no period.".
 - `nj9e72` stays: nothing of it is a register's but the standing of a file, which these papers add. `1a76ee` stays: that a reason is asked for a register's earlier file comes with the landing, and is a part of it alone.
 
 ## Asked of Bob
