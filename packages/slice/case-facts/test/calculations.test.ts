@@ -8,6 +8,7 @@ import {
   calculationKey,
   calculationMalformedAt,
   calculationResults,
+  DATA_NESTING,
   evaluationOptions,
   type RecipeCalculation,
   readCalculationInput,
@@ -46,6 +47,18 @@ test("a table and a figure are read back as they were written, and a table as of
   assert.deepEqual(read.fields, RENTS.fields);
   assert.equal(writeCalculationInput(read), RENTS_FILE);
   assert.equal(writeCalculationInput(read), RENTS_FILE);
+});
+
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("a cell nested as deep as a carried input may be is read back, and a deeper one is never written", () => {
+  // The table, its rows and the row are three levels of the text themselves.
+  const nested = (levels: number): TableInput => ({
+    fields: [{ name: "a", type: "string" }],
+    rows: [{ a: JSON.parse("[".repeat(levels) + "]".repeat(levels)) }],
+  });
+  const deepest = writeCalculationInput(nested(DATA_NESTING - 3));
+  assert.equal(writeCalculationInput(inputOf(deepest)), deepest);
+  assert.throws(() => writeCalculationInput(nested(DATA_NESTING - 2)), TypeError);
 });
 
 test("a text that is no input's is refused", () => {

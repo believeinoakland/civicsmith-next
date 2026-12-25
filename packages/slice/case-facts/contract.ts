@@ -893,7 +893,7 @@ export const DATA_NESTING: number = DATA_NESTINGImpl;
 /** Takes a table or a figure as a recipe is given it, and returns the bytes it is carried and fingerprinted as:
  *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell a
  *  row does not have is written as an empty one, which the engine reads alike, and what is no field of the table is
- *  left out. A row given as cells that are not as many as the fields is a defect and throws. */
+ *  left out. A row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const writeCalculationInput: (input: TableInput | Figure) => string = writeCalculationInputImpl;

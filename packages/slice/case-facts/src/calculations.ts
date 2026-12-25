@@ -81,8 +81,14 @@ function stated(input: TableInput): StatedTable {
 }
 
 // canon:fp4kz9 — What the case file holds
-export const writeCalculationInput = (input: TableInput | Figure): string =>
-  canonicalJson((isTable(input) ? stated(input) : { figure: only(input, FIGURE) }) as unknown as JsonValue);
+export function writeCalculationInput(input: TableInput | Figure): string {
+  const text = canonicalJson(
+    (isTable(input) ? stated(input) : { figure: only(input, FIGURE) }) as unknown as JsonValue,
+  );
+  // `readCalculationInput` would refuse it, so a case that carried it could never be recomputed.
+  if (pastNesting(text, DATA_NESTING)) throw new TypeError("a cell nests deeper than a carried input may");
+  return text;
+}
 
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export function readCalculationInput(text: string): Outcome<TableInput | Figure, CalculationInputMalformed> {
