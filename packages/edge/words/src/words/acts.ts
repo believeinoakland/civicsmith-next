@@ -610,7 +610,10 @@ export const ACTS = {
     "It is shown with the step. A question rests on it only once a member cites it.",
   ],
   unrefer_step: ["Take this question off the step", "The step stays with its other questions."],
-  untie_step_product: ["Take this off the step", "It stays in the record."],
+  untie_step_product: [
+    "Take back that you added this",
+    "It leaves the step unless somebody else added it too, or it came of work done for the step. It stays in the record.",
+  ],
   write_to_sharers: [
     "Write to the other projects",
     "Their owners read your message under your handle. It tells them that you draw on this step.",
