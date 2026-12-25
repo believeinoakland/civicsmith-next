@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 13:32 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 13:40 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
 **Port #16 is about to stop, and Bob starts Port #17** in a new container. It tells this session when it has taken over. Bob is away since 25 December, about 06:13 UTC.
 
@@ -33,6 +33,8 @@ As of 25 December 2026, 13:32 UTC, kept by Arch #12. One page, replaced whole ea
 
 The four cuts are before Bob ("With Bob", Cuts): should he decide otherwise, that fold is drawn anew.
 
+**Beside the waves,** the log of looks forgets what it took from a document that is expunged (678, item [697](rulings/697.md)).
+
 **Capture's family against the canon** (667): no entry that the canon words as not built was built by it. `8fe7av` still holds, by the package's own contract; `399deg` and `wp95fe` are publication's, `71d1gb` the docket's.
 
 ## Folds that wait
@@ -56,12 +58,12 @@ A new family is folded by one worker, by the words in its page under `port/owed/
 
 ## To do first
 
-1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 13:31 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 697. The decisions of every porting pull request merged up to 673 are numbered (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 13:39 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
+2. Next free item: 698. The decisions of every porting pull request merged up to 673, and of 678, are numbered; 676 was open (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
-**60 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**61 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
 **Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; the words for `j3d8gp`, and for `x6f6q1` and `jc4gqp` (these two in `port/owed/w5-publication.md`, on the branch `claude/w5-publication` until it merges); and the first signing of a case.
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
@@ -69,6 +71,7 @@ A new family is folded by one worker, by the words in its page under `port/owed/
   - `qpbfggyy6`: what may be done with a published case, and what readers see, after an older copy is put back ([616](rulings/616.md) (8))
   - `qmxtm1q7x`: is a source still known by their secret after a team moves ([618](rulings/618.md))
   - `qkrdzdmzv`: does a team's copy carry files still waiting in the inbox ([618](rulings/618.md))
+  - `qk9pwfqd5`: may a sign that something a source gave was removed for good stand in every member's part of a complete copy
   - `qe286610v`: what may be kept of a removed link between a source and a person ([670](rulings/670.md) (2))
 
 **Spreadsheets.** *Releases:* the words for `2r71bh` and `dd3db8`.

@@ -123,7 +123,7 @@ A worktree is `/home/user/<unit>`, a branch `claude/<unit>`. **How each ended is
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 697,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 673. 569 is kept for the answer to `qd8st048v` |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 698,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 673, and 678. 569 is kept for the answer to `qd8st048v` |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **Port #16's runs** | the branch `claude/p16-scratch`, never merged, under `scratch/p16/`: `runs/` has the arguments of every script, the programs that make them (`*-build.py`, `amend-670.py`), and `todo-p16.md`. Beside it stand the units' `account.md`, `left.md` and `pr.md`, one folder a run. Port #15's are on `claude/p15-scratch`, Port #14's on `claude/p14-scratch` |
