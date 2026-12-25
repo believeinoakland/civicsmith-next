@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
-import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   CAPTURE_READINGS,
@@ -634,6 +634,7 @@ export async function whole(
     RECORD_READINGS,
     PROVENANCE_READINGS,
     FETCH_READINGS,
+    ATTESTATIONS_READINGS,
     CAPTURE_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,
