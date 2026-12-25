@@ -13,15 +13,18 @@
 // **One document.** A document is the same under whichever fingerprint a text states it, sealed or plain, and two
 // whose bytes are the same are one document here. Which bytes a document is of, no text says where it states a sealed
 // one, so that is asked of the record as an edition or an entry is cleared (`CaptureReader`), kept as it is committed,
-// and stays though the team removes the document. By it alone it is judged here, for entries and editions alike,
-// whether an order names a document and whether one was deleted as unlawful to hold.
+// and stays though the team removes the document. An archive that a document was cut from holds its bytes too,
+// whichever document an act carries the archive with: which these are is asked and kept likewise (`ContainersReader`).
+// By that alone it is judged here, for entries and editions alike, whether an order names a document and whether one
+// was deleted as unlawful to hold.
 //
 // **What no signature covers.** Whose session delivered an entry; which document an entry brings; which bytes a
-// document published is of; that an owner let something in again; and what an owner said of the numbers of a case in a
-// copy put back. The first is shown, and of the last how the numbers stand. The others are each kept in one table and
-// travel in a copy, and no read for readers gives them: so none says that two fingerprints are one document, though
-// what an order withholds can show it, since each edition says which order withholds what of it. No draft, name or
-// handle of a member, or source is ever given here.
+// document published is of, and which archives hold them; that an owner let something in again; and what an owner said
+// of the numbers of a case in a copy put back. The first is shown, and of the last how the numbers stand. The others
+// are each kept in one table and travel in a copy, and no read for readers gives them: so none says that two
+// fingerprints are one document. What an order withholds, and what a document's deletion takes, can show it all the
+// same, since each edition says what went from it and by which entry, and an owner is told so before they sign
+// (`OtherForm`). No draft, name or handle of a member, or source is ever given here.
 //
 // **Who may ask.** A read here takes no caller: it answers a stranger as it answers a member, and withholds what an
 // order withholds. One whose comment says that it is internal does not withhold: it serves the packages that judge by
@@ -70,14 +73,19 @@ export declare const PUBLIC_DOCKET_PACKAGE: PackageDeclaration<PublishedScope>;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const PUBLIC_DOCKET_READINGS: OwnerReadings;
 
-/** Answers, for each document given and in the order given, the digest of the bytes it is of, or `null` for one with none
- *  or not held. */
+/** Answers, for each document given and in the order given, the digest of the bytes it is of, or `null` for one with
+ *  none or not held. */
 export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha256Hex | null)[];
 
+/** Answers, for each file given by its digest and in the order given, the digest of every archive that the record
+ *  knows those bytes to have been cut from, at any depth; none where it knows of none. */
+export type ContainersReader = (files: readonly Sha256Hex[]) => readonly (readonly Sha256Hex[])[];
+
 /** What the public docket is given at startup: its own handles; the clock; the reader of the producing team
- *  recorded; the reader of a project's owners, the one `kernel/record` is given; and the reader of documents' bytes,
- *  which the composition root fills from `intake/capture` and by which two documents of the same bytes are known for
- *  one. That reader answers at once, and what it says is kept and is shown to no reader. */
+ *  recorded; the reader of a project's owners, the one `kernel/record` is given; the reader of documents' bytes, by
+ *  which two documents of the same bytes are known for one; and the reader of the archives that hold some bytes. The
+ *  composition root fills the last two from `intake/capture`. They answer at once, and what they say is kept and is
+ *  shown to no reader. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export type PublicDocketStart = {
@@ -87,6 +95,7 @@ export type PublicDocketStart = {
   readonly team: TeamReader;
   readonly projects: ProjectReader;
   readonly captures: CaptureReader;
+  readonly containers: ContainersReader;
 };
 
 /** The public docket, as `slice/publication` and the packages above hold it. */
@@ -187,7 +196,8 @@ export type StoredFileAsked = { readonly bytes: number; readonly removals: numbe
 
 /** A deletion as its entry places it, for `slice/publication` to carry out: the entry, the ground, the key it is
  *  signed by, and what goes: an edition whole; a document, in each of some editions, by the fingerprint that edition
- *  states of it; or the copy an entry carries. */
+ *  states of it, or, where it carries it only inside an archive that came with another document, by that archive's
+ *  digest; or the copy an entry carries. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DeletionPlaced = { readonly by: EntryRef; readonly ground: DeletionGround; readonly key: SshPublicKey } & (
   | { readonly deletes: "edition"; readonly at: EditionRef }
@@ -320,25 +330,28 @@ export type Delivered = "by_signer" | "by_another_member";
 // ---- what refuses an edition or an entry ----
 
 /** The act brings a document that a court order that stands names, by whichever part and under whichever
- *  fingerprint, or one of the same bytes, or a file or a fingerprint that such an order withholds. The detail names
- *  the fingerprint or the file as the act states it (`file`), and the order. An entry that states a document without
- *  carrying it is refused too, but for a court order that goes without its copy, which waits for no other. */
+ *  fingerprint, or one of the same bytes, an archive that holds one, or a file or a fingerprint that such an order
+ *  withholds. The detail names the fingerprint or the file as the act states it (`file`), and the order. An entry
+ *  that states a document without carrying it is refused too, but for a court order that goes without its copy,
+ *  which waits for no other. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type MaterialUnderOrder = "material_under_order";
 
-/** The act brings a document, under whichever fingerprint, or one of the same bytes, or a file that went with it,
- *  that was deleted from an edition or an entry as unlawful to hold, and no owner has let it in again
- *  (`letInAgain`). The detail names it as the act states it (`file`), and the entry that deleted it (`order`). A
- *  court order that goes without its copy is not refused so. */
+/** The act brings a document, under whichever fingerprint, or one of the same bytes, an archive that holds one, or a
+ *  file that went with it, that was deleted from an edition or an entry as unlawful to hold, and no owner has let it
+ *  in again (`letInAgain`). The detail names it as the act states it (`file`), and the entry that deleted it
+ *  (`order`). A court order that goes without its copy is not refused so. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type MaterialUnlawful = "material_unlawful";
 
 /** The act states a document by a sealed fingerprint, and neither the record nor what was published before says of
  *  which bytes it is: the team holds it no more. Whether an order names those bytes can't be told, so it isn't
- *  published; the detail names the fingerprint (`file`). */
+ *  published; the detail names the fingerprint (`file`). A court order that goes without its copy is not refused so,
+ *  since none of its bytes are published. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type BytesUnknown = "bytes_unknown";
 
 /** The act says again words that a court order withholds, the order it places itself included; the detail gives the path
@@ -373,12 +386,19 @@ export type RefusalDetail = {
  *  - `to_compare`: a copy was put back, at the instant given, and no owner has said. No edition and no entry of the
  *    case is numbered. Every id drawn before stands so, a case nothing is held of among them.
  *  - `later_lost`: an owner found later ones, and this gives the last of each. Entries go on after the last found,
- *    whose text they chain to, so that a stranger sees what this copy lacks. An edition is numbered only where the
- *    last found is the last held: another would have to state one that nobody here can read, and the team begins a
- *    new case.
+ *    whose text they chain to, so that a stranger sees what this copy lacks. An entry may concern a lost edition, by
+ *    its number, and one on every edition is signed `through` the last found, so that it reaches all that was
+ *    published. What it says of a lost one is taken as its owner says it, since nobody here can look: a part of an
+ *    order that is found nowhere here is accepted, and withholds whatever of it is brought later. There is no such
+ *    edition here to stamp, to move or to delete, and an entry that would delete one or quote what changed in it is
+ *    refused `edition_unknown`. An edition is numbered only where the last found is the last held: another would
+ *    have to state one that nobody here can read, and the team begins a new case.
  *
- *  What a lost entry did is not known here, an order's hold or a withdrawal among it, and is placed again by an
- *  entry. */
+ *  What a lost entry did is not known here. So a copy put back shows again what an order withheld, or a deletion
+ *  took, by an entry it lacks, until an owner has settled the case's numbers (`settleNumbers`) and the order or the
+ *  deletion is placed again by an entry, which nothing else delays. Whoever shows a case that isn't `sure` says that
+ *  something later may be missing. The numbers of a finding, which run through every case, stand by themselves
+ *  (`settleFinding` of `slice/publication`). */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type NumbersStand =
@@ -387,26 +407,34 @@ export type NumbersStand =
   | { readonly numbers: "later_lost"; readonly edition: number; readonly entry: number };
 
 /** Takes the handle and a case, and returns how its numbers stand here. Whoever shows a published case from a copy
- *  put back can say by it that something later may be missing. Internal for any other id: whether one was drawn is
- *  told to nobody. */
+ *  put back says by it that something later may be missing. Internal for any other id: whether one was drawn is told
+ *  to nobody. */
 export declare const numbersOf: (docket: PublicDocket, of: Id<"CASE">) => NumbersStand;
 
-/** The case's numbers don't let the edition or the entry be numbered (`NumbersStand`); or, for `settleNumbers`, what
- *  is said to be the last is before what is held here, or is another text of the same number. */
+/** Takes the handle and returns when a copy was last put back, or `null` where none was. */
+export declare const putBackAt: (docket: PublicDocket) => Instant | null;
+
+/** The case's numbers don't let the edition or the entry be numbered (`NumbersStand`), or a finding's don't let it
+ *  be, which the detail names; or, of what an owner says was published, the last is before what is held here, or
+ *  something bears a number that another text has here. Two copies of the team then went on side by side, which no
+ *  number mends, and all stands as it stood. */
 export type NumbersUnsure = "numbers_unsure";
 
 /** Takes the handle, a case with its project, the last edition and the last entry the owner knows to have been
- *  published, and the digest of that entry's text, 0 and `null` where there is none, and an owner of the project,
- *  and settles how the numbers of the case stand, or refuses. The owner has compared them with what the team's old
- *  public address, another team's copy or a reader's shows, or knows that nothing later was published. It is their
- *  word: no check here can tell. Of a case held here the project is the one published; of another it is the caller's
- *  word. Who said it and when, the caller records first, where members read it. It may be said again when something
- *  later comes to light. */
+ *  published, each by its number and the digest of its text, `null` where there is none, and an owner of the
+ *  project, and settles how the numbers of the case stand, or refuses. The owner has compared them with what the
+ *  team's old public address, another team's copy or a reader's shows, or knows that nothing later was published. It
+ *  is their word: no check here can tell. Of a case held here the project is the one published; of another it is the
+ *  caller's word. Who said it and when, the caller records first, where members read it. It may be said again when
+ *  something later comes to light. */
 // canon:krb8v7 — A published case is revised only as a new edition
 export declare const settleNumbers: (
   docket: PublicDocket,
   of: { readonly case: Id<"CASE">; readonly project: Id<string> },
-  last: { readonly edition: number; readonly entry: number; readonly sha256: Sha256Hex | null },
+  last: {
+    readonly edition: { readonly number: number; readonly sha256: Sha256Hex } | null;
+    readonly entry: { readonly number: number; readonly sha256: Sha256Hex } | null;
+  },
   owner: Actor,
 ) => Outcome<NumbersStand, SignerNotOwner | NumbersUnsure>;
 
@@ -515,10 +543,11 @@ export type EntryDay = string;
  *  A part that names a document names it in each form. One document may stand under two fingerprints, sealed where a
  *  copy of it travels and plain where it went as it was sent, or be brought in twice as documents of the same bytes,
  *  and the order withholds each, in every edition and entry that has it, and refuses both to whatever is published
- *  while it stands. It goes on naming the document though the edition or the copy it was named by is deleted. A
- *  redacted copy that the team keeps as a document of its own is named by itself, and so is a file cut from a
- *  document and filed as one, such as a register's, whose rows an edition may print. One entry alone may be placed
- *  that states such a document, the order's own or a later order's that goes without its copy
+ *  while it stands. An archive that the record knows the document was cut from is withheld and refused with it,
+ *  though it is carried with another document. It goes on naming the document though the edition or the copy it was
+ *  named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself, and so is a
+ *  file cut from a document and filed as one, such as a register's, whose rows an edition may print. One entry alone
+ *  may be placed that states such a document, the order's own or a later order's that goes without its copy
  *  (`MaterialUnderOrder`), and this one leaves it readable: no order is complied with silently. It shows the
  *  document's fingerprint, its origin and its grade as that entry gives them, and neither the document nor where a
  *  copy of it is.
@@ -550,8 +579,8 @@ export type EntryDay = string;
  *  - `entry`: one entry of the case's docket: its text, its captured copy, and the reason it put on a stamp; and the
  *    document it states, carried or not, as a `file` names one.
  *
- *  An `edition` and a `field` name no document. The same thing said in other words, or within a longer text, is not
- *  found, and is named as a part of its own. */
+ *  An `edition` and a `field` name no document. The same thing said in other words, or within a longer text, or in
+ *  an archive the record doesn't know to hold it, is not found, and is named as a part of its own. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OrderedPart =
@@ -701,8 +730,9 @@ export type EntryBody =
   /** One document, named by the fingerprint that one of the editions the entry concerns states of it, is deleted
    *  from each of these that carries it, under whichever fingerprint, on this ground and for this reason, for anyone
    *  to read. The editions stay, with a stamp that says so. The document goes, and it alone: its original, its copy,
-   *  its text and each container it came in. What the edition's own signed text says of it stays, and so does a
-   *  table given from it to a calculation, or an order withholds them. It reaches no copy that anyone else holds. */
+   *  its text, each container it came in, and each archive the record knows to hold it, which an edition may carry
+   *  with another document. What the edition's own signed text says of it stays, and so does a table given from it
+   *  to a calculation, or an order withholds them. It reaches no copy that anyone else holds. */
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   | {
       readonly kind: "document_deletion";
@@ -786,7 +816,8 @@ export declare const readDocketEntry: (
 
 /** Takes the handle and a case, and returns the number its next entry must bear, the digest of the entry before it,
  *  and the case's newest edition, which an entry on every edition names, as far as its numbers let it be numbered
- *  (`NumbersStand`): after a later entry found, that one's number and digest are gone on from. */
+ *  (`NumbersStand`): after a later entry or edition found, that entry's number and digest are gone on from, and that
+ *  edition is the newest. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export declare const nextDocketEntry: (
   docket: PublicDocket,
@@ -865,8 +896,9 @@ export type EntryUnknown = "entry_unknown";
 export type EntryFinal = "entry_final";
 
 /** The order names a part the case, the edition or the docket does not have, a file or a field of an edition the
- *  entry does not concern or that is deleted, or a part the earlier order does not hold; the detail gives its place
- *  among the order's parts. Or the order a deletion rests on is no ground for it now (`DeletionGround`). */
+ *  entry does not concern or that is deleted, or a part the earlier order does not hold; but for what an entry says
+ *  of a lost edition (`NumbersStand`); the detail gives its place among the order's parts. Or the order a deletion
+ *  rests on is no ground for it now (`DeletionGround`). */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -922,13 +954,16 @@ export declare const clearEntry: (
   facts: EntryFacts,
 ) => Outcome<ClearedEntry, EntryRefusal, RefusalDetail>;
 
-/** Where a document that a part of an order names stands under a fingerprint that no part of the order gives: that
- *  fingerprint; the place among the order's parts of the first that names the document; and the editions, but for those
- *  deleted, and the entries that state it so. What the part withholds of the document it withholds there too. */
+/** Where a document that an order or a document's deletion names stands under a fingerprint that the entry doesn't
+ *  give: that fingerprint; the place among the order's parts of the first that names the document, `null` for a
+ *  deletion; and the editions, but for those deleted, and the entries that state it so. What the part withholds of
+ *  the document it withholds there too. A deletion takes it from the editions its entry concerns, which alone are
+ *  given then, and from no entry. Once the entry is placed, anyone can see by the stamps that the fingerprints are
+ *  of one document. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OtherForm = {
   readonly material: Sha256Hex;
-  readonly part: number;
+  readonly part: number | null;
   readonly editions: readonly EditionRef[];
   readonly entries: readonly EntryRef[];
 };
@@ -936,8 +971,8 @@ export type OtherForm = {
 /** What an entry would do if it were placed as things stand: the editions it would stamp of its own case, each it
  *  concerns, or, for a document's deletion, each of these that carries it; and, for an order that withholds, every
  *  edition of whatever case it would withhold something from, every docket entry it would withhold, and the other
- *  forms of what it names, so that the owner is told of what goes beyond what they named. For any other entry the
- *  last three are empty. */
+ *  forms of what it names, so that the owner is told of what goes beyond what they named. For a document's deletion
+ *  the last alone is given too, and for any other entry all three are empty. */
 export type EntryForeseen = {
   readonly stamps: readonly EditionRef[];
   readonly reaches: readonly EditionRef[];
@@ -964,15 +999,16 @@ export declare const foreseeEntry: (
 /** Takes the handle and an entry ready to commit, and places it on the case's public docket in one commit with every
  *  stamp it puts on an edition, or refuses and stores nothing. A withdrawal stamps the edition it names, or each
  *  through the one it names, and never one published later. An order stamps each edition its entry concerns and
- *  every other, of whatever case, that it withholds something from; its hold begins, or ends, with the commit. A
- *  deletion of an edition stamps it, and from the commit no read gives anything the edition said; that of a document
- *  stamps each edition it concerns that carries the document, and no read gives a file of it there; that of an
- *  entry's copy stamps nothing. What went is destroyed after, by `slice/publication`, whose `armCaseFiles` the
- *  caller then calls. A file that another edition or entry carries stays there, and stays readable: `whereIs` of
- *  `slice/publication` says beforehand where else each is, and there it is deleted by an entry of its own. No signed
- *  edition changes otherwise. An entry already placed with this text is answered as it stands. It waits for nothing,
- *  and all that `clearEntry` judged is judged again, the project's owners included. The moves are written, and a
- *  deleted edition's words forgotten, in the same commit, by the slot (`EditionsAsked`). */
+ *  every other, of whatever case, that it withholds something from, but none that this copy lacks (`NumbersStand`);
+ *  its hold begins, or ends, with the commit. A deletion of an edition stamps it, and from the commit no read gives
+ *  anything the edition said; that of a document stamps each edition it concerns that carries the document, and no
+ *  read gives a file of it there; that of an entry's copy stamps nothing. What went is destroyed after, by
+ *  `slice/publication`, whose `armCaseFiles` the caller then calls. A file that another edition or entry carries
+ *  stays there, and stays readable: `whereIs` of `slice/publication` says beforehand where else each is, and there
+ *  it is deleted by an entry of its own. No signed edition changes otherwise. An entry already placed with this text
+ *  is answered as it stands. It waits for nothing, and all that `clearEntry` judged is judged again, the project's
+ *  owners included. The moves are written, and a deleted edition's words forgotten, in the same commit, by the slot
+ *  (`EditionsAsked`). */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
@@ -1047,8 +1083,9 @@ export type Withholding = {
  *  the order's own entry says it (`says`), or, in their place, the order that withholds that entry. A deletion's
  *  says that the edition was deleted, on what ground and why, or, in the reason's place, the order that withholds
  *  that entry. That of a document deleted from the edition says which, by the fingerprint the edition states of it,
- *  on what ground and why, or the order that withholds that entry. None changes what the edition concludes, even
- *  where what went supported it. A stamp stands beside the edition, and none is ever removed, a deletion included. */
+ *  or by the digest of the archive where it was carried in another document's alone; on what ground; and why, or, in
+ *  the reason's place, the order that withholds that entry. None changes what the edition concludes, even where what
+ *  went supported it. A stamp stands beside the edition, and none is ever removed, a deletion included. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -1072,7 +1109,8 @@ export type Stamp = { readonly at: Instant } & (
       readonly is: "document_deleted";
       readonly entry: number;
       readonly ground: DeletionGround["is"];
-      readonly says: { readonly material: Sha256Hex; readonly reason: string } | { readonly withheld: OrderRef };
+      readonly material: Sha256Hex;
+      readonly reason: string | { readonly withheld: OrderRef };
     }
   | {
       readonly is: "ordered";
@@ -1181,10 +1219,11 @@ export type ActBrings = {
 };
 
 /** Takes the handle and what an act brings, and returns everything a standing order, or a deletion as unlawful to
- *  hold, has against it, each once, in the order given and the files first; none where nothing has. Every edition
- *  and entry is judged by it, before it is signed, as it is cleared and in its commit, so that nothing else judges
- *  which document is ordered. Internal: of an order it gives the reference and what the act itself states, never by
- *  which other fingerprint or document the order named it. */
+ *  hold, has against it, each once, in the order given and the files first; none where nothing has. A file it
+ *  carries is judged as an archive too, by what the record knows it to hold. Every edition and entry is judged by
+ *  it, before it is signed, as it is cleared and in its commit, so that nothing else judges which document is
+ *  ordered. Internal: of an order it gives the reference and what the act itself states, never by which other
+ *  fingerprint or document the order named it. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -1194,8 +1233,8 @@ export declare const barsOver: (
 ) => readonly Refused<MaterialUnderOrder | MaterialUnlawful | BytesUnknown | WordsUnderOrder, RefusalDetail>[];
 
 /** Takes the handle, the transaction that publishes an edition and the documents it states, and keeps of which bytes
- *  each is: by its fingerprint where that is the plain one, and else as the record says it then, or as was kept
- *  before. */
+ *  each is, and which archives hold them: by its fingerprint where that is the plain one, and else as the record
+ *  says it then, or as was kept before. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export declare const keepBytes: (docket: PublicDocket, tx: Transaction, documents: ActBrings["documents"]) => void;
 
@@ -1203,8 +1242,8 @@ export declare const keepBytes: (docket: PublicDocket, tx: Transaction, document
 export declare const startNumbers: (docket: PublicDocket, tx: Transaction, of: Id<"CASE">) => void;
 
 /** Takes the handle and an edition, and returns the entry that deleted it, with its day, or `null`; and each
- *  document deleted from it, by the fingerprint it states, with the entry that did. Every read of an edition asks
- *  this first. Internal: whatever an order withholds of those entries. */
+ *  document deleted from it, by the fingerprint it states or the digest of the archive that held it, with the entry
+ *  that did. Every read of an edition asks this first. Internal: whatever an order withholds of those entries. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export declare const deletionsOf: (
