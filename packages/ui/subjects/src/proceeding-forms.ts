@@ -2,7 +2,8 @@
 // its register, or giving a copy of one that needs an account; and what a decision makes of a law or rule.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { Follow, FollowSettings } from "@civicsmith/slice-following";
+import type { FollowSettings } from "@civicsmith/slice-follow-readings";
+import type { Follow } from "@civicsmith/slice-following";
 import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
 import {
   act,

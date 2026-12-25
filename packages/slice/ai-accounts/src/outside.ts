@@ -32,7 +32,8 @@ import type { Account } from "./account.ts";
 import { AI_PROGRAM_LOAN_PURPOSE, AI_PROGRAM_SIGN_IN_PURPOSE } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { emptyPlace } from "./places.ts";
-import { type AiState, MACHINE } from "./state.ts";
+import { MACHINE } from "./running.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, KEYHOLDER_CONNECTION, LOAN, PROGRAM_SIGN_IN, SIGN_IN } from "./tables.ts";
 
 /** The providers' programs and the keyholder of this copy; one it has not answers so to every call. */

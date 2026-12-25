@@ -152,7 +152,6 @@ const CAPTURE: PackageDeclaration<"corpus"> = {
     MEMBERS_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     CREDENTIALS_PACKAGE.name,
-    FETCH_PACKAGE.name,
     MEMBER_SIGN_INS_PACKAGE.name,
     ATTESTATIONS_PACKAGE.name,
   ],
@@ -340,7 +339,6 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     startFetch({
       store: fetchStore,
       ops: fetchOps,
-      scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
       contribute: contributes,
       activeMember,
       memberContributes: (member) => known(String(member)) !== undefined || memberContributes(member),

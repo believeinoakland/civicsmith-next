@@ -16,6 +16,7 @@
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {

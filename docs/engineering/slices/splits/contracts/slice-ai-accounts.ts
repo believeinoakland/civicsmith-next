@@ -1251,6 +1251,11 @@ export type MemberAccounts = {
  *  at once, so that whoever judges by it and then holds room awaits nothing between; whoever awaited one of the others
  *  judges anew by these. */
 export type AccountsHeld = {
+  /** Ends the loans whose lender left the project or the team, and is awaited before `mayPay` and `forWork` in every call:
+   *  a loan once refused for its lender's being away doesn't stand again when they are back. */
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  readonly ready: () => Promise<void>;
   /** Every account that may pay for the work, in the order they are used: the project's, the member's own, the team's,
    *  or as the member ranked them; for work of no one member's the team's alone. An account counts from when it was
    *  first turned on; one lent counts on the project's list while it is on, and never there for its lender. The order

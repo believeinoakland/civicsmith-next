@@ -7,7 +7,7 @@ import { hostOf, inBothSchemes } from "./address.ts";
 import { keyOf } from "./attempts.ts";
 import { copyAt, filedAs, httpsForm } from "./memento.ts";
 import { FetchState, runIn } from "./state.ts";
-import { ATTEMPT, HAND_OVER, HELD_ADDRESS, HELD_INDEX_ROW, INDEX_READ, INDEX_ROW, REACH, VISIT } from "./tables.ts";
+import { ATTEMPT, HELD_ADDRESS, HELD_INDEX_ROW, INDEX_READ, INDEX_ROW, REACH, VISIT } from "./tables.ts";
 
 /** The form two addresses are compared in here, one for both schemes: either may have been kept of the one cut. */
 const plain = (text: string): string => keyOf(httpsForm(text));
@@ -46,19 +46,27 @@ export function cutFetchedAddress(
   const names = (text: string): boolean => namesAddress(text, address);
   const isFiled = (text: string): boolean => filedAs(text) === filed;
 
-  each(own, sql`SELECT DISTINCT address AS text FROM ${ATTEMPT} WHERE instr(address, ${host}) > 0`, names, (text) => [
-    sql`UPDATE ${ATTEMPT} SET key = ${to}, address = ${kept}, moved_to = NULL WHERE address = ${text}`,
-  ]);
-  each(own, sql`SELECT DISTINCT moved_to AS text FROM ${ATTEMPT} WHERE instr(moved_to, ${host}) > 0`, names, (text) => [
-    sql`UPDATE ${ATTEMPT} SET moved_to = NULL WHERE moved_to = ${text}`,
-  ]);
+  each(
+    own,
+    sql`SELECT DISTINCT address AS text FROM ${ATTEMPT} WHERE instr(lower(address), ${host}) > 0`,
+    names,
+    (text) => [sql`UPDATE ${ATTEMPT} SET key = ${to}, address = ${kept}, moved_to = NULL WHERE address = ${text}`],
+  );
+  each(
+    own,
+    sql`SELECT DISTINCT moved_to AS text FROM ${ATTEMPT} WHERE instr(lower(moved_to), ${host}) > 0`,
+    names,
+    (text) => [sql`UPDATE ${ATTEMPT} SET moved_to = NULL WHERE moved_to = ${text}`],
+  );
   for (const either of inBothSchemes(address)) runIn(own, sql`DELETE FROM ${REACH} WHERE key = ${keyOf(either)}`);
 
   // An archive files an address under more spellings than one, and lists it under the folder it lies in too.
-  each(own, sql`SELECT DISTINCT key AS text FROM ${INDEX_READ} WHERE instr(key, ${host}) > 0`, isFiled, (text) => [
-    sql`DELETE FROM ${INDEX_READ} WHERE key = ${text}`,
-    sql`DELETE FROM ${INDEX_ROW} WHERE key = ${text}`,
-  ]);
+  each(
+    own,
+    sql`SELECT DISTINCT key AS text FROM ${INDEX_READ} WHERE instr(lower(key), ${host}) > 0`,
+    isFiled,
+    (text) => [sql`DELETE FROM ${INDEX_READ} WHERE key = ${text}`, sql`DELETE FROM ${INDEX_ROW} WHERE key = ${text}`],
+  );
   each(
     own,
     sql`SELECT DISTINCT original AS text FROM ${INDEX_ROW} WHERE instr(lower(original), ${host}) > 0`,
@@ -66,10 +74,15 @@ export function cutFetchedAddress(
     (text) => [sql`DELETE FROM ${INDEX_ROW} WHERE original = ${text}`],
   );
   // A document's index rows are of the address it was held from, which it is held from no more.
-  each(own, sql`SELECT DISTINCT key AS text FROM ${HELD_ADDRESS} WHERE instr(key, ${host}) > 0`, names, (text) => [
-    sql`DELETE FROM ${HELD_INDEX_ROW} WHERE document IN (SELECT document FROM ${HELD_ADDRESS} WHERE key = ${text})`,
-    sql`DELETE FROM ${HELD_ADDRESS} WHERE key = ${text}`,
-  ]);
+  each(
+    own,
+    sql`SELECT DISTINCT key AS text FROM ${HELD_ADDRESS} WHERE instr(lower(key), ${host}) > 0`,
+    names,
+    (text) => [
+      sql`DELETE FROM ${HELD_INDEX_ROW} WHERE document IN (SELECT document FROM ${HELD_ADDRESS} WHERE key = ${text})`,
+      sql`DELETE FROM ${HELD_ADDRESS} WHERE key = ${text}`,
+    ],
+  );
   each(
     own,
     sql`SELECT DISTINCT original AS text FROM ${HELD_INDEX_ROW} WHERE instr(lower(original), ${host}) > 0`,
@@ -77,12 +90,15 @@ export function cutFetchedAddress(
     (text) => [sql`DELETE FROM ${HELD_INDEX_ROW} WHERE original = ${text}`],
   );
 
-  each(own, sql`SELECT DISTINCT address AS text FROM ${VISIT} WHERE instr(address, ${host}) > 0`, names, (text) => [
-    sql`DELETE FROM ${VISIT} WHERE address = ${text}`,
-  ]);
   each(
     own,
-    sql`SELECT DISTINCT served_from AS text FROM ${VISIT} WHERE instr(served_from, ${host}) > 0`,
+    sql`SELECT DISTINCT address AS text FROM ${VISIT} WHERE instr(lower(address), ${host}) > 0`,
+    names,
+    (text) => [sql`DELETE FROM ${VISIT} WHERE address = ${text}`],
+  );
+  each(
+    own,
+    sql`SELECT DISTINCT served_from AS text FROM ${VISIT} WHERE instr(lower(served_from), ${host}) > 0`,
     names,
     (text) => [sql`DELETE FROM ${VISIT} WHERE served_from = ${text}`],
   );
@@ -91,18 +107,5 @@ export function cutFetchedAddress(
     sql`SELECT DISTINCT original AS text FROM ${VISIT} WHERE instr(lower(original), ${host}) > 0`,
     isFiled,
     (text) => [sql`DELETE FROM ${VISIT} WHERE original = ${text}`],
-  );
-}
-
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function cutHandOvers(signIns: Fetching, tx: Transaction, address: PublicAddress, kept: PublicAddress): void {
-  if (plain(address) === plain(kept)) return;
-  const own = joinTransaction(tx, FetchState.of(signIns).store);
-  const names = (text: string): boolean => namesAddress(text, address);
-  each(
-    own,
-    sql`SELECT DISTINCT address AS text FROM ${HAND_OVER} WHERE instr(address, ${narrowing(address)}) > 0`,
-    names,
-    (text) => [sql`DELETE FROM ${HAND_OVER} WHERE address = ${text}`],
   );
 }

@@ -102,6 +102,7 @@ import {
   wait as waitImpl,
 } from "./src/kit/states.ts";
 import {
+  bigNumber as bigNumberImpl,
   event as eventImpl,
   lanes as lanesImpl,
   sideBySide as sideBySideImpl,
@@ -622,6 +623,9 @@ export const steps: (given: readonly WalkStep[]) => View = stepsImpl;
 
 /** A fact of several that are read side by side: its name, what it is, and a line about it. */
 export type FactShown = { readonly name: Phrase; readonly value: ViewPart; readonly says?: ViewPart };
+/** Shows what a calculation came to, large, in a box of its own, with what it says and out of what under it. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export const bigNumber: (came: ViewPart, says: ViewPart) => View = bigNumberImpl;
 /** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
 export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
 
@@ -1018,6 +1022,11 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `first`, what has to be done between the member's press and the sending, and takes time: their key signs, or a
  *    large file is sent in parts, by `send`. It takes the arguments and returns them as they are to be sent, or what is
  *    missing. The button says that it is working meanwhile. It is never run for a dry run, which is given `args` alone.
+ *  - `every`, for several things picked, where the op takes one: its arguments for each of them, by its item, from those
+ *    that `args` gave. One press and one reason serve them all. Each is sent by itself, in their order: one refused stops
+ *    no other and is named with why, by `names`; where the program doesn't answer, the rest aren't sent, and how many
+ *    were done is said. The button says beforehand that each is done by itself. Not with `first`, `bytes` or `next`, nor
+ *    for an act a password confirms.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
@@ -1041,6 +1050,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly key?: string;
   readonly args: (given: Given) => Arguments<A> | Missing;
   readonly first?: (args: Arguments<A>, given: Given, send: SendStep) => Promise<Arguments<A> | Missing>;
+  readonly every?: (args: Arguments<A>) => readonly { readonly item: string; readonly args: Arguments<A> }[];
   readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;

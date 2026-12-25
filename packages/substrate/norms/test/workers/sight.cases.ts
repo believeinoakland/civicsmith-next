@@ -1,6 +1,6 @@
 // Sight across the core: what a norm answers of passages and events the call may not see, a restricted successor, the
-// hub size of the neighbours read, the events a fact names, a reading-room text's portions and forces, and a portion's
-// existence; each answered as if what the call may not see were not held.
+// hub size of the neighbours read, the events a fact names, a reading-room text's portions, forces and days checked,
+// and a portion's existence; each answered as if what the call may not see were not held.
 import assert from "node:assert/strict";
 import { type NeighboursCursor, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
@@ -20,6 +20,7 @@ import {
   readNorm,
   recordAdoption,
   recordForce,
+  recordKnownThrough,
   relationsOf,
   roleKinds,
   withdrawFact,
@@ -306,32 +307,37 @@ export const Cases = casesObject({
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  "a reading-room text's portions and forces are answered to no caller that is not a member": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
-    await portion(w, room, "1");
-    const force = await wrote(w, recordForce, {
-      norm: room.id,
-      path: "1",
-      force: "requires",
-      cites: whole(doc),
-      detail: null,
-      reason: "It says shall.",
-    });
-    for (const ctx of [w.ctx.assistant, w.ctx.sessionless]) {
-      const read = value(await act(w, readNorm, { norm: room.id }, ctx));
-      assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
-      refusedWith(portionOf(w.norms, ctx, room.id, "1" as never), "portion_unknown");
-      refusedWith(
-        await act(w, inForceAt, { norm: room.id, instrument: null, path: "1", date: "2025-01-01" }, ctx),
-        "portion_unknown",
-      );
-      assert.ok(!factHeld(w, force.id, ctx));
-    }
-    const member = value(await act(w, readNorm, { norm: room.id }));
-    assert.deepEqual([member.portions.length, member.forces.length], [1, 1]);
-  },
+  "a reading-room text's portions and forces, and a day checked against it, are answered to no caller that is not a member":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+      await portion(w, room, "1");
+      const force = await wrote(w, recordForce, {
+        norm: room.id,
+        path: "1",
+        force: "requires",
+        cites: whole(doc),
+        detail: null,
+        reason: "It says shall.",
+      });
+      const checked = { norm: room.id, through: "2026-06-10", reason: "Read that day." };
+      await wrote(w, recordKnownThrough, { ...checked, source: whole(doc) });
+      const elsewhere = await wrote(w, recordKnownThrough, { ...checked, source: whole(captured(w)) });
+      for (const ctx of [w.ctx.assistant, w.ctx.sessionless]) {
+        const read = value(await act(w, readNorm, { norm: room.id }, ctx));
+        assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
+        assert.deepEqual(read.knownThrough, [elsewhere]);
+        refusedWith(portionOf(w.norms, ctx, room.id, "1" as never), "portion_unknown");
+        refusedWith(
+          await act(w, inForceAt, { norm: room.id, instrument: null, path: "1", date: "2025-01-01" }, ctx),
+          "portion_unknown",
+        );
+        assert.ok(!factHeld(w, force.id, ctx));
+      }
+      const member = value(await act(w, readNorm, { norm: room.id }));
+      assert.deepEqual([member.portions.length, member.forces.length, member.knownThrough.length], [1, 1, 2]);
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a portion whose passage the viewer may not see is unknown to every read and ask": async (s) => {

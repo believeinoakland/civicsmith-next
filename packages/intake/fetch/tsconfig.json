@@ -2,8 +2,7 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": ".",
-    "types": ["node"]
+    "rootDir": "."
   },
   "include": ["contract.ts", "src"],
   "references": [
@@ -36,9 +35,6 @@
     },
     {
       "path": "../../kernel/provenance"
-    },
-    {
-      "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"

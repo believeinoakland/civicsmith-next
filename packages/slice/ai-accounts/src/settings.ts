@@ -6,13 +6,13 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { keyOf } from "./owners.ts";
-import { type AiState, json, type Put, textOrNull } from "./state.ts";
+import { json, type Put, textOrNull } from "./running.ts";
+import type { AiState } from "./state.ts";
 import { CHANGE, MEMBER_SETTING, PROJECT_CHANGE, TEAM_SETTING } from "./tables.ts";
 
 /** Each setting's name and what it holds; one never set has no row. */
 type Settings = {
   readonly assistant: C.AssistantReach;
-  readonly counts: boolean;
   readonly prefers: Catalog.AiId | null;
   readonly ranking: readonly C.AiAccountId[] | null;
   readonly suggestions: boolean;
@@ -45,6 +45,10 @@ export function putSetting<K extends keyof Settings>(
       ON CONFLICT (owner, name) DO UPDATE SET value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at`,
   );
 }
+
+// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
+export const wantsSuggestions = (state: AiState, member: Actor): boolean =>
+  setting(state, { kind: "member", member }, "suggestions")?.value === true;
 
 /** Records one change to an owner's AI, never with a secret. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change

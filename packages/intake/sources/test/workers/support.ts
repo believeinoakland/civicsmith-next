@@ -154,7 +154,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   scope: "corpus",
   tables: [],
   idKinds: [],
-  dependsOn: [SOURCES_PACKAGE.name, CAPTURE_PACKAGE.name, FETCH_PACKAGE.name],
+  dependsOn: [SOURCES_PACKAGE.name, CAPTURE_PACKAGE.name, FETCH_PACKAGE.name, MEMBER_SIGN_INS_PACKAGE.name],
 };
 /** The package that keeps links between documents. */
 const TIES: PackageDeclaration<"corpus"> = { ...ABOVE, name: pkg("substrate-ties"), dependsOn: [] };
@@ -329,7 +329,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFetch({
       store: stores.fetch,
       ops: holds.fetch,
-      scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),

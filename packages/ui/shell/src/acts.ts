@@ -47,6 +47,8 @@ type Standing = {
   receipt: { readonly by: string; readonly at: string } | null;
   /** Of an act on a set, the items refused, each with why. */
   itemsRefused: readonly { readonly item: string; readonly refusal: RefusalCame }[];
+  /** Of an act sent for each of several, how many were done of how many, where the program did not answer for one. */
+  cut: { readonly done: number; readonly all: number } | null;
   reason: string;
   password: string;
   /** Whether the act was refused for want of the password, which its op asks by its arguments. */
@@ -63,6 +65,7 @@ const begun = (): Standing => ({
   missing: null,
   receipt: null,
   itemsRefused: [],
+  cut: null,
   reason: "",
   password: "",
   wantsPassword: false,
@@ -283,7 +286,11 @@ export class Acts {
       ...(weight === "reversible" ? [] : [weightMeans(weight)]),
       ...(op.weight?.neverUndone === true ? [sayIt("mark.never-undone.means")] : []),
       ...(outside ? [sayIt("mark.outward.means")] : []),
-      ...(op.applies === "one" ? [] : [sayIt(MODES[op.applies])]),
+      ...(op.applies !== "one"
+        ? [sayIt(MODES[op.applies])]
+        : options.every === undefined
+          ? []
+          : [sayIt(MODES.item_by_item)]),
     );
     const button = element(
       "button",
@@ -327,6 +334,13 @@ export class Acts {
           ]
         : []),
       ...(at.refused === null ? [] : [this.#refusal(at.refused.op, options, at.refused.came, at.refused.whole)]),
+      ...(at.cut === null
+        ? []
+        : [
+            element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [
+              sayIt({ key: "screen.shell.act-cut", values: at.cut } satisfies Said),
+            ]),
+          ]),
       ...at.itemsRefused.map(({ item, refusal: one }) => {
         const named = options.names?.(item) as ViewPart | undefined;
         return element("div", {}, [...parts(named), this.#refusal(op, options, one, false)]);
@@ -593,6 +607,7 @@ export class Acts {
     at.unreached = false;
     at.receipt = null;
     at.itemsRefused = [];
+    at.cut = null;
     at.missing =
       asks.reason && at.reason.trim() === ""
         ? "screen.shell.reason-needed"
@@ -608,6 +623,7 @@ export class Acts {
     if (options.first === undefined) dropped();
     at.busy = true;
     this.#desk.redraw();
+    if (options.every !== undefined) return this.#sendEach(key, at, op, options, options.every(made.args as never));
     let came: Came;
     let by: OpDescription | null = op;
     let whole = true;
@@ -652,6 +668,46 @@ export class Acts {
     this.#came(key, at, { op, by, whole, args }, options, came);
   }
 
+  /** Sends an act for each of several, and tells of them together: what was refused, and where the program stopped
+   *  answering, how many were done. */
+  // canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
+  async #sendEach(
+    key: string,
+    at: Standing,
+    op: OpDescription,
+    options: AnyActOptions,
+    every: readonly { readonly item: string; readonly args: unknown }[],
+  ): Promise<void> {
+    const refused: { readonly item: string; readonly refusal: RefusalCame }[] = [];
+    let last: { readonly came: Came; readonly args: unknown } | null = null;
+    let done = 0;
+    let cut: Standing["cut"] = null;
+    for (const { item, args } of every) {
+      const came = await this.#desk.program.send(op.name, args, null);
+      if (came.is === "refused") {
+        if (saysSessionOver(came.refusal.code)) {
+          at.busy = false;
+          return this.#desk.sessionOver();
+        }
+        refused.push({ item, refusal: came.refusal });
+      } else if (came.is === "read") {
+        last = { came, args };
+        done += 1;
+      } else {
+        cut = { done, all: every.length };
+        break;
+      }
+    }
+    at.busy = false;
+    if (last !== null)
+      return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);
+    at.itemsRefused = refused;
+    at.cut = cut;
+    this.#desk.pressed(op.name, false);
+    this.#desk.sound("refused");
+    this.#desk.redraw();
+  }
+
   /** Sends a step of an act, and stops the act where it was not done. */
   // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
   #stepping = (wrote: () => void): SendStep =>
@@ -672,11 +728,16 @@ export class Acts {
       by,
       whole,
       args,
+      refused = null,
+      cut = null,
     }: {
       readonly op: OpDescription;
       readonly by: OpDescription | null;
       readonly whole: boolean;
       readonly args: unknown;
+      /** Of an act sent for each of several: those refused, and where it was cut short. */
+      readonly refused?: Standing["itemsRefused"] | null;
+      readonly cut?: Standing["cut"];
     },
     options: AnyActOptions,
     came: Came,
@@ -703,7 +764,8 @@ export class Acts {
       ...begun(),
       answered: op.nature === "look" ? "no" : forGood(op) ? "for_good" : "for_now",
       receipt: op.nature === "authored" && member !== null && stamped !== null ? { by: member, at: stamped } : null,
-      itemsRefused: refusedOf(written),
+      itemsRefused: refused ?? refusedOf(written),
+      cut,
     };
     this.#standing.set(key, now);
     if (now.answered === "for_now")

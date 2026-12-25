@@ -6,13 +6,14 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, heldAccount, liveAccount, wholeOf } from "./account.ts";
+import type { Used } from "./between.ts";
 import { catalogNow } from "./catalog.ts";
-import { type Days, daysFor } from "./days.ts";
 import { freeOf, loanStandingsOf, standingsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isActiveSession, maySet } from "./owners.ts";
+import type { Put } from "./running.ts";
 import { putChange } from "./settings.ts";
-import type { AiState, Put } from "./state.ts";
+import type { AiState } from "./state.ts";
 
 type Codes = NotASession | C.AccountAbsent | NotAnAdministrator | NotAnOwner;
 
@@ -43,20 +44,20 @@ export async function accountToSet(
 }
 
 /** An account as its owners see it, as it stands now. */
-export const shown = (state: AiState, catalog: Catalog.CatalogNow, days: Days, held: Account): C.AiAccount =>
+export const shown = (state: AiState, catalog: Catalog.CatalogNow, used: Used, held: Account): C.AiAccount =>
   wholeOf(state, catalog, held, {
-    limits: standingsOf(state, catalog, held, days),
-    free: freeOf(state, catalog, held),
-    lentTo: loanStandingsOf(state, catalog, held, days),
+    limits: standingsOf(catalog, used, held),
+    free: freeOf(catalog, used, held),
+    lentTo: loanStandingsOf(state, catalog, used, held),
   });
 
 /** The account of the id as its owners see it, read again after what was just written. */
 export async function answered(state: AiState, ctx: CallContext, id: C.AiAccountId): Promise<C.AiAccount> {
-  const days = await daysFor(state, ctx);
+  const used = await state.use.used(ctx);
   const catalog = await catalogNow(state);
   const held = heldAccount(state, id);
   if (held === null) throw new TypeError("ai-accounts: an account just written is not held");
-  return shown(state, catalog, days, held);
+  return shown(state, catalog, used, held);
 }
 
 /** Changes one account in one transaction, with the change recorded beside it. */

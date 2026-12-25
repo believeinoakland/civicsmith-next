@@ -3,7 +3,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { EntityKind } from "@civicsmith/substrate-entities";
-import type { Capacity, LineKind, PersonFactKind } from "@civicsmith/substrate-organisations";
+import type { Capacity, LineKind } from "@civicsmith/substrate-organisations";
+import type { PersonFactKind } from "@civicsmith/substrate-people";
 import {
   act,
   type Choice,

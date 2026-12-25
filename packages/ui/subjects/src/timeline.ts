@@ -1,7 +1,7 @@
 // The Timeline: what happened to the things its address names, in order, theirs and the team's in two lanes; one of them
 // followed through a flow of steps; or such a flow by itself.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { AT, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
+import { AT, after, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
 import { recordingOn } from "./timeline-forms.ts";
 import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf } from "./timeline-lanes.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
@@ -44,7 +44,7 @@ import {
 } from "./timeline-page.ts";
 import { opensFlow, writing } from "./timeline-steps.ts";
 
-/** The most flows listed, and documents looked in for dates, over all that the timeline is of. */
+/** The flows on a page of them, and the most documents looked in for dates, over all that the timeline is of. */
 const FLOWS = 25;
 const DOCUMENTS = 10;
 
@@ -157,6 +157,7 @@ export const timeline: Screen<Reads, Memory> = {
     from: "",
     until: "",
     most: MOST,
+    turnedFlows: [],
     tab: "matter",
     steps: [],
     begun: 0,
@@ -179,13 +180,15 @@ export const timeline: Screen<Reads, Memory> = {
       ...(says === "word" && { zone: placeZone(now) }),
       ...(entities.length > 0 &&
         flow === null && {
-          flows: bundled(look(OPS.instancesFor, { over: entities, after: null, limit: FLOWS }), ({ items }) =>
-            Object.fromEntries(
-              [...new Set(items.map(({ progression }) => progression))].map((key) => [
-                flowKey(key),
-                taken(look(OPS.readProgression, { key, version: null }), (read): FlowAsked => ({ flow: read })),
-              ]),
-            ),
+          flows: bundled(
+            look(OPS.instancesFor, { over: entities, after: after(memory.turnedFlows), limit: FLOWS }),
+            ({ items }) =>
+              Object.fromEntries(
+                [...new Set(items.map(({ progression }) => progression))].map((key) => [
+                  flowKey(key),
+                  taken(look(OPS.readProgression, { key, version: null }), (read): FlowAsked => ({ flow: read })),
+                ]),
+              ),
           ),
         }),
       ...(flow === null &&

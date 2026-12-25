@@ -11,22 +11,16 @@ import { mark, putMark } from "./marks.ts";
 import { forgotten } from "./outside.ts";
 import { TEAM } from "./owners.ts";
 import { emptyPlace, isEmptied } from "./places.ts";
+import { MACHINE, type Put } from "./running.ts";
 import { putChange, setting } from "./settings.ts";
-import { type AiState, MACHINE, type Put } from "./state.ts";
-import { ACCOUNT_NAME_MAX } from "./words.ts";
+import type { AiState } from "./state.ts";
+import { ACCOUNT_NAME_MAX, hasEnded } from "./words.ts";
 
 /** The catalog as it stands, the shipped list judged first. What is read of it is not kept past an await. */
 export async function catalogNow(state: AiState): Promise<Catalog.CatalogNow> {
   await state.catalog.ready();
   return state.catalog.now();
 }
-
-/** An AI as an account asks it, where it is said how. */
-export type ServingAi = Catalog.AskedAi & { readonly form: NonNullable<Catalog.AskedAi["form"]> };
-export const isAsked = (one: Catalog.AskedAi): one is ServingAi => one.form !== null;
-
-export const hasEnded = (standing: Catalog.ListedStanding["standing"]): boolean =>
-  standing === "lapsed" || standing === "retired";
 
 /** The provider's words that rule unattended work out on an account as it is connected, or `null` where none do. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively

@@ -2,10 +2,12 @@
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Account } from "./account.ts";
+import type { AccountsHeld } from "./between.ts";
 import { loansOf } from "./loans.ts";
 import { keyOf } from "./owners.ts";
+import { MACHINE, type Put, textOrNull } from "./running.ts";
 import { putChange } from "./settings.ts";
-import { type AiState, MACHINE, type Put, textOrNull } from "./state.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, OPENING } from "./tables.ts";
 
 /** The most of a reply that is kept. */
@@ -93,8 +95,7 @@ export function putOpening(
   state: AiState,
   put: Put,
   held: Account,
-  { hold, call, connecting, at }: Pick<C.CallMade, "hold" | "call" | "connecting" | "at">,
-  { for: whom, reply, objected }: C.OpeningSent,
+  { hold, call, connecting, at, for: whom, reply, objected }: Parameters<AccountsHeld["noteOpening"]>[1],
 ): void {
   const isFirst =
     state.row(

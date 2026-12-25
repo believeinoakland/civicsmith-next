@@ -2,7 +2,13 @@
 // started as the composition root starts them; callers known by name, and members signed in for real where a case needs
 // a session of theirs; a package that captures documents, standing for `intake/capture`; and fetch started over them.
 import assert from "node:assert/strict";
-import { browserNotices, type MemberSecret, type OwnerName } from "@civicsmith/fleet-browser";
+import {
+  browserNotices,
+  type MemberSecret,
+  type Opening,
+  type OwnerName,
+  type SiteName,
+} from "@civicsmith/fleet-browser";
 import {
   AUTHORITY_PACKAGE,
   activeMemberReader,
@@ -53,13 +59,7 @@ import {
   serve,
 } from "@civicsmith/kernel-ops";
 import type { DirectingActKind } from "@civicsmith/kernel-provenance";
-import {
-  bindSchedulerPackage,
-  createScheduler,
-  fire,
-  SCHEDULER_PACKAGE,
-  start as startScheduler,
-} from "@civicsmith/kernel-scheduler";
+import { createScheduler, fire, SCHEDULER_PACKAGE, start as startScheduler } from "@civicsmith/kernel-scheduler";
 import {
   bindPackage,
   openStore,
@@ -71,16 +71,16 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import {
-  beginSourceSignIn,
-  browserOwner,
   FETCH_PACKAGE,
   type FetchBounds,
   type FetchStart,
   type Mandate,
+  type MemberPlaces,
   type Order,
   type PublicAddress,
   readPublicAddress,
   registerMandateReader,
+  registerMemberPlaces,
   registerUnattendedGate,
   type SignIn,
   type SourcePlace,
@@ -195,7 +195,39 @@ export type Options = Partial<Pick<FetchStart, "browser" | "settings" | "ownHost
   /** Whether the gap after a request may be drawn short: else it is at least a minute's share of the host's figure, so
    *  that no run of short ones spends the allowance and has a case's later request held. */
   readonly shortGaps?: boolean;
+  /** Whether nobody answers of the places members are signed in at. */
+  readonly noPlaces?: true;
 };
+
+type Places = {
+  readonly places: Map<string, { readonly charge: string | null; readonly way: "page" | "box" | "key" }>;
+  readonly openings: Map<Opening, string>;
+};
+
+const placeOf = (member: string, { site, whose }: SourcePlace) => `${member} ${whose} ${site}`;
+
+/** The package that keeps members' sign-ins, as fetch asks it: over the places a case has members signed in at. */
+const memberPlaces = (team: TeamBrowser, here: Places): MemberPlaces => ({
+  placeFor(member, place, host) {
+    const held = here.places.get(placeOf(member, place));
+    if (held === undefined) return { ok: false, code: "not_remembered" };
+    if (held.way !== "page" && host !== place.site) return { ok: false, code: "login_other_host" };
+    return { ok: true, value: { place, charge: held.charge } };
+  },
+  standsFor: (opening, member, place, run) => here.openings.get(opening) === `${placeOf(member, place)} ${run}`,
+  async open(member, signIn) {
+    if ("opening" in signIn) return { ok: true, value: { opening: signIn.opening, end: async () => {} } };
+    const owner = ownerOf(member);
+    const got = await team.browser.open({ owner, secret: signIn.secret, ...(signIn.place as SitePlace) });
+    if (!got.ok) return { ok: false, code: got.code === "secret-other" ? "secret_other" : "not_remembered" };
+    const { opening } = got;
+    return { ok: true, value: { opening, end: async () => void (await team.browser.close({ owner, opening })) } };
+  },
+});
+
+type SitePlace = { readonly site: SiteName; readonly whose: SourcePlace["whose"] };
+/** The name of a member's browser, as these cases make one. */
+const ownerOf = (member: string): OwnerName => `owner-of-${member}` as OwnerName;
 
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -279,6 +311,10 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     ownHosts: ["team.example.org", ".workers.example.org"] as readonly string[] | null,
     gate: true as boolean | null,
     acts: new Map<string, Mandate>(),
+    /** The places members are signed in at, by the member and the place, and the openings made for a run, by the same
+     *  and the run. */
+    places: new Map() as Places["places"],
+    openings: new Map() as Places["openings"],
   };
   const contributes = contributeReader(roster.root);
   const active = activeMemberReader(roster.root);
@@ -286,7 +322,6 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   const start: FetchStart = {
     store: fetchStore,
     ops: fetchOps,
-    scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
     contribute: (ctx) => (known(String(ctx.caller)) ? !here.idle.has(ctx.caller) : contributes(ctx)),
     activeMember: (member) => (known(String(member)) ? !here.gone.has(member) : active(member)),
     memberContributes: (member) => (known(String(member)) ? !here.idle.has(member) : memberContributes(member)),
@@ -308,6 +343,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   for (const kind of ["request", "sweep", "follow", "run", "import"] as const satisfies readonly DirectingActKind[])
     value(registerMandateReader(fetching, kind, (_ctx, act) => here.acts.get(`${kind} ${act}`) ?? null));
   value(registerUnattendedGate(fetching, () => here.gate));
+  if (options.noPlaces !== true) value(registerMemberPlaces(fetching, memberPlaces(team, here)));
 
   let taken: CallContext | undefined;
   value(
@@ -486,27 +522,37 @@ export const bounds = (given: Partial<FetchBounds> = {}): FetchBounds => ({
 
 export const SITE = "records.example.gov";
 
-/** Has the member calling sign in at a place, by the way given, and answers what opens it. */
+/** Has the member calling signed in at a place, by the way given, and answers what opens it. */
 export async function signedInAt(
   w: World,
   ctx: CallContext,
   given: Partial<SourcePlace> & { readonly charge?: string | null; readonly way?: "page" | "box" | "key" } = {},
 ): Promise<Extract<SignIn, { readonly secret: unknown }>> {
   const { site = SITE, whose = "own", charge = null, way = "page" } = given;
-  const secret = secretOf(value(browserOwner(w.fetching, ctx)));
-  const { ticket } = await w.done(ctx, beginSourceSignIn, {
-    site,
+  const owner = ownerOf(ctx.caller);
+  const secret = `secret-of-${owner}` as MemberSecret;
+  const begun = await w.team.browser.beginSignIn({
+    owner,
+    secret,
+    site: site as SiteName,
     whose,
     page: way === "key" ? null : `https://${site}/sign-in`,
+    presenting: { identification: ctx.browser, hints: ctx.browserHints },
     window: { width: 1200, height: 800 },
     told: browserNotices,
-    charge,
-    secret,
   });
-  w.team.signedIn(ticket, way);
+  if (!begun.ok) assert.fail(begun.code);
+  w.team.signedIn(begun.ticket, way);
+  w.here.places.set(placeOf(ctx.caller, { site, whose }), { charge, way });
   return { place: { site, whose }, secret, chargeShown: charge };
 }
 
-/** A member's secret, as these cases make one. */
-export const secretOf = (owner: OwnerName, password = "first"): MemberSecret =>
-  `secret-${password}-${owner}` as MemberSecret;
+/** Has the member's page open a place they are signed in at for a run of theirs. */
+export async function openedFor(w: World, ctx: CallContext, signIn: SignIn, run: string): Promise<Opening> {
+  if (!("secret" in signIn)) assert.fail("it is an opening already");
+  const { secret, place } = signIn;
+  const got = await w.team.browser.open({ owner: ownerOf(ctx.caller), secret, ...(place as SitePlace) });
+  if (!got.ok) assert.fail(got.code);
+  w.here.openings.set(got.opening, `${placeOf(ctx.caller, place)} ${run}`);
+  return got.opening;
+}

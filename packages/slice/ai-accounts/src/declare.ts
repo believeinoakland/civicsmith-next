@@ -1,26 +1,21 @@
-// What the package declares: its name, ids and tables, the purpose its secrets are sealed under, and its ops with the
-// parsers their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
+// What the package declares: its ids and tables, the purposes its secrets are sealed under, and its ops with the parsers
+// their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
 import type { ConnectionName, KeyholderLimit, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { declareSecretPurpose, type SecretPurpose } from "@civicsmith/kernel-credentials";
-import { declareIdKind, type Id, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
-import { type HeadScope, type PackageDeclaration, type PackageName, parsePackageName } from "@civicsmith/kernel-store";
+import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
+import type { HeadScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { money } from "./money.ts";
-import { accept, must, refuse } from "./outcome.ts";
-import { byName, day, either, flag, list, oneOf, orNull, type Read, record, text, whole } from "./shapes.ts";
+import { named, PACKAGE_NAME } from "./names.ts";
+import { act, look, OWN_SETTINGS, REASONED } from "./ops.ts";
+import { must } from "./outcome.ts";
+import { byName, either, flag, list, oneOf, orNull, type Read, record, text, whole } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
+import { USE_OPS } from "./use/declare.ts";
+import { USE_TABLES } from "./use/tables.ts";
 import { account, aiId, PAID_USES, planId, recipient, USES } from "./words.ts";
-
-const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
-
-export const PACKAGE_NAME = named("@civicsmith/slice-ai-accounts");
-
-/** The version every write names as its producer. */
-// canon:m86wyg — A write names the version of the component that produced it
-export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 // canon:dcw5xt — An id carries no count and is never issued again
 export const AI_ACCOUNT_ID: IdKind<"AIACCT"> = must(declareIdKind("AIACCT", "opaque", null, false), "an account's id");
@@ -29,7 +24,7 @@ export const AI_ACCOUNT_ID: IdKind<"AIACCT"> = must(declareIdKind("AIACCT", "opa
 export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: TABLES,
+  tables: Object.freeze([...TABLES, ...USE_TABLES]),
   idKinds: Object.freeze([AI_ACCOUNT_ID]),
   dependsOn: Object.freeze([
     ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map((name) =>
@@ -115,82 +110,11 @@ const limit = record<C.AccountLimit>({
 
 // ---- ops ----
 
-/** An op as its contract declares it, with how its arguments are read. */
-export type Declared<A, T extends JsonValue, Codes extends string, N extends "look" | "authored"> = {
-  readonly op: Op<A, T, Codes, N>;
-  readonly parse: (input: unknown) => Outcome<A, Catalog.ArgumentsMalformed>;
-};
-
-const parser =
-  <A>(read: Read<A>) =>
-  (input: unknown): Outcome<A, Catalog.ArgumentsMalformed> => {
-    const args = read(input);
-    return args === undefined ? refuse("arguments_malformed") : accept(args);
-  };
-
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const REASONED: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: false });
-// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: true });
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-const OWN_SETTINGS: Weight = Object.freeze({
-  rung: null,
-  ground: "own_settings",
-  neverUndone: false,
-  effectOutside: false,
-});
-
 // canon:7gsw18 — Connect an AI
 const CONNECTS = [REASONED, true] as const;
 
-type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
-type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
-type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
-
-/** Declares an act of a member's in their own session, for which the door asks their password again where it is said. */
-function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED, asksPassword = false) {
-  const parse = parser(read);
-  const op = must(
-    declareOp<ArgsOf<O>, "one", AnswerOf<O>, CodesOf<O>, AuthoredNature>({
-      owner: PACKAGE_NAME,
-      name,
-      classes: ["interface"],
-      applies: "one",
-      target: null,
-      dryRun: false,
-      nature: "authored",
-      weight,
-      asksPassword,
-      parse: parse as (input: unknown) => Outcome<ArgsOf<O>, CodesOf<O>>,
-    }),
-    `the op ${name}`,
-  );
-  return { op, parse };
-}
-
-/** Declares a look in a member's session. */
-function look<O>(name: string, read: Read<ArgsOf<O>>) {
-  const parse = parser(read);
-  const op = must(
-    declareOp<ArgsOf<O>, "one", AnswerOf<O>, CodesOf<O>, LookNature>({
-      owner: PACKAGE_NAME,
-      name,
-      classes: ["interface"],
-      applies: "one",
-      target: null,
-      dryRun: false,
-      nature: "look",
-      parse: parse as (input: unknown) => Outcome<ArgsOf<O>, CodesOf<O>>,
-    }),
-    `the op ${name}`,
-  );
-  return { op, parse };
-}
-
-const nothing = record<Record<never, never>>({});
 const onlyAccount = record<{ readonly account: C.AiAccountId }>({ account });
 const onOff = record<{ readonly on: boolean }>({ on: flag });
-const ofProject = record<{ readonly project: ProjectId | null }>({ project: orNull(project) });
 
 export const OPS = {
   chooseAssistant: act<typeof C.chooseAssistant>(
@@ -229,10 +153,6 @@ export const OPS = {
     "set_ai_exploring",
     record({ account, exploring: oneOf(["no", "ask_every_day", "yes"]) }),
   ),
-  answerExploring: act<typeof C.answerExploring>(
-    "answer_ai_exploring",
-    record({ account, question: text as Read<Id<string>>, day, explore: flag }),
-  ),
   setAccountAis: act<typeof C.setAccountAis>("set_ai_account_ais", record({ account, ais: list(aiId, ITEMS_MAX) })),
   openAccount: act<typeof C.openAccount>(
     "open_ai_account",
@@ -258,28 +178,10 @@ export const OPS = {
   setLimits: act<typeof C.setLimits>("set_ai_account_limits", record({ account, limits: list(limit, ITEMS_MAX) })),
   payPastFree: act<typeof C.payPastFree>("pay_past_free_ai_amount", record({ account, agree: flag })),
   agreeToRecipient: act<typeof C.agreeToRecipient>("agree_to_ai_recipient", recipient, OWN_SETTINGS),
-  markAttentionSeen: act<typeof C.markAttentionSeen>(
-    "mark_ai_attention_seen",
-    record({ items: list(account as unknown as Read<C.AttentionItem>, ITEMS_MAX) }),
-    OWN_SETTINGS,
-  ),
-  shareCounts: act<typeof C.shareCounts>("share_ai_counts", onOff, SENT_OUTSIDE),
-  myAi: look<typeof C.myAi>("my_ai", ofProject),
   ownersAi: look<typeof C.ownersAi>("owners_ai", record({ of: teamOrProject })),
   aiChanges: look<typeof C.aiChanges>(
     "ai_changes",
     record({ of: owner, after: orNull(account as unknown as Read<C.ChangesAfter>), limit: whole(1) }),
   ),
-  aiUse: look<typeof C.aiUse>(
-    "ai_use",
-    record({
-      of: either<ArgsOf<typeof C.aiUse>["of"]>(
-        record<{ readonly kind: "mine" }>({ kind: kind("mine") }),
-        record<{ readonly kind: "account"; readonly account: C.AiAccountId }>({ kind: kind("account"), account }),
-      ),
-      from: day,
-      to: day,
-    }),
-  ),
-  aiAttention: look<typeof C.aiAttention>("ai_attention", nothing),
+  ...USE_OPS,
 };

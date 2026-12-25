@@ -5,7 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { NormRead } from "@civicsmith/substrate-norms";
+import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Event } from "@civicsmith/substrate-time";
 import {

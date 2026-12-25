@@ -1,7 +1,8 @@
 // What a rendering of people gathers for the entities of one part from the rest of the record: their names, births and
 // deaths, and the organisations their offices and bodies belong to.
 import type { Entity, EntityKind } from "@civicsmith/substrate-entities";
-import type { Line, PersonFact } from "@civicsmith/substrate-organisations";
+import type { Line } from "@civicsmith/substrate-organisations";
+import type { PersonFact } from "@civicsmith/substrate-people";
 import type { Json, Loose, Source } from "./render-source.ts";
 import { lineCitation, passageOf } from "./render-source.ts";
 
