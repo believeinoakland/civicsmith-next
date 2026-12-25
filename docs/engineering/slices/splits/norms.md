@@ -2,7 +2,7 @@
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` as pull request 396 has it (100,586 bytes; 98,738 on `main`), item by item, by script. The whole contract was read, and which source file reads which table. No second reader has read this drawing.*
 
-The contracts are in `contracts/`. `judgePassages` became `actCiting`, and every test's world changes on the day: see [`w4-norms-contracts.md`](../port/owed/w4-norms-contracts.md). The worlds move before the code does, by one starter: see [`w4-norms-starts.md`](../port/owed/w4-norms-starts.md).
+The contracts are in `contracts/`. `judgePassages` became `actCiting`, and every test's world must have changed by the day the code lands: see [`w4-norms-contracts.md`](../port/owed/w4-norms-contracts.md). They move before it, by one starter: see [`w4-norms-starts.md`](../port/owed/w4-norms-starts.md).
 
 **In short**
 - Yes, into two: `substrate/norms` **84 KB** (the norm, its words, its forces and relations, when it was in force) and `substrate/norm-binding` **31 KB** (whom it binds, and what is proposed).
