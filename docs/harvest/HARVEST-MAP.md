@@ -1546,6 +1546,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **680** [`substrate/analysis` is three packages in code: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/680.md). 25 December, a session, under Bob's delegation
 - **681** [The users of inquiry's family take the handle of the package each item will come from, and a conclusion on what became a hunch is refused already](rulings/681.md). 25 December, a session, under Bob's delegation
 - **682** [`slice/case-signing` publishes while its signer is there, and keeps what tells of a withheld source by digest](rulings/682.md). 25 December, a session, under Bob's delegation
+- **683** [`slice/determinations` is cut in two, with `slice/success-records` above it, and what fell and was put back waits for a look](rulings/683.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
