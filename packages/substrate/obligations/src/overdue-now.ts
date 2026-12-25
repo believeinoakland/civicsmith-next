@@ -51,8 +51,8 @@ const FURTHER_DAYS = [0, 30, 120, 360];
  *  due earlier among them, though it may be under the text that follows. */
 type Text = { readonly from: string | null; readonly before: string | null };
 
-/** An obligation's trigger as it is gone through, over the days that one text of its rule counts: the days still to look in, how many at the next step, and the latest
- *  moment at which an occurrence still to be found may have come overdue. */
+/** An obligation's trigger as it is gone through, over the days that one text of its rule counts: the days still to look
+ *  in, how many at the next step, and the latest moment at which an occurrence still to be found may have come overdue. */
 type Walk = {
   readonly held: Held;
   readonly id: ObligationId;
@@ -219,9 +219,9 @@ function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: In
 }
 
 /** Goes one stretch of days further back, and answers what stands overdue of it as of the instant, and how many
- *  instances it went through. An occurrence the call
- *  sees matched is met, met late, discharged or undetermined, and never overdue, so it is not derived. An event that
- *  gives no date starts one that can be overdue only by a date stated. */
+ *  instances it went through. An occurrence the call sees matched is met, met late, discharged or undetermined, and
+ *  never overdue, so it is not derived. An event that gives no date starts one that can be overdue only by a date
+ *  stated. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 async function step(
   state: ObligationsState,
@@ -316,7 +316,8 @@ function adopted(state: ObligationsState, ctx: CallContext, named: Held | null):
 
 /** A page of the occurrences that stand overdue as of now. Each round goes further back in the obligation where the
  *  latest may still be found, and all that came overdue after that moment is then known. The page ends once it is full,
- *  or once enough was gone through and it has got past where the last one ended. A position is a moment, or what the
+ *  or once enough was gone through and it has got past where the last one ended, which an obligation whose every due date
+ *  is one moment, or can't be told of a day, lets it do only at its end. A position is a moment, or what the
  *  last occurrence answered says of itself, so it holds though that one was met since. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:p80hn5 — A fact from a public document follows that document's visibility

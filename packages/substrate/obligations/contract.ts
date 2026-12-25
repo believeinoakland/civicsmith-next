@@ -1252,9 +1252,10 @@ export type OverdueNow = Page<OverdueOccurrence> & {
  *  back from its trigger. An obligation withdrawn, and a person's under a law that is a benchmark for them, are left out
  *  as `overdueNoticed` leaves them. A call that has gone through some hundreds of the instances that start occurrences
  *  answers what it is then sure of, so a page may hold fewer than the limit, or none, and still give a position to go on
- *  from: all is read once that is `null`. The position is what the last occurrence answered says of itself, or the moment looked back to: it
- *  holds though that one was met since, and is refused where it is not of this form or its obligation is not the call's
- *  to see. Read by `slice/understanding`, for what it shows as "Noticed". */
+ *  from: all is read once that is `null`. An obligation of which nothing is sure before its end, since all it starts is
+ *  due at one moment or no day tells when that is due, is gone through whole, as `occurrencesOf` goes through it. The
+ *  position is what the last occurrence answered says of itself, or the moment looked back to: it holds though that one
+ *  was met since, and is refused where it is not of this form or its obligation is not the call's to see. Read by `slice/understanding`, for what it shows as "Noticed". */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
@@ -1283,7 +1284,8 @@ export type ObligationChanged = {
  *  in order what was done to obligations: revised, or withdrawn; and each change recorded of an occurrence's state, by
  *  the obligation and the occurrence's key; and `next`, the position to read after: the one given where nothing
  *  followed. What was done before the feed was kept comes first in it, once the consumer's next pass begins or the next
- *  act is told. Internal: it applies no sight. Read by `slice/reevaluation`. */
+ *  act is told; of that, what was done in one second comes in an order that stays, which need not be the one it was done
+ *  in. Internal: it applies no sight. Read by `slice/reevaluation`. */
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 export const obligationsChangedAfter: (
   obligations: Obligations,
