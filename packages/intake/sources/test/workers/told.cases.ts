@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import { admitRegisterPart } from "@civicsmith/intake-gathering";
+import { type EntryId } from "@civicsmith/intake-inbox";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attributionOf,
   attributionsChanged,
-  type EntryId,
   giversStated,
   isShownGenuine,
   mayBeShown,
@@ -475,6 +475,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(receipt);
     const limited = await w.pulled("ann", receipt, [TIPS]);
     const copy = await w.redacted("ann", limited, "a me");
     await withdraw(w);
@@ -492,7 +493,9 @@ export const Cases = casesObject({
     assert.equal((await w.itemOf("bo", receipt)).status, "expunged");
     await recorded(w);
     assert.deepEqual(waiting(w, copy), []);
-    assert.equal((await w.attribution(copy)).rests, "withheld", "the copy still stands on who gave its original");
+    // The copy still stands on who gave its original, and who else may have can no longer be told.
+    const { rests, sources } = await w.attribution(copy);
+    assert.deepEqual([rests, sources.map((each) => each.source)], ["undetermined", [one]]);
   },
 
   // canon:f5684r — A consent covers one entry for one audience

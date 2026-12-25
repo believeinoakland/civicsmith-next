@@ -216,7 +216,7 @@ export type RegistrationRefused = "registration_refused";
  *  about (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
  *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/datasets` and
- *  `substrate/analysis` and `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
+ *  `substrate/analysis` and `forgetWaiting` to `intake/inbox`, and fills `registerWaitingFiles`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
@@ -1118,7 +1118,7 @@ export type WaitingFileReader = (
 >;
 /** A reader of waiting files is already registered. */
 export type WaitingFilesRegistered = "waiting_files_registered";
-/** Takes the handle and the reader `intake/sources` offers (its `waitingFile`), and registers it; there is one. Until
+/** Takes the handle and the reader `intake/inbox` offers (its `waitingFile`), and registers it; there is one. Until
  *  it is, every item is unknown here. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 export const registerWaitingFiles: (
@@ -1176,7 +1176,7 @@ export const waitingViewBytes: (
 
 /** Takes the handle, the open transaction of the package that keeps the inbox, which it joins, and an item whose file
  *  waits no longer, being pulled, cleared or removed, and removes the view made of it, whose bytes are gone at the next
- *  run. Given to `intake/sources` by the composition root. */
+ *  run. Given to `intake/inbox` by the composition root. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetWaiting: (safety: FileSafety, tx: Transaction, item: Id<string>) => void = forgetWaitingImpl;
 

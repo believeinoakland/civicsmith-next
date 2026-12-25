@@ -1,19 +1,10 @@
 // The words of `intake/sources`'s codes.
 
-import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Sources from "@civicsmith/intake-sources";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Inbox.KnockerSecret
-  | At<Inbox.InboxItem, "status">
-  | At<Inbox.SourceAnswer, "to">
-  | At<Inbox.SourceAnswer, "answer">
-  | Inbox.Detail
-  | Inbox.Audience
-  | At<Inbox.ItemHandled, "act">
-  | Inbox.GatekeeperReason
   | Sources.SourceRung
   | At<Sources.SourceEntry, "revealed.kind">
   | At<Sources.SourceEntry, "knownTo">
@@ -25,47 +16,34 @@ type Met = Codes<
   | At<Sources.ConsentEntry, "of">
 >;
 
-export const sources = vocabulary<Met>()({
-  make_one: "Make a secret for me, shown once",
-  new: "New",
-  handled: "Dealt with",
-  discarded: "Discarded",
-  expunged: "Removed for good",
-  everything: "Everything asked",
-  consent: "I agree",
-  withdraw: "I take back my agreement",
-  pseudonym: "Pseudonym",
-  team: "Your team",
-  public: "Everyone",
-  pulled: "Taken into the record",
-  recorded: "Recorded",
-  returned: "Put back among the new ones",
-  same_again: "The same thing was sent before.",
-  only_addresses: "It held nothing but web addresses.",
-  unknown: "Unknown",
-  same_knocker: "Unknown, and the same as before",
-  partly_known: "Partly known",
-  known_to_team: "Known to your team",
-  publicly_known: "Known to everyone",
-  name: "A name",
-  attribute: "Something about them",
-  link: "That two sources are one person",
-  mistaken: "That an earlier entry was mistaken",
-  member: "One member",
-  occupation: "Occupation",
-  employer: "Employer",
-  role: "Role",
-  other: "Something else",
-  source: "The source told it",
-  filing: "A public filing shows it",
-  third_party: "Somebody else told it",
-  hostile: "Somebody hostile to them claims it",
-  person: "A person gave it.",
-  no_one: "Nobody gave it.",
-  unstated: "It isn't said who gave it.",
-  not_seen: "It cites something you can't see.",
-  gone: "What it cites is gone.",
-});
+export const sources = vocabulary<Met, Record<never, never>, { inbox: readonly ["everything", "team", "public"] }>()(
+  {
+    unknown: "Unknown",
+    same_knocker: "Unknown, and the same as before",
+    partly_known: "Partly known",
+    known_to_team: "Known to your team",
+    publicly_known: "Known to everyone",
+    name: "A name",
+    attribute: "Something about them",
+    link: "That two sources are one person",
+    mistaken: "That an earlier entry was mistaken",
+    member: "One member",
+    occupation: "Occupation",
+    employer: "Employer",
+    role: "Role",
+    other: "Something else",
+    source: "The source told it",
+    filing: "A public filing shows it",
+    third_party: "Somebody else told it",
+    hostile: "Somebody hostile to them claims it",
+    person: "A person gave it.",
+    no_one: "Nobody gave it.",
+    unstated: "It isn't said who gave it.",
+    not_seen: "It cites something you can't see.",
+    gone: "What it cites is gone.",
+  },
+  { inbox: ["everything", "team", "public"] },
+);
 
 export const sourcesSourceEntryDetail = vocabulary<Codes<At<Sources.SourceEntry, "detail">>>()({
   held: "Held",
@@ -100,4 +78,9 @@ export const sourcesShownGenuineBy = vocabulary<Codes<At<Sources.ShownGenuine, "
   other: "in another way",
   issuer: "by whoever issued it",
   public_copy: "by a public copy that is the same",
+});
+
+export const sourcesConsentDoubtHolds = vocabulary<Codes<At<Sources.ConsentDoubt, "settled.holds">>>()({
+  consent: "Their agreement holds",
+  withdrawal: "What they took back stays taken back",
 });
