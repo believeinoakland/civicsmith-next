@@ -18,6 +18,7 @@ import {
   recordDraw,
   recordVisit,
   type SetKey,
+  stateTableData,
   type TableKey,
   writeMoneyFromTable,
 } from "../../contract.ts";
@@ -31,6 +32,7 @@ import {
   heldUses,
   identifier,
   PROJECT_A,
+  page,
   table,
   value,
   type World,
@@ -197,6 +199,28 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, walk.document), [paid.key], "nor one nobody outside sees");
     await declared(pairs.replaceAll("\r\n", "\n"), ends);
     assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const address = capture(w, csv(1));
+    const { key } = value(await table(w, csv(1), COLUMNS, { capture: address })).written;
+    const says = async (standing: string, document: string) => {
+      const passage = page(document);
+      const said = { standing: { standing, words: "So it says", passage }, resolution: null, sourceDate: null };
+      await wrote(w, stateTableData, { table: key, capture: address, focus: null, said });
+      return document;
+    };
+    const first = await says("partial", captured(w));
+    assert.deepEqual(resting(w, first), [key]);
+    await says("final", captured(w, true));
+    assert.deepEqual(resting(w, first), [key], "those outside are told the first still");
+    const last = await says("amended", captured(w));
+    assert.deepEqual([resting(w, first), resting(w, last)], [[], [key]]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

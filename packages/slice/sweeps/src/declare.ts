@@ -205,6 +205,8 @@ export const sweeps: typeof C.sweeps = look(
   }),
 );
 
+export const readSweep: typeof C.readSweep = look("read_sweep", parser<Args<typeof C.readSweep>>({ sweep: text }));
+
 export const sweepRuns: typeof C.sweepRuns = look(
   "sweep_runs",
   parser<Args<typeof C.sweepRuns>>({ sweep: text, ...paged }),
@@ -217,7 +219,10 @@ export const sweepPassedOver: typeof C.sweepPassedOver = look(
 
 // ---- what is due ----
 
-export const dueSlate: typeof C.dueSlate = look("due_slate", parser<Args<typeof C.dueSlate>>(paged));
+export const dueSlate: typeof C.dueSlate = look(
+  "due_slate",
+  parser<Args<typeof C.dueSlate>>({ project: orNull(text), ...paged }),
+);
 
 // ---- proposals ----
 

@@ -17,16 +17,18 @@ import {
 } from "@civicsmith/kernel-work";
 import {
   type Column,
+  isTableSaid,
   type SourceExtent,
   type TableGiven,
   type TableKey,
+  type TableSaid,
   takeUpTable,
 } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { AnalysisProposal, CalculationId } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
-import { readCapture } from "./citations.ts";
+import { heldOutOfUse, readCapture } from "./citations.ts";
 import { askedOf } from "./compute.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
@@ -99,12 +101,23 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
   }
   if (isObject(value.structure)) {
     const p = value.structure;
-    if (!keysAre(p, ["capture", "extent", "header"]) || !Array.isArray(p.header)) return "arguments_malformed";
+    if (!keysAre(p, ["capture", "extent", "header"], ["said"]) || !Array.isArray(p.header))
+      return "arguments_malformed";
     const capture = shaKey(p.capture);
     const extent = sourceExtent(p.extent);
     if (capture === null || extent === null || !p.header.every((name) => typeof name === "string"))
       return "arguments_malformed";
-    return { structure: { capture: capture as never, extent, header: p.header as readonly string[] } };
+    // A member's own edit is judged with the table's act, whose codes say what is wrong with it.
+    const said = p.said ?? null;
+    if (proposed && said !== null && !isTableSaid(said)) return "arguments_malformed";
+    return {
+      structure: {
+        capture: capture as never,
+        extent,
+        header: p.header as readonly string[],
+        ...(said !== null && { said: said as TableSaid }),
+      },
+    };
   }
   if (isObject(value.lint)) {
     const p = value.lint;
@@ -122,13 +135,21 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
-/** Why the capture a proposed structure is read from may not be cited: unknown to the call, or not released for use;
- *  `null` where it may, or the proposal names none. Its bytes are not asked for. */
+/** Why the capture a proposed structure is read from, or the document that says how settled its data is, may not be
+ *  cited: unknown to the call, or not released for use; `null` where each may, or the proposal names none. The capture's
+ *  bytes are not asked for. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal) {
   if (!("structure" in proposal)) return null;
   const read = await readCapture(state, ctx, proposal.structure.capture, 0, "table_over");
-  if (read.ok) return null;
+  if (read.ok) {
+    const says = proposal.structure.said?.standing;
+    if (!says || !("passage" in says)) return null;
+    const { document } = says.passage;
+    return state.sees(ctx, document)
+      ? heldOutOfUse(state, ctx, [document])
+      : refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [document] });
+  }
   const { ok: _, code, ...said } = read;
   return code === "document_not_in_use" ? refuse(code, said) : refuse("capture_unknown");
 }
@@ -139,7 +160,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
   const read = judged(state, ctx, proposal, true);
   if (typeof read === "string") return !UNSEEN.includes(read);
-  return (await captureRefused(state, ctx, read))?.code !== "capture_unknown";
+  const refused = await captureRefused(state, ctx, read);
+  return refused?.code !== "capture_unknown" && refused?.code !== "passage_unknown";
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -160,6 +182,7 @@ export async function proposeRun(
   | "suggestions_off"
   | "table_unknown"
   | "capture_unknown"
+  | "passage_unknown"
   | "document_not_in_use"
   | "workbook_unknown"
 > {
@@ -358,6 +381,7 @@ const declaration = ({
   capture,
   extent,
   header,
+  said,
 }: Extract<AnalysisProposal, { structure: unknown }>["structure"]): DeclareGiven => ({
   capture,
   extent,
@@ -373,6 +397,7 @@ const declaration = ({
   header,
   vintage: null,
   focus: null,
+  said: said ?? null,
 });
 
 /** What declares a table, as `declareTable` of `substrate/datasets` takes it. */

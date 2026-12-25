@@ -18,7 +18,7 @@
 
 ## Owes
 
-- `slice/sweeps`, by the job after the landing of `slice/operations`: `readSweep`, and the project of `dueSlate`. Both alone stay in [`slice-sweeps.ts`](../../splits/contracts/slice-sweeps.ts).
+- `slice/sweeps`: `readSweep`, and the project of `dueSlate`, came with [`w7-operations-after.md`](w7-operations-after.md).
 - `slice/operations`, its landing: `readWatch` and `readNamedRequest`; that a source went back, where an archive alone shows it (`njh20b4hs`). Its paper stays whole until then, with the two items changed below.
 - `slice/sweeps`: what item 715 rules for a sweep (a link whose data is held in a more final state) isn't built, as [`rulings-figures.md`](rulings-figures.md) has it.
 

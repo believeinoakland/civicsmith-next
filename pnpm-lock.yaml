@@ -2246,6 +2246,12 @@ importers:
 
   packages/intake/interpretation:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats

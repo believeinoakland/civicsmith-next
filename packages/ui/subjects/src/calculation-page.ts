@@ -26,8 +26,8 @@ import {
   tableAt,
 } from "./parts.ts";
 
-export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit";
-export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account";
+export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit" | "data";
+export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account" | "standing";
 /** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
 export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
 /** An acceptance as it is answered, with what was found as a spreadsheet was worked out again for it. */
@@ -49,6 +49,11 @@ export type Memory = {
   readonly test: string;
   /** The columns named of the table that is being read in, in their order. */
   readonly columns: readonly string[];
+  /** What is chosen to be said of a table's data: how settled its source calls it, the period it is of, and whether the
+   *  date of the source is known. */
+  readonly settled: string;
+  readonly resolution: string;
+  readonly sourceDated: string;
   /** Whether an input cell comes from a table or is a figure somebody read. */
   readonly tied: string;
   /** The table chosen that an input cell comes from. */
@@ -73,11 +78,22 @@ export type Memory = {
 export const BEGUN: Memory = {
   form: "",
   made: 0,
-  source: { table: NOWHERE, workbook: NOWHERE, cites: NOWHERE, photo: NOWHERE, sample: NOWHERE, account: NOWHERE },
+  source: {
+    table: NOWHERE,
+    workbook: NOWHERE,
+    cites: NOWHERE,
+    photo: NOWHERE,
+    sample: NOWHERE,
+    account: NOWHERE,
+    standing: NOWHERE,
+  },
   kind: "",
   about: "",
   test: "",
   columns: [],
+  settled: "",
+  resolution: "",
+  sourceDated: "",
   tied: "",
   table: null,
   from: "",
@@ -100,6 +116,9 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   about: "",
   test: "",
   columns: [],
+  settled: "",
+  resolution: "",
+  sourceDated: "",
   tied: "",
   table: null,
   from: "",
@@ -114,8 +133,8 @@ export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly 
 export type Reads = {
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
-  /** A table, with the documents that hold the file it was read from. */
-  readonly table?: Bundle<TableRead, { readonly from?: FileRead }>;
+  /** A table, with the documents that hold the file it was read from, and the one that says how settled its data is. */
+  readonly table?: Bundle<TableRead, { readonly from?: FileRead; readonly says?: HeldDocument }>;
   /** The tables held, to go to or to choose from. */
   readonly tables?: TablesRead;
   /** The member's own accounts of what they saw, the newest first. */

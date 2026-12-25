@@ -2,6 +2,7 @@
 import { WORDS_MAX } from "@civicsmith/intake-capture";
 import { type Accepted, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -58,9 +59,11 @@ export const facts: Check = (value) => isObject(value) && [...textsIn(value)].ev
 export const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
 /** How long a text is, in characters. */
 export const lengthOf = (value: string): number => [...value].length;
-/** What a member wrote, the space around it dropped; or why it is not taken. */
-export function writtenOf(value: string): Outcome<string, "words_malformed", OffendingItems> {
+/** The reason a member gave, the space around it dropped; or why it is not taken. No cut of an address reaches it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function reasonOf(value: string): Outcome<string, "words_malformed", OffendingItems> {
   const written = value.trim();
+  if (beginsWithAddress(written)) return refuse("words_malformed");
   const size = lengthOf(written);
   if (shows(written) && size <= WORDS_MAX) return accept(written);
   const facts = [

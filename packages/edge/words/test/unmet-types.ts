@@ -645,7 +645,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["StandingOrder"],
   },
   "intake/interpretation": {
-    starting: ["AboveRegistered", "PurposeWordsRegistered"],
+    starting: ["AboveRegistered", "DimensionsRegistered", "PurposeWordsRegistered"],
     between_packages: ["AboveInterpretation", "KindTold"],
     names: ["AlwaysRead"],
   },
