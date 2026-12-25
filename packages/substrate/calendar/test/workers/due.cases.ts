@@ -705,7 +705,7 @@ export const Cases = casesObject({
 
   // canon:f1g411 — Every due date carries its basis kind from the start
   // canon:fgdedr — Only a rule may be called a deadline the law sets
-  "a day that an order states is answered as law's, one a report recommends as the report's, and neither rests on a rule or a calendar":
+  "a day that an order states is answered as law's, one a report recommends or a contract states as theirs, and none rests on a rule or a calendar":
     async (s) => {
       const at = { value: "2026-12-25", precision: "day" as const, zone: "America/Los_Angeles" };
       const cites = whole("SRC-2026-0001");
@@ -732,13 +732,15 @@ export const Cases = casesObject({
         ...law,
         trace: { ...law, date: at, citation: cites },
       });
-      const report = { basisKind: "commitment", statedBy: "report" };
-      assert.deepEqual(await told({ basis: "commitment", statedBy: "report", date: at, cites }), {
-        due: at,
-        lawSet: false,
-        ...report,
-        trace: { ...report, date: at, citation: cites },
-      });
+      for (const statedBy of ["report", "contract"]) {
+        const theirs = { basisKind: "commitment", statedBy };
+        assert.deepEqual(await told({ basis: "commitment", statedBy, date: at, cites }), {
+          due: at,
+          lawSet: false,
+          ...theirs,
+          trace: { ...theirs, date: at, citation: cites },
+        });
+      }
       for (const ask of [
         { ...ordered, statedBy: "report" },
         { ...ordered, anchor: { event: "EVT-2026-0001" } },

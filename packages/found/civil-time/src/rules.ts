@@ -714,6 +714,7 @@ const noJurisdiction: Jurisdiction = { view: {} as Jurisdiction["view"], conflic
 const STATED = {
   law: { basisKind: "rule", lawSet: true, statedBy: "law" },
   report: { basisKind: "commitment", lawSet: false, statedBy: "report" },
+  contract: { basisKind: "commitment", lawSet: false, statedBy: "contract" },
   body: { basisKind: "commitment", lawSet: false, statedBy: "body" },
   team: { basisKind: "window", lawSet: false, statedBy: "team" },
 } as const satisfies Readonly<Record<StatedBy, DueSetBy>>;
@@ -727,7 +728,7 @@ const COUNTED = {
 export function setBy(
   asked:
     | { readonly basis: "rule"; readonly statedBy?: "law" }
-    | { readonly basis: "commitment"; readonly statedBy?: "report" }
+    | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
     | { readonly basis: "window" | "dependency" },
 ): DueSetBy {
   switch (asked.basis) {

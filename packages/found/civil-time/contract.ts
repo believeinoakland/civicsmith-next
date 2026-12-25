@@ -495,22 +495,24 @@ export interface RuleQuery {
 export type BasisKind = "rule" | "commitment" | "dependency" | "window";
 
 /** Whose a stated date is, one that nothing was counted for: a law's or an order's (`law`); a report's, which recommends
- *  it (`report`); the body's own (`body`); or the team's own (`team`). */
+ *  it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or the team's own
+ *  (`team`). */
 // canon:f1g411 — Every due date carries its basis kind from the start
-export type StatedBy = "law" | "report" | "body" | "team";
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+export type StatedBy = "law" | "report" | "contract" | "body" | "team";
 
 /**
  * What sets a due date, told of every answer about one, a refused, an undetermined and a canceled one too: its basis
  * kind; whether law sets it, which only a rule does; and, where the date is stated and not counted, whose it is. A date
- * a law or an order states is of the kind `rule`; one a report recommends is told as the report's, under `commitment`,
- * and no law sets it. `statedBy` is absent from what is counted.
+ * a law or an order states is of the kind `rule`; one a report recommends or a contract states is told as the report's
+ * or the contract's, under `commitment`, and no law sets it. `statedBy` is absent from what is counted.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 export type DueSetBy =
   | { readonly basisKind: "rule"; readonly lawSet: true }
   | { readonly basisKind: "rule"; readonly lawSet: true; readonly statedBy: "law" }
-  | { readonly basisKind: "commitment"; readonly lawSet: false; readonly statedBy: "body" | "report" }
+  | { readonly basisKind: "commitment"; readonly lawSet: false; readonly statedBy: "body" | "report" | "contract" }
   | { readonly basisKind: "window"; readonly lawSet: false; readonly statedBy: "team" }
   | { readonly basisKind: "dependency"; readonly lawSet: false };
 
@@ -526,16 +528,22 @@ export type Lead =
     };
 
 /**
- * What `due` derives: a rule's count; a date that a law or an order states itself, or that a report recommends, each
- * with its citation; the body's stated date with its citation; the team's own date; or a lead before the event it must
- * precede, with why. That the citation is of a law, an order or a report is the caller's to know.
+ * What `due` derives: a rule's count; a date that a law or an order states itself, that a report recommends or that a
+ * contract states, each with its citation; the body's stated date with its citation; the team's own date; or a lead
+ * before the event it must precede, with why. That the citation is of a law, an order, a report or a contract is the
+ * caller's to know.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 export type DueQuery =
   | ({ readonly basis: "rule" } & RuleQuery)
   | { readonly basis: "rule"; readonly statedBy: "law"; readonly date: When; readonly citation: JsonValue }
   | { readonly basis: "commitment"; readonly date: When; readonly citation: JsonValue }
-  | { readonly basis: "commitment"; readonly statedBy: "report"; readonly date: When; readonly citation: JsonValue }
+  | {
+      readonly basis: "commitment";
+      readonly statedBy: "report" | "contract";
+      readonly date: When;
+      readonly citation: JsonValue;
+    }
   | { readonly basis: "window"; readonly date: When }
   | {
       readonly basis: "dependency";
@@ -795,16 +803,16 @@ export const evaluateRule: (
 ) => RuleAnswer | RuleUndetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported"> = evaluateRuleImpl;
 
 /**
- * What sets a due date, by its basis kind and, for a day that a law or an order states or a report recommends, whose it
- * is: `lawSet` is worked out here alone, and whoever answers of a due date without `due`, as that nothing is owed, says
- * so by this.
+ * What sets a due date, by its basis kind and, for a day that a law or an order states, a report recommends or a
+ * contract states, whose it is: `lawSet` is worked out here alone, and whoever answers of a due date without `due`, as
+ * that nothing is owed, says so by this.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 export const setBy: (
   asked:
     | { readonly basis: "rule"; readonly statedBy?: "law" }
-    | { readonly basis: "commitment"; readonly statedBy?: "report" }
+    | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
     | { readonly basis: "window" | "dependency" },
 ) => DueSetBy = setByImpl;
 

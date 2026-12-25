@@ -210,7 +210,7 @@ export const Cases = casesObject({
     const clerk = await entity(w);
     const n = await norm(w);
     const doc = captured(w);
-    const due = { basis: "rule", statedBy: "law", date: null, cites: page(doc) };
+    const due = { basis: "rule", statedBy: "law", norm: null, date: null, cites: page(doc) };
     const propose = (source: unknown) => {
       const proposal = {
         fields: fields(clerk, n, { source, due }),

@@ -249,7 +249,7 @@ export const Cases = casesObject({
       const source = { kind: "recommendation", cites, by: null };
       const due = (over: object) => ({ due: { date: day("2026-04-01"), cites, ...over } });
       const counted = await declared(w, fields(clerk, n));
-      const law = await declared(w, fields(clerk, n, due({ basis: "rule", statedBy: "law" })));
+      const law = await declared(w, fields(clerk, n, due({ basis: "rule", statedBy: "law", norm: null })));
       const report = await declared(
         w,
         fields(clerk, n, { source, ...due({ basis: "commitment", statedBy: "report" }) }),
@@ -297,7 +297,7 @@ export const Cases = casesObject({
       const asked = { document: hidden as never, extents: [whole] as never, limit: 10 };
       assert.equal(value(recordedAtIn(w.reader, w.ctx.ann, OWNER, asked)).items.length, 1);
       // The passage by which an order states a day is one of them.
-      const law = { basis: "rule", statedBy: "law", date: day("2026-04-01"), cites: page(hidden, 1) };
+      const law = { basis: "rule", statedBy: "law", norm: null, date: day("2026-04-01"), cites: page(hidden, 1) };
       await declared(w, fields(clerk, n, { due: law }));
       assert.equal(value(recordedAtIn(w.reader, w.ctx.ann, OWNER, asked)).items.length, 2);
       assert.deepEqual(value(recordedAtIn(w.reader, w.ctx.bo, OWNER, asked)), { items: [], bounded: false });

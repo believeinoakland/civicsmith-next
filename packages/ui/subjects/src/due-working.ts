@@ -192,22 +192,18 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   return together(undetermined(said(why)), gapless, ...days);
 }
 
-/** What sets it, in words: only a rule is a deadline the law sets; and a day that a law or an order states, or a report
- *  recommends, is told as theirs. */
+/** What sets it, in words: only a rule is a deadline the law sets; and a stated day is told as whose it
+ *  is, by the words for `StatedBy` alone. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:9080e6 — The member sees the due date's basis
 export const basisSaid = (told: DueTold): View =>
-  "statedBy" in told && (told.statedBy === "law" || told.statedBy === "report")
-    ? said(codeWord("civil-time", told.statedBy))
-    : said(
-        told.basisKind === "rule"
-          ? "screen.due-date.set-by-law"
-          : told.basisKind === "commitment"
-            ? "screen.due-date.set-by-commitment"
-            : told.basisKind === "dependency"
-              ? "screen.due-date.set-by-dependency"
-              : "screen.due-date.set-by-window",
-      );
+  said(
+    "statedBy" in told
+      ? codeWord("civil-time", told.statedBy)
+      : told.basisKind === "rule"
+        ? "screen.due-date.set-by-law"
+        : "screen.due-date.set-by-dependency",
+  );
 
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
 export function workedOut(told: DueTold, cited: ViewPart = null): View {

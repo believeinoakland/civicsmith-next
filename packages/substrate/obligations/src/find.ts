@@ -50,7 +50,7 @@ const FIELDS: readonly FindField[] = Object.freeze([
   findField("source", "closed", { values: SOURCE_KINDS }),
   findField("trigger", "closed", { values: ["event", "recurrence", "date", "source"] }),
   findField("basis", "closed", { values: ["rule", "commitment", "window", "dependency"] }),
-  findField("stated_by", "closed", { values: ["law", "report", "body", "team"] }),
+  findField("stated_by", "closed", { values: ["law", "report", "contract", "body", "team"] }),
   findField("obligor", "id"),
   findField("obligee", "id"),
   findField("enforcer", "id"),

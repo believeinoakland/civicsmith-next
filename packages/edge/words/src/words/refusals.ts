@@ -2329,8 +2329,8 @@ export const REFUSALS = {
   ],
   exception_unknown: ["This duty has no such exception now.", "Open the duty to see its exceptions."],
   stated_day_refused: [
-    "A day is the law's only where the duty comes of a law or an order, and a report's only where it comes of a report's recommendation.",
-    "Choose what the duty comes of, or hold the day as one the body stated itself.",
+    "A day is the law's only where a law or an order states it, a report's only where the duty comes of a report's recommendation, and a contract's only where it comes of a clause.",
+    "Name the law or the order that states the day, or say whose day it is.",
   ],
   matters_over: ["There are too many matters in one request.", "Choose fewer, up to 200."],
   not_a_pay_obligation: ["This is not a duty to pay, so no payments are matched to it.", "Choose a duty to pay."],

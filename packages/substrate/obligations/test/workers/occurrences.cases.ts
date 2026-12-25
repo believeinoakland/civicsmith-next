@@ -497,7 +497,7 @@ export const Cases = casesObject({
       const order = await norm(w, { kind: "court", citation: "In re Harbour, 2025" });
       const cites = page(captured(w), 3);
       const court = { source: { kind: "court", norm: order.id, path: null } };
-      const law = { basis: "rule", statedBy: "law", cites };
+      const law = { basis: "rule", statedBy: "law", norm: null, cites };
       const read = async (over: Record<string, unknown>) => {
         const id = await declared(w, fields(clerk, order, over));
         const all = await occurrences(w, id);

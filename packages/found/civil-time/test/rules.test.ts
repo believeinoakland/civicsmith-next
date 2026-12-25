@@ -535,7 +535,8 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
 
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:fgdedr — Only a rule may be called a deadline the law sets
-test("a day that an order states is a rule's with its citation and nothing counted; a report's and the body's own, no law's, are told apart", () => {
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+test("a day that an order states is a rule's with its citation and nothing counted; a report's, a contract's and the body's own, no law's, are told apart", () => {
   const date = day("2026-10-30", LA);
   const order = due({ basis: "rule", statedBy: "law", date, citation: "Order of 2 October 2026, paragraph 4" });
   assert.deepEqual(order, {
@@ -552,11 +553,19 @@ test("a day that an order states is a rule's with its citation and nothing count
     },
   });
   const report = due({ basis: "commitment", statedBy: "report", date, citation: "Recommendation 3" });
+  const contract = due({ basis: "commitment", statedBy: "contract", date, citation: "Franchise, section 4.2" });
   const own = due({ basis: "commitment", date, citation: "the body's letter" });
   assert.deepEqual(
-    [report, own].map((one) => [one.basisKind, one.lawSet, one.statedBy, one.trace.statedBy, one.trace.citation]),
+    [report, contract, own].map((one) => [
+      one.basisKind,
+      one.lawSet,
+      one.statedBy,
+      one.trace.statedBy,
+      one.trace.citation,
+    ]),
     [
       ["commitment", false, "report", "report", "Recommendation 3"],
+      ["commitment", false, "contract", "contract", "Franchise, section 4.2"],
       ["commitment", false, "body", "body", "the body's letter"],
     ],
   );

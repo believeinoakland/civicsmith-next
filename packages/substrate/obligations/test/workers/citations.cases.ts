@@ -39,7 +39,7 @@ const PLACES: Readonly<Record<string, (document: string) => Record<string, unkno
   "practice's passage": (d) => ({ source: { kind: "practice", statement: "it replies", cites: [page(d)] } }),
   "a commitment's date": (d) => ({ due: { basis: "commitment", date: day("2026-04-01"), cites: page(d) } }),
   "the day an order states": (d) => ({
-    due: { basis: "rule", statedBy: "law", date: day("2026-04-01"), cites: page(d) },
+    due: { basis: "rule", statedBy: "law", norm: null, date: day("2026-04-01"), cites: page(d) },
   }),
   "an exception": (d) => ({ exceptions: [{ words: "in a storm", cites: page(d) }] }),
   "a reported status": (d) => ({ reported: [{ status: STATUS, cites: page(d) }] }),

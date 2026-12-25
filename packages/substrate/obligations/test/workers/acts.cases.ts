@@ -429,7 +429,7 @@ export const Cases = casesObject({
 
   // canon:f1g411 — Every due date carries its basis kind from the start
   // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-  "a day is held as law's only under a law or an order, never under a contract's clause, and as a report's only under a recommendation":
+  "a day is held as law's only where a law or an order states it, never by a contract's clause alone, as a report's only under a recommendation, and as a contract's only under a clause":
     async (s) => {
       const w = await world(s);
       const clerk = await entity(w);
@@ -438,7 +438,7 @@ export const Cases = casesObject({
       const policy = await norm(w, { kind: "policy", citation: "Clerk's policy 4" });
       const { contract, clause } = await contractClause(w);
       const passage = page(captured(w));
-      const law = { basis: "rule", statedBy: "law", date: day("2026-04-01"), cites: passage };
+      const law = { basis: "rule", statedBy: "law", norm: null, date: day("2026-04-01"), cites: passage };
       const report = { basis: "commitment", statedBy: "report", date: day("2026-04-01"), cites: passage };
       const under = {
         order: { kind: "court", norm: order.id, path: null },
@@ -460,12 +460,16 @@ export const Cases = casesObject({
         return out;
       };
       assert.deepEqual([await taken(law), await taken(report)], [["order", "bylaw"], ["recommendation"]]);
+      assert.deepEqual(await taken({ ...report, statedBy: "contract" }), ["clause"]);
+      // A law that is named may state the day of any duty: a contract's, or the reply to a report.
+      assert.deepEqual(await taken({ ...law, norm: order.id }), Object.keys(under));
+      assert.deepEqual(await taken({ ...law, norm: policy.id }), []);
+      refusedWith(await declare(under.clause, { ...law, norm: "STD-2026-nothing" }), "norm_unknown");
       refusedWith(await declare(under.recommendation, { ...report, statedBy: "law" }), "arguments_malformed");
       const id = value(await declare(under.order, law)).written.obligation;
       const revise = (changes: unknown) => act(w, reviseObligation, { obligation: id, changes, reason: "read again" });
       refusedWith(await revise({ source: under.clause }), "stated_day_refused");
-      const { basis, date, cites } = report;
-      value(await revise({ source: under.clause, due: { basis, date, cites } }));
+      value(await revise({ source: under.clause, due: { ...report, statedBy: "contract" } }));
     },
 
   // canon:f1g411 — Every due date carries its basis kind from the start

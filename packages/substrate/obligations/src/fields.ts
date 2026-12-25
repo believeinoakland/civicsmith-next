@@ -269,25 +269,27 @@ function trigger(value: unknown): Trigger | ShapeCode {
   return "vocabulary_unknown";
 }
 
-/** A day said to be a law's or a report's, from outside: the date, or `null` for the trigger's, and its passage. */
-function stated<const B extends string, const S extends string>(
-  value: Readonly<Record<string, unknown>>,
-  basis: B,
-  statedBy: S,
-) {
-  if (!keysAre(value, ["basis", "statedBy", "date", "cites"]) || value.statedBy !== statedBy)
-    return "arguments_malformed";
+/** A stated day from outside: the date, or `null` for the trigger's, and the passage that states it. */
+function stated(value: Readonly<Record<string, unknown>>) {
   const cites = passage(value.cites);
   if (cites === null) return "arguments_malformed";
   const date = value.date === null ? null : when(value.date);
-  return isCode(date) ? date : { basis, statedBy, date, cites };
+  return isCode(date) ? date : { date, cites };
 }
 
 function due(value: unknown): DueBasis | ShapeCode {
   if (!isObject(value)) return "arguments_malformed";
   switch (value.basis) {
     case "rule": {
-      if ("statedBy" in value) return stated(value, "rule", "law");
+      if ("statedBy" in value) {
+        const { statedBy } = value;
+        if (!keysAre(value, ["basis", "statedBy", "norm", "date", "cites"]) || statedBy !== "law")
+          return "arguments_malformed";
+        const norm = idOrNull(value.norm);
+        if (isCode(norm)) return norm;
+        const read = stated(value);
+        return isCode(read) ? read : { basis: "rule", statedBy, norm: norm as NormId | null, ...read };
+      }
       if (!keysAre(value, ["basis", "rule", "office"]) || typeof value.rule !== "string" || value.rule.length === 0)
         return "arguments_malformed";
       const office = idOrNull(value.office);
@@ -295,13 +297,12 @@ function due(value: unknown): DueBasis | ShapeCode {
       return { basis: "rule", rule: value.rule, office: office as EntityId | null };
     }
     case "commitment": {
-      if ("statedBy" in value) return stated(value, "commitment", "report");
-      if (!keysAre(value, ["basis", "date", "cites"])) return "arguments_malformed";
-      const cites = passage(value.cites);
-      if (cites === null) return "arguments_malformed";
-      const date = value.date === null ? null : when(value.date);
-      if (isCode(date)) return date;
-      return { basis: "commitment", date, cites };
+      const { statedBy } = value;
+      const another = statedBy === "report" || statedBy === "contract";
+      if (!keysAre(value, ["basis", "date", "cites", ...(another ? ["statedBy"] : [])])) return "arguments_malformed";
+      const read = stated(value);
+      if (isCode(read)) return read;
+      return another ? { basis: "commitment", statedBy, ...read } : { basis: "commitment", ...read };
     }
     case "window": {
       if (!keysAre(value, ["basis", "date"])) return "arguments_malformed";
@@ -455,6 +456,11 @@ export function passagesCited(fields: ObligationFields): readonly CitedPassage[]
   return out;
 }
 
+/** The norms the fields name beside their source: the one a clause commits to, the one a power is delegated by, the one
+ *  reviewed, and the law or order that states the due date. */
+export const normsBeside = ({ commitsTo, delegation, reviews, due }: ObligationFields): readonly NormId[] =>
+  [commitsTo, delegation?.norm ?? null, reviews, "norm" in due ? due.norm : null].filter((norm) => norm !== null);
+
 /** The entities the fields name, a matter's proceeding aside. */
 export function entitiesNamed(fields: ObligationFields): readonly string[] {
   const out: string[] = [fields.obligor, ...fields.observers, ...fields.performance.reaches];
@@ -482,12 +488,14 @@ function sourceNorm(
   return norm.value;
 }
 
-/** Whether the due date is said to be a law's or an order's day under a source that is neither, or a report's under one
- *  that is no recommendation. `law` is whether the source is a law or an order. */
+/** Whether the due date is said to be a law's or an order's day where what states it is neither, a report's under a
+ *  source that is no recommendation, or a contract's under one that is no clause. `law` is whether what would state it
+ *  for the law is a law or an order. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 const misstated = ({ due, source }: ObligationFields, law: boolean): boolean =>
-  "statedBy" in due && !(due.statedBy === "law" ? law : source.kind === "recommendation");
+  "statedBy" in due &&
+  !(due.statedBy === "law" ? law : source.kind === (due.statedBy === "report" ? "recommendation" : "clause"));
 
 /** What the fields rest on, as the call may see it: the codes of the first that is not held or not visible, or of a day
  *  said to be of a source that it can't be of. Shared by judging a write and judging a proposal; `proposed` is the kind
@@ -514,7 +522,12 @@ function judgeHeld(
     const clause = clauseAt(state.contracts, ctx, fields.source.clause);
     if (!clause.ok || clause.value.contract !== fields.source.contract) return "clause_unknown";
   }
-  const kind = proposed === undefined ? (norm?.kind ?? "none") : proposed;
+  let kind = proposed === undefined ? (norm?.kind ?? "none") : proposed;
+  if ("norm" in fields.due && fields.due.norm !== null) {
+    const stating = normOf(state.norms, ctx, fields.due.norm);
+    if (!stating.ok) return "norm_unknown";
+    kind = stating.value.kind;
+  }
   if (misstated(fields, kind === null || LAW_KINDS.has(kind))) return "stated_day_refused";
   // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
   if (fields.commitsTo !== null) {

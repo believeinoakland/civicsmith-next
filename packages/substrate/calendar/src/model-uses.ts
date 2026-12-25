@@ -68,11 +68,11 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
           date: dateTime("The date it stated."),
           cites: passage("The passage that states it."),
         }),
-        record("A day that a report recommends, which no law sets.", {
+        record("A day that a report recommends or a contract states, which no law sets.", {
           basis: word("Always commitment.", ["commitment"]),
-          statedBy: word("Always report.", ["report"]),
-          date: dateTime("The day it recommends."),
-          cites: passage("The passage of the report that states it."),
+          statedBy: word("Whose day it is: the report's or the contract's.", ["report", "contract"]),
+          date: dateTime("The day."),
+          cites: passage("The passage of the report or the contract that states it."),
         }),
         record("The team's own date.", {
           basis: word("Always window.", ["window"]),

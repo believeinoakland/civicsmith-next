@@ -739,11 +739,12 @@ export type Venue = { readonly venue: string };
  *  jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue,
  *  or `null` for the jurisdiction's own calendar); a day that a law or an order states itself (`statedBy` is `law`),
  *  which is a rule's too, its `anchor` being that very day, from which nothing is counted, with its citation; the body's
- *  own stated date with its citation; a day that a report recommends (`statedBy` is `report`), told as the report's and
- *  set by no law, with its citation; the team's own date; or a lead before an event, with why.
+ *  own stated date with its citation; a day that a report recommends (`statedBy` is `report`) or a contract states
+ *  (`contract`), told as the report's or the contract's and set by no law, with its citation; the team's own date; or a
+ *  lead before an event, with why.
  *
- *  That what is cited is a law, an order or a report is the asker's word: calendar holds no source of a duty, and
- *  whoever holds the duty judges it. */
+ *  That what is cited is a law, an order, a report or a contract is the asker's word: calendar holds no source of a
+ *  duty, and whoever holds the duty judges it. */
 // canon:kn3k7s — What the team itself owes a venue is held as the team's own deadlines, distinct from a body's duties
 // canon:f1g411 — Every due date carries its basis kind from the start
 export type DueAsk =
@@ -762,7 +763,7 @@ export type DueAsk =
   | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage }
   | {
       readonly basis: "commitment";
-      readonly statedBy: "report";
+      readonly statedBy: "report" | "contract";
       readonly date: When;
       readonly cites: CitedPassage;
     }
@@ -879,9 +880,9 @@ export type DeadlinesRead = {
  *  confirmation, their confirmation lapsed or never made, or disputed: the facts each registered source's live
  *  deadlines are counted on (its rule's calendar, through the governing lines; none for a day stated), and of each
  *  holiday calendar they are counted on, the current year's holidays and, from 1 November, the coming year's, with what
- *  the sources answered. A year's holidays are due from 1 November of the year before on the profile's local day; an unconfirmed year not yet
- *  due is not listed, even where a count reads it. Where the profile has no zone the engine knows, there is no local
- *  day: no year is added, and every unconfirmed year a count reads is listed. */
+ *  the sources answered. A year's holidays are due from 1 November of the year before on the profile's local day; an
+ *  unconfirmed year not yet due is not listed, even where a count reads it. Where the profile has no zone the engine
+ *  knows, there is no local day: no year is added, and every unconfirmed year a count reads is listed. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export const factsDue: Op<

@@ -292,10 +292,11 @@ export function dueAskOf(
   if (value.basis === "commitment" && keysAre(value, ["basis", "date", "cites"], ["statedBy"])) {
     const cites = passage(value.cites) as CitedPassage | null;
     const { basis, statedBy } = value;
-    if (cites === null || ("statedBy" in value && statedBy !== "report")) return "arguments_malformed";
+    const another = statedBy === "report" || statedBy === "contract";
+    if (cites === null || ("statedBy" in value && !another)) return "arguments_malformed";
     const date = whenOf(state, value.date);
     if (date === null) return "date_malformed";
-    return statedBy === "report" ? { basis, statedBy, date, cites } : { basis, date, cites };
+    return another ? { basis, statedBy, date, cites } : { basis, date, cites };
   }
   if (value.basis === "window" && keysAre(value, ["basis", "date"])) {
     const date = whenOf(state, value.date);

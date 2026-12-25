@@ -40,8 +40,7 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const STAND_IN = { kind: "dependency", why: "the norm still proposed" } as const;
 
 /** A source still a proposal in the norms, from outside: the norms proposal, the portion's path and the kind of norm
- *  proposed; `null` where the
- *  source is another kind, or the code. */
+ *  proposed; `null` where the source is another kind, or the code. */
 async function proposedNorm(
   state: ObligationsState,
   ctx: CallContext,

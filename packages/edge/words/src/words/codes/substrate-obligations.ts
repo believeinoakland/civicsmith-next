@@ -26,7 +26,7 @@ type Met = Codes<
 export const obligations = vocabulary<
   Met,
   Record<never, never>,
-  { "civil-time": readonly ["law", "report", "body", "team"] }
+  { "civil-time": readonly ["law", "report", "contract", "body", "team"] }
 >()(
   {
     duty: "Duty",
@@ -75,5 +75,5 @@ export const obligations = vocabulary<
     obligee: "Is owed it",
     enforcer: "Can enforce it",
   },
-  { "civil-time": ["law", "report", "body", "team"] },
+  { "civil-time": ["law", "report", "contract", "body", "team"] },
 );

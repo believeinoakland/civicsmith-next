@@ -138,7 +138,7 @@ export const Cases = casesObject({
       );
       const byDay = await declared(
         w,
-        fields(office, n, { due: { basis: "rule", statedBy: "law", date: null, cites: page(doc) } }),
+        fields(office, n, { due: { basis: "rule", statedBy: "law", norm: null, date: null, cites: page(doc) } }),
       );
       const byFact = await declared(w, fields(office, n, { performance: { ...pay, moneyFacts: [paid] } }));
       const byMatter = await declared(w, fields(office, n, { matter: { document: doc } }));
