@@ -5,6 +5,7 @@ Harvest map §6 items 556 and 753; `5871np`, `j69h1r`, `m99y27`. The last of the
 ## Otherwise than the page
 
 - `edge/words`, the item `complete_begun`: it tells administrators that something of a source, "or of the words that may name who gave something", may stay out. The page changes what the contract says of this item (`ExportBegunCode`) and doesn't list its sentence.
+- `edge/words`, three more sentences the page doesn't list. `screen.team.copy-lacks` and the program's `lacks.reduced` name every word that may name who gave something, and no longer only those that show a document genuine; claude/tc-program still puts a sentence for each `LacksCode` in the place of the second, as [`tc-contracts.md`](tc-contracts.md) has it. The refusal `sources_unready` tells of those words besides what is held of the sources, since a table of either can be the cause.
 
 ## Met
 
