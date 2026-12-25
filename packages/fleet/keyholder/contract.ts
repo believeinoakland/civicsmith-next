@@ -5,14 +5,16 @@
 // main program. A provider is a row of data, and so is each door where one takes a key. By the same address it takes
 // two keys that no connection holds: an API key for the installation's gateway, which it puts in Cloudflare's store and
 // keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the tester's calls.
-// Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of
-// `fleet/provider-programs`, which it bundles; it keeps that sign-in between the program's runs, takes the code its
-// page gave or the key the program runs by, and is the program's one way to its provider. A service that searches the
-// web and takes a key is a provider here too, and its key a connection's token (`slice/web-search`). This module is
-// what the main program imports, and the AI tester's Worker for its own door: the rows, the requests and answers, and
-// typed clients over the bindings they hold. What the main program asks of the providers' programs has its client in
-// `fleet/provider-programs`. It never reaches the program itself, whose entry is `src/worker.ts`, read by the bundler
-// alone. Every refusal is a returned code, and nothing here carries a sentence a person reads.
+// It tells the account's gateway of the address of an AI that the team brings, without which the gateway adds no key to
+// a call there, and takes that away again. Where a provider has a program of its own, the keyholder starts and runs it
+// for each member's sign-in, by the code of `fleet/provider-programs`, which it bundles; it keeps that sign-in between
+// the program's runs, takes the code its page gave or the key the program runs by, and is the program's one way to its
+// provider. A service that searches the web and takes a key is a provider here too, and its key a connection's token
+// (`slice/web-search`). This module is what the main program imports, and the AI tester's Worker for its own door: the
+// rows, the requests and answers, and typed clients over the bindings they hold. What the main program asks of the
+// providers' programs has its client in `fleet/provider-programs`. It never reaches the program itself, whose entry is
+// `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and nothing here carries a sentence a
+// person reads.
 
 import type { GiveForm } from "@civicsmith/fleet-provider-programs";
 import { keyholder as keyholderImpl } from "./src/client.ts";
@@ -61,6 +63,13 @@ export type RouteName = Named<"route">;
 /** The place of one key in the gateway's store, which is the alias the gateway knows it by: a word of small letters,
  *  `-`, and 32 hexadecimal digits drawn at random, so that no key a person named can be taken for one. */
 export type StorePlace = Named<"place">;
+
+/** The name by which the gateway is told of one AI that the team brings, new for each: `civicsmith-own-` and 32
+ *  hexadecimal digits drawn at random. It is the custom provider's slug, which Cloudflare holds once in an account.
+ *  Nobody who makes a custom provider by hand gives it such a name, no door has one, and no two installations in one
+ *  account ever draw the same. So whatever stands under it Civicsmith put there, for the installation that drew it. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export type OwnAiName = Named<"own-ai">;
 
 /** A provider as the gateway names it in its addresses, one of the account's own custom providers among them: 1 to 100
  *  small letters, digits, `-` or `_`. */
@@ -170,18 +179,20 @@ export type CallForm = "openai-responses" | "openai-chat" | "anthropic-messages"
  *  key passes by a door here: `beginKey` puts it in the gateway's store under `gateway`, and the gateway adds it.
  *
  *  - `gateway` is the provider as the gateway names it, in its addresses and in its store.
- *  - `custom` is what the account's gateway is told of a provider it doesn't know by itself, `null` for one it does. The
- *    installation tells it before a key is given for the door.
+ *  - `custom` is what the account's gateway is told of a listed provider it doesn't know by itself, `null` for one it
+ *    does. The installer tells it, at an install and at an update that brings the door, before a key is given for it;
+ *    this program never does.
  *  - `forms` are the forms the provider takes there: each with its path after the gateway's own address for the
- *    provider, and the field that bounds the tokens an answer may take. In the chat form, where providers name it in two
- *    ways, it is the one the provider's pages give, `null` where they give none, so an answer there has no bound; in the
- *    other two it is the form's own. What a provider counts under it is the provider's: xAI's leaves out what the AI
- *    reasons, so an answer there may take more than was allowed it.
- *  - `conversation` is the header in which the provider requires a steady name for each conversation, `null` for one that
- *    doesn't.
+ *    provider, and the field that bounds the tokens an answer may take. In the chat form, where providers name it in
+ *    two ways, it is the one the provider's pages give, `null` where they give none, so an answer there has no bound;
+ *    in the other two it is the form's own. What a provider counts under it is the provider's: xAI's leaves out what
+ *    the AI reasons, so an answer there may take more than was allowed it.
+ *  - `conversation` is the header in which the provider requires a steady name for each conversation, `null` for one
+ *    that doesn't.
  *
  *  A provider with a second address for another kind of account has a door for each. Every door is as the provider's
  *  pages and the gateway's say, and none was tried with a key: the first call by one is what proves it. */
+// canon:r211j0 — The installer tells the team's gateway of each listed AI provider it doesn't know, at an install and at an update
 export type KeyDoor = {
   readonly id: KeyDoorId;
   readonly gateway: GatewayProvider;
@@ -360,6 +371,28 @@ export type StoreCode =
   /** Cloudflare refused: the credential is ended or lacks leave, the gateway or store is not there, or the store is full.
    *  It is the installation's to mend. */
   | "store-refused";
+
+// ---- what the gateway is told of a team's own AI ----
+
+/** The name is not in the form `OwnAiName` has. */
+export type OwnAiNameMalformed = "own-ai-name-malformed";
+/** The team did not grant the permission this takes, or took it back: the credential lacks `AI Gateway Write` over the
+ *  account. An administrator does the step in Cloudflare's dashboard. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export type GatewayNotGranted = "gateway-not-granted";
+
+/** Why the gateway was not told, or did not forget. */
+export type GatewayCode =
+  /** Cloudflare did not answer, or not in a way it documents. It may have done what was asked: asked again under the same
+   *  name, it is found done, or is done. */
+  | "gateway-unavailable"
+  /** Cloudflare refused for another cause than the permission: the credential is ended, or it takes no more or not this.
+   */
+  | "gateway-refused";
+/** What stands at the gateway under the name is not what would be told: somebody has changed its address there, or
+ *  turned it off. It is left as it is. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export type GatewayChanged = "gateway-changed";
 
 // ---- the key of a test ----
 
@@ -599,6 +632,39 @@ export type Keyholder = {
     place: StorePlace,
   ) => Promise<{ readonly ok: true } | Refused<PlaceMalformed | StoreNotInstalled | StoreCode> | Unanswered>;
 
+  /** Tells the account's gateway of an AI the team brings, as a custom provider called `name`, turned on, for the
+   *  scheme and host of `address` alone, with its port where it names one: the rest of an address is asked for call by
+   *  call. Answers the gateway's name for it, which is `custom-` and `name`. Asked again with the same name and
+   *  address, as after an answer that was lost, it finds what it made, makes no second and answers alike. It changes
+   *  nothing that is there, whoever made it. Whatever became of the answer, an ask makes nothing at the gateway more
+   *  than five minutes after it was made: the keyholder gives up well before. Two AIs at one host are told under a name
+   *  each. An address is refused as a test's is. Called only as an administrator adds an AI, or to finish that. */
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  readonly tellGateway: (request: {
+    readonly name: OwnAiName;
+    readonly address: string;
+  }) => Promise<
+    | { readonly ok: true; readonly gateway: GatewayProvider }
+    | Refused<
+        OwnAiNameMalformed | AddressNotPublic | StoreNotInstalled | GatewayNotGranted | GatewayCode | GatewayChanged
+      >
+    | Unanswered
+  >;
+
+  /** Takes away from the account's gateway what stands there under a name, and nothing else: no other of the same
+   *  address, no door's, and none an administrator made. That nothing stands there answers alike, and says nothing of
+   *  an ask to tell that may still arrive. The keyholder keeps no list of what it told: the name alone says that
+   *  Civicsmith made it, and for which installation (`OwnAiName`). Every call by it ends at once, so it is asked only
+   *  once no account is to use the AI, as an administrator removes it, or to finish that. */
+  // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  readonly forgetAtGateway: (
+    name: OwnAiName,
+  ) => Promise<
+    | { readonly ok: true }
+    | Refused<OwnAiNameMalformed | StoreNotInstalled | GatewayNotGranted | GatewayCode>
+    | Unanswered
+  >;
+
   /** Begins the giving of the key for one test, bound from now to the one address the test's calls go to and to how they
    *  carry it. The key is kept, sealed, from when it is given until the test ends (`endTest`, or the tester's own `end`),
    *  its tester falls silent for half an hour, or 26 hours have passed; then it is destroyed. One not given within 15
@@ -633,14 +699,14 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
 
 /** What an installation of the keyholder sets.
  *
- *  Secrets, each a secret of the keyholder's own Worker and bound to nothing else: `sealingKey`, 32 random characters or
- *  more; `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one; and
+ *  Secrets, each a secret of the keyholder's own Worker and bound to nothing else: `sealingKey`, 32 random characters
+ *  or more; `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one; and
  *  `keyStoreToken`, the credential below.
  *
  *  Settings: `address`, the keyholder's own public `https` origin; `returnTo`, the main program's address to which a
- *  browser is sent on; `registrations`, a JSON object of `Registration` by provider; `keyStore`, a `KeyStoreAt` as JSON;
- *  `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in the
- *  gateway's store and all else works.
+ *  browser is sent on; `registrations`, a JSON object of `Registration` by provider; `keyStore`, a `KeyStoreAt` as
+ *  JSON; `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in
+ *  the gateway's store, the gateway is told of no AI, and all else works.
  *
  *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, `places` the
  *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, and `programSignIns` the
@@ -659,27 +725,39 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  sees no process of the machine's but its own.
  *
  *  `invocationLogs` is off, since the platform's own log of requests would keep the addresses browsers return to.
- *  `compatibilityFlags` are set, so that a name in the team's own zone is called as anyone would call it, and not at the
- *  server behind it. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are cron
- *  lines, of which it has none.
+ *  `compatibilityFlags` are set, so that a name in the team's own zone is called as anyone would call it, and not at
+ *  the server behind it. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are
+ *  cron lines, of which it has none.
  *
- *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
- *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
- *  narrowed to one store or secret. It can read no secret, make no call through the gateway and deploy nothing. Whoever
- *  took it could replace or delete any secret in the account's store, change or delete that gateway, and read what its
- *  logs hold. So it is given to the keyholder alone, the main program can reach through the keyholder only places it
- *  drew itself, and what calls say is kept out of the gateway's logs. Without it a key would pass through the main
- *  program, or be entered in Cloudflare's dashboard, which stays open to a team that will not give it.
+ *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions: `AI Gateway Write`, which is
+ *  over every AI gateway in the account, and `Secrets Store Write`, which cannot be narrowed to one store or secret.
+ *  The first is so wide because an AI the team brings is told to the gateway as a custom provider, which is the whole
+ *  account's: a permission for one gateway makes and deletes none. A team may keep to the narrower one in its place,
+ *  `Individual AI Gateway Write` for the one gateway `keyStore` names: `tellGateway` and `forgetAtGateway` then answer
+ *  `gateway-not-granted`, an administrator does that step in Cloudflare's dashboard, and all else works. Whoever asks a
+ *  team for the token says how far it reaches, and that the wider one may be declined.
+ *
+ *  With either, the token can read no secret of the store and deploy nothing; with the narrower one it can make no call
+ *  through a gateway either. Whoever took it with the narrower one could replace or delete any secret in the account's
+ *  store, change or delete that gateway, and read what its logs hold. Whoever took it with the wider one could do so
+ *  with every AI gateway in the account, whose logs may hold what was asked and answered; spend the provider keys kept
+ *  with any of them, by what Cloudflare says of such a token; and send any custom provider's calls to another address,
+ *  or read the headers it sends, which may hold a credential. So it is given to the keyholder alone, which uses what
+ *  the wider permission adds for those two requests and nothing else; the main program can reach through the keyholder
+ *  only places and names it drew itself; and what calls say is kept out of the logs of the installation's own gateway.
+ *  Without it a key would pass through the main program, or be entered in Cloudflare's dashboard, which stays open to a
+ *  team that will not give it.
  *
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
  *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the
  *  tokens of connections: each secret is bound to a program by a deployment, and the account's store holds 100, while
  *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read;
- *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it.
- *  So each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
- *  is used. Whoever can deploy to the account could deploy a program that is given the key: that is the second of
+ *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it. So each is kept
+ *  sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it is used.
+ *  Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
  *  or test's key stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export type WorkerConfiguration = {
   readonly entrypoint: string;
   readonly connections: "CONNECTIONS";
