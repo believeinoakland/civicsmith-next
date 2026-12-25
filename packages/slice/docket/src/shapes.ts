@@ -142,14 +142,17 @@ export const order = record({
   drafted,
   filing: orNull(text),
 });
-const deletionFields = {
-  place: word("deletion"),
-  case: text,
-  what: either(record({ edition: ordinal }), record({ copyOf: ordinal })),
-  ground: either(record({ courtOrder: record({ case: text, entry: ordinal }) }), record({ unlawful: list(digest, 1) })),
-  reason,
-};
-export const deletion = record(deletionFields);
+const byOrder = record({ is: word("court_order"), order: record({ case: text, entry: ordinal }) });
+const deletionFields = { place: word("deletion"), case: text, reason };
+export const deletion = either(
+  record({
+    ...deletionFields,
+    what: either(record({ material: digest, from: editions }), record({ copyOf: ordinal })),
+    ground: either(byOrder, record({ is: word("unlawful_to_hold") })),
+  }),
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  record({ ...deletionFields, what: record({ edition: ordinal }), ground: byOrder }),
+);
 export const asked = either(listing, withdrawal, order, deletion);
 export const signed = (what: Check) => ({ asked: what, text, signature: text });
 

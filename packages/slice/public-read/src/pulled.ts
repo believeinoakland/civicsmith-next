@@ -133,7 +133,15 @@ const stamp = tagged<Stamp, "is">("is", {
     is: word("deleted"),
     at: instant,
     entry: ordinal,
+    ground: word("court_order"),
+    reason: textOr(text, withheld),
+  }),
+  document_deleted: object({
+    is: word("document_deleted"),
+    at: instant,
+    entry: ordinal,
     ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
+    material: digest,
     reason: textOr(text, withheld),
   }),
   ordered: object({
@@ -206,6 +214,7 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
   outcome: true,
   withdrawal: true,
   deletion: true,
+  document_deletion: true,
   copy_deletion: true,
   standing_granted: true,
   standing_withdrawn: true,

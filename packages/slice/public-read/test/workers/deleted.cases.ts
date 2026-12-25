@@ -11,7 +11,7 @@ import {
   clearing,
   DREDGING_Q,
   deleteOrdered,
-  deletion,
+  documentDeletion,
   file,
   keyOf,
   LEASE_Q,
@@ -36,7 +36,7 @@ import {
 } from "./support.ts";
 
 const TITLE = "The harbor lease";
-const REASON = "It showed something nobody may hold.";
+const REASON = "A judge ordered it.";
 
 async function published(w: World): Promise<Id<"CASE">> {
   const of = newCase(w);
@@ -54,7 +54,7 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const of = await published(w);
       const before = await page(w, { at: "case", case: of, edition: 1 });
-      const by = { case: of, entry: await place(w, of, deletion()) };
+      const by = { case: of, entry: await deleteOrdered(w, of) };
       const deleted = { deleted: by };
       const pages = async () => {
         const its = await page(w, { at: "case", case: of, edition: 1 });
@@ -64,8 +64,8 @@ export const Cases = casesObject({
           [its.edition.sha256, its.edition.publishedAt],
           [before.edition.sha256, before.edition.publishedAt],
         );
-        const [stamp] = its.edition.standing.stamps;
-        assert.ok(stamp?.is === "deleted" && stamp.reason === REASON && stamp.ground === "unlawful_to_hold");
+        const stamp = its.edition.standing.stamps.at(-1);
+        assert.ok(stamp?.is === "deleted" && stamp.reason === REASON && stamp.ground === "court_order");
         assert.deepEqual(
           its.editions.map(({ document, standing }) => [document, standing.deletedBy]),
           [[before.edition.sha256, by]],
@@ -145,6 +145,39 @@ export const Cases = casesObject({
     assert.equal(never.found, "not_published");
   },
 
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+  "an edition a document was destroyed in is shown as it was, with a note of which and why, and never as deleted":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = await published(w);
+      const before = await page(w, { at: "case", case: of, edition: 1 });
+      const reason = "It showed something nobody may hold.";
+      const by = { case: of, entry: await place(w, of, documentDeletion(MINUTES)) };
+      await settle(w);
+      const its = await page(w, { at: "case", case: of, edition: 1 });
+      assert.deepEqual(its.edition.document, before.edition.document);
+      assert.deepEqual([its.findings, its.signatures], [before.findings, before.signatures]);
+      const { stamps, deletedBy } = its.edition.standing;
+      assert.equal(deletedBy, null);
+      assert.deepEqual(
+        stamps.map(({ at: _, ...stamp }) => stamp),
+        [{ is: "document_deleted", entry: by.entry, ground: "unlawful_to_hold", material: MINUTES, reason }],
+      );
+      const found = await page(w, { at: "fingerprint", sha256: MINUTES });
+      assert.ok(found.found === "published");
+      assert.deepEqual(found.places, [{ at: { case: of, edition: 1 }, deletedBy: by }]);
+      refused(await open(w, { at: "file", sha256: MINUTES }), "file_deleted", { order: by });
+      await file(w, { at: "complete_edition", case: of, edition: 1 });
+      // Another team's copy reads the page, and the docket that says why, as they are given.
+      const docket = await page(w, { at: "docket", case: of, after: null });
+      for (const [asked, given] of [
+        [{ at: "case", case: of, edition: 1 }, its],
+        [{ at: "docket", case: of, after: null }, docket],
+      ] as const)
+        assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
+    },
+
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   "a later edition stands, says that the one before was deleted, and heads the case again": async (state, env) => {
@@ -159,7 +192,7 @@ export const Cases = casesObject({
     }
     const statements = {
       ...caseOf(of).statements,
-      what_changed: [own("The first edition was deleted, since it showed something nobody may hold.")],
+      what_changed: [own("The first edition was deleted, since a judge ordered it.")],
     };
     await publish(w, revised(w, of, { statements, preparedAt: now(w) }));
     const newest = await page(w, { at: "case", case: of, edition: null });

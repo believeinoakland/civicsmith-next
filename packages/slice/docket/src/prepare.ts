@@ -10,6 +10,7 @@ import { orderedWords } from "@civicsmith/slice-case-document";
 import { personsNamedIn } from "@civicsmith/slice-inquiry";
 import {
   type CapturedAsSent,
+  type DeletionGround,
   DOCKET_ENTRY_MAX,
   DOCKET_FORMAT,
   type DocketEntry,
@@ -25,7 +26,7 @@ import {
 } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { type Case, caseOf, editionOf, entryAt, isNamed, lastEdition, signedFacts } from "./cases.ts";
-import { copyCarried, filesGoing } from "./deleting.ts";
+import { copyCarried } from "./deleting.ts";
 import { archivedCopy, documentBars, gradeOf, heldNow } from "./documents.ts";
 import { barsOf, type Filing, filingSeen, isPlaceable, type Stated, standsOf } from "./filing.ts";
 import { CARRIED_AT_ONCE } from "./limits.ts";
@@ -306,11 +307,31 @@ function ofOrder(
   });
 }
 
-type DeletionRefused = C.TextMalformed | C.NothingCarried | C.AlreadyDeleted | "edition_unknown" | "entry_unknown";
+type DeletionRefused =
+  C.TextMalformed | C.NothingCarried | C.AlreadyDeleted | "edition_unknown" | "entry_unknown" | "entry_stale";
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function ofDeletion(state: DocketState, one: Case, asked: C.DeletionAsked): Judged<Draft, DeletionRefused> {
-  const { what, ground: given } = asked;
+  const { what } = asked;
+  const ground = asked.ground as DeletionGround;
+  const reason = state.words(asked.reason, "reason");
+  const same = ["deletion", one.id, what];
+  if ("material" in what) {
+    // What the edition states and carries is the public docket's to judge, as the entry is foreseen.
+    const { material, from: edition } = what;
+    const refused = editionsRefused(state, one, edition);
+    if (refused !== null) return refuse(refused);
+    if (reason === null) return refuse("text_malformed");
+    const body: EntryBody = {
+      kind: "document_deletion",
+      ...listed,
+      material: material as string as Sha256Hex,
+      ground,
+      reason,
+    };
+    return accept({ ...DRAFT, edition, body, words: [reason], same });
+  }
   let edition: number;
   if ("copyOf" in what) {
     const entry = entryAt(state, one.id, what.copyOf);
@@ -324,21 +345,23 @@ function ofDeletion(state: DocketState, one: Case, asked: C.DeletionAsked): Judg
     if (found.standing.deletedBy !== null) return refuse("already_deleted");
     edition = what.edition;
   }
-  if ("unlawful" in given) {
-    const going = new Set<string>((filesGoing(state, one, what) ?? []).map((file) => file.sha256));
-    if (!given.unlawful.every((digest) => going.has(digest))) return refuse("nothing_carried");
-  }
-  const reason = state.words(asked.reason, "reason");
   if (reason === null) return refuse("text_malformed");
-  const ground =
-    "unlawful" in given
-      ? ({ is: "unlawful_to_hold" } as const)
-      : ({ is: "court_order", order: { ...given.courtOrder, case: given.courtOrder.case as Id<"CASE"> } } as const);
   const body: EntryBody =
     "copyOf" in what
       ? { kind: "copy_deletion", ...listed, entry: what.copyOf, ground, reason }
-      : { kind: "deletion", ...listed, ground, reason };
-  return accept({ ...DRAFT, edition, body, words: [reason], same: ["deletion", one.id, what] });
+      : { kind: "deletion", ...listed, ground: ground as Extract<DeletionGround, { is: "court_order" }>, reason };
+  return accept({ ...DRAFT, edition, body, words: [reason], same });
+}
+
+/** Why an act may not name editions as it does, or `null`. */
+function editionsRefused(
+  state: DocketState,
+  one: Case,
+  editions: C.EditionsNamed,
+): "edition_unknown" | "entry_stale" | null {
+  const last = lastEdition(state, one);
+  if (isNamed(last, editions)) return null;
+  return typeof editions === "number" || editions.through > last ? "edition_unknown" : "entry_stale";
 }
 
 /** What an owner asks, as the entry's own part, or why it cannot be. */
@@ -385,9 +408,8 @@ async function drafted(state: DocketState, ctx: CallContext, one: Case, asked: C
     case "withdrawal":
     case "court_order": {
       const { editions } = asked;
-      const last = lastEdition(state, one);
-      if (!isNamed(last, editions))
-        return refuse(typeof editions === "number" || editions.through > last ? "edition_unknown" : "entry_stale");
+      const refused = editionsRefused(state, one, editions);
+      if (refused !== null) return refuse(refused);
       if (asked.place === "court_order") return ofOrder(state, ctx, one, editions, asked);
       const reason = state.words(asked.reason, "reason");
       if (reason === null) return refuse("text_malformed");

@@ -3,7 +3,6 @@
 import { canonicalJson, type Id, type Instant, type Refused, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { orderedWords } from "@civicsmith/slice-case-document";
-import { caseFilePath } from "@civicsmith/slice-case-judging";
 import type {
   ActBrings,
   CourtOrder,
@@ -17,7 +16,16 @@ import type {
   StoredFileAsked,
 } from "../contract.ts";
 import type { EntryAct } from "./crossing.ts";
-import { barsAgainst, bytesStated, documentsNamed, isNamedBy } from "./documents.ts";
+import {
+  type Alike,
+  barsAgainst,
+  bytesStated,
+  type DocumentPlaces,
+  documentGoing,
+  documentsNamed,
+  isDocumentNamed,
+  isNamedBy,
+} from "./documents.ts";
 import { fileOf } from "./entry-format.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import { goesOnFrom } from "./numbers.ts";
@@ -101,20 +109,22 @@ const isOutOfConcern = (part: OrderedPart, edition: DocketEntry["edition"]): boo
 
 // ---- what a deletion rests on ----
 
-// The files that hold the whole of an edition's text. A field's part has no path.
-const CASE_TEXT = caseFilePath({ is: "case_document" });
-const COMPLETE_EDITION = caseFilePath({ is: "complete_edition" });
-
-/** Whether an order that stands now requires deletion of something the edition carries. An order placed on another case's
- *  docket may. Where it names a whole edition, or the whole of its text, what the next one says again of it is withheld
- *  there and is no ground: an edition stays whole that comes after one deleted. What an order names by itself, a field or
- *  a finding's text, is a ground wherever it stands. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+/** Whether an order that stands now names an edition whole and requires its deletion. Nothing but that part reaches an
+ *  edition whole, and only on its own case's docket. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const requiresDeletion = (kernel: Kernel, order: OrderRef, { case: of, edition }: EditionRef): boolean =>
   kernel.one(
-    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND (r.at IS NULL OR r.at NOT LIKE 'previous.%' OR NOT (json_extract(h.part, '$.part') = 'edition' OR ifnull(json_extract(h.part, '$.path'), '') IN (${CASE_TEXT}, ${COMPLETE_EDITION}))) AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND r.reached = 'edition' AND h.effect = 'delete' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
+
+/** Whether an order that stands now requires deletion of a document, by whichever part and on whichever docket. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+const requiresDocumentDeletion = (kernel: Kernel, order: OrderRef, document: Alike): boolean =>
+  kernel
+    .rows(
+      sql`SELECT h.part FROM ${HOLDS} h WHERE h.order_case = ${order.case} AND h.order_entry = ${order.entry} AND h.effect = 'delete' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place)`,
+    )
+    .some((row) => isDocumentNamed(kernel, order.case, JSON.parse(text(row, "part")) as OrderedPart, document));
 
 /** Whether an order that stands now requires deletion of an entry, whose copy goes with it, of the document it brings, or
  *  of the bytes of that copy. */
@@ -144,13 +154,14 @@ export function fittingFacts({ body }: DocketEntry, { brings }: EntryFacts): Ent
 }
 
 /** What an entry does beyond being placed, found while it is judged: the editions held here that it concerns; what its
- *  order reaches; and which of an earlier order's parts it ends. */
+ *  order reaches; which of an earlier order's parts it ends; and where its deletion takes a document from. */
 export type Effects = {
   readonly concerned: readonly number[];
   readonly reached: readonly Reached[];
   readonly ended: readonly number[];
+  readonly from: DocumentPlaces;
 };
-const NONE: Effects = { concerned: [], reached: [], ended: [] };
+const NONE: Effects = { concerned: [], reached: [], ended: [], from: [] };
 
 /** The document an entry states, as `barsOver` takes one. */
 export const documentStated = ({ body }: DocketEntry, { brings }: EntryFacts): ActBrings["documents"] =>
@@ -190,8 +201,9 @@ export function judgeEntry(
 
   const through = typeof entry.edition === "number" ? entry.edition : entry.edition.through;
   // Judged before the editions are listed, since an entry may state any number. What an edition this copy lacks says
-  // can't be quoted here, nor the edition deleted.
-  const needed = Math.max(body.kind === "new_edition" ? body.newer : 0, body.kind === "deletion" ? through : 0);
+  // can't be quoted here, nor the edition deleted, nor a document from it alone.
+  const isDeleting = body.kind === "deletion" || (body.kind === "document_deletion" && entry.edition === through);
+  const needed = Math.max(body.kind === "new_edition" ? body.newer : 0, isDeleting ? through : 0);
   if (through > last.newest || needed > held) return no("edition_unknown");
   // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
   if (typeof entry.edition !== "number" && through < last.newest) return no("entry_stale");
@@ -219,8 +231,19 @@ export function judgeEntry(
   if (body.kind === "deletion") {
     const ref: EditionRef = { case: of, edition: through };
     if (isDeleted(kernel, ref)) return no("already_deleted");
-    if (body.ground.is === "court_order" && !requiresDeletion(kernel, body.ground.order, ref))
+    if (!requiresDeletion(kernel, body.ground.order, ref)) return no("order_unmatched");
+  }
+  let from: DocumentPlaces = [];
+  if (body.kind === "document_deletion") {
+    const going = documentGoing(
+      kernel,
+      concerned.map((edition) => ({ case: of, edition })),
+      body.material,
+    );
+    if (typeof going === "string") return no(going);
+    if (body.ground.is === "court_order" && !requiresDocumentDeletion(kernel, body.ground.order, going.named))
       return no("order_unmatched");
+    from = going.from;
   }
   if (body.kind === "copy_deletion") {
     const target = entryRow(kernel, of, body.entry);
@@ -286,7 +309,7 @@ export function judgeEntry(
   if (refused !== undefined) return no(refused.code, detailOf(refused));
   if (file !== null && kernel.editions.isGoing(file, stored)) return no("file_being_destroyed", { file });
   if (!kernel.owns(signer, project)) return no("signer_not_owner");
-  return { judged: "clear", effects: { concerned, reached, ended } };
+  return { judged: "clear", effects: { concerned, reached, ended, from } };
 }
 
 const detailOf = ({ ok: _, code: __, ...detail }: Refused<string, RefusalDetail>): RefusalDetail => detail;
@@ -321,6 +344,7 @@ function ownBar(
 const FINAL: ReadonlySet<string> = new Set([
   "withdrawal",
   "deletion",
+  "document_deletion",
   "copy_deletion",
   "court_order",
   "standing_granted",

@@ -33,7 +33,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import type { Id, Instant, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog, type ItemKind } from "@civicsmith/kernel-notice";
 import {
@@ -277,6 +277,9 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
     hold: false as boolean | null | string,
+    /** The archives that the record says some bytes were cut from, by their documents, and the bytes of each. */
+    archives: new Map<Sha256Hex, readonly Id<string>[]>(),
+    archiveBytes: new Map<Id<string>, Sha256Hex>(),
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
     /** The projects hidden now, and when each was last made so. */
@@ -910,8 +913,10 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     projects: owners,
     captures: (documents) => {
       if (whole.ctx === null) throw new Error("the whole object is not started yet");
-      return heldDocuments(reviewing, whole.ctx, documents).map((one) => one?.capture ?? null);
+      const held = heldDocuments(reviewing, whole.ctx, documents);
+      return documents.map((one, i) => held[i]?.capture ?? here.archiveBytes.get(one) ?? null);
     },
+    containers: (files) => files.map((one) => here.archives.get(one) ?? []),
   });
   const { inquiries, reading, citing, ...family } = startQuestionFamily({
     holds,

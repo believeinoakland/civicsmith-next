@@ -883,13 +883,14 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    ground;
  *  - `document`: for a document, each edition it goes from, by number, the fingerprint that one states of it, and the
  *    findings there that rest on it, whose conclusions are not changed; and whether that edition's own signed words
- *    still quote it or say what it held, a table given from it too: `withheld` by an order, `readable`, or `none`
+ *    still quote it or say what it held: `withheld` by an order, `readable`, or `none`
  *    found. Those words stay in the signed text whichever it is. Then each other fingerprint it stands under
  *    (`OtherForm`); and `neverWhole`, always `true`: none of these editions can ever again be checked whole. It is
  *    `null` for anything else;
  *  - `whole`: for an edition, that all of it goes; and what a later edition could bring again: `materials`, by their
- *    digests, those it carries that the order names by no part of their own; and `findings`, where `touched` marks one
- *    that rests on what the order does name so, or whose own words it does, so that it returns only changed. Whether
+ *    digests, those it carries still that the order names by no part of their own; and `findings`, where `touched` marks
+ *    one that rests on what the order does name so, or on a document deleted there before, or whose own words the order
+ *    does, so that it returns only changed. Whether
  *    the order allows any of it is for the owner to read in it. It is `null` for anything else;
  *  - `goes`: how many files the team's copy would no longer hold;
  *  - `stays`: each file that stays in public, once, and where: one of what is deleted that another published edition or
@@ -1214,7 +1215,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  for a lawful demand, which is no ground to delete what is published; it leaves by `deleteForCause` or by the general
  *  "resolve", since the document may rightly stay. Each removal raises its own, one of the same ground too and though
  *  an earlier one was resolved, and none for a place deleted since. On the confidential ground nothing is said: what
- *  was published is public. What the record gave up counts as carried where its own bytes were carried as it was
+ *  was published is public. A place that carries an archive the record learns only later to hold what was removed raises
+ *  its own, as the record learns of it. What the record gave up counts as carried where its own bytes were carried as it was
  *  removed, whichever document they came there by and though that one is gone, so that a file or an archive brought in
  *  again and removed again raises its own; where it is published, or another document of the record that held the same
  *  bytes as it was removed and holds them yet (`documentsGone` of `intake/withholding`), as a copy made of it too; or

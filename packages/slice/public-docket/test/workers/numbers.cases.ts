@@ -164,7 +164,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(nextDocketEntry(w.docket, ONE)), { entry: 6, previous: LOST, newestEdition: 2 });
 
     refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition: { through: 1 } })), "entry_stale");
-    refused(await clearing(w, entryOf(w, ONE, deletion(), { edition: 2 })), "edition_unknown");
+    refused(await clearing(w, entryOf(w, ONE, deletion({ case: ONE, entry: 5 }), { edition: 2 })), "edition_unknown");
     refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition: 3 })), "edition_unknown");
     const quoting = { kind: "new_edition", shelf: "listed", newer: 2, whatChanged: ["All."] } as const;
     refused(await clearing(w, entryOf(w, ONE, quoting)), "edition_unknown");

@@ -104,10 +104,8 @@ const underWay = (state: DocketState, placing: string): UnderWay | null => {
 
 // ---- keeping what was signed ----
 
-/** The digest by which the same asked again is known. Which files a deletion is for is told to members alone and changes
- *  nothing of its text, so it is left out. */
-const askedKey = (asked: C.EntryAsked): Sha256Hex =>
-  sha256(keyOf(asked.place === "deletion" && "unlawful" in asked.ground ? { ...asked, ground: "unlawful" } : asked));
+/** The digest by which the same asked again is known. */
+const askedKey = (asked: C.EntryAsked): Sha256Hex => sha256(keyOf(asked));
 
 /** Keeps a signed entry before anything of it is carried, so that whatever stops the instance it is found and finished.
  *  One that never waits stops every other on its docket that is not public yet. */
@@ -438,14 +436,14 @@ async function placeNew(
   const prepared = await prepare(state, ctx, asked, date);
   if (!prepared.ok) return prepared;
   if (prepared.value.text !== text) return refuse("entry_differs");
-  const { one, document } = prepared.value;
-  if (asked.place === "deletion" && (await toldOf(state, ctx, one, asked)).seen !== seen)
+  const { one, document, foreseen } = prepared.value;
+  if (asked.place === "deletion" && (await toldOf(state, ctx, one, asked, foreseen)).seen !== seen)
     return refuse("deletion_moved");
   const verified = await verifyDocketEntry(state.given.docket, ctx, { text, signature }, ctx.caller);
   if (!verified.ok) return refuse(recode(verified.code));
   // Nothing is waited for from here until it is kept, so the same sent twice at once is kept once, and answered as it is.
   if (sentBefore(state, ctx, prepared.value.sha256, asked) !== null) return refuse("entry_stale");
-  const cause = asked.place === "deletion" ? causeOf(state, one, asked) : null;
+  const cause = asked.place === "deletion" ? causeOf(state, one, asked, foreseen) : null;
   if (asked.place === "deletion" && "edition" in asked.what) keepFindingsOf(state, one.id, asked.what.edition);
   const kept = keep(state, ctx, prepared.value, asked, signature, cause);
   if (!kept.ok) return kept;
@@ -511,7 +509,9 @@ export const deleteRun: RunOf<typeof C.deleteForCause> = (state, ctx, { seen, ..
 
 export const beforeRun: RunOf<typeof C.beforeDeletion> = async (state, ctx, asked) => {
   const prepared = await prepare(state, ctx, asked, state.given.today());
-  return prepared.ok ? accept(await toldOf(state, ctx, prepared.value.one, asked)) : prepared;
+  if (!prepared.ok) return prepared;
+  const { one, foreseen } = prepared.value;
+  return accept(await toldOf(state, ctx, one, asked, foreseen));
 };
 
 // ---- who signed what ----

@@ -16,13 +16,14 @@ import { destroyedBy } from "./deletion.ts";
 import { editionRef, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { deletedBy, filesWithheldBy, type Standing, wholeWithheldBy, withheldFrom } from "./standing.ts";
-import { ARCHIVED, ARCHIVES, EDITIONS, FILES, NAMINGS } from "./tables.ts";
+import { ARCHIVED, ARCHIVES, EDITIONS, FILES, NAMINGS, TAKEN } from "./tables.ts";
+import { takenBy, takenPaths, timesTaken } from "./taken.ts";
 import { textOf, textRange } from "./texts.ts";
 import { utf8 } from "./utf8.ts";
 
 /** One place a digest stands in: whether its bytes are carried there, where they are held, and the order that withholds
- *  it there; or that it stood in an edition, or as an entry's copy, since deleted. An entry's text is the docket's to
- *  give. */
+ *  it there; or that it stood in an edition, or as an entry's copy, and was deleted since. An entry's text is the
+ *  docket's to give. */
 type Placed = {
   readonly place: FilePlace;
   readonly bytes: number | null;
@@ -58,7 +59,7 @@ const manifestWithheldBy = (standing: readonly Standing[]): OrderRef | null =>
   null;
 
 /** The order that withholds an archive: it holds the manifest, the case's text or complete edition, or a file withheld
- *  by digest. */
+ *  by digest and not deleted since. */
 function archiveWithheldBy(
   kernel: Kernel,
   ref: EditionRef,
@@ -68,7 +69,7 @@ function archiveWithheldBy(
   const manifest = manifestWithheldBy(standing);
   if (manifest !== null) return manifest;
   const files = kernel.rows(
-    sql`SELECT path, sha256 FROM ${FILES} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND part = ${part} ORDER BY path`,
+    sql`SELECT f.path, f.sha256 FROM ${FILES} f WHERE f.case_id = ${ref.case} AND f.edition = ${ref.edition} AND f.part = ${part} AND (f.held = 'text' OR NOT EXISTS (SELECT 1 FROM ${TAKEN} t WHERE t.case_id = f.case_id AND t.edition = f.edition AND t.sha256 = f.sha256)) ORDER BY f.path`,
   );
   const named = filesWithheldBy(
     kernel,
@@ -93,9 +94,11 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
     seen.set(key, held);
     return held;
   };
-  /** A place in an edition as it is now: of one deleted, that it was. */
-  const inEdition = (at: EditionRef, placed: () => Placed): Placed => {
-    const gone = deletedBy(kernel, at);
+  /** A place in an edition as it is now: of one deleted, and of a file or an archive that went with a document, that it
+   *  was. */
+  const inEdition = (at: EditionRef, held: "text" | "file", placed: () => Placed): Placed => {
+    // Nothing is taken from an edition once it is deleted, so what took the file came first.
+    const gone = (held === "file" ? takenBy(kernel, at, digest) : null) ?? deletedBy(kernel, at);
     return gone === null ? placed() : { place: { at, deletedBy: gone }, bytes: null, held: null, by: null };
   };
   const files = kernel
@@ -103,10 +106,11 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
     .map((row): Placed => {
       const at = editionRef(row);
       const path = text(row, "path");
-      return inEdition(at, () => ({
+      const held = text(row, "held") as "text" | "file";
+      return inEdition(at, held, () => ({
         place: { at, path },
         bytes: whole(row, "bytes"),
-        held: text(row, "held") as "text" | "file",
+        held,
         by: byItsEdition(standingAt(at), path),
       }));
     });
@@ -114,7 +118,7 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
     .rows(sql`SELECT case_id, edition, manifest_bytes FROM ${EDITIONS} WHERE manifest = ${digest} ORDER BY write_order`)
     .map((row): Placed => {
       const at = editionRef(row);
-      return inEdition(at, () => ({
+      return inEdition(at, "text", () => ({
         place: { at, path: MANIFEST_PATH },
         bytes: whole(row, "manifest_bytes"),
         held: "text",
@@ -126,7 +130,7 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
     .map((row): Placed => {
       const at = editionRef(row);
       const part = whole(row, "part");
-      return inEdition(at, () => ({
+      return inEdition(at, "file", () => ({
         place: { at, archive: part },
         bytes: whole(row, "bytes"),
         held: "file",
@@ -163,12 +167,14 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
 }
 
 /** The order that withholds a digest: one that names it, or what it is the bytes of, wherever it is; or, where every
- *  place it still stands in is withheld, the first of those. */
+ *  place it still stands in is withheld, the first of those. One that stands nowhere any more has nothing to withhold:
+ *  that it was published, and which entry deleted it, is said. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 function withheldBy(kernel: Kernel, digest: Sha256Hex, places: readonly Placed[]): OrderRef | null {
+  const standing = places.filter(({ place }) => goneFrom(place) === null);
+  if (standing.length === 0) return null;
   const named = filesWithheldBy(kernel, [digest]);
   if (named !== null) return named;
-  const standing = places.filter(({ place }) => goneFrom(place) === null);
   return standing.every(({ by }) => by !== null) ? (standing[0]?.by ?? null) : null;
 }
 
@@ -256,7 +262,9 @@ export const readPublishedFile: typeof Contract.readPublishedFile = async (publi
 /** How far the archives of an edition have come. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 function archivesOf(kernel: Kernel, ref: EditionRef): CaseArchives {
-  const ended = kernel.one(sql`SELECT lost FROM ${ARCHIVED} WHERE case_id = ${ref.case} AND edition = ${ref.edition}`);
+  const ended = kernel.one(
+    sql`SELECT lost FROM ${ARCHIVED} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND taken = ${timesTaken(kernel, ref)}`,
+  );
   if (ended === null) return { state: "being_written" };
   const lost = textOrNull(ended, "lost");
   if (lost !== null) return { state: "stopped", lost: lost as Sha256Hex };
@@ -264,7 +272,8 @@ function archivesOf(kernel: Kernel, ref: EditionRef): CaseArchives {
     .rows(
       sql`SELECT sha256, bytes FROM ${ARCHIVES} WHERE case_id = ${ref.case} AND edition = ${ref.edition} ORDER BY part`,
     )
-    .map((row) => ({ sha256: text(row, "sha256") as Sha256Hex, bytes: whole(row, "bytes") }));
+    .map((row) => ({ sha256: text(row, "sha256") as Sha256Hex, bytes: whole(row, "bytes") }))
+    .filter(({ sha256 }) => takenBy(kernel, ref, sha256) === null);
   return { state: "written", parts };
 }
 
@@ -283,5 +292,6 @@ export const caseFileOf: typeof Contract.caseFileOf = (publication, ref) => {
     sha256: digest,
     completeEdition: text(row, "complete_edition") as Sha256Hex,
     archives: archivesOf(kernel, ref),
+    deleted: takenPaths(kernel, ref),
   });
 };

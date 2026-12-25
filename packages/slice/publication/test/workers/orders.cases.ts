@@ -1,10 +1,8 @@
 // Court orders: whatever one names is gone from every read and every file, in every edition, case and docket that has
 // it, until a later order ends it. What is shown is gathered whole and searched, so a read that forgets an order fails.
 import assert from "node:assert/strict";
-import { evaluate, type Figure, type Recipe } from "@civicsmith/found-calc";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, orderedWords, type Sentence, writeCaseDocument } from "@civicsmith/slice-case-document";
-import { type CaseLeg, calculationKey, calculationResults, writeCalculationInput } from "@civicsmith/slice-case-facts";
 import {
   anyFindingWithheld,
   docketEntryAt,
@@ -52,6 +50,7 @@ import {
   newCase,
   now,
   order,
+  overAsking,
   own,
   PREPARED,
   place,
@@ -63,7 +62,6 @@ import {
   revised,
   runCaseFiles,
   said,
-  target,
   unseal,
   value,
   type World,
@@ -521,68 +519,11 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const of = newCase(w);
-      const [rent, asked]: readonly Figure[] = [
-        { value: "4200", sign: "+", precision: "exact", asRead: "4,200 a month" },
-        { value: "3100", sign: "+", precision: "exact", asRead: "3,100 a month" },
-      ];
-      assert.ok(rent !== undefined && asked !== undefined);
-      const recipe: Recipe = {
-        method: "bio-calc/1",
-        inputs: [
-          { name: "rent", kind: "figure" },
-          { name: "asked", kind: "figure" },
-        ],
-        steps: [{ as: "over", op: "difference", a: "rent", b: "asked" }],
-        output: "over",
-      };
-      const evaluation = evaluate(recipe, { rent, asked }, {});
-      assert.ok(evaluation.ok);
-      const input = (name: string, figure: Figure, from: Sha256Hex) =>
-        ({
-          name,
-          is: "figure",
-          figure,
-          sha256: file(writeCalculationInput(figure)),
-          readFrom: [from],
-          people: false,
-          carried: true,
-        }) as const;
-      const inputs = [input("rent", rent, LEASE), input("asked", asked, MINUTES)];
-      const calculation = "CALC-2026-0001-rent-over" as Id<"CALC">;
-      const leg = {
-        target: target({ kind: "calculation", calculation }),
-        role: "supports",
-        ground: null,
-        facts: finding().legs[0]?.facts,
-      } as unknown as CaseLeg;
+      const { leg, calculation, rentFile, askedFile } = overAsking(LEASE, MINUTES);
       await publish(
         w,
-        caseOf(of, {
-          chain: [finding({ legs: [...finding().legs, leg] })],
-          calculations: [
-            {
-              calculation,
-              question: "How far over the asking rent was it?",
-              terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
-              period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
-              kind: null,
-              recipe,
-              methodNote: null,
-              settings: { calendar: null, identifiers: [] },
-              moneyFacts: null,
-              inputs,
-              results: calculationResults(evaluation),
-              resultKey: calculationKey(recipe, inputs, "bio-calc/1"),
-              workbook: null,
-              method: "bio-calc/1",
-              recomputed: "agrees",
-              disclosed: null,
-            },
-          ],
-        }),
+        caseOf(of, { chain: [finding({ legs: [...finding().legs, leg] })], calculations: [calculation] }),
       );
-      const [rentFile, askedFile] = inputs.map((its) => its.sha256);
-      assert.ok(rentFile !== undefined && askedFile !== undefined);
       const by = await place(w, of, order("seal", [{ part: "material", material: LEASE }]));
       const figure = "calculations[0].inputs[0].figure";
       assert.ok(value(publishedEdition(w.publication, at(of))).standing.withheld.some((its) => its.at === figure));

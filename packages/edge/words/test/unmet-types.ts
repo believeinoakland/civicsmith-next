@@ -1300,6 +1300,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileNotCarried",
       "KeyNotAccepted",
       "MaterialUnderOrder",
+      "MaterialUnknown",
       "MaterialUnlawful",
       "NumbersUnsure",
       "OrderUnmatched",
