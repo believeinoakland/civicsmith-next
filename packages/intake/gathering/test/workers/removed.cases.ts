@@ -7,9 +7,11 @@ import {
   type Captured,
   captureRebuild,
   cutArrivals,
+  transportOf,
   useJudged,
 } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { holding, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
@@ -30,7 +32,7 @@ import {
   retryCaptureRequest,
   takeOverCaptureRequest,
 } from "../../contract.ts";
-import { zip } from "./archives.ts";
+import { joined, tar, zip } from "./archives.ts";
 import { asking } from "./capturing.cases.ts";
 import { bytesOf, codeOf, DAY, value, WATCH, type Who, type World, world } from "./world.ts";
 
@@ -258,6 +260,27 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
+  "a part that a redirect took from an address cut back is still said to have come from where it did": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.pages.set(PAGE, pageOf(`<img src="${SEARCH}">`));
+    w.pages.set(SEARCH, { ...png("moved"), status: 302, headers: { location: SEAL } });
+    w.pages.set(SEAL, png("seal"));
+    const { document } = await captured(w, PAGE);
+    await w.settle();
+    const ctx = await w.as("ann");
+    cutOnly(w, ctx, SEARCH, FOUND);
+    const own = await w.done("ann", fileOnItsOwn, { page: document, part: sha256(png("seal").body), weighing });
+    const [receipt] = receiptsOf(w.provenance, ctx, own.capture);
+    const [fetched] = value(transportOf(w.capturing, ctx, own.document));
+    assert.deepEqual([receipt?.fetch?.retrievedFrom, fetched?.servedFrom], [SEAL, SEAL]);
+    assert.deepEqual(holds(state, "the+mayor"), []);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "a page that stands at another address too keeps the parts it names there": async (state, env) => {
     const w = await world(state, env);
     const long = "https://records.example.org/found/the+mayor/";
@@ -324,8 +347,12 @@ export const Cases = casesObject({
     w.pages.set(PAGE, pageOf(`<img src="${SEAL}">`));
     w.pages.set(SEARCH, { ...pdf, status: 403 });
     w.pages.set(LATE, { ...png("late"), stands: "browser-stopped" });
+    // An archive with something after its end, which is refused whole.
+    const AFTER = "https://city.example.org/all.tar";
+    const trailed = joined(tar([{ name: "a.txt", data: bytesOf("a file") }]), new Uint8Array(512).fill(120));
+    w.pages.set(AFTER, { type: "application/x-tar", body: trailed });
     const asked = [];
-    for (const address of [PLAN, PAGE, SEARCH, LATE])
+    for (const address of [PLAN, PAGE, SEARCH, LATE, AFTER])
       asked.push((await w.done("ann", askForCapture, later(address))).request);
     assert.deepEqual(await w.items("ann"), []);
     await w.settle();
@@ -339,6 +366,7 @@ export const Cases = casesObject({
         [asked[1], "captured", "not_whole", 0],
         [asked[2], "brought_nothing", "brought_nothing", 1],
         [asked[3], "stopped_here", "stopped_here", 1],
+        [asked[4], "captured", "not_whole", 0],
       ],
     );
     assert.deepEqual(told[0]?.summary.values, { address: PLAN, letter: "B", gap: "no_replayable_archive" });
@@ -346,7 +374,7 @@ export const Cases = casesObject({
     assert.deepEqual(await w.items("bo"), []);
     // One taken up again in the member's own call is answered there.
     await w.done("ann", retryCaptureRequest, { request: asked[3] ?? "", signIn: null });
-    assert.equal((await w.items("ann")).length, 3);
+    assert.equal((await w.items("ann")).length, 4);
     w.active.delete("ann");
     await w.pass(HOUR);
     const [waiting, ...rest] = await w.items("cy");

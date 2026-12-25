@@ -1,6 +1,5 @@
 // What a member states of a file they bring, as the filing it becomes.
 import type { DocumentFiling } from "@civicsmith/intake-capture";
-import { readPublicAddress } from "@civicsmith/intake-fetch";
 import { type HandOverAbsent, takeHandOver } from "@civicsmith/intake-member-sign-ins";
 import { compareInstants, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -13,6 +12,7 @@ import {
 } from "@civicsmith/kernel-provenance";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { addressOf } from "./address.ts";
 import { PLAIN } from "./filing.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -53,7 +53,7 @@ function observedOf(
       // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
       if (where === null) return at({ locator: "in_hand", custody: arrival.from }, null);
       if ("custody" in where) return at({ locator: "in_hand", custody: where.custody }, null);
-      const address = readPublicAddress(where.address);
+      const address = addressOf(where.address);
       return address.ok
         ? at({ locator: "address", address: address.value }, now)
         : refuse<ObservationMalformed>("observation_malformed");

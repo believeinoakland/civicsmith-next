@@ -44,7 +44,7 @@ A change keeps these:
 - `unpack.ts` opens the archives and cuts their files; `listing.ts` lists one, here or by the archive worker, and says what stopped it; `entries.ts` answers how one stands.
 - `requests.ts` has a request as a value, and `come`, which alone changes its state. `asking.ts` is its asker's acts; `working.ts` a call's claim on it, what an attempt's end is written as, and what the consumer does of requests; `attempt.ts` one attempt: the fetch, what a page proves to be, its rendering; `body.ts` a file taken in as it comes; `nothing.ts` why nothing came; `filed.ts` the filing; `looked.ts` the log of looks; `told.ts` who is told what of requests, and what an own request authorizes as an act.
 - `filing.ts` files one kept file in the transaction of what brought it (`fileKept`); every route here goes through it but a pull, whose transaction is the inbox's.
-- `arrivals.ts` turns what a member states into a filing; `uploads.ts` has an upload from its first part to its end; `brought.ts` what other packages bring.
+- `address.ts` reads an address from outside, wherever one is asked for. `arrivals.ts` turns what a member states into a filing; `uploads.ts` has an upload from its first part to its end; `brought.ts` what other packages bring.
 - `forgetting.ts` is what goes with a document removed and with an address cut back; `items.ts` what members are told; `readings.ts` what an export says of the rows, and the rebuild.
 - `readers.ts` answers fetch, provenance and the log of looks for an act of the kind `request`; `consumers.ts` has the two consumers, each a list of kinds of work that say themselves when they are due; `start.ts` registers it all.
 
@@ -60,12 +60,14 @@ A change keeps these:
 - A look has the finding and the instant of one attempt: when the source was asked, never when the end was written.
 - A count of work begun is written in a transaction of its own before the work, and taken back as it ends.
 - After every wait an act judges again, inside its transaction, by the rows as they are.
-- An archive is opened only once `intake/captured-files` gave its file as sound: nothing in a TAR would show that a byte of it changed.
-- A call that was cut off says nothing of the archive or the file it was at: that is taken up more seldom, and never refused for it.
+- An archive is opened only once `intake/captured-files` gave its file as sound: nothing in a TAR would show that a byte of it changed. Only that package takes this back (`sound`), since it gives nothing again of a file it holds as sound; what the archive worker finds otherwise it finds again by itself, holding the bytes to their digest at each call.
+- A call that was cut off says nothing of the archive or the file it was at: that is taken up more seldom, and never refused for it, and the archive says `stopped_here`. A file at which the archive worker breaks off is let be so too.
+- What was read of an archive while its bytes were found unsound is written nowhere: whatever ends a call looks at `waits` first.
 - The name of a compressed file that states none is worked out at each reading. One that may come from the archive's address is written nowhere, since the cutting back of that address wouldn't find it.
 - A file is named (`nameFile`) in the transaction that writes the row resting on it, and let go in the one that removes it.
 - What an attempt came to is written only while the row is that call's still (`mine`): it may have been withdrawn, or its claim may have ended.
-- A request's own count of stops is written as it goes to `working`, and taken back by the call that ends.
+- A request's own count of stops is written as it goes to `working`, and counts them in a row: a call that ends having worked at it puts it back to none, and one that only waited takes back its own.
+- Which requests are paused as their member has left is `leftBehind`'s to say, for every list, item and act.
 - A member's sign-in is used in that member's call alone: whatever a signed-in call leaves undone waits as `needs_login`, but for a file a run's call brought whole, which the system files.
 - A look that isn't its member's own call's is owed in the row, and given to the log by the consumer in their name.
 

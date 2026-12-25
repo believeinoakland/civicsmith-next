@@ -143,7 +143,8 @@ export const PLAN = table(
 );
 
 /** A captured archive. `format` is `zip` or a `PackedFormat`, `null` until its bytes are read; `tar` says whether its
- *  entries are those of a TAR; `large` that what is left of it is the archive worker's to read. */
+ *  entries are those of a TAR; `large` that what is left of it is the archive worker's to read; `waits` why it waits, and
+ *  `since` since when, which stand in one that is `listed` until a file of it is settled. */
 export const ARCHIVE = table(
   "archive",
   (t) => [
@@ -157,8 +158,10 @@ export const ARCHIVE = table(
   { ...OF_DOCUMENT, key: ["document"] },
 );
 
-/** The archives whose files were given as sound since they were last found not to be. It doesn't travel: in a copy put
- *  back every file is given again. */
+/** The archives whose files `intake/captured-files` gave as sound, and hasn't given otherwise since. What the archive
+ *  worker says, or a file that is missing, takes none from it: `intake/captured-files` gives nothing again of a file that
+ *  it holds as sound, so the archive would never be opened. It doesn't travel: in a copy put back every file is given
+ *  again. */
 export const SOUND = table("sound", (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY)`], {
   ...NEVER,
   ...OF_DOCUMENT,

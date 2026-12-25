@@ -126,7 +126,9 @@ export const Cases = casesObject({
     const args = { page: page.document, part: part.held.capture, weighing };
     assert.equal(await w.refused("cy", fileOnItsOwn, args), "capability_missing");
     assert.equal(await w.refused("bo", fileOnItsOwn, { ...args, part: page.capture }), "part_unknown");
-    const own = await w.done("bo", fileOnItsOwn, args);
+    // Of two calls at it at once, one makes it a document, and the other answers that.
+    const [own, beside] = await Promise.all([w.done("bo", fileOnItsOwn, args), w.done("bo", fileOnItsOwn, args)]);
+    assert.deepEqual([beside.outcome, beside.document, beside.arrival], ["already_held", own.document, null]);
     assert.deepEqual([own.outcome, own.grade.letter, own.grade.rests], ["captured", page.grade.letter, "page"]);
     assert.equal((await partsTold(w, page.document))[0]?.document, own.document);
     const again = await w.done("ann", fileOnItsOwn, args);

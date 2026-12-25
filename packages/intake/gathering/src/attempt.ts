@@ -72,7 +72,9 @@ export async function attempt(state: State, call: Call, r: Request): Promise<Att
   if (held?.held === "parts" && held.all) {
     const made = await whole(state, held, call.stop);
     if ("came" in made) return { came: made.came, source: null };
-    return judged(state, call, r, held.source, made.file, r.visit);
+    // Left to the next call, a page's rendering is asked for by none that only made a file whole.
+    const on = isSigned(r, held) ? call : { ...call, isShort: true };
+    return judged(state, on, r, held.source, made.file, r.visit);
   }
   return fetched(state, call, r, true);
 }

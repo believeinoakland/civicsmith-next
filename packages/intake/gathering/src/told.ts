@@ -36,12 +36,14 @@ export function runsSeen(state: State, ctx: CallContext) {
     return known.get(run) ?? null;
   };
 }
-/** Whether a request stands paused: its member has left, though that is written only at the next firing. */
-const isPaused = (r: Request, left: ReadonlySet<string>): boolean =>
-  r.state === "paused" || (r.by === "member" && r.member !== null && left.has(r.member));
+/** Whether a request stands paused: it is written so, or is one of those whose member `left`. */
+const isPaused = (r: Request, left: readonly Request[]): boolean =>
+  r.state === "paused" || left.some(({ request }) => request === r.request);
 
-/** Whether a call may be told of another's paused request: where it sees either half of its purpose, or it had none. */
+/** Whether a call may be told of a paused request: its member's own may, and another's where it sees either half of its
+ *  purpose, or it had none. */
 export function isSeenPaused(state: State, ctx: CallContext, r: Request): boolean {
+  if (r.member === ctx.caller) return true;
   const { question, project } = purposeSeen(state, ctx, r.purpose);
   return (r.purpose.question === null && r.purpose.project === null) || question !== null || project !== null;
 }
@@ -177,14 +179,14 @@ export async function listRun(
   const run = isAssistant ? (ctx.run?.id ?? "") : null;
   const member = isAssistant ? null : ctx.caller;
   const left = leftBehind(state, state.rows);
-  const leavers = JSON.stringify([...left]);
+  const leftNow = JSON.stringify(left.map(({ request }) => request));
   const memberOf = runsSeen(state, ctx);
   const found = (before: number, most: number) =>
     requestsOf(
       state.rows(
         sql`SELECT * FROM ${REQUEST} r WHERE n < ${before} AND
           ((${run} IS NOT NULL AND run = ${run}) OR (${member} IS NOT NULL AND (asked_by = 'run'
-            OR (asked_by = 'member' AND (member = ${member} OR state = 'paused' OR member IN (SELECT value FROM json_each(${leavers})))))))
+            OR (asked_by = 'member' AND (member = ${member} OR state = 'paused' OR request IN (SELECT value FROM json_each(${leftNow})))))))
           AND (${which} = 'all' OR (${which} = 'refused' AND state = 'refused') OR (${which} = 'open' AND (state IN ('waiting', 'working', 'needs_login', 'paused')
             OR (state = 'captured' AND (EXISTS (SELECT 1 FROM ${PART} p WHERE p.document = r.document AND p.capture IS NULL AND p.why IS NULL)
               OR EXISTS (SELECT 1 FROM ${PAGE} p WHERE p.document = r.document AND p.state = 'unread')
@@ -197,8 +199,7 @@ export async function listRun(
     // That something of a document is outstanding is told to nobody who may not see it.
     if (which === "open" && r.state === "captured" && !isSeen(state, ctx, r.document ?? "")) return null;
     if (r.by === "run") return isAssistant || memberOf(r.run as RunId) !== null ? tell(state, ctx, r) : null;
-    const isToDo = r.state !== "captured" || (r.document !== null && outstandingOf(state.rows, r.document).parts > 0);
-    const paused = isToDo && !["refused", "withdrawn"].includes(r.state) && isPaused(r, left);
+    const paused = isPaused(r, left);
     if (r.member === ctx.caller) return tell(state, ctx, r, paused);
     return paused && isSeenPaused(state, ctx, r) ? tell(state, ctx, r, true) : null;
   };

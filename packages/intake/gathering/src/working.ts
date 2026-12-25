@@ -166,7 +166,10 @@ export function settle(state: State, tx: Transaction, ctx: CallContext, r: Reque
   const at = source === null ? (heldFor(r)?.source.observed.at ?? state.instant()) : attemptedAt(state, source);
   if (visit !== undefined) r.visit = visit;
   if (isAnswered === true) Object.assign(r, { failures: 0, stops: Math.min(r.stops, 1) });
-  if (came.came !== "stopped") r.stops = Math.max(0, r.stops - 1);
+  // Our own stops count in a row, which a call ends that worked at the request and wasn't stopped; one that only waited,
+  // or was let do nothing, takes back its own alone.
+  if (came.came === "failed" || came.came === "more") r.stops = 0;
+  else if (came.came !== "stopped") r.stops = Math.max(0, r.stops - 1);
   switch (came.came) {
     case "ready":
       Object.assign(r, { failures: 0, stops: 0, doing: "keeping" });
@@ -256,23 +259,25 @@ export function undone(rows: Rows, member: Actor | null): Request[] {
     ),
   );
 }
-/** The members who left while something of a request of theirs was still to be done. */
-export function leftBehind(state: State, rows: Rows): Set<string> {
+/** The requests whose member left while something of them was still to be done: they are paused from then on, though that
+ *  is written only at the next firing. */
+export function leftBehind(state: State, rows: Rows): Request[] {
   const pages = JSON.stringify(pagesToCome(rows));
   const members = rows(
     sql`SELECT DISTINCT member FROM ${REQUEST} WHERE asked_by = 'member' AND (state IN ('waiting', 'working', 'needs_login')
       OR (state = 'captured' AND address_cut = 0 AND document IN (SELECT value FROM json_each(${pages}))))`,
   );
-  return new Set(
-    members.map(({ member }) => String(member)).filter((one) => state.given.activeMember(one as Actor) === false),
-  );
+  return members
+    .map(({ member }) => member as Actor)
+    .filter((member) => state.given.activeMember(member) === false)
+    .flatMap((member) => undone(rows, member));
 }
 /** The first instant at which a run's request runs out, and those that have. One whose file came whole was answered, and
  *  is filed first. */
 const expiring = (rows: Rows, by: Instant): Request[] =>
   requestsOf(
     rows(
-      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured') AND NOT (state = 'waiting' AND coalesce(json_extract(file, '$.held'), '') = 'ready')
+      sql`SELECT * FROM ${REQUEST} WHERE expires <= ${by} AND state IN ('waiting', 'working', 'needs_login', 'captured') AND NOT (state = 'waiting' AND (coalesce(json_extract(file, '$.held'), '') = 'ready' OR coalesce(json_extract(file, '$.all'), 0) = 1))
         AND NOT (state = 'captured' AND document NOT IN (SELECT value FROM json_each(${JSON.stringify(pagesToCome(rows))}))) ORDER BY expires LIMIT 200`,
     ),
   );
@@ -280,7 +285,7 @@ const expiring = (rows: Rows, by: Instant): Request[] =>
 /** Ends the requests of runs whose day is over, and pauses those whose member has left. */
 export const passing: Work = {
   wake: (state) => {
-    if (leftBehind(state, state.rows).size > 0) return state.now();
+    if (leftBehind(state, state.rows).length > 0) return state.now();
     const [first] = expiring(state.rows, "9999-12-31T23:59:59.999Z" as Instant);
     return first?.expires == null ? null : Date.parse(first.expires);
   },
@@ -291,17 +296,19 @@ export const passing: Work = {
       // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
       for (const r of over) end(state, tx, ctx, r, "expired");
       const left = leftBehind(state, rows);
-      for (const member of left) for (const r of undone(rows, member as Actor)) pause(state, tx, r);
-      return accept(over.length + left.size > 0);
+      for (const r of left) pause(state, tx, r);
+      return accept(over.length + left.length > 0);
     });
     return isAny;
   },
 };
 /** What a call may have asked the source that says nothing more of what it did since it took the request up; `null` where
- *  all it had to do asks the source nothing: filing a file, or rendering a page that an archive served in its place. */
+ *  all it had to do asks the source nothing: filing a file, making one whole of its parts, or rendering a page that an
+ *  archive served in its place. */
 function cutOff(r: Request): SourceAsked | null {
   const held = heldFor(r);
-  if (held?.held === "ready" || (held?.held === "page" && isInPlace(r, held.source))) return null;
+  if (held?.held === "ready" || (held?.held === "parts" && held.all && !isSigned(r, held))) return null;
+  if (held?.held === "page" && isInPlace(r, held.source)) return null;
   return { asked: "perhaps", host: "", at: r.since };
 }
 /** Takes note that the call at a request is at it no more, though it said nothing. */

@@ -11,7 +11,7 @@ import type { AnswerOf, ArgsOf } from "./declare.ts";
 import { sees } from "./entries.ts";
 import { fileKept, PLAIN } from "./filing.ts";
 import { planOf, type ServedWith, wholeness } from "./pages.ts";
-import { actRefused, isBrought, orderAfter, orNull, positionAt, rowsIn, runIn, State } from "./state.ts";
+import { actRefused, isBrought, orderAfter, orNull, positionAt, type Rows, rowsIn, runIn, State } from "./state.ts";
 import { PAGE, PART } from "./tables.ts";
 import { accept, limitOf, only, refuse } from "./values.ts";
 
@@ -110,16 +110,24 @@ export async function ownRun(
   if (refused !== null) return refuse(refused);
   if (!sees(state, ctx, document)) return refuse("document_unknown");
   const [page] = state.rows(sql`SELECT * FROM ${PAGE} WHERE document = ${document}`);
-  const [part] = state.rows(
-    sql`SELECT * FROM ${PART} WHERE document = ${document} AND capture = ${capture} ORDER BY made IS NULL, place, n LIMIT 1`,
-  );
+  const partIn = (rows: Rows): Row | undefined =>
+    rows(
+      sql`SELECT * FROM ${PART} WHERE document = ${document} AND capture = ${capture} ORDER BY made IS NULL, place, n LIMIT 1`,
+    )[0];
+  /** The document it is already, as far as the call may see that. */
+  const madeOf = (one: Row): Captured["document"] | null => {
+    const made = orNull(one.made);
+    return made !== null && sees(state, ctx, made) ? (made as Captured["document"]) : null;
+  };
+  const part = partIn(state.rows);
   if (page === undefined || part === undefined) return refuse("part_unknown");
-  const made = orNull(part.made);
-  if (made !== null && sees(state, ctx, made)) return alreadyOwn(state, ctx, made as Captured["document"], part);
+  const made = madeOf(part);
+  if (made !== null) return alreadyOwn(state, ctx, made, part);
   const file = keptFiles(state.given.fileHold).known(capture as Sha256Hex);
   if (file === null) throw new TypeError("gathering: a part's file is not held");
   const served = JSON.parse(String(part.served)) as ServedWith;
   const address = String(part.address);
+  let meanwhile: Captured["document"] | null = null;
   const filed = await fileKept(
     state,
     ctx,
@@ -135,10 +143,15 @@ export async function ownRun(
       place: served.place,
       heldOpenly: "answer",
     },
-    (tx) =>
-      rowsIn(tx)(sql`SELECT 1 FROM ${PART} WHERE document = ${document} AND capture = ${capture}`).length === 0
-        ? refuse("part_unknown")
-        : accept(true),
+    (tx) => {
+      const over = actRefused(state, ctx);
+      if (over !== null) return refuse(over);
+      const now = partIn(rowsIn(tx));
+      if (now === undefined) return refuse("part_unknown");
+      // Another call made it one meanwhile.
+      meanwhile = madeOf(now);
+      return meanwhile === null ? accept(true) : refuse("part_made");
+    },
     (tx, { document: own }) => {
       runIn(tx, sql`UPDATE ${PART} SET made = ${own} WHERE document = ${document} AND capture = ${capture}`);
       // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -146,10 +159,18 @@ export async function ownRun(
     },
   );
   if (filed.ok) return filed;
+  if (meanwhile !== null) return alreadyOwn(state, ctx, meanwhile, part);
   // Of all that is stated here, only the address can be what no receipt could state.
   if (filed.code === "observation_malformed") return refuse("address_not_public");
-  return only(filed, ["document_unknown", "part_unknown", "files_unavailable"], "a part filed on its own");
+  return only(filed, OWN_CODES, "a part filed on its own");
 }
+const OWN_CODES = [
+  "not_a_session",
+  "capability_missing",
+  "document_unknown",
+  "part_unknown",
+  "files_unavailable",
+] as const;
 function alreadyOwn(
   state: State,
   ctx: CallContext,

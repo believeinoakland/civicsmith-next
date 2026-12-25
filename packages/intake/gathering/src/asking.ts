@@ -2,19 +2,12 @@
 // package keeps; and what its asker does of a request that stands.
 import { armCapture, judgeFiling, type Purpose } from "@civicsmith/intake-capture";
 import { letFilesGo } from "@civicsmith/intake-captured-files";
-import {
-  type AddressCode,
-  judgeOrder,
-  keepBrowser,
-  type OrderCode,
-  type PublicAddress,
-  readPublicAddress,
-  type SignIn,
-} from "@civicsmith/intake-fetch";
+import { judgeOrder, keepBrowser, type OrderCode, type PublicAddress, type SignIn } from "@civicsmith/intake-fetch";
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { addressOf } from "./address.ts";
 import { type Call, orderOf } from "./attempt.ts";
 import { type AnswerOf, type ArgsOf, CAPTURE_REQUEST_ID } from "./declare.ts";
 import { PLAIN } from "./filing.ts";
@@ -50,35 +43,6 @@ const WAITS = { short: 10_000, long: 10 * 60_000 } as const;
 
 const NO_ACT = { member: null, run: null, act: null, look: null, formats: null, archives: null, place: null } as const;
 const NO_PURPOSE = PLAIN.purpose;
-
-/** Whether an address carries a user name or a password within another address in it, however often that is escaped. In
- *  its query an address ends where its parameter does. */
-const carriesLogin = (address: string): boolean =>
-  address
-    .split(/[?#]/)
-    .flatMap((part, at) => (at === 0 ? part : part.split("&")))
-    .some(holdsLogin);
-function holdsLogin(piece: string): boolean {
-  let text = piece;
-  for (;;) {
-    if (/[a-z][a-z0-9+.-]*:\/\/[^/?#\s]*@/i.test(text)) return true;
-    const plain = text.replace(/(?:%[0-9a-f]{2})+/gi, (escaped) => {
-      try {
-        return decodeURIComponent(escaped);
-      } catch {
-        return " ";
-      }
-    });
-    if (plain === text) return false;
-    text = plain;
-  }
-}
-/** An address from outside as one that may be asked for. */
-// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-function addressOf(given: string): Outcome<PublicAddress, AddressCode> {
-  const address = readPublicAddress(given);
-  return address.ok && carriesLogin(address.value) ? refuse("address_not_public") : address;
-}
 
 /** Judges an address and what its capture is for as the filing of it will be, in the member's own call. */
 function filingRefused(state: State, ctx: CallContext, address: PublicAddress, purpose: Purpose) {
@@ -309,12 +273,15 @@ export async function requestRun(
   return r === null ? refuse("act_not_in_force") : accept(tell(state, ctx, r));
 }
 /** Whether a request of a run goes on by a login: one that is still to bring its document in, or that waits for one.
- *  What a signed-in call brought, and the system is about to file, needs none; nor does what such a call is still at. */
+ *  What a signed-in call brought whole, and the system is about to file, needs none; nor does what such a call is still
+ *  at. */
 const takesLogin = (r: Request): boolean =>
   r.state === "needs_login" ||
   r.state === "refused" ||
-  (r.state === "waiting" && r.document === null && r.held?.held !== "ready") ||
+  (r.state === "waiting" && r.document === null && r.held?.held !== "ready" && !isWhole(r)) ||
   (r.state === "working" && r.document === null && r.place === null);
+
+const isWhole = ({ held, place }: Request): boolean => held?.held === "parts" && held.all && place !== null;
 
 const goOnWith = (r: Request, signIn: SignIn | null): void => {
   afresh(r);
