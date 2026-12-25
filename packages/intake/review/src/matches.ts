@@ -1,12 +1,19 @@
 // A member's match of a document in hand with a posted copy, and what corroborates a document by it.
-import { armCapture, arrivalsOf, type InformationId, setDocumentEdge, WORDS_MAX } from "@civicsmith/intake-capture";
+import {
+  armCapture,
+  arrivalsOf,
+  documentsSeen,
+  type InformationId,
+  setDocumentEdge,
+  WORDS_MAX,
+} from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CorroboratingEdge } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { actRefused, factsOf, isSeen, State } from "./state.ts";
-import { accept, isLine, refuse } from "./values.ts";
+import { accept, isLine, isWords, refuse } from "./values.ts";
 
 export const MATCHES = {
   name: "matches_posted",
@@ -65,8 +72,20 @@ export async function corroborateRun(
     const [facts] = factsOf(state, [posted]);
     if (held === posted || !isPosted(state, posted) || facts?.limitedTo !== null || facts.state === "retired")
       return refuse("not_posted");
-    if (!isLine(args.reason, WORDS_MAX)) return refuse("words_malformed");
-    setDocumentEdge(state.given.captureHold, tx, ctx, held, state.matches, posted, true, args.reason);
+    // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+    const outOfUse = documentsSeen(state.given.captureHold, ctx, [held, posted]).filter(
+      (one) => one !== null && one.heldFrom !== null,
+    );
+    const [heldFrom] = outOfUse.flatMap((one) => one?.heldFrom ?? []);
+    if (heldFrom !== undefined)
+      return refuse("document_not_in_use", {
+        heldFor: heldFrom,
+        items: outOfUse.flatMap((one) => one?.document ?? []),
+      });
+    // The record keeps the words of an edge as one line.
+    const line = args.reason.trim().replace(/\s*[\r\n\u0085\u2028\u2029]\s*/g, " ");
+    if (!isWords(args.reason, WORDS_MAX) || !isLine(line, WORDS_MAX)) return refuse("words_malformed");
+    setDocumentEdge(state.given.captureHold, tx, ctx, held, state.matches, posted, true, line);
     return accept({ held, posted });
   });
   if (done.ok) await armCapture(state.given.capturing);

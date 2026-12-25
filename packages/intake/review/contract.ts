@@ -371,15 +371,16 @@ export type NotDerivedYet = "not_derived_yet";
 /** The document is not a page. */
 export type NotAPage = "not_a_page";
 
-/** The page names more parts, or carries more links, than a page is read for (`PartNotHeld` of `intake/capture`), so no
- *  copy of it is made and its links are not listed. It is held whole all the same. */
+/** The page is larger, names more parts, or carries more links, than a page is read for (`PartNotHeld` of
+ *  `intake/capture`), so no copy of it is made and its links are not listed. It is held whole all the same. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type PageOverBound = "page_over_bound";
 
 /** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live link.
  *  Each part it shows is named by the digest of a held file. Made again of the same page and the same held parts, as in
- *  a team's copy put back, it is the same bytes under the same digest, whatever `made` says. It is never evidence, and
- *  nothing cites it. */
+ *  a team's copy put back, it is the same bytes under the same digest, whatever `made` says. `unavailable` counts the
+ *  places of the copy that show nothing, since the part they name isn't held or is out of use. It is never evidence,
+ *  and nothing cites it. */
 // canon:vvhtje — Render companion
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:08b9zg — No live link survives in a render companion, and no address is lost
@@ -493,7 +494,8 @@ export type Furniture = {
 };
 
 /** One link of a captured page, which is the source's own statement that two things are connected, and no citation: its
- *  place; the address as written and as compared; its partition; why it was refused, `null` where it was not, which is
+ *  place; the address as written, of which its first 8,192 characters are told where it is longer, and `writtenCut` says
+ *  so, and as compared; its partition; why it was refused, `null` where it was not, which is
  *  not the same as nothing being held; whether it is furniture; the document held for its target now that the call may
  *  see, the one the page pointed at where that is known and else the newest; and the latest verdict on it of those that
  *  rest on no capture the call may not see, `null` where there is none. A target the call may not see reads in every
@@ -511,6 +513,7 @@ export type Furniture = {
 export type PageLink = {
   readonly index: number;
   readonly written: string;
+  readonly writtenCut: boolean;
   readonly address: string | null;
   readonly partition: "inside" | "alongside" | "deferred" | "refused";
   readonly refused: NonNullable<LinkRecord["reason"]> | null;
@@ -543,22 +546,43 @@ export const linksOf: Op<
 export type LinkUnknown = "link_unknown";
 
 /** Takes a page's document and a link's place, and answers every verdict given on it, oldest first, leaving out one
- *  that rests on a capture the caller may not see. Admitted to a member's session and to the assistant. */
+ *  that rests on a capture the caller may not see; or why the page's links can't be told, as `linksOf` does. Admitted
+ *  to a member's session and to the assistant. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 export const linkVerdicts: Op<
   { readonly document: string; readonly index: number },
   readonly VerdictGiven[],
-  ArgumentsMalformed | DocumentUnknown | NotAPage | LinkUnknown,
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | NothingCaptured
+  | NotAPage
+  | DocumentNotInUse
+  | NotDerivedYet
+  | PageOverBound
+  | PageUnreadable
+  | LinkUnknown,
   "look"
 > = linkVerdictsImpl;
 
 /** Takes a page's document, a link's place, whether it is furniture and why, and says so in place of the system's
- *  word, which is kept. Admitted to a session of a member who holds contribute. */
+ *  word, which is kept; or why the page's links can't be told, as `linksOf` does. Admitted to a session of a member who
+ *  holds contribute. */
 // canon:07z5wt — Site furniture is a classification on a link, never a deletion
 export const classifyLink: Op<
   { readonly document: string; readonly index: number; readonly furniture: boolean; readonly reason: string },
   Furniture,
-  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotAPage | LinkUnknown | WordsMalformed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | NothingCaptured
+  | NotAPage
+  | DocumentNotInUse
+  | NotDerivedYet
+  | PageOverBound
+  | PageUnreadable
+  | LinkUnknown
+  | WordsMalformed,
   "authored"
 > = classifyLinkImpl;
 
@@ -587,7 +611,9 @@ export const registerWatchedReader: (
  *  sees the page may not see, since the edge would name it there: so only to one that is open, or is limited to the
  *  very projects the page is, since a call from which the material of one of several projects is kept away sees nothing
  *  limited to that one among others. Nor is one written to a document whose address was cut back; an edge written
- *  before the cut stays, and names no address. */
+ *  before the cut stays, and names no address. As newer versions of the target come, the edge stays on the one it was
+ *  first written to, unless a verdict says that the page pointed at another; which one is held for the link now,
+ *  `linksOf` tells. */
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
@@ -1017,14 +1043,22 @@ export type NotInHand = "not_in_hand";
 export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
- *  as their own act, that the posted copy matches what they hold: an edge from the first to the second. It is
- *  corroboration, and never co-attestation. Admitted to a session of a member who holds contribute. */
+ *  as their own act, that the posted copy matches what they hold: an edge from the first to the second, which keeps
+ *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. Refused where
+ *  either document is held out of use; the items name which. Admitted to a session of a member who holds contribute. */
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 export const corroborateCopy: Op<
   { readonly held: string; readonly posted: string; readonly reason: string },
   { readonly held: InformationId; readonly posted: InformationId },
-  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotInHand | NotPosted | WordsMalformed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NotInHand
+  | NotPosted
+  | WordsMalformed,
   "authored"
 > = corroborateCopyImpl;
 
@@ -1110,11 +1144,18 @@ export const forgetReviewed: (
   by: Actor,
   hold: HoldAnswer,
 ) => void = forgetReviewedImpl;
-/** Takes the handle, the open transaction, which it joins, an address cut back as `cutArrivals` of `intake/capture`
- *  answered it, and what the litigation hold's check answered of the whole store, and drops the addresses that a web
- *  archive lists beside the longer one from each document cut there (`adjacentFrontier`). No link leads to such a
- *  document from then on, as `PageLink` says; an address that stands in a page's own links stays, being the page's
+/** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
+ *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
+ *  drops the addresses that a web archive lists beside the longer one from each document cut there
+ *  (`adjacentFrontier`). Where a reason or other words kept here of such a document are the longer address and nothing
+ *  more, the shorter takes its place. No link leads to such a document from then on, as `PageLink` says, and a verdict
+ *  given on it for a link to the longer address goes; an address that stands in a page's own links stays, being the page's
  *  words. It is a part of `cutPaidAddress` of `intake/withholding`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const cutReviewed: (reviewing: Reviewing, tx: Transaction, cut: AddressShortened, hold: HoldAnswer) => void =
-  cutReviewedImpl;
+export const cutReviewed: (
+  reviewing: Reviewing,
+  tx: Transaction,
+  ctx: CallContext,
+  cut: AddressShortened,
+  hold: HoldAnswer,
+) => void = cutReviewedImpl;

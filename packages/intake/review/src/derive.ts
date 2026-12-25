@@ -21,17 +21,15 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { isNamed, putDerived } from "./files.ts";
 import { oweFolder } from "./folders.ts";
-import { judgeLater } from "./judging.ts";
+import { fitVerdicts, judgeLater } from "./judging.ts";
 import { type Claim, endClaim, keepMadeOf, madeOf, partsOfPage } from "./making.ts";
 import { type Placing, placing } from "./placing.ts";
 import { runIn, type State } from "./state.ts";
-import { COMPANION, DIGEST, LINK, MAKING } from "./tables.ts";
+import { COMPANION, DIGEST, LINK, MAKING, writtenAs } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** An address that is surely public: while the fence lets even this one not pass, it can't tell of any. */
 const SURELY_PUBLIC = "https://example.com/";
-/** The longest a link is kept as it is written. */
-const WRITTEN_MAX = 8192;
 
 type Digested = {
   readonly [K in keyof C.DocumentDigests]: C.DocumentDigests[K] extends string ? string : C.DocumentDigests[K];
@@ -231,16 +229,14 @@ function keepLinks(
   links.forEach((one, at) => {
     const isCarried = (one.type === "deferred" || one.type === "intra") && one.address !== null;
     const compared = isCarried && one.address !== null ? place.partAt(one.address) : null;
-    const address =
-      compared === null || one.address === null ? null : place.isUnplaced(one.ref) ? compared : one.address;
     const refused = one.type !== "refused" ? null : place.isUnplaced(one.ref) ? "unresolvable" : (one.reason ?? null);
     const placed = one.chrome ? 1 : isMarked ? 0 : null;
-    const written = [...one.ref.replace(/\p{Cs}/gu, "\uFFFD")].slice(0, WRITTEN_MAX).join("");
     runIn(
       tx,
-      sql`INSERT INTO ${LINK} (document, link, written, address, compared, partition, refused, placed, furniture, basis, judged, entered) VALUES (${document}, ${at}, ${written}, ${address}, ${compared}, ${PARTITION[one.type]}, ${refused}, ${placed}, ${placed}, ${placed === null ? null : "place"}, ${now}, ${entered})`,
+      sql`INSERT INTO ${LINK} (document, link, written, compared, partition, refused, placed, judged, entered) VALUES (${document}, ${at}, ${writtenAs(one.ref)}, ${compared}, ${PARTITION[one.type]}, ${refused}, ${placed}, ${now}, ${entered})`,
     );
   });
+  fitVerdicts(state, tx, document);
 }
 /** Removes what is made of a document, but for what stands in the store of files, which goes at the next run. */
 export function dropMade(tx: Transaction, document: string): void {

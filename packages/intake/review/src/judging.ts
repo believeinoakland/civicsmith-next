@@ -1,26 +1,26 @@
 // The verdicts on links, and the edges of the record that links between held documents are. Both are judged anew by the
 // consumer, a few links at a time, where a page or a document it leads to fell due (`TO_JUDGE`). What is judged is told
 // to every reader of the page, so only what all of them may see is weighed.
+
+import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { attestationsOf } from "@civicsmith/intake-attestations";
 import { type AddressServed, addressServings, setDocumentEdge } from "@civicsmith/intake-capture";
 import { namingOf } from "@civicsmith/intake-captured-files";
 import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
+import { dependentsOf, heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factsOf, isWithin, runIn, type State } from "./state.ts";
-import { LINK, MAKING, TO_JUDGE, VERDICT, VERDICT_RESTS } from "./tables.ts";
+import { LINK, TO_JUDGE, VERDICT, VERDICT_RESTS } from "./tables.ts";
 import { accept, must, textOrNull } from "./values.ts";
 
 /** How many links one transaction judges. */
 const STEP = 50;
-/** On how many pages of a site a link stands before it counts as the site's furniture, and how many are looked at. */
-const PAGES = 3;
-const LOOKED = 60;
 
-/** Has the links of a page, or those that lead to an address, judged anew from the first. */
-export const judgeLater = (state: State, tx: Transaction, of: "page" | "address", what: string): void =>
+/** Has the links of a page, those that lead to an address, or the edges that name a document judged anew from the
+ *  first. */
+export const judgeLater = (state: State, tx: Transaction, of: "page" | "address" | "target", what: string): void =>
   void runIn(
     tx,
     sql`INSERT INTO ${TO_JUDGE} (of_what, what, since, entered, document, link) VALUES (${of}, ${what}, ${state.instant()}, '', '', -1) ON CONFLICT (of_what, what) DO UPDATE SET entered = '', document = '', link = -1`,
@@ -66,6 +66,33 @@ export function verdictsOf(state: State, document: string, written: string): rea
     });
 }
 
+/** Removes from a page each verdict that was given on a document whose address was cut back since, where the link leads
+ *  to that document no more: it would go on tying the longer address to it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function fitVerdicts(state: State, tx: Transaction, page: string): void {
+  const { captureHold: hold } = state.given;
+  const given = runIn(
+    tx,
+    sql`SELECT v.n, v.written, r.held FROM ${VERDICT} v JOIN ${VERDICT_RESTS} r ON r.document = v.document AND r.n = v.n WHERE v.document = ${page}`,
+  );
+  if (given.length === 0) return;
+  const leads = new Map(
+    runIn(tx, sql`SELECT written, compared FROM ${LINK} WHERE document = ${page}`).map((row) => [
+      row.written,
+      row.compared,
+    ]),
+  );
+  const isPageCut = factsOf(state, [page])[0]?.addressCut === true;
+  for (const row of given) {
+    const at = addressServings(hold, { document: String(row.held) as Id<string> });
+    const compared = leads.get(row.written ?? null) ?? null;
+    if (compared !== null && at.some((one) => !one.cut && normalizeAddress(one.address) === compared)) continue;
+    if (!isPageCut && !at.some((one) => one.cut)) continue;
+    for (const table of [VERDICT, VERDICT_RESTS])
+      runIn(tx, sql`DELETE FROM ${table} WHERE document = ${page} AND n = ${row.n ?? null}`);
+  }
+}
+
 // ---- judging ----
 
 /** Whether an edge from a page to a document would name that one only to those who may see it. A call from which the
@@ -77,7 +104,8 @@ export const mayName = (page: Limits, target: Limits): boolean =>
 type Weighed = { readonly verdict: C.LinkVerdict; readonly basis: C.VerdictBasis | null; readonly on: AddressServed[] };
 
 /** Weighs what is held of an address against the instant a page that links to it was served. No serving by an archive
- *  is rested on, and one that lies nearer to that instant than another keeps that other from being rested on. */
+ *  is rested on, and one that lies nearer to that instant than another keeps that other from being rested on. Nor is one
+ *  rested on that a watch found changed between it and the page. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:8fe7av — Showing a link's version by a web archive's copy is not built
 function weigh(
@@ -107,9 +135,13 @@ function weigh(
       (after !== undefined && isUnchangedUntil === null && last.held.includes(after.document)))
   )
     return "as before";
-  for (const one of [before, after]) if (one !== undefined && isStamped(one)) return stands("timestamp", one);
-  if (before !== undefined && after !== undefined && before.capture === after.capture)
-    return stands("both_sides", before, after);
+  const [first, second] = [
+    isUnchangedSince === false ? undefined : before,
+    isUnchangedUntil === false ? undefined : after,
+  ];
+  for (const one of [first, second]) if (one !== undefined && isStamped(one)) return stands("timestamp", one);
+  if (first !== undefined && second !== undefined && first.capture === second.capture)
+    return stands("both_sides", first, second);
   if (after !== undefined && isUnchangedUntil === false)
     return { verdict: "superseded", basis: "watched", on: [after] };
   return { verdict: "undetermined", basis: null, on: [] };
@@ -162,11 +194,29 @@ class Judge {
     const named = new Set<string>();
     for (const edge of edges)
       if (edge.kind === linksTo && edge.status !== "severed") {
-        // What the page may name no longer, since either was limited or opened by a call that didn't see the other.
-        if (mayName(this.limits(document), this.limits(edge.target))) named.add(edge.target);
+        if (this.mayStand(document, edge.target)) named.add(edge.target);
         else this.name(document, edge.target, false);
       }
     return { at: served.at(-1)?.at ?? null, named };
+  }
+  /** Whether an edge may go on naming a document. What limited or retired either withdrew only what its call saw. */
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  private mayStand(page: string, target: string): boolean {
+    return mayName(this.limits(page), this.limits(target)) && this.factsOf(target)?.state !== "retired";
+  }
+  /** Withdraws each edge to a document that may not stand, of the next pages that name it; answers the last looked at,
+   *  `null` once there is none more. */
+  fitTarget(target: Id<string>, after: string): string | null {
+    const { record, linksTo } = this.state.given;
+    // One that was expunged since has none.
+    const found = dependentsOf(record, this.ctx, target);
+    const pages = (found.ok ? found.value : [])
+      .filter(({ from, edge }) => edge.kind === linksTo && edge.status !== "severed" && from > after)
+      .map(({ from }) => from)
+      .sort()
+      .slice(0, STEP);
+    for (const page of pages) if (!this.mayStand(page, target)) this.name(page, target, false);
+    return pages.length < STEP ? null : (pages.at(-1) ?? null);
   }
   private name(page: Id<string>, target: string, stands: boolean): void {
     const { captureHold: hold, linksTo } = this.state.given;
@@ -178,42 +228,12 @@ class Judge {
     const page = this.pages.has(document) ? this.pages.get(document) : this.readPage(document);
     this.pages.set(document, page ?? null);
     if (page === null || page === undefined) return;
-    this.judgeFurniture(document, row);
     if (row.compared === null) return;
     const address = String(row.compared);
     const limits = this.limits(document);
     const served = this.servedAt(address).filter((one) => isWithin(this.limits(one.document), limits));
     const verdict = this.judgeVersion(document, String(row.written), address, page.at, served);
     this.judgeEdge(document, address, page.named, served, verdict);
-  }
-
-  /** What the place says governs; where it says nothing, a link that stands on several of the site's pages is the
-   *  site's. Only pages that are open are counted, so the count tells nobody of another. */
-  // canon:07z5wt — Site furniture is a classification on a link, never a deletion
-  private judgeFurniture(document: string, row: Row): void {
-    if (row.placed !== null || row.compared === null) return;
-    const { state } = this;
-    const [own] = state.rows(sql`SELECT site FROM ${MAKING} WHERE document = ${document}`);
-    const site = own?.site ?? null;
-    if (site === null) return;
-    const isOnSeveral = (rows: readonly Row[]): boolean =>
-      new Set(rows.filter((one) => this.factsOf(String(one.document))?.limitedTo === null).map((one) => one.page))
-        .size >= PAGES;
-    const carrying = state.rows(
-      sql`SELECT m.document, m.page FROM ${LINK} l JOIN ${MAKING} m ON m.document = l.document WHERE l.compared = ${row.compared ?? null} AND m.site = ${site} GROUP BY m.page LIMIT ${LOOKED}`,
-    );
-    const isFurniture = isOnSeveral(carrying)
-      ? 1
-      : isOnSeveral(
-            state.rows(sql`SELECT document, page FROM ${MAKING} WHERE site = ${site} GROUP BY page LIMIT ${LOOKED}`),
-          )
-        ? 0
-        : null;
-    if (isFurniture !== row.furniture)
-      runIn(
-        this.tx,
-        sql`UPDATE ${LINK} SET furniture = ${isFurniture}, basis = ${isFurniture === null ? null : "pages"}, judged = ${state.instant()} WHERE document = ${document} AND link = ${row.link ?? null}`,
-      );
   }
 
   /** Adds a verdict where it says other than the latest that every reader of the page is told. */
@@ -302,7 +322,7 @@ class Judge {
     if (target === null || named.has(target)) return;
     const isPointedAt = verdict?.verdict === "contemporaneous";
     if (isPointedAt ? !verdict.held.includes(target) : standing.length > 0) return;
-    if (this.factsOf(target)?.state === "retired" || !this.inUse(target)) return;
+    if (!this.mayStand(page, target) || !this.inUse(target)) return;
     this.name(page, target, true);
     named.add(target);
     for (const one of standing)
@@ -327,6 +347,14 @@ export function judgeNext(state: State, ctx: CallContext): boolean {
     const [owed] = runIn(tx, sql`SELECT * FROM ${TO_JUDGE} ORDER BY since, of_what, what LIMIT 1`);
     if (owed === undefined) return accept(false);
     const { of_what: of = null, what = null, entered = null, document = null, link = null } = owed;
+    const judge = new Judge(state, tx, ctx);
+    const isDone = (): void => void runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = ${of} AND what = ${what}`);
+    if (of === "target") {
+      const reached = judge.fitTarget(String(what) as Id<string>, String(document));
+      if (reached === null) isDone();
+      else runIn(tx, sql`UPDATE ${TO_JUDGE} SET document = ${reached} WHERE of_what = ${of} AND what = ${what}`);
+      return accept(true);
+    }
     const rows =
       of === "page"
         ? runIn(tx, sql`SELECT * FROM ${LINK} WHERE document = ${what} AND link > ${link} ORDER BY link LIMIT ${STEP}`)
@@ -334,11 +362,9 @@ export function judgeNext(state: State, ctx: CallContext): boolean {
             tx,
             sql`SELECT * FROM ${LINK} WHERE compared = ${what} AND (entered, document, link) > (${entered}, ${document}, ${link}) ORDER BY entered, document, link LIMIT ${STEP}`,
           );
-    const judge = new Judge(state, tx, ctx);
     for (const row of rows) judge.judge(row);
     const last = rows.at(-1);
-    if (last === undefined || rows.length < STEP)
-      runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = ${of} AND what = ${what}`);
+    if (last === undefined || rows.length < STEP) isDone();
     else
       runIn(
         tx,

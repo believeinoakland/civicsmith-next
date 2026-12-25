@@ -11,11 +11,13 @@ import {
   captureAccounts,
   classifyLink,
   companionOf,
+  documentStanding,
   linkFrontier,
   linksOf,
   linkVerdicts,
   registerWatchedReader,
   releaseDocuments,
+  restoreDocuments,
   retireDocument,
   setAsideDocuments,
 } from "../../contract.ts";
@@ -61,7 +63,7 @@ export const Cases = casesObject({
       [
         ["/", `${SITE}/`, "deferred", null, true, null],
         ["#votes", PAGE, "inside", null, false, page],
-        ["../plan?b=2&a=1#top", `${SITE}/plan?b=2&a=1`, "deferred", null, false, null],
+        ["../plan?b=2&a=1#top", `${SITE}/plan?a=1&b=2`, "deferred", null, false, null],
         ["/seal.png", `${SITE}/seal.png`, "alongside", null, false, null],
         ["mailto:clerk@example.org", null, "refused", "refused_scheme", false, null],
       ],
@@ -83,6 +85,21 @@ export const Cases = casesObject({
     const told = await w.done("ann", classifyLink, said);
     assert.deepEqual([told.furniture, told.basis, told.by], [false, "member", "ann"]);
     assert.deepEqual((await linksIn(w, page, "bo"))[0]?.furniture, told);
+
+    // Two that are longer than is told, and differ only after that.
+    const long = `${SITE}/${"a".repeat(9000)}`;
+    const two = await w.fetched("ann", `${PAGE}/long`, `<main><a href="${long}1">1</a><a href="${long}2">2</a></main>`);
+    await w.settle();
+    await w.done("ann", classifyLink, { ...said, document: two });
+    assert.deepEqual(
+      (await linksIn(w, two)).map((one) => [one.written, one.writtenCut, one.address, one.furniture.basis]),
+      [
+        [long.slice(0, 8192), true, `${long}1`, "member"],
+        [long.slice(0, 8192), true, `${long}2`, null],
+      ],
+    );
+    const after = `${"0".repeat(16)}${"00".repeat(200_000)}`;
+    assert.equal(await w.refused("ann", linksOf, { document: two, after, limit: 1 }), "position_malformed");
   },
 
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion
@@ -102,9 +119,6 @@ export const Cases = casesObject({
       [null, null],
     ]);
     await w.fetched("ann", `${SITE}/3`, bodyOf(3));
-    await w.settle();
-    // The page is judged as it next falls due.
-    w.use(page, null);
     await w.settle();
     assert.deepEqual(await told(), [
       [true, "pages"],
@@ -156,6 +170,20 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual((await linksIn(w, page))[0]?.verdict, all.at(-1));
+
+    // What a watch found changed on the way to a page is not what that page pointed at, though a timestamp stands over
+    // it, and though the same bytes came back later.
+    w.stamping.answers = true;
+    await w.settle();
+    w.wait(DAY);
+    const second = await w.fetched("ann", `${PAGE}/second`, `<p>2</p><a href="/plan">plan</a>`);
+    watched.answer = () => false;
+    await w.settle();
+    assert.deepEqual(await verdictsOn(w, second), [["undetermined", null]]);
+    w.wait(DAY);
+    assert.equal(await w.fetched("ann", PLAN, "the plan, as amended"), after);
+    await w.settle();
+    assert.deepEqual((await verdictsOn(w, second)).at(-1), ["superseded", "watched"]);
   },
 
   // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
@@ -219,7 +247,10 @@ export const Cases = casesObject({
 
     const release = { documents: [{ document: plan, seen: null }], reason: "I read it.", alike: null };
     await w.done("ann", releaseDocuments, release);
-    await w.done("ann", retireDocument, { document: plan, reason: "The clerk withdrew it." });
+    // Cy may not see the page of the other project, whose link goes all the same.
+    await w.done("cy", retireDocument, { document: plan, reason: "The clerk withdrew it." });
+    await w.settle();
+    assert.deepEqual(await linking(w, plan), []);
     w.use(plan, null);
     await w.settle();
     assert.deepEqual(await linking(w, plan), [], "one that is retired is named by no link again");
@@ -291,6 +322,8 @@ export const Cases = casesObject({
 
     // The archive answers only later, and is asked no more once its index was read whole.
     assert.deepEqual(await read(beside, "cy"), []);
+    // A member meets the page again in a call of their own, and it is read by the act that captured it.
+    assert.equal(await w.fetchedAs("ann", PAGE), page);
     w.index.stands = null;
     await w.pass(2 * 60 * MINUTE);
     assert.deepEqual(await read(beside, "cy"), [
@@ -350,10 +383,14 @@ export const Cases = casesObject({
       paid,
       '<img src="seal.png"><a href="item/1">one</a><a href="/plan">plan</a><a href="?q=lease&amp;page=2">next</a><a href="#top">top</a>',
     );
+    await w.settle();
     const linker = await w.fetched("ann", PAGE, `<a href="${paid.replace("&", "&amp;")}">found</a>`);
     await w.settle();
     assert.equal((await linksIn(w, page))[0]?.address, `${SITE}/search/the-mayor/item/1`);
-    assert.equal((await linksIn(w, linker))[0]?.target, page);
+    const [found] = await linksIn(w, linker);
+    assert.deepEqual([found?.target, found?.verdict?.basis], [page, "timestamp"]);
+    await w.done("bo", setAsideDocuments, { documents: [page], reason: ` ${paid} ` });
+    await w.done("bo", restoreDocuments, { documents: [page], reason: `It is ${paid}.` });
 
     await w.cutBack(page, kept);
     await w.settle();
@@ -369,7 +406,13 @@ export const Cases = casesObject({
     );
     const shown = value(await companionOf(w.reviewing, await w.as("bo"), page));
     assert.ok(!shown.html.includes("the-mayor") && !shown.html.includes("address-not-known"), shown.html);
-    assert.equal((await linksIn(w, linker))[0]?.target, null, "no link leads to it from then on");
+    const [led] = await linksIn(w, linker);
+    assert.deepEqual([led?.target, led?.verdict], [null, null], "no link leads to it from then on");
+    assert.deepEqual(await verdictsOn(w, linker), []);
+    // Words that are the address alone are cut with it, and a sentence that holds it is its author's.
+    const [standing] = await w.done("bo", documentStanding, { documents: [page] });
+    const said = (standing ?? []).flatMap((one) => ("reason" in one ? [one.reason] : []));
+    assert.deepEqual(said.slice(-2), [kept, `It is ${paid}.`]);
     const { items } = value(linkFrontier(w.reviewing).page(await w.as("bo"), null, 50));
     assert.ok(items.every((one) => one.foundIn !== page || !JSON.stringify(one).includes("the-mayor")));
   },

@@ -134,7 +134,10 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", corroborateCopy, { ...match, posted: wrong }), "not_posted");
     assert.equal(await w.refused("cy", corroborateCopy, { ...match, held: limited }), "document_unknown");
     assert.equal(await w.refused("bo", corroborateCopy, { ...match, reason: "" }), "words_malformed");
-    await w.done("bo", corroborateCopy, match);
+    w.use(posted, "scan_threat");
+    assert.equal(await w.refused("bo", corroborateCopy, match), "document_not_in_use");
+    w.use(posted, null);
+    await w.done("bo", corroborateCopy, { ...match, reason: "Page by page.\nThe seals too." });
     await w.done("bo", corroborateCopy, { ...match, held: limited });
     const of = async (who: "ann" | "cy", document: typeof held) =>
       value(corroborationOf(w.reviewing, await w.as(who), document)).map((one) => one.record);

@@ -16,18 +16,22 @@ const HOUR = 60 * 60_000;
 /** The longest a folder that gives no whole answer is left before it is asked for again. */
 const MONTH = 30 * 24 * HOUR;
 
-/** The serving that a document's folder is read by: the last that the system fetched unsigned. */
-const fetchedBy = (state: State, document: Id<string>) =>
-  addressServings(state.given.captureHold, { document }).find(
-    (one): one is AddressServed & { readonly directedBy: NonNullable<AddressServed["directedBy"]> } =>
-      !one.cut && one.by !== "stated" && one.signedIn === false && one.directedBy !== null,
+type Fetched = AddressServed & { readonly directedBy: NonNullable<AddressServed["directedBy"]> };
+/** The servings that a document's folder may be read by: those the system fetched unsigned, the last first, and one that
+ *  a member named in their own call after those that an act directed. */
+const fetchedBy = (state: State, document: Id<string>): readonly Fetched[] => {
+  const fetched = addressServings(state.given.captureHold, { document }).filter(
+    (one): one is Fetched => !one.cut && one.by !== "stated" && one.signedIn === false && one.directedBy !== null,
   );
+  const isDirected = (one: Fetched) => one.directedBy.directed !== "none";
+  return [...fetched.filter(isDirected), ...fetched.filter((one) => !isDirected(one))];
+};
 
 /** Sees that a document's folder is read, where it has one, once. One that no act in force let be read is tried again,
  *  since another act may have met the document. */
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
 export function oweFolder(state: State, tx: Transaction, document: Id<string>): void {
-  if (fetchedBy(state, document) === undefined) return;
+  if (fetchedBy(state, document).length === 0) return;
   runIn(
     tx,
     sql`INSERT INTO ${FOLDER} (document, state, since, tries) VALUES (${document}, 'to_read', ${state.instant()}, 0) ON CONFLICT (document) DO UPDATE SET state = 'to_read', since = excluded.since, until = NULL, tries = 0 WHERE state = 'refused'`,
@@ -79,20 +83,23 @@ export async function readFolder(state: State, ctx: CallContext): Promise<boolea
 }
 
 type Found = { readonly state: "read" | "partly" | "refused"; readonly addresses: readonly string[] };
+/** Asks by each act that captured the document until one that is in force lets the folder be read. */
 async function asked(state: State, ctx: CallContext, document: Id<string>, upTo: Instant): Promise<Found> {
-  const by = fetchedBy(state, document);
-  const address = by === undefined ? null : readPublicAddress(by.address);
-  if (by === undefined || address === null || !address.ok) return { state: "refused", addresses: [] };
-  const { directedBy } = by;
-  const order = { address: address.value, directedBy, signIn: null, purpose: "read" } as const;
-  const listed = await archiveFolder(state.given.fetching, ctx, order, upTo);
-  if (!listed.ok) {
-    const passes =
-      listed.code === "unattended_paused" || listed.code === "browser_unread" || listed.code === "own_host";
-    return { state: passes ? "partly" : "refused", addresses: [] };
+  const tried = new Set<string>();
+  for (const { address: served, directedBy } of fetchedBy(state, document)) {
+    const address = readPublicAddress(served);
+    const key = JSON.stringify([served, directedBy]);
+    if (!address.ok || tried.has(key)) continue;
+    tried.add(key);
+    const order = { address: address.value, directedBy, signIn: null, purpose: "read" } as const;
+    const listed = await archiveFolder(state.given.fetching, ctx, order, upTo);
+    if (listed.ok) {
+      const addresses = new Set(listed.value.rows.map((row) => normalizeAddress(row.original)));
+      addresses.delete(normalizeAddress(served));
+      return { state: listed.value.whole ? "read" : "partly", addresses: [...addresses] };
+    }
+    if (listed.code === "unattended_paused" || listed.code === "browser_unread" || listed.code === "own_host")
+      return { state: "partly", addresses: [] };
   }
-  const own = normalizeAddress(by.address);
-  const addresses = new Set(listed.value.rows.map((row) => normalizeAddress(row.original)));
-  addresses.delete(own);
-  return { state: listed.value.whole ? "read" : "partly", addresses: [...addresses] };
+  return { state: "refused", addresses: [] };
 }
