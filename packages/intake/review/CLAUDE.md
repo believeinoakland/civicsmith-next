@@ -35,8 +35,15 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. `src/declare.ts` has the declaration and the values that the contract states in full; `src/tables.ts` the tables.
+Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. What goes through states, each with its table, and which one place answers each fact stand in the head of `src/state.ts`; the code follows them.
+
+- `declare.ts`: the declaration, each op and its parser. `tables.ts`: the tables of every part. `start.ts`: what is registered, and every op provided.
+- `state.ts`: the handle, transactions, sight, a call's right to act, sealed positions of a page. `values.ts`: outcomes, and checks of what comes from outside.
+- `seen.ts`: the whole view of a document (`heldSeen`), which every answer that shows one takes. `repeats.ts`: what repeats what, judged at each reading from the digests and the limits as they stand, and never kept. `versions.ts`: an address's versions, and which are newer.
+- `aside.ts`: set-asides and restores. `held.ts`: the list of what is still held; it reads `documentsBrought` in whole batches and passes over what is no item, a repeat or a file under its listed archive.
+- `releasing.ts`: what stands in a release's way and what a reviewer was shown (`reviewed`), which the review and the release both ask; releasing, retiring, and who did what. A page's link to a document is withdrawn before the document is retired, and comes back with the transaction if the retirement is refused.
+- `suggesting.ts`, `origins.ts`, `matches.ts` (the edge `matches_posted`), `accounts.ts`.
 
 ## Dependencies
 
-`intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`attestationsOf`, for `reviewForRelease` and a verdict by a timestamp); `intake/fetch` (`archiveFolder`); `slice/looks` (its frontiers); `found/html-capture`, `recognisers`, `signatures`; `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `authority`, `grammar`. No third-party dependency.
+`intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`attestationsOf`, for `reviewForRelease` and a verdict by a timestamp); `intake/fetch` (`archiveFolder`); `slice/looks` (its frontiers); `found/html-capture`, `recognisers`, `signatures`; `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `authority`, `grammar`. `fleet/browser`, `found/formats-container`, `intake/member-sign-ins` and `kernel/notice` serve the tests' world alone. No third-party dependency.

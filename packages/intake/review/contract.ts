@@ -74,8 +74,37 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
-import { REVIEW_PACKAGE as REVIEW_PACKAGEImpl } from "./src/declare.ts";
+import { asideActsOf as asideActsOfImpl } from "./src/aside.ts";
+import {
+  addCaptureAccount as addCaptureAccountImpl,
+  answerSuggestion as answerSuggestionImpl,
+  captureAccounts as captureAccountsImpl,
+  corroborateCopy as corroborateCopyImpl,
+  declareOrigin as declareOriginImpl,
+  documentStanding as documentStandingImpl,
+  heldAt as heldAtImpl,
+  heldCaptures as heldCapturesImpl,
+  heldDocument as heldDocumentImpl,
+  heldSuggestions as heldSuggestionsImpl,
+  originsDeclared as originsDeclaredImpl,
+  REVIEW_PACKAGE as REVIEW_PACKAGEImpl,
+  releaseDocuments as releaseDocumentsImpl,
+  repeatsOf as repeatsOfImpl,
+  restoreDocuments as restoreDocumentsImpl,
+  retireDocument as retireDocumentImpl,
+  reviewForRelease as reviewForReleaseImpl,
+  setAsideDocuments as setAsideDocumentsImpl,
+  suggestHeldCapture as suggestHeldCaptureImpl,
+  wantSuggestions as wantSuggestionsImpl,
+} from "./src/declare.ts";
 import { later } from "./src/later.ts";
+import { corroborationOf as corroborationOfImpl } from "./src/matches.ts";
+import { originReader as originReaderImpl } from "./src/origins.ts";
+import { registerContested as registerContestedImpl } from "./src/releasing.ts";
+import { heldDocuments as heldDocumentsImpl, stillWaiting as stillWaitingImpl } from "./src/seen.ts";
+import { startReview as startReviewImpl } from "./src/start.ts";
+import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggesting.ts";
+import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
 
 // ---- binding ----
 
@@ -177,7 +206,7 @@ export const startReview: (
   Reviewing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startReview");
+> = startReviewImpl;
 
 // ---- what the record holds of a document ----
 
@@ -239,7 +268,7 @@ export const heldDocument: Op<
   HeldDocument,
   ArgumentsMalformed | DocumentUnknown,
   "look"
-> = later("heldDocument");
+> = heldDocumentImpl;
 
 /** Takes the handle, the call's context and at most 200 documents, more being a defect that throws, and returns what
  *  `heldDocument` answers of each, in the order given, `null` for one it refuses. */
@@ -247,15 +276,14 @@ export const heldDocuments: (
   reviewing: Reviewing,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (HeldDocument | null)[] = later("heldDocuments");
+) => readonly (HeldDocument | null)[] = heldDocumentsImpl;
 
 /** Takes the handle and at most 200 documents, more being a defect that throws, and returns how many of them still wait
  *  for a member: held at `collected`, not set aside, and no repeat of an earlier document, which is no item to review
  *  (`heldCaptures`); or `null` when that can't be read. Internal: it applies no sight, and counts for the act that
  *  brought them in. */
 // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
-export const stillWaiting: (reviewing: Reviewing, documents: readonly Id<string>[]) => number | null =
-  later("stillWaiting");
+export const stillWaiting: (reviewing: Reviewing, documents: readonly Id<string>[]) => number | null = stillWaitingImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the documents the call may see that repeat it, as
  *  `digestsOf` says, newest first, whatever has become of any of them. Admitted to a member's session and to the
@@ -267,7 +295,7 @@ export const repeatsOf: Op<
   CapturePage<InformationId>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
-> = later("repeatsOf");
+> = repeatsOfImpl;
 
 /** One document of an address or of a digest: its id and capture; the instant the source first served it and the last
  *  it was seen to, which for an archive's copy are when the archive took it; whether the publisher served it, an
@@ -303,7 +331,7 @@ export const heldAt: Op<
   CapturePage<AddressVersion>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("heldAt");
+> = heldAtImpl;
 
 /** Takes the handle, and returns the reader `kernel/record` asks which documents the source served at a document's
  *  address after it last served that one, the last served first; `null` where the address's history cannot be read, as
@@ -318,7 +346,7 @@ export const heldAt: Op<
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const newerDocuments: (reviewing: Reviewing) => (document: Id<string>) => readonly Id<string>[] | null =
-  later("newerDocuments");
+  newerDocumentsImpl;
 
 // ---- a page's parts, and the page as it looked ----
 
@@ -618,7 +646,7 @@ export const heldCaptures: Op<
   CapturePage<HeldCapture>,
   ArgumentsMalformed | PurposeUnknown | PositionMalformed,
   "look"
-> = later("heldCaptures");
+> = heldCapturesImpl;
 
 /** The document is not at `collected`; the items name each. */
 export type NotCollected = "not_collected";
@@ -642,7 +670,7 @@ export const setAsideDocuments: Op<
   { readonly documents: readonly InformationId[] },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotCollected | AsideAlready | WordsMalformed,
   "authored"
-> = later("setAsideDocuments");
+> = setAsideDocumentsImpl;
 
 /** Takes documents set aside and one reason, and restores them all, or none, keeping the act they undo; each is told as
  *  changed (`markChanged` of `intake/capture`). Admitted to a session of any member who holds contribute, whoever set
@@ -653,7 +681,7 @@ export const restoreDocuments: Op<
   { readonly documents: readonly InformationId[] },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotAside | WordsMalformed,
   "authored"
-> = later("restoreDocuments");
+> = restoreDocumentsImpl;
 
 /** One set-aside or restore of a document captured for a question: the document, which act, by whom, when and why. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -675,7 +703,7 @@ export const asideActsOf: (
   question: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<AsideAct>, PurposeUnknown | PositionMalformed> = later("asideActsOf");
+) => Outcome<CapturePage<AsideAct>, PurposeUnknown | PositionMalformed> = asideActsOfImpl;
 
 /** Answers whether a document is contested, as in an unresolved contradiction, or `null` when that cannot be told. */
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
@@ -690,7 +718,7 @@ export type ContestedReaderRegistered = "contested_reader_registered";
 export const registerContested: (
   reviewing: Reviewing,
   reader: ContestedReader,
-) => Outcome<true, ContestedReaderRegistered> = later("registerContested");
+) => Outcome<true, ContestedReaderRegistered> = registerContestedImpl;
 
 // ---- releasing a document ----
 
@@ -733,7 +761,7 @@ export const reviewForRelease: Op<
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
-> = later("reviewForRelease");
+> = reviewForReleaseImpl;
 
 /** The document's letter is below B. */
 // canon:dv0gxq — Release requires Grade B or better on every attesting document
@@ -795,7 +823,7 @@ export const releaseDocuments: Op<
   readonly ItemOutcome<ReleaseGiven, ReleaseCode>[],
   ArgumentsMalformed | NotASession | CapabilityMissing | WordsMalformed | BatchUnacknowledged,
   "authored"
-> = later("releaseDocuments");
+> = releaseDocumentsImpl;
 
 /** The document is not released. */
 export type NotVerified = "not_verified";
@@ -816,7 +844,7 @@ export const retireDocument: Op<
   | RetirementCited
   | WordsMalformed,
   "authored"
-> = later("retireDocument");
+> = retireDocumentImpl;
 
 /** One thing done to a document that bears on its standing, as `DocumentCourse` of `intake/capture` tells it: who
  *  captured it and for whom, who weighed it, vouched for it or retired it, with what words, and when its letter became
@@ -841,7 +869,7 @@ export const documentStanding: Op<
   readonly (readonly StandingEntry[] | null)[],
   ArgumentsMalformed | NotASession,
   "look"
-> = later("documentStanding");
+> = documentStandingImpl;
 
 // ---- a held capture that may bear on a question ----
 
@@ -878,7 +906,7 @@ export const suggestHeldCapture: Op<
   HeldSuggestion,
   ArgumentsMalformed | DocumentUnknown | NotCollected | PurposeUnknown | WordsMalformed | SuggestionDismissed,
   "propose"
-> = later("suggestHeldCapture");
+> = suggestHeldCaptureImpl;
 
 /** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. It is read
  *  only where the question is worked, never during a signing or a publication, which its reader sees to. Admitted to
@@ -889,7 +917,7 @@ export const heldSuggestions: Op<
   readonly HeldSuggestion[],
   ArgumentsMalformed | NotASession | PurposeUnknown,
   "look"
-> = later("heldSuggestions");
+> = heldSuggestionsImpl;
 
 /** The suggestion does not stand, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
@@ -903,7 +931,7 @@ export const answerSuggestion: Op<
   { readonly ended: true },
   ArgumentsMalformed | NotASession | SuggestionUnknown,
   "authored"
-> = later("answerSuggestion");
+> = answerSuggestionImpl;
 
 /** Takes whether the member wants suggestions of held captures, for themselves alone. Admitted to a member's
  *  session. */
@@ -913,7 +941,7 @@ export const wantSuggestions: Op<
   { readonly wanted: boolean },
   ArgumentsMalformed | NotASession,
   "authored"
-> = later("wantSuggestions");
+> = wantSuggestionsImpl;
 
 /** Takes the handle, and returns how many suggestions were taken up and how many dismissed, naming nobody and
  *  nothing. */
@@ -921,7 +949,7 @@ export const wantSuggestions: Op<
 export const suggestionsAnswered: (reviewing: Reviewing) => {
   readonly taken: number;
   readonly dismissed: number;
-} = later("suggestionsAnswered");
+} = suggestionsAnsweredImpl;
 
 // ---- what a member says of a document ----
 
@@ -936,7 +964,7 @@ export const declareOrigin: Op<
   { readonly document: InformationId; readonly system: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | SystemUnknown | WordsMalformed,
   "authored"
-> = later("declareOrigin");
+> = declareOriginImpl;
 
 /** Takes the handle, and returns the reader `substrate/ties` asks for a document's origin system: the latest
  *  member's declaration; else the system its addresses name by themselves, where they name one; else `null`. */
@@ -944,7 +972,7 @@ export const declareOrigin: Op<
 export const originReader: (
   reviewing: Reviewing,
 ) => (ctx: CallContext, document: Id<string>) => { readonly origin: string } | { readonly origin: null } =
-  later("originReader");
+  originReaderImpl;
 
 /** One declaration of a document's origin system: which, by whom, when and why. */
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
@@ -966,7 +994,7 @@ export const originsDeclared: Op<
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
-> = later("originsDeclared");
+> = originsDeclaredImpl;
 
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
@@ -985,7 +1013,7 @@ export const corroborateCopy: Op<
   { readonly held: InformationId; readonly posted: InformationId },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotInHand | NotPosted | WordsMalformed,
   "authored"
-> = later("corroborateCopy");
+> = corroborateCopyImpl;
 
 /** Takes the handle, the call's context and a document, and returns the edges that corroborate it, for
  *  `kernel/provenance`'s `weightOf`, from the documents the call may see; or refuses. */
@@ -995,7 +1023,7 @@ export const corroborationOf: (
   reviewing: Reviewing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<readonly CorroboratingEdge[], DocumentUnknown> = later("corroborationOf");
+) => Outcome<readonly CorroboratingEdge[], DocumentUnknown> = corroborationOfImpl;
 
 /** The signature is not the caller's over exactly these words and this capture, in the namespace a member signs in,
  *  by a key accepted as theirs now. */
@@ -1021,7 +1049,7 @@ export const addCaptureAccount: Op<
   CaptureAccount,
   ArgumentsMalformed | NotASession | DocumentUnknown | NotTheCapturer | WordsMalformed | SignatureRefused,
   "authored"
-> = later("addCaptureAccount");
+> = addCaptureAccountImpl;
 
 /** Takes a document, and answers the signed accounts of its capture, oldest first. Admitted to a member's session. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -1031,7 +1059,7 @@ export const captureAccounts: Op<
   readonly CaptureAccount[],
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
-> = later("captureAccounts");
+> = captureAccountsImpl;
 
 // ---- a document limited, opened, removed or cut back ----
 
