@@ -16,7 +16,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TASK_ID } from "./declare.ts";
-import { keep, maySee, runIn, type State, seesBundle, seesProject } from "./state.ts";
+import { addTo, keep, maySee, runIn, type State, seesBundle, seesProject } from "./state.ts";
 import { RAISED, TASK, TASK_LINE, TASK_PROJECT, UNMADE } from "./tables.ts";
 import { accept, byText, must, textOrNull } from "./values.ts";
 
@@ -105,10 +105,19 @@ export function write(
   line: Line,
 ) {
   const { did, by = null, from = null, to = null, how = null, note = null } = line;
-  runIn(
-    tx,
-    sql`INSERT INTO ${TASK_LINE} (task, line, subject, at, did, by_actor, from_actor, to_actor, how, note) SELECT ${task.task}, count(*) + 1, ${task.subject}, ${state.instant()}, ${did}, ${by}, ${from}, ${to}, ${how}, ${note} FROM ${TASK_LINE} WHERE task = ${task.task}`,
-  );
+  const [last] = state.rows(sql`SELECT max(line) AS line FROM ${TASK_LINE} WHERE task = ${task.task}`);
+  addTo(tx, TASK_LINE, {
+    task: task.task,
+    line: Number(last?.line ?? 0) + 1,
+    subject: task.subject,
+    at: state.instant(),
+    did,
+    by_actor: by,
+    from_actor: from,
+    to_actor: to,
+    how,
+    note,
+  });
 }
 /** The lines written, and, of an authority determined, the line that provenance's record of it makes. */
 export function historyOf(state: State, task: Task): readonly C.TaskLine[] {

@@ -74,7 +74,9 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   ),
   expertiseDeclared: kind(6, "expertise_declared", ["declared", "from_member"], "status"),
   projectOwnerless: kind(7, "project_ownerless", ["no_active_owner", "from_project"], "status"),
-  keyPending: kind(8, "key_pending", ["pending", "from_member"], [setKeyStatus]),
+  // The operator may revoke a key by the act that approves one, and no act open to a machine may resolve a To-do.
+  // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
 });
 
 // ---- the parts of an item ----

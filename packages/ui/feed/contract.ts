@@ -711,7 +711,8 @@ export const FEED_ITEMS: {
   /** A project none of whose owners is active: to its joined members and the administrators. A Status item, since only an
    *  administrator can act on it, by its door `rescue_project`, and its members are to know. */
   readonly projectOwnerless: ItemKind<"no_active_owner" | "from_project">;
-  /** A signing key waiting for approval: to every administrator. Its door is `set_key_status`. */
+  /** A signing key waiting for approval: to every administrator. Its door is `set_key_status`. A Status item, since that
+   *  act is open to the operator too, and a To-do is resolved by a member alone. */
   // canon:t9ncqh — A signing key is registered only to an enrolled, active member
   readonly keyPending: ItemKind<"pending" | "from_member">;
 } = FEED_ITEMSImpl;

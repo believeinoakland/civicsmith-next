@@ -5,12 +5,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import {
   type Actor,
+  append,
   parseActor,
   type Row,
   read,
   run,
   type Statement,
   sql,
+  type TableDeclaration,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
@@ -61,6 +63,9 @@ export class State {
 
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+/** Adds a row to a table that is only ever added to. */
+export const addTo = (tx: Transaction, table: TableDeclaration, row: Row): void =>
+  void must(append(tx, table, row), "a row added");
 export const keep = (tx: Transaction, name: string, value: string | number): void =>
   void runIn(
     tx,

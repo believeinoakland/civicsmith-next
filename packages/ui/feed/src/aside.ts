@@ -7,7 +7,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { kindIn } from "./quiet.ts";
 import { caseNamed, type Mine, mineOf, quietOf, readProducers, standingAside } from "./reading.ts";
-import { isIn, isSession, runIn, type State } from "./state.ts";
+import { addTo, isIn, isSession, type State } from "./state.ts";
 import { ASIDE, ASIDE_ITEM, ASIDE_OVER } from "./tables.ts";
 import { accept, lineOf, refuse } from "./values.ts";
 
@@ -37,27 +37,20 @@ function decide(
   { item, kind, subject }: Decided,
 ): string {
   const decision = state.drawn();
-  runIn(
-    tx,
-    sql`INSERT INTO ${ASIDE} (decision, project, did, reason, by_actor, at) VALUES (${decision}, ${what.project}, ${what.did}, ${what.reason}, ${ctx.caller}, ${state.instant()})`,
-  );
-  runIn(
-    tx,
-    sql`INSERT INTO ${ASIDE_ITEM} (decision, item, kind, subject_kind, subject) VALUES (${decision}, ${item}, ${kind}, ${subject.kind}, ${subject.id})`,
-  );
+  const { project, did, reason } = what;
+  addTo(tx, ASIDE, { decision, project, did, reason, by_actor: ctx.caller, at: state.instant() });
+  addTo(tx, ASIDE_ITEM, { decision, item, kind, subject_kind: subject.kind, subject: subject.id });
   return decision;
 }
-/** Keeps what an item held as it was decided. */
+/** Keeps what an item held as it was decided, each thing once. */
 function over(tx: Transaction, decision: string, { instances, basis }: ReadItem): void {
-  for (const [part, refs] of [
-    ["instance", instances],
-    ["rests", basis.rests],
-  ] as const)
-    for (const { kind, id } of refs)
-      runIn(
-        tx,
-        sql`INSERT INTO ${ASIDE_OVER} (decision, part, kind, id) VALUES (${decision}, ${part}, ${kind}, ${id}) ON CONFLICT DO NOTHING`,
-      );
+  const held = new Map(
+    [
+      ...instances.map((ref) => ({ part: "instance", kind: ref.kind, id: ref.id })),
+      ...basis.rests.map((ref) => ({ part: "rests", kind: ref.kind, id: ref.id })),
+    ].map((one) => [`${one.part} ${one.kind} ${one.id}`, one]),
+  );
+  for (const one of held.values()) addTo(tx, ASIDE_OVER, { decision, ...one });
 }
 
 /** Why a project may not set one of the caller's items aside, or `null`. */

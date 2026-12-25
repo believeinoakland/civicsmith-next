@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { determineAuthority, PROVENANCE_PACKAGE, recordReceipt } from "@civicsmith/kernel-provenance";
+import { transact } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, HOUR, TIPS, value } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { provenanceOf } from "@civicsmith/world/kernel-provenance";
+import {
+  FEED_ITEMS,
+  FEED_PACKAGE,
+  forwardTask,
+  putTaskAside,
+  readTask,
+  recentlyResolved,
+  whatIAnswered,
+} from "../../contract.ts";
+import { type FeedWorld, world } from "./world.ts";
+
+const { authorityUndetermined } = FEED_ITEMS;
+/** The tasks on documents nobody has said the issuer of, in a member's feed, by id. */
+const asked = async (w: FeedWorld, who: string) =>
+  (await w.ofKind(who, authorityUndetermined)).map(({ id }) => id.slice(id.indexOf(":") + 1));
+const [theTask, noTask] = [
+  async (w: FeedWorld, who: string) => (await asked(w, who))[0] ?? assert.fail(`${who} has no task`),
+  (tasks: readonly string[]) => assert.deepEqual(tasks, []),
+];
+const routed = async (w: FeedWorld, who: string, task: string) =>
+  (await w.done(who, readTask, { task })).history
+    .filter(({ did }) => did === "routed")
+    .map(({ from, to, how }) => [from, to, how]);
+
+export const Cases = casesObject({
+  // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
+  // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
+  "a document of undetermined authority makes a task, which goes to an owner, an administrator who sees it, or nobody":
+    async (state, env) => {
+      const w = world(state, env);
+      const [one, two] = [await bring(w, "One.\n"), await bring(w, "Two.\n")];
+      const task = await theTask(w, "ann");
+      assert.deepEqual(await routed(w, "bo", task), [[null, "ann", "administrator"]]);
+      noTask(await asked(w, "bo"));
+      assert.equal((await asked(w, "ann")).length, 2);
+      assert.notEqual(one.document, two.document);
+
+      // A later document is cited by a project whose owner is another.
+      w.here.projects.get(DUES)?.owners.clear();
+      w.here.projects.get(DUES)?.owners.add("cy");
+      const above = w.said.above;
+      w.said.above = new Proxy(above, { get: (map, name) => (name === "get" ? () => [DUES] : Reflect.get(map, name)) });
+      await bring(w, "Three.\n");
+      assert.deepEqual(await routed(w, "ann", await theTask(w, "cy")), [[null, "cy", "project_citing"]]);
+      w.said.above = above;
+
+      w.said.founder = "ann";
+      await bring(w, "Four.\n");
+      const [free] = await w.ofKind("dee", authorityUndetermined);
+      assert.equal(free?.whose, "nobody_yet", "the only administrator is the founder");
+    },
+
+  // canon:1f3vh2 — Queueing is idempotent on the document and the kind of task
+  // canon:pbbh3w — No queued message is dropped by a count of attempts
+  "a task that can't be made is made later, once, and a document that comes again adds a line to it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.said.aboveFails = true;
+    await assert.rejects(bring(w, "The lease.\n"), /a consumer threw/);
+    noTask(await asked(w, "ann"));
+    for (let hour = 0; hour < 12; hour += 1) await w.pass(HOUR).catch(() => {});
+    w.said.aboveFails = false;
+    await w.pass(HOUR);
+    const task = await theTask(w, "ann");
+    const document = (await w.done("ann", readTask, { task })).subject.id as Id<string>;
+    const ann = await w.as("ann");
+    value(
+      transact(
+        w.holds(PROVENANCE_PACKAGE).store,
+        { producedBy: { component: PROVENANCE_PACKAGE.name, version: "1" }, actor: ann.caller },
+        (tx) =>
+          recordReceipt(provenanceOf(w), tx, ann, sha256("The lease.\n"), document, "document", {
+            route: "upload",
+            locator: { locator: "in_hand", custody: "It was given at the counter again." },
+            source: { source: "stated", giver: "a clerk" },
+          }),
+      ),
+    );
+    await w.settle();
+    assert.deepEqual(await asked(w, "ann"), [task]);
+    assert.deepEqual(
+      (await w.done("ann", readTask, { task })).history.map(({ did }) => did),
+      ["made", "routed", "raised_again"],
+    );
+  },
+
+  // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
+  // canon:pzk1wd — Resolution is attributed and visible, never a deletion
+  // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
+  "whoever determines the authority resolves the task for all, and a refused determination leaves it open": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document, bytes } = await bring(w, "The lease.\n");
+    const task = await theTask(w, "ann");
+    const decide = (issuer: string) => ({
+      capture: sha256(bytes),
+      document,
+      outcome: { status: "determined", issuer } as const,
+    });
+    assert.equal(await w.refused("bo", determineAuthority, decide("")), "determine_malformed");
+    assert.deepEqual(await asked(w, "ann"), [task]);
+    await w.done("bo", determineAuthority, decide("City Clerk"));
+    noTask(await asked(w, "ann"));
+    const { resolved, more } = await w.done("cy", recentlyResolved, {});
+    assert.deepEqual(
+      [resolved.map(({ subject, by, undecided }) => [subject.id, by, undecided]), more],
+      [[[document, "bo", false]], false],
+    );
+    const { open, history } = await w.done("cy", readTask, { task });
+    assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "bo"]);
+    assert.equal(await w.refused("ann", forwardTask, { task, to: "bo", note: null }), "task_resolved");
+    const { answered } = await w.done("bo", whatIAnswered, { after: null, limit: 5 });
+    assert.deepEqual(
+      answered.map(({ did }) => did),
+      ["resolved"],
+    );
+    await w.pass(15 * 24 * HOUR);
+    assert.deepEqual((await w.done("cy", recentlyResolved, {})).resolved, []);
+  },
+
+  // canon:xpv23x — Who may forward, decide or resolve a task
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:gh4jxr — No answer about tasks names a document the viewer may not see, and no count reveals one
+  "a forwarded task is its new holder's, with the note, and is unknown to whoever may not see its document": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await bring(w, "The lease.\n");
+    await limit(w, document, [TIPS]);
+    const task = await theTask(w, "ann");
+    const pass = (to: string, note: string | null = null) => ({ task, to, note });
+    assert.equal(await w.refused("cy", readTask, { task }), "task_unknown");
+    assert.equal(await w.refused("cy", forwardTask, pass("cy")), "task_unknown");
+    assert.equal(await w.refused("ann", forwardTask, pass("cy")), "recipient_unfit", "cy may not see it");
+    assert.equal(await w.refused("ann", forwardTask, pass("nobody")), "recipient_unfit");
+    const refused = await w.ask("bo", forwardTask, pass("bo"));
+    assert.deepEqual(refused.ok || [refused.code, refused.items], ["task_anothers", ["ann"]]);
+    await w.done("ann", forwardTask, pass("bo", "You were there."));
+    const [item] = await w.ofKind("bo", authorityUndetermined);
+    assert.deepEqual([item?.whose, item?.detail.values], ["mine", { from: "ann", note: "You were there." }]);
+    noTask(await asked(w, "ann"));
+    const { answered } = await w.done("ann", whatIAnswered, { after: null, limit: 5 });
+    assert.deepEqual(
+      answered.map((one) => one.did === "forwarded" && [one.subject.id, one.to]),
+      [[document, "bo"]],
+    );
+    assert.deepEqual((await w.done("bo", whatIAnswered, { after: null, limit: 5 })).answered, []);
+    await w.done("ann", forwardTask, pass("ann"));
+    assert.deepEqual(await asked(w, "ann"), [task], "an administrator may take it back");
+  },
+
+  // canon:03rh50 — A task is never silently dropped
+  // canon:hrs5c3 — A task's history is append-only, and keeps who a task was taken from
+  "a task put aside undecided says so, and one whose holder left or lost sight of it is somebody's again": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await bring(w, "The lease.\n");
+    const task = await theTask(w, "ann");
+    await w.done("ann", forwardTask, { task, to: "bo", note: null });
+    const bo = w.here.members.get("bo") ?? assert.fail("bo is a member");
+    bo.active = false;
+    await w.settle();
+    assert.deepEqual(await routed(w, "ann", task), [
+      [null, "ann", "administrator"],
+      ["bo", "ann", "administrator"],
+    ]);
+    bo.active = true;
+    await w.done("ann", forwardTask, { task, to: "cy", note: null });
+    await limit(w, document, [TIPS]);
+    assert.equal((await w.ofKind("bo", authorityUndetermined))[0]?.whose, "nobody_yet", "cy sees it no more");
+
+    await w.done("bo", putTaskAside, { task, reason: "Nobody there remembers." });
+    noTask(await asked(w, "bo"));
+    const { open, history } = await w.done("ann", readTask, { task });
+    const last = history.at(-1);
+    assert.deepEqual(
+      [open, last?.did, last?.by, last?.note],
+      [false, "put_aside_undecided", "bo", "Nobody there remembers."],
+    );
+    assert.equal((await w.done("ann", recentlyResolved, {})).resolved[0]?.undecided, true);
+    assert.equal(await w.refused("ann", putTaskAside, { task, reason: "Again." }), "task_resolved");
+
+    await w.purge(document);
+    assert.equal(await w.refused("ann", readTask, { task }), "task_unknown");
+    assert.deepEqual(w.keeps(FEED_PACKAGE, document), []);
+    assert.deepEqual(w.keeps(FEED_PACKAGE, "Nobody there remembers."), []);
+  },
+});
