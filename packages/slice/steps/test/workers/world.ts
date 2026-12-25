@@ -767,7 +767,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       time,
       money,
       jurisdiction,
-      contribute,
       cover: () => null,
       clock,
     }),

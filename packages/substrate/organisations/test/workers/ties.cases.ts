@@ -148,7 +148,9 @@ export const Cases = casesObject({
     assert.deepEqual(held, made.attestation);
     assert.equal(tieAttestation(w.organisations, w.ctx.admin, "WP-2026-0002" as never, actor("ann")), null);
     assert.equal(tieAttestation(w.organisations, w.ctx.assistant, "WP-2026-0001" as never, actor("ann")), null);
-    refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: ["ENT-2026-9999"] }), "entity_refused");
+    const unheld = await act(w, attestTies, { work: "WP-2026-0001", entities: [firm, "ENT-2026-9999"] });
+    refusedWith(unheld, "entity_refused");
+    assert.deepEqual("items" in unheld ? unheld.items : null, ["ENT-2026-9999"], "which of them it is");
     refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: [] }, w.ctx.sessionless), "not_a_member");
   },
 
@@ -486,5 +488,120 @@ export const Cases = casesObject({
       (await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: null, after: null, limit: 10 })).items,
       [],
     );
+  },
+
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+  // canon:m3nb22 — A count is a disclosure
+  "an item tells a member and administrators of the ties that meet a project's entity, resting on what the reader may see":
+    async (s) => {
+      const w = await world(s);
+      const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+      const paid = await payment(w, document(w), town, firm);
+      const withheld = await payment(w, document(w, PROJECT_B), town, firm, w.ctx.admin);
+      w.projects.set(PROJECT_A, { entities: [], moneyFacts: [withheld, paid], published: false });
+      const { line: first } = await wrote(w, declareTie, tie(firm));
+      const { line: second } = await wrote(w, declareTie, tie(firm, { kind: "belongs_to", capacity: null }));
+      await fireOnce(w);
+      const read = async (ctx = w.ctx.ann) => {
+        const reading = await w.items(ctx);
+        return reading.answered ? reading.items : assert.fail("the items are not read");
+      };
+      const [item, ...others] = await read();
+      assert.ok(item !== undefined && others.length === 0, "one for the project and the entity");
+      assert.deepEqual(item.subject, { kind: "entity", id: firm, title: "Paving Co" });
+      assert.deepEqual(item.case, { kind: "project", id: PROJECT_A });
+      assert.deepEqual(item.addressed, [{ to: "member", member: "ann" }, { to: "administrators" }]);
+      assert.deepEqual([item.kind.class, item.kind.setAside, item.kind.machineWork], ["noticed", false, true]);
+      const none = { educated_at: 0, credentialed_by: 0, owns_interest_in: 0, related_to: 0, associate_of: 0 };
+      const ofKinds = { holds: 1, belongs_to: 1, acts_for: 0, ...none };
+      const values = { member: "ann", entity: "Paving Co", ...ofKinds, ties: 2, told: 0 };
+      assert.deepEqual(item.detail, { code: "tie_and_project", values });
+      const rests = (facts: readonly string[]) => [
+        ...[first, second].map((id) => ({ kind: "line", id })),
+        { kind: "member", id: "ann" },
+        { kind: "project", id: PROJECT_A },
+        ...facts.map((id) => ({ kind: "money_fact", id })),
+      ];
+      const how = (seen: number) => ({
+        code: "matched_vendor",
+        values: { paid: seen, ties: 2, entities: 0, facts: seen },
+      });
+      assert.deepEqual(item.basis, { rests: rests([paid]), derivation: { shown: true, how: how(1) } });
+      const [whole] = await read(w.ctx.admin);
+      assert.deepEqual(whole?.basis, { rests: rests([withheld, paid]), derivation: { shown: true, how: how(2) } });
+      assert.equal(whole?.id, item.id);
+      assert.equal(whole?.door, null, "only its member tells a project of a tie");
+      assert.ok(!JSON.stringify([item.id, whole?.id]).includes(first));
+      for (const ctx of [w.ctx.bo, w.ctx.assistant, w.ctx.sessionless, w.ctx.scheduler])
+        assert.deepEqual(await read(ctx), []);
+      const door = async () => {
+        const [one] = await read();
+        return Array.isArray(one?.door) ? one.door.map(({ op, on }) => [op.name, on?.id]) : null;
+      };
+      assert.deepEqual(await door(), [
+        ["disclose_tie", first],
+        ["disclose_tie", second],
+      ]);
+      await wrote(w, discloseTie, { tie: first, project: PROJECT_A, attribution: "team" });
+      assert.deepEqual(await door(), [["disclose_tie", second]]);
+      assert.equal((await read())[0]?.detail.values.told, 1);
+      w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [], published: true });
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.equal(await door(), null, "a project that has published is told by the case");
+      assert.equal((await read())[0]?.basis.derivation?.shown, true);
+    },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "an item's key stays while a tie of the member's to the entity is held, a match that comes back told under it, and goes with the last expunged":
+    async (s) => {
+      const w = await world(s);
+      const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+      const concerned = { entities: [firm, town], moneyFacts: [], published: false };
+      w.projects.set(PROJECT_A, concerned);
+      const keys = async (after: string | null = null, limit = 50) => {
+        const reading = await w.items(w.ctx.ann, after, limit);
+        return reading.answered
+          ? { ids: reading.items.map(({ id }) => id), next: reading.next }
+          : assert.fail("not read");
+      };
+      const passed = async () => {
+        w.clock.advance(3_600_000);
+        await fireOnce(w);
+      };
+      const { line } = await wrote(w, declareTie, tie(firm));
+      await passed();
+      const [key] = (await keys()).ids;
+      assert.ok(key !== undefined);
+      await wrote(w, withdrawLine, { line, reason: "Ended." });
+      assert.deepEqual((await keys()).ids, [], "a tie withdrawn raises none");
+      await passed();
+      const { line: again } = await wrote(w, declareTie, tie(firm));
+      await wrote(w, declareTie, tie(town));
+      await passed();
+      const both = await keys();
+      assert.ok(both.ids.length === 2 && both.ids.includes(key));
+      const begun = await keys(null, 1);
+      assert.deepEqual([...begun.ids, ...(await keys(begun.next, 1)).ids], both.ids);
+      const gone = async (one: string) =>
+        wrote(w, expunge, { item: { line: one }, ground: { ground: "unlawful_to_hold" } });
+      await gone(again);
+      await wrote(w, declareTie, tie(firm));
+      await passed();
+      assert.ok((await keys()).ids.includes(key), "one withdrawn is held still");
+      for (const { id, to } of await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null }))
+        if (to.entity === firm) await gone(id);
+      await wrote(w, declareTie, tie(firm));
+      await passed();
+      const { ids } = await keys();
+      assert.ok(ids.length === 2 && !ids.includes(key));
+    },
+
+  "until the project reader is registered the items about ties are refused, and never said to be none": async (s) => {
+    const w = await world(s, { projectReader: false });
+    const reading = await w.items(w.ctx.ann);
+    assert.deepEqual(reading.answered ? null : reading.failure, "projects_unreadable");
   },
 });

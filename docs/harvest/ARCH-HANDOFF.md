@@ -1,33 +1,36 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
-
-**Work moves to another of Bob's accounts,** since this one's weekly quota is nearly used. The new account sees GitHub and the canon, and none of the old sessions, containers or artifacts. Everything of Arch #11's is on `main`.
+As of 25 December 2026, 09:50 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## Where things stand
 
 - **Building** is by the standard workflow alone. Every package over 100 KB of contract is split, and split again if its build compacts (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Bob gave his word for wave 2 and hasn't been asked wave by wave since; he was told that each wave starts when the one before it is ready, unless he says otherwise. Which jobs run and which wait is in [`HANDOFF.md`](HANDOFF.md).
 - **Waves 1 to 3** have all their code on `main`.
-- **Wave 4,** contracts folded. Code on `main`: `intake/captured-files`, which nobody starts yet; `substrate/interest-checks`; `substrate/people`; and `substrate/norms` with `substrate/norm-binding` (585, item [641](rulings/641.md)). Not yet: what stays in `substrate/organisations`, and capture's other four pieces, which land together once the last unit of their users is in (`port/owed/w4-capture-contracts.md`).
-- **Waves 5, 6 and 7,** contracts folded; of their pieces only the foundation `found/part-locks` has its code. `intake/source-parts` (`p3j3mz`) has no folder yet. Four points aren't folded, each held by a question or a ruling:
+- **Wave 4,** contracts folded. All the code of the families of `substrate/organisations` (611, item [658](rulings/658.md)) and `substrate/norms` is on `main`. Of capture's, `intake/captured-files` and every job for its users (592, item [649](rulings/649.md)); its other four pieces land together (`port/owed/w4-capture-contracts.md`).
+- **Waves 5, 6 and 7,** contracts folded; of their pieces `found/part-locks` and `intake/file-safety`'s part of wave 6 (599, item [654](rulings/654.md)) have their code. The users of wave 5 are done; those of wave 6 are under way (pull request 616, open). `intake/source-parts` (`p3j3mz`) has no folder yet. Four points aren't folded, each held by a question or a ruling:
   - `2r71bh` and `dd3db8` weren't reworded: `qkfafhpsp`.
   - What an owner says of the numbers in a copy put back: `qpbfggyy6`.
   - `j3d8gp`: `q945n7yqb`. And the sentence for `j69h1r`, that words that may name who gave something travel unlocked in a complete copy, is at odds with item [556](rulings/556.md) (3); until `qs50tj6m6` is answered, the class `complete_copy_only` isn't built.
   - The sentence for `5d3t3q`, that the addresses in the log of looks go where all of a standing act is expunged: it narrows item [558](rulings/558.md) (c), and waits for `qm0f8pp6d` and `qny0exanm`.
 - **Wave 8,** both families' contracts on `main` and folded; none of the code. `slice/following`'s (586, item [634](rulings/634.md); `cg4hb0qk8`) is four pieces, with the new foundation `found/row-changes` (`k4j3ry`). `slice/inquiry`'s (591, item [640](rulings/640.md); `cmxddat6x`, 593) is four too: `slice/inquiry`, `slice/question-reading`, `slice/citing` and beneath them the new `slice/question-keeping` (`hsvq7f`). Neither new package has a folder yet. What the code waits for is in `port/owed/w8-following-contracts.md` and `w8-inquiry-contracts.md`.
-- **Waves 9 to 14:** no contracts on `main` yet.
+- **Wave 9,** the contracts of all four families on `main` and folded; none of the code. No new package has a folder yet. What the code waits for is in `port/owed/w9-*-contracts.md`.
+  - `slice/case-drafts` and `slice/review-copies` (602, item [644](rulings/644.md); `cq2kc0mjf`).
+  - `slice/contradiction` and `slice/contradiction-acts` (603, item [645](rulings/645.md); `cg9fx6q8k`).
+  - `slice/registers` and `slice/register-imports`, with the new foundation `found/register-files` (`epffy2`) (604, item [646](rulings/646.md); `c01x1z2ja`).
+  - `slice/import`, `slice/import-arrivals`, `slice/import-lens` and beneath them the new `slice/import-keeping` (`353q5p`) (605, item [647](rulings/647.md); `cfwrbn23h`). `pvj60k` isn't reworded: it waits for `qb8436jb9` and `qd8st048v`.
+- **Waves 10 to 14:** no contracts on `main` yet.
 - **Known flaws:** [`port/faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531 to 533).
 - **Folding for the port:** the porting session, since 25 December, 04:50 UTC, Port #16 (`session_01RAN5ekKRevu9zWPZcPXaUn`), tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 2 and 3 are the model: `docs/canon-index/population/rulings/fold-529-*`. The same worker numbers the units' decisions from their pull requests' descriptions.
 
 ## To do first
 
 1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)). Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 644. The decisions of every porting pull request merged up to 593 are numbered (581 holds none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+2. Next free item: 660. The decisions of every porting pull request merged up to 615 are numbered (581, 607 and 610 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
 - **Open questions in the viewer.** He finds one by what it asks, not by its key. An item named here rests on the question, and his answer governs.
-  - `q85w3kpdt`: an older file of a public register, brought in after a newer one, is refused
+  - `q85w3kpdt`: an older file of a public register, brought in after a newer one, is refused (item [646](rulings/646.md))
   - `qny0exanm`: may one member remove all of a follow for good, and who is told (item [634](rulings/634.md) (3))
   - `q6nvarze9`: what a judgment reads when its rule turns out not to have applied that day
   - `qc5c2wp2h`: when a plan's phase starts, if nobody says
@@ -51,7 +54,14 @@ As of 25 December 2026, 08:52 UTC, kept by Arch #12. One page, replaced whole ea
   - `qe65e259h`: is somebody told that a project they can't see relies on a watch (item [634](rulings/634.md) (4))
   - `q0pxqcr2b`: may a question that another question rests on be set aside for now (item [640](rulings/640.md) (2))
   - `qx8tc345z`: may a private question be opened to the team while a rejected account rests on a question the team can't see (item [640](rulings/640.md) (3))
+  - `qemvg2wn7`: what does a reader outside see of a telephone number or a street address in a draft's sentence (item [644](rulings/644.md) (3))
+  - `q8x8b8y9a`: what does a reader outside see of a draft's sentences that rest on what may be shown no more (item [644](rulings/644.md) (4))
+  - `q7gmvh76n`: is an older file of a register stopped though only a hidden project had read the register since (item [646](rulings/646.md) (2))
+  - `q8275w0p9`: is a public source's entry taken again once a member removed for good what came of it (item [658](rulings/658.md) (1))
+  - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back
+  - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole when the address is cut
+  - `qb8436jb9`: are members whose work rests on another team's case told when a document is deleted from it, or withheld by an order (item [647](rulings/647.md) (3))
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
-- **The port state page** goes on in the new account: Bob, 25 December, asked that it "be generated and updated under the other account". He attaches the last version, `civicsmith-port-state.html` (as of 24 December, 22:44 UTC). That file never reached Arch #12, so the page was made anew and published on 25 December as the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`. Each time he says "update port state", a worker updates that same artifact. It keeps the page's form; counts from `main` and GitHub at that moment; doesn't count names that only pass items on as built; shows what is built, moved, written and held, the waves, the known flaws and what needs him; reckons no finishing date; says what it couldn't confirm; and returns the main numbers in 8 lines.
+- **The port state page** is the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`. Each time he says "update port state", a worker updates that same artifact. It keeps the page's form; counts from `main` and GitHub at that moment; doesn't count names that only pass items on as built; shows what is built, moved, written and held, the waves, the known flaws and what needs him; reckons no finishing date; says what it couldn't confirm; and returns the main numbers in 8 lines.
