@@ -7,7 +7,7 @@ import { type Begun, begunOf, giveUp, madeOf } from "./begun.ts";
 import { removeUnwanted } from "./bytes.ts";
 import { afterRest, claimed, type Ended, restsUntil } from "./resting.ts";
 import { type FileRow, fileOf, isNamed, runIn, type State } from "./state.ts";
-import { BEGUN, FILE, PART } from "./tables.ts";
+import { BEGUN, FILE, PART, REMOVED } from "./tables.ts";
 import { must, UNFINISHED } from "./values.ts";
 
 const NAME = "capture-clear";
@@ -16,7 +16,7 @@ const BATCH = 100;
 
 const earliest = (state: State): Instant | null => {
   const [row] = state.rows(
-    sql`SELECT min(at) AS at FROM (SELECT min(clear_at) AS at FROM ${FILE} WHERE clear_at IS NOT NULL UNION ALL SELECT min(clear_at) FROM ${BEGUN} WHERE clear_at IS NOT NULL)`,
+    sql`SELECT min(at) AS at FROM (SELECT min(clear_at) AS at FROM ${FILE} WHERE clear_at IS NOT NULL UNION ALL SELECT min(clear_at) FROM ${BEGUN} WHERE clear_at IS NOT NULL UNION ALL SELECT min(clear_at) FROM ${REMOVED})`,
   );
   return row?.at === null || row?.at === undefined ? null : (String(row.at) as Instant);
 };
@@ -93,6 +93,16 @@ async function run(state: State): Promise<Ended> {
     // Its day may have been given anew while others were cleared.
     if (file === null || !isDue(state, file, now)) continue;
     if (!(await clearFile(state, file))) return { endedRows, isReachable: false };
+    endedRows = true;
+  }
+  const gone = state.rows(
+    sql`SELECT capture FROM ${REMOVED} WHERE clear_at <= ${now} ORDER BY clear_at, capture LIMIT ${BATCH}`,
+  );
+  for (const row of gone) {
+    const capture = String(row.capture) as Sha256Hex;
+    if (!(await removeUnwanted(state, capture, true))) return { endedRows, isReachable: false };
+    // One removed anew meanwhile has another time.
+    state.write((tx) => void runIn(tx, sql`DELETE FROM ${REMOVED} WHERE capture = ${capture} AND clear_at <= ${now}`));
     endedRows = true;
   }
   return { endedRows, isReachable: true };

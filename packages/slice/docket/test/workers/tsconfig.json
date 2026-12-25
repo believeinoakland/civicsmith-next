@@ -149,6 +149,9 @@
       "path": "../../../../../tools/world-analysis"
     },
     {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
       "path": "../../../../../tools/world-norms"
     },
     {

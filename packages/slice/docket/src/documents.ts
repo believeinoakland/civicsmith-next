@@ -25,7 +25,7 @@ export function seesDocument(state: DocketState, ctx: CallContext, document: str
 /** What the record holds of a document the call may see, `null` for any other and for one no longer held. */
 export function heldNow(state: DocketState, ctx: CallContext, document: string): HeldDocument | null {
   if (!parseId(INFORMATION_ID, document).ok) return null;
-  return heldDocuments(state.given.capturing, ctx, [document as Id<string>])[0] ?? null;
+  return heldDocuments(state.given.reviewing, ctx, [document as Id<string>])[0] ?? null;
 }
 
 /** The copy of a document in a public archive, `null` where none is held. */

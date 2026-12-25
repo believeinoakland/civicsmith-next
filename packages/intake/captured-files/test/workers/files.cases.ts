@@ -241,6 +241,212 @@ export const Cases = casesObject({
     assert.equal(sha256(value(await w.kept.read(whole.capture, 0, whole.bytes))), whole.capture);
   },
 
+  // canon:57kkxv — An upload is one capture under the digest of the whole file
+  "the same bytes come again are put in the place of altered ones, as the judge of files knows of them": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    let answer: () => unknown = () => ({ use: "released" });
+    value(registerFileUse(w.keeping, (() => answer()) as never));
+    const words = [
+      { says: { use: "held", code: "file_altered" }, isMended: true },
+      // The judge can't be read.
+      { says: null, isMended: true },
+      // It has not found it yet, and nothing is read for that.
+      { says: { use: "released" }, isMended: false },
+    ];
+    for (const [n, { says, isMended }] of words.entries())
+      for (const way of ["whole", "parts"]) {
+        const parts = [bytesOf(5 * MiB, 10 * n + 1), bytesOf(way.length, 10 * n + 2)] as const;
+        answer = () => ({ use: "released" });
+        const { whole } = await inParts(w, parts);
+        w.name(whole.capture, asDocument(doc(1)));
+        await w.settle();
+        const last = w.given().at(-1)?.position ?? null;
+        const wrong = bytesOf(whole.bytes, 99);
+        await w.spoil(whole.capture, wrong);
+        answer = () => says;
+        if (way === "whole") value(await w.kept.keepOutside(joined(...parts), whole.capture));
+        else await inParts(w, parts, whole.capture);
+        await w.settle();
+        const held = sha256(value(await w.kept.read(whole.capture, 0, whole.bytes)));
+        const given = w.given(last).map(({ capture, sound }) => [capture, sound]);
+        assert.deepEqual(
+          [way, says, held, given],
+          [way, says, isMended ? whole.capture : sha256(wrong), isMended ? [[whole.capture, true]] : []],
+        );
+      }
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "altered bytes are put again once by the same bytes come twice at once, and no read finds the file gone meanwhile":
+    async (state, env) => {
+      const w = await world(state, env);
+      const bytes = text("The Board approved the lease.");
+      const { capture } = value(await w.kept.keep(stream(bytes), null));
+      w.name(capture, asDocument(doc(1)));
+      w.name(capture, asDocument(doc(2)));
+      const last = w.given().at(-1)?.position ?? null;
+      await w.spoil(capture, text("The Board rejected the lease."));
+      // Each document's file is judged apart, and one alone is known to be altered.
+      const judge = (document: string) =>
+        document === doc(2) ? { use: "held", code: "file_altered" } : { use: "released" };
+      value(registerFileUse(w.keeping, judge as never));
+      const done: string[] = [];
+      const read: (string | undefined)[] = [];
+      w.bucket.after = async (method, key) => {
+        if (!key.endsWith(capture) || (method !== "delete" && method !== "put")) return;
+        done.push(method);
+        if (method === "delete") read.push(codeOf(await w.kept.read(capture, 0, 100)));
+      };
+      const kept = await Promise.all([w.kept.keep(stream(bytes), null), w.kept.keep(stream(bytes), null)]);
+      assert.ok(kept.some(({ ok }) => ok));
+      await w.settle();
+      assert.deepEqual([done.filter((method) => method === "delete"), read], [["delete"], ["files_unavailable"]]);
+      assert.deepEqual(value(await w.kept.read(capture, 0, 100)), bytes);
+      assert.deepEqual(
+        w.given(last).map(({ document, sound }) => [document, sound]),
+        [
+          [doc(1), true],
+          [doc(2), true],
+        ],
+      );
+      assert.deepEqual(await w.stored(), [capture]);
+    },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "bytes put as their file was let go and cleared don't stay in the bucket, though the call that put them was cut off":
+    async (state, env) => {
+      const w = await world(state, env);
+      value(registerFileUse(w.keeping, (() => ({ use: "held", code: "file_altered" })) as never));
+      const document = doc(1);
+      for (const was of ["new", "altered"]) {
+        const bytes = text(`The Board approved the lease, a file that is ${was}.`);
+        const capture = sha256(bytes);
+        let isCleared = false;
+        const letGo = async () => {
+          w.name(capture, asDocument(document));
+          w.letGo({ document, as: "document" });
+          await w.settle();
+          assert.deepEqual(await w.stored(), []);
+          isCleared = true;
+        };
+        if (was === "altered") {
+          value(await w.kept.keep(stream(bytes), null));
+          w.name(capture, asDocument(document));
+          await w.settle();
+          await w.spoil(capture, text("The Board rejected the lease."));
+        }
+        let isFirst = true;
+        const once = async (method: string, key: string) => {
+          if (!isFirst || !key.endsWith(capture) || method !== (was === "new" ? "put" : "get")) return;
+          isFirst = false;
+          if (was === "new") value(await w.kept.keep(stream(bytes), null));
+          await letGo();
+        };
+        if (was === "new") w.bucket.before = once;
+        w.bucket.after = async (method, key) => {
+          if (was === "altered") await once(method, key);
+          if (isCleared && method === "put" && key.endsWith(capture)) throw new Error("the call was cut off");
+        };
+        assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+        w.bucket.before = async () => {};
+        w.bucket.after = async () => {};
+        await w.pass(2 * DAY);
+        assert.deepEqual([was, w.kept.known(capture), await w.stored()], [was, null, []]);
+      }
+    },
+
+  "an arrival that was refused keeps nothing: a file let go after it is cleared at the next run": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    value(registerFileUse(w.keeping, (() => ({ use: "held", code: "file_altered" })) as never));
+    const bytes = text("The Board approved the lease.");
+    const { capture } = value(await w.kept.keep(stream(bytes), null));
+    w.name(capture, asDocument(doc(1)));
+    await w.settle();
+    w.bucket.isDown = true;
+    assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+    w.bucket.isDown = false;
+    await w.pass(60_000);
+    w.letGo({ document: doc(1), as: "document" });
+    await w.settle();
+    assert.deepEqual([w.kept.known(capture), await w.stored()], [null, []]);
+    // Nor does a new file stay whose bytes were put, though the call that put them could not tell.
+    w.bucket.after = async (method) => {
+      if (method === "put") throw new Error("the answer was lost");
+    };
+    assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+    w.bucket.after = async () => {};
+    assert.deepEqual(await w.stored(), [capture]);
+    await w.settle();
+    assert.deepEqual(await w.stored(), []);
+  },
+
+  "a file of one byte that was altered is never said to be absent, though its bytes can't be put again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const bytes = text("A");
+    const { capture } = value(await w.kept.keep(stream(bytes), null));
+    w.name(capture, asDocument(doc(1)));
+    await w.settle();
+    await w.spoil(capture, text("B"));
+    value(registerFileUse(w.keeping, (() => ({ use: "held", code: "file_altered" })) as never));
+    w.bucket.after = async (method) => {
+      if (method === "delete") w.bucket.isDown = true;
+    };
+    assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+    w.bucket.isDown = false;
+    w.bucket.after = async () => {};
+    const answers = async () => [codeOf(await w.kept.read(capture, 0, 1)), codeOf(await w.kept.size(capture))];
+    assert.deepEqual(await answers(), ["files_unavailable", "files_unavailable"]);
+    await w.settle();
+    assert.deepEqual(await answers(), ["files_unavailable", "files_unavailable"]);
+    value(await w.kept.keep(stream(bytes), null));
+    assert.deepEqual(value(await w.kept.read(capture, 0, 1)), bytes);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file that came in one part, altered before it was finished, is not said to be sound": async (state, env) => {
+    const w = await world(state, env);
+    const bytes = text("The Board approved the lease.");
+    const { capture } = value(await w.kept.keep(stream(bytes), null));
+    w.name(capture, asDocument(doc(1)));
+    await w.settle();
+    let answer: unknown = { use: "released" };
+    value(registerFileUse(w.keeping, (() => answer) as never));
+    const last = w.given().at(-1)?.position ?? null;
+    const begun = await w.kept.begin(capture, null);
+    value(await w.kept.part(begun, 0, bytes));
+    await w.spoil(capture, text("The Board rejected the lease."));
+    answer = { use: "held", code: "file_altered" };
+    value(await w.kept.finish(begun));
+    await w.settle();
+    assert.deepEqual(
+      w.given(last).map(({ sound }) => sound),
+      [false],
+    );
+    // The next arrival puts it again, and it is given once for its part and its end.
+    await inParts(w, [bytes], capture);
+    assert.deepEqual(value(await w.kept.read(capture, 0, 100)), bytes);
+    const again = w.given(last).map(({ position, sound }) => [position, sound]);
+    assert.deepEqual(
+      again.map(([, sound]) => sound),
+      [true],
+    );
+    // Until the judge was woken for it, it says still that it is altered: one more arrival gives nothing more.
+    value(await w.kept.keep(stream(bytes), null));
+    assert.deepEqual(
+      w.given(last).map(({ position, sound }) => [position, sound]),
+      again,
+    );
+  },
+
   "two waiting copies of one document that are the same bytes are given once, and stay until both go": async (
     state,
     env,

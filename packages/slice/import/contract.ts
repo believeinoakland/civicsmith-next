@@ -13,7 +13,9 @@ import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, FetchRefusal } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
-import type { DemandKindUnlisted, KnownDemand, RestingReader } from "@civicsmith/intake-withholding";
+import type { Gathering } from "@civicsmith/intake-gathering";
+import type { Reviewing } from "@civicsmith/intake-review";
+import type { DemandKindUnlisted, KnownDemand, RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -222,10 +224,11 @@ export type Importing = Branded<object, "Importing">;
 
 /** What import is given at startup: its store handle; the files of imported cases, which no other package is given; its
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
- *  capture, file safety, provenance, operations, inquiry, bias and the published record; the readers of the contribute
- *  capability, of active members, and of a caller's place in a project; the reader of this team's own slug, by which a
- *  case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of a bias
- *  statement's subject; the clock and the randomness. */
+ *  capture, gathering (which files a case's documents), review (a document the team holds), withholding (which tells
+ *  what was expunged), file safety, provenance, operations, inquiry, bias and the published record; the readers of the
+ *  contribute capability, of active members, and of a caller's place in a project; the reader of this team's own slug,
+ *  by which a case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of a
+ *  bias statement's subject; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -236,6 +239,9 @@ export type ImportStart = {
   readonly items: ItemHold;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly operating: Operating;
@@ -293,7 +299,7 @@ export type ImportConsumer =
   // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
   | "import-check"
   /** Files the case's documents and observations with capture, where they are to be filed (`importedMaterials`); removes
-   *  from here, by capture's feed, those that were expunged there; and removes the files that nothing here names any
+   *  from here, by withholding's feed, those that were expunged there; and removes the files that nothing here names any
    *  longer. */
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   | "import-file"
@@ -1847,7 +1853,7 @@ export const reruns: Op<
  *  issue and the reason it was cleared with (the words of an acceptance are those of the act that gave it, and of those
  *  that kept or withdrew it), or the reason of an applied statement, by its id; or what its publisher said beside its
  *  editions: an entry of its docket, by number, with every move drawn from it, or what its page says of itself. One
- *  document of the case is expunged where it is filed (`intake/capture`): from then on it is answered here as removed,
+ *  document of the case is expunged where it is filed (`intake/withholding`): from then on it is answered here as removed,
  *  and its file and its text are gone from here a moment after, from every edition of every case that holds them, by a
  *  consumer, since no commit spans that package's scope and this one's. No edition brings them in again, and one that
  *  comes later says that it lacks them for that (`NotCome`), but where a member gives the file itself, for that edition
@@ -2065,7 +2071,7 @@ export const importChangesAfter: (
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const importsStandingBehind: (importing: Importing) => PauseReader = importsStandingBehindImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the imported editions that have one of them among what their case rests on, which
  *  every member sees. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

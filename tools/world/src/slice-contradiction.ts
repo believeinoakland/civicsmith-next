@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/slice-contradiction";
 import { CONTRADICTION_ITEMS, CONTRADICTION_WORK, flagCandidate } from "@civicsmith/slice-contradiction-acts";
 import { acquiringOf } from "./intake-acquisition.ts";
-import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
+import { reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { contentsOf } from "./slice-content.ts";
 import { inquiriesOf } from "./slice-inquiry.ts";
@@ -33,7 +33,7 @@ export const contradictionsOf = starter("slice-contradiction", (w) => {
       opener: value(bindQuestionOpener(inquiriesOf(w), CONTRADICTION_PACKAGE.name)),
       inquiries: inquiriesOf(w),
       contents: contentsOf(w),
-      capturing: capturingOf(w),
+      withholding: withholdingOf(w),
       acquiring: acquiringOf(w),
       entities: entitiesOf(w),
       money: moneyOf(w),

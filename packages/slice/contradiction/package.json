@@ -64,6 +64,7 @@
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-analysis": "workspace:*",
+    "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
     "@civicsmith/world-sources": "workspace:*",

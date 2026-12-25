@@ -47,7 +47,7 @@ export const Cases = casesObject({
     const at = w.editionIn(await w.bring(theirs.casePage(), {}, "bo"));
     assert.deepEqual(await states(w, at), ["filed", "filed"]);
     const documents = await documentsOf(w, at);
-    const held = heldDocuments(w.capturing, await w.as("cy"), documents.map(asId));
+    const held = heldDocuments(w.reviewing, await w.as("cy"), documents.map(asId));
     assert.deepEqual(
       held.map((one) => [one?.grade.letter, one?.limitedTo, one?.heldFrom]),
       [

@@ -68,8 +68,8 @@ function quoting(state: DocketState, edition: PublishedEdition | null): Edition 
 
 /** The documents newer than one cited, that came in since an edition was prepared: an older one its publisher knew. */
 function newerThan(state: DocketState, cited: string, preparedAt: string): readonly InformationId[] {
-  const { capturing } = state.given;
-  const newer = (newerDocuments(capturing)(cited as Id<string>) ?? []).slice(0, NEWER_MOST);
+  const { capturing, reviewing } = state.given;
+  const newer = (newerDocuments(reviewing)(cited as Id<string>) ?? []).slice(0, NEWER_MOST);
   return documentFacts(capturing, newer).flatMap((facts) =>
     // An edition that states its day alone may have been prepared at any time on it.
     facts !== null && facts.entered.slice(0, preparedAt.length) >= preparedAt ? [facts.document] : [],
