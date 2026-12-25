@@ -31,7 +31,7 @@ import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Audience } from "@civicsmith/intake-inbox";
 import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
-import type { AsideAct } from "@civicsmith/intake-review";
+import type { AsideAct, Reviewing } from "@civicsmith/intake-review";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -311,12 +311,12 @@ export type DemandKindReader = () => readonly string[];
 /** What inquiry is given at startup: its store handle; its holds on ops, the record, bound with `INQUIRY_TYPES`, the
  *  scheduler, work, bound with `VERSION_WORK`, items, bound with `INQUIRY_ITEMS`, and the registry of dimensions, with
  *  that registry's reader, by which a cited connection is derived again; the handles of the packages whose records a
- *  leg rests on or is judged by; authority's readers, with whether a project is hidden and whether it is a member's own
- *  matter; the kinds of lawful demand; the team's jurisdiction, in whose zone a day is read; the clock and the
- *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
- *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
- *  nothing is written under it, and what is read under it is shown to nobody who may not see it. Ties and
- *  organisations are reached through ops alone. */
+ *  leg rests on or is judged by, review among them, by which it knows a newer document and one set aside; authority's
+ *  readers, with whether a project is hidden and whether it is a member's own matter; the kinds of lawful demand; the
+ *  team's jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's own context,
+ *  admitted by the composition root once the whole Durable Object is started. That context sees the whole record, so
+ *  that the letters of one question are the same whoever reads it; nothing is written under it, and what is read under
+ *  it is shown to nobody who may not see it. Ties and organisations are reached through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type InquiryStart = {
   readonly store: PackageStore;
@@ -329,6 +329,7 @@ export type InquiryStart = {
   readonly dimensions: DimensionsReader;
   readonly contents: Contents;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
   readonly acquiring: Acquiring;
   readonly sources: Sources;
   readonly bias: Bias;
@@ -2995,7 +2996,7 @@ export const registerAcceptedFindings: (
  *  legs of live bases and of versions not rejected, on questions the call may see. */
 // canon:m3nb22 — A count is a disclosure
 export const citedReader: (inquiries: Inquiries) => CitedReader = citedReaderImpl;
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the questions seen by somebody outside those projects that a member tied to one
  *  of them, by which their passages earn a connection. A leg is an edge of the record, which reads it for itself; what
  *  the machine only suggested rests on nothing. */

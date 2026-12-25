@@ -4053,6 +4053,9 @@ importers:
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -4350,6 +4353,9 @@ importers:
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -4714,6 +4720,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -5117,6 +5126,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -5312,6 +5324,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms

@@ -27,7 +27,7 @@ import {
   restingReader,
 } from "@civicsmith/slice-question-reading";
 import { acquiringOf, interpretingOf } from "./intake-acquisition.ts";
-import { capturingOf, withholdingOf } from "./intake-capture.ts";
+import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
 import { dimensionOf, everyDimension } from "./kernel-dimension.ts";
@@ -54,6 +54,7 @@ export const inquiriesOf = starter("slice-inquiry", (w) => {
       dimensions: everyDimension(w),
       contents: contentsOf(w),
       capturing: capturingOf(w),
+      reviewing: reviewingOf(w),
       acquiring: acquiringOf(w),
       sources: sourcesOf(w),
       bias: biasOf(w),
