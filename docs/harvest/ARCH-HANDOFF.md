@@ -6,7 +6,7 @@ As of 25 December 2026, 01:00 UTC, written by Arch #11 for Arch #12. One page, r
 
 ## Where things stand
 
-- **Building** is by the standard workflow alone. Every package over 100 KB of contract is split, and split again if its build compacts (528, 529). The order is [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md): 14 waves. Wave 1 is in, wave 2 is being landed, wave 3's contracts are on `main` and folded. Bob gave his word for wave 2 and hasn't been asked wave by wave since; he was told that each wave starts when the one before it is ready, unless he says otherwise.
+- **Building** is by the standard workflow alone. Every package over 100 KB of contract is split, and split again if its build compacts (528, 529). The order is [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md): 14 waves. Waves 1 and 2 are in: wave 2's eight pieces all have their code on `main`, `slice/case-judging` (514) the last. Of wave 3, whose contracts are on `main` and folded, `intake/addresses` (490) and `slice/ai-catalog` (509) have landed, and so have time's reads for the calendar (500), the keyholder's part for a team's own AI (499), and the users of `intake/attestations` and `intake/member-sign-ins` (513). Still to come: the rest of `substrate/time`, `substrate/calendar` and its users, the code of `intake/attestations` (515, open), of `intake/member-sign-ins` and what stays in `intake/fetch`, what the gateway is told of an own AI, `slice/ai-accounts` as cut, and `slice/ai-use`. Bob gave his word for wave 2 and hasn't been asked wave by wave since; he was told that each wave starts when the one before it is ready, unless he says otherwise.
 - **Known flaws:** [`port/faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531 to 533).
 - **Folding for the port:** the porting session tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 2 and 3 are the model: `docs/canon-index/population/rulings/fold-529-*`. The same worker numbers the units' decisions from their pull requests' descriptions.
 
@@ -14,7 +14,7 @@ As of 25 December 2026, 01:00 UTC, written by Arch #11 for Arch #12. One page, r
 
 1. **Done:** items [558](rulings/558.md) and [559](rulings/559.md) are folded, and their six questions are marked applied (pull request 502).
 2. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. Some 20 older ones there were judged on 24 December to need nothing.
-3. Next free item: 580; 569 is kept for whether a team whose work already cites an edition is told when a document is removed from it, which isn't recorded yet. This session gives the numbers out.
+3. Next free item: 587; 569 is kept for whether a team whose work already cites an edition is told when a document is removed from it, which isn't recorded yet. This session gives the numbers out.
 
 ## With Bob
 
