@@ -421,6 +421,9 @@ function askedFor(view: CalculationView, from: From, given: Given) {
     focus: again?.focus ?? null,
   };
 }
+/** What a trial takes of it: all but what is only written beside a result. */
+const trialOf = ({ methodNote: _, evidenceOf: __, focus: ___, ...args }: Readonly<Record<string, unknown>>): object =>
+  args;
 /** What can be combined of what a form is over: a trail's figures are added up, as its default recipe has it. */
 function combinesIn(from: From, kind: string): Combines {
   if ("again" in from && from.again.recipe !== null) return combinesOf(from.again.recipe);
@@ -515,8 +518,7 @@ export function workOut(view: CalculationView, from: From | null, names: Names =
         does: (given) => {
           const asked = askedFor(view, from, given);
           if ("missing" in asked) return remember({ tried: { missing: asked.missing } });
-          const { methodNote: _, evidenceOf: __, focus: ___, ...args } = asked;
-          remember({ tried: { args } });
+          remember({ tried: { args: trialOf(asked) } });
         },
       }),
     ),
@@ -535,6 +537,15 @@ export function workOut(view: CalculationView, from: From | null, names: Names =
         // The op takes no reason: the question and what counts say why.
         reason: "none",
         args: (given) => askedFor(view, from, given) as never,
+        // Tried as it is sent: where the sources differ it is refused, and their figures then stand here to choose among.
+        // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+        first: async (sent) => {
+          const args = trialOf(sent);
+          const { tried } = memory;
+          const isTried = tried !== null && "args" in tried && JSON.stringify(tried.args) === JSON.stringify(args);
+          if (!isTried) remember({ tried: { args, sent: true } });
+          return sent;
+        },
       }),
     ),
   );

@@ -974,7 +974,8 @@ export type FigurePeriod = DateTime | { readonly written: string } | { readonly 
 
 /** One figure behind a result: which it is, a money fact by its id in the team's record, a row by the number its sheet
  *  gave it, or `null` where it is all of its input; its own period, `null` where that can't be told; and what its source
- *  says of how settled it is, `undetermined` where it says nothing. */
+ *  says of how settled it is, `undetermined` where the record has no single standing for it, as where the source says
+ *  nothing, nobody has read it there, or a calculation's own figures have several. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type FigureTold = {
   readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;

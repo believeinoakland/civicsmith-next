@@ -4,7 +4,14 @@
 // of its format. A paragraph and a heading open with a fixed word, except the title: a text of the case that opened one
 // could pass for the format's own voice.
 
-import type { Figure, FigureStanding, LeftOutCode, PeriodOver, Undetermined } from "@civicsmith/found-calc";
+import {
+  type Figure,
+  type FigureStanding,
+  figureStandings,
+  type LeftOutCode,
+  type PeriodOver,
+  type Undetermined,
+} from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent, Rect } from "@civicsmith/found-passages";
 import { keyLine, type SshPublicKey } from "@civicsmith/found-signatures";
@@ -1559,9 +1566,11 @@ const standingWords = (say: Say, standing: FigureStanding): string => say(`figur
 export const figureCounts = (say: Say, { count, standings, span, unplaced, leftOut }: InputFigures) => ({
   counted: [
     ...(count === 0 ? [] : [say("label.figures_counted", { count })]),
-    ...Object.entries(standings).flatMap(([standing, of]) =>
-      of === 0 ? [] : [`${standingWords(say, standing as FigureStanding)}: ${of}`],
-    ),
+    // In the standings' own order: an object's may be any, and the same facts write the same page.
+    ...figureStandings.flatMap((standing) => {
+      const { [standing]: of = 0 } = standings;
+      return of === 0 ? [] : [`${standingWords(say, standing)}: ${of}`];
+    }),
     ...(span === null ? [] : [say("label.figures_span", span)]),
     ...(unplaced === 0 ? [] : [say("label.figures_unplaced", { count: unplaced })]),
   ],
@@ -1608,11 +1617,16 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
           ? []
           : [list([say("label.figures_not_listed")])];
     const [first, ...rest] = words.counted;
+    // An input left out whole is among no inputs, so the reader is told that there is nothing to look it up in.
+    const isLeftOutWhole = !inputs.some(({ name }) => name === input);
     return item(
       say("label.figures_of", { input }),
       listed([
+        ...(isLeftOutWhole ? [say("label.figures_input_left_out")] : []),
         ...(first === undefined
-          ? []
+          ? isLeftOutWhole
+            ? []
+            : [say("label.figures_none_counted")]
           : [
               item(
                 first,

@@ -87,8 +87,15 @@ const oneOf = <T extends string>(list: readonly T[], value: string): T | undefin
 const daysSaid = (first: string, last: string): View =>
   first === last ? dateShown(first) : together(dateShown(first), called(" – "), dateShown(last));
 /** A period that figures are combined over, a fiscal year with whose it is. */
-const overSaid = (over: Period): View => (over.unit === "named" ? daysSaid(over.start, over.end) : periodSaid(over));
-const standingWord = (standing: FigureTold["standing"]): View => said(codeWord("calc.standing", standing));
+export const overSaid = (over: Period): View =>
+  over.unit === "named" ? daysSaid(over.start, over.end) : periodSaid(over);
+/** How settled a figure is said to be. One is undetermined where its source doesn't say, and as well where nobody read it
+ *  there, its row says otherwise, or a calculation's own figures have several: which, a result doesn't tell. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const standingPhrase = (standing: string | null): Phrase =>
+  (standing === null || standing === "undetermined" ? null : wordFor("calc.standing", standing)) ??
+  "screen.calculation.standing-unknown";
+const standingWord = (standing: FigureTold["standing"]): View => said(standingPhrase(standing));
 
 // ---- choosing ----
 
@@ -155,16 +162,16 @@ export function figureFields(
                       words: inLine(overSaid(memory.taken), said("screen.calculation.over-taken")),
                     },
                   ]),
-              ...UNITS.map((value) => ({
-                value,
-                words: periodSaid(value === "fiscal_year" ? { unit: value, body: "*" } : { unit: value }),
-              })),
+              ...UNITS.map((value) => ({ value, words: said(codeWord("civil-time.period-unit", value)) })),
               { value: NAMED, words: said("screen.calculation.over-named") },
             ],
             over,
             (value) => change({ over: value }),
             "screen.calculation.over-help",
           ),
+      over !== "fiscal_year"
+        ? null
+        : line(view, "over-body", "screen.calculation.over-body", "screen.calculation.over-body-help"),
       over !== NAMED
         ? null
         : together(
@@ -190,7 +197,7 @@ export function figureFields(
           { value: "latest", words: said(codeWord("calc", "latest")) },
           ...[...STANDINGS, "undetermined" as const].map((value) => ({
             value: `standing-${value}`,
-            words: together(said("screen.calculation.counting-standing"), gapless, standingWord(value)),
+            words: countingSaid({ by: "standing", standing: value }),
           })),
         ],
         countingNow(view, stands),
@@ -290,7 +297,10 @@ export function figuresGiven(
   if (periods && over === TAKEN && taken !== null) resolution = { by: "accepted", over: taken };
   const unit = oneOf(UNITS, over);
   if (periods && unit !== undefined)
-    resolution = { by: "asked", over: unit === "fiscal_year" ? { unit, body: "*" } : { unit } };
+    resolution = {
+      by: "asked",
+      over: unit === "fiscal_year" ? { unit, body: typed(at(view, "over-body")).trim() || "*" } : { unit },
+    };
   if (periods && over === NAMED) {
     const [start, end] = [typed(at(view, "over-from")).trim(), typed(at(view, "over-to")).trim()];
     if (![start, end].every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))
@@ -439,6 +449,8 @@ export function triedOn(
   const trial = (readings.trial ?? { is: "waiting" }) as Reading<Tried>;
   if (trial.is === "refused" && trial.refusal.code === "figures_wait")
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
+  // Of one that was sent, the act itself says all else.
+  if (memory.tried.sent === true) return null;
   return state(trial, ({ given: { results }, more }) =>
     together(
       note("screen.calculation.looked-says"),
@@ -478,9 +490,13 @@ function differing(
         const ref = inputs.find(({ name }) => name === one.input);
         return {
           key: `${nth} ${place}`,
-          standing: wordFor("calc.standing", one.standing ?? "") ?? codeWord("calc.standing", "undetermined"),
+          standing: standingPhrase(one.standing),
+          // By its name among what went in, where several did: two tables are told apart by nothing else.
           value: strong(
-            one.figure === null && ref !== undefined ? inputSaid(ref, names) : called(one.figure ?? one.input),
+            inLine(
+              inputs.length === 1 ? null : called(one.input),
+              one.figure !== null ? called(one.figure) : ref === undefined ? null : inputSaid(ref, names),
+            ),
           ),
           says: together(
             inLine(
@@ -559,6 +575,8 @@ export function askLabels({ figures }: Calculation["results"]): Ask<FactLabels> 
   );
   return ids.size === 0 ? null : look(OPS.factLabelsOf, { ids: [...ids].slice(0, LABELS_MOST) });
 }
+/** How the id of a money fact begins, which no input is named by. */
+const MONEY_FACT = "MNY-";
 const whichOf = ({ of }: FigureTold, input: View, name: Name): View =>
   of === null
     ? input
@@ -566,13 +584,17 @@ const whichOf = ({ of }: FigureTold, input: View, name: Name): View =>
       ? link(moneyAt(of.fact), name(of.fact))
       : said({ key: "screen.calculation.row-number", values: { row: of.row } });
 
-/** What was chosen of a calculation's figures: the three, and any chosen by itself. */
-// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-export const chosenShown = (
-  { resolution, combining, states, named }: FiguresChosen,
-  inputs: readonly Pick<Input, "name" | "ref">[],
-): View =>
-  facts([
+const countingSaid = (states: FiguresChosen["states"]): View =>
+  states === null
+    ? said("screen.calculation.counting-none")
+    : states.by === "latest"
+      ? said(codeWord("calc", "latest"))
+      : states.standing === "undetermined"
+        ? said("screen.calculation.counting-undetermined")
+        : together(said("screen.calculation.counting-standing"), gapless, standingWord(states.standing));
+/** The three that are chosen of a calculation's figures, each under what it answers. */
+const threeOf = ({ resolution, combining, states }: FiguresChosen) =>
+  [
     [
       "screen.calculation.over-is",
       resolution.by === "natural"
@@ -581,24 +603,36 @@ export const chosenShown = (
     ],
     [
       "screen.calculation.combining-is",
-      combining === null ? said("screen.calculation.combining-none") : said(codeWord("calc", combining)),
+      combining !== null
+        ? said(codeWord("calc", combining))
+        : said(
+            resolution.by === "natural" ? "screen.calculation.combining-none" : "screen.calculation.combining-counted",
+          ),
     ],
-    [
-      "screen.calculation.counting-is",
-      states === null
-        ? said("screen.calculation.counting-none")
-        : states.by === "latest"
-          ? said(codeWord("calc", "latest"))
-          : together(said("screen.calculation.counting-standing"), gapless, standingWord(states.standing)),
-    ],
-    ...(named.length === 0
+    ["screen.calculation.counting-is", countingSaid(states)],
+  ] as const;
+
+/** The same beside a result in a list, on one line. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export const chosenInLine = ({ engine, terms: { figures } }: Pick<Calculation, "engine" | "terms">): ViewPart =>
+  engine === "workbook" || figures === null
+    ? null
+    : inLine(...threeOf(figures).map(([label, value]) => together(said(label), called(": "), value)));
+
+/** What was chosen of a calculation's figures: the three, and any chosen by itself, a money fact by its id and anything
+ *  else by its name among what went in. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+const chosenShown = (chosen: FiguresChosen): View =>
+  facts([
+    ...threeOf(chosen),
+    ...(chosen.named.length === 0
       ? []
       : [
           [
             "screen.calculation.chosen-named",
             inLine(
-              ...named.map((one) =>
-                inputs.some(({ name }) => name === one) ? called(one) : link(moneyAt(one), identifier(one)),
+              ...chosen.named.map((one) =>
+                one.startsWith(MONEY_FACT) ? link(moneyAt(one), identifier(one)) : called(one),
               ),
             ),
           ] as const,
@@ -655,7 +689,7 @@ function figuresOf(
           layout("sheet", ...leftOut.listed.map((one, nth) => told(one, nth, whyLeftOut(one.why)))),
           first(leftOut.count, leftOut.listed.length),
         ),
-    chosen === null ? null : together(note("screen.calculation.figures-own"), chosenShown(chosen, [])),
+    chosen === null ? null : together(note("screen.calculation.figures-own"), chosenShown(chosen)),
   );
 }
 
@@ -671,7 +705,7 @@ export function figuresShown(
   return subsection(
     "screen.calculation.figures",
     together(
-      chosenShown(terms.figures, inputs),
+      chosenShown(terms.figures),
       results.figures === null
         ? note("screen.calculation.figures-untold")
         : together(...results.figures.map((one) => figuresOf(one, inputs, names, nameIn(labels)))),
@@ -706,12 +740,35 @@ export const citedFields = (
   names: Names,
 ): readonly ViewPart[] =>
   citedIn(inputs).map(({ name, ref, nth }) => {
-    const settled = view.memory.cited[name] ?? "";
+    const { memory, remember } = view;
+    const settled = memory.cited[name] ?? "";
+    const isAnew = memory.anew.includes(name);
+    const isSaid = ref.says !== null && ref.says !== undefined;
     return subsection(
       "screen.calculation.cited",
       together(
         paragraph(inLine(called(figureText(ref.figure)), passageNamed(names, ref.cites))),
-        layout("note", figureSaid(ref.says)),
+        layout("note", figureSaid(isAnew ? null : ref.says)),
+        !isSaid
+          ? null
+          : together(
+              isAnew ? null : note("screen.calculation.cited-kept"),
+              layout(
+                "acts",
+                press({
+                  key: `cited-anew-${nth}`,
+                  label: "screen.calculation.cited-anew",
+                  means: "screen.calculation.cited-anew-means",
+                  tone: "quiet",
+                  on: isAnew,
+                  does: () =>
+                    remember({
+                      anew: isAnew ? memory.anew.filter((one) => one !== name) : [...memory.anew, name],
+                      tried: null,
+                    }),
+                }),
+              ),
+            ),
         line(view, `measures-${nth}`, "screen.calculation.cited-measures", "screen.calculation.cited-measures-help"),
         line(view, `cited-from-${nth}`, "screen.calculation.cited-from", "screen.subject.date-help"),
         line(view, `cited-to-${nth}`, "screen.calculation.cited-to", "screen.subject.date-help"),
@@ -720,10 +777,10 @@ export const citedFields = (
           "screen.calculation.cited-standing",
           [
             ...STANDINGS.map((value) => ({ value, words: standingWord(value) })),
-            { value: "undetermined", words: standingWord("undetermined") },
+            { value: "undetermined", words: said(codeWord("calc.standing", "undetermined")) },
           ],
           settled,
-          (value) => view.remember({ cited: { ...view.memory.cited, [name]: value }, tried: null }),
+          (value) => remember({ cited: { ...memory.cited, [name]: value }, tried: null }),
           "screen.calculation.standing-help",
         ),
         oneOf(STANDINGS, settled) === undefined
@@ -738,7 +795,8 @@ export const citedFields = (
     );
   });
 
-/** The inputs with what was written there of each cited figure: what is left blank stays as it was said before. */
+/** The inputs with what was written there of each cited figure: what is left blank stays as it was said before, unless
+ *  the member took that back, whereupon only what is written now is said. */
 export function inputsSaid(
   view: CalculationView,
   { typed }: Given,
@@ -749,8 +807,16 @@ export function inputsSaid(
     const text = (field: string): string => typed(at(view, `${field}-${nth}`)).trim();
     const [measures, from, to] = [text("measures"), text("cited-from"), text("cited-to")];
     const settled = view.memory.cited[name] ?? "";
-    if ([measures, from, to, settled].every((one) => one === "")) continue;
-    const before: FigureSaid = ref.says ?? { measures: null, period: null, standing: { standing: "undetermined" } };
+    const isAnew = view.memory.anew.includes(name);
+    if ([measures, from, to, settled].every((one) => one === "")) {
+      if (isAnew) all[nth] = { name, ref: { ...ref, says: null } };
+      continue;
+    }
+    const before: FigureSaid = (isAnew ? null : ref.says) ?? {
+      measures: null,
+      period: null,
+      standing: { standing: "undetermined" },
+    };
     let { period, standing } = before;
     if (from !== "" || to !== "") {
       const zone = zoneIn(view.readings.zone as Reading<string | null> | undefined);

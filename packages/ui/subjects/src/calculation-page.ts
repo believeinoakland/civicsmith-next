@@ -87,8 +87,11 @@ export type Memory = {
   readonly named: readonly string[] | null;
   /** What the source of each cited figure is said to call it, by the figure's name among what went in. */
   readonly cited: Readonly<Record<string, string>>;
-  /** What the form said when the member last looked at its figures, as it is tried; or what it lacked. */
-  readonly tried: { readonly args: object } | { readonly missing: Phrase } | null;
+  /** The cited figures of which all that was said before is taken back, by the same names. */
+  readonly anew: readonly string[];
+  /** What the form said when the member last looked at its figures, as it is tried; or what it lacked. `sent` where
+   *  it was worked out and not only looked at. */
+  readonly tried: { readonly args: object; readonly sent?: true } | { readonly missing: Phrase } | null;
   /** Whether an input cell comes from a table or is a figure somebody read. */
   readonly tied: string;
   /** The table chosen that an input cell comes from. */
@@ -135,6 +138,7 @@ export const BEGUN: Memory = {
   counting: "",
   named: null,
   cited: {},
+  anew: [],
   tried: null,
   tied: "",
   table: null,
@@ -167,6 +171,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   counting: "",
   named: null,
   cited: {},
+  anew: [],
   tried: null,
   tied: "",
   table: null,

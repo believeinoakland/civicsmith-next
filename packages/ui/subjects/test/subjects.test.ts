@@ -64,6 +64,7 @@ type Offered = {
     readonly key?: string;
     readonly label?: unknown;
     readonly args: (given: object) => unknown;
+    readonly first?: (args: object, given: object, send: unknown) => Promise<unknown>;
     readonly then?: (answer: object) => void;
   };
 };
@@ -2518,10 +2519,25 @@ test("the form sends the natural resolution and nothing else chosen, a suggestio
     ...{ figure: EXACT("12"), cites },
     says: { measures: "votes", period: null, standing: { standing: "preliminary", words: "unofficial" } },
   });
+  // What was said of it before can be taken back, and stays where nothing is written.
+  const said = { measures: "votes", period: null, standing: { standing: "undetermined" } };
+  const refOf = (memory: object) => {
+    const cited = [{ name: "count", ref: { figure: EXACT("12"), cites, says: said }, fingerprint: "" }];
+    const page__ = calculated({ inputs: cited }, { zone: yes("America/Los_Angeles") }, { form: "work", ...memory });
+    return (page__.act(OPS.createCalculation)?.args(typed()) as Sent).inputs[0]?.ref as { readonly says: unknown };
+  };
+  assert.deepEqual([refOf({}).says, refOf({ anew: ["count"] }).says], [said, null]);
+  // A fiscal year is every body's, or that of the one the member names.
+  const yearOf = (more: object) =>
+    (sent({ over: "fiscal_year", combining: "sum" }, more).terms.figures as { readonly resolution: object }).resolution;
+  assert.deepEqual(
+    [yearOf({}), yearOf({ "over-body-0": "school board" })],
+    ["*", "school board"].map((body) => ({ by: "asked", over: { unit: "fiscal_year", body } })),
+  );
 });
 
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
-test("where the sources differ every figure stands beside the others, none chosen, and the member's choice is sent by itself", () => {
+test("where the sources differ every figure stands beside the others, none chosen, and the member's choice is sent by itself", async () => {
   const told = (input: string, id: string | null, figure: string | null, standing: string) => [
     { name: "input", value: input },
     ...(id === null ? [] : [{ name: "money_fact", value: id }]),
@@ -2573,6 +2589,26 @@ test("where the sources differ every figure stands beside the others, none chose
     reason: "",
   }) as { readonly terms: { readonly figures: { readonly named: readonly string[] } } };
   assert.deepEqual(sent.terms.figures.named, ["MNY-1"]);
+  // Worked out without looking first, it is tried as it is sent, so that what differs stands there all the same; and two
+  // tables are told apart by their names among what went in.
+  const straight = calculated({}, {}, { form: "work" });
+  await straight
+    .act(OPS.createCalculation)
+    ?.first?.({ question: "q", methodNote: null, evidenceOf: [], focus: null }, {}, null);
+  assert.deepEqual(straight.remembered, [{ tried: { args: { question: "q" }, sent: true } }]);
+  const tables = ["early", "late"].map((name) => ({ name, ref: { table: name }, fingerprint: "" }));
+  const facts = [
+    { name: "reason", code: "choice_needed" },
+    ...tables.flatMap(({ name }) => told(name, null, null, "undetermined")),
+  ];
+  const beside = calculated(
+    { inputs: tables },
+    { trial: { is: "refused", refusal: { code: "figures_wait", facts }, op: null } },
+    { form: "work", tried: { args: {}, sent: true } },
+  );
+  const at = beside.text.indexOf("screen.calculation.sources-differ-says");
+  for (const { name } of tables) assert.ok(beside.text.indexOf(`"${name}"`, at) > at, name);
+  assert.ok(!beside.keys.includes("calc.standing.undetermined"));
 });
 
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -2609,6 +2645,25 @@ test("a result is shown with what was chosen of its figures, each it was made fr
   ])
     assert.ok(keys.includes(key), key);
   for (const part of ["MNY-1", "2024-02", "Q1 or Q2", '"count":101']) assert.ok(text.includes(part), part);
+  // Rows only counted over a period are said to be that. A table chosen by itself in a calculation that went in is no
+  // money figure to go to; and the method names the column that was measured, never the grammar's own field.
+  const over = { unit: "month" } as const;
+  const [first] = figures;
+  const own = { resolution: { by: "natural" }, combining: null, states: null, named: ["early table"] };
+  const steps = [
+    { as: "by_month", op: "group", from: "rows", by: [], over, measure: { op: "last", field: "balance" } },
+    { as: "result", op: "sum", from: "by_month", field: "last" },
+  ];
+  const output = EXACT("3");
+  const trace = [{ step: "result", op: "sum", inputRows: 1, output, setAside: [] }];
+  const counted = calculated({
+    terms: { ...terms, figures: { ...own, resolution: { by: "asked", over }, named: [] } },
+    recipe: { method: "bio-calc/2", inputs: [], steps, output: "result" },
+    results: { ...worked().results, trace, figures: [{ ...first, chosen: own }] },
+  });
+  assert.ok(counted.keys.includes("screen.calculation.combining-counted"));
+  assert.ok(counted.text.includes("early table") && !/money\/early/.test(counted.text));
+  assert.ok(counted.text.includes('"balance"') && !counted.text.includes('"last"'));
 });
 
 const SAMPLE = {
@@ -2634,6 +2689,7 @@ test("a result in a list has what it was taken from, and says where something un
     readings: { drawn: sampled([]), spot: UNJUDGED, over: yes(page(worked({ status: "stale" }))) },
   });
   assert.ok(text.includes('"part":"812","whole":"903"') && keys.includes("screen.calculation.status-stale"));
+  assert.ok(keys.includes("screen.calculation.over-is") && keys.includes("screen.calculation.counting-is"));
 });
 
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance

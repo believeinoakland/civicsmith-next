@@ -36,7 +36,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { askLabels, figureSaid, figuresShown } from "./calculation-figures.ts";
+import { askLabels, chosenInLine, figureSaid, figuresShown, overSaid } from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
@@ -321,19 +321,43 @@ const ofIts = (output: Parameters<typeof partsOfStep>[0]): ViewPart => {
   const parts = partsOfStep(output);
   return parts === null ? null : partsSaid(parts);
 };
+type Steps = NonNullable<Calculation["recipe"]>["steps"];
+/** A field of what a step reads. What a grouping measured goes by the column it measured, never by the grammar's name. */
+// canon:07x2fv — The member works it out, with the method shown and the share with its denominator
+function fieldSaid(steps: Steps, from: string, name: string): View {
+  const read = steps.find(({ as }) => as === from);
+  if (read?.op === "select" || read?.op === "span" || read?.op === "sort") return fieldSaid(steps, read.from, name);
+  if (read?.op !== "group" || read.measure.op !== name) return called(name);
+  return read.measure.op === "count"
+    ? said(codeWord("calc", "count"))
+    : fieldSaid(steps, read.from, read.measure.field);
+}
 /** What a step asked of a row, as its recipe has it. */
 const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[] => {
-  const one = recipe?.steps.find(({ as }) => as === step);
+  const steps = recipe?.steps ?? [];
+  const one = steps.find(({ as }) => as === step);
   if (one?.op === "select")
     return one.where.map(({ field: name, test, value }) =>
       inLine(
-        name === DAYS_FIELD ? said("screen.calculation.days-between") : called(name),
+        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name),
         said(`screen.calculation.test-${test}`),
         called(Array.isArray(value) ? value.join(" – ") : String(value)),
       ),
     );
   if (one?.op === "span") return [inLine(called(one.start), called(one.end), said(codeWord("calc", one.unit)))];
-  return one?.op === "sum" ? [called(one.field)] : [];
+  if (one?.op === "group")
+    return [
+      inLine(
+        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field),
+        said(codeWord("calc", one.measure.op)),
+        together(
+          said("screen.calculation.group-by"),
+          gapless,
+          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => called(name))),
+        ),
+      ),
+    ];
+  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field)] : [];
 };
 
 const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
@@ -581,7 +605,7 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
                 mark: withIcon("finding"),
                 words: strong(link(calculationAt(one.id), written(one.question))),
                 end: resultSaid(one),
-                beneath: doubtOf(one),
+                beneath: [doubtOf(one), chosenInLine(one)],
               }),
             ),
           ),

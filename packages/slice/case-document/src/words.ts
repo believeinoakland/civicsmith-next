@@ -679,7 +679,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.figures_latest":
     "Where sources give one figure in several states, the one that counts is the latest by the sources' own dates.",
   "label.figures_standing":
-    "Where sources give one figure in several states, the one that counts is of this standing, as its source gives it: {standing}",
+    "Where sources give one figure in several states, the one that counts is of this standing: {standing}",
   "label.figures_unchosen": "Nothing was chosen of which state counts where sources give one figure in several.",
   "label.figures_named": "Chosen by themselves to count: {named}",
   "label.figures_of": "The figures of input {input}",
@@ -687,6 +687,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.figures_span": "The periods of those that counted reach from {from} to {to}.",
   "label.figures_unplaced": "Figures that counted whose period is not known by its days: {count}",
   "label.figures_left_out": "Figures left out, and not counted as zero: {count}",
+  "label.figures_none_counted": "No figure of it counted.",
+  "label.figures_input_left_out":
+    "This input was left out whole, so nothing of it is in the case file and what it held cannot be checked from here.",
   "label.figures_first": "Only the first {count} are listed.",
   "label.figures_not_listed": "They are not listed, because this input is not in the case file.",
   "label.figures_own_choice": "What was chosen of its own figures",
@@ -694,8 +697,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.figure_row": "Row {row}",
   "label.figure_all": "All of it",
   "label.figure_days": "{start} to {end}",
-  "label.figure_told": "{figure}. Its period: {period}. What its source says of it: {standing}",
-  "label.figure_left_out": "{figure}. Its period: {period}. What its source says of it: {standing}. Left out: {why}",
+  "label.figure_told": "{figure}. Its period: {period}. Its standing: {standing}",
+  "label.figure_left_out": "{figure}. Its period: {period}. Its standing: {standing}. Left out: {why}",
   "over.day": "each day",
   "over.week": "each week",
   "over.month": "each month",
@@ -713,7 +716,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "figure_standing.preliminary": "preliminary",
   "figure_standing.final": "final",
   "figure_standing.amended": "amended",
-  "figure_standing.undetermined": "undetermined, since its source doesn't say",
+  "figure_standing.undetermined": "undetermined, since no single standing is on record for it",
   "figure_left_out.earlier_state": "a later state of it was chosen",
   "figure_left_out.other_standing": "a state of another standing was chosen",
   "figure_left_out.other_state": "another state of it was chosen by itself",

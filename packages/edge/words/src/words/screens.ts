@@ -5561,7 +5561,12 @@ export const SCREEN_WORDS = {
   "screen.calculation.chosen-back-means": { en: "None of the figures is chosen by itself any more." },
   "screen.calculation.chosen-named": { en: "Chosen by themselves" },
   "screen.calculation.cited": { en: "A figure you cite" },
+  "screen.calculation.cited-anew": { en: "Take back all that was said of it" },
+  "screen.calculation.cited-anew-means": {
+    en: "Only what you write now is said of the figure. What you leave empty is not said.",
+  },
   "screen.calculation.cited-from": { en: "The first day it is for" },
+  "screen.calculation.cited-kept": { en: "What you leave empty stays as it was said before." },
   "screen.calculation.cited-measures": { en: "What it measures" },
   "screen.calculation.cited-measures-help": {
     en: "In its source's words, such as: votes counted in the race for mayor. You can leave this out.",
@@ -5582,6 +5587,7 @@ export const SCREEN_WORDS = {
     en: "The names of the table's columns could not be read just now, so its cells stand here without them.",
   },
   "screen.calculation.combining": { en: "How are the figures of one period made one?" },
+  "screen.calculation.combining-counted": { en: "they are only counted" },
   "screen.calculation.combining-help": { en: "Payments can be added up. Of a balance or a price, one is taken." },
   "screen.calculation.combining-is": { en: "The figures of one period" },
   "screen.calculation.combining-needed": { en: "Say how the figures of one period are made one." },
@@ -5596,6 +5602,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.counting-is": { en: "Where the sources differ" },
   "screen.calculation.counting-none": { en: "nothing was chosen" },
   "screen.calculation.counting-standing": { en: "The one its source calls:" },
+  "screen.calculation.counting-undetermined": { en: "One of which no single standing is on record" },
   "screen.calculation.counting-waits": { en: "Nothing chosen: if they differ, it waits for you" },
   "screen.calculation.counts": { en: "What counts" },
   "screen.calculation.counts-help": {
@@ -5698,6 +5705,7 @@ export const SCREEN_WORDS = {
     en: "Open a table, a money trail or a calculation to work something out from it.",
   },
   "screen.calculation.from-same": { en: "It is worked out in the same way, from the same things as they stand now." },
+  "screen.calculation.group-by": { en: "for each:" },
   "screen.calculation.how": { en: "How spot-checks work" },
   "screen.calculation.how-does": {
     en: "A calculation counts what a source says. A spot-check looks whether what the source says is really so: members visit a random sample of what was counted, and record what they find.",
@@ -5770,6 +5778,10 @@ export const SCREEN_WORDS = {
   "screen.calculation.outcome": { en: "What did you find?" },
   "screen.calculation.outcome-needed": { en: "Say what you found." },
   "screen.calculation.over": { en: "Worked out from this" },
+  "screen.calculation.over-body": { en: "Whose fiscal year?" },
+  "screen.calculation.over-body-help": {
+    en: "Name the body as your place's rules name it. Leave this empty for the fiscal year that every body there has.",
+  },
   "screen.calculation.over-from": { en: "The first day of the period" },
   "screen.calculation.over-help": {
     en: "A figure for a longer period is never divided. One that crosses the edge of the period you choose is left out and named.",
@@ -5907,6 +5919,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.standing-is": { en: "Its source calls the figures:" },
   "screen.calculation.standing-needed": { en: "Copy the source's words, and choose the passage that has them." },
   "screen.calculation.standing-passage": { en: "The passage that says it" },
+  "screen.calculation.standing-unknown": { en: "No single standing is on record for it" },
   "screen.calculation.standing-words": { en: "The source's own words" },
   "screen.calculation.standing-words-help": { en: "Such as: unofficial results." },
   "screen.calculation.status-differs": {
@@ -5918,7 +5931,7 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.suggested": { en: "Suggested" },
   "screen.calculation.suggested-coarsest": {
-    en: "These figures are for different lengths of time, and this is the longest of them:",
+    en: "These figures are for different lengths of time, and the longest is suggested. Theirs are:",
   },
   "screen.calculation.suggested-means": { en: "Civicsmith suggests this. It holds only if you take it." },
   "screen.calculation.suggested-way": { en: "This way suits what these figures measure." },
