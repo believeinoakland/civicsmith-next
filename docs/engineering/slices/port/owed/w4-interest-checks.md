@@ -18,6 +18,7 @@
 ## Owes
 
 - `substrate/organisations`: `OrganisationsStart.contribute` is asked by nothing now. It goes with the last unit of this family, with the line in each world that starts organisations.
+- `substrate/organisations`: notice `nqqnswfyb` (`4c80v3`): what is held of a person beside the lines goes to `substrate/people` with the family's next unit, which closes it. The checks' part is met here.
 
 ## Must act
 
