@@ -1,6 +1,6 @@
 # bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:42 UTC, ask of code and papers
 
-Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rulings/776.md). All are folded in the canon but the cuts of `substrate/obligations` and `substrate/money`, and what goes with the code on court orders. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a, and from item 769 on at 4e0d98116. **No question named here is open any more:** prompts must not call one open.
+Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rulings/776.md). All are folded in the canon but what goes with the code on court orders. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a, and from item 769 on at 4e0d98116. **No question named here is open any more:** prompts must not call one open.
 
 | Question, item | Asks | Where, and in which unit | By when |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `qmtnbmfd3`, 770 (d), with `qzqqgw81x`, `qz8jy3nvf`, `qteh1rkr2`, 771: the registers in three | **code**, by the papers | `slice/register-list` (`nsp705`), `slice/registers`, `slice/register-imports`: `w9-registers-pieces` and what follows it ([`fg-registers-papers.md`](fg-registers-papers.md)). **Nothing of the registers waits for him any more** | wave 9 |
 | `qcy604rqg`, 770 (c): money in two, with the rule on figures | **contracts, then code**: five jobs | `substrate/money`, `substrate/money-sums`; "The cut of money", below | before the code of `slice/contradiction`; the first installation at the latest, since tables change owner |
 | `qdpvwq3f9`, 770 (a): the record in two | built (748) | `kernel/record`, `kernel/record-forms`; [`cut-record.md`](cut-record.md) | done |
-| `qfs76g4mf`, 770 (b): obligations in two | **code**, now that `nrh3zb8ea` has to be mended there | `substrate/obligations`, `substrate/obligation-forms` ([`obligations.md`](../../splits/obligations.md)) | with that mend, in one unit: `claude/cut-obligations` |
+| `qfs76g4mf`, 770 (b): obligations in two | **code**, now that `nrh3zb8ea` has to be mended there; folded (`2c0b51` is new) | `substrate/obligations`, `substrate/obligation-forms` ([`obligations.md`](../../splits/obligations.md)) | with that mend, in one unit: `claude/cut-obligations` |
 | `qr37stc50`, 772: a document unlawful to possess | nothing: it stays as built | the unit on court orders leaves it alone ([`court-orders.md`](court-orders.md)) | with that unit |
 | `qkz15nwk3`, 769 (a): a piece of a packed register | the paper has it now | `slice/register-imports`, its working table | with its code |
 | `q7mcpz6dz`, 769 (e): a reason that begins with a web address | nothing on `main`: built so. Two papers say it now | `slice/registers`, `slice/register-imports`; the flaw `n0bhe129h`, below | with their code |

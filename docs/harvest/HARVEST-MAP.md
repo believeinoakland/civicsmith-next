@@ -1654,6 +1654,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **787** [A body's fiscal year that is withheld is never read as every body's](rulings/787.md). 25 December, a session, under Bob's delegation
 - **788** [How an account's words, and those that show a document genuine, leave locked and come back](rulings/788.md). 25 December, a session, under Bob's delegation
 - **789** [How `substrate/money-sums` begins](rulings/789.md). 25 December, a session, under Bob's delegation
+- **790** [A member's reason that begins with a web address is refused wherever nothing can cut it later](rulings/790.md). 25 December, a session, under Bob's delegation; a reading, for Bob to overturn
+- **791** [What a complete copy says of the words that may name who gave something](rulings/791.md). 25 December, a session, under Bob's delegation
+- **792** [Why a document is here though the team holds a better one: how that is worked out, and who is told](rulings/792.md). 25 December, a session, under Bob's delegation
+- **793** [How a reason beside a norm that begins with a web address is refused](rulings/793.md). 25 December, a session, under Bob's delegation
+- **794** [How the program takes a complete copy](rulings/794.md). 25 December, a session, under Bob's delegation
+- **795** [What a member is told of a watch judged against a document they may not see](rulings/795.md). 25 December, a session, under Bob's delegation; one decision hangs on a question to Bob
+- **796** [The federal limit on campaign finance data, and the words of registers' file names, stand in the profiles](rulings/796.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
