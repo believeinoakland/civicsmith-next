@@ -585,8 +585,9 @@ test("two copies stand beside each other, the earlier first, with the words that
 
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 test("an address is watched by the team's setting on public archives, said in words, unless the member chooses either way", () => {
-  const watching = (saving: Reading<never>) =>
+  const watching = (saving: Reading<never>, memory: object = {}) =>
     drawn(document, {
+      memory,
       readings: { document: holding({}, yes(page())), text: yes(TEXT), watches: yes(page()), saving },
     });
   const { keys, text } = watching(yes({ on: true, setBy: null, at: null }));
@@ -595,6 +596,11 @@ test("an address is watched by the team's setting on public archives, said in wo
   assert.ok(keys.includes("screen.add.save-on") && text.includes('"stands":"team_setting"'));
   assert.ok(watching(yes({ on: false, setBy: null, at: null })).keys.includes("screen.add.save-off"));
   assert.ok(watching(refused("failed")).keys.includes("screen.add.save-unread"));
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // Watched by what the member may not see, it says so once they asked, and asks no more.
+  const unseen = watching(refused("failed"), { watchUnseen: true }).keys;
+  assert.ok(unseen.includes("screen.add.watched") && !unseen.includes("screen.document.watched-by-none"));
+  assert.ok(!unseen.includes("screen.document.watch"));
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
