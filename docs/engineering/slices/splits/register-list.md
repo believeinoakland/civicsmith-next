@@ -1,6 +1,6 @@
 # How `slice/registers` is cut a second time
 
-*Paper only, 25 December 2026, under rulings 528 and 529, with what Bob ruled on the files of a register ([713](../../../harvest/rulings/713.md)) in it. The first cut is [`registers.md`](registers.md). Both papers are written whole, in [`contracts/`](contracts/), type-checked with every other, and measured, so the sizes are counted and not guessed; the sources are. A second reader has read the papers, and what they found is mended in them; none has read this drawing. Bob is to see it before anything is built from it.*
+*Paper only, 25 December 2026, under rulings 528 and 529, with what Bob ruled on the files of a register ([713](../../../harvest/rulings/713.md)) in it. The first cut is [`registers.md`](registers.md). Both papers are written whole, in [`contracts/`](contracts/), type-checked with every other, and measured, so the sizes are counted and not guessed; the sources are. A second reader has read the papers, and what they found is mended in them; none has read this drawing. Nothing is built from it until Bob has answered: `qmtnbmfd3` in the canon viewer.*
 
 **In short**
 - **Two packages of one:** `slice/register-list` **47 KB** (which public registers there are, and what a file says of itself) and, above it, `slice/registers` **89 KB** (the files read and the rows held). Undivided it would be about 122.

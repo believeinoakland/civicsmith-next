@@ -54,8 +54,13 @@ What the prompt of each unit must now say otherwise. For all: read this page, `r
 - `0vxfpt` stays until the landing, and goes with it. One sentence of it is untrue already: "No code brings rows in from a register yet." The code of `slice/registers` on `main` does, though the profiles list no register yet, so only one that a member names. In its place: "The code there is goes by the order in which files were read, and knows no period.".
 - `nj9e72` stays: nothing of it is a register's but the standing of a file, which these papers add. `1a76ee` stays: that a reason is asked for a register's earlier file comes with the landing, and is a part of it alone.
 
+## Asked of Bob
+
+In the canon viewer: `qmtnbmfd3` (the cut; no code before he answers), and, decided meanwhile as the papers have them, `qzqqgw81x` (a file read at a register's own address goes by when the source gave it), `qz8jy3nvf` (a difference is cited row by row) and `qteh1rkr2` (one that only a hidden project's reading shows is refused).
+
 ## Must act
 
-- `slice/register-list` * -> none: a paper; no such package exists yet.
 - `slice/registers` * -> none: the contract on `main` is unchanged; the papers are documents.
 - `slice/register-imports` * -> none: the same.
+
+Nobody for `slice/register-list` either: it is a paper, and no such package exists yet.

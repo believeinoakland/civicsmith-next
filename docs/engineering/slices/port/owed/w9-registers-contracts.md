@@ -117,4 +117,3 @@ By the architecture role, once this has merged and before a piece lands.
 
 - `slice/registers` * -> none: no contract on `main` changes; the papers are documents.
 - `slice/register-imports` * -> none: the same.
-- `slice/register-list` * -> none: a paper alone.
