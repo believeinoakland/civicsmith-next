@@ -7,6 +7,7 @@ Harvest map §6 items 556 and 606. `kernel/store` has the class `leaves_locked` 
 - `kernel/store`, of `OWED.md`: "An export class for a source's tables", `kernel/store`'s part; and the same row of [`w4-organisations-contracts.md`](w4-organisations-contracts.md).
 - `kernel/store`, `slice/export`, `edge/words`, of [`w5-sources-contracts.md`](w5-sources-contracts.md): "two classes of a table", and "Owes", the order, 1, as far as `leaves_locked`.
 - `kernel/store`, of [`ruling-606.md`](ruling-606.md): the comments of `deletePublishedFile`, `FilesStand` and `expunge`. No code changed: the two grounds are the same.
+- `slice/restore`, of the same item (`7jqj2r`): a published file given for a copy that was then given up for another is removed, like a captured one, where the copy put back doesn't hold it. It stayed until now, and may have been destroyed in the edition since.
 
 ## Owed by others
 
@@ -19,6 +20,6 @@ Harvest map §6 items 556 and 606. `kernel/store` has the class `leaves_locked` 
 ## Must act
 
 - `kernel/store` `LeavesLocked`, `OwnerLocked` -> `substrate/people`: `source_link` and `source_link_replaced` become `leaves_locked`, have no reading, and are offered by an `OwnerLocked`.
-- `kernel/store` * -> none: whoever declares a table keeps its class, and every other item promises what it did.
+- `kernel/store` * -> none: whoever declares a table keeps its class, and every other item promises what it did; `deleteUnnamedFile` has one more caller, `slice/restore`, brought into step here.
 - `slice/export` * -> none: no table has the new class yet, and what an export takes and a check finds of the others is the same.
-- `slice/restore` * -> none: the same.
+- `slice/restore` * -> none: the same, and `giveFile` takes and answers what it did.

@@ -342,61 +342,60 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  "a captured or an imported file given for a copy given up is gone before another is put back that does not hold it":
-    async (s, env) => {
-      const old = await world(s, env, { name: "given-up" });
-      await fill(old);
-      const [scan, edition] = ["Unlawful scan.", "A page once published."];
-      await store(old, bytesOf(scan));
-      await store(old, bytesOf(edition), "published");
-      await store(old, bytesOf(scan), "imported");
-      write(
-        old,
-        version("DOC-2026-0007", 1, [
-          ["captured", digestOf(scan), null],
-          ["published", digestOf(edition), null],
-          ["imported", digestOf(scan), null],
-        ]),
-      );
-      const first = await taken(old);
-      await emptied(s);
-      const second = await filled(s, env, "given-up");
-      let isDown = false;
-      const files = new Proxy(env.FILES, {
-        get: (bucket, name) => {
-          const held = Reflect.get(bucket, name) as unknown;
-          if (typeof held !== "function") return held;
-          return (...args: unknown[]) =>
-            isDown && name === "delete"
-              ? Promise.reject(new Error("down"))
-              : (held as (...given: unknown[]) => unknown).apply(bucket, args);
-        },
-      });
-      const w = await world(s, env, { name: "given-up-new", files });
-      const abandoned = new Giver(first, w);
-      await abandoned.begin();
-      await abandoned.parts();
-      await abandoned.files();
-      assert.equal(await fileIn(w, "captured", digestOf(scan)), scan);
-      // Begun twice more: what the first left is still known.
-      await abandoned.begin();
-      const giver = new Giver(second, w);
-      await giver.begin();
-      await giver.parts();
-      await giver.pages();
-      await giver.files();
-      isDown = true;
-      await assert.rejects(giver.judge(), /files_unavailable/);
-      assert.equal((await progress(w)).step, "judged", "nothing is written while it may still be held");
-      isDown = false;
-      assert.equal((await giver.judge()).verdict, "verified");
-      assert.equal(await hasFile(w.files.captured, digestOf(scan)), false);
-      assert.equal(await hasFile(w.files.imported, digestOf(scan)), false);
-      assert.equal(await fileIn(w, "published", digestOf(edition)), edition, "a published file stays");
-      assert.equal(await fileIn(w, "captured", digestOf(LETTER)), LETTER);
-      await giver.pages(writePage);
-      await giver.complete();
-    },
+  "a file given for a copy given up is gone before another is put back that does not hold it": async (s, env) => {
+    const old = await world(s, env, { name: "given-up" });
+    await fill(old);
+    const [scan, edition] = ["Unlawful scan.", "A page once published."];
+    await store(old, bytesOf(scan));
+    await store(old, bytesOf(edition), "published");
+    await store(old, bytesOf(scan), "imported");
+    write(
+      old,
+      version("DOC-2026-0007", 1, [
+        ["captured", digestOf(scan), null],
+        ["published", digestOf(edition), null],
+        ["imported", digestOf(scan), null],
+      ]),
+    );
+    const first = await taken(old);
+    await emptied(s);
+    const second = await filled(s, env, "given-up");
+    let isDown = false;
+    const files = new Proxy(env.FILES, {
+      get: (bucket, name) => {
+        const held = Reflect.get(bucket, name) as unknown;
+        if (typeof held !== "function") return held;
+        return (...args: unknown[]) =>
+          isDown && name === "delete"
+            ? Promise.reject(new Error("down"))
+            : (held as (...given: unknown[]) => unknown).apply(bucket, args);
+      },
+    });
+    const w = await world(s, env, { name: "given-up-new", files });
+    const abandoned = new Giver(first, w);
+    await abandoned.begin();
+    await abandoned.parts();
+    await abandoned.files();
+    assert.equal(await fileIn(w, "captured", digestOf(scan)), scan);
+    // Begun twice more: what the first left is still known.
+    await abandoned.begin();
+    const giver = new Giver(second, w);
+    await giver.begin();
+    await giver.parts();
+    await giver.pages();
+    await giver.files();
+    isDown = true;
+    await assert.rejects(giver.judge(), /files_unavailable/);
+    assert.equal((await progress(w)).step, "judged", "nothing is written while it may still be held");
+    isDown = false;
+    assert.equal((await giver.judge()).verdict, "verified");
+    assert.equal(await hasFile(w.files.captured, digestOf(scan)), false);
+    assert.equal(await hasFile(w.files.imported, digestOf(scan)), false);
+    assert.equal(await hasFile(w.files.published, digestOf(edition)), false, "an edition may have lost it since");
+    assert.equal(await fileIn(w, "captured", digestOf(LETTER)), LETTER);
+    await giver.pages(writePage);
+    await giver.complete();
+  },
 
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
   "a copy not verified is refused whole, nothing of it is written, and one mended is begun again from the start":

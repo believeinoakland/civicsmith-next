@@ -1486,11 +1486,11 @@ export const deletePublishedFile: (
 ) => Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> = deletePublishedFileImpl;
 
 /** Takes the published files and a digest, and removes a file put there for an edition or a docket entry that was then
- *  refused, withdrawn, stopped or expunged before it was committed, returning whether one was held. It asks no ground,
- *  since nothing was published. The caller, which alone knows the editions and the entries, has seen that none that was
- *  ever committed names the bytes, deleted or not, and that no other act under way carries them, and abandons every
- *  open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other files
- *  is a defect and throws. */
+ *  refused, withdrawn, stopped or expunged before it was committed, or put there while a team's copy was put back that
+ *  was then given up for another, returning whether one was held. It asks no ground, since nothing was published here.
+ *  The caller, which alone knows the editions and the entries, has seen that none that was ever committed names the
+ *  bytes, deleted or not, and that no other act under way carries them, and abandons every open upload of the digest
+ *  first, as for `deleteFile`. It calls again until this accepts. A store of any other files is a defect and throws. */
 // canon:2fvj3r — Expunging
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export const deleteUnnamedFile: (files: FileStore, digest: Sha256Hex) => Promise<Outcome<boolean, FilesUnavailable>> =

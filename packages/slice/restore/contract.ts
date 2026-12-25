@@ -303,9 +303,9 @@ export const checkPage: Op<
 /** Takes a file the manifest lists as held whole, an offset and the bytes from there in base64, holds the file under its
  *  digest once its last range is had, and answers the offset to give next, or `null` when it is held. Ranges are given
  *  in order from 0; a file of no bytes is given as one empty range. Bytes that are not the file's are refused, and it is
- *  given again from 0. A file held stays held though the restoration be refused or begun again, and no row names it. A
- *  captured or an imported one that the copy at last put back does not hold is removed before a row of that is written, as it may hold
- *  what was expunged since; a published one stays, as every published file does. */
+ *  given again from 0. A file held stays held though the restoration be refused or begun again, and no row names it. One
+ *  that the copy at last put back does not hold is removed before a row of that is written, a published one too, as it
+ *  may hold what was expunged, or destroyed in an edition, since. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
