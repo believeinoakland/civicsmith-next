@@ -1566,6 +1566,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **700** [The inbox and the sources are two packages in code, and no part of an older copy brings back what was expunged](rulings/700.md). 25 December, a session, under Bob's delegation
 - **701** [`slice/docket-inbox` is started before its code, and passes on what `slice/docket` has](rulings/701.md). 25 December, a session, under Bob's delegation
 - **702** [A document of a published case is destroyed alone, in code](rulings/702.md). 25 December, a session, under Bob's delegation
+- **703** [A tab inside a cell parts no cells, and what a workbook hides comes with its structure](rulings/703.md). 25 December, a session, under Bob's delegation
+- **704** [What was taken from a published edition is told in its place, and a copy put back says what it may lack](rulings/704.md). 25 December, a session, under Bob's delegation
+- **705** [The source part of a team's copy is a package in code, and whether its parts stand is settled at one moment](rulings/705.md). 25 December, a session, under Bob's delegation
+- **706** [A reason that is a paid result's address alone is cut back in a match, and refused where no cut reaches](rulings/706.md). 25 December, a session, under Bob's delegation
+- **707** [A package draws a request's id before it asks for the work](rulings/707.md). 25 December, a session, under Bob's delegation
+- **708** [The words of a register's headings stand with their language](rulings/708.md). 25 December, a session, under Bob's delegation
+- **709** [A copy put back is told of in the call that completes it, with the instant its export began](rulings/709.md). 25 December, a session, under Bob's delegation
+- **710** [An office read in its corrected place, copies of a declared stake expunged, how long a call to an AI may last, and a held copy suggested once](rulings/710.md). 25 December, a session, under Bob's delegation
+- **711** [A page says who was asked for it, and a PDF's links, active parts and properties come with its reading](rulings/711.md). 25 December, a session, under Bob's delegation
+- **712** [A complete copy is signed for first, then begun, and its locked parts are taken last](rulings/712.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
