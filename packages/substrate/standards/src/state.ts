@@ -1,16 +1,20 @@
-// What standards holds between its start and the calls it serves: the core's handle and the hold the core gave it.
+// What standards holds between its start and the calls it serves: the handles of the core and of
+// `substrate/norm-binding`, and the hold the core gave it.
 // Nothing here is per request: the hold is fixed at startup and every read asks the core. The state is itself the
 // handle the composition root passes on, so no module-level registry maps handles to states.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import { type LayerHold, type Norms, roleKinds } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 
 export class StandardsState {
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   hold: LayerHold | null = null;
 
-  constructor(norms: Norms) {
+  constructor(norms: Norms, bindings: NormBindings) {
     this.norms = norms;
+    this.bindings = bindings;
   }
 
   /** The handle the composition root passes on: this state. */

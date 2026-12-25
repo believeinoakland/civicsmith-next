@@ -61,7 +61,7 @@ import type {
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { CommitmentsReader, Binding as NormBinding } from "@civicsmith/substrate-norm-binding";
+import type { CommitmentsReader, Binding as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
@@ -151,9 +151,9 @@ export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 export type Obligations = Branded<object, "Obligations">;
 
 /** What obligations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities, time, calendar, money, organisations, the norms core and
- *  contracts; the jurisdiction reader; the reader of a caller's position in a project, which alone says who has joined one
- *  (`kernel/authority`'s `positionReader`); and the clock. */
+ *  scheduler and work; the handles of entities, time, calendar, money, organisations, the norms core,
+ *  `substrate/norm-binding` and contracts; the jurisdiction reader; the reader of a caller's position in a project,
+ *  which alone says who has joined one (`kernel/authority`'s `positionReader`); and the clock. */
 // canon:8djv71 — What obligations need first from other dimensions
 // canon:dhg5qm — What each dimension supplies to an obligation
 export type ObligationsStart = {
@@ -169,6 +169,7 @@ export type ObligationsStart = {
   readonly money: Money;
   readonly organisations: Organisations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly contracts: Contracts;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
@@ -344,11 +345,11 @@ export const registerHypothesisTest: (obligations: Obligations, test: Hypothesis
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 export const bindingReader: (obligations: Obligations) => BindingReader = bindingReaderImpl;
 
-/** Takes the handle, and answers the reader `substrate/norms`' `registerCommitmentsReader` is filled with: for a norm,
- *  each standing obligation whose source is a contract's clause and which commits its obligor to that norm, as a
- *  commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never as
- *  the norm binding the party; a clause of an instrument unpublished at source is answered with that instrument, which
- *  names its contract. */
+/** Takes the handle, and answers the reader `substrate/norm-binding`'s `registerCommitmentsReader` is filled with:
+ *  for a norm, each standing obligation whose source is a contract's clause and which commits its obligor to that norm,
+ *  as a commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never
+ *  as the norm binding the party; a clause of an instrument unpublished at source is answered with that instrument,
+ *  which names its contract. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 

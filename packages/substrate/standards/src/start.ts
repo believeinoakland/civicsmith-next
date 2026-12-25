@@ -11,6 +11,7 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
 import { type Norms, registerLayer } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -36,12 +37,13 @@ type Run<T extends JsonValue> = (
 export function startStandards(
   ops: PackageOps,
   norms: Norms,
+  bindings: NormBindings,
 ): Outcome<
   C.Standards,
   C.RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernelCode?: N.KindsClosed | N.Claimed | N.RegistrationMalformed }
 > {
-  const state = new StandardsState(norms);
+  const state = new StandardsState(norms, bindings);
   const registered = registerLayer(norms, {
     layer: D.PACKAGE_NAME,
     kinds: [

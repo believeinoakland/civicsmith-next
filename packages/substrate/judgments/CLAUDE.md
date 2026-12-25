@@ -25,4 +25,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/court-citations`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`. No third-party dependency. Tests also use `kernel/record`, `kernel/passages`, `kernel/scheduler`, `kernel/work`, `kernel/provenance`, `found/jurisdictions`, `substrate/money`, `substrate/norm-binding`, `substrate/traverse` and `tools/workers-test`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/court-citations`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`. No third-party dependency. Tests also use `kernel/record`, `kernel/passages`, `kernel/scheduler`, `kernel/work`, `kernel/provenance`, `found/jurisdictions`, `substrate/money`, `substrate/norm-binding`, `substrate/traverse`, `tools/workers-test` and `tools/world-norms`.

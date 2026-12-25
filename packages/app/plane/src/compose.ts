@@ -360,7 +360,12 @@ import {
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
+import {
+  NORM_BINDING_PACKAGE,
+  NORMS_WORK_KIND,
+  registerCommitmentsReader,
+  startNormBinding,
+} from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
   NORM_BUNDLE,
@@ -907,8 +912,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const norms = kept(
     startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
   );
+  const bindings = kept(
+    startNormBinding({
+      ...holds(NORM_BINDING_PACKAGE),
+      ...common,
+      record: recordOf(NORM_BINDING_PACKAGE),
+      norms,
+      entities,
+      time,
+    }),
+  );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms));
+  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -931,6 +946,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       money,
       organisations,
       norms,
+      bindings,
       contracts,
     }),
   );
@@ -943,6 +959,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       obligations,
       norms,
+      bindings,
       policies,
       captures: captureReader(safety),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
@@ -1313,7 +1330,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerBindingReader(organisations, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
     () => registerSourceReader(organisations, sourceReader(sources)),
-    () => registerCommitmentsReader(norms, commitmentsReader(obligations)),
+    () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
