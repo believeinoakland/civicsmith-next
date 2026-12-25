@@ -4,17 +4,15 @@ import assert from "node:assert/strict";
 import { arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
 import { heldDocument } from "@civicsmith/intake-review";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
-import { type ExpungeGround, tombstones } from "@civicsmith/kernel-store";
+import { type Instant } from "@civicsmith/kernel-grammar";
+import { type ExpungeGround } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attributionsChanged,
   discardItems,
   expungeDetail,
-  expungedUnderHold,
   expungeItem,
   giversStated,
-  type InboxId,
   markPaidResult,
   mayBeShown,
   paidMarks,
@@ -24,23 +22,18 @@ import {
   recordConsent,
   recordGiver,
   recordShownGenuine,
-  returnItem,
   shownGenuineStated,
   source,
-  waitingFile,
 } from "../../contract.ts";
 import {
   actor,
   at,
   type CallerName,
-  DAY,
   HOUR,
   id,
   kept,
-  MINUTE,
   refusedWith,
   SECRET,
-  TIPS,
   value,
   WORDS,
   type World,

@@ -4,20 +4,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { Nature, Op } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as contract from "../../contract.ts";
-import {
-  at,
-  type CallerName,
-  DAY,
-  id,
-  kept,
-  refusedWith,
-  SECRET,
-  STATED,
-  TIPS,
-  WORDS,
-  type World,
-  world,
-} from "./support.ts";
+import { at, type CallerName, DAY, kept, refusedWith, SECRET, TIPS, WORDS, type World, world } from "./support.ts";
 
 type AnyOp = Op<unknown, JsonValue, string, Nature>;
 const NAME = { kind: "name", value: "Rosa Diaz" } as const;
