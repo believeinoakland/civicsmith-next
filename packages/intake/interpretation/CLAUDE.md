@@ -56,7 +56,21 @@ Rules a change must keep:
 
 ## How it is built
 
-An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last. `src/declare.ts` has the declaration and the fixed values, `src/tables.ts` the tables, and `src/readings.ts` a reading for each table that travels, made from the list of them.
+The head of `src/state.ts` has which place answers each fact, and the tables of what goes through states. The code follows them.
+
+- `declare.ts`, `tables.ts`, `values.ts`, `platform.ts`: the declaration, the tables, the shared shapes, and what of the runtime is used.
+- `state.ts`: the state that the handle is, the other object that the hold is, transactions, and `textStands`, the one judge of whether a call may be told of a document.
+- `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused.
+- `given.ts`: the text a reader is given, made of a document's units, and the places its offsets stand at.
+- `kinds.ts`, `civic.ts`: every kind of document, `found/recognisers`' and, made content types here, `found/readers-civic`'s. The registry is made anew for each document, since some kinds are read by its address, a page's markup or a sheet's cells.
+- `judging.ts`, `reading.ts`: `judgeKind` and `readAsKind`. A kind that goes by a page's markup is never read from the page's words, which would tell of nothing found.
+- `found.ts`, `names.ts`: what was found, as it is kept, and the words that names are found by. Both are cut into rows, or one row a document and word, so that a long list lands in one transaction.
+- `landing.ts`: `landKind`, `followPicture`, `voidKind`. `looking.ts`: the looks, and the frontier of the meaning level. `told.ts`: `kindsTold`.
+- `start.ts`, `work.ts`, `forgetting.ts`: the start, the lists of consumers and ops, and what goes with a document.
+
+A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.
+
+An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last.
 
 ## Dependencies
 

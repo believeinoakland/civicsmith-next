@@ -11,19 +11,30 @@ import { aboutDocument, budgetSheets, contextOf, kindsFor, readsMarkup } from ".
 import { Landing } from "./state.ts";
 import { asJson } from "./values.ts";
 
+/** Every text a thing found holds. */
+const textsIn = (value: unknown): readonly string[] => {
+  if (typeof value === "string") return [value];
+  return typeof value === "object" && value !== null ? Object.values(value).flatMap(textsIn) : [];
+};
 /** The places a thing was read at, each once: of a line of a budget, its cell; of any other, the units its reader read
  *  it in. */
 function placesOf(entity: Entity, given: TextGiven): readonly { place: Extent; machineRead: boolean }[] {
   const places = new Map<string, { place: Extent; machineRead: boolean }>();
+  const words = [entity.key, ...textsIn(entity.label), ...textsIn(entity.facts)];
   for (const source of entity.occurrences ?? [entity.source ?? null]) {
     if (source === null) continue;
     const cell = source as unknown as { readonly cell?: string; readonly sheet?: string | null };
-    const found =
-      cell.cell === undefined
-        ? given.pieceOf(source)
-        : { place: { kind: "sheet-cell", sheet: cell.sheet ?? "", cell: cell.cell } as Extent, machineRead: false };
-    if (found !== undefined)
-      places.set(canonicalExtent(found.place), { place: found.place, machineRead: found.machineRead });
+    if (cell.cell !== undefined) {
+      const place = { kind: "sheet-cell", sheet: cell.sheet ?? "", cell: cell.cell } as Extent;
+      places.set(canonicalExtent(place), { place, machineRead: false });
+      continue;
+    }
+    const piece = given.pieceOf(source);
+    if (piece !== undefined)
+      places.set(canonicalExtent(piece.place), {
+        place: piece.place,
+        machineRead: given.mayBeMachines(piece, words),
+      });
   }
   return [...places.values()];
 }

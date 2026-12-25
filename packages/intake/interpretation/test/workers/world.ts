@@ -89,6 +89,7 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
@@ -425,6 +426,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
 
   // ---- documents ----
 
+  /** Each document's digest, as the stand-in for acquisition is told it. */
+  const digests = new Map<string, string>();
+
   const evidence = { classification: "fact", criticality: "supporting" } as const;
   const purpose = { question: null, project: null } as const;
   /** Has a member bring in a file, and settles, so that it is scanned. */
@@ -445,6 +449,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     });
     await done(who, putUploadPart, { upload, index: 0, bytes });
     const { document } = await done(who, finishUpload, { upload });
+    digests.set(document, sha256(bytes));
     await settle();
     return document as Id<string>;
   }
@@ -460,6 +465,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       signIn: null,
     });
     if (ended.outcome !== "captured") assert.fail(`not captured: ${JSON.stringify(ended)}`);
+    digests.set(ended.document, sha256(bytesOf(body)));
     await settle();
     return ended.document as Id<string>;
   }
@@ -575,7 +581,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       owed: [],
       cut: null,
     } as unknown as FinishedReading;
-    const { records } = { records: { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") } };
+    const records = { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") };
     const capture = digests.get(document) ?? assert.fail("the document's digest is not known");
     const reading = value(
       transact(reader.store, records, (tx) => {
@@ -605,11 +611,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       }),
     );
   }
-  /** Each document's digest, as the stand-in for acquisition is told it. */
-  const digests = new Map<string, string>();
+
+  /** Runs what `intake/acquisition` does beside a landing, in a transaction of its own, as `voidKind` in `voidText`'s. */
+  const inTransaction = (does: (tx: Transaction) => void): void =>
+    void value(
+      transact(reader.store, { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") }, (tx) => {
+        does(tx);
+        return { ok: true as const, value: true };
+      }),
+    );
 
   return {
     clock,
+    inTransaction,
+    landing: () => landing ?? assert.fail("this world reads no text"),
     ops,
     looks,
     safety,

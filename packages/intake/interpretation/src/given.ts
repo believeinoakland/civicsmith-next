@@ -29,6 +29,10 @@ const elementOf = (place: Extent): string =>
     : canonicalExtent(place);
 const isLaterRun = (place: Extent): boolean => "run" in place && typeof place.run === "number" && place.run > 0;
 
+/** How many pieces to either side of a thing's own its words are looked for in. */
+const NEAR = 50;
+const flat = (words: string): string => words.replace(/\s+/g, " ").trim();
+
 export class TextGiven {
   readonly text: string;
   readonly pieces: readonly Piece[];
@@ -86,6 +90,16 @@ export class TextGiven {
   /** The piece that something `locate` answered stands for. */
   pieceOf(source: SourceRef): Piece | undefined {
     return this.pieces[source.kind === "pdf-page" ? Number(source.ref) : source.para];
+  }
+  /** Whether words found at a piece may be a machine's: where that piece is, or where one of them stands in no piece near
+   *  it that is the publisher's own, since a reader takes a thing's words from the lines about it too. */
+  mayBeMachines(at: Piece, words: readonly string[]): boolean {
+    if (at.machineRead) return true;
+    const n = this.pieces.indexOf(at);
+    const near = this.pieces.slice(Math.max(0, n - NEAR), n + NEAR + 1);
+    if (!near.some((piece) => piece.machineRead)) return false;
+    const own = flat(near.map((piece) => (piece.machineRead ? "\n" : this.text.slice(piece.from, piece.to))).join(" "));
+    return words.some((word) => !own.includes(flat(word)));
   }
   point(offset: number): Point | null {
     const at = this.#at(offset);
