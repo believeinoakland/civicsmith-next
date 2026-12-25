@@ -946,7 +946,8 @@ export const staleSince: (
  *  them. An input is found to read otherwise by the hourly pass that `staleSince` tells of, whoever may see the cause,
  *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
  *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
- *  and is told to nobody. */
+ *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
+ *  package that keeps one lets it leave in no export but the team's own copy. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = standingMarkImpl;
 

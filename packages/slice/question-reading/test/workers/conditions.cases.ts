@@ -430,7 +430,7 @@ export const Cases = casesObject({
   },
 
   // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
-  "the mark of what a version's legs share moves as they come to share an origin, is the first again once they don't, and can't be told over an occurrence":
+  "the mark of what a version's legs share moves as they come to share an origin and once more as that is undone, and can't be told over an occurrence they are compared by":
     async (state, env) => {
       const t = await begin(state, env);
       const paper = async (text: string, name: string) => {
@@ -452,17 +452,26 @@ export const Cases = casesObject({
       await t.account(above.id, "First", "It is good.");
       const stands = new Map<Id<string>, string>([[beneath.id, "Then"]]);
       const mark = (version = "First") => originsMark(t.w.reading, { question: above.id, version, stands });
-      const first = mark();
-      assert.notEqual(first, null);
+      const marks = [mark()];
+      const moved = () => {
+        const isNew = !marks.includes(mark());
+        marks.push(mark());
+        return isNew;
+      };
+      assert.notEqual(marks[0], null);
       // The question beneath leans on the same paper now, but not in the version it is read at.
       await t.cited(beneath.id, t.cites({ document: port.document, place: null }));
+      assert.ok(!moved());
       const issuer = { status: "determined", issuer: "Port of Oakland" } as const;
       await port.issued(issuer);
-      assert.equal(mark(), first);
+      assert.ok(moved());
       await city.issued(issuer);
-      assert.notEqual(mark(), first);
+      assert.ok(moved());
+      await city.issued(issuer);
+      assert.ok(!moved(), "the same said again is no change");
+      // Nothing is shared any more, as before, and the mark is another all the same.
       await city.issued({ status: "undetermined", otherOrigins: [] });
-      assert.equal(mark(), first);
+      assert.ok(moved());
 
       const clerk = await t.entity("office", "The Port Clerk");
       const trigger = { kind: "date", date: day("2026-12-20") };
@@ -471,8 +480,19 @@ export const Cases = casesObject({
         declareObligation,
         duty(await rule(t), clerk, trigger, { basis: "window", date: day("2027-01-05") }) as never,
       );
-      await t.cited(above.id, t.cites(await occurrenceOf(t, obligation)));
+      const due = await occurrenceOf(t, obligation);
+      const aside = await t.asked("Was the notice late?");
+      await t.cited(aside.id, t.cites(due));
+      const rests = t.cites({ kind: "inquiry", inquiry: aside.id });
+      await t.cited(above.id, { ...rests, role: "cuts_against" } as typeof rests);
       await t.account(above.id, "Second", "It is good.");
-      assert.deepEqual([mark("Second"), mark("Third"), mark()], [null, null, first]);
+      assert.notEqual(mark("Second"), null, "no set of reasons is compared by what cuts against them");
+      const three = await t.cited(above.id, rests);
+      await t.group(above.id, { One: [one], Two: [two, three] });
+      await t.account(above.id, "Third", "It is good.");
+      await t.cited(above.id, t.cites(due));
+      await t.account(above.id, "Fourth", "It is good.");
+      assert.deepEqual([mark("Third"), mark("Fourth"), mark("Fifth")], [null, null, null]);
+      assert.ok(!moved());
     },
 });
