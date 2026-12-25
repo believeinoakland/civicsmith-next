@@ -2,9 +2,15 @@
 // one within the budget. Every step is written as it is done, so that a run stopped anywhere goes on from there.
 import { decodeText } from "@civicsmith/found-formats-container";
 import { pageBounds, readListing } from "@civicsmith/found-html-capture";
-import { type CopyServed, documentFacts, documentsAt, transportOf } from "@civicsmith/intake-capture";
+import {
+  type CopyServed,
+  documentFacts,
+  documentsAt,
+  type InformationId,
+  transportOf,
+} from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
-import type { StandingOrder } from "@civicsmith/intake-gathering";
+import { type HeldLater, heldLater, type StandingOrder } from "@civicsmith/intake-gathering";
 import { heldDocuments } from "@civicsmith/intake-review";
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -323,7 +329,11 @@ function baseOf(state: SweepsState, ctx: CallContext, page: Row): string {
   return last.through.route === "archive" ? last.through.original : last.servedFrom;
 }
 
-type Candidate = { readonly address: string; readonly key: string };
+type Candidate = { readonly address: string; readonly key: string; readonly words: Set<string> };
+/** The words of a link, wherever a run found it matching: each with the listing page that has them. */
+type Worded = readonly (readonly [page: string, words: string])[];
+/** The most of those kept of one link, since a page may repeat an address without end, each time in other words. */
+const WORDINGS_MAX = 10;
 
 /** What a sweep's matching admits: in scope, under one of its paths, and with one of its terms in the link's text or
  *  its address. */
@@ -395,7 +405,13 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
     end += 1;
     if (isShort || isCut(url)) cut += 1;
     const key = addressKey(url);
-    if (!found.has(key) && matches(url, words)) found.set(key, { address: url, key });
+    const one = found.get(key);
+    // One that a page has twice, as an icon and as a title, is one link, and either may say what it leads to.
+    const isKnown = one !== undefined && (words === null || one.words.has(words) || one.words.size >= WORDINGS_MAX);
+    if (isKnown || !matches(url, words)) continue;
+    const all = one ?? { address: url, key, words: new Set<string>() };
+    found.set(key, all);
+    if (words !== null) all.words.add(words);
   }
   const all = listing.entries.length;
   const isDone = end === all;
@@ -407,13 +423,15 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
     );
     const from = Number(last?.place);
     let place = from;
-    for (const { address, key } of found.values()) {
+    for (const { address, key, words } of found.values()) {
       runIn(tx, sql`INSERT OR IGNORE INTO ${SWEPT} (sweep, address_key) VALUES (${sweep}, ${key})`);
-      // One that another page of the run listed already is the same link.
+      const here: Worded = [...words].map((one) => [String(page.address), one]);
+      // One that another page of the run listed already is the same link, and has the words of both.
       const added = runIn(
         tx,
-        sql`INSERT OR IGNORE INTO ${RUN_LINK} (sweep, n, place, address, address_key, page, state) VALUES (${sweep}, ${n}, ${place + 1}, ${address}, ${key}, ${String(page.address)}, 'todo') RETURNING place`,
+        sql`INSERT OR IGNORE INTO ${RUN_LINK} (sweep, n, place, address, address_key, page, words, state) VALUES (${sweep}, ${n}, ${place + 1}, ${address}, ${key}, ${String(page.address)}, ${JSON.stringify(here)}, 'todo') RETURNING place`,
       );
+      if (added.length === 0) addWords(tx, { sweep, n, key }, here);
       place += added.length;
     }
     runIn(
@@ -428,14 +446,60 @@ async function readPage(state: SweepsState, ctx: CallContext, act: StandingAct, 
   return isDone ? "done" : "more";
 }
 
+/** Adds words to a link that waits to be come to. */
+function addWords(
+  tx: Transaction,
+  { sweep, n, key }: { readonly sweep: string; readonly n: number; readonly key: string },
+  more: Worded,
+): void {
+  const [link] = runIn(
+    tx,
+    sql`SELECT place, words FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${n} AND address_key = ${key} AND state = 'todo'`,
+  );
+  if (link === undefined) return;
+  const had = wordsOf(link);
+  const isNew = ([page, words]: Worded[number]) => !had.some((one) => one[0] === page && one[1] === words);
+  const all = [...had, ...more.filter(isNew)].slice(0, WORDINGS_MAX);
+  if (all.length > had.length)
+    runIn(
+      tx,
+      sql`UPDATE ${RUN_LINK} SET words = ${JSON.stringify(all)} WHERE sweep = ${sweep} AND n = ${n} AND place = ${Number(link.place)}`,
+    );
+}
+const wordsOf = (link: Row): Worded => jsonOrNull<Worded>(link.words) ?? [];
+
 // ---- the links ----
 
 /** What a sweep says, as a digest: it stays the same when the sweep is only taken over or ratified again. */
 const saysOf = (act: StandingAct): string => sha256(canonicalJson(act.fields));
 
-/** Why a link that matched is not fetched, or `null`. */
+/** What a document held says of how settled its data is, and the words that say so. */
+export type SettledSo = Omit<HeldLater, "document">;
+/** Why a link is passed over, and for `later_held` the document held. */
+type Skipped = { readonly why: LinkSkipped; readonly held: HeldLater | null };
+
+/** Whether the whole team may see one of the documents given, of which 200 are looked at. */
+// canon:m3nb22 — A count is a disclosure
+const isOpenToAll = (state: SweepsState, documents: readonly InformationId[]): boolean =>
+  documentFacts(state.given.capturing, documents.slice(0, 200)).some((one) => one !== null && one.limitedTo === null);
+
+/** Why a link that matched is not fetched, or `null`. A document fewer than the whole team may see is not told of, not
+ *  even by a link being skipped, since whoever sees the sweep reads its list. */
 // canon:1g9bz7 — What a sweep's run does
-function skippedAs(state: SweepsState, act: StandingAct, run: Row, link: Row): LinkSkipped | null {
+async function skippedAs(state: SweepsState, act: StandingAct, run: Row, link: Row): Promise<Skipped | null> {
+  const why = skippedAtOnce(state, act, run, link);
+  if (why !== null) return { why, held: null };
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  for (const words of new Set(wordsOf(link).map(([, one]) => one))) {
+    const mayGoBy = (document: InformationId) => isOpenToAll(state, [document]);
+    const held = await heldLater(state.given.gathering, act.behind.member, words, mayGoBy);
+    if (held !== null) return { why: "later_held", held };
+  }
+  return null;
+}
+
+/** The same, of all that is told without asking what documents hold. */
+function skippedAtOnce(state: SweepsState, act: StandingAct, run: Row, link: Row): LinkSkipped | null {
   const address = String(link.address);
   if (isClosed(state, address)) return "address_closed";
   const swept = state.row(
@@ -443,13 +507,8 @@ function skippedAs(state: SweepsState, act: StandingAct, run: Row, link: Row): L
   );
   if (Number(swept?.filed) === 1) return "already_filed";
   if (swept?.refused_fields === saysOf(act)) return "format_not_taken_before";
-  // A document fewer than the whole team may see is not told of, not even by being skipped.
-  // canon:m3nb22 — A count is a disclosure
   const held = bothSchemes(String(link.address_key)).flatMap((one) => documentsAt(state.given.capturing, one));
-  if (held.length > 0) {
-    const facts = documentFacts(state.given.capturing, held.slice(0, 200));
-    if (facts.some((one) => one !== null && one.limitedTo === null)) return "already_held";
-  }
+  if (held.length > 0 && isOpenToAll(state, held)) return "already_held";
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
   return Number(run.asked) >= fieldsOf<SweepFields>(act).budget.perRun ? "budget_spent" : null;
 }
@@ -462,11 +521,19 @@ const nextLink = (state: SweepsState, run: Row): Row | null =>
     sql`SELECT l.* FROM ${RUN_LINK} l JOIN ${SWEPT} s ON s.sweep = l.sweep AND s.address_key = l.address_key WHERE l.sweep = ${String(run.sweep)} AND l.n = ${Number(run.n)} AND l.state IN ('asking', 'todo') ORDER BY l.state, s.asked_ms IS NOT NULL, s.asked_ms, s.seq LIMIT 1`,
   );
 
-const setLink = (tx: Transaction, link: Row, state: string, why: string | null = null, now: number | null = null) =>
+const setLink = (tx: Transaction, link: Row, state: "todo" | "asking", now: number | null = null) =>
   runIn(
     tx,
-    sql`UPDATE ${RUN_LINK} SET state = ${state}, why = ${why}, asked_ms = COALESCE(${now}, asked_ms) WHERE sweep = ${String(link.sweep)} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
+    sql`UPDATE ${RUN_LINK} SET state = ${state}, asked_ms = COALESCE(${now}, asked_ms) WHERE sweep = ${String(link.sweep)} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
   );
+
+function skipLink(tx: Transaction, link: Row, { why, held }: Skipped): void {
+  const { document = null, ...later } = held ?? {};
+  runIn(
+    tx,
+    sql`UPDATE ${RUN_LINK} SET state = 'skipped', why = ${why}, words = NULL, document = ${document}, later = ${held === null ? null : written(later)} WHERE sweep = ${String(link.sweep)} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
+  );
+}
 
 /** Writes what fetching a link came to, and what the sweep remembers of it. `says` is what the sweep said as it asked,
  *  as a digest, or `null` where it may have said something else than it does now. */
@@ -494,7 +561,7 @@ function takeLink(state: SweepsState, link: Row, came: AddressMet, says: string 
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${RUN_LINK} SET state = ${came.came === "open" ? "waiting" : "fetched"}, found = ${written(found)}, route = ${came.route}, moved_to = ${came.movedTo}, document = ${document}, filed = ${bit(filed)} WHERE sweep = ${sweep} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
+      sql`UPDATE ${RUN_LINK} SET state = ${came.came === "open" ? "waiting" : "fetched"}, words = ${came.came === "open" ? textOrNull(link.words) : null}, found = ${written(found)}, route = ${came.route}, moved_to = ${came.movedTo}, document = ${document}, filed = ${bit(filed)} WHERE sweep = ${sweep} AND n = ${Number(link.n)} AND place = ${Number(link.place)}`,
     );
     runIn(
       tx,
@@ -546,13 +613,13 @@ async function step(state: SweepsState, ctx: CallContext, act: StandingAct, run:
   const link = nextLink(state, run);
   if (link === null) return "done";
   if (link.state === "todo") {
-    const why = skippedAs(state, act, run, link);
-    if (why !== null) {
-      state.write(null, (tx) => setLink(tx, link, "skipped", why));
+    const skipped = await skippedAs(state, act, run, link);
+    if (skipped !== null) {
+      state.write(null, (tx) => skipLink(tx, link, skipped));
       return "on";
     }
     state.write(null, (tx) => {
-      setLink(tx, link, "asking", null, state.now());
+      setLink(tx, link, "asking", state.now());
       runIn(tx, sql`UPDATE ${RUN} SET asked = asked + 1 WHERE sweep = ${sweep} AND n = ${n}`);
     });
   }

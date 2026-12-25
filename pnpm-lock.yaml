@@ -2185,6 +2185,9 @@ importers:
       '@civicsmith/fleet-archive-worker':
         specifier: workspace:*
         version: link:../../fleet/archive-worker
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats

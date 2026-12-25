@@ -3197,6 +3197,10 @@ export const OWNERS_REFUSALS = {
       "Choose one of the letters offered for received copies.",
     ],
     part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],

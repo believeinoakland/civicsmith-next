@@ -52,6 +52,7 @@ import {
   gatheringArrivalSignedInAs,
   gatheringAskedByBy,
   gatheringEntryStateEntry,
+  gatheringHeldLater,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
 import { inbox } from "./intake-inbox.ts";
@@ -261,6 +262,7 @@ export const VOCABULARIES = {
   capture,
   gathering,
   "gathering.asked-by.by": gatheringAskedByBy,
+  "gathering.held-later": gatheringHeldLater,
   "gathering.arrival.came": gatheringArrivalCame,
   "gathering.arrival.signed-in-as": gatheringArrivalSignedInAs,
   "gathering.page-part.kind": gatheringPagePartKind,

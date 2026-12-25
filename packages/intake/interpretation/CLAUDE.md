@@ -79,7 +79,7 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `proposed.ts`: what is proposed or stated, judged before it is held and again as it is taken up: its form, its words against the document's, what a name earns and the cap of the rest. Every refusal tells which one of a list it is about (`position`, from 1; `row` and `column` of a cell).
 - `proposals.ts`: asking for work, receiving a proposal, the list of open ones, taking one up or setting it aside, and stating names without one. Nothing is judged or read in the transaction that writes.
 - `stated.ts`: stated readings as they are held, shown and withdrawn; and whether words still stand at a place, walked a unit at a time, since a whole document may be longer than is held at once.
-- `measured.ts`: what is said of data, and the rows by which the same data is found. `states.ts`: how settled a document says its data is, and which documents hold it in another state.
+- `measured.ts`: what is said of data, and the rows by which the same data is found. `states.ts`: how settled a document says its data is, and which documents hold it in another state, asked by a document, by data described or by a title. `standings.ts`: which standing is settled, and the one list of words by which a title says one. `titled.ts`: whole words in a title, whom it names, and what in it tells more than the data named.
 - `resolving.ts`: one run at the names of a stated reading, a turn of `part-asked`. `rebuilding.ts`: what is made again in a copy put back.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start and the slots, the lists of consumers and ops, and what goes with a document.
 
