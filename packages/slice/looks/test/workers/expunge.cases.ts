@@ -1,10 +1,29 @@
 // Expunging the words kept beside the log: by a member who can read them, or by the thing purged that the look they are
 // kept with names; the row that says who looked and what was found always stays.
 import assert from "node:assert/strict";
-import type { ExpungeGround, HoldCheck } from "@civicsmith/kernel-store";
+import {
+  append as appendRow,
+  askHold,
+  bindPackage,
+  declareTable,
+  type ExpungeGround,
+  type HoldCheck,
+  type OneBundle,
+  openStore,
+  parseStoreName,
+  type Row,
+  type TableDeclaration,
+  transact,
+  type WholeStore,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  carryLook,
+  cutLookAddress,
   expungeWords,
+  forgetLookWords,
+  LOOKS_PACKAGE,
+  type LookAuthority,
   type LookGiven,
   type LookId,
   readLead,
@@ -18,20 +37,27 @@ import {
 } from "../../contract.ts";
 import {
   absent,
+  actor,
   ask,
+  byScheduler,
   type CallerName,
   type Captured,
   capture,
+  code,
   digest,
   expungings,
   id,
   instant,
+  inTx,
   logged,
   OPENED,
   OTHER,
   present,
   purgeDocument,
   refusedWith,
+  remove,
+  rowsHeld,
+  STEPS,
   searched,
   show,
   TIPS,
@@ -71,6 +97,41 @@ async function sweeping(s: DurableObjectState, holds?: HoldCheck): Promise<World
   const w = await world(s, holds === undefined ? {} : { holds });
   show(w, "sweep SWP-1", "ann", "bo", "scheduler", "operator");
   return w;
+}
+
+/** Forgets what was taken from a source, as the package that expunges it does, in its own transaction. */
+const forget = (
+  w: World,
+  source: string,
+  ground: ExpungeGround = UNLAWFUL,
+  over: WholeStore | OneBundle = { form: "whole" },
+) =>
+  askHold(w.intakeStore, over, (hold) =>
+    inTx(w, (tx) => forgetLookWords(w.looks, tx, id(source), ground, w.ctx.ann.caller, hold)),
+  );
+
+const NAME = "Jane Roe, the complainant";
+const LINKED = "https://clerk.example.gov/complaints/jane-roe";
+const MOVED = "https://clerk.example.gov/archive/jane-roe";
+const at = (address: string) => ({ kind: "address", address }) as const;
+const GONE = { kind: "address", address: null } as const;
+const WITHHELD = { ...GONE, withheld: true } as const;
+
+/** A look at a name a document mentions, one at an address it links to, and one that read an address in it. */
+function taken(w: World, { document }: Captured) {
+  const named = { kind: "reference", reference: NAME, document } as const;
+  const given = [
+    { level: "meaning", authority: { kind: "extraction", document }, subject: named },
+    { authority: { kind: "link", document }, subject: at(LINKED), state: "present", result: at(MOVED) },
+    { authority: { kind: "derivation", from: [document] }, subject: at(LINKED) },
+  ] as const satisfies readonly Partial<LookGiven>[];
+  const looks = given.map((one) => logged(w, absent(w, one)));
+  const read = (who: CallerName) =>
+    looks.map((look) => {
+      const { subject, result } = value(readLook(w.looks, w.ctx[who], look));
+      return [subject, result];
+    });
+  return { named, looks, read };
 }
 
 export const Cases = casesObject({
@@ -362,5 +423,244 @@ export const Cases = casesObject({
       refusedWith(await wipe(w, { purged: held.document }, UNLAWFUL, "run1"), "assistant_fenced");
       refusedWith(await wipe(w, { purged: held.document }, UNLAWFUL, "operator"), "class_refused");
       assert.equal(wordsOf(w, look), WORDS);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+  "what looks took from a document goes from every table with it, and from every comparison; the looks stay, and another's address too":
+    async (s) => {
+      const w = await sweeping(s);
+      const [held, other] = [capture(w, "complaint"), capture(w, "agenda")];
+      const { named, looks, read } = taken(w, held);
+      const beside = taken(w, other);
+      const own = logged(w, absent(w, { subject: at("https://clerk.example.gov/roe") }));
+      const before = looks.map((look) => value(readLook(w.looks, w.ctx.ann, look)));
+      value(await forget(w, held.document, UNLAWFUL, { form: "bundle", bundle: held.document }));
+      const none = { ...named, reference: null };
+      assert.deepEqual(read("ann"), [
+        [none, null],
+        [GONE, GONE],
+        [GONE, null],
+      ]);
+      assert.deepEqual(
+        looks.map((look) => value(readLook(w.looks, w.ctx.ann, look))),
+        before.map((look, n) => ({
+          ...look,
+          subject: n === 0 ? none : GONE,
+          result: look.result === null ? null : GONE,
+        })),
+      );
+      assert.deepEqual(expungings(w), [
+        ["look_words", { source: held.document }, false],
+        ["look_found", { source: held.document }, false],
+      ]);
+      const asked = (subject: typeof named | ReturnType<typeof at>, level: "meaning" | "documents") =>
+        subjectsLooked(w.looks, w.ctx.ann, level, [{ subject, entered: null, trace: "none" }])[0];
+      assert.equal(asked(named, "meaning")?.looked, false);
+      const [, , derived] = beside.looks;
+      const still = asked(at(LINKED), "documents");
+      assert.equal(still?.looked === true && still.latest.id, derived, "the same address, as another document gave it");
+      assert.deepEqual(value(readLook(w.looks, w.ctx.ann, own)).subject, at("https://clerk.example.gov/roe"));
+      value(await forget(w, other.document));
+      assert.ok(!/jane|complainant/i.test(rowsHeld(s)), "no table holds any of it");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a look handed over after its document was expunged is recorded without what it took, and one handed over again is answered as before":
+    async (s) => {
+      const w = await sweeping(s);
+      const held = capture(w, "complaint");
+      const look = absent(w, { authority: { kind: "link", document: held.document }, subject: at(LINKED) });
+      const hand = (message: string) => carryLook(w.looks, STEPS, message, byScheduler(w), look);
+      const first = value(hand("m-1"));
+      refusedWith(
+        carryLook(w.looks, STEPS, "m-1", byScheduler(w), { ...look, subject: at(MOVED) }),
+        "message_reused",
+        "another address",
+      );
+      value(await forget(w, held.document));
+      assert.deepEqual(value(hand("m-1")), first);
+      const late = value(hand("m-2"));
+      if (late.logged !== "row") assert.fail("it is compared with none, so it is no revisit");
+      assert.deepEqual(value(readLook(w.looks, w.ctx.ann, late.look)).subject, GONE);
+      assert.ok(!rowsHeld(s).includes("jane"));
+    },
+
+  // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a message counted on a look that found another address is told from one reused, until its document is expunged or that address cut":
+    async (s) => {
+      const w = await sweeping(s);
+      const held = capture(w, "complaint");
+      const found = (address: string, change: "first" | "unchanged" = "unchanged") =>
+        present(w, held, {
+          authority: { kind: "link", document: held.document },
+          subject: at(LINKED),
+          result: at(address),
+          change,
+        });
+      const hand = (message: string, address: string) =>
+        carryLook(w.looks, STEPS, message, byScheduler(w), found(address));
+      const [first, second] = [`${MOVED}?copy=1`, `${MOVED}?copy=2`];
+      logged(w, found(MOVED, "first"));
+      const answers = [value(hand("m-1", first)), value(hand("m-2", second))];
+      assert.deepEqual(
+        answers.map((one) => one.logged),
+        ["counted", "counted"],
+      );
+      for (const other of [second, MOVED]) refusedWith(hand("m-1", other), "message_reused", other);
+      assert.deepEqual(value(hand("m-1", first)), answers[0]);
+      value(
+        await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+          inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: first, kept: MOVED, hold })),
+        ),
+      );
+      assert.ok(!rowsHeld(s).includes("copy=1"));
+      assert.deepEqual(value(hand("m-1", first)), answers[0]);
+      value(await forget(w, held.document));
+      assert.ok(!rowsHeld(s).includes("jane"));
+      assert.deepEqual(value(hand("m-2", second)), answers[1]);
+    },
+
+  // canon:0c6kn6 — Purge
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a purge of the document takes what looks took from it, and leaves the looks to a call with no member behind it":
+    async (s) => {
+      const w = await sweeping(s);
+      const held = capture(w, "complaint");
+      const { named, looks, read } = taken(w, held);
+      await purgeDocument(w, held);
+      for (const look of looks) refusedWith(readLook(w.looks, w.ctx.ann, look), "look_unknown");
+      assert.deepEqual(read("operator"), [
+        [{ ...named, reference: null }, null],
+        [GONE, GONE],
+        [GONE, null],
+      ]);
+      logged(w, absent(w, { level: "meaning", subject: named }));
+      assert.ok(!/jane|complainant/i.test(rowsHeld(s)));
+    },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "while the document is out of use nobody is told what looks took from it, and it comes back with the document":
+    async (s) => {
+      const w = await sweeping(s);
+      const held = capture(w, "complaint");
+      const { named, looks, read } = taken(w, held);
+      const shown = read("ann");
+      assert.deepEqual(shown[1], [at(LINKED), at(MOVED)]);
+      const hidden = [
+        [{ ...named, reference: null, withheld: true }, null],
+        [WITHHELD, WITHHELD],
+        [WITHHELD, null],
+      ];
+      w.held.set(held.document, { use: "held", code: code("awaiting_scan") });
+      for (const who of ["ann", "scheduler", "operator"] as const) assert.deepEqual(read(who), hidden, who);
+      const [found] = subjectsLooked(w.looks, w.ctx.ann, "meaning", [{ subject: named, entered: null, trace: "none" }]);
+      assert.equal(found?.looked === true && found.latest.id, looks[0]);
+      w.held.delete(held.document);
+      assert.deepEqual(read("ann"), shown);
+      remove(w, held);
+      assert.deepEqual(read("ann"), hidden, "removed from the live record");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "the address asked of a register goes with the import, cut back before or not, and that of one watched too": async (
+    s,
+  ) => {
+    const w = await sweeping(s);
+    const authority = { kind: "register", act: id("RIMP-1") } as const;
+    const watched: LookAuthority = { kind: "follow", act: authority.act };
+    for (const kind of ["register", "follow"]) show(w, `${kind} RIMP-1`, "ann");
+    const [asked, short] = ["https://data.example.gov/rows?licence=4417", "https://data.example.gov/rows"];
+    const look = logged(w, absent(w, { authority, subject: at(asked), state: "present", result: at(asked) }));
+    const again = logged(w, absent(w, { authority, subject: at("https://data.example.gov/rows?licence=52") }));
+    const weekly = absent(w, { authority: watched, subject: at(asked), state: "present", result: at(asked) });
+    const later = logged(w, weekly);
+    value(
+      await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+        inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: asked, kept: short, hold })),
+      ),
+    );
+    const cut = value(readLook(w.looks, w.ctx.ann, look));
+    const { subject } = cut;
+    assert.equal(subject.kind === "cut_address" && subject.address, short);
+    assert.deepEqual(cut.result, subject);
+    assert.ok(!rowsHeld(s).includes("4417"));
+    value(await forget(w, "RIMP-1"));
+    for (const one of [look, again, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).subject, GONE);
+    for (const one of [look, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).result, GONE);
+    assert.ok(!rowsHeld(s).includes("data.example.gov"));
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "under a hold what was taken from a document stays on the confidential ground, and goes on another": async (s) => {
+    const w = await sweeping(s, async () => true);
+    const held = capture(w, "complaint");
+    const { read } = taken(w, held);
+    const shown = read("ann");
+    refusedWith(await forget(w, held.document, CONFIDENTIAL), "hold_in_place");
+    assert.deepEqual(read("ann"), shown);
+    const untouched = capture(w, "agenda");
+    refusedWith(await forget(w, untouched.document, CONFIDENTIAL), "hold_in_place", "nothing is held of it yet");
+    const { named, read: readLater } = taken(w, untouched);
+    assert.deepEqual(readLater("ann")[0], [named, null], "so it was not forgotten");
+    value(await forget(w, held.document));
+    assert.deepEqual(expungings(w)[0], ["look_words", { source: held.document }, true]);
+    assert.deepEqual(
+      wordsExpungedUnderHold(w.looks, null, 10).expunged,
+      [],
+      "whoever expunges the document tells of it",
+    );
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "words recorded before they named their source are read and expunged as before, and a reference is withheld with its document":
+    async (s) => {
+      const clock = { now: () => OPENED };
+      const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+      const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
+      const tables = LOOKS_PACKAGE.tables
+        .filter(({ name }) => ["look", "look_words"].includes(name))
+        .map((one) =>
+          String(one.name) === "look"
+            ? one
+            : value(declareTable({ ...one, bundleColumn: null, migrations: one.migrations.slice(0, 1) })),
+        );
+      const earlier = value(bindPackage(store, { ...LOOKS_PACKAGE, tables }));
+      const add = (name: string, row: Row) =>
+        value(
+          transact(
+            earlier,
+            { producedBy: { component: LOOKS_PACKAGE.name, version: "0.1.0" }, actor: actor("operator") },
+            (tx) => appendRow(tx, tables.find((one) => String(one.name) === name) as TableDeclaration, row),
+          ),
+        );
+      const [look, authority] = ["look-1", '{"act":"SWP-1","kind":"sweep"}'];
+      const made = { at: instant(OPENED), ms: OPENED, made_by: "scheduler", class: "scheduler", level: "documents" };
+      const said = { authority, authority_key: authority, state: "looked_absent" };
+      const none = { condition: null, bound: null, result: null, change: null, detail: null, first_order: null };
+      const rest = { governed: 0, ends_run: 0, homes: "{}", recorded_at: instant(OPENED) };
+      const document = "DOC-2026-0001";
+      for (const [one, subject, words] of [
+        [look, '{"kind":"described"}', WORDS],
+        ["look-2", `{"document":"${document}","kind":"reference"}`, NAME],
+      ] as const) {
+        add("look", { id: one, subject, subject_key: one, ...made, ...said, ...none, ...rest });
+        add("look_words", { look: one, subject, words });
+      }
+      const w = await sweeping(s);
+      assert.equal(capture(w, "complaint").document, document);
+      const named = { kind: "reference", reference: NAME, document };
+      const read = () => value(readLook(w.looks, w.ctx.ann, "look-2" as LookId)).subject;
+      assert.deepEqual(read(), named);
+      w.held.set(document, { use: "held", code: code("awaiting_scan") });
+      assert.deepEqual(read(), { ...named, reference: null, withheld: true });
+      w.held.delete(document);
+      value(await wipe(w, { look: "look-2" }));
+      assert.deepEqual(read(), { ...named, reference: null });
+      assert.equal(wordsOf(w, look as LookId), WORDS);
+      value(await wipe(w, { look }));
+      assert.equal(wordsOf(w, look as LookId), null);
     },
 });

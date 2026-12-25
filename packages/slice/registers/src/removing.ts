@@ -21,10 +21,12 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { forgetLookWords } from "@civicsmith/slice-looks";
 import type { ImportId, RegisterWordsItem, RowId, RowRemoved } from "../contract.ts";
 import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
 import { namedRow } from "./describing.ts";
 import { hurry, letGo, readHeld } from "./files.ts";
+import { filterDigest } from "./filter.ts";
 import type { Place } from "./ids.ts";
 import { seenImport } from "./importing.ts";
 import { digestsOf, heldRead, keyOf, looseOf } from "./matching.ts";
@@ -39,6 +41,7 @@ import { add, RegistersState, runIn } from "./state.ts";
 import {
   BARRED,
   BARRING,
+  COUNTED,
   COUNTING_FILE,
   FILE,
   GONE,
@@ -400,7 +403,9 @@ export async function expungeRegisterWords(
   const fault = groundFault(state, ground, reason);
   if (fault !== null) return refuse(fault);
   const bundle = id as Id<string>;
-  return await askHold(state.given.store, { form: "bundle", bundle }, (hold) =>
+  // What was asked for an import was asked for the counts of its filter too, which belong to no bundle.
+  const over = "register" in of ? ({ form: "bundle", bundle } as const) : ({ form: "whole" } as const);
+  return await askHold(state.given.store, over, (hold) =>
     state.commit(ctx.caller, (tx) => {
       const held = holdFault(ground, hold);
       if (held !== null) return refuse(held);
@@ -428,7 +433,7 @@ function forgetImport(
   const row = seenImport(state, ctx, id) as Row;
   const last = readingRow(state, Number(row.last));
   if (last !== null && isUnderWay(String(last.doing)))
-    cutReading(state, tx, Number(row.last), { why: "stopped", by: ctx.caller });
+    cutReading(state, tx, ctx, Number(row.last), { why: "stopped", by: ctx.caller });
   const view = must(readBundle(record, ctx, id), "the reading of an import's bundle");
   must(deleteBundle(record, tx, ctx, { bundle: id, base: view.version, reason }), "the deletion of an import");
   must(expungeHistory(record, tx, ctx, { bundle: id, versions: "every", ground, hold }), "the expunging of an import");
@@ -437,7 +442,7 @@ function forgetImport(
   for (const plan of runIn(tx, sql`SELECT plan, asked, reading FROM ${PLAN}`)) {
     if (written(json<{ readonly filter: object }>(plan.asked).filter) !== row.filter) continue;
     runIn(tx, sql`DELETE FROM ${PLAN} WHERE plan = ${plan.plan ?? null}`);
-    if (plan.reading !== null) forgetCount(state, tx, Number(plan.reading));
+    if (plan.reading !== null) forgetCount(state, tx, ctx, Number(plan.reading));
   }
   // So does the address that answered to one number of it.
   runIn(
@@ -445,4 +450,14 @@ function forgetImport(
     sql`UPDATE ${FILE} SET address = NULL, source = NULL, asks = NULL WHERE answers = 1 AND reading IN (SELECT reading FROM ${READING} WHERE import = ${id})`,
   );
   runIn(tx, sql`UPDATE ${READING} SET filter = '{}', import = NULL WHERE import = ${id}`);
+  // And the log of looks, under the import and under each count of the same filter, whose plan may be gone by now.
+  const counted = runIn(
+    tx,
+    sql`DELETE FROM ${COUNTED} WHERE filter_digest = ${filterDigest(String(row.filter_key))} RETURNING plan`,
+  );
+  for (const act of [id, ...counted.map(({ plan }) => String(plan))])
+    must(
+      forgetLookWords(state.given.looks, tx, act as Id<string>, ground, ctx.caller, hold),
+      "the forgetting of what was asked of a source",
+    );
 }

@@ -2,7 +2,15 @@
 // here reads storage or the clock.
 import { canonicalJson, compareInstants, type Instant, type JsonValue, parseSha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
-import type { LookAuthority, LookResult, LookSubject, WebSearchSubject } from "../contract.ts";
+import type { Row } from "@civicsmith/kernel-store";
+import type {
+  AddressSubject,
+  CutAddress,
+  LookAuthority,
+  LookResult,
+  LookSubject,
+  WebSearchSubject,
+} from "../contract.ts";
 
 /** The longest words of a described subject, in characters, and the most bytes of one part of a look as JSON. */
 export const LOOK_WORDS_MAX = 2000;
@@ -124,16 +132,107 @@ export function webSearchOf(value: unknown): WebSearchSubject | null {
   return engine === null || isEngine(engine) ? { kind: "web_search", engine } : null;
 }
 
-/** A subject as a row of the log holds it, and the words kept apart from it, `null` for a subject that has none. */
+/** The document or the act that the addresses of a look made under an authority were taken from, or `null`. A register's
+ *  import that is watched is read under `follow`, by its own id. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function sourceOf(authority: LookAuthority): string | null {
+  switch (authority.kind) {
+    case "link":
+    case "extraction":
+      return authority.document;
+    case "derivation":
+      return authority.from.length === 1 ? (authority.from[0] ?? null) : null;
+    case "register":
+    case "follow":
+      return authority.act;
+    default:
+      return null;
+  }
+}
+
+/** An address as a look holds one, cut back or not. */
+export type AddressPart = AddressSubject | CutAddress;
+
+/** An address as it stands apart from its row, and, below, read back. The mark of one cut back stands apart with it. */
+export const apartOf = (part: AddressPart): string =>
+  part.kind === "address" ? part.address : canonicalJson({ address: part.address, was: part.was });
+export const addressOf = (kind: AddressPart["kind"], apart: string): AddressPart =>
+  kind === "address" ? { kind, address: apart } : { kind, ...json<Omit<CutAddress, "kind">>(apart) };
+
+/** What stands apart from a row, and the document or the act it was taken from, `null` for what is the looker's. */
+export type Apart = { readonly text: string; readonly source: string | null };
+
+/** A look as its row of the log holds it, and what stands apart from it: its subject's words or address, and the address
+ *  of what it found, each `null` where the row says all. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export function partedOf(subject: LookSubject | WebSearchSubject): {
-  readonly held: object;
-  readonly words: string | null;
+export function partedOf({
+  authority,
+  subject,
+  result,
+}: {
+  readonly authority: LookAuthority;
+  readonly subject: LookSubject | WebSearchSubject;
+  readonly result: LookResult | null;
+}): {
+  readonly subject: object;
+  readonly words: Apart | null;
+  readonly result: object | null;
+  readonly found: Apart | null;
 } {
-  if (subject.kind === "described") return { held: { kind: "described" }, words: subject.words };
-  if (subject.kind === "reference")
-    return { held: { kind: "reference", document: subject.document }, words: subject.reference };
-  return { held: subject, words: null };
+  const source = sourceOf(authority);
+  const found = source !== null && result?.kind === "address" ? { text: apartOf(result), source } : null;
+  const what = { result: found === null ? result : { kind: "address" }, found };
+  if (subject.kind === "described")
+    return { ...what, subject: { kind: "described" }, words: { text: subject.words, source: null } };
+  if (subject.kind === "reference") {
+    const { document, reference } = subject;
+    return { ...what, subject: { kind: "reference", document }, words: { text: reference, source: document } };
+  }
+  return source !== null && subject.kind === "address"
+    ? { ...what, subject: { kind: "address" }, words: { text: apartOf(subject), source } }
+    : { ...what, subject, words: null };
+}
+
+/** What the looks at one subject are found by: the key equal subjects share in their rows; and, where it may stand apart
+ *  from them, the rest of the subject as its row then holds it, with what stands apart. */
+export type Match = { readonly key: string | null; readonly rest: string | null; readonly words: string | null };
+
+/** An address is matched both ways, since only some of the looks at it took it from a source. */
+const addressMatch = (part: AddressPart): Match => ({
+  key: keyOf(part),
+  rest: keyOf({ kind: part.kind }),
+  words: apartOf(part),
+});
+
+/** What a subject's equals are found by. A search of the open web has none, so it is found by nothing. */
+// canon:arfq6z — What each level's looks record
+export function matchOf(subject: LookSubject | WebSearchSubject): Match {
+  switch (subject.kind) {
+    case "web_search":
+      return { key: null, rest: null, words: null };
+    case "address":
+      return addressMatch(subject);
+    case "described":
+      return { key: null, rest: keyOf({ kind: "described" }), words: subject.words };
+    case "reference":
+      return { key: null, rest: keyOf({ kind: "reference", document: subject.document }), words: subject.reference };
+    default:
+      return { key: keyOf(subject), rest: null, words: null };
+  }
+}
+
+/** The same, of a row read with what stands apart from its subject as `words`. One that has lost it is found by its own
+ *  key alone, which no other row has. */
+export function matchOfRow(row: Row): Match {
+  const words = textOrNull(row.words ?? null);
+  const subject = json<LookSubject | CutAddress>(row.subject);
+  if (subject.kind === "address" || subject.kind === "cut_address") {
+    if (words !== null) return addressMatch(addressOf(subject.kind, words));
+    if ("address" in subject) return addressMatch(subject);
+  }
+  return words === null
+    ? { key: String(row.subject_key), rest: null, words }
+    : { key: null, rest: String(row.subject), words };
 }
 
 /** A result with its own fields alone, or `null` for a value that is none or is past the limit of a part. */

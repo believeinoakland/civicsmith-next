@@ -1,5 +1,6 @@
 // Which rows are wanted: a filter judged as it is given, and asked of a row. One reading of a row serves the arrival, the
 // index and the search, so that they never disagree. Pure.
+import { sha256 } from "@civicsmith/kernel-grammar";
 import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type { ColumnRole, FilterMalformed, FilterUnanswerable, RowFilter } from "../contract.ts";
 import { amountIn, compareAmounts, dayIn, placeKey, wordsOf } from "./cells.ts";
@@ -236,3 +237,5 @@ export function filterKey(filter: RowFilter): string {
     list(filter.entryKinds?.map(placeKey) ?? null),
   ]);
 }
+/** The same as a digest, which says nothing of what was asked. */
+export const filterDigest = (key: string): string => sha256(key);
