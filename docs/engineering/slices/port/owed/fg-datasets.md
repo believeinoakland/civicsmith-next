@@ -9,6 +9,8 @@
 
 ## For the canon
 
+Folded (`cm7wkxs0d`, item 778):
+
 - `nj9e72`: "That a figure has a standing ... is ruled and not built" is untrue of a table's data as a whole. It stands for a money fact, for the linking of states there, and for the choice of a standing in a calculation.
 - `6nfen5`, body: "What a column means, from a closed list: a money role, a person or entity key, a roster role, an end of a crosswalk, or how settled each row's figures are." The last is new here.
 
