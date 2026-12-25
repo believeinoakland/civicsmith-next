@@ -27,6 +27,7 @@
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",

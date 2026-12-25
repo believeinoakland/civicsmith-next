@@ -6319,6 +6319,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

@@ -1,7 +1,9 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
-import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-review";
+import { archiveEntries } from "@civicsmith/intake-gathering";
+import { companionOf, digestsOf, heldDocument, linksOf } from "@civicsmith/intake-review";
+import { redactionsOf } from "@civicsmith/intake-withholding";
 import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
@@ -42,9 +44,10 @@ const NEVER_LEFT = [
   "meaning__slice_bias__position_key",
 ];
 /** How far work on the clock had come, which begins again: a page's plan, what is made of a document and its links are
- *  made again. */
+ *  made again, and an archive's file is given again as sound. */
 const BEGUN_AGAIN = [
   "corpus__intake_gathering__plan",
+  "corpus__intake_gathering__sound",
   "corpus__intake_review__companion",
   "corpus__intake_review__derived_file",
   "corpus__intake_review__digest",
@@ -86,7 +89,7 @@ export const Cases = casesObject({
       const old = await whole(s, env, "whole-old");
       assert.deepEqual(restoreUnready(old.restoring), [], "every table is read, and every derived one is rebuilt");
       assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
-      const { project, lead, page } = await filled(old);
+      const { project, lead, page, archive, copy: redacted } = await filled(old);
       const fay = await old.signedIn("fay");
       await made(old, fay, endorseAdministrator, { candidate: { member: "ann" } });
       const reads = async (w: typeof old, ctx: typeof fay) => ({
@@ -95,9 +98,16 @@ export const Cases = casesObject({
         page: value(await call(w.caller, ctx, linksOf, { document: page, after: null, limit: 9 })),
         looked: { ...value(await companionOf(w.reviewing, ctx, page as never)), made: null },
         digests: digestsOf(w.reviewing, ctx, page as never),
+        files: value(
+          await call(w.caller, ctx, archiveEntries, { document: archive, state: null, after: null, limit: 9 }),
+        ),
+        redactions: value(await call(w.caller, ctx, redactionsOf, { document: page })),
+        copy: value(await call(w.caller, ctx, heldDocument, { document: redacted })),
       });
       const before = await reads(old, fay);
       assert.equal(before.page.items.length, 1, "the page's one link is read");
+      assert.equal(before.files.counts.filed, 1, "the archive's one file is a document");
+      assert.equal(before.copy.redactedFrom, page);
       const held = holding(s);
       const copy = await taken(old as unknown as World);
       await emptied(s);
