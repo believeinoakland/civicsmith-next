@@ -148,6 +148,8 @@ const YEAR = "(?:1[89]|2[01])\\d{2}";
 // A date may stand after a hyphen where another number does before it, as the second year of two.
 const EDGE = "(?<![\\p{L}\\p{Nd}.,]|\\p{L}-)";
 const END = "(?![\\p{Nd}]|[.,/]\\p{Nd})";
+// `March 9, 1430 hours` gives a time after a day, and no year.
+const NO_HOURS = "(?! ?(?:hours|hrs?|h)(?!\\p{L}))";
 
 type Named = Readonly<Record<string, string | undefined>>;
 const two = (digits: string): string => digits.padStart(2, "0");
@@ -177,17 +179,17 @@ const DATES: readonly {
   { group: "y2", form: `(?<y2>\\d{4})-(?<m2>0[1-9]|1[0-2])(?![\\p{Nd}-])`, read: ({ y2, m2 }) => [`${y2}-${m2}`] },
   {
     group: "y3",
-    form: `(?<n3>${MONTH}) (?<d3>${DAY})(?:st|nd|rd|th)?,? (?<y3>\\d{4})${END}`,
+    form: `(?<n3>${MONTH}) (?<d3>${DAY})(?:st|nd|rd|th)?,? (?<y3>\\d{4})${NO_HOURS}${END}`,
     read: ({ n3, d3, y3 }) => [`${y3}-${monthOf(n3 as string)}-${two(d3 as string)}`],
   },
   {
     group: "y4",
-    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${END}`,
+    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${NO_HOURS}${END}`,
     read: ({ n4, d4, y4 }) => [`${y4}-${monthOf(n4 as string)}-${two(d4 as string)}`],
   },
   {
     group: "y5",
-    form: `(?<n5>${MONTH}),? (?<y5>\\d{4})${END}`,
+    form: `(?<n5>${MONTH}),? (?<y5>\\d{4})${NO_HOURS}${END}`,
     read: ({ n5, y5 }) => [`${y5}-${monthOf(n5 as string)}`],
   },
   {

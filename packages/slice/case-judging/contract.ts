@@ -65,9 +65,9 @@ export type SentenceUnsupported = "sentence_unsupported";
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
- *  it, denied or stated as established where it is not
- *  adopted, or a leg that cuts against a finding read as supporting it. It is told where the sentence uses the claim's
- *  own words, in any tense; a denial in other words is not. Or it says that an act complied, or did not, where no
+ *  it, denied or stated as established where it is not adopted, or a leg that cuts against a finding read as supporting
+ *  it. It is told where the sentence uses the claim's own words, in any tense, though what will or would be denies
+ *  nothing of what was; a denial in other words is not. Or it says that an act complied, or did not, where no
  *  determination it cites found so by any norm, and nothing else it cites says so: told of `compliant`, `complied` and
  *  their denials, and not where the sentence says it as open, as another's word or of a later time. The refusal is
  *  final. */
@@ -323,7 +323,8 @@ export type DocumentCheck =
   /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
    *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
    *  one as of which its author is undetermined. A time in words, or one a device put in a file's name, is by its
-   *  writer's own clock, so it is judged within a day of one. The fault is:
+   *  writer's own clock, so it is judged within a day of one. A time of day in words is one by a clock, an hour, as in
+   *  `at two`, or a part of the day, as in `that evening`. The fault is:
    *
    *  - the material states no such day, so that nobody could judge; its id is not opaque; or a case with such material
    *    does not list its material in the order of the digests;
@@ -341,8 +342,10 @@ export type DocumentCheck =
    *    why something was left visible in it, or why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
    *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
-   *    other material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is
-   *    disclosed of a calculation, the publisher's words on a contradiction, the cause a determination gives, an
+   *    other material did, a comment, an exclusion, a stake, a tie, a reason, one that a norm binds or was in force
+   *    included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
+   *    counts, its method note and what is disclosed of it, what work it accepted lacks or leaves open, why another
+   *    document's author is undetermined, the publisher's words on a contradiction, the cause a determination gives, an
    *    outcome, and what is opened of its thinking; and in other material's title, the two written in digits as a
    *    device names a file;
    *  - a sentence that gives such a day with a time of day that nothing it cites gives: a text cited gives one where it
@@ -352,7 +355,8 @@ export type DocumentCheck =
    *  What an earlier edition stated is not judged, since it is public already. These are not judged and only a reader
    *  can: words quoted from a document, but for that id; a table's cells; what others did, in the timeline and in an
    *  act the team judged; the case's title, its questions and claims and its form against an office; another document's
-   *  title in words; and what was asked in a search. */
+   *  title in words; what was asked in a search; and a time told in any other way, as `just after lunch`, or in four
+   *  digits after a day that may be its year. */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "hour_told"

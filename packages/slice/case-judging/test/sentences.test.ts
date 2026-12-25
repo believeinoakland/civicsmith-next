@@ -300,6 +300,20 @@ test("a claim said not to be so is contradicted, in any tense and however the de
     ["The Port paid the vendor", "The Port never paid the vendor."],
     ["The board did not vote on the lease", "The board voted on the lease."],
     ["There was no vote", "There was a vote."],
+    // What a denial's tense brings, or a verb's own change, is no other word.
+    ["The board voted on the lease", "The board has not voted on the lease."],
+    ["The board voted on the lease", "The board had never voted on the lease."],
+    ["The board voted on the lease", "The board was not voting on the lease."],
+    [CLAIM, "The lease is approved with a vote."],
+    [CLAIM, "The lease has been approved with a vote."],
+    ["The fees were waived", "The fees are not waived."],
+    ["The board had a quorum", "The board did not have a quorum."],
+    ["The board had a quorum", "The board had no quorum."],
+    ["The rent rose", "The rent did not rise."],
+    ["The Port used the fund", "The Port did not use the fund."],
+    ["The work exceeded the budget", "The work did not exceed the budget."],
+    ["The Port controlled the berth", "The Port does not control the berth."],
+    ["The public could attend", "The public cannot attend."],
   ];
   for (const [claim, text] of denied) assert.deepEqual(on(claim, text), ["sentence_contradicted"], text);
   const kept: [string, string][] = [
@@ -308,6 +322,10 @@ test("a claim said not to be so is contradicted, in any tense and however the de
     [CLAIM, "There is no doubt that the lease was approved without a vote."],
     [CLAIM, "Members did not object; the lease was approved without a vote."],
     ["The board did not vote on the lease", "The board didn’t vote on the lease."],
+    ["The board voted on the lease", "The board has voted on the lease."],
+    ["The board voted on the lease", "The board has no vote on the lease."],
+    // What is still to come denies nothing of what was.
+    ["The board voted on the lease", "The board will not vote on the lease."],
     ["Fraud", "It was not fraud."],
   ];
   for (const [claim, text] of kept) assert.deepEqual(on(claim, text), [], text);

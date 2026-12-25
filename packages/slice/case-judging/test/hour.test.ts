@@ -13,6 +13,7 @@ import {
 import type { HourToldBy } from "../contract.ts";
 import {
   ANA,
+  calculation,
   caseOf,
   contentLeg,
   day,
@@ -27,6 +28,7 @@ import {
   graded,
   inOrder,
   instant,
+  judged,
   level,
   MINUTES,
   MINUTES_ID,
@@ -35,6 +37,8 @@ import {
   RELIED_ON,
   register,
   said,
+  standard,
+  statement,
   success,
   target,
   unnamed,
@@ -309,6 +313,20 @@ test("a time in the material's title, in what was done with it or in an account 
     "March 9, 2024, half past two",
     "1405 on 2024-03-09",
     "1405 hours, March 9, 2024",
+    // Four digits after a day with no year.
+    "It came that Saturday, March 9th, 1430 hours",
+    "Taken in March 9, 1430",
+    "Taken in 9 March 2030 hours",
+    // An hour, or a part of the day, in words.
+    "March 9, 2024 at 2 in the afternoon",
+    "Taken in at two on March 9, 2024",
+    "March 9, 2024, around 2",
+    "March 9, 2024 at two thirty p.m.",
+    "Ten minutes to three, March 9, 2024",
+    "The morning of March 9, 2024",
+    "March 9, 2024, evening",
+    "Saturday night, March 9, 2024",
+    "Late on March 9, 2024",
   ])
     assert.deepEqual(told(withLetter({ title })), at, title);
   for (const title of [
@@ -320,6 +338,9 @@ test("a time in the material's title, in what was done with it or in an account 
     "Notes of 2024-03-09 to 2024-03-12",
     "9 March (2024)",
     "Resolution 1405 of March 9, 2024",
+    "Letter of March 9, 1987",
+    "The evening edition of March 9, 2024",
+    "March 9, 2024, about 4 leases",
   ])
     assert.deepEqual(told(withLetter({ title })), [], title);
   const custody = (did: string) => told(withLetter({ custody: [{ who: "unrecorded", did, day: NINTH }] }));
@@ -436,6 +457,70 @@ test("the hour in the team's own words of what it did is found wherever a case h
       { ...ofLease, leg: 0 },
     ],
     [(did) => kept(did, null), { material: MINUTES }],
+    [
+      (basis) => ({
+        materials: [
+          document(MINUTES, MINUTES_ID, { author: { undetermined: true, asOf: day(april), basis } }),
+          unnamed(LETTER),
+        ],
+      }),
+      { material: MINUTES },
+    ],
+    ...(["text", "justification"] as const).map((of): (typeof places)[number] => [
+      (words) => ({ lens: { ...caseOf().lens, statements: [statement({ [of]: words })] } }),
+      {},
+    ]),
+    [(stated) => ({ chain: [finding({ falsifier: { stated } })] }), ofLease],
+    ...(["missing", "openIssues"] as const).map((of): (typeof places)[number] => {
+      const leg = acceptedLeg({ by: ANA, at: day(april), reason: "It recreated" });
+      return [
+        (words) => ({ chain: [finding({ legs: [{ ...leg, accepted: { ...leg.accepted, [of]: [words] } }] })] }),
+        { ...ofLease, leg: 0 },
+      ];
+    }),
+    [
+      (because) => ({
+        chain: [
+          finding({
+            legs: [
+              {
+                role: "supports",
+                ground: null,
+                facts: facts(),
+                target: target({ kind: "standard", norm: "STD-2026-0001-port-rules", portion: "s. 4" }),
+                standard: standard({ binding: { answer: "binds", body: "The Port Board", because } }),
+              },
+            ],
+          }),
+        ],
+      }),
+      { ...ofLease, leg: 0 },
+    ],
+    [(methodNote) => ({ calculations: [calculation({ methodNote })] }), { calculation: calculation().calculation }],
+    [
+      (steps) => ({
+        calculations: [workbook({ methodNote: { purpose: "a", sources: "b", steps, limitations: "c" } })],
+      }),
+      { calculation: workbook().calculation },
+    ],
+    [
+      (counts) => ({ calculations: [workbook({ terms: { ...workbook().terms, counts } })] }),
+      { calculation: workbook().calculation },
+    ],
+    [
+      (because) => ({
+        determinations: [determination({ norms: [judged({ inForce: { answer: "in_force", because } })] })],
+      }),
+      { determination: 0 },
+    ],
+    [
+      (because) => ({
+        determinations: [
+          determination({ norms: [judged({ binding: { answer: "binds", body: "The Port Board", because } })] }),
+        ],
+      }),
+      { determination: 0 },
+    ],
   ];
   for (const [make, place] of places) {
     const name = JSON.stringify(make(""));
@@ -502,6 +587,20 @@ test("a sentence that gives that day with a time is found, unless what it cites 
   assert.deepEqual(meeting("The Board met on April 2, 2024 at 2:00 pm."), [{ part: "account", sentence: 0 }]);
   assert.deepEqual(meeting("The Board met on March 9 at 2:00 pm, and not on April 2, 2024."), []);
   assert.deepEqual(meeting("The Board met at 2:00 pm, in 2024."), []);
+  // The part of the day is given by the hour, and not the hour by it.
+  const metIn = (cited: string, words: string) =>
+    told(
+      beside({
+        chain: [finding({ legs: [contentLeg(MINUTES, MINUTES_ID, cited)] })],
+        account: [said(`The Board met ${words}.`, { cites: [ofLeg] })],
+      }),
+    );
+  const atFirst = [{ part: "account", sentence: 0 }];
+  assert.deepEqual(metIn("The Board met at 7:00 pm.", "on the evening of March 9, 2024"), []);
+  assert.deepEqual(metIn("The Board met at 12:05 pm.", "at 12:05 pm on March 9, 2024"), []);
+  assert.deepEqual(metIn("The Board met at 7:00 pm.", "on the morning of March 9, 2024"), atFirst);
+  assert.deepEqual(metIn("The Board met in the evening.", "at seven in the evening on March 9, 2024"), atFirst);
+  assert.deepEqual(metIn("The Board met at half past two.", "on March 9, 2024 at half past three"), atFirst);
   const { statements } = caseOf();
   const says = said("It came on March 9, 2024 at 2:05 pm.", { cites: [], as: "own_reason" });
   assert.deepEqual(told(beside({ statements: { ...statements, scope: [says] } })), [{ part: "scope", sentence: 0 }]);
@@ -557,7 +656,8 @@ test("a time of day is found in the words on how the material came and was kept,
   };
   for (const [name, on] of Object.entries(ways)) {
     assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
-    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [{ material: LETTER }], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that day"))), [], name);
     assert.deepEqual(told(withLetter(on("They sat in the meeting of April 2, 2024 at 7:00 pm"))), [], name);
   }
 });
