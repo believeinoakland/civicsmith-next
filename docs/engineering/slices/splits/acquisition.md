@@ -2,7 +2,7 @@
 
 > **Written anew, not moved** (item 530, 24 December 2026). The three pieces are written from their contracts, and nobody who writes them opens the branch's code or `main`'s. So the source figures below say how large that code is, not what is moved, and what is said of today's files and calls is for whoever writes the contracts. The order, and where each piece is cut next: [`ORDER.md`](ORDER.md).
 
-> **The contracts are in [`contracts/`](contracts/)** (561). That bytes were altered is `intake/file-safety`'s to say, and not `text`'s; the one slot also answers the order of work; `NothingReads` and `TextLookStands` stand in `text`: see [`w6-acquisition-contracts.md`](../port/owed/w6-acquisition-contracts.md).
+> **The contracts are in [`contracts/`](contracts/)** (561). That bytes were altered is `intake/file-safety`'s to say, and not `text`'s; the one slot also answers the order of work; `NothingReads` and `TextLookStands` stand in `text`: see [`w6-acquisition-contracts.md`](../port/owed/w6-acquisition-contracts.md). How the pieces are started until their code lands, and how a test's world starts all three: [`w6-starts.md`](../port/owed/w6-starts.md).
 
 **In short**
 - Yes, it can be cut: three packages of about 74, 69 and 64 KB. None passes 75 KB. Two pieces would have to be about 95 KB each, cut where no fact divides.

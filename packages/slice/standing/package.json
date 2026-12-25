@@ -24,6 +24,7 @@
     "@civicsmith/slice-watches": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-query": "workspace:*",

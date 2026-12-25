@@ -544,6 +544,26 @@ export const Cases = casesObject({
     assert.deepEqual(value(await archiveRows(w.fetching, ctx, named(), at(START))).rows.length, 5);
   },
 
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  "the scheduler has a folder read under no act for an address a document is held from, naming nobody": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on(INDEX, indexed([{ stamp: "20200101000000", original: "https://records.example.gov/minutes/2026-01" }]));
+    w.inTx((tx) => keepIndexRows(w.fetching, tx, id("DOC-2026-0001"), PAGE));
+    const ctx = await w.as("scheduler");
+    const folder = (address?: string) => archiveFolder(w.fetching, ctx, named(address), at(START));
+    w.here.gate = false;
+    refusedWith(await folder(), "unattended_paused");
+    w.here.gate = true;
+    // No document is held from the one beside it.
+    refusedWith(await folder("https://records.example.gov/minutes/2026-01"), "fetch_not_callers");
+    refusedWith(await archiveRows(w.fetching, ctx, named(), at(START)), "fetch_not_callers");
+    assert.equal(w.net.sent.length, 0);
+    assert.equal(value(await folder()).rows.length, 1);
+    assert.equal(headerIn(w.net.sent[0]?.headers ?? [], "user-agent"), undefined);
+  },
+
   "the folder of a host's bare address is its first one, however the address is spelled": async (state) => {
     const w = await world(state);
     const [bare, slash] = ["https://records.example.gov", "https://records.example.gov/"];

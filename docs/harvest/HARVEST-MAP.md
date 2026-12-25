@@ -1507,6 +1507,22 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **641** [Whom a norm binds, and what is proposed of norms, have their code in `substrate/norm-binding`](rulings/641.md). 25 December, a session, under Bob's delegation
 - **642** [A clock that a package's test cases keep ends a timer only once nothing is left to do](rulings/642.md). 25 December, a session, under Bob's delegation
 - **643** [The other tests' worlds start wave 5's families by their starters, and an imported docket's new kind of entry is refused as a format not read here](rulings/643.md). 25 December, a session, under Bob's delegation
+- **644** [`slice/case-drafts` is divided into `slice/case-drafts` and `slice/review-copies`](rulings/644.md). 25 December, a session, under Bob's delegation
+- **645** [`slice/contradiction` is divided into `slice/contradiction` and `slice/contradiction-acts`](rulings/645.md). 25 December, a session, under Bob's delegation
+- **646** [`slice/registers` is divided into `found/register-files`, `slice/registers` and `slice/register-imports`](rulings/646.md). 25 December, a session, under Bob's delegation
+- **647** [`slice/import` is divided into four, not three: `slice/import-keeping`, `slice/import`, `slice/import-arrivals` and `slice/import-lens`](rulings/647.md). 25 December, a session, under Bob's delegation
+- **648** [What a refusal of money or of an obligation tells is a code of the package, and the first text at fault](rulings/648.md). 25 December, a session, under Bob's delegation
+- **649** [The last users of capture's pieces take their handles: `slice/case-drafts`, `slice/steps` and the tests of `slice/restore`](rulings/649.md). 25 December, a session, under Bob's delegation
+- **650** [A browser test fails by name when its page or its browser is gone](rulings/650.md). 25 December, a session, under Bob's delegation
+- **651** [What a refusal of ties, of judgments or of an interest check tells is a code of the package, and the place of what was wrong](rulings/651.md). 25 December, a session, under Bob's delegation
+- **652** [A follow that isn't being read says so in the same words wherever these screens list it](rulings/652.md). 25 December, a session, under Bob's delegation
+- **653** [A roster's line that prints a name surname first is kept whole, and divided only where a staff title is set off](rulings/653.md). 25 December, a session, under Bob's delegation
+- **654** [Whether stored bytes are still those captured is judged by `intake/file-safety` alone, by reading them](rulings/654.md). 25 December, a session, under Bob's delegation
+- **655** [Law, standards and policies hand on whatever facts the norms core tells with a refusal](rulings/655.md). 25 December, a session, under Bob's delegation
+- **656** [The tests of every package take one clock, `tools/clock`, which rests on `kernel/store` alone](rulings/656.md). 25 December, a session, under Bob's delegation
+- **657** [When an archive took what a page loaded is told only where the archive itself said it of that load](rulings/657.md). 25 December, a session, under Bob's delegation
+- **658** [An expunged line is not written again from its source, and an office's state is its latest act](rulings/658.md). 25 December, a session, under Bob's delegation
+- **659** [The caller of an address's cut names the redacted copies it reaches](rulings/659.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

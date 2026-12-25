@@ -23,6 +23,13 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import {
+  bindItemPackage,
+  createItemCatalog,
+  itemReader,
+  type ProducerReading,
+  readItemsAfter,
+} from "@civicsmith/kernel-notice";
+import {
   admitCaller,
   bindOpsPackage,
   type CallContext,
@@ -121,7 +128,9 @@ import {
   registerPositionReader,
   registerProjectConcerns,
   registerRosterSource,
+  registerTieItems,
   startOrganisations,
+  TIE_ITEMS,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -273,6 +282,8 @@ export type World = {
   readonly time: Time;
   readonly entities: Entities;
   readonly caller: PackageOps;
+  /** What the feed reads of the items about members' own ties, as the call given sees them. */
+  readonly items: (ctx: CallContext, after?: string | null, limit?: number) => Promise<ProducerReading>;
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
@@ -441,12 +452,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     time,
     money,
     jurisdiction: () => current,
-    contribute: (ctx) => contributors.has(ctx.caller),
     cover: (member) => covers.get(member) ?? null,
     clock,
   };
   const organisations = value(startOrganisations(start));
   value(registerLineReader(money, lineReader(organisations)));
+  const catalog = createItemCatalog();
+  const producer = value(
+    registerTieItems(organisations, value(bindItemPackage(catalog, ORGANISATIONS_PACKAGE.name, TIE_ITEMS))),
+  );
+  const itemsRead = itemReader(catalog);
   const hypotheses = new Set<string>();
   const projects: World["projects"] = new Map();
   const hooks: World["hooks"] = { concerns: null };
@@ -513,6 +528,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     time,
     entities,
     caller,
+    items: async (as, after = null, limit = 50) =>
+      value(await readItemsAfter(itemsRead, as, producer, after, limit, new Promise(() => {}))),
     reader,
     scheduler,
     docs: { store: docsStore, hold: docsHold },

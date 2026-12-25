@@ -13,10 +13,10 @@ const where = (holds: (table: (typeof tables)[number]) => boolean) =>
     .sort();
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("the archives' rows of a held address leave, hosts' paces only marked for administrators, and the rest never", () => {
+test("a held address and the archives' rows of it leave, hosts' paces only marked for administrators, and the rest never", () => {
   assert.deepEqual(
     where((table) => table.exportClass === "exported"),
-    ["held_index_row"],
+    ["held_address", "held_index_row"],
   );
   assert.deepEqual(
     where((table) => table.exportClass === "administrators_only"),

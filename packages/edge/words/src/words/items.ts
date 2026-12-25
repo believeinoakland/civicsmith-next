@@ -506,6 +506,38 @@ export const ITEMS = {
       no_longer_read: "The assistant can't read for your question any more. The question goes on without it.",
     },
   },
+  export_begun: {
+    name: "A copy of your team's record was begun",
+    says: {
+      complete_begun: "Whoever installed your team's Civicsmith began a complete copy of your team's record.",
+      reduced_begun:
+        "Whoever installed your team's Civicsmith began a reduced copy of your team's record, which leaves out who its sources are.",
+      reason_given: "Only the newest {bound} copies are told of here. The reason given for this one: {reason}",
+      reason_given_older_ones:
+        "Only the newest {bound} copies are told of here, and there are older ones. The reason given for this one: {reason}",
+    },
+  },
+  leads_left_out: {
+    name: "A copy of your team's record leaves out leads of yours",
+    says: {
+      being_left_out:
+        "A copy of your team's record is being taken. Leads of yours it would leave out, because you shared them with no project: {count}. One you share before it gets to them goes along.",
+      left_out:
+        "A copy of your team's record was begun. Leads of yours it left out, because you had shared them with no project: {count}. Keep your own copy of them if you need one.",
+      newest_told: "Only the newest {bound} such copies are told of here.",
+      newest_told_older_ones: "Only the newest {bound} such copies are told of here, and there are older ones.",
+    },
+  },
+  first_in_named: {
+    name: "Who gets in first after your team's record was put back",
+    says: {
+      named:
+        "Your team's record was put back, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
+      entered:
+        "Your team's record was put back, and {member} got in first, named by whoever installed your team's Civicsmith.",
+      reason_given: "The reason given: {reason}",
+    },
+  },
   step_overdue: {
     name: "A step is past its date",
     says: {
@@ -676,6 +708,18 @@ export const ITEMS = {
     says: {
       pending: "A signing key for {member} waits for an administrator to approve it.",
       from_member: "The key is registered to {member}.",
+    },
+  },
+  own_tie_matched: {
+    name: "A member's tie to something a project concerns",
+    says: {
+      own_tie_matched: "{member} declared a tie to {entity}, which this project concerns.",
+      tie_and_project:
+        "Declared ties to {entity}: {ties}. The project has been told of {told}. By kind: positions {holds}, memberships {belongs_to}, schools {educated_at}, credentials {credentialed_by}, interests owned {owns_interest_in}, acting for it {acts_for}, relatives {related_to}, associates {associate_of}.",
+      matched_subject:
+        "The project concerns it by name, and {paid} of its figures name it as paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+      matched_vendor:
+        "Figures of the project that name it as paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

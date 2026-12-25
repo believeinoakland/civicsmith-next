@@ -1,6 +1,7 @@
 // Organisations' state, which its handle is: the store handle, the holds and handles it is given, the readers the
 // composition root gives, the clock, the names `kernel/dimension` gave its kinds, and the slots higher packages fill at
-// startup. It holds nothing read from storage, so nothing outlives a request.
+// startup. It holds nothing read from storage, and what a call notes in it goes as the call ends, so nothing outlives a
+// request.
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -59,6 +60,8 @@ export class OrgState {
   kinds: KindNames | null = null;
   /** Whether organisations has served a call: from then on no slot is filled. */
   served = false;
+  /** The profiles' entries whose office a call going on now is creating. */
+  readonly seeding = new Set<string>();
   readonly slots: Slots = {
     rosters: new Map(),
     hypothesis: null,
