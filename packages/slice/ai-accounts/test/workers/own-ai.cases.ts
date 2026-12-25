@@ -241,4 +241,18 @@ export const Cases = casesObject({
       "plan_unknown",
     );
   },
+
+  "none is connected to one that is removed while what it presents is being asked for": async (state) => {
+    const meanwhile = { does: async () => {} };
+    const references = async () => {
+      await meanwhile.does();
+      return true;
+    };
+    const w = await world(state, { reach: { references } });
+    const own = await saved(w);
+    meanwhile.does = async () => void (await w.done(w.fay, removeOwnAi, { ai: own.ai }));
+    const given = { way: "reference", reference: { store: "vault", name: "the key" } } as const;
+    const connect = { owner: { kind: "own" }, plan: own.plan, name: "Mine", password: PASSWORD, given } as const;
+    refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: [] }), "plan_unknown");
+  },
 });
