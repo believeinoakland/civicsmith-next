@@ -16,3 +16,6 @@ Then close n41zqmz2g, n07n6945f and nt62v39rm by 688.
 Where no cut reaches a reason, one that BEGINS with an address is refused, as main does today; the reason of a match, which a cut reaches, is taken as given. Then `n0bhe129h` isn't widened: it stays open only for what main has too, or closes if nothing is left. Put `q4qrhvshn`'s substance right on the page if it differs. Pull request 688 is open: push there, correct its description, and it lands.
 
 ## Done, 25 December 2026: way (1) is built, pushed to 688, its description corrected. See account.md. Left: the checker, then raise question.md, land, close the three notices.
+
+## 25 December 2026: the second checker's V1, V2, V3 and A1 are mended in ed78f0556 and pushed. Left: raise question.md, land, close the three notices.
+## Landed as far as the workflow's merge: main merged in, q7mcpz6dz raised, 688 current. Left: ci, merge, close the three notices.

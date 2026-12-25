@@ -10,7 +10,7 @@ Nobody can ask for a complete copy yet, so nothing is reached but `sourcePartSta
 
 **How it was checked**
 - `pnpm check` passed on `intake/source-parts`, `edge/words`, `app/plane`, `slice/docket` and `slice/case-drafts` as the unit was built, and again on the first two after the checker's findings were mended (V1 to V6, A1, A2: all mended).
-- After `main` was merged in: TEST
+- After `main` was merged in: `pnpm typecheck` of everything passed and `pnpm check packages/slice/docket` passed, at 0809b6ea0; then, with `main` at e4195ee89, `pnpm check packages/app/plane packages/edge/words` passed. The key lists agree.
 
 **Contract changes, and who must act** (the dry run raises no notice)
 - `intake/source-parts`: new; its one user, `app/plane`, is in step here. Must act: none. Against the paper: whether a making stands is settled once, the first time `partsMade` is asked after every page was given out; `SourcePartStanding` has `kept`, whether that copy's parts are here; a row that holds nothing beside its own key makes nobody one who may see something; the parts put back stay behind in every further copy until `qs50tj6m6` is answered.

@@ -1,3 +1,7 @@
+# w6-acquisition: nothing is left; all four parts are pushed (710525471). account.md beside this has everything.
+
+The world (test/workers/world.ts): `standing(document, who)` is `textOf`; `calibrate(letter, probe, more)` is `recordCalibration`; `putBack()` leaves what a team's copy put back would hold and runs the three rebuilds; `meanwhile.changes` hooks the reading listener. t.sh runs one case (F=<file>).
+
 # w6-acquisition: parts 1 to 3 of 4 are written, tested and pushed (branch claude/w6-acquisition, worktree /home/user/w6-acquisition)
 
 origin/main, claude/w6-text and claude/w6-interpretation are merged in (both pieces beneath are written whole; no item called is `later`). Merged again by part 2, up to fd5294103 and 853006532. Read first: the head of src/state.ts (who answers each fact; the tables of states of all four parts) and "How it is built" of the package's CLAUDE.md.
@@ -57,3 +61,6 @@ n0zwtcdgs n16wwxr31 n1n934d00 n1vx0023r n3cx6qkb4 n3fb9sseh n5k92fahz n736zarn5 
 - `RereadCost.pages` is a number, and of a document refused whole nobody may know it: it says 0, and `about` goes by its bytes. *Recommended:* `null` where it isn't known.
 ## Possible questions for Bob: none so far.
 ## By accident: `canon notices` printed names of files and declarations of main's acquisition (its "cited at" lines); nothing was opened.
+
+## Landing, 25 December
+Nothing was left to commit. description.md is written; the question is raised as q8vg3sxr5 on 153d8a. Lands with claude/w6-family.
