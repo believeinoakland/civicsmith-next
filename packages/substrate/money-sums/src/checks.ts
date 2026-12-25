@@ -111,6 +111,7 @@ export async function stateParameterRun(
   CheckParameter,
   | "arguments_malformed"
   | "not_a_member"
+  | "text_malformed"
   | "vocabulary_unknown"
   | "parameter_unknown"
   | "figure_malformed"

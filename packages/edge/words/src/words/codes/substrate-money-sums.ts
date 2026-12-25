@@ -12,6 +12,7 @@ type Told =
   | "derivation"
   | "input_unstated"
   | "label"
+  | "member_word"
   | "not_a_share"
   | "output_no_share"
   | "period_asked"
@@ -99,6 +100,7 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     denominator: "What it is measured against",
     derivation: "How it is worked out",
     label: "Name",
+    member_word: "Your own words for why",
     period_asked: "The period to add up over",
     resolution: "Whether each figure stands for its own period or for a longer one",
     share: "The share it is measured by",

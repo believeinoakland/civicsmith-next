@@ -15,6 +15,7 @@ export type Field =
   | "denominator"
   | "derivation"
   | "label"
+  | "member_word"
   | "period_asked"
   | "resolution"
   | "share"

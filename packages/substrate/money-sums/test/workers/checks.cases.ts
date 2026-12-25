@@ -302,6 +302,11 @@ export const Cases = casesObject({
       "passage_unknown",
     );
     refusedWith(await act(w, stateCheckParameter, { ...base, cites: "my word" }), "arguments_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, stateCheckParameter, { ...base, cites: { memberWord: "https://a.example/search?q=a+name" } }),
+      "text_malformed",
+    );
     refusedWith(await act(w, stateCheckParameter, { ...base, contract: "ENT-2026-9999" }), "not_a_contract");
     refusedWith(await act(w, stateCheckParameter, base, w.ctx.sessionless), "not_a_member");
     w.hypotheses.add("HYP-2026-0001");

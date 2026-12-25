@@ -381,8 +381,11 @@ export declare const reconcile: Op<
 
 // ---- what an act is given ----
 
-/** What a parameter cites as an op is given it, unchecked: a held norm's passage, or the member's own word. */
+/** What a parameter cites as an op is given it, unchecked: a held norm's passage, or the member's own word, which is
+ *  the reason of the act and is refused as `text_malformed` where it begins with a web address, since nothing can cut it
+ *  later. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CitesAsked = { readonly passage: PassageAsked } | { readonly memberWord: string };
 
 /** A detector's population as an op is given it, unchecked: its subject, and the kinds and phases of its facts, each
@@ -529,6 +532,7 @@ export declare const stateCheckParameter: Op<
   CheckParameter,
   | ArgumentsMalformed
   | NotAMember
+  | TextMalformed
   | VocabularyUnknown
   | ParameterUnknown
   | FigureMalformed

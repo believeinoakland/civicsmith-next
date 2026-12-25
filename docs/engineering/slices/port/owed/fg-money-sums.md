@@ -14,6 +14,7 @@ It lands with `claude/fg-money`, in one pull request, and closes the flaw `nzc6x
 - `AmountCheck.suggested`: the period suggested for a check holds the facts of both its sides whole, where one does. By the paper it was the shortest that serves the sides that wait for one: for payments of two months against an amount committed for a year that is a quarter, and accepting it would leave the committed amount out. `fg7emm` suggests the coarsest of the resolutions compared. The paper says so too.
 - `AmountCheckUndetermined` has `nothing_counts`: facts are held of a side, and each is an adjustment of an amount that doesn't count. Before, the answer was that none is held (`no_committed_held` and its like), which was untrue (`zxxqde`). A debt's schedule answers it too, in place of a code that no contract named. `edge/words` has its words.
 - `CheckParameter.cites` is `null` where the call may not see the document cited: `detectors` told everybody the passage (`72kdx3`, `8vc2p7`).
+- `stateCheckParameter` and `defineDetector` refuse a member's own word that begins with a web address (`text_malformed`): it is the reason of the act, and nothing can cut it later (`pv4be6`). `edge/words` has the field.
 - The head, of a detector's run: two facts of one subject that may be one payment leave it undetermined also where their axes keep them out of one sum; and where each fact is a subject by itself, each of two such is noticed by itself, since nothing is added.
 - `src/figures.ts` and `src/alike.ts` of `substrate/money`, no item of its contract: `statesOf` compared every two facts of one kind. It sets a fact beside those alone that nothing it states tells apart, and answers the same.
 
@@ -21,7 +22,6 @@ It lands with `claude/fg-money`, in one pull request, and closes the flaw `nzc6x
 
 - `slice/contradiction`, at its own job: it asks `statesOf` whether two amounts are one payment, and shows `standing`. Until then it answers as before, and doesn't pass on the dimension `standing` that `reconcile` may name.
 - `substrate/contracts`, `substrate/datasets` and the worlds, with `claude/fg-money-worlds`, and `ui/subjects`, with `claude/fg-money-shown`: as `fg-money-contracts.md` has it. The list in the test of `slice/restore` doesn't name `substrate/money-sums`, whose tables travel in a complete copy now.
-- `substrate/time` (`nr029gaa8`) and `substrate/calendar` (`nheebkqav`): the flaw of `nyps14279`, in packages that this unit doesn't change; both notices are open and stand in the way of the merge.
 
 ## For the canon
 
@@ -32,5 +32,5 @@ It lands with `claude/fg-money`, in one pull request, and closes the flaw `nzc6x
 - `substrate/money-sums` `Summable`, `Reconciled`, `AmountCheck`, `contractChecks` -> `ui/subjects`: show what is waited for, the choice, a period suggested with its "accept", what was left out and why, and how two readings stand (`claude/fg-money-shown`).
 - `substrate/money-sums` `ReconcileDimension` -> `slice/contradiction`: tell how settled each side's source says it is, at its own job.
 - `substrate/money-sums` `contractMoneyReader` -> `substrate/contracts`: take the choice along to its two reads (`claude/fg-money-worlds`).
-- `substrate/money-sums` `CheckParameter`, `AmountCheckUndetermined` -> none: no package reads what a parameter cites, and the new code has its words.
+- `substrate/money-sums` `CheckParameter`, `CitesAsked`, `stateCheckParameter`, `defineDetector`, `AmountCheckUndetermined` -> none: no package reads what a parameter cites or states one, and the new codes have their words.
 - `substrate/money-sums` * -> none: `app/plane` and `edge/words` are brought into step here, and the other items promise what they did.

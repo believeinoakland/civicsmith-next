@@ -3,6 +3,7 @@
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
@@ -10,6 +11,7 @@ import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "@civicsm
 import type { CheckParameter } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, memberText, passage as passageOf } from "./shapes.ts";
+import { field, tells } from "./told.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
  *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
@@ -66,13 +68,22 @@ export const citesSeen = (record: RecordHold, ctx: CallContext, cites: CheckPara
     ? cites
     : null;
 
-/** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word. */
+/** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word,
+ *  which is the reason of the act, and so doesn't begin with a web address: nothing can cut it
+ *  later. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export async function readCites(
   record: RecordHold,
   ctx: CallContext,
   value: unknown,
-): Promise<Outcome<NonNullable<CheckParameter["cites"]>, "arguments_malformed" | CitationRefused, OffendingItems>> {
+): Promise<
+  Outcome<
+    NonNullable<CheckParameter["cites"]>,
+    "arguments_malformed" | "text_malformed" | CitationRefused,
+    OffendingItems
+  >
+> {
   if (isObject(value) && keysAre(value, ["passage"])) {
     const given = passageOf(value.passage);
     if (given === null) return refuse("arguments_malformed");
@@ -80,5 +91,7 @@ export async function readCites(
     return held.ok ? accept({ passage: held.value }) : held;
   }
   const word = isObject(value) && keysAre(value, ["memberWord"]) ? memberText(value.memberWord) : null;
-  return word === null ? refuse("arguments_malformed") : accept({ memberWord: word });
+  if (word === null) return refuse("arguments_malformed");
+  if (beginsWithAddress(word)) return refuse("text_malformed", tells(field("member_word")));
+  return accept({ memberWord: word });
 }

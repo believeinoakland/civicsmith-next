@@ -3215,10 +3215,10 @@ export const OWNERS_REFUSALS = {
   },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
-    text_malformed: [
-      "The text is empty, longer than fits here, or is a reason that begins with a web address.",
-      "Write something, shorten it, or say why before you give the address.",
-    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "money-sums": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   "norm-binding": {
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
@@ -3334,6 +3334,7 @@ export const OWNERS_REFUSALS = {
   law: OwnRefusals<typeof Law>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "money-sums": OwnRefusals<typeof MoneySums>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
