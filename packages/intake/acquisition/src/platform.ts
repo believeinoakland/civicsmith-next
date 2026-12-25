@@ -1,5 +1,10 @@
-// What the platform offers beyond the language, in the few shapes used here: this package is compiled without the
-// Workers types.
-type Encoder = { readonly TextEncoder: new () => { encode(input: string): Uint8Array } };
+// What of the runtime this package uses, which is compiled without its types.
+type Platform = {
+  readonly setTimeout: (callback: () => void, milliseconds: number) => unknown;
+  readonly TextEncoder: new () => { encode(text: string): Uint8Array };
+};
+const platform = (): Platform => globalThis as unknown as Platform;
 
-export const utf8 = (text: string): Uint8Array => new (globalThis as unknown as Encoder).TextEncoder().encode(text);
+/** Lets whatever else waits run, and ends the platform's one storage operation. */
+export const giveWay = (): Promise<void> => new Promise((resolve) => void platform().setTimeout(() => resolve(), 0));
+export const encoded = (text: string): Uint8Array => new (platform().TextEncoder)().encode(text);

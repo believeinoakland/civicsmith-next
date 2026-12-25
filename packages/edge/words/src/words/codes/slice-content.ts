@@ -53,6 +53,7 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     envelope: "The file says so about itself.",
     held: "Its document is being held back.",
     no_text: "There is no text at this place.",
+    not_read: "Nobody has read what stands at this place, so it isn't known whether it holds any words.",
     A: "The same words, at the same place",
     B: "The same words, at another place",
     C: "Nearly the same words",

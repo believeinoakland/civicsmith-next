@@ -1,6 +1,6 @@
 # `w6-acquisition-contracts`: the contracts of the pieces of `intake/acquisition`, on paper
 
-The papers are [`intake-text.ts`](../../splits/contracts/intake-text.ts), [`intake-interpretation.ts`](../../splits/contracts/intake-interpretation.ts) and [`intake-acquisition.ts`](../../splits/contracts/intake-acquisition.ts), made by script from the contract on `claude/p10-acquire` with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`intake-text.ts`](../../../../../packages/intake/text/contract.ts), [`intake-interpretation.ts`](../../../../../packages/intake/interpretation/contract.ts) and [`intake-acquisition.ts`](../../../../../packages/intake/acquisition/contract.ts), made by script from the contract on `claude/p10-acquire` with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|

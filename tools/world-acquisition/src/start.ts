@@ -17,11 +17,12 @@ import {
   INTERPRETATION_PACKAGE,
   INTERPRETATION_READINGS,
   type Interpreting,
+  interpretationRebuild,
   READING_WORK,
   startInterpretation,
   type ViewReader,
 } from "@civicsmith/intake-interpretation";
-import { startText, TEXT_PACKAGE, TEXT_READINGS, type TextKeeping } from "@civicsmith/intake-text";
+import { startText, TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civicsmith/intake-text";
 import type { ContributeReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { PackageOps } from "@civicsmith/kernel-ops";
@@ -74,7 +75,7 @@ export type AcquisitionFamilyGiven = {
   readonly randomness: Randomness;
 };
 
-/** The three handles, one thrice for now. What a world fills beside them, the index of texts, the listener to readings
+/** The three handles. What a world fills beside them, the index of texts, the listener to readings
  *  and the slots of other packages, it registers itself, with the handle of the package whose item it is. */
 export type AcquisitionFamily = {
   readonly text: TextKeeping;
@@ -83,8 +84,8 @@ export type AcquisitionFamily = {
 };
 
 const TEXT = { of: TEXT_PACKAGE, bundles: [], kinds: [], items: [] };
-const INTERPRETATION = { of: INTERPRETATION_PACKAGE, bundles: [], kinds: [], items: [] };
-const ACQUISITION = { of: ACQUISITION_PACKAGE, bundles: [], kinds: [READING_WORK], items: ACQUISITION_ITEMS };
+const INTERPRETATION = { of: INTERPRETATION_PACKAGE, bundles: [], kinds: [READING_WORK], items: [] };
+const ACQUISITION = { of: ACQUISITION_PACKAGE, bundles: [], kinds: [], items: ACQUISITION_ITEMS };
 
 /** What a start made; a refusal ends the test and shows itself whole. */
 function made<T>(started: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }): T {
@@ -94,51 +95,42 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 
 /** Starts the three over what a world gives, in the order the composition root starts them. */
 export function startAcquisitionFamily(given: AcquisitionFamilyGiven): AcquisitionFamily {
-  const { holds, recordOf, workOf, itemsOf, capture, ...rest } = given;
+  const { holds, recordOf, workOf, itemsOf, capture } = given;
+  const { safety, looks, pdf, ocr, build, view, contribute, position, clock, randomness } = given;
   const { capturing, reviewing, withholding } = capture;
-  const { safety, looks, ocr, view, contribute, clock, randomness } = rest;
-  const acquiring = made(
-    startAcquisition({
-      ...rest,
-      ...holds(ACQUISITION.of),
-      record: recordOf(ACQUISITION.of, ACQUISITION.bundles),
-      work: workOf(ACQUISITION.of, ACQUISITION.kinds),
-      items: itemsOf(ACQUISITION.of, ACQUISITION.items),
-      capturing,
-      reviewing,
-      withholding,
-    }),
+  const beneath = { capturing, withholding, safety, clock, randomness };
+  const { text, landing } = made(
+    startText({ ...beneath, ...holds(TEXT.of), record: recordOf(TEXT.of, TEXT.bundles), ocr: ocr !== null }),
   );
-  const { store, ops } = holds(TEXT.of);
-  const text = made(
-    startText({
-      store,
-      ops,
-      record: recordOf(TEXT.of, TEXT.bundles),
-      capturing,
-      withholding,
-      safety,
-      acquiring,
-      ocr: ocr !== null,
-      clock,
-      randomness,
-    }),
-  );
-  const interpreting = made(
+  const { interpreting, kinds } = made(
     startInterpretation({
+      ...beneath,
       ...holds(INTERPRETATION.of),
       record: recordOf(INTERPRETATION.of, INTERPRETATION.bundles),
-      capturing,
+      work: workOf(INTERPRETATION.of, INTERPRETATION.kinds),
       reviewing,
-      withholding,
-      safety,
       text,
       looks,
-      acquiring,
       view,
       contribute,
-      clock,
-      randomness,
+    }),
+  );
+  const acquiring = made(
+    startAcquisition({
+      ...beneath,
+      ...holds(ACQUISITION.of),
+      record: recordOf(ACQUISITION.of, ACQUISITION.bundles),
+      items: itemsOf(ACQUISITION.of, ACQUISITION.items),
+      reviewing,
+      looks,
+      text,
+      landing,
+      kinds,
+      pdf,
+      ocr,
+      build,
+      contribute,
+      position,
     }),
   );
   return { text, interpreting, acquiring };
@@ -158,7 +150,9 @@ export const ACQUISITION_FAMILY_HOLDS: readonly {
 
 /** The packages of the family that say how they forget a document, for the `forgetters` a world gives
  *  `startCaptureFamily`: one named there that never says it would let no document be expunged. */
-export const ACQUISITION_FAMILY_FORGETTERS: readonly PackageName[] = [ACQUISITION.of.name];
+export const ACQUISITION_FAMILY_FORGETTERS: readonly PackageName[] = [INTERPRETATION, ACQUISITION, TEXT].map(
+  ({ of }) => of.name,
+);
 
 /** What the family's exported rows name, in the order of the declarations, for a world that makes an export or puts one
  *  back. */
@@ -169,6 +163,12 @@ export const ACQUISITION_FAMILY_READINGS: readonly OwnerReadings[] = [
 ];
 
 /** What the family does over its own tables once a team's copy is put back. */
-export const acquisitionFamilyRebuilds = ({ acquiring }: AcquisitionFamily): readonly OwnerRebuild[] => [
+export const acquisitionFamilyRebuilds = ({
+  text,
+  interpreting,
+  acquiring,
+}: AcquisitionFamily): readonly OwnerRebuild[] => [
+  textRebuild(text),
+  interpretationRebuild(interpreting),
   acquisitionRebuild(acquiring),
 ];

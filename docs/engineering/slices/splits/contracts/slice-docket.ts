@@ -6,10 +6,9 @@
 // What others send, and what the assistant suggests, wait in `slice/docket-inbox`, which files each by the one way
 // there is (`foreseeFiling`, then `fileFor`). What an owner signs, a filing's entry among it, and all that the public
 // docket still owes, are `slice/docket-signing`'s, which asks this package whether a filing or a document may be
-// published (`mayPublish`). Both stand above this package. The public docket itself, what a court order withholds and
-// what was deleted as unlawful to hold are `slice/public-docket`'s, the published editions `slice/publication`'s;
-// reading a docket without an account is `slice/public-read`'s; and whose a document was, and whether they withdrew
-// it, are `intake/sources`'.
+// published (`mayPublish`). Both stand above this package. The public docket itself and what was deleted as unlawful to
+// hold are `slice/public-docket`'s, the published editions `slice/publication`'s; reading a docket without an account
+// is `slice/public-read`'s; and whose a document was, and whether they withdrew it, are `intake/sources`'.
 //
 // It lives in the meaning scope. A published case is public, so every member sees what was filed on it, whatever they
 // may see of its project; the project is named by its id alone, as the signed case names it.
@@ -64,7 +63,7 @@
 //
 // | It stands | By | Who may | What the docket owes for it | It leaves by |
 // |---|---|---|---|---|
-// | `to_place`, for an owner | filing or restating it to be public | a member who holds contribute | its entry, for a response from the subject or a holder, a statement of theirs, a disclosure and a court order; else nothing: an owner chooses | being placed, declined, restated or taken back |
+// | `to_place`, for an owner | filing or restating it to be public | a member who holds contribute | its entry, for a response from the subject or a holder, a statement of theirs and a disclosure; else nothing: an owner chooses | being placed, declined, restated or taken back |
 // | `record_only` | filing or restating it so; never what the docket owes | the same | nothing | being restated or taken back |
 // | `placing` | an owner's signature (`entryMoved`) | an owner | as before | the entry's being placed, or stopping, when it stands as before; till then nobody restates it, declines it or takes it back |
 // | `placed`, `received` without its text, `withdrawal_listed` | the public docket's having the entry, kept here in the commit after (`entryMoved`) | an owner's signature | nothing | a later entry that takes that one back: it may then be placed again, and is owed again where it was |
@@ -131,7 +130,6 @@ import type {
   EntryDay,
   EntryFrom,
   EntryRef,
-  OrderRef,
   PublicDocket,
 } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
@@ -224,8 +222,8 @@ export type DocketPageOf<T> = { readonly items: readonly T[]; readonly next: str
 /** The position given is not one this read gave. */
 export type PositionMalformed = "position_malformed";
 
-/** The bounds of what is written here, in characters: a reason; a summary in the team's words, and what a disclosure,
- *  an outcome or an order says; a name; where a document came from; and a note kept on the record. */
+/** The bounds of what is written here, in characters: a reason; a summary in the team's words, and what a disclosure or
+ *  an outcome says; a name; where a document came from; and a note kept on the record. */
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 export declare const DOCKET_TEXT_MAX: {
   readonly reason: 2000;
@@ -254,12 +252,11 @@ export type DocumentUnknown = "document_unknown";
 /** What is filed. `response`: something its author sent to the team about the case. `statement`: something the subject,
  *  or a holder of the subject's rights, said in public elsewhere. `reaction`: something anyone else said elsewhere.
  *  `outcome`: what came of the matter. `disclosure`: something the case would have had to disclose when it was signed.
- *  `court_order`: an order addressed to the team about the case. */
+ *  */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type FilingKind = "response" | "statement" | "reaction" | "outcome" | "disclosure" | "court_order";
+export type FilingKind = "response" | "statement" | "reaction" | "outcome" | "disclosure";
 
 /** Where a member chooses that an outside response goes: on the team's record alone; on the public docket; or on both,
  *  where `note` is what the team's record says of it and the public docket does not. Whatever is chosen, the filing is
@@ -325,8 +322,7 @@ type FromOutside<From extends EntryFrom> = {
  *  - a disclosure states what is to be disclosed;
  *  - either, where it rests on a document, where that came from, as the public docket is to say it, or `null` for the
  *    address it was captured at;
- *  - an order states the day it came and where from;
- *  - an outcome, a disclosure and an order also say what their document prints of anyone's home (`HomeDetailsPrinted`),
+ *  - an outcome and a disclosure also say what their document prints of anyone's home (`HomeDetailsPrinted`),
  *    or `null` where nobody has looked yet, or there is no document.
  *
  *  `drafted` marks words that began as a machine's draft. A reason never has one. */
@@ -370,12 +366,6 @@ export type FilingStated = {
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
     }
-  | {
-      readonly kind: "court_order";
-      readonly received: EntryDay;
-      readonly origin: string | null;
-      readonly printed: HomeDetailsPrinted | null;
-    }
 );
 
 /** Which arrival a response came by, as a member names it once they were asked (`ArrivalUnclear`): by the document it
@@ -391,34 +381,28 @@ export type CameNamed = { readonly of: string; readonly at: string } | "not_told
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type RestsHeld = { readonly document: string; readonly came: CameNamed | null } | null;
 
-/** The edition does not name whoever is said to be its subject, in the words given. It is refused only where the
- *  edition is shown whole: of one that was deleted, or of which a court order withholds anything, it can't be told whom
- *  it named beyond what is shown, and that it named them is the member's to vouch for, since what the subject sends is
- *  theirs still. */
+/** The edition does not name whoever is said to be its subject, in the words given. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NotNamedInCase = "not_named_in_case";
 
 /** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came.
- *  To whom one was given whose entry a court order withholds can't be told, and that it was to whoever sent this is the
- *  member's to vouch for, since what a holder sent is theirs still. */
+ *  */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NoStanding = "no_standing";
 
 /** Takes the handle and an edition, and returns whom it names that a response can be from as its subject: each office a
- *  finding is against, and each person it names, in its own words, once each, but no name that a court order withholds,
- *  and none of an edition deleted. It is no list of parties: `NotNamedInCase` goes by the whole text. It asks for no
- *  caller, since a published case is public, so that `slice/docket-inbox` tells a stranger and a member the same by it.
- *  It waits for nothing. */
+ *  finding is against, and each person it names, in its own words, once each. It is no list of parties:
+ *  `NotNamedInCase` goes by the whole text. It asks for no caller, since a published case is public, so that
+ *  `slice/docket-inbox` tells a stranger and a member the same by it. It waits for nothing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export declare const subjectsNamed: (
   docket: Docket,
   edition: EditionRef,
 ) => Outcome<readonly string[], CaseUnknown | EditionUnknown>;
 
-/** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, as a court
- *  order is, and never kept to the record alone. */
+/** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, and never
+ *  kept to the record alone. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type MustBeListed = "must_be_listed";
 
@@ -571,7 +555,7 @@ export declare const foreseeFiling: (
  *  | the same was filed | `filed_already` |
  *  | the item it was sent as was filed, whatever that filing states and from whom | nothing more is filed, and that filing is answered; or `document_unknown`, where the call may not see it |
  *  | an arrival came, or was taken by another filing, or who gave one was stated | the rule is gone by anew (rule: how a response came): what then has to be asked is `arrival_unclear` |
- *  | the edition was withdrawn, deleted or withheld by an order | it is filed, as `NotNamedInCase` says |
+ *  | the edition was withdrawn | it is filed |
  *  | the grant of standing was ended | it stands for what came until that day |
  *  | the caller holds contribute no more | `capability_missing` |
  *
@@ -655,9 +639,8 @@ export declare const filingOfItem: (
  *
  *  A receipt is held back by `document_limited`, `document_gone`, `source_protected`, `sender_withdrew` and `expunged`
  *  alone; the entry that a response was withdrawn by `not_withdrawn` alone. A letter or an email has no archive copy,
- *  and a response is listed without one. That a court order names the document, or that it was deleted as unlawful to
- *  hold, is not among these: `PublishBar` has both, and an owner is told as they prepare its entry. None of it holds
- *  back a court order, whose entry may go without its copy. */
+ *  and a response is listed without one. That the document was deleted as unlawful to hold is not among these:
+ *  `PublishBar` has it, and an owner is told as they prepare its entry. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
@@ -866,10 +849,9 @@ export type FilingSettled = "filing_settled";
  *  may see the copy; a reason or a note given before is told only to a call that may see the document it was given on,
  *  or could, where that is no longer held. Words stated in place of a machine's draft keep its mark, as edited where
  *  they differ, unless they bring another draft's. Whom it is from already is not judged again for being named in that
- *  edition, which an order may withhold by now. One whose statement was expunged is stated anew so. The case, the kind,
- *  the document but for such a copy and, for one that was sent, the edition cannot change: one filed wrongly is taken
- *  back and filed again. What the docket owes is restated as what it does not by an owner of the case's project alone.
- *  Rung: reasoned. */
+ *  edition. One whose statement was expunged is stated anew so. The case, the kind, the document but for such a copy
+ *  and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again. What the
+ *  docket owes is restated as what it does not by an owner of the case's project alone. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
@@ -948,8 +930,8 @@ export declare const takeBackFiling: Op<
 
 /** Takes a filing, why it is declined and a reason, and declines to list it; it stays on the record. A response or a
  *  statement the docket owes is declined only because parts of it were taken out, or because what the filing stated was
- *  expunged, and a response that its sender withdrew for neither: the docket owes the entry that says so. A court order
- *  is never declined. Admitted to an owner of the case's project. Rung: reasoned. */
+ *  expunged, and a response that its sender withdrew for neither: the docket owes the entry that says so. Admitted to
+ *  an owner of the case's project. Rung: reasoned. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -985,11 +967,9 @@ export declare const markPressure: Op<
 
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document that an owner brings of their own, for a
- *  disclosure or as the carried copy of a court order, with where it came from, `null` for the address it was captured
- *  at, and what it prints of anyone's home; an origin that is no text that can be kept is none, and an address left
- *  visible for such a reason is one to cover. An order's entry that goes without its copy publishes nothing of a
- *  document, so nothing is asked of it. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+ *  disclosure, with where it came from, `null` for the address it was captured at, and what it prints of anyone's home;
+ *  an origin that is no text that can be kept is none, and an address left visible for such a reason is one to cover.
+ *  */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
@@ -1014,18 +994,14 @@ export declare const weigh: (
 /** One thing that keeps something from being published now:
  *  - `bar`: what of the filing or of its document does. Of a document an owner brings of their own, the bars that are
  *    about a document the team adds;
- *  - `order`: a court order that stands names the document, by whichever part and in whichever form (`orderOver` of
- *    `slice/public-docket`);
  *  - `unlawful`: the document, or one of the same bytes, was deleted from an edition or an entry as unlawful to hold,
  *    and no owner has let it in again (`unlawfulOver` of `slice/public-docket`): the entry that deleted it. That it is
  *    of this document is told to members alone;
  *  - `weighAgain`: another copy of the document would go now than was weighed, or the filing states or rests on
  *    something else since, or was withdrawn as of another day. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export type PublishBar =
   | { readonly bar: PlacingBar }
-  | { readonly order: OrderRef }
   | { readonly unlawful: EntryRef }
   | { readonly weighAgain: true };
 
@@ -1072,16 +1048,14 @@ export type MayPublish =
  *
  *  It never says that something may where any question under it could not be answered, but for what `senderUntold`
  *  says. Of a response whose sender withdrew it nothing may go but that one was withdrawn, and that only once a member
- *  has recorded it and while it stands (rule: whether its sender withdrew a response). A document that a standing order
- *  names may not, though the edition that carried it was deleted since, nor one deleted as unlawful to hold; a receipt,
- *  which states none, is not held back by either. `clearEntry` of `slice/public-docket` judges both again. How the
- *  filing stands it doesn't judge (`filingFor`, `entryMoved`), nor whose act the placing is, nor whether the project is
- *  a counsel matter. */
+ *  has recorded it and while it stands (rule: whether its sender withdrew a response). A document deleted as unlawful
+ *  to hold may not; a receipt, which states none, is not held back by it. `clearEntry` of `slice/public-docket` judges
+ *  it again. How the filing stands it doesn't judge (`filingFor`, `entryMoved`), nor whose act the placing is, nor
+ *  whether the project is a counsel matter. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export declare const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish;

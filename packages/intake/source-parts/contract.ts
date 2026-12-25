@@ -45,8 +45,8 @@
 // | State | From | Then |
 // |---|---|---|
 // | closed | `copyPutBack` | its member opens it (`openMyPart`), however late |
-// | being opened | an owner has put back what it holds, and not every one | it counts as closed, and is opened again from the start, which comes to the same |
-// | open | every owner has | its pages are let go, and as many filled with chance stand in their place |
+// | being opened | an owner has put back what it holds, and not every one; or every one has, and a row is left that none here can read, as of a release since this one | it counts as closed and keeps its pages, and is opened again from the start, which comes to the same: at once, or once this Civicsmith was updated |
+// | open | every owner has, and nothing is left unread | its pages are let go, and as many filled with chance stand in their place |
 //
 // Nobody can say which parts are closed for good, being filled with chance, or that something stayed out of all of
 // them. So once any copy was put back, whatever was opened since, members are told that something may be missing
@@ -316,14 +316,15 @@ export type PartNotOpened = "part_not_opened";
 /** Takes a copy put back here and the opener that the caller's browser made of their passphrase, and opens the caller's
  *  part: each owner puts back what it holds, each in a transaction of its own, and the part is open once all have. A
  *  part that opens for another member's handle is not the caller's. It answers when it was opened, again where it was
- *  open already, and how many rows no owner here could read (`unread`), as of a release since this one. The opener is
- *  used for this call and kept nowhere. What comes to light against what was recorded here meanwhile is
+ *  open already; and how many rows no owner here could read (`unread`), as of a release since this one. With any
+ *  unread, the others are back and `opened` is `null`: the part stays closed with all it holds, and is opened again
+ *  after this Civicsmith was updated. The opener is used for this call and kept nowhere. What comes to light against what was recorded here meanwhile is
  *  `intake/sources`' to say (`WITHDRAWAL_ITEMS`). Admitted to a member's own session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const openMyPart: Op<
   { readonly copy: string; readonly opener: string },
-  { readonly copy: Id<string>; readonly opened: Instant; readonly unread: number },
+  { readonly copy: Id<string>; readonly opened: Instant | null; readonly unread: number },
   ArgumentsMalformed | NotASession | PartNotOpened,
   "authored"
 > = openMyPartImpl;

@@ -28,22 +28,19 @@ import {
   readManifest,
   readManifestPart,
   type TableStated,
-  type TeamCopyKind,
 } from "@civicsmith/slice-export";
 import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther } from "../contract.ts";
 import { REASON_MAX } from "./constants.ts";
 import { fitOf, isStatedAlike, planOf, readOf } from "./fit.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addFault, addRemark, closeCheck, hasFault, moveTo, openRun, type Run } from "./run.ts";
+import { closeListed, endListed, isAnyListed, keepSourceEntry } from "./source-pages.ts";
 import { type Query, type RestoreState, unreadyIn } from "./state.ts";
 import { FILES, LEFT, NOTES, PAGES, PARTS, RUN } from "./tables.ts";
 
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 
 type Read = { readonly manifest: ExportManifest; readonly fingerprint: CopyRead["fingerprint"] };
-
-const isComplete = (manifest: unknown): boolean =>
-  (manifest as { readonly kind?: unknown } | null)?.kind === ("complete" satisfies TeamCopyKind);
 
 // A manifest's text is canonical, so a text that is not is no manifest's.
 function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown | KindUnread> {
@@ -54,9 +51,6 @@ function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown
     return refuse("manifest_malformed");
   }
   const read = readManifest(value);
-  // A complete copy is refused whether or not its manifest is whole, since nothing here puts back its parts.
-  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-  if ((read.ok || read.code === "manifest_malformed") && isComplete(value)) return refuse("kind_unread");
   if (!read.ok) return refuse(read.code);
   return sha256(text) === read.value.fingerprint ? read : refuse("manifest_malformed");
 }
@@ -163,7 +157,7 @@ export function givePartRun(
     if (part > run.had) return refuse("page_out_of_order");
     const entries = readManifestPart(run.manifest, part, body);
     if (!entries.ok) return entries;
-    keepEntries(query, run.manifest.tables, entries.value, part);
+    keepEntries(query, run.manifest, entries.value, part);
     const counts = countEntries(entries.value);
     const counted = { ...run.counted };
     for (const name of Object.keys(counted) as (keyof typeof counted)[]) counted[name] += counts[name];
@@ -176,25 +170,25 @@ export function givePartRun(
 
 // A page is kept by its place, and a file by its digest, so one listed twice is found as it is kept.
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-function keepEntries(
-  query: Query,
-  tables: readonly TableStated[],
-  entries: readonly ManifestEntry[],
-  part: number,
-): void {
-  const stated = new Map(tables.map((table) => [`${table.scope} ${table.owner} ${table.table}`, table]));
+function keepEntries(query: Query, manifest: ExportManifest, entries: readonly ManifestEntry[], part: number): void {
+  const stated = new Map<string, TableStated>(
+    manifest.tables.map((table) => [`${table.scope} ${table.owner} ${table.table}`, table]),
+  );
+  let isListing = isAnyListed(query);
   for (const entry of entries) {
+    if (entry.entry === "source_page") {
+      keepSourceEntry(query, manifest, entry);
+      isListing = true;
+      continue;
+    }
+    if (isListing) endListed(query);
+    isListing = false;
     if (entry.entry === "file") {
       const { files, sha256: digest, holding, size } = entry;
       const kept = query(
         sql`INSERT INTO ${FILES} (files, sha256, holding, size) VALUES (${files}, ${digest}, ${holding}, ${size}) ON CONFLICT DO NOTHING RETURNING files`,
       );
       if (kept.length === 0) addFault(query, "part_fault", { index: part, files, sha256: digest });
-      continue;
-    }
-    // Every copy taken here is a reduced one, which lists no page of parts.
-    if (entry.entry === "source_page") {
-      addFault(query, "sources_misstated", { part: entry.part, page: entry.page });
       continue;
     }
     const { scope, index } = entry;
@@ -216,7 +210,7 @@ function keepEntries(
 }
 
 // Holds what the whole manifest lists to its counts, and each table and each scope's markers to a sequence of pages
-// from 0 with none missing.
+// from 0 with none missing; and the pages of a complete copy's parts to what it says of those.
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 function closeParts(query: Query, run: Run): void {
@@ -230,6 +224,7 @@ function closeParts(query: Query, run: Run): void {
     const of = owner === "" ? {} : { owner: String(owner), table: String(name) };
     addFault(query, "page_missing", { scope: scope as Scope, ...of, index: Number(lacks) });
   }
+  closeListed(query, run.manifest);
   const counts: ExportCounts = { tables: run.manifest.tables.length, ...run.counted };
   for (const [item, count] of Object.entries(counts))
     if (run.manifest.counts[item as keyof ExportCounts] !== count) addFault(query, "counts_differ", { item });

@@ -40,7 +40,7 @@ import {
   sizeOf,
   standingOf,
 } from "./rows.ts";
-import { lineAt, type Segment, segmentIn } from "./segments.ts";
+import { isFiledAsPart, lineAt, type Segment, segmentIn } from "./segments.ts";
 import { documentSeen } from "./sight.ts";
 import { RegistersState } from "./state.ts";
 import { FILE, MOVED, READING, REMOVED, SEGMENT, UNDER_HOLD } from "./tables.ts";
@@ -257,7 +257,7 @@ export async function identifierSubject(
 export function rowPlaces(registers: Registers): RowPlaces {
   const state = RegistersState.of(registers);
   return Object.freeze<RowPlaces>({
-    holds: (document) => segmentIn(state, document) !== null,
+    holds: (document) => segmentIn(state, document) !== null || isFiledAsPart(state, document),
     size: (document) => {
       const segment = segmentIn(state, document);
       return segment?.isReady === true ? { rows: segment.rows + 1, columns: segment.columns.length } : null;

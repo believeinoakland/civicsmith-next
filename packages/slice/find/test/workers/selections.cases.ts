@@ -14,7 +14,8 @@ import {
   setMoved,
 } from "../../contract.ts";
 import { asked, hitsOf, idsOf, searched } from "./asks.ts";
-import { type CallerName, DUES, everyRow, value, type World, world } from "./support.ts";
+import { pdf, SCAN } from "./made.ts";
+import { type CallerName, DUES, everyRow, fakeOcr, value, type World, world } from "./support.ts";
 
 const byAll = (query: string, more: Partial<ReadAsk> = {}): ReadAsk => ({ ...asked(query), join: "all", ...more });
 const things = (...ids: readonly string[]) =>
@@ -118,6 +119,23 @@ export const Cases = casesObject({
     assert.equal(setMoved({ ...drift, came: { came: "counted", n: 1, bounded: true } }), "moved");
     assert.equal(setMoved({ ...drift, came: { came: "untold", why: "focus_unreadable" } }), "untold");
     assert.equal(setMoved({ ...drift, gone: 1, untold: 3 }), "moved");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a passage nobody read is never said to be the same, and one that was read and holds no text is": async (
+    state,
+    env,
+  ) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const document = await w.read(pdf([{ text: ["The punt sank."] }, {}, SCAN]), { name: "log.pdf" });
+    const things = [1, 2].map((page) => ({ document, place: { kind: "pdf-page", ref: `page ${page + 1}`, page } }));
+    const { selection } = await w.done("ann", holdSelection, { ask: { of: "things", things } });
+    const since = async () => (await read(w, selection)).things.map((one) => one.since);
+    assert.deepEqual(await since(), ["same", "untold"]);
+    ocr.say("page 2", ["Nobody saw."]);
+    await w.again(document, [2]);
+    assert.deepEqual(await since(), ["same", "untold"]);
   },
 
   // canon:7q5g6w — Selection, of results
