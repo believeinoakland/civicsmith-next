@@ -43,6 +43,7 @@ import {
 import { covers, type Judged, judge } from "./order.ts";
 import { accept } from "./outcome.ts";
 import { textOf } from "./platform.ts";
+import { Sends } from "./sends.ts";
 import { FetchState, runIn } from "./state.ts";
 import { HELD_ADDRESS, HELD_INDEX_ROW, INDEX_READ, INDEX_ROW } from "./tables.ts";
 
@@ -135,6 +136,7 @@ function keepReading(state: FetchState, key: string, gap: Gap, rows: readonly In
 /** Asks the archive for one stretch of its index and keeps what it says; or answers why it could not be asked. */
 async function readStretch(
   state: FetchState,
+  sends: Sends,
   presenting: Presenting,
   asked: AskedOf,
   gap: Gap,
@@ -143,6 +145,7 @@ async function readStretch(
   const from = gap.since === "" ? null : secondAfter(gap.since);
   const got = await ask(
     state,
+    sends,
     {
       address: indexAddress(asked, from, gap.until, most),
       method: "GET",
@@ -186,6 +189,7 @@ type IndexHeld = { readonly rows: readonly Row[]; readonly whole: boolean; reado
  *  the times never read. */
 async function indexUpTo(
   state: FetchState,
+  sends: Sends,
   presenting: Presenting,
   asked: AskedOf,
   upTo: Stamp,
@@ -196,7 +200,7 @@ async function indexUpTo(
   for (let asking = 0; asking < askings && problem === null; asking++) {
     const [gap] = unread(state, key, upTo).gaps;
     if (gap === undefined) break;
-    problem = await readStretch(state, presenting, asked, gap);
+    problem = await readStretch(state, sends, presenting, asked, gap);
   }
   const { gaps, cut } = unread(state, key, upTo);
   const rows = state.rows(
@@ -246,7 +250,9 @@ async function askedRows(
   if (!judged.ok) return judged;
   keepBrowserOf(state, ctx);
   const until = stampOf(Math.min(Date.parse(upTo), state.now()));
-  const { rows, whole } = await indexUpTo(state, judged.value.presenting, of(order.address), until);
+  // It is no fetch of a source, so nothing is said of having asked one.
+  const sends = new Sends(state, true);
+  const { rows, whole } = await indexUpTo(state, sends, judged.value.presenting, of(order.address), until);
   return accept({ rows: rows.map(shownRow), whole });
 }
 
@@ -342,9 +348,10 @@ function digestOf(index: readonly IndexRow[], { original, archivedAt }: NonNulla
 // canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
 export async function fetchCopy(
   state: FetchState,
+  sends: Sends,
   asked: CopyAsked,
 ): Promise<CopyServed | "nothing_held" | FetchRefusal> {
-  const reached = await reach(state, {
+  const reached = await reach(state, sends, {
     address: asked.address,
     presenting: asked.judged.presenting,
     headers: asked.headers ?? [],
@@ -385,6 +392,7 @@ export async function fetchCopy(
 // canon:6d4f1e — Archive interchange and per-document checking, the direction for the future
 export async function newestCopy(
   state: FetchState,
+  sends: Sends,
   judged: Judged,
   bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
   told: (end: BodyEnd) => void,
@@ -394,20 +402,20 @@ export async function newestCopy(
   const asked = { of, judged, told, mostBytes: bounds.mostBytes, answerWithinMs: bounds.answerWithinMs };
   // One asking brings the newest rows, which are all this looks for.
   const index = { of: "address", address: of } as const;
-  const { rows, problem } = await indexUpTo(state, judged.presenting, index, stampOf(now), 1);
+  const { rows, problem } = await indexUpTo(state, sends, judged.presenting, index, stampOf(now), 1);
   const listed = rows.map(indexRow);
   const found = listed.filter(usable).slice(0, COPIES_MOST);
   for (const { stamp, original } of found) {
-    const copy = await fetchCopy(state, { ...asked, address: rawCopy({ stamp, original }), index: listed });
+    const copy = await fetchCopy(state, sends, { ...asked, address: rawCopy({ stamp, original }), index: listed });
     if (copy !== "nothing_held") return copy;
   }
   if (problem === null) return "nothing_held";
   if (problem.code !== "source_failed" || found.length > 0) return problem;
-  const gate = await fetchCopy(state, { ...asked, address: gateOf(of), headers: [acceptDatetime(now)] });
+  const gate = await fetchCopy(state, sends, { ...asked, address: gateOf(of), headers: [acceptDatetime(now)] });
   if (gate === "nothing_held" || "ok" in gate) return gate;
   // The gate answers a copy as the archive shows it, so the same copy is asked for as it was taken in.
   const copy: Copy | null = copyAt(gate.reached.address);
   if (copy === null || gate.reached.address === rawCopy(copy)) return gate;
   await gate.body.stop();
-  return fetchCopy(state, { ...asked, address: rawCopy(copy) });
+  return fetchCopy(state, sends, { ...asked, address: rawCopy(copy) });
 }

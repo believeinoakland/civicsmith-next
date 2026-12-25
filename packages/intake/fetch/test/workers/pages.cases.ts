@@ -139,7 +139,10 @@ export const Cases = casesObject({
     w.net.on(PAGE, { status: 429 });
     w.clock.advance(MINUTE);
     await fetchAddress(w.fetching, ctx, named(), bounds());
-    refusedWith(await openVisit(w.fetching, ctx, named(), visit), "host_held", { why: "cooling_off" });
+    refusedWith(await openVisit(w.fetching, ctx, named(), visit), "host_held", {
+      why: "cooling_off",
+      source: { asked: "no", archive: false },
+    });
   },
 
   "a part's host that refuses is asked for no more parts, and other hosts still are": async (state) => {
