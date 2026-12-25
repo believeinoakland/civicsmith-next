@@ -387,10 +387,11 @@ export type SidesOne = "sides_one";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
 
-/** A side as a member meets it: the side; its words exactly as held, `null` with why where they cannot be given;
- *  what the document it is in is called, and which it is, `null` for what is in none; the date the document states
- *  of itself, with what that date is of; the kind of document; and who holds it, for a claim or a conclusion, the
- *  member who concluded or wrote the version. Of a conclusion the project is named only here, to a call that may
+/** A side as a member meets it: the side; its words exactly as held, `null` with why where they cannot be given, and
+ *  whether more stands there than was read, or may (`readInPart`), so that no such side is said to be empty or to
+ *  agree; what the document it is in is called, and which it is, `null` for what is in none; the date the document
+ *  states of itself, with what that date is of; the kind of document; and who holds it, for a claim or a conclusion,
+ *  the member who concluded or wrote the version. Of a conclusion the project is named only here, to a call that may
  *  read its thinking. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
@@ -399,6 +400,7 @@ export type SideShown = {
   readonly side: AsData<Side>;
   readonly words: string | null;
   readonly wordsAbsent: WordsAbsent | null;
+  readonly readInPart: boolean;
   readonly document: { readonly id: Id<string>; readonly title: string | null } | null;
   readonly date: { readonly value: AsData<DateTime>; readonly of: DatedFactKind } | Unstated | null;
   readonly kind: { readonly value: string } | Unstated | null;
@@ -482,14 +484,16 @@ export type Pair = JoinedBy & {
 
 /** What one key found, worked out from what the call may see: whether it was asked to run; how many pairs it formed,
  *  at most `PAIRS_MAX`, and whether there were more; how many were not formed for want of what a document does not
- *  state, by what was wanting; and, where none of its pairs is a candidate, why: `nothing_to_join`: the record holds
- *  nothing of the kind to bring together, which says that it is sparse there and never that it agrees; `not_formed`:
+ *  state, by what was wanting; how many of those formed have a side read only in part, or not at all, by whose silence
+ *  nothing is said of it (`unread`); and, where none of its pairs is a candidate, why: `nothing_to_join`: the record
+ *  holds nothing of the kind to bring together, which says that it is sparse there and never that it agrees; `not_formed`:
  *  only pairs that want a date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`:
  *  pairs, of which some have been judged by nobody; `none_in_conflict`: pairs, each judged, and none said to
  *  conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export type KeyReport = {
   readonly key: PairingKey;
@@ -497,6 +501,7 @@ export type KeyReport = {
   readonly formed: number;
   readonly truncated: boolean;
   readonly unstated: { readonly date: number; readonly kind: number; readonly order: number };
+  readonly unread: number;
   readonly none:
     | "nothing_to_join"
     | "not_formed"
@@ -560,7 +565,8 @@ export type PairToJudge = {
   readonly b: JudgedSide;
   readonly through: string;
 };
-/** One side of it. What is not stated is left out, and never filled. */
+/** One side of it. What is not stated is left out, and never filled; and `inPart` says that more stands at its place
+ *  than was read, or may, so that its silence says nothing. */
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export type JudgedSide = {
   readonly side: SideAsked;
@@ -568,20 +574,23 @@ export type JudgedSide = {
   readonly date?: string;
   readonly kind?: string;
   readonly role?: SideRole;
+  readonly inPart?: true;
 };
 
 /** A pair named: its key and its two sides, in either order. */
 export type PairAsked = { readonly key: PairingKey; readonly a: SideAsked; readonly b: SideAsked };
 /** The key does not form that pair for the call now: a side is held no longer, or is not the call's to see, or
- *  nothing of that key joins the two, or the key awaits its test. The items name nothing. */
+ *  nothing of that key joins the two, or the key awaits its test; or no words of a side can be given, as where nobody
+ *  read what stands there, so that there is nothing to judge it by. Which it was is not told, and the items name
+ *  nothing. */
 // canon:y69pab — A candidate is append-only
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export type PairUnformed = "pair_unformed";
 /** More pairs than `PAIRS_MAX`, or none. */
 export type PairsOver = "pairs_over";
 
-/** Takes pairs, and answers each as it is to be judged, or `null` for one not formed for the call. It is the one
- *  read that a judgment is made from. */
+/** Takes pairs, and answers each as it is to be judged, or `null` for one not formed for the call, or a side of which
+ *  has no words that can be given. It is the one read that a judgment is made from. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 export const pairsToJudge: Op<
   { readonly pairs: readonly PairAsked[] },

@@ -10,6 +10,40 @@ const ask = async (w: World, about: C.AboutAsked | null = null, who: CallerName 
   return { pairs: pairs as readonly C.Pair[], keys: keys as readonly C.KeyReport[], report };
 };
 
+/** A PDF whose first page is text and whose second is a picture, which nothing here reads. */
+function halfScanned(words: string): Uint8Array {
+  const stream = (dict: string, data: string) => `<< ${dict} /Length ${data.length} >>\nstream\n${data}\nendstream`;
+  const page = (marks: number, resources: string) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${marks} 0 R /Resources << ${resources} >> >>`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+    page(5, "/Font << /F 7 0 R >>"),
+    page(6, "/XObject << /P 8 0 R >>"),
+    stream("", `BT /F 12 Tf 40 700 Td (${words}) Tj ET`),
+    stream("", "q 600 0 0 800 0 0 cm /P Do Q"),
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 126 /Widths [${"600 ".repeat(95)}] /ToUnicode 9 0 R >>`,
+    stream(
+      "/Type /XObject /Subtype /Image /Width 6 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8",
+      "x".repeat(48),
+    ),
+    stream(
+      "",
+      "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange endcmap end end",
+    ),
+  ];
+  let file = "%PDF-1.7\n";
+  const rows = objects.map((object, n) => {
+    const at = String(file.length).padStart(10, "0");
+    file += `${n + 1} 0 obj\n${object}\nendobj\n`;
+    return `${at} 00000 n \n`;
+  });
+  const size = objects.length + 1;
+  const table = `xref\n0 ${size}\n0000000000 65535 f \n${rows.join("")}`;
+  const end = `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`;
+  return new TextEncoder().encode(`${file}${table}${end}`);
+}
+
 export const Cases = casesObject({
   // canon:8qveea — Six rules bring two assertions together to be compared
   // canon:2kffvd — Pairing and judging are separate
@@ -93,6 +127,45 @@ export const Cases = casesObject({
     assert.ok(judged !== null && !("date" in (judged?.a ?? {})) && !("kind" in (judged?.a ?? {})));
     for (const about of [{ norm: rule.rule.norm }, { document: minutes }, { document: code }])
       assert.equal((await ask(w, about)).pairs.length, 1);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a source read in part says so to whoever judges it, and one nobody read is judged by nobody": async (state, env) => {
+    const w = await world(state, env);
+    const { rule } = await w.law(await w.read("Every lease of a pier is put to a vote.\n"));
+    const minutes = await w.read(halfScanned("The board let the pier without a vote."), { name: "minutes.pdf" });
+    const damaged = await w.read("%PDF-1.7\nnothing of one", { name: "minutes.pdf" });
+    const question = await w.open("Was the lease lawful?");
+    await w.cite(question, { target: { kind: "standard", norm: rule.norm, portion: "1" } });
+    for (const document of [minutes, damaged])
+      await w.cite(question, { document, place: { kind: "document", ref: "document" } }, { role: "cuts_against" });
+    await w.settle();
+    const { pairs, keys } = await ask(w, { question });
+    const report = keys.find(({ key }) => key === "opposite_roles");
+    assert.deepEqual([report?.formed, report?.unread, report?.none], [2, 2, "not_judged"]);
+    const other = (document: string) => {
+      const pair = pairs.find(({ a, b }) => [a, b].some((side) => side.document?.id === document));
+      if (pair === undefined) assert.fail("no pair");
+      const { a, b } = pair;
+      return { side: a.document?.id === document ? a : b, pair: { key: pair.key, a: asked(a), b: asked(b) } };
+    };
+    const [part, none] = [other(minutes), other(damaged)];
+    assert.match(part.side.words ?? "", /without a vote/);
+    assert.deepEqual([part.side.readInPart, none.side.readInPart], [true, true]);
+    assert.deepEqual([none.side.words, none.side.wordsAbsent], [null, "not_read"]);
+    const [judged, unjudged] = await w.done("run", C.pairsToJudge, { pairs: [part.pair, none.pair] });
+    const sides = [judged?.a, judged?.b].map((side) => [side !== undefined && "rule" in side.side, side?.inPart]);
+    assert.deepEqual(
+      new Map(sides as [boolean, unknown][]),
+      new Map<boolean, unknown>([
+        [true, undefined],
+        [false, true],
+      ]),
+    );
+    assert.equal(unjudged, null);
+    const quoted = { a: "The board let the pier", b: "The board let the pier" };
+    const proposal = { pair: none.pair, label: "unrelated", quoted, reason: "It says nothing of a vote." } as const;
+    assert.equal(await w.refused("ann", C.proposeJudgment, { request: null, proposal }), "pair_unformed");
   },
 
   // canon:8qveea — Six rules bring two assertions together to be compared

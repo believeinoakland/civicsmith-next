@@ -94,9 +94,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (clock.now() < until) clock.advance(until - clock.now());
   }
 
-  /** A text a member brought in, scanned and read. */
-  async function read(text: string, given: Partial<FileStated> = {}, who: CallerName = "ann"): Promise<Id<string>> {
-    const body = bytesOf(text);
+  /** A file a member brought in, scanned and read. */
+  async function read(
+    file: string | Uint8Array,
+    given: Partial<FileStated> = {},
+    who: CallerName = "ann",
+  ): Promise<Id<string>> {
+    const body = typeof file === "string" ? bytesOf(file) : file;
     const { upload } = await done(who, beginUpload, { ...stated(body), ...given });
     await done(who, putUploadPart, { upload, index: 0, bytes: body });
     const { document } = await done(who, finishUpload, { upload });

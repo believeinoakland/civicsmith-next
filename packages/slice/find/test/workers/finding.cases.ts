@@ -228,6 +228,21 @@ export const Cases = casesObject({
     assert.ok(["kind_untold", "not_minutes", "no_reader"].includes(none.notRead[0]?.why ?? ""));
   },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "an item whose name was a telephone number is found at its place, and that one was left out is said and never which":
+    async (state, env) => {
+      const w = await world(state, env);
+      const call = AGENDA.map((line) => line.replace(": The harbour lease", ": 510-555-1234"));
+      const agenda = await w.read(pdf([{ text: call }]), { name: "agenda.pdf" });
+      const found = await find(w, [agenda], ["events"]);
+      const [one] = found.matches;
+      if (one?.read.as !== "event") assert.fail("no item");
+      const { facts, label, places } = one.read.item;
+      assert.deepEqual([one.words, label ?? "", facts.leftOut], ["", "", ["phone"]]);
+      assert.deepEqual([found.matches.length, one.place, one.place.kind], [1, places[0], "pdf-page"]);
+      assert.doesNotMatch(JSON.stringify(found), /555-1234/);
+    },
+
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   "of an agenda whose first reading goes on, and of a register's file, it is said that its items aren't known yet":
     async (state, env) => {

@@ -21,7 +21,8 @@ import { lineOf } from "./values.ts";
 import { keepAct, openToAll, raise } from "./write.ts";
 
 /** The pair a rule forms for the call now of two sides as they were asked for, and whether they were given in the other
- *  order than the one they are kept in; `null` where it forms none. */
+ *  order than the one they are kept in; `null` where it forms none, or no words of a side can be given to judge it by. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 async function formedOf(
   eyes: Eyes,
@@ -30,6 +31,7 @@ async function formedOf(
   if (KEYS_AWAITING_TEST.includes(key)) return null;
   const [one, other] = [eyes.named(a), eyes.named(b)];
   if (one === null || other === null) return null;
+  if (eyes.words(one).words === null || eyes.words(other).words === null) return null;
   const formed = await formedBy(eyes, key, one, other);
   return formed === null ? null : { formed, turned: inOrder(one, other).turned };
 }
@@ -43,12 +45,15 @@ async function judgedSide(stated: Stated, side: C.Side, role: C.SideRole | undef
   const document = eyes.documentOf(side);
   const date = document === null ? null : await stated.date(document);
   const kind = document === null ? null : stated.kind(document);
+  const { words, inPart } = eyes.words(side);
+  if (words === null) throw new TypeError("contradiction: a pair is judged of a side without words");
   return {
     side: askedOf(side),
-    words: eyes.words(side).words ?? "",
+    words,
     ...(date === null || isUnstated(date) ? {} : { date: dateText(date) }),
     ...(kind === null || isUnstated(kind) ? {} : { kind: kind.value }),
     ...(role === undefined ? {} : { role }),
+    ...(inPart ? { inPart } : {}),
   };
 }
 function throughWords(eyes: Eyes, { through }: Formed): string {

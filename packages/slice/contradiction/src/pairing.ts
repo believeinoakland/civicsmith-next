@@ -277,7 +277,10 @@ async function runKey(stated: Stated, key: C.PairingKey, about: About): Promise<
     if (over.some(({ conflict }) => conflict !== null)) return null;
     return over.some((pair) => pair.none === null) ? "not_judged" : "none_in_conflict";
   };
-  const report = { key, ran: true, formed: formed.length, truncated, unstated, none: none() };
+  // By the silence of what was not read nothing is said of a pair.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const unread = formed.filter(({ a, b }) => eyes.words(a).inPart || eyes.words(b).inPart).length;
+  const report = { key, ran: true, formed: formed.length, truncated, unstated, unread, none: none() };
   const pairs: C.Pair[] = [];
   // canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case
   for (const { one, conflict, none: judged } of isAwaiting ? [] : over)
@@ -311,7 +314,7 @@ export async function pairsRun(
   for (const key of PAIRING_KEYS) {
     if (args.keys !== null && !args.keys.includes(key)) {
       const unstated = { date: 0, kind: 0, order: 0 };
-      keys.push({ key, ran: false, formed: 0, truncated: false, unstated, none: "not_run" });
+      keys.push({ key, ran: false, formed: 0, truncated: false, unstated, unread: 0, none: "not_run" });
       continue;
     }
     const ran = await runKey(stated, key, about.value);

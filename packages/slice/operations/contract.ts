@@ -493,8 +493,9 @@ export type FoundUnchanged = {
   readonly by: "same_bytes" | "only_machinery" | "only_surroundings";
 };
 /** A look that found another version, held beside the ones before it. `routine`: the source's normal business.
- *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told, so
- *  the difference is reported as one. The kinds of change are counted here; what moved is worked out on asking, by
+ *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told, as
+ *  where some text of either was not read, so the difference is reported as one. It confirms nothing and settles
+ *  nothing: that version met again is compared anew. The kinds of change are counted here; what moved is worked out on asking, by
  *  `intake/interpretation`'s `compareCaptures`. */
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:vv9nz7 — When uncertain, monitoring is noisy
@@ -626,14 +627,16 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *
  *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
  *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
- *  and raises nothing more until it serves something new, or goes back to that version and changes again. An archive's
- *  copy no newer than the version judged against is no change of the source: it is kept, and flags and tells nothing.
+ *  and raises nothing more until it serves something new, or goes back to that version and changes again. What cannot be
+ *  told of a version is flagged once: another of which it can't be told either flags nothing more, while a change was
+ *  flagged and the source has not been found since to serve the version judged against. One flagged so and then judged
+ *  `changed` is flagged as that. An archive's copy no newer than the version judged against is no change of the source: it is kept, and flags and tells nothing.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
  *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
- *  written for. What cites either is flagged at the first two. These are facts of the source, and everyone who sees the document
+ *  written for, or another copy that says the same. What cites either is flagged at the first two. These are facts of the source, and everyone who sees the document
  *  is told them, with their instant and never by whose look. An ordinary confirmation is written as `unchanged` only by
  *  an act made for no project: a project's own is kept with its looks, since a fresh date beside a document would tell
  *  others that someone watches it. No other finding writes anything there. */

@@ -276,7 +276,8 @@ export type TeamField = "project" | "awaits_review";
 /** The parts of `passage:`, asked of one unit of a document's text. `words`: words found in that one unit, a proximity
  *  never across two; it is the part a bare value is asked of. `part`: the kind of unit, such as `footnote` or
  *  `comment`. `says`: `document` for the document's own text, `envelope` for what the file carries beside it. `hidden`:
- *  whether the file hides it, `yes` or `no`. Every kind is searched unless a query leaves one out. */
+ *  whether the file is known to hide it, `yes` or `no`; `no` never says that all its words show. Every kind is searched
+ *  unless a query leaves one out. */
 // canon:vsw90h — Arm
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
@@ -556,8 +557,8 @@ export const EXCERPT_MAX: 300 = EXCERPT_MAXImpl;
 export type DocumentHit = Hit & { readonly document: InformationId };
 
 /** A passage found: its document; the unit of its text, with its number, what kind of part it is, whether it is the
- *  document's own text or its envelope's, whether the file hides it, and its place, which is what a citation names;
- *  the words around the match; and whether a machine read any of it from a picture. Finding it makes no content. */
+ *  document's own text or its envelope's, whether the file is known to hide it (`hidden`), `false` never saying that all
+ *  its words show, and its place, which is what a citation names; the words around the match; and whether a machine read any of it from a picture. Finding it makes no content. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
@@ -662,7 +663,7 @@ export type PartSearched = "over_limit" | "unread" | "pictures";
 
 /** How the text of the documents in scope stands, for an answer about passages. In scope are the documents the call may
  *  see of which the query could hold whatever their text says: all that is asked is asked of them but what is asked of
- *  a passage, its words, its kind of part, whose text it is and whether it is hidden; one that is undetermined in the
+ *  a passage, its words, its kind of part, whose text it is and whether it is known to be hidden; one that is undetermined in the
  *  rest is among them. So a search that finds nothing still says in what. `inScope` is how many there are, at least
  *  that many where `cuts` holds what kept some from being looked at, and `counted`, how many of them were counted here,
  *  at most `TALLY_MAX`, those past it being in no figure below.
@@ -985,7 +986,8 @@ export type RecordedTold = {
  *  each, and nothing is resolved. `money`: the figure as `found/calc` reads it, or why it is none. `date`: the calendar
  *  date, `null` where the words do not name a whole one. `period`: how long, counted from nothing here, the amount
  *  `null` where no one number is said, as in "30 to 60 days". `requirement`: the sentence is all of it, and no force is
- *  given to it. `event`: the item as the document's reader read it. `term`: nothing more. `column`: a column of a table
+ *  given to it. `event`: the item as the document's reader read it, found and opened by its place, since its key may be
+ *  `null`; what was left out of its words is told by kind alone, as the fact `leftOut` of `Named`. `term`: nothing more. `column`: a column of a table
  *  that holds amounts or dates, by its header, at most `EXCERPT_MAX` characters of it, as one match for the whole
  *  column, whose rows are read by a calculation and not here. */
 // canon:r36beb — "Find in this", and browse
@@ -1013,7 +1015,8 @@ export type FoundAs =
     };
 
 /** One match: its key; what was asked for; its document and place, which a member's own act then cites; the words as
- *  written, at most `EXCERPT_MAX` characters; the kind of part it is in, whose text it is, whether the file hides it
+ *  written, at most `EXCERPT_MAX` characters, but an event's, which are its label's, blank where it has none; the kind of
+ *  part it is in, whose text it is, whether the file is known to hide it, `false` never saying that all its words show,
  *  and whether a machine read it from a picture; what was read there; for a match in a sheet, the cells of its row, an
  *  uncalculated formula among them read as no figure, `null` for any other or where the cells cannot be read; and the
  *  records that already cite it, as far as the call may see them, with whether some lane may hold more of them than are
@@ -1189,7 +1192,7 @@ export type SelectionAsk =
 
 /** One thing of a selection as it stands now against when it was picked: `same`; `changed`, a later version of the
  *  document or item, or a passage whose words another reading has replaced; or `untold`, for what keeps no version
- *  this can be told by, as a dimension's record and a subject. */
+ *  this can be told by, as a dimension's record and a subject, and for a passage of which nothing was read, then or now. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type HeldNow = { readonly held: Held; readonly since: "same" | "changed" | "untold" };
 

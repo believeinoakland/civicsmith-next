@@ -6096,6 +6096,9 @@ importers:
         specifier: workspace:*
         version: link:../looks
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner

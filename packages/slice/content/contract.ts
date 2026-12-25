@@ -301,9 +301,11 @@ export type PlaceMalformed = "place_malformed";
  *  outside, with the figure where there is one (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceOutside = "place_outside";
-/** The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole; or
- *  it is an image inside a file cited as text that no engine has read. The whole document can still be cited, an image
- *  cited as itself, and what a part says typed. */
+/** The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole;
+ *  nobody read what stands there, as on a page nobody opened; or it is an image inside a file cited as text that no
+ *  engine has read. The refusal tells as a fact (`reason`) which it is, by the codes of `WordsAbsent`: `no_text`, where
+ *  all of it was read, or `not_read`, so that nothing says whether it holds any. The whole document can still be cited,
+ *  an image cited as itself, and what a part says typed. */
 // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
 export type PlaceWithoutText = "place_without_text";
 /** Why a place cannot be made content of. */
@@ -431,7 +433,9 @@ export type Withdrawn = { readonly at: Instant; readonly reason: string };
 /** A piece of content as it is read: its address; the document or observation it is in, and that one's capture; its
  *  place, with the form a person reads, which is never the words of whoever named it; what it is cited as; what kind of part it is, such as a footnote, a comment or
  *  a header, `null` where it is several, which its words then tell apart (`WordStretch`), or its reader did not say;
- *  whether the file hides any of it; whether its words are of more than its place (`wordsWider`), as those of a region
+ *  whether the file is known to hide any of it, `false` never saying that all of it shows; whether more stands at its
+ *  place than was read, or may (`readInPart`): of a piece of the current reading as it is now, of any other as it was
+ *  when the piece was made; whether its words are of more than its place (`wordsWider`), as those of a region
  *  of a page are the whole page's where no reading tells which of them stand in it, so that whoever quotes or attests
  *  them is told that some may stand outside; its chain, `null` where there is none, and how its place was read, `null` where
  *  that cannot be told; whether a machine read or wrote any of its text; whether a member typed it; who had it made;
@@ -459,6 +463,7 @@ export type ContentShown = {
   readonly citedAs: CitedAs;
   readonly part: UnitKind | null;
   readonly hidden: boolean;
+  readonly readInPart: boolean;
   readonly wordsWider: boolean;
   readonly chain: ChainShown | null;
   readonly how: ChainKind | null;
@@ -475,9 +480,10 @@ export type ContentShown = {
 };
 
 /** Why a piece is shown without its words: its document is out of use; it is cited as itself, and is looked at with
- *  `pictureOf`; its document holds no text there; or its words were longer than are kept, and the reading that gave
- *  them has since been replaced. */
-export type WordsAbsent = "held" | "cited_as_itself" | "no_text" | "not_kept";
+ *  `pictureOf`; its document holds no text there, all that stands there having been read; nobody read what stands
+ *  there, or it was not legible, so that nothing says whether it holds any; or its words were longer than are kept, and
+ *  the reading that gave them has since been replaced. */
+export type WordsAbsent = "held" | "cited_as_itself" | "no_text" | "not_read" | "not_kept";
 
 /** The longest words kept with a piece, in characters. The words of a longer one are read from the document's current
  *  reading while that gives them as they were when it was made. Of rows of a register's kept file, which is never read
@@ -486,8 +492,8 @@ export const KEPT_WORDS_MAX: 100_000 = KEPT_WORDS_MAXImpl;
 
 /** A stretch of a piece's words, from one offset to before another in them: what kind of part it is of, `null` where
  *  the reader did not say; whether it is the document's own text, or what the file carries beside it, such as a
- *  reviewer's comment, a tracked deletion or a header; whether the file hides it; and whether a machine read or wrote
- *  it. Whoever shows or quotes words of the envelope says that they are. */
+ *  reviewer's comment, a tracked deletion or a header; whether the file is known to hide it; and whether a machine read
+ *  or wrote it. Whoever shows or quotes words of the envelope says that they are. */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type WordStretch = {
@@ -832,7 +838,7 @@ export type TranslationOver = "translation_over";
  *  in the current reading. */
 export type WordsNotKept = "words_not_kept";
 
-/** The piece has no words: it is cited as itself, or its place holds no text. */
+/** The piece has no words: it is cited as itself, its place holds no text, or nobody read what stands there. */
 export type NothingToTranslate = "nothing_to_translate";
 
 /** A piece's words in another language, as a machine put them: always labeled so, with the original beside it and the
@@ -881,9 +887,10 @@ export const translateContent: Op<
 
 /** Why it cannot be told whether a passage stands in another document or reading. Of the document: the place lies
  *  outside it, and its words were not looked for elsewhere, since its text is not whole (`outside_there`). Of the
- *  record: it is held out of use; nobody has read it, or it is still being read; its reading was refused whole; it
- *  holds no text to look in, as a picture nobody has typed from; it was read only in part, and the words are not in
- *  that part; the passage has no words to compare, being cited as itself, or they were not kept; or it is a member's
+ *  record: it is held out of use; nobody has read it, as a picture whose words no engine read, or it is still being
+ *  read; its reading was refused whole; it was all read, and holds no text to look in; it was read only in part, and the
+ *  words are not in that part; the passage has no words to compare, being cited as itself or its place holding none that
+ *  was read, or they were not kept; or it is a member's
  *  typing, whose words another reading may miss by its own errors; or its words are of more than its place
  *  (`ContentShown.wordsWider`) and do not all stand there, so that what differs may be no part of it. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
@@ -909,7 +916,8 @@ export const SIMILAR_AT: 0.7 = SIMILAR_ATImpl;
  *  byte. `B`: identical text elsewhere, and where. No difference is passed over for either: one in case, punctuation, a
  *  sign or spacing is `C` at best. `C`: text like it (`SIMILAR_AT`), where, and how like. `not_found`: none of these,
  *  said only where the other's text is held whole. `undetermined`: why. That the place exists there is never taken as a
- *  sign that the words do. These letters grade a likeness and no evidence. */
+ *  sign that the words do. Only what was read is compared: of what a place shows besides (`readInPart`) no grade says
+ *  anything. These letters grade a likeness and no evidence. */
 // canon:mvv1h5 — The relation between a cited passage and a newer capture is graded A, B, C, not found or undetermined
 // canon:rqrw41 — The grade is computed from the text held for both captures, never from whether the extent still exists
 // canon:e1dcb1 — That the extent exists in the newer capture signals a candidate, never that the passage is the same
@@ -1648,8 +1656,8 @@ export const originalShown: Op<
 
 /** A piece as the packages that cite it are given it: its address, what holds it and that one's capture; its place; the
  *  chain's canonical form, `null` where none applies or is held; its words as kept, with which of them are the
- *  envelope's, `null` with why where there are none; whether those are of more than its place, as `ContentShown` has it;
- *  whether it is stale, and whether it is the current reading's all
+ *  envelope's, `null` with why where there are none; whether more stands there than was read, or may, and whether the
+ *  words are of more than its place, both as `ContentShown` has it; whether it is stale, and whether it is the current reading's all
  *  the same (`ContentShown`); whether it is of an observation its author withdrew; and the limit on the use of what
  *  stands in its document, as `ContentShown` has it. With these anyone can make the address again. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
@@ -1662,6 +1670,7 @@ export type Content = {
   readonly canonical: CanonicalExtent;
   readonly chain: CanonicalChain | null;
   readonly text: ContentWords;
+  readonly readInPart: boolean;
   readonly wordsWider: boolean;
   readonly stale: boolean;
   readonly current: boolean;
