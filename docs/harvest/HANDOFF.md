@@ -76,7 +76,7 @@ Each is a script made and tried dry, `runs/<name>.js` with its arguments in `run
 | `six-pieces-2-owed`, `-3-determinations`, `-4-case-signing` | all six contracts; 3 also `w12-project-stances`, `w13-names`, `w11-reevaluation`, wave 9's import and contradiction, and it comes before `wave14-pieces-2`; 4 also `w13-case-preparation`, `w12-projects` |
 | `six-pieces-5-filings` and `-6-escalation`, `-7-plans`, `-8-plan-replies`, `-9-answer-check`, `-10-assistant` | 3 and `w14-action-dates`; then as `todo-p16.md` says |
 
-**Before a script starts,** its notes on what is on `main` are read against today's `main`. Before `six-pieces-2`, `six-pieces-build.py` is brought into step with the six pages: parts, halves, and a unit for each package that a cut made (`slice/success-records`), and `officeReadAs` in `substrate/organisations`, which goes into `six-pieces-2`. Then tell the discussion session which contracts to fold (653, 654 are not yet).
+**Before a script starts,** its notes on what is on `main` are read against today's `main`. Before `six-pieces-2`, `six-pieces-build.py` is brought into step with the six pages: parts, halves, and a unit for each package that a cut made (`slice/success-records`), and `officeReadAs` in `substrate/organisations`, which goes into `six-pieces-2`. Then tell the discussion session which contracts to fold (653 and 654 are folded).
 
 **In no script yet:** the split of `intake/file-safety`; the two flaws without a job; the complete copy itself (export, restore, `tool/team-copy`, its signature and screens), after `source-parts`; `ui/subjects` taking up what `datasets` newly offers; four contract notices raised by the merge of 648, which doesn't say who must act (`intake/file-safety` `nca4hx3xe`, `substrate/organisations` `n54nn1h4a`, `obligations` `n5adq6qny`, `money` `n7wcwehw9`).
 
@@ -121,7 +121,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 682 (569 is kept for the answer to `qd8st048v`), given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 649 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 686 (569 is kept for the answer to `qd8st048v`), given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 655 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **Port #16's runs** | the branch `claude/p16-scratch`, never merged, under `scratch/p16/`: `runs/` has every script, its arguments, the programs that make them (`*-build.py`), and `todo-p16.md`, Port #16's own list, newer than this page and with what each script waits for in full. Beside it stand the units' `account.md`, `left.md` and `pr.md`, one folder a run. Port #15's are on `claude/p15-scratch`, Port #14's on `claude/p14-scratch` |
