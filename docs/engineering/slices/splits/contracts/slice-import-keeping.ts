@@ -60,7 +60,7 @@ import type { FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
 import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/slice-case-document";
 import type { CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
-import type { DeletionGround, EntryRef, OrderRef, Withholding } from "@civicsmith/slice-public-docket";
+import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
 import type { MatterStake, EditionListed as PageEdition, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type {
@@ -842,7 +842,7 @@ export type PageSaid = {
 };
 /** Takes the writing handle, an open transaction, an imported case and what a page said, and keeps it in place of what
  *  was said before. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
- *  what orders withhold of it, and each withdrawal and deletion it is stamped with, by its entry, with the reason the
+ *  and each withdrawal and document's deletion it is stamped with, by its entry, with the reason the
  *  stamp gives, but one that was expunged (`forgetMove`). Where an edition held then stands otherwise with its
  *  publisher, it tells of it (`ImportsHeldTold`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -853,16 +853,16 @@ export declare const keepSaid: (
   said: PageSaid,
 ) => void;
 
-/** What reaches the work that rests on an edition, and nothing else of a docket does. A new edition: its number, what
+/** What a publisher did that is kept here of its editions. Only a new edition and a withdrawal reach the work that
+ *  rests on one. A new edition: its number, what
  *  it says changed, or `null` where only its signed text was read, and by what it was verified, its docket entry or its
  *  own signed text; and the entry that took it back since, or `null`, which undoes nothing of one its signed text
  *  shows. A withdrawal: of one edition or of every one through a number, and the reason published; it is never taken
- *  back. A deletion of one edition whole, from the publisher's own copy alone, for a court's order that names it; and
- *  the reason published. A deletion of one document, by the fingerprint the edition states of it, from one edition or
- *  every one through a number, on its ground, a court's order or that it is unlawful to hold; and the reason published:
- *  the edition stands, its conclusions unchanged, and is not marked as deleted. Neither is ever taken back, and this
- *  team's copy stays: where the ground is the material, whoever accepted or watches is told that, and a member may
- *  expunge their copy of it. With the entry's number, `null` where there was none; the key's standing; and when it was
+ *  back. A deletion of one document, from the publisher's own copy alone, as unlawful to hold, by the fingerprint the
+ *  edition states of it, from one edition or every one through a number; and the reason published: the edition stands,
+ *  its conclusions unchanged. It is never taken back, this team's copy stays, and it reaches nobody's work: it is shown
+ *  wherever the edition is, whoever watches the docket is told of the entry, and a member may expunge their copy of the
+ *  document. With the entry's number, `null` where there was none; the key's standing; and when it was
  *  read here. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
@@ -872,7 +872,6 @@ export declare const keepSaid: (
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type PublisherMove = {
   readonly entry: number | null;
   readonly key: EntryKey;
@@ -891,12 +890,6 @@ export type PublisherMove = {
       readonly reason: Words;
     }
   | {
-      readonly happened: "deleted";
-      readonly edition: number;
-      readonly ground: Extract<DeletionGround["is"], "court_order">;
-      readonly reason: Words;
-    }
-  | {
       readonly happened: "document_deleted";
       readonly editions: number | { readonly through: number };
       readonly material: Sha256Hex;
@@ -904,16 +897,12 @@ export type PublisherMove = {
       readonly reason: Words;
     }
 );
-/** Why something was done to an edition, as a page of its publisher's lists it: in its words, or that a court order
- *  withholds the entry that says. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type ListedReason = Words | { readonly withheld: OrderRef };
-/** A withdrawal of an edition, or a deletion of it whole, that its publisher's page lists and whose docket entry was
+/** A withdrawal of an edition that its publisher's page lists and whose docket entry was
  *  not verified here: that entry's number, and the reason the page gives. It is that team's word, signed by nothing,
  *  and moves nothing; it is said, so that nobody builds on the edition unaware. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
-export type OnlyListed = { readonly entry: number; readonly reason: ListedReason };
+export type OnlyListed = { readonly entry: number; readonly reason: Words };
 /** A document that a publisher deleted from an edition, by its fingerprint, and what shows that: its docket's `entry`,
  *  verified here; or only the `listing` of a page of the publisher's, which nobody signed. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -921,23 +910,21 @@ export type OnlyListed = { readonly entry: number; readonly reason: ListedReason
 export type MaterialTaken = { readonly material: Sha256Hex; readonly by: "entry" | "listing" };
 /** What a publisher took from an edition that stands, as far as its pages were read here: each document it deleted, by
  *  its docket's entry that did, on what ground and why, as the entry itself was read (`move`) or, while that is `null`,
- *  as its pages last listed it, which nobody signed; what orders withheld of it as its pages last listed that; that its
+ *  as its pages last listed it, which nobody signed; that its
  *  conclusions stand unchanged, though it may no longer support them; and the edition to rely on instead: the newest
- *  after it that those pages list as neither withdrawn nor deleted and with nothing taken from it, `null` where there
+ *  after it that those pages list as not withdrawn and with nothing taken from it, `null` where there
  *  is none. A copy held here before loses nothing by it, and its check stands; one brought in since lacks the document
  *  (`NotCome`), which its findings' gaps say. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type TakenFromEdition = {
   readonly deleted: readonly {
     readonly entry: number;
     readonly material: Sha256Hex;
     readonly ground: DeletionGround["is"];
-    readonly reason: ListedReason;
+    readonly reason: Words;
     readonly move: (PublisherMove & { readonly happened: "document_deleted" }) | null;
   }[];
-  readonly withheld: readonly Withholding[];
   readonly conclusions: "unchanged";
   readonly next: number | null;
 };
@@ -945,11 +932,10 @@ export type TakenFromEdition = {
  *  text for this number, another one, or no such edition, `null` where that was never read; the newest edition known
  *  and whether this team holds it; the number of a newer one that they list and that neither its docket entry nor its
  *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
- *  that covers this one, and the publisher's deletion of it, whole, each by its verified entry, and either as those
- *  pages only list it (`listed`), `null` where they don't or its entry was verified; what it took from it while it
+ *  that covers this one, by its verified entry, or as those pages only list it (`listed`), `null` where they don't or
+ *  its entry was verified; what it took from it while it
  *  stands, `null` for nothing, none of which takes anything from the copy held here; and when the docket was last read
  *  whole, `null` where it never was, when nothing seen says only that nobody looked. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
@@ -958,8 +944,7 @@ export type PublisherStanding = {
   readonly newer: (PublisherMove & { readonly happened: "new_edition"; readonly held: boolean }) | null;
   readonly unverified: number | null;
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
-  readonly deleted: (PublisherMove & { readonly happened: "deleted" }) | null;
-  readonly listed: { readonly withdrawn: OnlyListed | null; readonly deleted: OnlyListed | null };
+  readonly listed: OnlyListed | null;
   readonly taken: TakenFromEdition | null;
   readonly readAt: Instant | null;
 };
@@ -989,7 +974,6 @@ export type MoveShown = { readonly entry: number | null; readonly signedBy: SshP
       readonly editions: number | { readonly through: number };
       readonly reason: string;
     }
-  | { readonly happened: "deleted"; readonly edition: number; readonly reason: string }
   | {
       readonly happened: "document_deleted";
       readonly editions: number | { readonly through: number };
@@ -1000,9 +984,9 @@ export type MoveShown = { readonly entry: number | null; readonly signedBy: SshP
 );
 /** Takes the writing handle, an open transaction, the call's context, an imported case and what its publisher did, and
  *  records it once, tells of it (`ImportsHeldTold`), and sets off the record's cascade, by the cause
- *  `upstream_retraction`, from each edition held that a withdrawal, a deletion of it whole or a newer edition reaches;
- *  one document's deletion sets off none, since the edition stands. A new edition known already is no second one: it
- *  gains the entry that announces it, or that its signed text shows it. */
+ *  `upstream_retraction`, from each edition held that a withdrawal or a newer edition reaches; a document's deletion
+ *  sets off none, since the edition stands. A new edition known already is no second one: it gains the entry that
+ *  announces it, or that its signed text shows it. */
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
 // canon:aef3q8 — What sets off a cascade
@@ -1046,10 +1030,7 @@ export declare const forgetMove: (
 
 /** Why a file the case lists is not here. None says anything against the case. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type NotCome =
-  /** With the order. */
-  | { readonly why: WithheldThere; readonly by: OrderRef }
   /** The publisher's host did not give it, for the reason fetch gives. */
   | { readonly why: FetchRefusal["code"] }
   /** Its publisher deleted it for cause, by that entry. */
@@ -1061,12 +1042,8 @@ export type NotCome =
   | { readonly why: "not_sent" }
   /** It was expunged from here: when and on what ground is said with what the case rests on (`ImportedMaterial`). */
   | { readonly why: "removed_here" };
-/** A court order withholds it at the publisher's, so it can't be had from there. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type WithheldThere = "withheld_there";
 /** Its publisher deleted it for cause, as an entry of the publisher's docket says, so it can't be had from there. A
  *  copy that somebody holds already can still be brought in from its files. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DeletedThere = "deleted_there";
 /** A file is larger than may be taken in. As a refusal it tells the file's `size` and the `bound` as facts. */

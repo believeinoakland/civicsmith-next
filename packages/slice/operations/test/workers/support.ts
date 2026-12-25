@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name; an internet and a scanner that answer as a case
 // has it; a stand-in for the text index, without which nothing is read; and operations started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -132,9 +133,8 @@ import {
   type SweepFields,
   startOperations,
 } from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -834,7 +834,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
 
   /** Has a member capture an address, which answers so, and answers the document, read. */
-  async function fetched(who: CallerName, address: string, body: string, type = "text/plain"): Promise<Id<"INFO">> {
+  async function fetched(
+    who: CallerName,
+    address: string,
+    body: Uint8Array | string,
+    type = "text/plain",
+  ): Promise<Id<"INFO">> {
     pages.set(address, { type, body });
     const outcome = await done(who, captureAddress, {
       address,

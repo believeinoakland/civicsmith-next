@@ -1,6 +1,6 @@
 # tc-contracts: what a complete copy asks of `slice/export`, `slice/restore` and `tool/team-copy`, on paper
 
-Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`, `j3d8gp`). The papers are `slice-export.ts` (now the contract of [`slice/export`](../../../../../packages/slice/export/contract.ts)), [`slice-restore.ts`](../../splits/contracts/slice-restore.ts) and [`tool-team-copy.ts`](../../splits/contracts/tool-team-copy.ts), each its package's contract as it stands, changed: a `diff` against it shows what the copy asks. That of `slice/restore` starts from the contract as [`tc-told.md`](tc-told.md) left it, by which `completeRestoration` tells `intake/source-parts` of each copy put back. No package changes here. The papers were type-checked together, with what is asked of the packages beneath.
+Harvest map §6 items 525, 528, 529, 532 and 556 (`5871np`, `m99y27`, `j3d8gp`). The papers are `slice-export.ts` (now the contract of [`slice/export`](../../../../../packages/slice/export/contract.ts)), `slice-restore.ts` (now the contract of [`slice/restore`](../../../../../packages/slice/restore/contract.ts)) and [`tool-team-copy.ts`](../../splits/contracts/tool-team-copy.ts), each its package's contract as it stands, changed: a `diff` against it shows what the copy asks. That of `slice/restore` starts from the contract as [`tc-told.md`](tc-told.md) left it, by which `completeRestoration` tells `intake/source-parts` of each copy put back. No package changes here. The papers were type-checked together, with what is asked of the packages beneath.
 
 | Paper | Formatted | Bound, about |
 |---|---|---|
@@ -63,7 +63,7 @@ One is taken at a time, from its signing to its end. "Members" are those who may
 15. **The program doesn't wait days.** Its first run begins the copy and ends (status 2, "run again"). It waits, ten minutes at most, only while parts are made; `ProgramHost.pause` is new for that. *Tradeoff:* a person has to come back; the members' item and Your team give the day.
 16. **`beginExport` takes the kind as an optional argument,** so that a program of an earlier release still takes a reduced copy.
 
-**`qpbfggyy6`** (a published case older than its last publishing) asks nothing of these packages. The published record writes by its own rebuild, at every restoration, that a copy was put back, and holds what may be done until an owner has compared. `slice/restore` tells nobody anything for it.
+**`qpbfggyy6`** (answered, item 734; a published case older than its last publishing) asks nothing of these packages. The published record writes by its own rebuild, at every restoration, that a copy was put back, and holds what may be done until an owner has compared. `slice/restore` tells nobody anything for it.
 
 ## If `qs50tj6m6` is answered
 

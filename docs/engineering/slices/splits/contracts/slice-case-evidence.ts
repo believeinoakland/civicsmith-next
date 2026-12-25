@@ -305,8 +305,7 @@ export type FindingReached = {
 /** One document or observation a case reaches: by what; whether a relied-on finding rests on it; whether the call may
  *  see it; and what stands behind it, however far: the archive it was cut from, the original of a redacted copy, the
  *  file a register's rows were taken from (`Arrived.from` of `intake/capture`). What stands behind is neither stated
- *  nor told, but orders, deletions, withdrawals and expungings are asked of it too. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+ *  nor told, but deletions, withdrawals and expungings are asked of it too. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type MaterialReached = {
   readonly material: Id<string>;
@@ -546,10 +545,9 @@ export declare const bytesOf: (
 //   | kept, not asked | the same, and nobody has asked | `askForCredits` |
 //   | none | otherwise; or what was chosen or kept was expunged, until they choose again | their choice |
 //
-// Kept is worked out from what that edition showed (`creditsPublished`) and never written into the new one. An edition
-// since deleted showed nothing, so nothing is kept of it, nor of one before it in its place. The publisher's own is
-// never kept. A draft moved to another case begins again. A request ends for its member once the case is published, and
-// for one who has joined the project also once the case carries the thing no more.
+// Kept is worked out from what that edition showed (`creditsPublished`) and never written into the new one. The
+// publisher's own is never kept. A draft moved to another case begins again. A request ends for its member once the
+// case is published, and for one who has joined the project also once the case carries the thing no more.
 
 /** What a member is credited for in a case: an observation they wrote; their word for a document that came off the
  *  record; preparing and publishing the case; or everything else of theirs the case shows, such as a capture they made,
@@ -576,10 +574,10 @@ export type CreditChosen = { readonly level: CreditLevel };
  *  **What is in force** is what its member chose for this edition. Until they do, it is what the last published edition
  *  of the same case showed for the very same observation, or for that member's word for the very same document, and
  *  `kept` is that edition's number: the same level, under the same cover or handle, whether or not they have since left
- *  the team or changed their cover. It is never kept from an edition before that one, from one since deleted, from
- *  another case, or for anything else: not for an observation that edition didn't state, which is where a departed
- *  member's can no longer be used, nor for the publisher's own, which is asked each time. It holds a place and answers
- *  nothing: the case waits until its member has been asked again (the want `credit_asked`), and for no answer.
+ *  the team or changed their cover. It is never kept from an edition before that one, from another case, or for
+ *  anything else: not for an observation that edition didn't state, which is where a departed member's can no longer be
+ *  used, nor for the publisher's own, which is asked each time. It holds a place and answers nothing: the case waits
+ *  until its member has been asked again (the want `credit_asked`), and for no answer.
  *
  *  `last`, like `kept`, tells that an edition is out. So both are `null` in everything told to a member who has not
  *  joined the project, the answer of `chooseCredit` to one who chose by a request included.
@@ -1079,9 +1077,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a project, what is to go, the ground and why, and removes it for good, leaving that it was done, on what
  *  ground, by whom and when; and answers how many places it dealt with. A prepared case that showed a name or words
  *  removed is void, and its text is given to nobody from that instant. A published edition does not change by it: what
- *  must be destroyed there, a document alone or a whole edition, is the published record's (`slice/public-docket`).
- *  Under a litigation hold on the project, or on any case of it, the confidential ground waits, and the other three go
- *  on. An acknowledgment's reason is removed by `expungeFromChecks` of `slice/case-checks`, and why a hold was ended by
+ *  is unlawful to possess there is the published record's to destroy, a document alone (`slice/public-docket`). Under a
+ *  litigation hold on the project, or on any case of it, the confidential ground waits, and the other three go on. An
+ *  acknowledgment's reason is removed by `expungeFromChecks` of `slice/case-checks`, and why a hold was ended by
  *  `expungeFromPreparation` of `slice/case-preparation`. Admitted to a session of an owner. Rung: terminal; it asks for
  *  the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

@@ -1,8 +1,9 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
-import { restoreUnready } from "@civicsmith/slice-restore";
+import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
@@ -237,6 +238,70 @@ export const Cases = casesObject({
     await store.alarm();
     const signedOut = await post({ op: "sign_out", args: {} }, { cookie });
     assert.match(signedOut.headers.get("set-cookie") ?? "", /Max-Age=0/u);
+  },
+
+  // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "while a copy is written every call of the package that puts it back is answered, and no other": async (
+    state,
+    env,
+  ) => {
+    type Page = Readonly<Record<"scope" | "owner" | "table" | "index", unknown>>;
+    const operator = { authorization: `Bearer ${OPERATOR}` };
+    /** Starts the program and returns what calls its ops as the operator, and answers what each looked up or wrote. */
+    const calls = async () => {
+      const { ask, post } = await started(state, env);
+      const call = async (op: string, args: object = {}) => {
+        const answered = await told(await post({ op, args }, operator));
+        assert.ok(answered.ok, `${op}: ${JSON.stringify(answered)}`);
+        const { value } = answered as unknown as { readonly value: Partial<Written<never>> };
+        return (value.written ?? value) as never;
+      };
+      return { ask, post, call };
+    };
+
+    const old = await calls();
+    const { export: id }: { export: string } = await old.call("begin_export", { reason: "The team is moving." });
+    const { tables }: { tables: readonly Page[] } = await old.call("export_progress", { export: id });
+    const pages: (Page & { readonly body: string })[] = [];
+    for (const { scope, owner, table } of tables)
+      for (let index = 0, isLast = false; !isLast; index += 1) {
+        const at = { scope, owner, table, index };
+        const taken: { body: string; last: boolean } = await old.call("take_export_page", { export: id, ...at });
+        pages.push({ ...at, body: taken.body });
+        isLast = taken.last;
+      }
+    for (const scope of ["head", "corpus", "meaning", "project", "published"]) {
+      const { body }: { body: string } = await old.call("take_export_markers", { export: id, scope, index: 0 });
+      pages.push({ scope, owner: null, table: null, index: 0, body });
+    }
+    const { manifest }: { manifest: { readonly parts: readonly unknown[] } } = await old.call("make_export_manifest", {
+      export: id,
+    });
+    const parts: string[] = [];
+    for (const part of manifest.parts.keys()) {
+      const { body }: { body: string } = await old.call("export_manifest_part", { export: id, part });
+      parts.push(body);
+    }
+
+    await state.storage.deleteAll();
+    const { ask, post, call } = await calls();
+    const listed = (await told(await ask(PATHS.offered, { method: "POST", headers: operator }))) as unknown as {
+      readonly value: readonly { readonly name: string; readonly owner: string }[];
+    };
+    const own = listed.value.filter(({ owner }) => owner === RESTORE_PACKAGE.name).map(({ name }) => name);
+    assert.ok(own.includes("write_source_page"));
+    const text = canonicalJson(manifest as unknown as JsonValue);
+    await call("begin_restoration", { manifest: text, fingerprint: null, reason: "The team has moved." });
+    for (const [part, body] of parts.entries()) await call("give_copy_part", { part, body });
+    for (const page of pages) await call("check_copy_page", page);
+    for (let verdict: unknown = null; verdict === null; ) ({ verdict } = await call("judge_copy"));
+
+    assert.deepEqual(await refusal(await post({ op: "own_facts", args: {} }, operator)), [503, "being_put_back"]);
+    for (const op of own) {
+      const [status] = await refusal(await post({ op, args: {} }, operator));
+      assert.equal(status, 200, op);
+    }
   },
 
   "each request with no credential, or one that is none, is counted once at every address of the program's own": async (

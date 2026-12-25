@@ -199,17 +199,10 @@ export const partPageKept = (
     sql`INSERT INTO ${PART_PAGE} (copy, part, page, making, parts, pages, lock, state, sealed) VALUES (${copy}, ${part}, ${page}, ${making}, ${locks.length}, ${pages}, ${locks[part] ?? null}, 'closed', ${sealed})`,
   );
 
-/** Closed -> open, for the member whose part it is, once every owner has put back what it holds. Until then nothing here
- *  says that it was begun, so it is opened again from the start. Its pages wait for chance to take their place. */
-export function partOpened(
-  tx: Transaction,
-  copy: string,
-  part: number,
-  member: string,
-  unread: number,
-  at: Instant,
-): void {
-  runIn(tx, sql`INSERT INTO ${OPENED} (copy, member, at, unread) VALUES (${copy}, ${member}, ${at}, ${unread})`);
+/** Closed -> open, for the member whose part it is, once every owner has put back what it holds and nothing is left
+ *  unread. Until then nothing here says that it was begun, so it is opened again from the start. Its pages wait for chance to take their place. */
+export function partOpened(tx: Transaction, copy: string, part: number, member: string, at: Instant): void {
+  runIn(tx, sql`INSERT INTO ${OPENED} (copy, member, at) VALUES (${copy}, ${member}, ${at})`);
   runIn(tx, sql`UPDATE ${PART_PAGE} SET state = 'opened' WHERE copy = ${copy} AND part = ${part}`);
 }
 /** One page of an opened part is chance from now on. */

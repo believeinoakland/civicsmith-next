@@ -70,9 +70,6 @@ export const READ_AS: Readonly<
   "found/text-chain": {
     "text-chain": ["UndeterminedRegion"],
   },
-  "intake/acquisition": {
-    acquisition: ["KindUntold", "UnitIndexed"],
-  },
   "intake/addresses": {
     refusal: ["AddressMalformed", "AddressNotHttps", "AddressNotPublic", "HostMalformed"],
   },
@@ -96,11 +93,19 @@ export const READ_AS: Readonly<
   "intake/gathering": {
     refusal: ["FileNotWaiting"],
   },
+  "intake/interpretation": {
+    acquisition: ["KindUntold"],
+  },
   "intake/member-sign-ins": {
     refusal: ["HandOverAbsent"],
   },
   "intake/review": {
     capture: ["reviewForRelease"],
+  },
+  "intake/text": {
+    acquisition: ["TextUntold"],
+    text: ["UnitIndexed"],
+    refusal: ["ReadingUnderWay"],
   },
   "intake/withholding": {
     refusal: ["AddressNotCut"],
@@ -488,9 +493,9 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   period_inverted: ["substrate/contracts", "substrate/norms"],
   period_malformed: ["slice/following", "substrate/money"],
-  phone_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
-  place_malformed: ["intake/acquisition", "slice/content"],
-  place_outside: ["intake/acquisition", "slice/content"],
+  phone_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
+  place_malformed: ["intake/text", "slice/content"],
+  place_outside: ["intake/text", "slice/content"],
   plan_unknown: [],
   policy_over: ["slice/bias"],
   portion_unknown: ["substrate/norms", "substrate/obligations"],
@@ -521,7 +526,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   proposal_set_aside: ["substrate/norm-binding"],
   proposal_unknown: [
-    "intake/acquisition",
+    "intake/interpretation",
     "slice/bias",
     "slice/following",
     "slice/guides",
@@ -538,7 +543,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   question_unknown: ["slice/case-drafts", "slice/inquiry"],
   quote_absent: ["slice/content", "slice/contradiction"],
-  reading_under_way: ["intake/acquisition"],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/export", "slice/operations"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/datasets"],
@@ -552,7 +556,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   signature_refused: ["intake/review"],
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
-  street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
+  street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/review", "slice/docket", "slice/inquiry"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],

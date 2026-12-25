@@ -7,22 +7,31 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../acquisition"
+      "path": "../../found/formats"
     },
     {
-      "path": "../capture"
+      "path": "../../found/formats-pdf"
     },
     {
-      "path": "../file-safety"
+      "path": "../../found/jurisdictions"
     },
     {
-      "path": "../review"
+      "path": "../../found/passages"
     },
     {
-      "path": "../text"
+      "path": "../../found/readers-civic"
     },
     {
-      "path": "../withholding"
+      "path": "../../found/reading"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../found/text-chain"
     },
     {
       "path": "../../kernel/authority"
@@ -43,7 +52,37 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../kernel/work"
+    },
+    {
       "path": "../../slice/looks"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../addresses"
+    },
+    {
+      "path": "../capture"
+    },
+    {
+      "path": "../file-safety"
+    },
+    {
+      "path": "../review"
+    },
+    {
+      "path": "../text"
+    },
+    {
+      "path": "../withholding"
     }
   ]
 }

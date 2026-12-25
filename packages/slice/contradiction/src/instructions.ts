@@ -20,6 +20,7 @@ LABELS (exactly one for each pair):
 RULES:
 - A false conflict is the worst error. Say world or record only where both statements cannot be true at the same time, of the same matter, in the same respect. A difference of wording, rounding, emphasis or vague size is precision.
 - Two statements of different dates can both be true where the thing changed. That is world only where the later contradicts what the earlier says held, or where an act contradicts a rule. Read the dates and kinds of document where they are given. Where one is not given, it is not known: do not guess it.
+- A statement marked inPart is not all that stands at its place: more was not read there, or may not have been. What it leaves out is not known. Never take its silence for a conflict, or for none. throughInPart says the same of the passage that joined the two, in through; where through is null, the words of that passage can't be shown, which says nothing of what they are.
 - Read figures, units and dates whole and with care.
 - Quote, word for word, the words of each statement that you go by.
 - Give one sentence of reason. Never say why the two differ, which of them is wrong, or what should be done.

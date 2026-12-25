@@ -33,7 +33,7 @@ In all three, a litigation hold on any case of a project stops a confidential ex
 
 - `composeCase` with its pins; `judgeCase`, `judgeCaseNow`, `whatMoved`, `seenOfCase`. The names are not `judge` and `judgeNow`, since `kernel/record` has the first.
 - **One table,** `CHECKED`: each check's wants, causes, what tells of it, as of when it is judged, and whether the last look asks it. Its lists are exact. Tried on the types: a check without a row, a cause in none and a want in none don't compile; nor does a value whose line lacks a cause or a want, or has one too many. `WANTED_AS` and `CHECK_VOIDS` are read from it; `UNREAD_AS` stands, since it goes by the parts of a case.
-- `nrqwadcb6` (C2): the fault `not_publishable`, by `foreseeEdition`, `orderOver` and `unlawfulOver`, told to owners before the first step of signing, with its rows in the table. An order or a deletion on anything the case reaches is told though something is still wanted; `foreseen` says when the published record couldn't be asked the rest, there being no text yet. `FORESEEN_VOIDS` gives the cause of each of its reasons, and `whatMoved` asks it too. A next edition is judged by its own documents.
+- `nrqwadcb6` (C2): the fault `not_publishable`, by `foreseeEdition` and `unlawfulOver`, told to owners before the first step of signing, with its rows in the table. A deletion as unlawful to hold of anything the case reaches is told though something is still wanted; `foreseen` says when the published record couldn't be asked the rest, there being no text yet. `FORESEEN_VOIDS` gives the cause of each of its reasons, and `whatMoved` asks it too. A next edition is judged by its own documents.
 - `n1psj4xka` (C4): `DeterminationsForCases` and `determination_changed`. `npg7vb2t8` (C5): `read` and `accepted` are promises; `registerOutwardActs` takes `{ read, movedAfter }` (`OutwardActsForCases`). `nq3g8n7s6` (C9 (b)): `finding_moved` has the cause `bar_changed`.
 - `nxvmjcb0z`: `composeCase`: an address the record no longer tells is stated as `null`, and one it tells never is.
 - The four places that pointed upward end as the drawing has it. `MovedCause` is what moved; `VoidCause`, with `replaced`, `ended` and `put_back`, is `slice/case-preparation`'s, **against the drawing's table of users,** which gives the name to this piece: `slice/case-signing` says by it why a prepared case is void, for any of the causes, so its line doesn't change.
@@ -123,7 +123,7 @@ By the architecture role, once this has merged and before a piece lands.
   - `slice/case-evidence`: `d9hd76`, `gmhdxy`, `51xhbz`, `8vyyc6`, `5fgybq`, `enk06k`, `nh5h20`, `hj6zp1`, `5mwm51`, `qf5gjf`.
   - `slice/case-checks`: `h3n85m`, `gmhdxy`, `mha29n`, `8vyyc6`, `da63c0`, `5fgybq`, `nh5h20`, `5mwm51`, `76b65q`, `e38jqt`. `da63c0` is cited by no item, on `main` neither; it goes where `person_without_basis` is judged.
   - `slice/case-preparation`: `4jh774`, `d9hd76`, `gmhdxy`, `8vyyc6`, `5fgybq`, `enk06k`, `nh5h20`, `hj6zp1`, `5mwm51`, `76b65q`, `e38jqt`.
-- `k69p2v`, `4v8k5m`, `rab5ae`, `6v3f9w`, `zvg7vw`, `zx7qjw`, `pqeqn9`, `vby91z`, `k8jkfx`, `vkn739`, `t5w5rx`, `7jqj2r`, `y120j7`, `0pq0q9`, `72kdx3`, `21ce86` and `j69h1r` hold as they are.
+- `k69p2v`, `4v8k5m`, `rab5ae`, `6v3f9w`, `zvg7vw`, `zx7qjw`, `pqeqn9`, `vby91z`, `k8jkfx`, `vkn739`, `7jqj2r`, `y120j7`, `0pq0q9`, `72kdx3`, `21ce86` and `j69h1r` hold as they are.
 
 ## Must act
 

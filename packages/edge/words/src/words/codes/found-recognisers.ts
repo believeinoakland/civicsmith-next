@@ -3,8 +3,29 @@
 import type * as Recognisers from "@civicsmith/found-recognisers";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
+/** The kinds of document, by the keys of the readers that tell them and of those of `found/readers-civic` that
+ *  `intake/interpretation` tells by, for which no contract has a type. */
+type Kind =
+  | "meeting_agenda"
+  | "meeting_minutes"
+  | "meeting_calendar"
+  | "staff_directory"
+  | "staff_report"
+  | "regulation"
+  | "policy"
+  | "staff_roster"
+  | "org_chart"
+  | "legislative_records"
+  | "financial_report"
+  | "budget_book"
+  | "budget_table"
+  | "courtlistener_docket"
+  | "cpuc_proceeding"
+  | "ecourt_roa";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | Kind
   | At<Recognisers.ProfileRecord, "note">
   | Recognisers.Confidence
   | Recognisers.SignalCode
@@ -165,6 +186,22 @@ export const recognisers = vocabulary<Met>()({
   index: "A list of other documents",
   page: "A page of a site",
   article: "An article",
+  meeting_agenda: "Meeting agenda",
+  meeting_minutes: "Meeting minutes",
+  meeting_calendar: "Meeting calendar",
+  staff_directory: "Staff directory",
+  staff_report: "Staff report",
+  regulation: "Ordinance, resolution or code",
+  policy: "Policy",
+  staff_roster: "Staff roster",
+  org_chart: "Organization chart",
+  legislative_records: "Records of a legislative system",
+  financial_report: "Financial report",
+  budget_book: "Budget book",
+  budget_table: "Budget table",
+  courtlistener_docket: "Register of a proceeding",
+  cpuc_proceeding: "Register of a proceeding",
+  ecourt_roa: "Register of a proceeding",
   shell: "The frame of a program, without its text",
   unknown: "Unknown",
   detect_threw: "The program that looks for this kind failed.",

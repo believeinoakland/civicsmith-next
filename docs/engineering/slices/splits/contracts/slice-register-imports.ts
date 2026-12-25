@@ -5,7 +5,8 @@
 // asks an outside alert service about dockets, with the team's own key.
 // What registers there are, and the rows held of them, are `slice/registers`'. This package writes no row and says of
 // none how it stands: it reads the source's file by what that contract offers, and has each stretch of it compared,
-// marked and kept there.
+// marked and kept there. What a file covers, its own date and where it stands are said there too, once a member has
+// confirmed the first here, before any row comes in.
 // Everything here is done by fixed steps: no AI is ever asked.
 // It lives in the corpus. The rows an import brings in are the whole team's, and so are the files that keep them. For
 // which project, and by what filter, is told only to those who see that project, and every read here answers a call
@@ -99,6 +100,10 @@ import type {
   ColumnsUnsaid,
   DocumentLimited,
   Figure,
+  FileCovers,
+  FileMisstated,
+  FileSaid,
+  FileSettled,
   FilterMalformed,
   FilterUnanswerable,
   NameAlone,
@@ -120,6 +125,7 @@ import type {
   SourceFile,
   SourceUnread,
 } from "@civicsmith/slice-registers";
+import type { RegisterList } from "@civicsmith/slice-register-list";
 import type {
   ActStanding,
   Behind,
@@ -177,12 +183,12 @@ export type RegisterImports = Branded<object, "RegisterImports">;
 
 /** What is given at startup: the store handle; this package's own space of derived files, where a reading sets rows
  *  aside; its holds on ops, the record (with `REGISTER_IMPORTS_BUNDLES`), the scheduler, work (with `REGISTER_WORK`),
- *  the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the handles of registers,
- *  fetch, capture, review (the documents held), withholding, file safety, provenance, the log of looks, standing acts
- *  (the pause), following and entities; the reader of the active profiles' view; the team's time zone, `null` for none,
- *  when days are read in UTC; the readers of the contribute capability, of a caller's position in a project, of whether
- *  a member has joined one, of a project's owners, of whether it is active and of who is active; whether a kind of
- *  lawful demand is one the profiles list; the clock and the randomness. */
+ *  the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the handles of registers, the
+ *  list of registers, fetch, capture, review (the documents held), withholding, file safety, provenance, the log of
+ *  looks, standing acts (the pause), following and entities; the reader of the active profiles' view; the team's time
+ *  zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of a caller's position
+ *  in a project, of whether a member has joined one, of a project's owners, of whether it is active and of who is
+ *  active; whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegisterImportsStart = {
   readonly store: PackageStore;
@@ -194,6 +200,7 @@ export type RegisterImportsStart = {
   readonly items: ItemHold;
   readonly secrets: SecretsHold;
   readonly registers: Registers;
+  readonly list: RegisterList;
   readonly fetching: Fetching;
   readonly capturing: Capturing;
   readonly reviewing: Reviewing;
@@ -256,13 +263,13 @@ export type RegistersConsumer =
 
 /** Takes what is given; registers with fetch what an import, a plan's count and an alert cover, and with provenance and
  *  the log of looks who may see one; with the record the focus of an import and an alert, and a judge that releases
- *  none; with `slice/registers` the imports a call may see (`registerImportsSeen`); with withholding its forgetter, by
- *  which a reading or a plan that takes an expunged document ends, and one of a part a kept file of which went begins
- *  its file anew, in that commit; registers its consumers and the producers of `REGISTERS_ITEMS`; provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, after `slice/registers`.
- *  The root then gives `interestSource` to following and `registerImportsResting` to withholding, and joins
- *  `standingBehind` with those of standing acts and following. Among withholding's forgetters it stands before
- *  `slice/registers`, whom it asks what the document was. */
+ *  none; with `slice/registers` the imports a call may see, and by what filter a reading asked a file
+ *  (`registerImportsSeen`); with withholding its forgetter, by which a reading or a plan that takes an expunged
+ *  document ends, and one of a part a kept file of which went begins its file anew, in that commit; registers its
+ *  consumers and the producers of `REGISTERS_ITEMS`; provides every op below; and returns the handle, or refuses.
+ *  Called once by the composition root, at startup, after `slice/registers`. The root then gives `interestSource` to
+ *  following and `registerImportsResting` to withholding, and joins `standingBehind` with those of standing acts and
+ *  following. Among withholding's forgetters it stands before `slice/registers`, whom it asks what the document was. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export declare const startRegisterImports: (
@@ -327,6 +334,26 @@ export declare const prefillFilter: Op<
 
 // ---- what an import would add ----
 
+/** What a member says of the file of one part (`FileSettled` of `slice/registers`). */
+export type PartSettled = FileSettled & { readonly part: string };
+
+/** One file a plan is of: its part; what it says of itself, by its name and address alone where the plan didn't open
+ *  it, which `opened` tells; what it is taken to cover, `null` where neither it nor the member says, when nothing held
+ *  is set against it and it can't be begun; and the better file of the same data, read already, as `WhyLesser` of
+ *  `slice/registers` has it: one later in order, or more final by its source's words; the latest of them, `null` for
+ *  none the call may know of. The screen shows what the file says, with its words, and asks the member to confirm or
+ *  correct what it covers. Where there is a better one, it says so, asks why this one is brought in, and says that
+ *  whoever reads the file reads the reason. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export type PlanFile = {
+  readonly part: string;
+  readonly said: FileSaid;
+  readonly covers: FileCovers | null;
+  readonly opened: boolean;
+  readonly better: SourceFile | null;
+};
+
 /** Where the rows are taken from: the register's source, by this program; or a document the record holds, which a
  *  member captured or gave, as a register behind an account or a fee always is. The document keeps whatever it holds;
  *  only the rows and columns wanted are taken from it. */
@@ -384,12 +411,13 @@ export type PlanCount =
   | { readonly count: "ended"; readonly at: Instant; readonly cut: ReadingCut | { readonly why: "member_gone" } };
 
 /** What bringing a register in would do, worked out before anything is brought in: the plan's id; the register, its
- *  parts, the filter, where from and for whom; how many bytes are asked of the source, and how many would be kept; how
- *  many rows would be added, how many held already read otherwise there, and how many are held as they stand; about how
- *  many minutes it takes, `null` where nothing tells; whether the source serves the file in stretches, which one too
- *  large to be read in one go needs (`source_whole`), `null` where that is not known; which columns are left out;
- *  whether it would then be watched, how often and what each reading asks of the source, or why not, an import that
- *  stands already being told as it is; and how the count stands.
+ *  parts, the filter, where from and for whom; its files; how many bytes are asked of the source, and how many would be
+ *  kept; how many rows would be added, how many held already read otherwise there, how many of those held would get a
+ *  version behind the one shown, and how many are held as they stand; about how many minutes it takes, `null` where
+ *  nothing tells; whether the source serves the file in stretches, which one too large to be read in one go needs
+ *  (`source_whole`), `null` where that is not known; which columns are left out; whether it would then be watched, how
+ *  often and what each reading asks of the source, or why not, an import that stands already being told as it is; and
+ *  how the count stands.
  *
  *  Each figure says whether it was stated, counted or estimated. An estimate comes from a part of the register, and the
  *  minutes from the pace of earlier readings that changed what is held or that the call may see, of no others; neither
@@ -406,10 +434,12 @@ export type ImportPlan = {
   readonly filter: RowFilter;
   readonly from: ImportFrom;
   readonly for: ImportFor;
+  readonly files: readonly PlanFile[];
   readonly asks: Figure;
   readonly keeps: Figure;
   readonly adds: Figure;
   readonly changes: Figure;
+  readonly behind: Figure;
   readonly holds: Figure;
   readonly minutes: number | null;
   readonly inStretches: boolean | null;
@@ -419,13 +449,6 @@ export type ImportPlan = {
     | { readonly watched: false; readonly why: NotWatched };
   readonly counted: PlanCount;
 };
-
-/** The document was served, or given to the team, before the file from which something of that part of the register
- *  last came in, was read otherwise or was no longer found, or before the last file an import the caller sees read.
- *  Taken as the register's latest it would turn rows back and mark newer ones gone. Told as the facts `served`, the
- *  document's instant, and `held`, that of the later file. Of a document given to the team the day it was given is
- *  known, and not how old its contents are, which the screen says. */
-export type OlderFile = "older_file";
 
 /** Why an import cannot be planned, or begun, as asked. */
 export type ImportRefused =
@@ -442,16 +465,19 @@ export type ImportRefused =
   | DocumentLimited
   | NotThatRegister
   | FileUnread
-  | OlderFile
+  | FileMisstated
+  | ReasonMalformed
   | ProjectUnknown
   | NotJoined;
 
-/** Takes a register, its parts (`null` for all), a filter, where from and for whom, and how to count, and answers the
- *  plan. `estimate`: from the source's own figures and a small part of the register, at once. `count`: every row, by
- *  reading the whole of what is asked and keeping none of it, which for a large register takes as long as bringing it
- *  in; the plan is answered with its count going on, and read again by `readPlan`. A count is a member's act, which the
- *  pause does not stop; its end is told (`IMPORT_ENDED`). It reads and compares as a reading does, by the same table
- *  (`ImportReading`), and ends once all is compared.
+/** Takes a register, its parts (`null` for all), a filter, where from and for whom, what the member says already of its
+ *  files, none for no part, and how to count, and answers the plan, worked out by what each file is taken to cover.
+ *  `estimate`: from the source's own figures and a small part of the register, at once. `count`: every row, by reading
+ *  the whole of what is asked and keeping none of it, which for a large register takes as long as bringing it in; the
+ *  plan is answered with its count going on, and read again by `readPlan`. A count is a member's act, which the pause
+ *  does not stop; its end is told (`IMPORT_ENDED`). It reads and compares as a reading does, by the same table
+ *  (`ImportReading`), and ends once all is compared; a file it opens that says another period than the plan showed ends
+ *  it (`period_unconfirmed`), and the plan then shows what that file says.
  *
  *  Every file a count asks of the source is in the log of looks (`slice/looks`), under the plan, however the count
  *  ends, and seen there by the plan's maker alone, also once the plan is forgotten. An estimate is the member's own
@@ -466,6 +492,7 @@ export declare const planImport: Op<
     readonly filter: RowFilter;
     readonly from: ImportFrom;
     readonly for: ImportFor;
+    readonly stated: readonly PartSettled[];
     readonly by: "estimate" | "count";
   },
   ImportPlan,
@@ -507,13 +534,15 @@ export type ReadingCut =
   /** What is said of the register changed, so that the filter asks a column it no longer keeps, or the reading had
    *  begun by what was said before. */
   | { readonly why: "register_changed" }
-  /** Meanwhile rows of that part came from a file later than the document it is read from (`OlderFile`); or a later one
-   *  was compared with that part and found it as held, where this document would turn a row back. */
-  | { readonly why: "older_file" }
   /** The source serves the file only whole, and it is too large to be read so in one go; a second try would end the
    *  same way. A member may capture the file and bring it in from that document. */
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   | { readonly why: "source_whole" }
+  /** The file of a part, once opened, says that it covers something else than the member who asked for the reading had
+   *  been shown and confirmed: `said` is what it says. No row of it came in. The member confirms or corrects that, and
+   *  has it read again (`readImportAgain`). A reading nobody asked for is never cut so. */
+  // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+  | { readonly why: "period_unconfirmed"; readonly part: string; readonly said: FileSaid }
   /** File safety holds what was kept from use. */
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   | { readonly why: "held_from_use" }
@@ -521,13 +550,15 @@ export type ReadingCut =
   | { readonly why: "stopped"; readonly by: Actor };
 
 /** One reading of a register for an import: its id; when it began and ended, `null` while it goes on; as whom it
- *  presents, and why it was begun; what it is doing, `waiting` never saying for what; the files read; the documents
- *  kept of them (`keptOf` of `slice/registers`); how many bytes and rows were read so far; what came of the rows:
- *  added, read otherwise than before, gone from the register, not found (`RowStanding` of `slice/registers`), held as
- *  they stood, `undetermined`, those that did not fit the headings, lacked the key or were too long, or of which the
- *  filter can't be told (`RowArrived.wanted`) and nothing is held, and `passedOver`, those a member removed
- *  (`RowRemovedAlready`); the columns left out, and how many cells of each kept column held a telephone number or a
- *  street address, which was left out of them (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
+ *  presents, and why it was begun; what it is doing, `waiting` never saying for what; the files read, each with what it
+ *  covers, its date, where it stands and why it came in beside a better one (`SourceFile`), by whose lack the screen
+ *  asks for the reason (`settleFile`); the documents kept of them (`keptOf` of `slice/registers`); how many bytes and
+ *  rows were read so far; what came of the rows: added, read otherwise than before, held and given a version behind the
+ *  one shown, gone from the register, not found (`RowStanding` of `slice/registers`), held as they stood,
+ *  `undetermined`, those that did not fit the headings, lacked the key or were too long, or of which the filter can't
+ *  be told (`RowArrived.wanted`) and nothing is held, and `passedOver`, those a member removed (`RowRemovedAlready`);
+ *  the columns left out, and how many cells of each kept column held a telephone number or a street address, which was
+ *  left out of them (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
  *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.
@@ -537,17 +568,19 @@ export type ReadingCut =
  *
  *  | It is | `doing` | Moved on by | To |
  *  |---|---|---|---|
- *  | to do | `waiting` | its turn; `partStands` answers, the rows covered are listed (`rowsMeeting`), and the source or the document is asked | arriving |
- *  | | | the source says the file is unchanged | the next file to do; after the last, done, noted, with nothing compared |
- *  | arriving | `reading` | a stretch set aside, with the place in the file | arriving; after the last, aside |
+ *  | to do | `waiting` | its turn; `partStands` answers, and the source or the document is asked | arriving |
+ *  | | | the source says the file is unchanged | the next file to do; after the last, done, noted, with nothing compared (`noteRead`) |
+ *  | arriving | `reading` | the file is opened: what it covers is settled, as below, and the rows it covers are listed (`rowsMeeting`) | arriving |
+ *  | | | it says it covers something else than the member who asked was shown | cut at once (`period_unconfirmed`) |
+ *  | | | a stretch set aside, with the place in the file | arriving; after the last, aside |
  *  | | | the source holds us off, or our own pace does | arriving, asked again at a set time; no failure |
  *  | | | the source fails | arriving; at the fifth failure in a row, cut |
  *  | | | what came can't be read (`FileUnread`), or is served only whole and too large (`source_whole`) | cut at once: a second try would end so |
  *  | | | the source serves another file than it did (its validators differ) | cut |
  *  | aside | `waiting` | no other reading or count compares or keeps rows of the part, and `partStands` answers | comparing |
- *  | | | rows of the part came meanwhile from a later file | to do, anew; read from a document, cut (`older_file`) |
- *  | comparing | `reading` | a stretch compared and marked; stale, it is compared again | comparing; after the last, keeping; of a count, done |
- *  | | | a stretch that is `older` | to do, anew; read from a document, cut where a row held would change or be marked, and else compared on: its new rows come in, each with the date of its file |
+ *  | | | it answers that a member settled this very file to cover something else (`PartHeld`) | to do, anew, by that |
+ *  | comparing | `reading` | a stretch compared and marked | comparing; after the last, keeping; of a count, done |
+ *  | | | a stretch, or in keeping a file, is stale (`ComparedStale`) | aside, and on from where it was by what `partStands` answers |
  *  | keeping | `reading` | a file kept (`keepRows`) | keeping; after the last, the next file to do, or the verdict |
  *  | the verdict | `awaiting_verdict` | file safety released each that wasn't expunged | taking rows |
  *  | | | it holds one from use | cut |
@@ -561,8 +594,20 @@ export type ReadingCut =
  *  Until its file is being kept, a row or a kept file of the part removed, or a copy put back, has the file begin anew,
  *  since what was set aside may hold what was removed. A cut stops no file already being kept: its rows still come in.
  *
+ *  **What a file covers.** What a member confirmed for its part as the import was begun or last read again, or, if
+ *  later, settled of a file it read (`settleFile`), holds for each file that says the same of itself, says nothing, or
+ *  says only what the member had been shown when they confirmed it, by the plan, by a reading cut for it or by the file
+ *  settled: so a member's correction isn't undone by the same words. A file that says another is not read on in a
+ *  reading a member asked for, which is cut and says so. In one nobody started it is taken to cover what it says,
+ *  stands beside the others, and is marked as confirmed by nobody.
+ *
+ *  **Readings that cross, and older files.** No file is refused or cut for its age, nor begun anew for another's. Each
+ *  takes its place as `FileOrder` has it, whichever was asked for first; an older one moves no row that is shown and
+ *  flags nothing.
+ *
  *  Failures in a row are counted anew with any byte that comes. Bytes, rows, `undetermined`, `emptied` and `passedOver`
- *  are kept for each file and counted anew when it begins anew. `added` and `changed` are what `keptOf` answers.
+ *  are kept for each file and counted anew when it begins anew. `added`, `changed` and `behind` are what `keptOf`
+ *  answers.
  *
  *  **When the source may say "unchanged".** It is asked so only of a file this import last read whole, by the same
  *  stamp, where nothing of the part came in or moved since: else what others brought in would never be judged.
@@ -588,9 +633,10 @@ export type ReadingCut =
  *  the import is expunged. It is evidence and the team's, so whoever reads it sees which rows were kept together, and
  *  that remains.
  *
- *  **What cites a row.** Where a row reads otherwise, is gone or is not found, each kept file it stands in is set
- *  `modified` at its source, by whichever import that was found, and what cites the file is flagged, by
- *  `intake/capture`'s `recordSourceStatus`. The row says whether it is the one (`RegisterRow.standing`). */
+ *  **What cites a row.** Where the last word of a row is another now, as it reads otherwise, is gone or is not found,
+ *  each kept file it stands in is set `modified` at its source, by whichever import that was found, and what cites the
+ *  file is flagged, by `intake/capture`'s `recordSourceStatus`. The row says whether it is the one
+ *  (`RegisterRow.standing`). */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -615,6 +661,7 @@ export type ImportReading = {
   readonly rows: {
     readonly added: number;
     readonly changed: number;
+    readonly behind: number;
     readonly gone: number;
     readonly notFound: number;
     readonly held: number;
@@ -625,9 +672,10 @@ export type ImportReading = {
   readonly emptied: readonly { readonly heading: string; readonly cells: number }[];
 };
 
-/** One import: its id; the register and its parts; the filter, kept with it; for whom; the member behind it; whether it
- *  is watched, with its turns as `slice/follow-readings` keeps them (`InterestTurn`), and `browser_unread` while its
- *  reading waits for that; or why not; its last day, `null` for none; and its last reading.
+/** One import: its id; the register and its parts; the filter, kept with it; what the files of each part are taken to
+ *  cover where they don't say another (`ImportReading`); for whom; the member behind it; whether it is watched, with
+ *  its turns as `slice/follow-readings` keeps them (`InterestTurn`), and `browser_unread` while its reading waits for
+ *  that; or why not; its last day, `null` for none; and its last reading.
  *
  *  | Watched | By | Then |
  *  |---|---|---|
@@ -650,6 +698,7 @@ export type RegisterImport = {
   readonly register: RegisterId;
   readonly parts: readonly string[] | null;
   readonly filter: RowFilter;
+  readonly covers: readonly { readonly part: string; readonly covers: FileCovers }[];
   readonly for: ImportFor;
   readonly behind: Behind;
   readonly watched:
@@ -662,14 +711,23 @@ export type RegisterImport = {
 /** The plan's count goes on: wait for it, or stop it (`stopCounting`). */
 export type PlanCounting = "plan_counting";
 
-/** What the register says of itself has changed since the plan was made: plan it again. */
+/** What the register says of itself has changed since the plan was made, or a file is confirmed to cover something else
+ *  than the plan was worked out by: plan it again. */
 export type PlanStale = "plan_stale";
 
-/** Takes a plan of the caller's, and begins what it says, answering the import, which goes on by itself. An import of
- *  the same register, parts and filter for the same project or for the team is one: where it stands already, it is
- *  answered with `stood`, and read again, unless a reading of it is under way, which goes on as its last with no second
- *  begun. One whose watching a member ended, or whose last day has passed, is not watched again by this, as the plan
- *  said: `setWatched` does that.
+/** Nobody said what the files of a part cover; told as the fact `part`. No row of an import comes in before a member
+ *  has. Where neither the file nor its source says, a member can name the period by the first and the last day of its
+ *  rows. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+export type PeriodUnconfirmed = "period_unconfirmed";
+
+/** Takes a plan of the caller's; what the file of each of its parts covers, as the member confirms it; and a reason for
+ *  bringing in a file where a better one is held (`PlanFile.better`), `null` for none given, which refuses nothing, and
+ *  can be given later (`settleFile`); and begins what the plan says, answering the import, which goes on by itself. An
+ *  import of the same register, parts and filter for the same project or for the team is one: where it stands already,
+ *  it is answered with `stood`, and read again, unless a reading of it is under way, which goes on as its last with no
+ *  second begun. One whose watching a member ended, or whose last day has passed, is not watched again by this, as the
+ *  plan said: `setWatched` does that.
  *
  *  What a project brings in anew is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
  *  plan said; `setWatched` ends that. Admitted to a session of a member who holds contribute and, for a project, has
@@ -679,9 +737,20 @@ export type PlanStale = "plan_stale";
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:9vkpjy — Every act on a project checks the actor's own position
 export declare const importRegister: Op<
-  { readonly plan: string },
+  {
+    readonly plan: string;
+    readonly confirmed: readonly { readonly part: string; readonly covers: FileCovers }[];
+    readonly reason: string | null;
+  },
   { readonly import: RegisterImport; readonly stood: boolean },
-  ArgumentsMalformed | NotASession | CapabilityMissing | PlanUnknown | PlanCounting | PlanStale | ImportRefused,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | PlanUnknown
+  | PlanCounting
+  | PlanStale
+  | PeriodUnconfirmed
+  | ImportRefused,
   "authored"
 >;
 
@@ -721,12 +790,19 @@ export type ReadingUnderWay = "reading_under_way";
 /** No reading of the import is under way. */
 export type NothingUnderWay = "nothing_under_way";
 
-/** Takes an import and where from (its source, or a newer document), and reads it again now by its own filter, as the
- *  caller's act, whatever its filter asks by and whether or not it is watched or fetching paused. It goes on by itself.
+/** Takes an import, where from (its source, or a document), what the member says of its files, none for a part that
+ *  goes by what was confirmed for it, and a reason as `importRegister` does, and reads it again now by its own filter,
+ *  as the caller's act, whatever its filter asks by and whether or not it is watched or fetching paused. It goes on by
+ *  itself; a file that says another period than the member confirmed ends it (`period_unconfirmed` of `ReadingCut`).
  *  Admitted to a session of a member who holds contribute and, where the import is a project's, has joined it. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export declare const readImportAgain: Op<
-  { readonly import: string; readonly from: ImportFrom },
+  {
+    readonly import: string;
+    readonly from: ImportFrom;
+    readonly stated: readonly PartSettled[];
+    readonly reason: string | null;
+  },
   RegisterImport,
   | ArgumentsMalformed
   | NotASession
@@ -796,21 +872,26 @@ export declare const takeOverStanding: Op<
 export type ReadingUnknown = "reading_unknown";
 
 /** Takes an import, one of its readings, which rows to read (those it added, those that read otherwise than before,
- *  those gone, or those not found), a position (or `null`) and a limit, and answers them. For one that reads otherwise,
- *  `before` is the version it replaced; for any other it is `null`. A difference is what the register did, and never
- *  what the profiles have since learned of an address (`Cell` of `slice/registers`); and it never says what it means.
- *  Admitted as `searchRegisters` of `slice/registers` is. */
+ *  those that got a version behind the one shown, those gone, or those not found), a position (or `null`) and a limit,
+ *  and answers them. For one that reads otherwise, `before` is the version it replaced, and for one that got a version
+ *  behind, `behind` is that; for any other both are `null`. A difference is what the register did, and never what the
+ *  profiles have since learned of an address (`Cell` of `slice/registers`); and it never says what it means. Admitted
+ *  as `searchRegisters` of `slice/registers` is. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 export declare const readingRows: Op<
   {
     readonly import: string;
     readonly reading: string;
-    readonly which: "added" | "changed" | "gone" | "not_found";
+    readonly which: "added" | "changed" | "behind" | "gone" | "not_found";
     readonly after: string | null;
     readonly limit: number;
   },
-  RegistersPage<{ readonly row: RegisterRow; readonly before: RowVersion | null }>,
+  RegistersPage<{
+    readonly row: RegisterRow;
+    readonly before: RowVersion | null;
+    readonly behind: RowVersion | null;
+  }>,
   ArgumentsMalformed | ImportUnknown | ReadingUnknown | PositionMalformed | AssistedWaits,
   "look"
 >;

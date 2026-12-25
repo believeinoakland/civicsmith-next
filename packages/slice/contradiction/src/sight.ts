@@ -1,7 +1,7 @@
 // What a call may see of the sides, and whether each is held. One is made for each call, and one more after each write:
 // it remembers what it asked of other packages, since a list names the same few things again and again.
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { passageText } from "@civicsmith/intake-text";
+import { passageParts, passageText } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -28,8 +28,11 @@ import { wordsKey } from "./values.ts";
 
 type Passage = { readonly document: Id<string>; readonly extent: JsonValue };
 type Drawn = ReturnType<typeof projectsDrawing>;
-export type SideWords =
-  { readonly words: string; readonly absent: null } | { readonly words: null; readonly absent: WordsAbsent };
+/** A side's words, or why they cannot be given; and whether more stands at its place than was read, or may. */
+export type SideWords = { readonly inPart: boolean } & (
+  | { readonly words: string; readonly absent: null }
+  | { readonly words: null; readonly absent: WordsAbsent }
+);
 
 /** How far an amount is followed to the passage it was read from. */
 const SOURCES_MOST = 32;
@@ -228,8 +231,8 @@ export class Eyes {
   // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
   words(side: Side): SideWords {
     return this.#once("words", sideKey(side), (): SideWords => {
-      const given = (words: string | null, absent: WordsAbsent = "not_kept"): SideWords =>
-        words === null ? { words: null, absent } : { words, absent: null };
+      const given = (words: string | null, absent: WordsAbsent = "not_kept", inPart = false): SideWords =>
+        words === null ? { words: null, absent, inPart } : { words, absent: null, inPart };
       if (!this.sees(side)) return given(null, "held");
       if ("claim" in side) return given(this.version(side.claim.question, side.claim.version)?.claim ?? null);
       if ("conclusion" in side) {
@@ -241,9 +244,10 @@ export class Eyes {
       }
       if ("passage" in side) {
         const { document, address } = side.passage;
-        const text = this.piece(document, address)?.text;
-        if (text === undefined || !this.inUse(document)) return given(null, "held");
-        return text.words === null ? given(null, text.why) : given(text.words);
+        const piece = this.piece(document, address);
+        if (piece === null || !this.inUse(document)) return given(null, "held");
+        const { text, readInPart } = piece;
+        return given(text.words, text.words === null ? text.why : undefined, readInPart);
       }
       if ("amount" in side) {
         const fact = this.fact(side.amount);
@@ -256,8 +260,40 @@ export class Eyes {
       const place = this.placeOf(side);
       if (place === null || !this.inUse(place.document)) return given(null, "held");
       const text = passageText(this.state.given.text, this.ctx, place.document, place.extent);
-      return text.ok ? given(text.value.parts.map((part) => part.text).join("\n")) : given(null, "no_text");
+      if (!text.ok) return this.#notGiven(place, text.code);
+      const { parts, read } = text.value;
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      if (parts.length === 0) return given(null, read === "whole" ? "no_text" : "not_read", read !== "whole");
+      return given(parts.map((part) => part.text).join("\n"), undefined, read !== "whole");
     });
+  }
+
+  /** Whether more stands at the place of either side than was read, or may. */
+  areInPart(a: Side, b: Side): boolean {
+    return this.words(a).inPart || this.words(b).inPart;
+  }
+
+  /** Why the words of a rule cannot be given, by the code `passageText` refused them with. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  #notGiven(place: { readonly document: Id<string>; readonly extent: Extent }, code: string): SideWords {
+    const absent = (why: WordsAbsent, inPart = false): SideWords => ({ words: null, absent: why, inPart });
+    switch (code) {
+      case "passage_over": {
+        const all = passageParts(this.state.given.text, this.ctx, place.document, place.extent);
+        return absent("not_kept", !all.ok || all.value.read !== "whole");
+      }
+      case "document_unknown":
+      case "document_not_in_use":
+        return absent("held");
+      case "place_outside":
+        return absent("no_text");
+      case "place_not_text":
+        return place.extent.kind === "image" && place.extent.citedAs !== "text"
+          ? absent("cited_as_itself")
+          : absent("not_read", true);
+      default:
+        return absent("not_read", true);
+    }
   }
 
   /** The member whose words a claim or a conclusion is, `null` where that is no member or cannot be told. */

@@ -51,6 +51,7 @@ import {
   candidatesIn,
   cellsAt,
   indexOf,
+  isFiledAsPart,
   linesWritten,
   looseIn,
   mayBeWithin,
@@ -1318,8 +1319,7 @@ const blankAfter = (state: RegistersState, rows: number, bytes: number): number 
   );
 /** Whether a document was filed here, and holds the rows of no kept file yet: a run stopped before it could say so. */
 const isOurs = (state: RegistersState, document: string): boolean =>
-  arrivalsOf(state.given.capturing, document as Id<string>)[0]?.came === "register_part" &&
-  state.row(sql`SELECT seg FROM ${SEGMENT} WHERE document = ${document}`) === null;
+  isFiledAsPart(state, document) && state.row(sql`SELECT seg FROM ${SEGMENT} WHERE document = ${document}`) === null;
 /** Whether a kept row is noted as known by its cells: every one is where its register has no key. */
 const isLooseKept = ({ cursor }: Pick<OnFile, "cursor">, turn: number | null): turn is number =>
   turn !== null && (turn > 0 || (cursor.columns?.keyed.length ?? 0) > 0);

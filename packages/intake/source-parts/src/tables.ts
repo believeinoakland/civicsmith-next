@@ -80,9 +80,9 @@ export const PART_PAGE = table("part_page", "never", ["copy", "part", "page"], (
   sql`CREATE INDEX ${t}_by_state ON ${t} (state) WHERE state <> 'closed'`,
 ]);
 
-/** Each member whose part of a copy put back is open: since when, and how many of its rows no owner here could read. */
+/** Each member whose part of a copy put back is open, and since when. */
 export const OPENED = table("opened", "never", ["copy", "member"], (t) => [
-  sql`CREATE TABLE ${t} (copy TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, unread INTEGER NOT NULL, PRIMARY KEY (copy, member))`,
+  sql`CREATE TABLE ${t} (copy TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (copy, member))`,
 ]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

@@ -175,6 +175,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     }),
     ...(memory.transcribe !== null && {
       transcribing: look(OPS.transcriptionCost, { document, project: null, ...memory.transcribe }),
+      ais: look(OPS.aiCatalog, { project: null }),
     }),
     ...(memory.how === "pages" && { pages: look(OPS.pagesOf, listed("pages")) }),
   };

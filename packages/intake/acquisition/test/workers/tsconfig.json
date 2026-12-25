@@ -11,40 +11,82 @@
       "path": "../.."
     },
     {
+      "path": "../../../../../tools/clock"
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
-      "path": "../../../../kernel/passages"
+      "path": "../../../../found/jurisdictions"
     },
     {
-      "path": "../../../attestations"
+      "path": "../../../../found/reading"
     },
     {
-      "path": "../../../fetch"
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../intake/text"
     },
     {
       "path": "../../../../kernel/credentials"
     },
     {
-      "path": "../../../../kernel/dimension"
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
     },
     {
       "path": "../../../../kernel/provenance"
     },
     {
-      "path": "../../../../substrate/traverse"
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/looks"
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../gathering"
-    },
-    {
-      "path": "../../../member-sign-ins"
-    },
-    {
       "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/authority"
+    },
+    {
+      "path": "../../../../intake/interpretation"
     }
   ]
 }

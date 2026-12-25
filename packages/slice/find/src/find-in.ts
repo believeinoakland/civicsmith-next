@@ -278,15 +278,23 @@ class Reading {
 
   // ---- its matches ----
 
-  /** The matches in some of its units, in their order. */
-  matchesIn(units: readonly UnitShown[]): readonly Match[] {
+  /** Makes the keys of matches given together, each its own though two of them read alike at one place. */
+  #keys(): (kind: FindKind, one: Placed) => Match["key"] {
     const alike = new Map<string, number>();
-    const made = (kind: FindKind, unit: PartOf & Partial<Pick<UnitShown, "place">>, one: Placed): Match => {
+    return (kind, one) => {
       const what = [this.#document, placeKey(one.place), kind, whatOf(one)].join("\n");
       const nth = alike.get(what) ?? 0;
       alike.set(what, nth + 1);
+      return keyOf(what, String(nth));
+    };
+  }
+
+  /** The matches in some of its units, in their order. */
+  matchesIn(units: readonly UnitShown[]): readonly Match[] {
+    const keyed = this.#keys();
+    const made = (kind: FindKind, unit: PartOf & Partial<Pick<UnitShown, "place">>, one: Placed): Match => {
       return {
-        key: keyOf(what, String(nth)),
+        key: keyed(kind, one),
         kind,
         document: this.#document as Id<"INFO">,
         place: one.place as Match["place"],
@@ -318,11 +326,11 @@ class Reading {
   left(): readonly Match[] {
     const waiting = [...this.#waiting];
     this.#waiting.clear();
+    const keyed = this.#keys();
     return waiting.map((one) => {
       const kind: FindKind = one.read.as === "event" ? "events" : "people";
-      const what = [this.#document, placeKey(one.place), kind, whatOf(one)].join("\n");
       return {
-        key: keyOf(what, "0"),
+        key: keyed(kind, one),
         kind,
         document: this.#document as Id<"INFO">,
         place: one.place as Match["place"],

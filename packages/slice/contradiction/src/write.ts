@@ -117,7 +117,7 @@ export function raise(state: ContradictionState, tx: Transaction, ctx: CallConte
   const [through, roles] = [joined === null ? null : canonicalJson(plain(joined.through)), joined?.roles ?? null];
   runIn(
     tx,
-    sql`INSERT INTO ${CANDIDATE} (candidate, pair, a, b, join_key, through, roles, label, raised_by, machine, at, hides, gave_way, stands_on, quoted, proposal, held_a, held_b, told, looked) VALUES (${id}, ${pair}, ${canonicalJson(plain(a))}, ${canonicalJson(plain(b))}, ${joined?.key ?? null}, ${through}, ${roles === null ? null : canonicalJson(roles)}, ${label}, ${ctx.caller}, ${machine ? 1 : 0}, ${at}, ${hides ? 1 : 0}, 0, ${on.size}, ${quoted === null ? null : canonicalJson(plain(quoted))}, ${proposal}, 1, 1, 'open', ${state.now()})`,
+    sql`INSERT INTO ${CANDIDATE} (candidate, pair, a, b, join_key, through, roles, label, raised_by, machine, at, hides, in_part, gave_way, stands_on, quoted, proposal, held_a, held_b, told, looked) VALUES (${id}, ${pair}, ${canonicalJson(plain(a))}, ${canonicalJson(plain(b))}, ${joined?.key ?? null}, ${through}, ${roles === null ? null : canonicalJson(roles)}, ${label}, ${ctx.caller}, ${machine ? 1 : 0}, ${at}, ${hides ? 1 : 0}, ${whole.areInPart(a, b) ? 1 : 0}, 0, ${on.size}, ${quoted === null ? null : canonicalJson(plain(quoted))}, ${proposal}, 1, 1, 'open', ${state.now()})`,
   );
   for (const named of on) runIn(tx, sql`INSERT INTO ${STANDS_ON} (candidate, named) VALUES (${id}, ${named})`);
   for (const [name, side] of [

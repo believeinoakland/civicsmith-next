@@ -105,7 +105,7 @@ export function wordsOf({ text, lead, numbers, kind, place, lineRows }: Unit): s
 function saidOver(unit: Unit, saysMachine: boolean): View | null {
   const { kind, hidden, machineRead, says } = unit;
   const over = [
-    ...(RUNNING.has(kind) ? [] : [said(codeWord("acquisition", kind))]),
+    ...(RUNNING.has(kind) ? [] : [said(codeWord("text", kind))]),
     ...(says === "envelope" ? [said("screen.document.beside-the-text")] : []),
     ...(hidden ? [said("screen.document.hidden")] : []),
     ...(kind === "sheet-rows" ? [placeOf(unit.place)] : []),
@@ -195,9 +195,7 @@ function pageBar(view: DocumentView, text: Text, page: number | null): View {
 /** Why a page has no words, as far as what was not read tells it. */
 function nothingOnIt(unread: Unread | null, page: number): View {
   const why = unread?.items.find((one) => one.of === "page" && one.page === page);
-  return why?.of === "page"
-    ? undetermined(said(codeWord("acquisition", why.why)))
-    : empty("screen.document.no-words-here");
+  return why?.of === "page" ? undetermined(said(codeWord("text", why.why))) : empty("screen.document.no-words-here");
 }
 
 /** The words of the page the member is at. */
@@ -247,7 +245,14 @@ function whatChanged(view: DocumentView): View {
   return state(view.readings.change, ({ verdict, why, changes, pages, readersDiffer }) =>
     layout(
       "box",
-      paragraph(strong(said(codeWord("recognisers", verdict))), space, said(codeWord("recognisers", why)), called(".")),
+      verdict === "unchanged" && (why === "type_undecided" || why === "reader_undecided")
+        ? paragraph(said("screen.document.reads-alike"))
+        : paragraph(
+            strong(said(codeWord("recognisers", verdict))),
+            space,
+            said(codeWord("recognisers", why)),
+            called("."),
+          ),
       ...changes.map(({ type }) => {
         const word = foreignCodeWord("@civicsmith/found-recognisers" as never, type);
         return word === null ? null : paragraph(said(word));
@@ -359,10 +364,7 @@ function unreadRow(item: Unread["items"][number], key: string): RowParts {
       return {
         ...row,
         words: said({ key: "screen.document.page", values: { page: item.page + 1 } }),
-        beneath: [
-          said(codeWord("acquisition", item.why)),
-          item.owed ? said("screen.document.may-be-read-later") : null,
-        ],
+        beneath: [said(codeWord("text", item.why)), item.owed ? said("screen.document.may-be-read-later") : null],
       };
     case "page_in_part":
       return {
@@ -380,7 +382,7 @@ function unreadRow(item: Unread["items"][number], key: string): RowParts {
     case "part":
       return {
         ...row,
-        words: said(codeWord("acquisition", item.code)),
+        words: said(codeWord("text", item.code)),
         beneath: [
           item.at === null ? null : placeOf(item.at),
           item.part === null ? null : identifier(item.part),
@@ -460,7 +462,7 @@ function pictureRow({ picture, at, words }: Reads["pictures"]["items"][number], 
             tag("screen.document.machine-read"),
             words.partlyLegible ? said("screen.document.partly-legible") : null,
           ]
-        : [said("screen.document.picture-unread"), said(codeWord("acquisition", words.why))],
+        : [said("screen.document.picture-unread"), said(codeWord("text", words.why))],
     ...(words.are === "read" && {
       says: sentences(
         together(
@@ -501,14 +503,14 @@ function besideRow(item: Reads["beside"]["items"][number], index: number): RowPa
             : item.target === null
               ? said("screen.document.link-untold")
               : identifier(item.target),
-        beneath: [said(codeWord("acquisition", item.partition)), item.from === null ? null : placeOf(item.from)],
+        beneath: [said(codeWord("text", item.partition)), item.from === null ? null : placeOf(item.from)],
       };
     case "envelope":
       return {
         ...row,
-        words: said(codeWord("acquisition", item.item)),
+        words: said(codeWord("text", item.item)),
         beneath: [
-          item.change === null ? null : said(codeWord("acquisition", item.change)),
+          item.change === null ? null : said(codeWord("text", item.change)),
           item.at !== null ? placeOf(item.at) : item.place === null ? null : placeOf(item.place),
           item.author === null
             ? null
@@ -610,7 +612,7 @@ function wasRead({ reading }: Text): View | null {
         ),
       ),
       chain === null
-        ? undetermined(said(noChain === null ? "screen.document.chain-untold" : codeWord("acquisition", noChain)))
+        ? undetermined(said(noChain === null ? "screen.document.chain-untold" : codeWord("text", noChain)))
         : paragraph(
             joined(
               chain.map(({ step, engine }) =>
@@ -659,7 +661,7 @@ function pastReading(
     mark: withIcon(current ? "accepted" : "clock"),
     words: together(moment(at), ...(current ? [space, tag("screen.document.current-reading")] : [])),
     beneath: [
-      said(codeWord("acquisition", complete)),
+      said(codeWord("text", complete)),
       against === null ? null : said(codeWord("reading", against.compared)),
       why === null ? null : said(codeWord("reading", why.why)),
       ...[...new Set(producers.map(({ program }) => program))].map((program) => said(codeWord("reading", program))),

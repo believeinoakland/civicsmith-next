@@ -152,7 +152,7 @@ type Words = Extract<PieceRead["text"], { readonly stretches: unknown }>;
 // canon:a91wgz — Document
 const saidOf = ({ part, says, hidden, machineRead }: Omit<Words["stretches"][number], "from" | "to">): View | null => {
   const all = [
-    part === null || RUNNING.has(part) ? null : said(codeWord("acquisition", part)),
+    part === null || RUNNING.has(part) ? null : said(codeWord("text", part)),
     says === "envelope" ? said("screen.document.beside-the-text") : null,
     hidden ? said("screen.document.hidden") : null,
     machineRead ? said("screen.document.machine-read") : null,
@@ -160,12 +160,14 @@ const saidOf = ({ part, says, hidden, machineRead }: Omit<Words["stretches"][num
   return all.every((one) => one === null) ? null : line(...all);
 };
 
-/** What goes with a passage's words wherever they are shown: that some may stand outside its place, and the limit on how
- *  they may be used; `null` for neither. */
-export const goesWith = ({ wordsWider, useLimit }: Marked): View | null =>
-  !wordsWider && useLimit === null
+/** What goes with a passage's words wherever they are shown: that more may stand at its place than was read; that some
+ *  may stand outside it; and the limit on how they may be used; `null` for none of these. */
+export const goesWith = ({ readInPart, wordsWider, useLimit }: Marked): View | null =>
+  !readInPart && !wordsWider && useLimit === null
     ? null
     : sentences(
+        // canon:8ghvb1 — Undetermined is a first-class answer
+        readInPart ? said("screen.document.more-stands-here") : null,
         wordsWider ? said("screen.document.words-wider") : null,
         useLimit === null
           ? null

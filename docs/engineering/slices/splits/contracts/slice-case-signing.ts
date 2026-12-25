@@ -31,7 +31,7 @@
 //   | Reads | When | Leaves it by |
 //   |---|---|---|
 //   | `stopped` | a stop was written, which is never done of one whose edition is public: whoever writes it asks that in the same turn | nothing; signing the case again is another signing |
-//   | `published` | the published record has the edition with this text's digest (`editionsOf` of `slice/publication`), withdrawn or deleted since or not. No mark kept here says so, since the project's rows and the published record commit apart | nothing |
+//   | `published` | the published record has the edition with this text's digest (`editionsOf` of `slice/publication`), withdrawn since or not. No mark kept here says so, since the project's rows and the published record commit apart | nothing |
 //   | `publishing` | otherwise | the two above |
 //
 // What moves it to `stopped` is in `StoppedBy`. With the stop, in one transaction: why; the signatures cleared, with
@@ -61,7 +61,7 @@
 //
 // Of two presses sent at once, one is recorded and the other answers as it stands. The same key over the same text
 // gives the same signature, but after a stop the number is another, so an old request revives nothing. A check that
-// falls, an order, a deletion, a withdrawal or a revoked key refuses before the signing is recorded, and stops it
+// falls, a deletion, a withdrawal or a revoked key refuses before the signing is recorded, and stops it
 // after. Of two calls that go on with one signing, one holds a claim, which expires by itself, and the other answers as
 // it stands. Of an end to the hold, another owner's preparing or a judgment that a thing tells of a source, and the
 // publishing, whichever commits first stands.
@@ -92,7 +92,7 @@
 //   - `tells_of_none` holds against the sources withheld by the case it was judged over, and by those of every earlier
 //     judgment to the same effect since it was last judged to tell. It stands while these cover all that the published
 //     editions of the project withhold, and the case being composed or judged over. An edition that withholds another
-//     puts the thing back to `not_judged`, with no act. One withdrawn or deleted since still counts, by what was kept
+//     puts the thing back to `not_judged`, with no act. One withdrawn since still counts, by what was kept
 //     as it was signed.
 //   - An act is judged by its id, since its words never change. A thing the record keeps in versions, as a question
 //     whose words can be changed, is judged as the version that stood, and a newer one is `not_judged`.
@@ -106,7 +106,7 @@
 // a member's; the `state` a prepared case is in, so that one that can't be told is told from one that is void; every
 // check that fails and everything wanted, by their codes (`check`, `want`), and of what the published record would
 // refuse its own reason; which thing given is at fault, from 0 (`place`); of a list over its limit its `size` and the
-// `bound`. It passes on what the package beneath told, `why`, `version`, `part` and the docket entry of an order
+// `bound`. It passes on what the package beneath told, `why`, `version`, `part` and the docket entry of a deletion
 // (`case`, `entry`) among it. All of it is told to the signer, who may see it; nothing in it is of a thing hidden from
 // the caller.
 
@@ -252,7 +252,7 @@ export type RegistrationRefused = "registration_refused";
  *  case opened: every package that shows a project's thinking asks `slice/project-stances`.
  *
  *  **How far a project was opened** is the widest its publishers chose in any edition published: a later edition that
- *  keeps the rest closed takes nothing back from whoever was let in, and one withdrawn or deleted since still counts.
+ *  keeps the rest closed takes nothing back from whoever was let in, and one withdrawn since still counts.
  *  It is written with the signing, and read once the edition is public (rule: where a signing stands). Something of the
  *  thinking tells of a source unless it stands as `tells_of_none` (rule: what was judged of a thing). What the case
  *  being composed withholds is given to the reader with each thing asked of it, since that text can't be taken back.
@@ -277,9 +277,9 @@ export type RegistrationRefused = "registration_refused";
  *    or beside, once that question is a finding of a published edition; one published already by then is linked at
  *    once. Which question that is was taken as the case was signed, in the signer's own call (`chainOf` of
  *    `slice/question-reading`), since it has nobody's sight itself. The reference held longest goes first; it is held
- *    until the other is in a published edition that isn't deleted, and ends if its signing stops or its own edition is
- *    deleted. What it holds until then is told to nobody, in no read, count or item. *Cost:* a read of its own rows and
- *    of what was published since it last looked, once for each edition. */
+ *    until the other is in a published edition, and ends if its signing stops. What it holds until then is told to
+ *    nobody, in no read, count or item. *Cost:* a read of its own rows and of what was published since it last looked,
+ *    once for each edition. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
@@ -453,8 +453,7 @@ export type PublishRefused =
  *    is told to an owner who may see all of the case. Anyone else is told one of three: `not_held`, with what had
  *    changed, as the prepared case tells them itself; `gave_up`; or `case_not_ready`, for every other reason alike, a
  *    key no longer accepted or a file gone among them. For them `failed` is always `null`. So nothing they read says
- *    that something of the project's thinking was judged to tell of a source, or what a court order or a deletion
- *    reached. */
+ *    that something of the project's thinking was judged to tell of a source, or what a deletion reached. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only

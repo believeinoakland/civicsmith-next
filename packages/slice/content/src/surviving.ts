@@ -79,7 +79,8 @@ async function otherOf(viewer: Viewer, document: Id<string>, asked: Extent): Pro
       return refuse("there_refused");
     case "read": {
       const pictured = current?.pictured ?? [];
-      if (current === null || (current.chain === null && pictured.length === 0)) return refuse("there_without_text");
+      if (current === null || (current.chain === null && pictured.length === 0))
+        return refuse(told.state.complete === "none" ? "there_without_text" : "there_unread");
       const at = (place: Extent) => (holds(place) ? partsAt(state, ctx, document, place) : null);
       return accept({
         isWhole: told.state.complete === "whole",
