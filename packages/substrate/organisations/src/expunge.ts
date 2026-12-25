@@ -21,6 +21,7 @@ import { isObject, keysAre, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import {
   LINE,
+  LINE_GIVEN,
   LINE_WITHDRAWAL,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
@@ -118,8 +119,10 @@ function expungeUnder(
       }
     }
     keepRemoved(state, tx, row);
-    if (!isTie(row)) moveLinesMark(tx);
-    else {
+    if (!isTie(row)) {
+      moveLinesMark(tx);
+      runIn(tx, sql`DELETE FROM ${LINE_GIVEN} WHERE line = ${line}`);
+    } else {
       // What an item was muted by goes with the last tie it told of, a withdrawn one counted.
       const [member, entity] = [text(row.from_member), text(row.to_entity)];
       runIn(
