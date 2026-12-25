@@ -7,7 +7,7 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../intake/capture"
+      "path": "../capture"
     },
     {
       "path": "../../kernel/authority"
@@ -22,9 +22,6 @@
       "path": "../../kernel/ops"
     },
     {
-      "path": "../../kernel/provenance"
-    },
-    {
       "path": "../../kernel/record"
     },
     {
@@ -34,7 +31,7 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../gathering"
+      "path": "../inbox"
     },
     {
       "path": "../review"

@@ -1,12 +1,13 @@
 // Who gave each arrival of a document: what capture says of how it came, what the inbox says of a knock pulled, and what
 // members state, by the arrival's name. A file cut from an archive, a page's part and a redacted copy have the arrivals of what they came from.
 import { type Arrived, arrivalNamed, arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
+import type { ItemKnown } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type { SourcesState } from "./state.ts";
-import { GIVER, ITEM, MADE_FROM } from "./tables.ts";
-import { isSet, textOrNull } from "./values.ts";
-import { governing } from "./view.ts";
+import { GIVER, MADE_FROM } from "./tables.ts";
+import { isSet, msOf, textOrNull } from "./values.ts";
+import { governing, itemOfArrival, itemsOfDocument } from "./view.ts";
 
 /** Who gave one arrival: a source, no person, or a member has still to say. */
 export type Gave = { readonly by: string } | "no_one" | "unstated";
@@ -19,11 +20,15 @@ export type Behind = {
   readonly at: Instant;
   readonly broughtBy: string | null;
   readonly gave: Gave;
+  /** The other sources that an opened part of a team's copy says gave it, whose giver was stated here before that part
+   *  was opened and not since: what they took back counts too, and they are no independent givers. */
+  readonly beside: readonly string[];
   /** Whether a member may state who gave it. */
   readonly statable: boolean;
   readonly throughInbox: boolean;
-  /** `null` for one that came no such way, and in a team's copy put back, which carries no item, for one that did. */
-  readonly item: Row | null;
+  /** `null` for one that came no such way, and in a team's copy put back, for one that did and whose item is in no part
+   *  opened yet. */
+  readonly item: ItemKnown | null;
 };
 
 /** Whether a document leads to another only as what the team's redacted copy was made from, so that whoever sent the one
@@ -40,42 +45,60 @@ export type Origin = {
   readonly whole: boolean;
 };
 
-/** What the latest statement of an arrival says, or that there is none. */
-function statedOf(state: SourcesState, arrival: string): Gave {
-  const row = state.row(sql`SELECT source FROM ${GIVER} WHERE arrival = ${arrival} ORDER BY write_order DESC LIMIT 1`);
-  if (row === null) return "unstated";
-  return row.source === null ? "no_one" : { by: String(row.source) };
+type Stated = Pick<Behind, "gave" | "beside">;
+
+/** What the statement of an arrival made last says, or that there is none; and what a part opened after it says
+ *  besides. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function statedOf(state: SourcesState, arrival: string): Stated {
+  const stated = state.rows(
+    sql`SELECT source, at, opened FROM ${GIVER} WHERE arrival = ${arrival} ORDER BY at DESC, seq DESC`,
+  );
+  const [governs] = stated;
+  if (governs === undefined) return { gave: "unstated", beside: [] };
+  const by = textOrNull(governs.source);
+  // Of what came with parts, the statement made last alone says who gave it there.
+  const there = governs.opened === null ? stated.find(({ opened }) => opened !== null) : undefined;
+  const other =
+    there !== undefined && msOf(String(governs.at)) <= msOf(String(there.opened)) ? textOrNull(there.source) : null;
+  return { gave: by === null ? "no_one" : { by }, beside: other === null || other === by ? [] : [other] };
 }
 
 /** Who gave what came as an item: a knock's sender for good. What another package's kind of item brought names no source
  *  of its own, so its giver is stated as an upload's is. */
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-const gaveAs = (state: SourcesState, arrival: string, item: Row | null): Pick<Behind, "gave" | "statable"> =>
+const gaveAs = (state: SourcesState, arrival: string, item: ItemKnown | null): Stated & Pick<Behind, "statable"> =>
   item?.kind === "knock"
-    ? { gave: { by: String(item.source) }, statable: false }
-    : { gave: statedOf(state, arrival), statable: true };
+    ? { gave: { by: String(item.source) }, beside: [], statable: false }
+    : { ...statedOf(state, arrival), statable: true };
 
 // canon:d5fzkw — Source and disclosure
 // canon:hpw9ba — The capturing member is never recorded as the source
 function behindOf(state: SourcesState, document: string, { arrival, at, by, came }: Arrived): Behind {
   const one = { document, arrival, at, broughtBy: by, throughInbox: came === "pulled" };
-  if (came !== "given" && came !== "pulled") return { ...one, gave: "no_one", statable: false, item: null };
-  const item = state.row(sql`SELECT * FROM ${ITEM} WHERE arrival = ${arrival}`);
+  if (came !== "given" && came !== "pulled") return { ...one, gave: "no_one", beside: [], statable: false, item: null };
+  const item = itemOfArrival(state, arrival);
   return { ...one, ...gaveAs(state, arrival, item), item };
 }
 
 /** The arrivals still known here of a document that is gone, when capture no longer says how it arrived: those that
  *  came through the inbox, and those whose giver was stated. */
 function remembered(state: SourcesState, document: string): readonly Behind[] {
-  const items = state.rows(sql`SELECT * FROM ${ITEM} WHERE document = ${document} ORDER BY seq`).map((item) => ({
-    document,
-    arrival: String(item.arrival),
-    at: String(item.arrived) as Instant,
-    broughtBy: textOrNull(item.filed_by),
-    throughInbox: true,
-    ...gaveAs(state, String(item.arrival), item),
-    item,
-  }));
+  const items = itemsOfDocument(state, document).flatMap((item) =>
+    item.filed === null
+      ? []
+      : [
+          {
+            document,
+            arrival: String(item.filed.arrival),
+            at: item.filed.arrived,
+            broughtBy: item.filed.by,
+            throughInbox: true,
+            ...gaveAs(state, item.filed.arrival, item),
+            item,
+          },
+        ],
+  );
   const stated = governing(state, { document }).map((row) => ({
     document,
     arrival: String(row.arrival),
@@ -145,6 +168,7 @@ export function originOf(state: SourcesState, document: string, { untold = false
           at: from,
           broughtBy: null,
           gave: "unstated",
+          beside: [],
           statable: false,
           throughInbox: false,
           item: null,

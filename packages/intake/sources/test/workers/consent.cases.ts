@@ -1,13 +1,11 @@
 // Consent: asked of a source, answered by their secret or told to a member, taken back, and what stands of it.
 import assert from "node:assert/strict";
+import { type ConsentTo, discardItems, type EntryId } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askConsent,
-  type ConsentTo,
   consents,
   detailReads,
-  discardItems,
-  type EntryId,
   mayBeShown,
   readConsentEvidence,
   recordAnswer,
@@ -78,6 +76,7 @@ export const Cases = casesObject({
       recordedBy: "bo",
       bySecret: true,
       mayRead: false,
+      doubts: [],
     });
     assert.deepEqual(await shown(w, one), [["name", "Rosa Diaz", "consent"]]);
     const { history } = await w.done("bo", source, { source: one });
@@ -142,6 +141,34 @@ export const Cases = casesObject({
     // Another after it is a new one.
     value(await answer(w, {}));
     assert.equal(waiting(w, document), 1);
+  },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "a withdrawal by a known secret with a question that isn't that source's is one of everything": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { document } = await known(w);
+    await w.knocked("another", { secret: { own: `${SECRET}!` } });
+    const { ask } = await w.done("bo", askConsent, {
+      source: await w.sourceBy((await w.items("bo"))[0]?.item ?? ""),
+      to: { detail: "pseudonym", audience: "team" },
+    });
+    const withdraw = { ask, answer: "withdraw" };
+    for (const given of [
+      { ...withdraw, secret: SECRET },
+      { ...withdraw, secret: `${SECRET}!` },
+    ])
+      value(await answer(w, { ...given }));
+    const items = await w.items("ann", { kind: "answer" });
+    assert.deepEqual(new Set(items.map((one) => JSON.stringify(one.answer?.to))).size, 2);
+    assert.equal(items.filter((one) => one.answer?.to === "everything").length, 1);
+    assert.equal(waiting(w, document), 1);
+    refusedWith(
+      await answer(w, { ask: "no such question", answer: "withdraw", secret: "nobody's secret here" }),
+      "answer_unrecognized",
+    );
   },
 
   // canon:f5684r — A consent covers one entry for one audience

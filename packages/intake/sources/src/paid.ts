@@ -9,6 +9,7 @@ import {
   type PaidReader,
   type WordsMalformed,
 } from "@civicsmith/intake-capture";
+import { cutInReasons } from "@civicsmith/intake-inbox";
 import { heldDocument } from "@civicsmith/intake-review";
 import { type AddressKept, type AddressNotCut, cutPaidAddress } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
@@ -16,20 +17,18 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
-  expunge,
-  type HoldAnswer,
   type HoldInPlace,
   type HoldUnknown,
   type Row,
   type SqlValue,
+  type Statement,
   sql,
-  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { ArrivalUnknown, PaidMark, Sources } from "../contract.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import { add, idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT_EVIDENCE, DETAIL, ENTRY, GENUINE, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
+import { CONSENT_EVIDENCE, CUT, DETAIL, DOUBT, ENTRY, GENUINE, GENUINE_WORDS, GIVER, PAID, REMOVED } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
 import { bit, isSet, msOf, within } from "./values.ts";
 import { seesHeld } from "./view.ts";
@@ -92,8 +91,7 @@ export async function markPaidResult(
       if (!cut.ok) return cut;
       mark(state, tx, ctx, document, own, service.trim(), cut.value.wholeElsewhere);
       const { address: left, wholeElsewhere } = cut.value;
-      if (address !== null && left !== null && left !== address && !wholeElsewhere)
-        cutCited({ state, tx, by: ctx.caller, hold }, address, left);
+      if (address !== null && left !== null && left !== address && !wholeElsewhere) cutCited(state, tx, address, left);
       return cut;
     }),
   );
@@ -134,83 +132,57 @@ async function addressOf(state: SourcesState, ctx: CallContext, document: string
   return held.value.address;
 }
 
-type Cutting = {
-  readonly state: SourcesState;
-  readonly tx: Transaction;
-  readonly by: Actor;
-  readonly hold: HoldAnswer;
-};
-
 /** Cuts the address where a member gave it here, as evidence, a public citation, a reason or what shows a document
  *  genuine, and nothing more. A sentence of theirs that holds it stays. Says of each document whose attribution gave it
  *  that this changed. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-function cutCited(cutting: Cutting, address: string, kept: string): void {
-  const { state, tx } = cutting;
+function cutCited(state: SourcesState, tx: Transaction, address: string, kept: string): void {
+  cutInReasons(state.given.inbox, tx, address, kept);
   const isIt = (text: unknown): boolean => typeof text === "string" && text.trim() === address;
-  const cut = (text: unknown): SqlValue => (isIt(text) ? kept : (text as SqlValue));
   const cutJson = (value: unknown): SqlValue =>
     value === null ? null : JSON.stringify(JSON.parse(String(value)), (_, part: unknown) => (isIt(part) ? kept : part));
   const told = new Set<string>();
-  const details = state.rows(
-    sql`SELECT d.*, e.source AS of_source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry ORDER BY d.write_order`,
-  );
-  rewrite(cutting, DETAIL, details, ({ of_source, ...row }) => {
-    const publicAt = cutJson(row.public_at);
-    if (publicAt !== row.public_at) for (const each of documentsOf(state, String(of_source))) told.add(each);
-    return { ...row, evidence: cutJson(row.evidence), public_at: publicAt };
-  });
-  rewrite(
-    cutting,
-    CONSENT_EVIDENCE,
-    state.rows(sql`SELECT * FROM ${CONSENT_EVIDENCE} ORDER BY write_order`),
-    (row) => ({
-      ...row,
-      evidence: cutJson(row.evidence),
-    }),
-  );
-  // The latest statement of an arrival governs, so those of a document are written again together, in their order.
+  let times = 0;
+  const change = (statement: Statement): void => {
+    runIn(tx, statement);
+    times += 1;
+  };
   // Rows that hold the address are found by the engine, and judged here, since its `trim` leaves a line break.
-  const given = state.rows(sql`SELECT document, reason FROM ${GIVER} WHERE instr(reason, ${address}) > 0`);
-  for (const document of new Set(given.filter(({ reason }) => isIt(reason)).map((row) => String(row.document)))) {
-    const rows = state.rows(sql`SELECT * FROM ${GIVER} WHERE document = ${document} ORDER BY write_order`);
-    rewrite(cutting, GIVER, rows, (row) => ({ ...row, reason: cut(row.reason) }), true);
+  for (const row of state.rows(sql`SELECT d.*, e.source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry`)) {
+    const [evidence, publicAt] = [cutJson(row.evidence), cutJson(row.public_at)];
+    if (publicAt !== row.public_at) for (const each of documentsOf(state, String(row.source))) told.add(each);
+    if (publicAt !== row.public_at || evidence !== row.evidence)
+      change(
+        sql`UPDATE ${DETAIL} SET evidence = ${evidence}, public_at = ${publicAt} WHERE entry = ${row.entry ?? null}`,
+      );
   }
-  for (const row of runIn(tx, sql`SELECT item, act_reason FROM ${ITEM} WHERE instr(act_reason, ${address}) > 0`))
-    if (isIt(row.act_reason)) runIn(tx, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE item = ${String(row.item)}`);
-  for (const row of runIn(
+  for (const row of state.rows(sql`SELECT * FROM ${CONSENT_EVIDENCE}`)) {
+    const evidence = cutJson(row.evidence);
+    if (evidence !== row.evidence)
+      change(sql`UPDATE ${CONSENT_EVIDENCE} SET evidence = ${evidence} WHERE consent = ${row.consent ?? null}`);
+  }
+  for (const row of state.rows(sql`SELECT seq, reason FROM ${GIVER} WHERE instr(reason, ${address}) > 0`))
+    if (isIt(row.reason)) change(sql`UPDATE ${GIVER} SET reason = ${kept} WHERE seq = ${row.seq ?? null}`);
+  for (const row of state.rows(sql`SELECT rowid AS at_row, reason FROM ${DOUBT} WHERE instr(reason, ${address}) > 0`))
+    if (isIt(row.reason)) change(sql`UPDATE ${DOUBT} SET reason = ${kept} WHERE rowid = ${row.at_row ?? null}`);
+  for (const row of state.rows(sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
+    if (isIt(row.reason)) change(sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${row.position ?? null}`);
+  for (const column of ["who", "how", "reason"] as const)
+    for (const row of state.rows(
+      sql`SELECT w.*, g.document FROM ${GENUINE_WORDS} w JOIN ${GENUINE} g ON g.statement = w.statement`,
+    )) {
+      if (!isIt(row[column])) continue;
+      if (column !== "reason") told.add(String(row.document));
+      const now = { ...row, [column]: kept };
+      change(
+        sql`UPDATE ${GENUINE_WORDS} SET who = ${now.who ?? null}, how = ${now.how ?? null}, reason = ${now.reason ?? null} WHERE statement = ${row.statement ?? null}`,
+      );
+    }
+  runIn(
     tx,
-    sql`SELECT seq, document, who, how, reason FROM ${GENUINE} WHERE instr(who, ${address}) > 0 OR instr(how, ${address}) > 0 OR instr(reason, ${address}) > 0`,
-  )) {
-    if (isIt(row.who) || isIt(row.how)) told.add(String(row.document));
-    runIn(
-      tx,
-      sql`UPDATE ${GENUINE} SET who = ${cut(row.who)}, how = ${cut(row.how)}, reason = ${cut(row.reason)} WHERE seq = ${Number(row.seq)}`,
-    );
-  }
-  for (const row of runIn(tx, sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
-    if (isIt(row.reason))
-      runIn(tx, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${Number(row.position)}`);
+    sql`INSERT INTO ${CUT} (kept, times) VALUES (${kept}, ${times}) ON CONFLICT (kept) DO UPDATE SET times = times + excluded.times`,
+  );
   tell(tx, [...told], false);
-}
-
-/** Writes rows of a table that is only added to again, changed; what each held before is destroyed. Those the change
- *  leaves alone stay, unless all are to be written again. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-function rewrite(
-  { tx, by, hold }: Cutting,
-  table: TableDeclaration,
-  rows: readonly Row[],
-  change: (row: Row) => Row,
-  all = false,
-): void {
-  for (const row of rows) {
-    const { write_order: _, ...next } = change(row);
-    if (!all && Object.entries(next).every(([column, value]) => row[column] === value)) continue;
-    const key = Object.fromEntries(table.key.map((column) => [String(column), row[String(column)] as SqlValue]));
-    must(expunge(tx, table, key, { ground: "confidential" }, by, hold), `the cut of a row of ${table.name}`);
-    add(tx, table, next);
-  }
 }
 
 /** Takes a mark back. What was cut stays cut, and the address answered is the one capture has kept since. */

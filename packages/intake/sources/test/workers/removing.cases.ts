@@ -2,6 +2,7 @@
 // who is told where something still holds the bytes.
 import assert from "node:assert/strict";
 import { arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
+import { discardItems, expungeItem } from "@civicsmith/intake-inbox";
 import { heldDocument } from "@civicsmith/intake-review";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Instant } from "@civicsmith/kernel-grammar";
@@ -9,9 +10,7 @@ import { type ExpungeGround } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attributionsChanged,
-  discardItems,
   expungeDetail,
-  expungeItem,
   giversStated,
   markPaidResult,
   mayBeShown,

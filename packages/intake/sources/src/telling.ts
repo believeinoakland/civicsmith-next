@@ -1,16 +1,17 @@
 // What follows a change to who stands behind documents: the feed of those a case may have to be judged again for, at
 // once; and, by the consumer, what was made from them, and what cites them.
 import { arrivalsOf, type CaptureFeedPosition, factsChanged, filesArrived } from "@civicsmith/intake-capture";
+import type { SourceFeedPosition } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { SourceFeedPosition, Sources } from "../contract.ts";
+import type { Sources } from "../contract.ts";
 import { originOf } from "./origin.ts";
 import { idOf, runIn, SourcesState, setPlace } from "./state.ts";
-import { CHANGED, DETAIL, ENTRY, ITEM, LEARNED_FROM, MADE_FROM, TELLING } from "./tables.ts";
+import { CHANGED, DETAIL, ENTRY, LEARNED_FROM, MADE_FROM, TELLING } from "./tables.ts";
 import { feedLimit } from "./values.ts";
-import { givenOf } from "./view.ts";
+import { givenOf, itemsOfDocument } from "./view.ts";
 
 /** The documents a source gave, whoever may see them. */
 export const documentsOf = (state: SourcesState, source: string): readonly string[] => [
@@ -78,12 +79,14 @@ function keepMade(tx: Transaction, made: readonly Made[]): void {
 /** What the sources gave of whom a public detail was learned from a document: whether it may be shown rests on who may
  *  see that document. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-const givenByThoseLearnedOf = (state: SourcesState, document: string): readonly string[] =>
-  state
+function givenByThoseLearnedOf(state: SourcesState, document: string): readonly string[] {
+  const given = JSON.stringify([document, ...itemsOfDocument(state, document).map(({ item }) => item)]);
+  return state
     .rows(
-      sql`SELECT DISTINCT e.source FROM ${LEARNED_FROM} l JOIN ${ENTRY} e ON e.entry = l.entry JOIN ${DETAIL} d ON d.entry = l.entry WHERE d.public_at IS NOT NULL AND (l.given = ${document} OR l.given IN (SELECT item FROM ${ITEM} WHERE document = ${document}))`,
+      sql`SELECT DISTINCT e.source FROM ${LEARNED_FROM} l JOIN ${ENTRY} e ON e.entry = l.entry JOIN ${DETAIL} d ON d.entry = l.entry WHERE d.public_at IS NOT NULL AND l.given IN (SELECT value FROM json_each(${given}))`,
     )
     .flatMap(({ source }) => documentsOf(state, String(source)));
+}
 
 /** Reads which documents came again, or were limited or opened, from where that was last read: what each may have been
  *  made from beside what is known, and that what it stands on changed, unless every arrival of it, the earlier among

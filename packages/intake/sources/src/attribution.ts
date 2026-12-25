@@ -1,14 +1,13 @@
 // What may be told of who gave a document: to an audience, by consent or what is public already; to the package that
 // publishes, on everything held; and to those who grade or judge independence, naming nobody.
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Audience, EntryId, ItemKnown } from "@civicsmith/intake-inbox";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type {
   Attribution,
-  Audience,
-  EntryId,
   PublicAt,
   Rests,
   Shown,
@@ -27,7 +26,7 @@ import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
 import { dayOf, jsonOrNull, msOf, textOrNull } from "./values.ts";
-import { itemRow, OPENLY, ownSession, seesHeld, sourceRow, View } from "./view.ts";
+import { itemOf, OPENLY, ownSession, seesHeld, senderHeld, View } from "./view.ts";
 
 // ---- what may be shown of a source ----
 
@@ -51,7 +50,7 @@ function shownOf(
     state.rows(sql`SELECT kind, attribute FROM ${ENTRY} WHERE source = ${source} AND how = 'hostile'`).map(kindOf),
   );
   const shown: Shown[] = [];
-  const pseudonym = textOrNull(sourceRow(state, source)?.pseudonym);
+  const pseudonym = senderHeld(state, source)?.pseudonym ?? null;
   if (pseudonym !== null && history.consents.stands({ detail: "pseudonym", audience }))
     shown.push({ detail: "pseudonym", is: "pseudonym", value: pseudonym, basis: "consent" });
   for (const { row } of history.firm()) {
@@ -95,7 +94,7 @@ function seenByAllWhoSee(state: SourcesState, document: string, entry: string): 
   return (
     learned.length > 0 &&
     learned.every((given) => {
-      const from = given.startsWith("INBX-") ? textOrNull(itemRow(state, given)?.document) : given;
+      const from = given.startsWith("INBX-") ? (itemOf(state, given)?.filed?.document ?? null) : given;
       if (from === null || from === OPENLY) return true;
       const reach = limitedTo(from);
       return reach === null || (readers?.every((project) => reach.includes(project)) ?? false);
@@ -124,7 +123,7 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
     return {
       source: idOf<"SRC">(source),
       receipts: from
-        .flatMap(({ item }) => (item?.kind === "knock" ? [receiptOf(item)] : []))
+        .flatMap(({ item }) => (item?.kind === "knock" ? receiptOf(item) : []))
         .sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : 1)),
       shown,
       withheld: shown.some(({ is }) => is === "name") ? null : "nothing_allows_naming",
@@ -149,10 +148,8 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
 /** A receipt as a package that publishes is given it: never its id, nor its time. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:bas156 — Published case
-const receiptOf = (item: Row): SourceTold["receipts"][number] => ({
-  fingerprint: String(item.fingerprint) as Sha256Hex,
-  day: dayOf(String(item.received)),
-});
+const receiptOf = ({ fingerprint, received }: ItemKnown): SourceTold["receipts"] =>
+  fingerprint === null ? [] : [{ fingerprint, day: dayOf(received) }];
 
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export function attributionOf(
@@ -234,10 +231,11 @@ type Waiting = ReadonlyMap<string, number>;
 
 export function waitingSince(state: SourcesState): Waiting {
   const waiting = new Map<string, number>();
-  for (const row of waitingWithdrawals(state, null)) {
-    const source = String(row.source);
-    waiting.set(source, Math.min(waiting.get(source) ?? Number.MAX_SAFE_INTEGER, Number(row.received_ms)));
-  }
+  // One by a secret holds what whoever presented the same gave under another id.
+  // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+  for (const { source, first } of waitingWithdrawals(state, null))
+    for (const one of [source, ...(senderHeld(state, source)?.same ?? [])])
+      waiting.set(one, Math.min(waiting.get(one) ?? Number.MAX_SAFE_INTEGER, msOf(first)));
   return waiting;
 }
 
@@ -246,10 +244,9 @@ export function waitingSince(state: SourcesState): Waiting {
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function isHeld(state: SourcesState, waiting: Waiting, arrival: Behind): boolean {
   if (typeof arrival.gave === "object" && waiting.has(arrival.gave.by)) return true;
+  if (arrival.beside.some((source) => waiting.has(source))) return true;
   if (!arrival.statable) return false;
-  const stated = state.rows(
-    sql`SELECT source, at FROM ${GIVER} WHERE arrival = ${arrival.arrival} ORDER BY write_order`,
-  );
+  const stated = state.rows(sql`SELECT source, at FROM ${GIVER} WHERE arrival = ${arrival.arrival} ORDER BY at, seq`);
   return stated.some((row, at) => {
     const came = waiting.get(String(row.source));
     const next = stated[at + 1];

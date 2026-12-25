@@ -1,5 +1,6 @@
-// Sources' state, which its handle is: what it was given at startup and the kinds of inbox item other packages bound.
+// Sources' state, which its handle is: what it was given at startup, and its hold on the answers that wait in the inbox.
 // It holds nothing read from storage, so nothing outlives a request.
+import type { AnswerHold } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
@@ -14,19 +15,26 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { InboxKindSpec, Sources, SourcesStart } from "../contract.ts";
+import type { Sources, SourcesStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must } from "./outcome.ts";
 import { PLACE } from "./tables.ts";
 
 export class SourcesState {
   readonly given: SourcesStart;
-  readonly key: Uint8Array;
-  readonly kinds = new Map<string, InboxKindSpec>();
+  #answers: AnswerHold | null = null;
 
-  constructor(start: SourcesStart, key: Uint8Array) {
+  constructor(start: SourcesStart) {
     this.given = start;
-    this.key = key;
+  }
+
+  /** The hold on the kind `answer`, set once, as sources starts. */
+  get answers(): AnswerHold {
+    if (this.#answers === null) throw new TypeError("sources: the kind answer is not bound yet");
+    return this.#answers;
+  }
+  set answers(hold: AnswerHold) {
+    this.#answers = hold;
   }
 
   static of(value: Sources): SourcesState {

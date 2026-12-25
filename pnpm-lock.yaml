@@ -2392,9 +2392,9 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../capture
-      '@civicsmith/intake-gathering':
+      '@civicsmith/intake-inbox':
         specifier: workspace:*
-        version: link:../gathering
+        version: link:../inbox
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../review
@@ -2413,9 +2413,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -2426,6 +2423,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
@@ -2435,6 +2435,9 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../gathering
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../member-sign-ins
@@ -2444,6 +2447,9 @@ importers:
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks

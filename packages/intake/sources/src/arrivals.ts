@@ -1,10 +1,11 @@
 // What is answered of one arrival by its name, to the package that keeps by which arrival something came: which arrivals
 // of a document a person gave, and whether whoever gave one of them has taken it back.
 import type { ArrivalId, DocumentUnknown } from "@civicsmith/intake-capture";
+import type { Audience } from "@civicsmith/intake-inbox";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { ArrivalGiven, ArrivalUnknown, Audience, Sources, Withdrawn } from "../contract.ts";
+import type { ArrivalGiven, ArrivalUnknown, Sources, Withdrawn } from "../contract.ts";
 import { isHeld, waitingSince } from "./attribution.ts";
 import { Consents } from "./history.ts";
 import { arrivalBy, type Behind, type ByCopy, originOf } from "./origin.ts";
@@ -22,7 +23,7 @@ const givenIn = (ctx: CallContext, one: Behind, fromCopy: ByCopy): readonly Arri
           arrival: one.arrival as ArrivalId,
           of: idOf<"INFO">(one.document),
           at: one.at,
-          reached: one.item !== null ? (String(one.item.received) as Instant) : one.throughInbox ? null : one.at,
+          reached: one.item !== null ? one.item.received : one.throughInbox ? null : one.at,
           throughInbox: one.throughInbox,
           own: one.broughtBy === ctx.caller,
           fromCopy,
@@ -53,7 +54,7 @@ export function arrivalsGiven(
  *  member brought in, no later than they brought it; and what came as an item that is not kept, at any time before it
  *  was pulled, so that no withdrawal is passed over for want of knowing. */
 function givenSince({ item, at, throughInbox }: Behind, given: Instant | null): number {
-  if (item !== null) return Number(item.received_ms);
+  if (item !== null) return msOf(item.received);
   if (given === null) return throughInbox ? 0 : msOf(at);
   return Math.min(msOf(at), msOf(given));
 }

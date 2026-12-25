@@ -6,7 +6,7 @@ import type { EvidenceRead, PublicAt, SourceEvidence } from "../contract.ts";
 import { originOf } from "./origin.ts";
 import type { SourcesState } from "./state.ts";
 import { isWebAddress, json, said } from "./values.ts";
-import { contentOf, itemRow, seesHeld, View } from "./view.ts";
+import { itemOf, seesHeld, View } from "./view.ts";
 
 /** Whether evidence is words, and what it cites is an address or something the call may see. */
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
@@ -15,8 +15,8 @@ export function isEvidence(view: View, ctx: CallContext, { words, cites }: Sourc
   if (cites === null) return true;
   if ("address" in cites) return isWebAddress(cites.address);
   if ("document" in cites) return seesHeld(view.state, ctx, cites.document);
-  const item = itemRow(view.state, cites.item);
-  return item !== null && item.expunged === null && view.item(item);
+  const item = itemOf(view.state, cites.item);
+  return item !== null && !item.gone && view.item(item);
 }
 
 /** Whether the record fetched a document as the public can, and no arrival of it was a person's, or may have been: to
@@ -45,17 +45,20 @@ const isHeld = (state: SourcesState, document: string): boolean =>
 export const stillPublic = (state: SourcesState, at: PublicAt): boolean =>
   "address" in at || isOnlyPublic(state, at.document);
 
+/** Evidence as it is kept: as it was recorded; or, from a part of a team's copy, as that part's reader was told it, who
+ *  may not have seen what it cites. */
+type EvidenceKept = EvidenceRead;
+
 /** Evidence as a reader is told it now. */
 export function evidenceRead(state: SourcesState, ctx: CallContext, evidence: unknown): EvidenceRead | null {
   if (evidence === null || evidence === undefined) return null;
-  const { words, cites } = json<SourceEvidence>(evidence);
-  if (cites === null || "address" in cites) return { words, cites };
+  const { words, cites } = json<EvidenceKept>(evidence);
+  if (cites === null || typeof cites === "string" || "address" in cites) return { words, cites };
   if ("document" in cites) {
     if (!isHeld(state, cites.document)) return { words, cites: "gone" };
     return { words, cites: seesHeld(state, ctx, cites.document) ? cites : "not_seen" };
   }
-  const item = itemRow(state, cites.item);
-  if (item === null || (item.kind !== "answer" && contentOf(state, cites.item) === null))
-    return { words, cites: "gone" };
+  const item = itemOf(state, cites.item);
+  if (item === null || item.gone) return { words, cites: "gone" };
   return { words, cites: new View(state, ctx).item(item) ? cites : "not_seen" };
 }

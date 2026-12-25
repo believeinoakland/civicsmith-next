@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import { admitRegisterPart } from "@civicsmith/intake-gathering";
+import { type EntryId } from "@civicsmith/intake-inbox";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attributionOf,
   attributionsChanged,
-  type EntryId,
   giversStated,
   isShownGenuine,
   mayBeShown,

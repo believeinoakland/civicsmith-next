@@ -1,54 +1,59 @@
 // A source's consents and withdrawals: asked, answered by their secret, and recorded by a member.
-import type { CapturePage, PositionMalformed } from "@civicsmith/intake-capture";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CapturePage, PositionMalformed, WordsMalformed } from "@civicsmith/intake-capture";
+import {
+  type AnswerGiven,
+  answersHeld,
+  type BoundReached,
+  type ConsentTo,
+  type EntryId,
+  type ItemStanding,
+  type ItemUnknown,
+  recordAnswerItem,
+  type SourceId,
+  senderBySecret,
+  takeAnswer,
+} from "@civicsmith/intake-inbox";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AnswerUnrecognized,
   AskId,
-  BoundReached,
   ClaimUnconfirmed,
   ConsentEntry,
   ConsentId,
-  ConsentTo,
   ConsentUnknown,
   DetailWithheld,
-  EntryId,
   EntryUnknown,
   EvidenceMissing,
   EvidenceRead,
   GivenMalformed,
-  ItemStanding,
-  ItemUnknown,
   NoSecret,
+  NotInDoubt,
   SourceEvidence,
-  SourceId,
   SourceUnknown,
 } from "../contract.ts";
-import { ANSWER_BOUNDS, newItem } from "./arriving.ts";
-import { boundMet, countIn, countingOf } from "./bounds.ts";
 import { changing, logReading, readsConsent } from "./disclose.ts";
+import { doubtsTold, judgeDoubts, settle } from "./doubts.ts";
 import { evidenceRead, isEvidence } from "./evidence.ts";
 import { History } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { digestOf } from "./secret.ts";
 import { add, idOf, runIn, type SourcesState } from "./state.ts";
-import { ASKED, CONSENT, CONSENT_EVIDENCE, ITEM, SOURCE } from "./tables.ts";
-import { documentsOf, tell } from "./telling.ts";
-import { bit, json, msOf, pastInstant, written } from "./values.ts";
-import { itemRow, sourceRow, View } from "./view.ts";
+import { ASKED, CONSENT, CONSENT_EVIDENCE } from "./tables.ts";
+import { bit, json, msOf, pastInstant, said, written } from "./values.ts";
+import { itemOf, senderHeld, View } from "./view.ts";
 
 type Of = ConsentEntry["of"];
 
 /** The entry a consent is about, or `null` for the pseudonym or everything. */
-const entryIn = (of: Of): EntryId | null => {
+export const entryIn = (of: Of): EntryId | null => {
   if (of === "everything") return null;
   if ("confirm" in of) return of.confirm;
   return of.detail === "pseudonym" ? null : of.detail.entry;
 };
 
-/** One spelling for one thing consented to, by which a repeated answer is known. */
+/** One spelling for one thing consented to. */
 function spelled(of: Of): string {
   if (of === "everything") return written(of);
   if ("confirm" in of) return written({ confirm: of.confirm });
@@ -67,7 +72,7 @@ function barred(
 ): EntryUnknown | ClaimUnconfirmed | null {
   if (of === "everything") return null;
   if ("detail" in of && of.detail === "pseudonym")
-    return sourceRow(history.view.state, history.source)?.pseudonym == null ? "entry_unknown" : null;
+    return senderHeld(history.view.state, history.source)?.pseudonym == null ? "entry_unknown" : null;
   const found = history.find(entryIn(of) ?? "");
   if (found === null || (gives === "consent" && found.supersededBy !== null)) return "entry_unknown";
   const { kind, how } = found.row;
@@ -88,7 +93,7 @@ export function askConsent(
 > {
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
-  if (sourceRow(state, source)?.digest == null) return refuse("no_secret");
+  if (senderHeld(state, source)?.answers !== true) return refuse("no_secret");
   const bar = barred(new History(view, source), to);
   if (bar !== null) return refuse(bar);
   const ask = state.drawn() as AskId;
@@ -105,20 +110,24 @@ export function askConsent(
   return accept({ ask, source: idOf<"SRC">(source), to });
 }
 
-/** What an answer is of, and by whom, where its secret and its question are known. */
-function recognized(
-  state: SourcesState,
-  given: { readonly secret: string; readonly ask: string | null; readonly answer: "consent" | "withdraw" },
-): { readonly source: string; readonly of: Of } | null {
-  // The digest is worked out, and both looked for, whatever the answer turns out to be.
-  const digest = digestOf(state, given.secret);
-  const source = state.row(sql`SELECT source FROM ${SOURCE} WHERE digest = ${digest}`);
-  const asked = state.row(sql`SELECT source, asked_to FROM ${ASKED} WHERE ask = ${given.ask ?? ""}`);
-  if (source === null) return null;
-  if (given.ask === null)
-    return given.answer === "withdraw" ? { source: String(source.source), of: "everything" } : null;
-  if (asked === null || asked.source !== source.source) return null;
-  return { source: String(source.source), of: json<Of>(asked.asked_to) };
+type Answering = {
+  readonly secret: string;
+  readonly ask: string | null;
+  readonly answer: "consent" | "withdraw";
+};
+
+/** What an answer says, once for each sender whose secret it is; none where it isn't recognized. */
+function recognized(state: SourcesState, { secret, ask, answer }: Answering): readonly AnswerGiven[] {
+  // Whose the secret is and what the question was are both looked for, whatever the answer turns out to be.
+  const senders = senderBySecret(state.given.inbox, secret);
+  const asked = state.row(sql`SELECT source, asked_to FROM ${ASKED} WHERE ask = ${ask ?? ""}`);
+  const whose = senders.find((source) => source === asked?.source);
+  if (asked === null || whose === undefined)
+    // The question may be in a part of a team's copy still closed, so that nothing here says of what it was.
+    return answer === "withdraw" ? senders.map((source) => ({ source, to: "everything", answer })) : [];
+  const to = json<ConsentTo>(asked.asked_to);
+  const isOfAll = answer === "withdraw" && "detail" in to && to.detail === "pseudonym";
+  return (isOfAll ? senders : [whose]).map((source) => ({ source, to, answer }));
 }
 
 // canon:e7sb3z — A source with no account consents by presenting their secret
@@ -127,49 +136,12 @@ function recognized(
 export function answerAsSource(
   state: SourcesState,
   ctx: CallContext,
-  given: { readonly secret: string; readonly ask: string | null; readonly answer: "consent" | "withdraw" },
+  answering: Answering,
 ): Outcome<{ readonly received: Instant }, AnswerUnrecognized | BoundReached> {
-  const known = recognized(state, given);
-  const received = state.instant();
-  const counting = countingOf("answer", ANSWER_BOUNDS, ctx);
-  if (known === null || given.answer === "consent") {
-    const early = boundMet(state, counting);
-    if (early !== null) return refuse(early.bound);
-  }
-  type Taken = { readonly refused: AnswerUnrecognized | BoundReached | null };
-  const taken = state.write(null, (tx): Taken => {
-    if (known === null || given.answer === "consent") {
-      const reached = countIn(state, tx, counting);
-      if (reached !== null) return { refused: reached.bound };
-    }
-    if (known === null) return { refused: "answer_unrecognized" };
-    keepAnswer(state, tx, known, given.answer, received);
-    return { refused: null };
-  });
-  return taken.refused === null ? accept({ received }) : refuse(taken.refused);
-}
-
-function keepAnswer(
-  state: SourcesState,
-  tx: Transaction,
-  { source, of }: { readonly source: string; readonly of: Of },
-  answer: "consent" | "withdraw",
-  received: Instant,
-): void {
-  if (answer === "withdraw") {
-    // One that says again what still waits moves its time on, so that a flood of them fills nothing.
-    const again = runIn(
-      tx,
-      sql`UPDATE ${ITEM} SET answered_at = ${received} WHERE source = ${source} AND kind = 'answer' AND answer = 'withdraw' AND state = 'new' AND answer_to = ${spelled(of)} RETURNING item`,
-    );
-    if (again.length > 0) return;
-  }
-  const item = newItem(state, tx, { kind: "answer", received, source, secret: true });
-  runIn(
-    tx,
-    sql`UPDATE ${ITEM} SET answer = ${answer}, answer_to = ${spelled(of)}, answer_entry = ${entryIn(of)}, answered_at = ${received} WHERE item = ${item}`,
-  );
-  if (answer === "withdraw") tell(tx, documentsOf(state, source), false);
+  const given = recognized(state, answering);
+  const taken = takeAnswer(state.answers, ctx, given);
+  if (!taken.ok) return taken;
+  return given.length > 0 ? taken : refuse("answer_unrecognized");
 }
 
 // ---- recording ----
@@ -180,6 +152,10 @@ type Recorded = {
   readonly gives: "consent" | "withdrawal";
   readonly given: Instant;
   readonly evidence: SourceEvidence | null;
+  /** When it was first given, where it was given again since. */
+  readonly first?: Instant;
+  /** When the part of a team's copy was opened in which a withdrawal waited. */
+  readonly opened?: Instant | null;
 };
 
 function record(state: SourcesState, tx: Transaction, ctx: CallContext, given: Recorded): ConsentId {
@@ -193,11 +169,18 @@ function record(state: SourcesState, tx: Transaction, ctx: CallContext, given: R
       gives: given.gives,
       given: given.given,
       given_ms: msOf(given.given),
+      first: given.first ?? given.given,
       recorded: state.instant(),
       by_member: ctx.caller,
       by_secret: bit(given.evidence === null),
+      opened: given.opened ?? null,
+      stood: null,
     });
-    if (given.evidence !== null) add(tx, CONSENT_EVIDENCE, { consent, evidence: written(given.evidence) });
+    if (given.evidence !== null)
+      runIn(
+        tx,
+        sql`INSERT INTO ${CONSENT_EVIDENCE} (consent, evidence) VALUES (${consent}, ${written(given.evidence)})`,
+      );
   });
   return consent;
 }
@@ -215,6 +198,11 @@ const consentTold = (view: View, row: Row): ConsentEntry => ({
   recordedBy: String(row.by_member) as Actor,
   bySecret: Number(row.by_secret) === 1,
   mayRead: readsConsent(view, row),
+  doubts: doubtsTold(
+    view,
+    String(row.consent),
+    (withdrawal) => view.source(String(withdrawal.source)) && seesConsent(view, withdrawal),
+  ),
 });
 
 const toldById = (state: SourcesState, ctx: CallContext, consent: ConsentId): ConsentEntry =>
@@ -227,30 +215,34 @@ export function recordAnswer(
   ctx: CallContext,
   item: string,
   reason: string,
-): Outcome<ConsentEntry, ItemUnknown | ItemStanding | EntryUnknown> {
+): Outcome<ConsentEntry, ItemUnknown | ItemStanding | EntryUnknown | WordsMalformed> {
   const view = new View(state, ctx);
-  const row = itemRow(state, item);
-  if (row === null || !view.item(row)) return refuse("item_unknown");
-  if (row.kind !== "answer" || row.state !== "new") return refuse("item_standing");
-  const source = String(row.source);
-  const of = json<Of>(row.answer_to);
-  const isConsent = row.answer === "consent";
-  if (isConsent && barred(new History(view, source), of) !== null) return refuse("entry_unknown");
-  const consent = state.write(ctx.caller, (tx) => {
-    const recorded = record(state, tx, ctx, {
+  const known = itemOf(state, item);
+  if (known === null || !view.item(known)) return refuse("item_unknown");
+  if (!said(reason)) return refuse("words_malformed");
+  const [answer] = answersHeld(state.answers, item as Id<string>);
+  if (answer?.waits !== true) return refuse("item_standing");
+  const { source, to, first, last, opened } = answer;
+  const isConsent = answer.answer === "consent";
+  if (isConsent && barred(new History(view, source), to) !== null) return refuse("entry_unknown");
+  // One sent again since its part was opened is no earlier withdrawal: its day comes after all that was recorded.
+  const cameToLight = !isConsent && opened !== null && msOf(last) <= msOf(opened);
+  const recorded = state.commit(ctx.caller, (tx): Outcome<ConsentId, ItemStanding> => {
+    const marked = recordAnswerItem(state.answers, tx, ctx, item as Id<string>, reason);
+    if (!marked.ok) return marked;
+    const consent = record(state, tx, ctx, {
       source,
-      of,
+      of: to,
       gives: isConsent ? "consent" : "withdrawal",
-      given: String(row.answered_at) as Instant,
+      given: last,
+      first,
       evidence: null,
+      opened: cameToLight ? opened : null,
     });
-    runIn(
-      tx,
-      sql`UPDATE ${ITEM} SET state = 'recorded', act = 'recorded', act_by = ${ctx.caller}, act_gatekeeper = NULL, act_at = ${state.instant()}, act_reason = ${reason} WHERE item = ${item}`,
-    );
-    return recorded;
+    if (cameToLight) judgeDoubts(state, tx);
+    return accept(consent);
   });
-  return accept(toldById(state, ctx, consent));
+  return recorded.ok ? accept(toldById(state, ctx, recorded.value)) : recorded;
 }
 
 /** Records what a source told a member, by any way but their secret. */
@@ -280,8 +272,8 @@ export function recordTold(
   return accept(toldById(state, ctx, consent));
 }
 
-/** Whether the call may see a consent: with its source, and with the entry it is about. */
-const seesConsent = (view: View, row: Row): boolean => row.entry === null || view.entryOf(String(row.entry));
+/** Whether the call may see a consent of a source it sees: with the entry it is about. */
+export const seesConsent = (view: View, row: Row): boolean => row.entry === null || view.entryOf(String(row.entry));
 
 // canon:vh5cnx — A source's consent from outside enters the history only when a member records it
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
@@ -295,7 +287,7 @@ export function consents(
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
   const seen = state
-    .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY write_order DESC`)
+    .rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source} ORDER BY recorded DESC, write_order DESC`)
     .filter((row) => seesConsent(view, row))
     .map((row) => ({ key: String(row.consent), item: consentTold(view, row) }));
   return pageAfter(seen, after, limit);
@@ -320,3 +312,36 @@ export function readConsentEvidence(
   const held = state.row(sql`SELECT evidence FROM ${CONSENT_EVIDENCE} WHERE consent = ${consent}`);
   return accept({ consent: consent as ConsentId, evidence: evidenceRead(state, ctx, held?.evidence) });
 }
+
+/** Records which holds, a consent or a withdrawal that came to light since. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+// canon:f5684r — A consent covers one entry for one audience
+export function settleConsent(
+  state: SourcesState,
+  ctx: CallContext,
+  given: {
+    readonly source: string;
+    readonly consent: string;
+    readonly withdrawal: string;
+    readonly holds: "consent" | "withdrawal";
+    readonly reason: string;
+  },
+): Outcome<ConsentEntry, SourceUnknown | ConsentUnknown | NotInDoubt | WordsMalformed> {
+  const { source, consent, withdrawal, reason } = given;
+  const view = new View(state, ctx);
+  if (!view.source(source)) return refuse("source_unknown");
+  if (!said(reason)) return refuse("words_malformed");
+  const row = consentRow(state, consent);
+  if (row === null || row.source !== source || !seesConsent(view, row)) return refuse("consent_unknown");
+  const { doubts } = consentTold(view, row);
+  if (doubts.length === 0) return refuse("not_in_doubt");
+  if (doubts.every((one) => one.withdrawal !== withdrawal)) return refuse("consent_unknown");
+  const settled = settle(state, ctx, row, withdrawal, given);
+  return settled.ok ? accept(toldById(state, ctx, consent as ConsentId)) : settled;
+}
+
+/** Whether the call may see what a source answered: with the source, and with the entry it is about. */
+export const seesAnswer = (view: View, source: string, to: Of): boolean => {
+  const entry = entryIn(to);
+  return view.source(source) && (entry === null || view.entryOf(entry));
+};

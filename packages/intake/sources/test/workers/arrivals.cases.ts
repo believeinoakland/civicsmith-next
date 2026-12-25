@@ -2,6 +2,7 @@
 // of them has taken it back, however many ways the same bytes came.
 import assert from "node:assert/strict";
 import { archiveEntries } from "@civicsmith/intake-gathering";
+import { fileItem, type InboxHold, receiveItem } from "@civicsmith/intake-inbox";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -9,9 +10,6 @@ import {
   type ArrivalGiven,
   arrivalsGiven,
   attributionsChanged,
-  fileItem,
-  type InboxHold,
-  receiveItem,
   recordAnswer,
   recordConsent,
   recordGiver,
@@ -53,7 +51,7 @@ const asked = async (w: World, document: string, arrival: string, how: Asked = {
 /** What is answered of each arrival named, in their order. */
 const each = async (w: World, document: string, names: readonly string[]): Promise<readonly string[]> => {
   const found: string[] = [];
-  for (const name of names) found.push(value(await asked(w, document, name)));
+  for (const name of names) found.push(value(await asked(w, document, name)).withdrawn);
   return found;
 };
 
