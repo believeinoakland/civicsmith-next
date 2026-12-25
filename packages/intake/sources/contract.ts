@@ -2,13 +2,22 @@
 // is not a member sends waits until a member acts on it, the doorbell's knocks among it.
 // These are the most dangerous facts a team holds. So every op here admits a member's own session alone, but for the
 // three a person with no account reaches; no op admits the assistant or the operator's token, since what an AI or a
-// tool reads has left the inbox, and of what other packages call only `restsOf` and `isShownGenuine`, which tell of no
-// source, answer for one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
-// time written down, unless consent or the public record opens it; and what is refused never says why where that would
-// tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
+// tool reads has left the inbox, and of what other packages call only `restsOf`, `withdrawnOf` and `isShownGenuine`,
+// which tell of no source, answer for one; no read tells a detail of a source beside other things, but only by itself,
+// to the members named for it, each time written down, unless consent or the public record opens it; and what is
+// refused never says why where that would tell of a source. It lives in the corpus, in tables no other package reads,
+// none of which is ever exported.
+
+// Rule: a copy put back. No table of this package is in a team's copy, so one put back holds no item, source, entry,
+// consent, withdrawal or statement of who gave what, and nothing in it says that there were any. `intake/capture`'s
+// arrivals are there, under the names they had. So each that a person gave, a knock pulled from the inbox too, reads as
+// `unstated` until a member states who gave it anew (`recordGiver`), and what that source had consented to or withdrawn
+// counts only once it is recorded anew. A package that kept there that something was withdrawn may not take `none` or
+// `unstated` as its having ended.
 
 import type {
   AlreadyHeld,
+  ArrivalId,
   Captured,
   CapturePage,
   Capturing,
@@ -70,6 +79,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { arrivalsGiven as arrivalsGivenImpl, withdrawnOf as withdrawnOfImpl } from "./src/arrivals.ts";
 import {
   ANSWER_BOUNDS as ANSWER_BOUNDSImpl,
   bindInboxKind as bindInboxKindImpl,
@@ -209,7 +219,8 @@ export type SecretKeyMalformed = "secret_key_malformed";
  *  senders that no bound still counts; and drops each waiting file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
  *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
  *  never written, is found and dropped, and one that could not be dropped is tried again at every run. `sources-tell`
- *  flags what cites a source's documents for re-evaluation (`SourceRung`). `sources-gatekeeper` does what `Gatekeeper`
+ *  flags what cites a source's documents for re-evaluation (`SourceRung`), and keeps what each document was made from, by
+ *  which that is known once one between them is expunged. `sources-gatekeeper` does what `Gatekeeper`
  *  says, while it is on. Each re-derives what is due from what is held, may run twice or be stopped at any instant, and
  *  does what has waited longest first. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -478,15 +489,21 @@ export type FileItemCode =
   | LimitRefused
   | HeldOpenly;
 
-/** The document an item's file became, and whether the record held it already. */
-export type ItemFiled = { readonly document: InformationId; readonly alreadyHeld: boolean };
+/** The document an item's file became; the name of the arrival by which it came, the same however often it is asked; and
+ *  whether the record held the document already. The name is for the item's owner to keep, and `withdrawnOf` is asked by
+ *  it. */
+export type ItemFiled = {
+  readonly document: InformationId;
+  readonly arrival: ArrivalId;
+  readonly alreadyHeld: boolean;
+};
 
 /** Takes the owner's hold, a member's context, an item of its kind that holds a file, and how the member states and
  *  weighs it, and files it as a document held for review, in a commit of its own, as `pullItem` files a knock: from an
  *  unnamed sender known by the item's id, the item's words, the name a sender gave themselves among them, kept as
- *  theirs and their contact going nowhere. Asked again, it answers the document it made, and files nothing. The item
- *  waits until its owner says that its own act is done (`itemRecorded`), and can't be discarded meanwhile. Who gave it
- *  is stated as an upload's giver is (`recordGiver`), by the member who filed it. */
+ *  theirs and their contact going nowhere. Asked again, it answers the document and the arrival it made, and files
+ *  nothing. The item waits until its owner says that its own act is done (`itemRecorded`), and can't be discarded
+ *  meanwhile. Who gave it is stated as an upload's giver is (`recordGiver`), by the member who filed it. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
@@ -662,7 +679,8 @@ export const knocksTurnedAway: Op<
 /** Takes a knock, how the member states and weighs it, what it is for, the projects it is limited to (`null` for the
  *  whole team) and a reason, and files it as a document held for review, answering that. In one commit the item is
  *  marked pulled by the member, and the document is made with an unnamed sender as its source, known by the item's id,
- *  and the sender's note as their words. Their contact goes nowhere. The member vouches for nothing by it. An item of
+ *  and the sender's note as their words. Their contact goes nowhere. The member vouches for nothing by it. `filed` names
+ *  the arrival by which this item's file came, never an earlier one of the same bytes. An item of
  *  another package's kind is refused: its owner's act files it. Admitted to a session of a member who holds
  *  contribute. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
@@ -889,7 +907,9 @@ export const sourceReader: (sources: Sources) => (ctx: CallContext, source: Id<s
 
 /** No person gave this arrival to the member, or its source is settled by how it came: it was fetched, in the member's
  *  own browser too, made in person or brought in with another team's case; it is a knock pulled from the inbox, whose
- *  source is its sender for good, which an item of another package's kind (`fileItem`) is not; or the document was cut from another, whose giver is stated there. */
+ *  source is its sender for good, which an item of another package's kind (`fileItem`) is not, nor a knock pulled before
+ *  the team's copy was put back (rule: a copy put back); or the document was cut from another, whose giver is stated
+ *  there. */
 export type NotGiven = "not_given";
 /** Another member brought this arrival in, and is still on the team. */
 export type NotTheBringer = "not_the_bringer";
@@ -899,7 +919,7 @@ export type NotTheBringer = "not_the_bringer";
  *  before, unnamed until something is known; or that no person gave it, as when the member took it from a public
  *  counter. The same bytes may come more than once (`AlreadyHeld`), so each arrival has its own giver, and to state
  *  one's changes nothing of another's. One said to be published at an address as well may have been given by a person
- *  all the same. Where two came at that instant, the caller's own is meant.
+ *  all the same.
  *
  *  What the capture itself states of where it came from never changes. For one arrival a later statement governs, and
  *  none is removed (`giversStated`). No one is ever taken to be the source by default, and never the member who brought
@@ -945,9 +965,11 @@ export type ArrivalGiver = {
 
 /** Takes a document, and answers who gave each arrival of it, the first first. A file cut from an archive, a part of a
  *  page, a redacted copy, and the part kept of a register's file that the record holds, have the arrivals of what they
- *  came from. `originUnseen` says that the document came from
- *  one the call may not see: then no arrival is answered, which says neither that a person gave it nor that none did.
- *  Admitted to a member's session. */
+ *  came from. Where one of these is expunged, only those of its arrivals are known that came through the inbox or whose
+ *  giver was stated, and one more, `unstated`, stands for any others there may have been; and what that one was made from
+ *  in its turn is followed still, where it was made in this copy and `sources-tell` has run since. `originUnseen` says
+ *  that the document came from one the call may not see: then no arrival is answered, which says neither that a person
+ *  gave it nor that none did. Admitted to a member's session. */
 // canon:d5fzkw — Source and disclosure
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -1452,8 +1474,8 @@ export const mayBeShown: Op<
  *  case cites it by that, and tells nothing of anyone who gave it as well;
  *  `named`, every arrival was given, and at least one of their sources may be named;
  *  `withheld`, every arrival was given and stated, and none of their sources may be named;
- *  `undetermined`, none may be named, and a member has still to say who gave one of them: it is to be treated as
- *  withheld.
+ *  `undetermined`, none may be named, and a member has still to say who gave one of them, or what it was made from is
+ *  expunged and it can't be told who else gave that: it is to be treated as withheld.
  *
  *  It is judged on everything held, whatever the call may see, so that what is hidden from a caller is never read as no
  *  source. A file cut from an archive, a redacted copy, and the part kept of a register's file that the record holds,
@@ -1478,10 +1500,10 @@ export type WithheldReason = "nothing_allows_naming";
  *  hasn't said, and no one is taken to know for having recorded something of the source. Who they are is for that
  *  package to ask them and to credit them by: it is told to no other member, and in a case only as each chooses. One that shows
  *  nothing is "an unnamed source", with a receipt's fingerprint and day, which are kept though the knock's file is
- *  expunged. The time is given to no package that publishes: it can point to who was at work, or whose network was
- *  used. The source has it on their own receipt. Withholding it hides the hour from a case's readers, and not from
- *  whoever has the timestamp service's log, or watched the request, since the material's own digest was sent there at
- *  that hour. */
+ *  expunged. The time is not given here: it can point to who was at work, or whose network was used. `arrivalsGiven`
+ *  gives it to be judged by, and never published. The source has it on their own receipt. Withholding it hides the hour
+ *  from a case's readers, and not from whoever has the timestamp service's log, or watched the request, since the
+ *  material's own digest was sent there at that hour. */
 // canon:bas156 — Published case
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:zqh104 — The timestamp service has seen the fingerprint of a source's material at the hour it came in
@@ -1498,16 +1520,16 @@ export type SourceTold = {
 
 /** Which of a document's trusted timestamps may be shown to an audience without telling the hour at which someone who
  *  may not be named gave it. `any`: no person gave it, or every one who did may be named. `day_end`: a source of it is
- *  withheld or not yet stated, though another may be named, so only the one asked after the day had ended is shown.
- *  Where none such is held, the case says that it has none it can show, and an earlier one is not put in its place. In
- *  both, that an earlier one is held and left out is said only where one is held, since a first request can fail for
- *  good. `since`: it stands on `no_source` and a person gave it as well. Only one that was asked for an arrival no
- *  person gave, or by a member's later act, is shown, and only if asked at that instant or later, the instant being
- *  the first arrival no person gave. Which arrival one was asked for is told by its record and never judged from its
- *  date: a try, however late, of what was owed for a person's arrival is not shown, nor one whose record does not say.
- *  Where none is left, the case says of the document what it says of one that has no timestamp at all, in the same
- *  words, and never that one can't be shown, that an earlier one is held or that one was asked after a day had ended,
- *  since each would tell that somebody gave it. */
+ *  withheld, not yet stated or can't be told, though another may be named, so only the one asked after the day had
+ *  ended is shown. Where none such is held, the case says that it has none it can show, and an earlier one is not put
+ *  in its place. In both, that an earlier one is held and left out is said only where one is held, since a first
+ *  request can fail for good. `since`: it stands on `no_source` and a person gave it as well. Only one that was asked
+ *  for an arrival no person gave, or by a member's later act, is shown, and only if asked at that instant or later, the
+ *  instant being the first arrival no person gave. Which arrival one was asked for is told by its record and never
+ *  judged from its date: a try, however late, of what was owed for a person's arrival is not shown, nor one whose
+ *  record does not say. Where none is left, the case says of the document what it says of one that has no timestamp at
+ *  all, in the same words, and never that one can't be shown, that an earlier one is held or that one was asked after a
+ *  day had ended, since each would tell that somebody gave it. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
@@ -1570,11 +1592,116 @@ export const sameGiver: (
  *  While any does, a case that shows anything of the source is not published, a scheduled one included. A document that
  *  stands on an arrival no person gave names no source, and is not held; but a source whom a member stated when the
  *  withdrawal came, or since, stands behind it until the withdrawal is recorded, whatever is stated of its giver
- *  meanwhile. Internal: it applies no sight, so that a withdrawal holds a publisher who may not see it. Its caller
- *  tells only that one waits. */
+ *  meanwhile. Of one sending, as a response to a case, `withdrawnOf` is asked. Internal: it applies no sight, so that a
+ *  withdrawal holds a publisher who may not see it. Its caller tells only that one waits. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<string>[]) => readonly Id<string>[] =
   withdrawalsWaitingImpl;
+
+/** One arrival in which a person gave a document, or may have: its name, the one name it has however it is asked for; the
+ *  document it is an arrival of, which is the page, the archive or the original where the one asked of was made from
+ *  another; when it came into the record, no two arrivals of one document at the same instant; when it reached the team,
+ *  which for what came through the inbox is when the item came, `null` where that isn't known, as of what was pulled
+ *  before the team's copy was put back (rule: a copy put back), and else the same instant; whether it came through the
+ *  inbox; whether the caller brought it in; whether it leads to the document asked of only as what the team's redacted copy
+ *  was made from; and whether a source is stated for it, or a member has still to say.
+ *
+ *  `fromCopy` is `true` where the document is itself a redacted copy of what came by this arrival, and no file is known to
+ *  have been cut from that: its bytes were sent by nobody then, and this arrival is never taken for how they were. An
+ *  archive that was not opened is not told here from what holds no file. It is `false` where the document's bytes are
+ *  known to have come by it, as for a file that stood in an archive that was sent, whatever copies hold it too; and for
+ *  an arrival of the copy itself, which somebody sent. So it is asked of this arrival, where capture's field of that name
+ *  (`Arrived.fromCopy`) is of the cutting.
+ *
+ *  It is `null` where neither can be told, though `whole` be true and what this is an arrival of be held. So it is where
+ *  a redacted copy lies between and files were cut on the way: a file of the team's copy of an archive may have stood
+ *  unchanged in the archive that was sent, or been covered, and the copy of a file may have been sent beside it. And so
+ *  it is where a document in which the bytes came untold (`arrivalsUntold` of `intake/capture`) is expunged, be it the
+ *  one this is an arrival of or one between: it may have held them, or been the original of a redacted copy. */
+// canon:d5fzkw — Source and disclosure
+// canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+export type ArrivalGiven = {
+  readonly arrival: ArrivalId;
+  readonly of: InformationId;
+  readonly at: Instant;
+  readonly reached: Instant | null;
+  readonly throughInbox: boolean;
+  readonly own: boolean;
+  readonly fromCopy: boolean | null;
+  readonly gave: "person" | "unstated";
+};
+
+/** Takes the handle, the context of a member's session and a document, and returns each arrival in which a person gave it,
+ *  or may have, the first first and each once, through the inbox too; or refuses. For every other class of caller the
+ *  document is unknown. One made from another has the arrivals of what it was made from, as `sourcesOf` says, beside
+ *  any of its own; being cut from an archive, or made as a redacted copy, is itself no arrival here. The same bytes may
+ *  also have come in a limited document though no arrival of this one says so (`arrivalsUntold` of `intake/capture`): the
+ *  arrivals of that document are among these as though this one had been made from it, which `sourcesOf` doesn't tell. One
+ *  that no person gave, or that a member states no one gave, is absent.
+ *
+ *  `whole` is false where the document was made from one the call may not see, whose arrivals are left out, or from one
+ *  since expunged, of which only those are known that came through the inbox or whose giver was stated, and those of what
+ *  it was made from in its turn (`sourcesOf`); and where one in which its bytes came untold is either: there may then be
+ *  others, and the caller takes none for the only one. That a document lies behind that is told to nobody who may not
+ *  see it.
+ *
+ *  It is for the package that keeps by which arrival something came. It tells of no source. The names and the instants
+ *  are for that package to judge by: it publishes none of them, and shows a member no name (`ArrivalId`), but the
+ *  document and the instant, by which `sourcesOf` and `recordGiver` know the same arrival. */
+// canon:d5fzkw — Source and disclosure
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export const arrivalsGiven: (
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<{ readonly arrivals: readonly ArrivalGiven[]; readonly whole: boolean }, DocumentUnknown> =
+  arrivalsGivenImpl;
+
+/** Whether whoever gave one arrival has taken it back: `stands`, a withdrawal that a member recorded does; `waits`, none
+ *  recorded stands, and one of theirs waits in the inbox; `ended`, each recorded one has ended; `none`, none is held here
+ *  that counts, or no person gave it; `unstated`, nobody has said who gave it, or its document is expunged and nothing is
+ *  kept of who did, so that whether they withdrew can't be told. Neither of the last two says that none was made before
+ *  the team's copy was put back (rule: a copy put back). */
+// canon:f5684r — A consent covers one entry for one audience
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+export type Withdrawn = "stands" | "waits" | "ended" | "none" | "unstated";
+
+/** Takes the handle, a call's context, a document, the name of the arrival it is asked of, the instant from which that was
+ *  given, and an audience, and returns whether whoever gave that arrival has withdrawn it, as its giver is stated now; or
+ *  refuses a document the call may not see, nor could as it last was, and a name that is no arrival the document stands
+ *  on, those among them that `arrivalsGiven` gives of a document in which its bytes came untold. Where the document, or
+ *  one of those it stands on, is expunged, that a name of another document was one it stood on is taken from the caller.
+ *
+ *  It goes by that arrival and no other: neither who else gave the same bytes, nor how they came besides, nor what the same
+ *  source gave before or since changes it, nor whether the call may see what the document was made from; and it is
+ *  answered still once the document, or what it was made from, is expunged. A source that an entry says is the same person
+ *  as another is not taken for them.
+ *
+ *  `given` counts only for what a member brought in: the first instant at which it may have reached them, `null` for the
+ *  arrival's own; one later than the arrival is taken as the arrival's. What came through the inbox was given when the
+ *  item came; where that isn't known (`ArrivalGiven.reached`), `given` counts for it as well, and with `null` every
+ *  withdrawal of the source counts, whenever it was made. A recorded withdrawal counts where it is of everything, of a
+ *  name or of the pseudonym, for that audience or a narrower one, and was made at that instant or later. One of any other detail, or of the consent to confirm a claim,
+ *  says nothing of what they gave. It has ended once the source consents, later than they withdrew, that a name be shown
+ *  to that audience, or, where it was of the pseudonym, that this be, and while that consent stands (`ConsentEntry`). One
+ *  that waits counts whatever it is of and whenever it came, until it is recorded; and a source who was stated as the giver when it came, or since, counts for it too,
+ *  whatever is stated meanwhile.
+ *
+ *  Whether a giver may be named is `attributionOf`'s and `restsOf`'s to say. It tells of no source, and so answers a call of
+ *  any class, the scheduler's too. It answers at once, to be asked again in the turn that publishes: `attributionsChanged`
+ *  doesn't promise to tell when the answer changes. */
+// canon:f5684r — A consent covers one entry for one audience
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:54kb1a — A claim that two sources are one person does not merge them
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const withdrawnOf: (
+  sources: Sources,
+  ctx: CallContext,
+  of: { readonly document: Id<string>; readonly arrival: Id<string>; readonly given: Instant | null },
+  audience: Audience,
+) => Outcome<Withdrawn, DocumentUnknown | ArrivalUnknown> = withdrawnOfImpl;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
@@ -1583,8 +1710,8 @@ export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from, for
  *  the packages that keep a case still to be published. It says neither what changed nor which source. What
  *  follows from another arrival of bytes held already, from limiting or opening a document that a detail was learned
- *  from, and what a change makes of the documents made from one, is said at the consumer's next run (`sources-tell`),
- *  so `attributionOf` is asked again before a case is signed or published.
+ *  from, and what a change of one, or its expunging, makes of the documents made from it, is said at the consumer's next
+ *  run (`sources-tell`), so `attributionOf` is asked again before a case is signed or published.
  *  Internal: it applies no sight. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
@@ -1602,7 +1729,7 @@ export const attributionsChanged: (
 
 /** The longest name of a service, in characters; a longer or a blank one is refused as words are. */
 export const SERVICE_MAX: 200 = SERVICE_MAXImpl;
-/** The document has no arrival at that instant that the call may see. */
+/** The document has no arrival at that instant, or of that name, that the call may see. */
 export type ArrivalUnknown = "arrival_unknown";
 /** A mark that one arrival of a document is a result of a paid or account-gated service: when it arrived; who captured
  *  it, whose mark it is; the service; and when it was marked. The address kept of it is the document's

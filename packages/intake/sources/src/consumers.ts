@@ -28,7 +28,7 @@ import {
   REMOVED,
   SOURCE,
 } from "./tables.ts";
-import { givenByThoseIn, hasTelling, runTelling, tell } from "./telling.ts";
+import { givenByThoseIn, hasTelling, runTelling, tell, tellMade } from "./telling.ts";
 import { HOUR, isSet, MINUTE } from "./values.ts";
 
 /** How many of each kind of work one run takes. */
@@ -86,6 +86,8 @@ function followGone(state: SourcesState): boolean {
       runIn(tx, sql`DELETE FROM ${GENUINE} WHERE document = ${document}`);
       // What was public by that document is public by it no longer.
       tell(tx, [...new Set(givenByThoseIn(state, document))], false);
+      // Who gave it can no longer all be told, nor so who gave what was made from it.
+      tellMade(tx, document);
       setPlace(tx, "gone", position);
     });
   return gone.length > 0;

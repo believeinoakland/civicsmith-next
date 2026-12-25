@@ -376,9 +376,9 @@ export const Cases = casesObject({
     refusedWith(await file("cy"), "capability_missing");
     refusedWith(await file("bo", (await w.knocked("a tip")).receipt), "item_unknown");
     refusedWith(await file("bo", await send(null)), "item_standing");
-    const { document, alreadyHeld } = value(await file("bo"));
+    const { document, arrival: named, alreadyHeld } = value(await file("bo"));
     assert.equal(alreadyHeld, false);
-    assert.deepEqual(value(await file("ann")), { document, alreadyHeld: false });
+    assert.deepEqual(value(await file("ann")), { document, arrival: named, alreadyHeld: false });
     const held = await w.done("ann", heldDocument, { document });
     assert.deepEqual([held.note, held.name], ["from the mayor's office", "reply.txt"]);
     // It waits for its owner's own act, and can't be discarded meanwhile.
