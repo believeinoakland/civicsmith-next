@@ -1,5 +1,5 @@
-// Find's consumers: the one that keeps the index up to what the record and acquisition hold, and the one that lets
-// selections go.
+// Find's consumers: the one that keeps the index up to what the record and `intake/text` hold, and the one that
+// lets selections go.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";
 import type { FindConsumer } from "../contract.ts";

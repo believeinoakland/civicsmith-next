@@ -98,7 +98,7 @@ import {
 // ---- binding ----
 
 /** What find declares to the store and to ops: its name, the corpus, its tables and its dependencies. The index is
- *  derived, from acquisition's text and from the record, and never exported. Every row of it about a document or a
+ *  derived, from the documents' text and from the record, and never exported. Every row of it about a document or a
  *  bundle names that one, so a purge takes it. A selection is its holder's alone and never exported: it names what it
  *  holds by id and place, with no word of it, and keeps the search it was made of, if one, until its term ends. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -1429,7 +1429,7 @@ export type IndexFault =
   /** It is of a type nobody declared, neither as a team text nor as a dimension's. */
   | "type_undeclared";
 
-/** Takes a position (or `null`) and a limit, compares the index with what the record and acquisition hold, a page at a
+/** Takes a position (or `null`) and a limit, compares the index with what the record and `intake/text` hold, a page at a
  *  time, and answers each fault, by the id it is about and with no word of it, with how many documents and items were
  *  checked, the position to go on from and the limit applied, which is of those checked and at most `HITS_MAX`. It
  *  mends nothing. Admitted to the operator alone. */
@@ -1447,8 +1447,8 @@ export const checkIndex: Op<
   "look"
 > = checkIndexImpl;
 
-/** Has the whole index made again from what the record and acquisition hold, by the consumer, one document or item at a
- *  time, each staying found as it was until its own is made. Asked again while that goes on, it changes nothing. It
+/** Has the whole index made again from what the record and `intake/text` hold, by the consumer, one document or item at
+ *  a time, each staying found as it was until its own is made. Asked again while that goes on, it changes nothing. It
  *  carries no rung, on the ground of machinery. Admitted to the operator alone. */
 // canon:4nrjbb — Every piece of data is marked authoritative or derived
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -1474,7 +1474,7 @@ export const findRebuild: (finding: Finding) => OwnerRebuild = findRebuildImpl;
  *  `registerDocumentForgetter`, and throws rather than leave any. An item of the team's that is expunged is in no
  *  answer from then on, and it and such selections are gone from the tables at the consumer's next run.
  *
- *  It leaves no tombstone of its own. All it removes is derived from what the record and acquisition hold, whose
+ *  It leaves no tombstone of its own. All it removes is derived from what the record and `intake/text` hold, whose
  *  expungings leave theirs, or is a lease that ends within minutes; and a tombstone would tell that a member had
  *  selected the thing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

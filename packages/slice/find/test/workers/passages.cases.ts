@@ -336,8 +336,8 @@ export const Cases = casesObject({
       ];
       assert.deepEqual([gone.length, come.length, after.units.length], [1, 1, 2]);
       assert.notEqual(after.reading, before.reading);
-      // `intake/acquisition` gives the units that stand again. So the index is put back as it was before, and is told
-      // as `intake/text` will tell it: what came, what went, and which reading is current.
+      // The index is put back as it was before, and told what came, what went and which reading is current, and
+      // nothing of the units that stand, so that they are found by `current` alone.
       const index = textIndex(FindState.of(w.finding));
       const by = { producedBy: { component: pkg("slice-above"), version: "1.0.0" }, actor: actor("ann") };
       const told = (work: (tx: Transaction) => void) =>

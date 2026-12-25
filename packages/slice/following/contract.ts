@@ -963,7 +963,7 @@ export type FollowReading = {
  *  own record only the number, date and status of its enactment count, since the rest moves with its normal business;
  *  and a page that does no more than list records is always `routine`.
  *
- *  **A policy, and a page with no rows read here**: as `intake/acquisition`'s `compareCaptures` judges.
+ *  **A policy, and a page with no rows read here**: as `intake/interpretation`'s `compareCaptures` judges.
  *
  *  A judgment never says what a change means, and does not by itself raise an item: which do, each kind of item
  *  says. */
@@ -1150,8 +1150,8 @@ export type VersionsUnknown = "versions_unknown";
 /** Takes a follow of a register, a register's answer, a dataset or a policy portal's listing, two documents its looks
  *  brought or met at one address, the earlier first, a position (or `null`) and a limit, and answers what differs row
  *  by row, with the counts over all of them, worked out now and kept nowhere. It says what each version reads and
- *  nothing of what that means. Two versions of any other thing followed are compared by `intake/acquisition`'s
- *  `compareCaptures`. Admitted to a member's session and to the assistant. */
+ *  nothing of what that means. Two versions of any other thing followed are compared by
+ *  `intake/interpretation`'s `compareCaptures`. Admitted to a member's session and to the assistant. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:v4vvtc — What is followed, and how each is read
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings

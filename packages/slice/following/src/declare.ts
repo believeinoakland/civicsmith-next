@@ -45,6 +45,7 @@ export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze(
       "intake-fetch",
       "intake-file-safety",
       "intake-gathering",
+      "intake-interpretation",
       "intake-review",
       "intake-text",
       "intake-withholding",

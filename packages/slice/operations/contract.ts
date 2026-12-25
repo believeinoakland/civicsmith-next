@@ -495,7 +495,7 @@ export type FoundUnchanged = {
 /** A look that found another version, held beside the ones before it. `routine`: the source's normal business.
  *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told, so
  *  the difference is reported as one. The kinds of change are counted here; what moved is worked out on asking, by
- *  `intake/acquisition`'s `compareCaptures`. */
+ *  `intake/interpretation`'s `compareCaptures`. */
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:vv9nz7 — When uncertain, monitoring is noisy
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
