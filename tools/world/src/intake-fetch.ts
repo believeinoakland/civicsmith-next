@@ -25,7 +25,6 @@ const started = starter("intake-fetch", (w) => {
     startFetch({
       store: own.store,
       ops: own.ops,
-      scheduler: own.scheduler,
       contribute: w.authority.contribute,
       activeMember: w.authority.activeMember,
       memberContributes: w.authority.memberContributes,

@@ -470,7 +470,6 @@ export async function whole(
   const fetching = value(
     startFetch({
       ...bound(FETCH_PACKAGE),
-      scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
       contribute,
       activeMember: active,
       memberContributes: memberContributesReader(members.root),

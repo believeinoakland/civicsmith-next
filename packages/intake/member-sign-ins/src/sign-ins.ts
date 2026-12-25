@@ -3,18 +3,33 @@
 // through one is expunged, when the team gives an account up, and when the member leaves.
 import type {
   BrowserNotice,
-  Leaving,
   MemberSecret,
   Opening,
-  Oversight,
   OwnerName,
-  Ruling,
   SignInTicket,
   SiteName,
   Unanswered,
 } from "@civicsmith/fleet-browser";
 import { browserLimits } from "@civicsmith/fleet-browser";
-import { readPublicAddress } from "@civicsmith/intake-addresses";
+import {
+  type ActNotInForce,
+  type AddressCode,
+  type BrowserDown,
+  type BrowserFull,
+  type BrowserRefusal,
+  type ChargeMembersAct,
+  type FetchNotCallers,
+  keepBrowser,
+  type LoginAbsent,
+  type LoginNotDirected,
+  loginDirected,
+  type NotRemembered,
+  type OwnHost,
+  readPublicAddress,
+  type SecretOther,
+  type SourcePlace,
+  signInOversight,
+} from "@civicsmith/intake-fetch";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import {
   type Accepted,
@@ -27,39 +42,24 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
-  ActNotInForce,
-  AddressCode,
-  BrowserDown,
-  BrowserFull,
-  BrowserRefusal,
   ChargeMalformed,
-  ChargeMembersAct,
-  Fetching,
-  FetchNotCallers,
-  LoginAbsent,
-  LoginNotDirected,
+  MemberSignIns,
   NoticesUntold,
-  NotRemembered,
-  OwnHost,
-  SecretOther,
   SignInForgotten,
   SignInOver,
   SourceLogin,
-  SourcePlace,
 } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected } from "./address.ts";
-import { keepBrowserOf, presentedIn } from "./browsers.ts";
-import { asked } from "./order.ts";
+import { heldOwn, hostName, isUnprotected } from "./address.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { browserRefusal, instantOf, restOf, secretRefusal } from "./outlet.ts";
-import { admit, cooling, heard } from "./pace.ts";
 import {
   forgetMemberIn,
   forgetNow,
   forgetPlaceIn,
   learnWay,
+  leftSince,
   openWith,
   ownerDrawn,
   ownerOf,
@@ -67,7 +67,7 @@ import {
   placesOf,
   type Whose,
 } from "./places.ts";
-import { FetchState, ownSession, runIn } from "./state.ts";
+import { MemberSignInsState, ownSession, runIn } from "./state.ts";
 import { FORGETTING, LOGIN, OPENING, OWNER, SIGN_IN } from "./tables.ts";
 
 const MINUTE = 60_000;
@@ -86,15 +86,27 @@ const toMember = (
     : refuse("browser_full", { askAgain: refusal.until });
 
 /** The same of a request that carried a member's secret. */
-function secretToMember(state: FetchState, got: Unanswered): ReturnType<typeof toMember> | Refused<SecretOther> {
+function secretToMember(
+  state: MemberSignInsState,
+  got: Unanswered,
+): ReturnType<typeof toMember> | Refused<SecretOther> {
   const refusal = secretRefusal(state, got);
   return refusal.code === "secret_other" ? refusal : toMember(refusal);
 }
 
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export function browserOwner(fetching: Fetching, ctx: CallContext): Outcome<OwnerName, NotASession> {
-  const state = FetchState.of(fetching);
+export function browserOwner(signIns: MemberSignIns, ctx: CallContext): Outcome<OwnerName, NotASession> {
+  const state = MemberSignInsState.of(signIns);
   return ownSession(state, ctx) ? accept(ownerDrawn(state, ctx.caller)) : refuse("not_a_session");
+}
+
+/** The same for their page, with the alarm armed for a browser left from before that this drew another in place of. */
+export async function browserNamed(state: MemberSignInsState, ctx: CallContext): Promise<OwnerName> {
+  const held = ownerOf(state, ctx.caller);
+  const owner = held ?? ownerDrawn(state, ctx.caller);
+  keepBrowser(state.fetching, ctx);
+  if (held === null) await arm(state.scheduler);
+  return owner;
 }
 
 // ---- signing in ----
@@ -113,7 +125,7 @@ export type SignInToBegin = {
 /** Destroys now what is still to be destroyed at a place, or of the whole browser it is in, since nothing new may be
  *  kept where it would go too. */
 async function forgetFirst(
-  state: FetchState,
+  state: MemberSignInsState,
   owner: OwnerName,
   site: string,
   whose: string,
@@ -133,25 +145,25 @@ type BeginCode = OwnHost | AddressCode | ChargeMalformed | NoticesUntold | Secre
 // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export async function beginSignIn(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
   { site, whose, page, window, told, charge: stated, secret }: SignInToBegin,
 ): Promise<Outcome<{ readonly ticket: SignInTicket; readonly until: Instant }, BeginCode>> {
   const charge = stated?.trim() ? stated : null;
   if (charge !== null && charge.length > CHARGE_MAX) return refuse("charge_malformed");
-  if (heldOwn(state, site)) return refuse("own_host");
+  if (heldOwn(state, `https://${site}/`)) return refuse("own_host");
   if (page !== null) {
     const read = readPublicAddress(page);
     if (!read.ok) return read;
     if (isUnprotected(read.value)) return refuse("address_not_https");
-    if (heldOwn(state, hostOf(read.value))) return refuse("own_host");
+    if (heldOwn(state, read.value)) return refuse("own_host");
   }
   const owner = ownerOf(state, ctx.caller);
   // A secret is made with the browser's name, so one made before a name was drawn is of another browser.
   if (owner === null) return refuse("secret_other");
   const undone = await forgetFirst(state, owner, site, whose);
   if (undone !== null) return toMember(undone);
-  const presenting = presentedIn(ctx);
+  const presenting = { identification: ctx.browser, hints: ctx.browserHints };
   const got = await state.browser.beginSignIn({ owner, secret, site, whose, page, presenting, window, told });
   if (!got.ok)
     switch (got.code) {
@@ -177,27 +189,13 @@ export async function beginSignIn(
       sql`INSERT INTO ${SIGN_IN} (ticket, member, session, site, whose, until_ms) VALUES (${sha256(ticket)}, ${ctx.caller}, ${String(ctx.session)}, ${site}, ${whose}, ${ends})`,
     );
   });
-  keepBrowserOf(state, ctx);
+  keepBrowser(state.fetching, ctx);
   return accept({ ticket, until: instantOf(state, got.until) });
 }
 
-/** Rules on what a sign-in asks, of which only each request's origin is told: the first page goes at its host's pace,
- *  and all else as a page's parts do. */
-// canon:y0zxhv — How a fetch is admitted
-const signInOversight = (state: FetchState): Oversight => ({
-  async rule({ address, for: what, by }: Leaving): Promise<Ruling> {
-    const read = readPublicAddress(address);
-    if (!read.ok || heldOwn(state, hostOf(read.value))) return { go: false };
-    const host = hostOf(read.value);
-    const held = what === "document" && by === "asked" ? await admit(state, host) : cooling(state, host);
-    return held === null ? { go: true, to: null } : { go: false };
-  },
-  answered: (host, status, retryAfter) => void heard(state, hostOf(`https://${host}/`), status, retryAfter),
-});
-
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export async function joinSourceSignIn(
-  fetching: Fetching,
+  signIns: MemberSignIns,
   ctx: CallContext,
   request: Request,
   ticket: unknown,
@@ -206,14 +204,14 @@ export async function joinSourceSignIn(
   | Refused<NotASession | SignInOver>
   | BrowserRefusal
 > {
-  const state = FetchState.of(fetching);
+  const state = MemberSignInsState.of(signIns);
   if (!ownSession(state, ctx)) return refuse("not_a_session");
-  if (typeof ticket !== "string") return refuse("sign_in_over");
+  if (typeof ticket !== "string" || ownerOf(state, ctx.caller) === null) return refuse("sign_in_over");
   const row = state.row(
     sql`SELECT site, whose FROM ${SIGN_IN} WHERE ticket = ${sha256(ticket)} AND member = ${ctx.caller} AND session = ${String(ctx.session)} AND until_ms > ${state.now()}`,
   );
   if (row === null) return refuse("sign_in_over");
-  const got = await state.browser.joinSignIn(request, ticket as SignInTicket, signInOversight(state));
+  const got = await state.browser.joinSignIn(request, ticket as SignInTicket, signInOversight(state.fetching));
   if (!got.ok) return got.code === "ticket-over" ? refuse("sign_in_over") : browserRefusal(state, got);
   const ended = got.ended.then((result) => {
     if (!result.ok) return;
@@ -229,7 +227,7 @@ export async function joinSourceSignIn(
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export async function openSourceSignIn(
-  fetching: Fetching,
+  signIns: MemberSignIns,
   ctx: CallContext,
   { place, run, secret }: { readonly place: SourcePlace; readonly run: Id<string>; readonly secret: MemberSecret },
 ): Promise<
@@ -246,16 +244,17 @@ export async function openSourceSignIn(
     >
   | BrowserRefusal
 > {
-  const state = FetchState.of(fetching);
+  const state = MemberSignInsState.of(signIns);
   if (!ownSession(state, ctx)) return refuse("not_a_session");
-  const mandate = asked(() => state.mandates.get("run")?.(ctx, run) ?? null);
-  if (mandate === null) return refuse("act_not_in_force");
-  if (mandate.member !== ctx.caller) return refuse("fetch_not_callers");
-  const found = placeFor(state, ctx.caller, place, state.contribute(ctx));
+  const named = { site: hostName(place.site) ?? place.site, whose: place.whose };
+  const directed = loginDirected(state.fetching, ctx, run, named);
+  if (!directed.ok && directed.code !== "login_not_directed") return directed;
+  if (place.whose === "team" && !state.contribute(ctx)) return refuse("login_absent");
+  const found = placeFor(state, ctx.caller, place);
   if (!found.ok) return found;
   const { site, whose, charge } = found.value;
   if (charge !== null) return refuse("charge_members_act");
-  if (asked(() => mandate.directsLogin({ site, whose })) !== true) return refuse("login_not_directed");
+  if (!directed.ok) return directed;
   const got = await openWith(state, found.value, secret);
   if (!got.ok) return got;
   const { opening } = got.value;
@@ -271,8 +270,8 @@ export async function openSourceSignIn(
 }
 
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-export async function closeSourceSignIn(fetching: Fetching, member: Actor, opening: Opening | null): Promise<void> {
-  const state = FetchState.of(fetching);
+export async function closeSourceSignIn(signIns: MemberSignIns, member: Actor, opening: Opening | null): Promise<void> {
+  const state = MemberSignInsState.of(signIns);
   state.write(null, (tx) => {
     if (opening !== null)
       return void runIn(
@@ -289,7 +288,7 @@ export async function closeSourceSignIn(fetching: Fetching, member: Actor, openi
 
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export async function listLogins(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
 ): Promise<Outcome<readonly SourceLogin[], BrowserDown | BrowserFull>> {
   const owner = ownerOf(state, ctx.caller);
@@ -310,21 +309,21 @@ export async function listLogins(
 /** Forgets a place of the caller's from this commit on, and destroys it at once where the browser can be asked. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export async function withdrawLogin(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
   { site, whose }: SourcePlace,
 ): Promise<SignInForgotten> {
+  keepBrowser(state.fetching, ctx);
   const owner = ownerOf(state, ctx.caller);
   if (owner === null) return { destroyed: true };
   state.write(ctx.caller, (tx) => forgetPlaceIn(state, tx, { owner, member: ctx.caller }, { site, whose }));
-  keepBrowserOf(state, ctx);
   const destroyed = (await forgetFirst(state, owner, site, whose)) === null;
   if (!destroyed) await arm(state.scheduler);
   return { destroyed };
 }
 
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
-export async function giveUp(state: FetchState, ctx: CallContext, site: string): Promise<void> {
+export async function giveUp(state: MemberSignInsState, ctx: CallContext, site: string): Promise<void> {
   state.write(ctx.caller, (tx) => {
     const held = runIn(
       tx,
@@ -338,25 +337,26 @@ export async function giveUp(state: FetchState, ctx: CallContext, site: string):
         { site, whose: "team" },
       );
   });
-  keepBrowserOf(state, ctx);
+  keepBrowser(state.fetching, ctx);
   await arm(state.scheduler);
 }
 
 export async function forgetSaved(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
   { site, whose }: { readonly site: SiteName; readonly whose: Whose },
 ): Promise<Outcome<SignInForgotten, BrowserDown | BrowserFull>> {
   const owner = ownerOf(state, ctx.caller);
-  if (owner === null) return accept({ destroyed: true });
-  const got = await state.browser.forgetSaved({ owner, site, whose });
-  if (!got.ok) return toMember(browserRefusal(state, got));
-  keepBrowserOf(state, ctx);
+  if (owner !== null) {
+    const got = await state.browser.forgetSaved({ owner, site, whose });
+    if (!got.ok) return toMember(browserRefusal(state, got));
+  }
+  keepBrowser(state.fetching, ctx);
   return accept({ destroyed: true });
 }
 
 export async function mend(
-  state: FetchState,
+  state: MemberSignInsState,
   ctx: CallContext,
   { from, to }: { readonly from: MemberSecret; readonly to: MemberSecret },
 ): Promise<Outcome<{ readonly mended: true }, SecretOther | BrowserDown | BrowserFull>> {
@@ -365,40 +365,57 @@ export async function mend(
     const got = await state.browser.changeSecret({ owner, from, to });
     if (!got.ok) return got.code === "secret-other" ? refuse("secret_other") : secretToMember(state, got);
   }
-  keepBrowserOf(state, ctx);
+  keepBrowser(state.fetching, ctx);
   return accept({ mended: true });
 }
 
-// canon:fxd85v — Another package's handle may join a transaction open in the same scope
-export function forgetMemberSignIns(fetching: Fetching, tx: Transaction, member: Actor): void {
-  const state = FetchState.of(fetching);
-  forgetMemberIn(state, joinTransaction(tx, state.store), member);
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function forgetMemberSignIns(signIns: MemberSignIns, member: Actor): Promise<void> {
+  const state = MemberSignInsState.of(signIns);
+  state.write(null, (tx) => forgetMemberIn(state, tx, member));
+  await arm(state.scheduler);
 }
 
 // ---- the consumer ----
 
-export const armMemberSignIns = (fetching: Fetching): Promise<Instant | null> => arm(FetchState.of(fetching).scheduler);
+export const armMemberSignIns = (signIns: MemberSignIns): Promise<Instant | null> =>
+  arm(MemberSignInsState.of(signIns).scheduler);
 
 /** How many things one run destroys, and how long after each try that failed the next is made, at most. */
 const BATCH = 10;
 const REST_MOST = 24 * 60 * MINUTE;
 
-/** The members a browser is kept for who are active no more. One of whom that cannot be told is left. */
-const departed = (state: FetchState): readonly Actor[] =>
+/** What another package's reader answers, or `null` where it cannot tell. */
+function asked<T>(reader: () => T): T | null {
+  try {
+    return reader();
+  } catch {
+    return null;
+  }
+}
+
+/** The members a browser is kept for who are active no more, or were deactivated since it was drawn. One of whom
+ *  neither can be told is left. */
+const departed = (state: MemberSignInsState): readonly Actor[] =>
   state
-    .rows(sql`SELECT member FROM ${OWNER} ORDER BY member`)
-    .map(({ member }) => String(member) as Actor)
-    .filter((member) => asked(() => state.activeMember(member)) === false);
+    .rows(sql`SELECT member, drawn_at FROM ${OWNER} ORDER BY member`)
+    .map((row) => ({ member: String(row.member) as Actor, drawnAt: String(row.drawn_at) as Instant }))
+    .filter(
+      ({ member, drawnAt }) =>
+        asked(() => state.activeMember(member)) === false || asked(() => leftSince(state, member, drawnAt)) === true,
+    )
+    .map(({ member }) => member);
 
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
-function nextDue(state: FetchState, now: Instant): Instant | null {
+function nextDue(state: MemberSignInsState, now: Instant): Instant | null {
   if (departed(state).length > 0) return now;
   const due = state.row(sql`SELECT MIN(due) AS due FROM ${FORGETTING}`)?.due ?? null;
   return due === null ? null : instantAt(Number(due), "millisecond");
 }
 
 /** Destroys what one row says is to be, or puts it off. */
-async function destroy(state: FetchState, row: Row): Promise<boolean> {
+async function destroy(state: MemberSignInsState, row: Row): Promise<boolean> {
   const refused = await forgetNow(state, row);
   if (refused === null) return true;
   const rest = (restOf(refused, state.now()) - state.now()) * 2 ** Math.min(Number(row.tries), 10);
@@ -412,7 +429,7 @@ async function destroy(state: FetchState, row: Row): Promise<boolean> {
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export const forgetConsumer = (state: FetchState): ConsumerSpec => ({
+export const forgetConsumer = (state: MemberSignInsState): ConsumerSpec => ({
   name: "forget-sign-ins",
   phase: must(parsePhase(2), "the consumer's phase"),
   wake: (now) => nextDue(state, now),

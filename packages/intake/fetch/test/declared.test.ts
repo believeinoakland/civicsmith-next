@@ -29,10 +29,10 @@ test("the archives' rows of a held address leave, hosts' paces only marked for a
 });
 
 // canon:pn1b6y — A cool-off survives a purge of the record
-test("a purge leaves hosts' paces and whose browser is whose", () => {
+test("a purge leaves hosts' paces and the last number given to an attempt", () => {
   assert.deepEqual(
     where((table) => table.purge === "exempt"),
-    ["allowance", "forgetting", "host", "last_number", "login", "owner"],
+    ["allowance", "host", "last_number"],
   );
 });
 
@@ -40,17 +40,9 @@ test("the assistant's class reaches nothing, and the operator's hosts' paces alo
   const ops = Object.values(contract).flatMap((item) =>
     typeof item === "object" && item !== null && "description" in item ? [describeOp(item as never)] : [],
   );
-  assert.equal(ops.length, 10);
+  assert.equal(ops.length, 2);
   const open = (to: string) =>
     ops.filter(({ classes }) => classes.includes(to as never)).map(({ name }) => String(name));
   assert.deepEqual(open("operator").sort(), ["host_paces", "set_host_appetite"]);
   assert.deepEqual([...open("assistant"), ...open("scheduler"), ...open("stranger")], []);
-  // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-  assert.deepEqual(
-    ops
-      .filter(({ weight }) => weight?.effectOutside)
-      .map(({ name }) => String(name))
-      .sort(),
-    ["begin_own_browser_fetch"],
-  );
 });

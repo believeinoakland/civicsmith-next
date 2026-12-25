@@ -96,7 +96,7 @@ test("what says who can see something, or warns of what leaves the team, is prot
     "authority.hidden",
     "capture.opening-tells.giver",
     "case-drafts.what_leaves_cannot_be_revoked",
-    "fetch.source_sees_your_address",
+    "member-sign-ins.source_sees_your_address",
     "filings.starter",
     "guides.legal_information_not_legal_advice",
     "screen.contradictions.first-act",
