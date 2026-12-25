@@ -164,7 +164,8 @@ export const called: (text: string) => View = calledImpl;
 export const identifier: (text: string) => View = identifierImpl;
 /** Shows a number, as the member's language writes it. */
 export const figure: (value: number) => View = figureImpl;
-/** Shows a local day, `YYYY-MM-DD`, written out. */
+/** Shows a local day, `YYYY-MM-DD`, written out; or, where no more than that is known, a month, `YYYY-MM`, or a year,
+ *  `YYYY`. */
 export const day: (value: string) => View = dayImpl;
 /** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
 export const moment: (at: string) => View = momentImpl;
@@ -624,24 +625,28 @@ export type FactShown = { readonly name: Phrase; readonly value: ViewPart; reado
 /** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
 export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
 
-/** A thing in a graph of connections: its key; its name, as the record has it; what it is, `unstated` where a source says
- *  that there was one and not which; what its card says; and whether exploring stopped at it by its limit. */
+/** A thing in a graph of connections: its key; its name, as the record has it, a word where the screen says something in
+ *  a name's place (what kind of event it is, or that its name could not be read), or `null` where the record has none,
+ *  which is then said; what it is, `unstated` where a source says that there was one and not which, and `other` for
+ *  anything else the record holds, or where what it is could not be read; what its card says; and whether exploring
+ *  stopped at it by its limit. */
 export type GraphThing = {
   readonly key: string;
-  readonly name: string;
-  readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated";
+  readonly name: string | Said | null;
+  readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated" | "other";
   readonly card: readonly ViewPart[];
   readonly stopped?: boolean;
 };
 /** A step between two things of a graph, by their keys: its own key; what kind it is, `source` where a member backed a
- *  declared step with a passage, and `lead` where it is declared or a hunch and nothing backs it; its word; its grade,
- *  on the subject-match scale for `same` and on that of connections for every other, `null` where it has none, when no
+ *  declared step with a passage, `lead` where it is declared or a hunch and nothing backs it, and `other` for whatever
+ *  else the record joins two things by, such as a duty or a link from one document to another; its word; its grade, on
+ *  the subject-match scale for `same` and on that of connections for every other, `null` where it has none, when no
  *  letter is drawn and it is read out as unrated; and what its card says, its citation among it. */
 export type Connection = {
   readonly key: string;
   readonly from: string;
   readonly to: string;
-  readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead";
+  readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead" | "other";
   readonly word: View;
   readonly grade: GradeLetter | null;
   readonly card: readonly ViewPart[];

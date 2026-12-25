@@ -7478,6 +7478,9 @@ importers:
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
+      '@civicsmith/ui-subjects':
+        specifier: workspace:*
+        version: link:../subjects
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -7671,6 +7674,55 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/subjects:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../../slice/following
+      '@civicsmith/slice-registers':
+        specifier: workspace:*
+        version: link:../../slice/registers
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
     devDependencies:
       '@types/node':
         specifier: ^22

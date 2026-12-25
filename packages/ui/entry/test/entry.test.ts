@@ -180,7 +180,8 @@ test("the founder chooses how members reach the assistant, and nothing is asked 
 // canon:f02fb3 — Set up your team's Civicsmith
 test("a line that sends a member to a screen of the team's work leads there", () => {
   const { text } = drawn(setup, { me: FOUNDER, readings: { left: yes({ left: 3 }) } });
-  for (const address of ["/app/security", "/app/settings", "/app/account"]) assert.ok(text.includes(address), address);
+  for (const address of ["/app/security", "/app/settings", "/app/account", "/app/people/offices"])
+    assert.ok(text.includes(address), address);
   assert.ok(drawn(forgot, { me: MEMBER }).text.includes("/app/account"));
   assert.ok(drawn(doorbell, { me: MEMBER }).text.includes("/app/add"));
 });
@@ -199,14 +200,12 @@ test("setup sends nobody to a screen that doesn't stand, and leads to one that d
     [assistant(false), "screen.setup.assistant-connect", "providers"],
     [assistant(false), "screen.setup.assistant-no-means", "providers"],
     [assistant(true), "screen.setup.kept-away-undo", "providers"],
-    [drawn(setup, { me: FOUNDER }), "screen.setup.offices-check", "people"],
   ] as const) {
     const way = wayTo(screen);
     assert.equal(keys.includes(line), way !== null, line);
     assert.equal(keys.includes(`${line}-until`), way === null, line);
     assert.ok(way === null || text.includes(JSON.stringify(way)), line);
   }
-  assert.ok(wayTo("people") !== null || drawn(setup, { me: FOUNDER }).text.includes("/app/places"));
 });
 
 // canon:avy77b — The founder names the team, verifies its website if it has one, and chooses its places and languages
