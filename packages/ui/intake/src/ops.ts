@@ -6,6 +6,7 @@ import type * as gathering from "@civicsmith/intake-gathering";
 import type * as inbox from "@civicsmith/intake-inbox";
 import type * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as review from "@civicsmith/intake-review";
+import type * as safeViews from "@civicsmith/intake-safe-views";
 import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
@@ -53,17 +54,14 @@ type Owned = Pick<
     typeof fileSafety,
     | "askDeeperCheck"
     | "askSafeCopy"
-    | "askSafeView"
-    | "askWaitingView"
-    | "waitingView"
     | "fileSafetyOf"
     | "releaseHold"
     | "safeCopyOf"
-    | "safeView"
     | "standingHolds"
     | "takeBackRelease"
     | "verdictNotes"
   > &
+  Pick<typeof safeViews, "askSafeView" | "askWaitingView" | "safeView" | "waitingView"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof content, "recordObservation"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &

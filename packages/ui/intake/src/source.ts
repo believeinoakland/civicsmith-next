@@ -70,7 +70,17 @@ import {
 } from "@civicsmith/ui-shell";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
-import { AT, documentAt, earlierMissing, orNull, pageAt, type Turned, turning } from "./parts.ts";
+import {
+  AT,
+  documentAt,
+  earlierMissing,
+  orNull,
+  pageAt,
+  partMayHold,
+  type Turned,
+  toOwnPart,
+  turning,
+} from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
 import { clockTyped, instantOf, lastInstantOf } from "./when.ts";
 
@@ -167,14 +177,18 @@ function evidence(rests: EvidenceRead | null): View {
 const consentEvidence = ({ parts }: Told["readings"], rests: EvidenceRead | null): View =>
   rests !== null || (parts?.is === "read" && parts.value.copies.length === 0)
     ? evidence(rests)
-    : paragraph(said("screen.source.evidence-closed"));
+    : paragraph(said("screen.source.evidence-closed"), space, toOwnPart(parts));
 
 /** What a reader asked to be told of one entry. Of one that is held and answers nothing, a part of the team's copy that is
  *  still closed has it. */
-function told({ detail }: SourceEntry, { value, link: other, evidence: rests, claim }: DetailTold): View {
+function told(
+  { parts }: Told["readings"],
+  { detail }: SourceEntry,
+  { value, link: other, evidence: rests, claim }: DetailTold,
+): View {
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   if (detail === "held" && value === null && other === null && rests === null && claim === null)
-    return layout("box", paragraph(said("screen.source.still-closed")));
+    return layout("box", paragraph(said("screen.source.still-closed"), space, toOwnPart(parts)));
   return layout(
     "box",
     paragraph(
@@ -241,9 +255,10 @@ function entryRow(view: Told, source: string, entry: SourceEntry): View {
           ? null
           : [space, open ? said("screen.source.is-open") : gap("withheld")],
       ),
-      seen === undefined ? null : told(entry, seen),
+      seen === undefined ? null : told(view.readings, entry, seen),
       removing
         ? together(
+            partMayHold(view.readings.parts),
             ...grounds(id, memory.ground, (ground) => remember({ ground })),
             act(OPS.expungeDetail, {
               on: source,

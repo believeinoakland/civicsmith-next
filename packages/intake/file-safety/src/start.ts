@@ -39,7 +39,6 @@ import { SafetyState } from "./state.ts";
 import { toolRow } from "./tool-rows.ts";
 import * as tools from "./tools.ts";
 import { plain, said } from "./values.ts";
-import * as view from "./view.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
 type StartCode = RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch;
@@ -150,11 +149,6 @@ function provide(state: SafetyState): Exclude<StartCode, RegistrationRefused> | 
 
   op(D.fileSafetyOf, NONE, null, async (ctx, asked) => plain(await original.fileSafetyOf(state, ctx, asked)));
 
-  op(D.safeView, SESSION, null, (ctx, { from, ...asked }) => view.safeView(state, ctx, asked, from, false));
-  op(D.askSafeView, SESSION, null, (ctx, asked) => view.safeView(state, ctx, asked, null, true));
-  op(D.waitingView, SESSION, null, (ctx, { item, from }) => view.waitingView(state, ctx, item, from, false));
-  op(D.askWaitingView, SESSION, null, (ctx, { item }) => view.waitingView(state, ctx, item, null, true));
-
   op(D.askDeeperCheck, SESSION, null, (ctx, asked) => askCheck(state, ctx, asked));
   op(D.askSafeCopy, SESSION, null, (ctx, asked) => copy.askCopy(state, ctx, asked));
   op(D.safeCopyOf, SESSION, null, (ctx, asked) => copy.safeCopyOf(state, ctx, asked));
@@ -185,13 +179,6 @@ function provide(state: SafetyState): Exclude<StartCode, RegistrationRefused> | 
 
 // ---- what is no op, since it answers a stream ----
 
-export const registerWaitingFiles: typeof C.registerWaitingFiles = (safety, reader) => {
-  const { slots } = SafetyState.of(safety);
-  if (slots.waiting !== null) return refuse("waiting_files_registered");
-  slots.waiting = reader;
-  return accept(true);
-};
-
 /** What an item given its arguments from outside by the edge judges of them first, as an op's parser does. */
 const isWarning = (value: unknown): value is OpeningWarning => value === "own_device" || value === "macros_off";
 
@@ -203,12 +190,6 @@ export const openOriginal: typeof C.openOriginal = async (safety, ctx, asked, co
   await state.arm();
   return answer;
 };
-
-export const safeViewBytes: typeof C.safeViewBytes = async (safety, ctx, asked) =>
-  D.isFileAsked(asked) ? view.safeViewBytes(SafetyState.of(safety), ctx, asked) : refuse("arguments_malformed");
-
-export const waitingViewBytes: typeof C.waitingViewBytes = async (safety, ctx, item) =>
-  view.waitingViewBytes(SafetyState.of(safety), ctx, item);
 
 export const safeCopyBytes: typeof C.safeCopyBytes = async (safety, ctx, asked) =>
   D.isFileAsked(asked) ? copy.safeCopyBytes(SafetyState.of(safety), ctx, asked) : refuse("arguments_malformed");

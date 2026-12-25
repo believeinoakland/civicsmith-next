@@ -54,7 +54,7 @@ type Kind = KeyKindOffered["kind"];
 /** A key at hand, and the name of its file, `null` for one that has none. */
 type Held = { readonly key: MemberKey; readonly file: string | null };
 /** What this browser keeps for the member: not looked at yet; a key, or none; or why that can't be told. */
-type Kept =
+export type Kept =
   | { readonly is: "unread" }
   | { readonly is: "read"; readonly held: Held | null }
   | { readonly is: "refused"; readonly why: Phrase; readonly there: boolean };
@@ -90,7 +90,7 @@ export function keptHere(browser: KeyBrowser, member: Actor): Kept {
 
 /** The end of a key's public half, by which people tell one from another. */
 const ENDING = 8;
-const ending = (key: string): View =>
+export const ending = (key: string): View =>
   together(said("screen.account.key-ending"), space, identifier(key.replace(/=+$/, "").slice(-ENDING)));
 
 const nameOfKind = (kind: Kind): Phrase => codeWord("credentials", kind);

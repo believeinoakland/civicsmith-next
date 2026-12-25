@@ -1,6 +1,6 @@
 // The team's own settings: its name, logo and website, its languages and time zone, what members are told, who holds its
 // hosting, the copies taken of its record, what it has at stake, and its usual bar. An administrator changes them; any
-// other member reads what concerns them.
+// other member reads what concerns them. Above them stands a member's own part of a complete copy, whoever they are.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { TeamBarSet, TeamFiscalYear } from "@civicsmith/kernel-instance";
@@ -23,7 +23,6 @@ import {
   type Phrase,
   paragraph,
   quiet,
-  type Reading,
   row,
   type Screen,
   type ScreenView,
@@ -39,9 +38,12 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { type CopiesMemory, type CopiesReads, copies, NO_COPIES } from "./copies.ts";
+import { keptHere } from "./keys.ts";
 import { languageChoices, languageName } from "./languages.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, done, line, memberNamed, pageAt, space, type Turned, turning, waysTo } from "./parts.ts";
+import { AT, asked, done, line, memberNamed, pageAt, space, waysTo } from "./parts.ts";
+import { type PartMemory, type PartReads, yourPart } from "./your-part.ts";
 import { type Zones, zoneName, zoneNames } from "./zones.ts";
 
 type Reads = {
@@ -52,18 +54,18 @@ type Reads = {
   readonly bar: Answer<"teamDefaultBar">;
   /** An administrator's alone. */
   readonly court?: Answer<"courtNotice">;
-  readonly copies?: Answer<"exportLog">;
-};
+} & CopiesReads &
+  PartReads;
 type Memory = {
   /** Why the website could not be asked just now. */
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
   /** Who was recorded on this visit as holding the hosting account. */
   readonly holder: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
-  readonly turned: Turned;
   /** What names the time zones to choose from; `null` until the screen has begun. */
   readonly zones: ((language: string) => Zones) | null;
-};
+} & CopiesMemory &
+  PartMemory;
 type Team = ScreenView<Reads, Memory>;
 
 const STATEMENT: (typeof IDENTITY_LIMITS)["stake"] = 1000;
@@ -426,44 +428,6 @@ const hosting = ({ memory, remember }: Team): View =>
     }),
   );
 
-// ---- copies of the record ----
-
-/** The copies that were taken, or begun, each with its kind, as every administrator may read them. */
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-// canon:pg8wrt — Every full export is recorded and every administrator is told
-const copies = ({ memory, remember }: Team, { entries, after }: Answer<"exportLog">): View =>
-  together(
-    entries.length === 0
-      ? empty("screen.team.copies-none")
-      : layout(
-          "sheet",
-          ...entries.map(({ export: id, kind, began, reason, taken, completed }) =>
-            row({
-              key: id,
-              mark: withIcon(completed === null ? "clock" : "accepted"),
-              words: [
-                strong(moment(began)),
-                space,
-                completed === null
-                  ? tag("screen.team.copy-unfinished", { as: "attention" })
-                  : tag("screen.team.copy-finished", { as: "good" }),
-                space,
-                tag(codeWord("export", kind)),
-              ],
-              beneath: said({
-                key: "screen.team.copy-holds",
-                values: {
-                  rows: completed?.counts.rows ?? taken.rows,
-                  files: completed?.counts.files ?? taken.files,
-                },
-              }),
-              says: written(reason),
-            }),
-          ),
-        ),
-    turning("copies", memory.turned, after, (turned) => remember({ turned })),
-  );
-
 // ---- its stake, and its bar ----
 
 /** How many earlier ones there are, where there are any. */
@@ -576,11 +540,8 @@ const bar = ({ standard }: Reads["bar"]): View =>
 
 // ---- the screen ----
 
-const waiting = <T>(reading: Reading<T | undefined> | undefined): Reading<T> =>
-  (reading ?? { is: "waiting" }) as Reading<T>;
-
 const changing = (view: Team): View => {
-  const { identity, languages: spoken, zone, year, bar: usual, court: told, copies: taken } = view.readings;
+  const { identity, languages: spoken, zone, year, bar: usual, court: told } = view.readings;
   return together(
     section("screen.team.name-title", state(identity, nameAndLook)),
     section(
@@ -595,16 +556,9 @@ const changing = (view: Team): View => {
         state(year, (now) => fiscalYear(view, now)),
       ),
     ),
-    section("screen.team.court-title", state(waiting(told), court)),
+    section("screen.team.court-title", state(asked(told), court)),
     section("screen.setup.holder", hosting(view)),
-    section(
-      "screen.team.copies",
-      together(
-        layout("note", said("screen.team.copies-says")),
-        layout("note", said("screen.team.copy-lacks")),
-        state(waiting(taken), (log) => copies(view, log)),
-      ),
-    ),
+    section("screen.team.copies", copies(view)),
     section("screen.team.stake-title", state(identity, stake)),
     section("screen.team.bar-title", state(usual, bar)),
     section("screen.members.more", waysTo(["identity", "screen.identity.title", "group"])),
@@ -663,9 +617,10 @@ export const team: Screen<Reads, Memory> = {
   title: "screen.team.title",
   place: "settings",
   landmark: "team",
-  memory: { unasked: null, holder: null, named: null, turned: [], zones: null },
-  begins: ({ remember }) => {
-    remember({ zones: zoneNames() });
+  memory: { unasked: null, holder: null, named: null, zones: null, ...NO_COPIES, came: {} },
+  opens: ["team_copy"],
+  begins: ({ window, me, remember }) => {
+    remember({ zones: zoneNames(), ...(me !== null && { kept: keptHere(window, me.member) }) });
     return () => {};
   },
   asks: (_, { turned }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
@@ -674,9 +629,13 @@ export const team: Screen<Reads, Memory> = {
     zone: look(OPS.teamZone, {}),
     year: look(OPS.teamFiscalYear, {}),
     bar: look(OPS.teamDefaultBar, {}),
+    choices: look(OPS.partsAsked, {}),
+    parts: look(OPS.sourcePartStanding, {}),
     ...(me?.administrator === true && {
       court: look(OPS.courtNotice, {}),
       copies: look(OPS.exportLog, { after: pageAt(turned) }),
+      complete: look(OPS.completeCopyAsked, {}),
+      keys: look(OPS.keyRoster, { member: me.member }),
     }),
   }),
   draw: (view) => {
@@ -687,6 +646,7 @@ export const team: Screen<Reads, Memory> = {
         "screen.team.title",
         said(administers ? "screen.team.says" : "screen.team.says-member"),
       ),
+      yourPart(view),
       administers ? changing(view) : reading(view),
     );
   },
