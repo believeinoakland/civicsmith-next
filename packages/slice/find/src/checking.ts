@@ -34,7 +34,7 @@ function textDiffers(state: FindState, document: Id<string>, reading: string | n
   let after: UnitsPosition | null = null;
   let n = 0;
   do {
-    const held = unitsHeld(state.given.acquiring, document, after, 200);
+    const held = unitsHeld(state.given.text, document, after, 200);
     if (!held.ok) return n > 0 || reading !== null;
     if (held.value.reading !== reading) return true;
     const kept = new Map(

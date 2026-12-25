@@ -1,5 +1,5 @@
-// The index of documents' text: what `intake/acquisition` gives it in the transaction that lands a reading, and what
-// the consumer asks it for again where the index holds less than acquisition does.
+// The index of documents' text: what `intake/text` gives it in the transaction that lands a reading, and what the
+// consumer asks it for again where the index holds less than that package does.
 import {
   type ReadingId,
   type TextIndex,
@@ -106,11 +106,19 @@ export const textIndex = (state: FindState): TextIndex => ({
   current: (open, document, reading) => {
     const tx = state.join(open);
     judge(state, tx, document);
+    // Where pages alone were read again the units of the others stand, now of the new reading: what went is dropped by
+    // name (`drop`), before this or after.
+    if (reading !== null)
+      runIn(
+        tx,
+        sql`UPDATE ${UNIT} SET reading = ${reading} WHERE document = ${document} AND reading = (SELECT reading FROM ${DOCUMENT} WHERE document = ${document})`,
+      );
     dropUnits(tx, document, reading);
-    // Whether all of it was given is asked once this is done, since acquisition may still be moving its units.
+    // Whether all of it was given is asked once this is done, since its units may still be moving. One being taken anew
+    // is taken so from the start, since units that stood are kept.
     runIn(
       tx,
-      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)}, brought = NULL WHERE document = ${document}`,
+      sql`UPDATE ${DOCUMENT} SET reading = ${reading}, owes = ${bit(reading !== null)} * MAX(owes, 1), brought = NULL WHERE document = ${document}`,
     );
   },
 });
@@ -125,7 +133,7 @@ const countHeld = (state: FindState, document: Id<string>, reading: string): num
  *  it is being made again. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 export function isShort(state: FindState, document: Id<string>, held: (reading: string) => number): boolean {
-  const asked = unitsHeld(state.given.acquiring, document, null, 1);
+  const asked = unitsHeld(state.given.text, document, null, 1);
   return asked.ok && held(asked.value.reading) < asked.value.held;
 }
 
@@ -141,7 +149,7 @@ function bringBatch(state: FindState, { document, isAnew, brought }: Owing): voi
     runIn(tx, sql`UPDATE ${DOCUMENT} SET owes = 0, brought = NULL, reading = ${reading} WHERE document = ${document}`);
     dropUnits(tx, document, reading);
   };
-  const read = unitsHeld(state.given.acquiring, document, brought, UNITS_AT_ONCE);
+  const read = unitsHeld(state.given.text, document, brought, UNITS_AT_ONCE);
   if (!read.ok)
     return state.write(null, (tx) => {
       // Its reading was replaced meanwhile: it is taken from the start.

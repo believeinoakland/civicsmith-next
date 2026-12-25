@@ -78,7 +78,7 @@ const documents: Kind<DocumentHeld> = {
 function unitsOf(call: Call, found: readonly Found<UnitHeld>[]) {
   return [...inGroups(found, DOCUMENTS_AT_ONCE)].flatMap((group) =>
     unitsNamed(
-      call.state.given.acquiring,
+      call.state.given.text,
       call.ctx,
       group.map(({ thing: { document, unit } }) => ({ document, unit })),
     ),

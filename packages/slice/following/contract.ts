@@ -10,7 +10,6 @@
 // answers a call that may not see one as though it had never been made. What a reading finds of the source itself is
 // evidence and the team's; whose reading found it is not told.
 
-import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type {
   AddressCode,
@@ -25,6 +24,7 @@ import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -261,8 +261,8 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
  *  capture, gathering (what it asks for, and what became of it), review (the documents held, and the newer ones of an
- *  address), withholding (by which it forgets a document expunged), file safety, acquisition, provenance, the log of
- *  looks, operations, entities, time, calendar, the norms
+ *  address), withholding (by which it forgets a document expunged), file safety, the text of documents, provenance, the
+ *  log of looks, operations, entities, time, calendar, the norms
  *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
@@ -282,7 +282,7 @@ export type FollowingStart = {
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
-  readonly acquiring: Acquiring;
+  readonly text: TextKeeping;
   readonly provenance: Provenance;
   readonly looks: Looks;
   readonly operating: Operating;

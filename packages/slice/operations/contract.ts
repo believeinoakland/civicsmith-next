@@ -11,7 +11,6 @@
 
 import type { FormatKey } from "@civicsmith/found-formats";
 import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
-import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type {
   Capturing,
   DocumentUnknown,
@@ -35,7 +34,9 @@ import type {
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { BrowserStopped, CaptureStopped, FormatNotTaken, Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Interpreting } from "@civicsmith/intake-interpretation";
 import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader as LimitReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -262,11 +263,11 @@ export const operationsRebuild: (operating: Operating) => OwnerRebuild = operati
 /** What operations is given at startup: its store handle; its holds on ops, the record (with `OPERATIONS_BUNDLES`),
  *  the scheduler, work (with `STANDING_WORK`) and the catalog of items (with `OPERATIONS_ITEMS`); the handles of
  *  fetch, capture, gathering (what it asks for, and what became of it), review (the documents held, and what waits for
- *  a release), withholding (by which it forgets a document expunged), file safety, acquisition, provenance and the log
- *  of looks; the readers of the contribute capability, of a caller's position in a project, of a project's owners, of
- *  who administers and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks` is
- *  given it; the zone the team's days are read in, `null` while it has stated none, when they are read in UTC; and the
- *  clock. */
+ *  a release), withholding (by which it forgets a document expunged), file safety, the text of documents and what it
+ *  means, provenance and the log of looks; the readers of the contribute capability, of a caller's position in a
+ *  project, of a project's owners, of who administers and of who is active; whether an active profile lists a kind of
+ *  lawful demand, as `slice/looks` is given it; the zone the team's days are read in, `null` while it has stated none,
+ *  when they are read in UTC; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type OperationsStart = {
   readonly store: PackageStore;
@@ -281,7 +282,8 @@ export type OperationsStart = {
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
-  readonly acquiring: Acquiring;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly provenance: Provenance;
   readonly looks: Looks;
   readonly contribute: ContributeReader;

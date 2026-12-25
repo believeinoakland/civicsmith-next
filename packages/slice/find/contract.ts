@@ -18,9 +18,9 @@ import type { QueryArm, QueryField, QuerySort, QueryWarning } from "@civicsmith/
 import type { Acquiring, NothingReads, TextRepair, TextShown } from "@civicsmith/intake-acquisition";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData, HeldWhy } from "@civicsmith/intake-file-safety";
-import type { CellShown, ContentUnread, Named } from "@civicsmith/intake-interpretation";
+import type { CellShown, ContentUnread, Interpreting, Named } from "@civicsmith/intake-interpretation";
 import type { HeldDocument, Reviewing } from "@civicsmith/intake-review";
-import type { ReadKind, UnitNumber } from "@civicsmith/intake-text";
+import type { ReadKind, TextKeeping, UnitNumber } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type { ArgumentsMalformed, EveryProjectReader, NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionsReader, FindItem, SearchLevel } from "@civicsmith/kernel-dimension";
@@ -112,10 +112,10 @@ export type Finding = Branded<object, "Finding">;
 /** What find is given at startup: its store handle; its hold on the record and its projector, opened on every scope
  *  whose bundles hold text the team writes and on the corpus, and which scopes those are; the reader of every project's
  *  id, for that projection alone; the dimensions' registry; the handles of capture, review (what is held of a
- *  document, and those newer), withholding (which tells of a document expunged), provenance, acquisition, content and
- *  entities; its holds on ops and the scheduler; the team's jurisdiction, in whose zone a day is read; the view of the
- *  active profiles, whose language's words "find in this" reads by; the clock; and the randomness its selections' ids
- *  are drawn from. */
+ *  document, and those newer), withholding (which tells of a document expunged), provenance, the text of
+ *  documents, what it means, acquisition (where each text stands), content and entities; its holds on ops and the
+ *  scheduler; the team's jurisdiction, in whose zone a day is read; the view of the active profiles, whose language's
+ *  words "find in this" reads by; the clock; and the randomness its selections' ids are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FindStart = {
   readonly store: PackageStore;
@@ -128,6 +128,8 @@ export type FindStart = {
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly provenance: Provenance;
+  readonly text: TextKeeping;
+  readonly interpreting: Interpreting;
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly entities: Entities;
@@ -165,7 +167,7 @@ export type FindConsumer =
   // canon:22rztf — A selection is a lease whose term is published when it is made
   | "selection-sweep";
 
-/** Takes what find is given; gives acquisition its text index (`registerTextIndex`); gives withholding what
+/** Takes what find is given; gives `intake/text` its text index (`registerTextIndex`); gives withholding what
  *  forgets a removed document (`forgetFound`); registers its consumers; provides every op below; and returns the
  *  handle, or refuses. Called once by the composition root, at startup, after every dimension has registered; the root
  *  then fills the slots below.
@@ -1035,7 +1037,7 @@ export type FoundHere = {
  *
  *  The rest are for `events` alone, and no two are one condition. `not_minutes`: it was recognized as something that is
  *  neither an agenda nor minutes. `kind_untold`: what kind of document it is could not be told. The others are
- *  `intake/acquisition`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
+ *  `intake/interpretation`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
  *  it reads by are lacking, or too much of the text is undetermined. */
 // canon:r36beb — "Find in this", and browse
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
@@ -1466,7 +1468,7 @@ export const findRebuild: (finding: Finding) => OwnerRebuild = findRebuildImpl;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground and the member, and removes from the index what the record held of the document, its name, its address and
- *  every other fact; its text goes by acquisition's own act (`TextIndex.drop`). It lets go of every selection, whoever
+ *  every other fact; its text goes by `intake/text`'s own act (`TextIndex.drop`). It lets go of every selection, whoever
  *  holds it, that has the document or a passage of it in it, and of every one made of a search, since the words typed
  *  may be those removed; each then answers as one whose term ended. It is given to withholding's
  *  `registerDocumentForgetter`, and throws rather than leave any. An item of the team's that is expunged is in no
