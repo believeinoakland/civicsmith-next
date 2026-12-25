@@ -132,6 +132,8 @@ export class RootTransaction {
   wrote = false;
   /** Whether it wrote in the ledger of ids, which is the head's and not its own scope's. */
   minted = false;
+  /** Whether it was found that no restoration is open, which stays so until one is opened. */
+  restoresNothing = false;
   /** The full-text tables to make again before the transaction commits, since rows of their package were expunged. */
   readonly remake = new Set<string>();
   readonly store: StoreState;

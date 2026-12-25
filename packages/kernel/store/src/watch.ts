@@ -200,7 +200,12 @@ function reaching(state: StoreState, physical: string): ReadonlySet<string> {
 /** Notes, where a restoration is open, a write that may reach a full-text table that holds its own text and is held to
  *  what is put back; `text` names the tables written in. */
 export function noteWrite(state: StoreState, text: string): void {
-  if (!isOpen(state)) return;
+  // Read once in a transaction and not at each of its writes, since a team pays for every row read.
+  if (state.open?.restoresNothing) return;
+  if (!isOpen(state)) {
+    if (state.open !== null) state.open.restoresNothing = true;
+    return;
+  }
   const virtual = state
     .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL TABLE%'")
     .map((row) => String(row.name))

@@ -185,6 +185,7 @@ export function openRestoration(
   }
   for (const { from } of floors)
     if (!Number.isSafeInteger(from) || from < 1) throw new TypeError("a floor is a whole number from 1");
+  if (state.open !== null) state.open.restoresNothing = false;
   state.engine.transactionSync(() => {
     for (const { at, step } of planned) {
       makeAt(state, at, step);
