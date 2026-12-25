@@ -4,7 +4,7 @@ import { type Audience } from "@civicsmith/intake-inbox";
 import { isShownGenuine, restsOf } from "@civicsmith/intake-sources";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { Bound, CreditLevel, LegFacts, LegTarget, WithheldAs } from "@civicsmith/slice-basis";
-import { OBSERVATION_ID, type PieceNamed } from "@civicsmith/slice-content";
+import { OBSERVATION_ID, observationsNamed, type PieceNamed } from "@civicsmith/slice-content";
 import type { HeldLeg, Subject } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { type Earns, earnsOf, type Look } from "./earns.ts";
@@ -132,8 +132,9 @@ function inheritsFrom(now: Now): LegFacts["inherits"] {
   }
 }
 
-/** What a leg is taken from where its source may not be named in public. Of several documents, the first of `document`
- *  and `shown_genuine` that any of them is. `told`: whether the record can tell that it is no worse. */
+/** What a leg is taken from where its source may not be named in public. Of several, the first of `document`,
+ *  `shown_genuine` and `account` that any of them is. A member's account has no source but whom it relays. `told`:
+ *  whether the record can tell that it is no worse. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 type Withheld = { readonly as: WithheldAs | null; readonly told: boolean };
@@ -142,14 +143,21 @@ function withheldAs(look: Look, target: LegTarget, earns: Earns): Withheld {
   if (earns.relaysUnnamed) return { as: "account", told: true };
   const under = documentsUnder(look, target, earns);
   let as: WithheldAs | null = null;
+  let told = under.whole;
   for (const document of under.documents) {
+    if (parseId(OBSERVATION_ID, document).ok) {
+      const [account = null] = observationsNamed(given.contents, whole, [document]);
+      told &&= account !== null;
+      if (account?.relays === "unnamed") as ??= "account";
+      continue;
+    }
     const rests = restsOf(given.sources, whole, document, "public");
     if (rests.ok && (rests.value === "no_source" || rests.value === "named")) continue;
     if (!rests.ok || !must(isShownGenuine(given.sources, whole, document), "a document just read"))
       return { as: "document", told: true };
     as = "shown_genuine";
   }
-  return { as, told: under.whole };
+  return { as, told };
 }
 /** The documents that what a leg names is taken from: a passage's own, those a law or an occurrence stands in, and
  *  those that a calculation's inputs were taken from; and whether they are all of them. */

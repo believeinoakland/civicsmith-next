@@ -451,6 +451,55 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  "a figure read in a member's own account is marked in a published case only where the account relays somebody unnamed":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const { id } = await t.asked("How many days were left?");
+      const read = async (relays: unknown) => {
+        const { observation } = await t.done("ann", recordObservation, {
+          words: "I counted 10 days.",
+          observedAt: "2026-12-01",
+          where: null,
+          basis: "I was there.",
+          relays,
+          draft: null,
+          project: null,
+        } as never);
+        const figure = { value: "10", sign: "+", precision: "exact" } as const;
+        const count = await t.done("ann", createCalculation, {
+          question: "How many days?",
+          terms: { counts: "days", population: null, definition: null, measuresOn: null },
+          period: { value: "2026", precision: "edtf", zone: "America/Los_Angeles" },
+          kind: "difference",
+          inputs: ["a", "b"].map((name) => ({
+            name,
+            ref: { figure, cites: { document: observation, extent: para(0) } },
+          })),
+          recipe: null,
+          threshold: null,
+          methodNote: null,
+          evidenceOf: [],
+          focus: null,
+        });
+        const { leg } = await t.cited(id, t.cites({ kind: "calculation", calculation: count.id }));
+        const as = async (asPublished: boolean) => {
+          const { axes } = await t.done("ann", strengthOf, { question: id, version: null, asPublished });
+          const said = axes.capture.legs.find((one) => one.leg === leg);
+          return said && { ...said, sourceWithheld: undefined, marked: said.sourceWithheld };
+        };
+        return [await as(false), await as(true)];
+      };
+      const [team, published] = await read(null);
+      assert.equal(team?.state, "counted");
+      assert.deepEqual(published, team);
+      const relayed = await read("unnamed");
+      assert.deepEqual(
+        relayed.map((one) => one?.marked),
+        [false, true],
+      );
+    },
+
   // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   "an account credited to the team counts only beside another person's, and a withheld source lowers a letter": async (
