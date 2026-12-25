@@ -37,6 +37,7 @@
     "@civicsmith/slice-publication": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
@@ -53,7 +54,6 @@
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
-    "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
@@ -75,6 +75,7 @@
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
+    "@civicsmith/world-questions": "workspace:*",
     "@civicsmith/world-sources": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

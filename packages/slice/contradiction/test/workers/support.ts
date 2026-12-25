@@ -21,7 +21,7 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export { ABOVE, actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 

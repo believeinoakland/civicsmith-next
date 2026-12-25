@@ -29,7 +29,7 @@ const DEPENDENCIES = [
   ),
   ...["capture", "file-safety", "interpretation", "review", "text", "withholding"].map((name) => `intake-${name}`),
   ...["entities", "money", "norms", "time"].map((name) => `substrate-${name}`),
-  ...["basis", "content", "inquiry"].map((name) => `slice-${name}`),
+  ...["basis", "citing", "content", "inquiry", "question-reading"].map((name) => `slice-${name}`),
 ];
 
 export const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
@@ -164,6 +164,8 @@ export const PARSE = {
     version: text,
     falsifier: S.falsifier,
     drafted: S.drafted,
+    acknowledged: S.leftOut(list(text)),
+    limited: S.leftOut(flag),
     turnedOut: S.turnedOut,
   }),
   contradictionQuestion: parser<ArgsOf<typeof C.contradictionQuestion>>({ question: text }),

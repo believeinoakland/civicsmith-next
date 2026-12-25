@@ -662,6 +662,7 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
     width,
     undetermined,
     typed: [],
+    numbers: rows.map(() => []),
     dialect,
   };
 }

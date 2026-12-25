@@ -327,6 +327,39 @@ export const Cases = casesObject({
     }
     assert.ok(met > 0, "no hunch was cited meanwhile");
   },
+  // canon:crekvg — Clearing a hunch means the case still holds without it
+  "an account older than a hunch is not concluded on, and one written from it holds that as a hunch": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { question, one, two } = await asked(w);
+    await w.version(question, "old", { claim: CLAIM });
+    await w.done("ann", C.moveVersion, { question, version: "old", to: "accepted", reason: null });
+    const { basis } = await w.shown(question);
+    const was = basis.legs.find((leg) => leg.leg === one)?.at ?? "";
+    const stated = { capture: null, connection: null };
+    const change = { question, leg: one, was, role: "supports" as const, stated, hunch: true, note: "A guess." };
+    await w.done("ann", C.changeLeg, { ...change, drafted: null, reason: "Nobody saw it." });
+    const concluding = async (version: string) => ({
+      question,
+      seen: await w.seen(question),
+      version,
+      falsifier: { none: true as const },
+      drafted: null,
+    });
+    assert.equal(await w.refused("ann", C.concludeQuestion, await concluding("old")), "hunch_uncleared");
+    await w.version(question, "new", { derivedFrom: "old", legs: [one, two], claim: CLAIM });
+    const { basis: written } = await w.done("ann", C.readVersion, { question, version: "new" });
+    assert.deepEqual(
+      written.legs.map((leg) => [leg.leg, leg.hunch]),
+      [
+        [one, true],
+        [two, false],
+      ],
+    );
+    assert.equal((await w.done("ann", C.concludeQuestion, await concluding("new"))).conclusion.claim, CLAIM);
+  },
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   "what the machine wrote of an account stays marked as its draft wherever a member carries it on": async (

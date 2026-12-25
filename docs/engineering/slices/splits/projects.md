@@ -1,5 +1,7 @@
 # How `slice/projects` is split
 
+> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `project-stances` 86 KB, `project-journal` 66, `projects` 82. The selection is `slice/project-journal`'s, with `NotFlaggedHere` and `CauseWithheld` in `slice/project-stances`: see [`w12-projects-contracts.md`](../port/owed/w12-projects-contracts.md).
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (149,040 bytes), item by item, by script. It differs from the earlier design (`projects-build.md`), whose third piece came to 88 KB.*
 
 **In short.** Yes, it can be cut into three packages of about **70, 49 and 72 KB**: where the project stands on its questions; its journal, that is, what its members write and the dates they set; and the project's own life and progress. Each stands on the one before, with no cycle. All three are at or under the 75 KB that one checker reads. The worst cost: "may this caller read this project" is one rule used by three packages, and the page, the forking of a project and expunging must each go through all three. Nothing members see changes.

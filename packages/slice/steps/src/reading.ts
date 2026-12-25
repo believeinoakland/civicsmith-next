@@ -99,6 +99,8 @@ type SaidHeld = {
   readonly wait?: string;
   readonly came?: boolean;
   readonly product?: C.Product;
+  readonly tie?: string;
+  readonly made?: C.TieMade;
   readonly look?: string;
   /** The later look an act brought. */
   readonly found?: LookId;
@@ -131,7 +133,10 @@ async function saidShown(eyes: Eyes, row: Row): Promise<C.StepActSaid | null | u
     }
     return null;
   }
-  if (said.product !== undefined) return (await eyes.product(said.product)) ? { product: said.product } : undefined;
+  if (said.product !== undefined) {
+    const { product, tie, made } = said;
+    return (await eyes.product(product)) ? { product, tie: tie as C.StepActId, made: made as C.TieMade } : undefined;
+  }
   if (said.cost !== undefined) return { cost: said.cost, amount: String(said.amount), currency: String(said.currency) };
   if (said.outcome !== undefined) return { outcome: said.outcome };
   return { day: said.day ?? null };

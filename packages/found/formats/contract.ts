@@ -185,8 +185,10 @@ export type Dialect = {
 
 /** A source read to its end: each row that holds a cell, as a list of cells from the extent's first column (`null` for
  * an empty or undetermined cell, which keeps its column), with the row number its sheet gave it; the first column's
- * number and the widest row's width; the undetermined and typed cells; and, for a delimited file, its dialect. A
- * delimited file's row is its record's number; no row is taken as a header. */
+ * number and the widest row's width; the undetermined and typed cells; for each row, the columns whose cell the file
+ * stores as a number, which no country's way of writing changes (`numbers`; none in a delimited file, all of whose cells
+ * are text); and, for a delimited file, its dialect. A delimited file's row is its record's number; no row is taken as a
+ * header. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 // canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
 export type CellsRead = {
@@ -198,6 +200,7 @@ export type CellsRead = {
   readonly width: number;
   readonly undetermined: readonly CellUndetermined[];
   readonly typed: readonly TypedCell[];
+  readonly numbers: readonly (readonly number[])[];
   readonly dialect: Dialect | null;
 };
 
@@ -260,11 +263,11 @@ export const readSheets: (
 export type SheetState = { readonly name: string; readonly state: "visible" | "hidden" | "very-hidden" };
 
 /** One formula cell as the file holds it: its sheet and A1 address, its formula as written (an XLS holds no text of one,
- * and what a program shows for its tokens is given), the value the file cached
- * (`null` for none) with its kind and, for a typed cell, its
- * stored value, whether it calls a volatile function, and, for a cell of an array formula (an ODS
- * matrix), the array's range. A shared formula's dependents are given their master's formula moved to their own cell,
- * and an array's other cells its formula. */
+ * and what a program shows for its tokens is given), the value the file cached (`null` for none) with its kind and, for a
+ * typed cell, its stored value, whether the file stores that value as text (so that a text `7` is told from the number;
+ * false of a typed cell, and where no value is cached), whether it calls a volatile function, and, for a cell of an
+ * array formula (an ODS matrix), the array's range. A shared formula's dependents are given their master's formula moved
+ * to their own cell, and an array's other cells its formula. */
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 export type FormulaCell = {
   readonly sheet: string;
@@ -273,6 +276,7 @@ export type FormulaCell = {
   readonly cached: string | null;
   readonly cachedKind: CellKind | null;
   readonly cachedStored: string | null;
+  readonly cachedAsText: boolean;
   readonly volatile: boolean;
   readonly array: string | null;
 };

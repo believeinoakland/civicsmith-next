@@ -7,7 +7,7 @@ const [repo, ...rest] = process.argv.slice(2);
 const write = rest.includes("--write"), only = rest.filter((a) => a !== "--write");
 const P = join(repo, "packages");
 const all = readdirSync(P).flatMap((t) => existsSync(join(P, t)) ? readdirSync(join(P, t)).filter((n) => existsSync(join(P, t, n, "package.json"))).map((n) => `${t}/${n}`) : []);
-all.push(...["tools/clock", "tools/template", "tools/world", "tools/world-acquisition", "tools/world-analysis", "tools/world-capture", "tools/world-norms", "tools/world-published", "tools/world-questions", "tools/world-sources"].filter((d) => existsSync(join(repo, d, "package.json"))).map((d) => `../${d}`));
+all.push(...["tools/clock", "tools/template", "tools/world", "tools/world-acquisition", "tools/world-analysis", "tools/world-capture", "tools/world-contradiction", "tools/world-norms", "tools/world-published", "tools/world-questions", "tools/world-sources"].filter((d) => existsSync(join(repo, d, "package.json"))).map((d) => `../${d}`));
 const bare = (s) => s.replace(/\/\*[^]*?\*\/|\/\/.*/g, "");
 const STMT = /export (type )?\{([^}]*)\} from "(@civicsmith\/[^"]+)";/g;
 const moved = new Map(), names = new Set(); // "old\0item" -> {to, handle}
