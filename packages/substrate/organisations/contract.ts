@@ -150,6 +150,7 @@ import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
+  officeReadAs as officeReadAsImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
@@ -906,6 +907,11 @@ export const correctOffice: Op<
   ArgumentsMalformed | NotAnAdministrator | EntityRefused,
   "authored"
 > = correctOfficeImpl;
+
+/** Takes the handle and an office, and returns the office to read in its place, the last that corrections lead to, or
+ *  itself (rule: an office). It answers at once. Internal: it applies no sight. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
 // ---- reads of lines and structure ----
 

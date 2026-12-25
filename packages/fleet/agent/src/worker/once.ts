@@ -4,7 +4,7 @@
 import type { Adapter, CallTold, OneAnswered, OneAsk } from "../../contract.ts";
 import { inPieces, piecesOf, type Storage, textAt, write } from "./kept.ts";
 import { chargeOwed, type Owed, owedAs } from "./owed.ts";
-import { type Sender, type Sent, settingsOf } from "./send.ts";
+import { LEAVE_MS, type Sender, type Sent, settingsOf } from "./send.ts";
 import { isAnswered, openingId, replyTo, statementAsked, toldLost, toldOf, withoutResults } from "./told.ts";
 
 export type OnceDeps = {
@@ -21,8 +21,8 @@ export type OnceDeps = {
 const BEGUN = "once:begun";
 const CAME = "once:came";
 const KEEP_MS = 10 * 60_000;
-/** Longer than its calls can take. */
-const LOST_MS = 25 * 60_000;
+/** Longer than its call and the statement before it can take. */
+const LOST_MS = LEAVE_MS + 5 * 60_000;
 const BUSY_EACH_MS = 3_000;
 const BUSY_MOST_MS = 5 * 60_000;
 const TELL_AFTER_MS = 60_000;
@@ -95,6 +95,7 @@ export class Once {
   async #one({ call, ai, leave, told, messages, answer }: OneAsk) {
     const { storage, sender, adapters, now, draw, pause, schedule } = this.#deps;
     const { presents, connecting, opening, mostWritten } = leave;
+    const over = now() + LEAVE_MS;
     const calls: CallTold[] = [];
     const charges: Record<string, Owed> = {};
     const main = { call, connecting, at: new Date(now()).toISOString() };
@@ -125,7 +126,7 @@ export class Once {
       });
       const since = now();
       for (;;) {
-        const sent = await sender.send({ call: id, ai, adapter, presents, outgoing, turns, conversation });
+        const sent = await sender.send({ call: id, ai, adapter, presents, outgoing, turns, conversation, until: over });
         if (sent !== "busy") return sent;
         if (now() - since > BUSY_MOST_MS)
           return { got: { what: "down" }, reached: false, charged: "account", log: null } satisfies Sent;

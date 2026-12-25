@@ -2,9 +2,8 @@
 
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { ADAPTERS, type AgentBinding, agent, answerDesk, type OneAsk } from "../../contract.ts";
+import { ADAPTERS, type AgentBinding, agent, answerDesk, CALL_MINUTES, type OneAsk } from "../../contract.ts";
 import { Claim } from "../../src/worker/claim.ts";
-import { CALL_MS } from "../../src/worker/send.ts";
 import worker, { type Env, Stretch } from "../../src/worker/worker.ts";
 import { AI, DONE, desk, gateway, HELD, LEAVE, only, order, says } from "./world.ts";
 
@@ -119,7 +118,7 @@ export const Cases = casesObject({
     const clock = { ms: Date.UTC(2100, 0) };
     const claim = () => new Claim({ storage: state.storage, now: () => clock.ms });
     assert.equal(await claim().take("a"), true);
-    clock.ms += CALL_MS;
+    clock.ms += CALL_MINUTES * 60_000;
     // By a program woken again, too.
     assert.equal(await claim().take("b"), false);
     const until = await claim().tend();
