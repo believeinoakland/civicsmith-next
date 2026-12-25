@@ -19,6 +19,7 @@ import {
   link,
   type Phrase,
   press,
+  type Reading,
   row,
   said,
   searchBox,
@@ -30,6 +31,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+import { failingTold, type Looks, notRunTold } from "./followed.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
@@ -280,14 +282,14 @@ export function aRegister(view: ProceedingView, proceeding: string): View {
         then: ({ written: { follow, stood } }) => remember({ ...recorded(memory), stood: stood ? follow : null }),
       }),
     ),
-    stoodSaid(memory.stood),
+    stoodSaid(memory.stood, atTimes(view.readings.stoodLooks)),
   );
 }
 /** That a register was followed already, and how: what was asked here changed nothing of it. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-const stoodSaid = (stood: Follow | null): ViewPart => {
+const stoodSaid = (stood: Follow | null, looks: Reading<Looks> | undefined): ViewPart => {
   if (stood === null) return null;
-  const { settings: asIs, running, subject } = stood;
+  const { settings: asIs, subject } = stood;
   const isElsewhere = !(subject.of === "register" && subject.about?.of === "proceeding");
   return layout(
     "box",
@@ -296,8 +298,9 @@ const stoodSaid = (stood: Follow | null): ViewPart => {
       identifier(registerIn(stood) ?? ""),
       said(codeWord("standing", asIs.every)),
       said(codeWord("following", asIs.access)),
-      ...(running.runs ? [] : running.why.map((why) => said(codeWord("following", why)))),
+      ...notRunTold(stood),
     ),
+    failingTold(stood, looks),
     isElsewhere ? note("screen.proceeding.register-stood-elsewhere") : null,
   );
 };

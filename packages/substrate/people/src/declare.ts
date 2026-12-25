@@ -83,11 +83,13 @@ export const PERSON_FACT_KINDS: readonly C.PersonFactKind[] = Object.freeze([
 
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const PEOPLE_EXPORT_CLASSES: typeof C.PEOPLE_EXPORT_CLASSES = Object.freeze({
   identity_claim: "exported",
   person_fact: "exported",
   contact: "never",
-  source_link: "never",
+  source_link: "leaves_locked",
+  source_link_removed: "leaves_locked",
   person_removed: "administrators_only",
   contact_removed: "never",
 });

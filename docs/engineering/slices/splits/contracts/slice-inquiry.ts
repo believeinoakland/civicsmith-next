@@ -766,6 +766,7 @@ export type WorkOrderRegistered = "work_order_registered";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export declare const registerWorkOrder: (inquiries: Inquiries, order: WorkOrder) => Outcome<true, WorkOrderRegistered>;
 /** Takes the handle and a question, and returns what work over it serves now, for the consumers of
- *  `slice/question-reading` and `slice/citing`; as nothing where no reader is registered. No answer tells it. */
+ *  `slice/question-reading`, `slice/citing`, `slice/understanding` and `slice/reevaluation`; as nothing where no reader
+ *  is registered. No answer tells it. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export declare const servesNow: (inquiries: Inquiries, question: QuestionId) => Serves;

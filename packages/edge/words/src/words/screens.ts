@@ -5536,6 +5536,14 @@ export const SCREEN_WORDS = {
   "screen.due-date.starts-service": { en: "Served on" },
   "screen.due-date.stated-day": { en: "The day it states" },
   "screen.due-date.stated-in": { en: "Stated in" },
+  "screen.due-date.take-back": { en: "Take back" },
+  "screen.due-date.take-back-gone": {
+    en: "This quotation doesn't stand on the duty any longer, so there is nothing to take back.",
+  },
+  "screen.due-date.take-back-says": {
+    en: "You can take back a quotation that shouldn't stand here, such as one made by mistake. That says nothing of the office: neither that it withdrew its answer, nor that the answer was false. What was quoted stays in the duty's history.",
+  },
+  "screen.due-date.taken-back": { en: "This quotation was taken back. It stays in the duty's history." },
   "screen.due-date.title": { en: "How this date was worked out" },
   "screen.due-date.to-event": { en: "The event it is counted from" },
   "screen.due-date.uncertain": { en: "because the rule can be read two ways, and each gives another day:" },
@@ -6454,6 +6462,10 @@ export const SCREEN_WORDS = {
   "screen.subject.ends-matched": { en: "Names matched:" },
   "screen.subject.event-undated": { en: "because the day of the event that sets its dates isn't known" },
   "screen.subject.follow-from-here": { en: "Follow from here" },
+  "screen.subject.follow-why-further": {
+    en: "because its latest looks don't say why, and those before them are not shown here",
+  },
+  "screen.subject.follow-why-untold": { en: "because its last looks can't be read, or don't say why" },
   "screen.subject.from": { en: "from" },
   "screen.subject.from-places": { en: "from the public offices of your team's places" },
   "screen.subject.from-system": { en: "from the records of {system}" },

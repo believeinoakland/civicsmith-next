@@ -53,8 +53,8 @@ export const matterDocument = (fields: ObligationFields): string | null =>
   fields.matter !== null && "document" in fields.matter ? fields.matter.document : null;
 
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis; the focus: a project the member has joined, or the one that stands; and each citation the
- *  version before does not hold already, asked of the record. */
+ *  hypothesis; the focus: a project the member has joined, or the one that stands; and each citation, answer quoted and
+ *  due date's rule that the version before does not hold already, asked of the record and of the profiles. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function judgeForWrite(
   state: ObligationsState,
@@ -65,7 +65,7 @@ export async function judgeForWrite(
 ): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return fence;
-  const judged = await judgeFields(state, ctx, value);
+  const judged = await judgeFields(state, ctx, value, before?.fields ?? null);
   if (!judged.ok) return judged;
   const focus = judged.value.focus;
   // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.

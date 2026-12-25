@@ -116,7 +116,7 @@ async function putBack(s: DurableObjectState, left: Left): Promise<World> {
   );
   for (const table of tables) value(restoreRows(restorer, ATTRIBUTION, table, 0, left.rows.get(table.table) ?? []));
   value(restoreTombstones(restorer, ATTRIBUTION, "corpus", 0, left.markers));
-  value(closeRestoration(restorer));
+  while (!value(closeRestoration(restorer)));
   return w;
 }
 

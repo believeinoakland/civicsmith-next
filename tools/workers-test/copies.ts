@@ -97,7 +97,7 @@ export function takeCopy(store: StoreContract, state: DurableObjectState, databa
   );
   const rows: Record<string, Rows> = {};
   for (const table of tables) {
-    if (table.exportClass === "never" || table.derivedFrom.length > 0) continue;
+    if (["never", "leaves_locked"].includes(table.exportClass) || table.derivedFrom.length > 0) continue;
     const all: Rows[number][] = [];
     for (let after: string | null = null; ; ) {
       const page: { readonly rows: Rows; readonly next: string | null } = value(
@@ -142,7 +142,7 @@ export function putBack(store: StoreContract, database: object, by: string, take
   }
   for (const [scope, markers] of Object.entries(taken.markers))
     value(its.restoreTombstones(restorer, by_, scope, 0, markers));
-  value(its.closeRestoration(restorer));
+  while (value(its.closeRestoration(restorer)) !== true);
 }
 
 /** Does a rebuild to its end, and returns how many calls it took. */
