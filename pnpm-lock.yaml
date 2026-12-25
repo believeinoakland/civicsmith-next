@@ -2008,6 +2008,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser

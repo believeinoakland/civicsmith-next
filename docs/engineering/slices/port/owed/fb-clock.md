@@ -4,7 +4,7 @@
 
 ## Met
 
-- `tools/world`, `intake/fetch`, `intake/attestations`, `intake/member-sign-ins`, `slice/find`, `slice/standing`, `slice/steps`: `nfbztdag1`, their part. Their copy is gone.
+- `tools/world`, `intake/fetch`, `intake/attestations`, `intake/file-safety`, `intake/member-sign-ins`, `slice/find`, `slice/standing`, `slice/steps`: `nfbztdag1`, their part. Their copy is gone.
 
 ## Owed by others
 
@@ -12,7 +12,6 @@
 
 - `intake/capture` (its next unit after the family's landing): `test/workers/time.ts` goes, imports from `@civicsmith/clock`.
 - `intake/sources` (wave 5): `test/workers/time.ts` goes, imports from `@civicsmith/clock`.
-- `intake/file-safety` (wave 6, `claude/w6-family`): `test/workers/time.ts` goes, imports from `@civicsmith/clock`. It is the same clock.
 - `intake/acquisition` (wave 6): `test/workers/time.ts` goes, imports from `@civicsmith/clock`.
 - `slice/content` (wave 7): `test/workers/time.ts` goes, imports from `@civicsmith/clock`, which has no `really`: `travelling.cases.ts` waits 300 real milliseconds by it, and needs a wait on the clock in its place.
 - `slice/operations` (wave 7): `test/workers/time.ts` goes, imports from `@civicsmith/clock`.
