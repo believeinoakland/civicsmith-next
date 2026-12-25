@@ -2,6 +2,7 @@
 // member's act that takes one up, performing what it proposes as the member's own, the uptake kept.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -362,10 +363,11 @@ export async function setAsideTimeProposalRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  if (args.value.reason !== null && beginsWithAddress(args.value.reason)) return refuse("text_malformed");
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));

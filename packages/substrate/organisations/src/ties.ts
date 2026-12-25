@@ -36,7 +36,7 @@ import {
 import { entityAt, holdLine, isTie, lineRow, lineView, testimony, withdrawalOf } from "./lines.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass } from "./passes.ts";
-import { json, memberText, pageLimit, text } from "./shapes.ts";
+import { json, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_ITEM, TIE_NOTICED } from "./tables.ts";
 import { NOT_STATED } from "./validity.ts";
@@ -75,7 +75,8 @@ export async function declareTieRun(
     return refuse("vocabulary_unknown", aboutField("capacity"));
   if (!oneOf(ATTRIBUTIONS, args.value.attribution)) return refuse("vocabulary_unknown", aboutField("attribution"));
   const attribution = args.value.attribution;
-  const note = memberText(args.value.note);
+  // The note is the reason of the act.
+  const note = memberReason(args.value.note);
   if (note === null) return refuse("text_malformed", aboutField("note"));
   // A declared tie is a line, and no line names a hypothesis.
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level

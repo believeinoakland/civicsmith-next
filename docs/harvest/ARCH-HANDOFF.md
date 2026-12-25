@@ -1,14 +1,14 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 21:06 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family`, `claude/fg-money` with `claude/fg-money-sums`, `claude/fs-safe-views` and `claude/tc-screens`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 18:41, and three questions were raised after it ("With Bob").
+**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family` and `claude/fg-money` with `claude/fg-money-sums`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 21:03, and no question is open.
 
 ## To do first
 
 1. Tell Port #19 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:41:13 UTC on 25 December is recorded (items 753 to 774), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 797.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762 and 764 to 769, are numbered; two are left out as not settled, one of 757 (item [786](rulings/786.md)) and one of 768 (item [795](rulings/795.md)), and both hang on `q82mhe2b5` (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December is recorded (items 753 to 774, and 799), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 800.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771 and 772, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
@@ -25,9 +25,9 @@ As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 | 12 | none | `slice/projects`, `project-stances`, `project-journal` |
 | 13 | none | `slice/case-preparation`, `case-evidence`, `case-checks` |
 | 14 | none | `slice/action`, `action-keeping`, `litigation-holds`, `action-dates`; after `slice/determinations` |
-| beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748) | `intake/safe-views` and `file-tools`, whose contracts are on `main` (740); `substrate/money-sums`, which passes money's items on until its code moves; `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
+| beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748) | `intake/file-tools`, whose contract is on `main` (740; `intake/safe-views` is built, 771, item [797](rulings/797.md)); `substrate/money-sums`, which passes money's items on until its code moves; `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
 
-**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)) and `tool/team-copy` (767, item [794](rulings/794.md)); then the screens (`claude/tc-screens`). None can be taken before them.
+**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)), `tool/team-copy` (767, item [794](rulings/794.md)) and the screens (772, item [798](rulings/798.md)). All its units are in.
 
 **What is held:**
 
@@ -44,7 +44,7 @@ As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 **Nothing else that the port has asked for waits,** but what is listed below. File safety's three (`5e6awq`, `9td2dh`), `kernel/record-forms` (`2aj85f`), `substrate/money-sums` (`h4cjzp`) and `substrate/obligation-forms` (`2c0b51`) are folded.
 
-**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. Thirteen packages of the substrate and `intake/interpretation` owe it by flaw notices, and `intake/file-safety` by `n15ayfpy1`. The other packages above the substrate that keep reasons haven't been gone through.
+**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. Thirteen packages of the substrate and `intake/interpretation` owe it by flaw notices. The other packages above the substrate that keep reasons haven't been gone through.
 
 **To apply one:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in its item; `canon applied <question> <change> --as architect`.
 
@@ -56,13 +56,9 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**Three questions are open in the viewer,** counted with `canon questions` at 20:57 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
+**No question is open in the viewer,** as `canon questions` said at 21:05 UTC on 25 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
 
-- **`qbvwmqbbs`, on `jarf3z`** (raised by Port #18): may a member still remove, for good, an import from a public register, with the filter it was given? A filter can hold a private person's name. Recommended: no, as for a follow. *It holds:* how the code of `slice/register-imports` treats that act, which is to be written by the recommended option; the other two cost least if he answers before then. The canon already says it is never removed whole, by the session's reading in item [716](rulings/716.md) (2). **That part of `jarf3z` is left as it is until he answers.**
-- **`q82mhe2b5`, on `8gg67j`** (raised with pull request 757): does he agree that a project's watch of an address goes on where a member who sees less can tell from it that something withheld is still named there? Decided so while he was away, and built (item [786](rulings/786.md)). *It holds:* nothing now; `slice/projects` will be written on it. A decision of 768 hangs on it too (item [795](rulings/795.md) (5)). **`8gg67j` is left as it is until he answers.**
-- **`qp3e3yy3j`, on `qcd0r4`:** may a finding rest anew on an edition that the team has withdrawn? Decided while he was away: no, whether cited for the first time or carried into a new account of a question. *It holds:* nothing; it is built in `slice/question-reading`, on a branch, and another answer changes that package alone. **`qcd0r4` is left as it is until he answers.**
-
-He answered all before it by 18:41 UTC that day, the last ones each "As recommended." (items [769](rulings/769.md) to [774](rulings/774.md)).
+He answered the last three between 21:00 and 21:03 UTC that day, each "As recommended." (item [799](rulings/799.md)): how the code of `slice/register-imports` treats the removing of an import waits for nothing any more.
 
 **No cut waits for his eye.** *Not drawn:* `intake/capture` and `slice/find` have no room for an addition; `intake/interpretation` stands at 91,912 bytes. Each drawing goes to him first (528).
 
