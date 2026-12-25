@@ -90,7 +90,7 @@ By the architecture role, **right before the code lands and not with this paper,
   - `slice/docket`: `56sarz`; of `5mwm51` the three it cites, `rmtktn`, `18rb1g` and `6vd4ys`. It has no consumer, so `d9hd76` goes.
   - `slice/docket-inbox`: `56sarz`, `5mwm51`, `d9hd76`.
   - `slice/docket-signing`: `56sarz`, `5mwm51`, `d9hd76`, and `kmjrr7`, which it alone implements.
-- `71d1gb` goes with the code: its three points are built then. `399deg` and `wp95fe` go or are narrowed as `w5-publication-contracts.md` says, the owner's acts being these.
+- `71d1gb` goes with the code: its three points are built then. `399deg` is retired already (686; `c3t4vvz9y`). `wp95fe` is narrowed again then: the owner's act that lifts a refusal is here.
 - `ORDER.md`, "Canon entries": none of the entries it lists names a package of this family, so none is reworded for it.
 
 ## Must act
