@@ -14,6 +14,9 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-norms"
+    },
+    {
       "path": "../../../../found/jurisdictions"
     },
     {

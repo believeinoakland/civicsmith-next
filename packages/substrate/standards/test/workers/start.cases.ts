@@ -26,7 +26,7 @@ export const Cases = casesObject({
 
   "a start after the core has opened is refused with the core's code": async (s) => {
     const w = await world(s, { unstarted: true });
-    const refused = startStandards(w.start.ops, w.norms);
+    const refused = startStandards(w.normsOps, w.norms, w.bindings);
     assert.deepEqual(refused, { ok: false, code: "registration_refused", kernelCode: "kinds_closed" });
   },
 
@@ -34,7 +34,7 @@ export const Cases = casesObject({
     let refused: unknown;
     await world(s, {
       unstarted: true,
-      before: (norms, _start, ops) => {
+      before: ({ norms, bindings, ops }) => {
         value(
           registerLayer(norms, {
             layer: pkg("substrate-impostor"),
@@ -46,7 +46,7 @@ export const Cases = casesObject({
             detail: {},
           }),
         );
-        refused = startStandards(ops, norms);
+        refused = startStandards(ops, norms, bindings);
       },
     });
     assert.deepEqual(refused, { ok: false, code: "registration_refused", kernelCode: "claimed" });
@@ -56,8 +56,8 @@ export const Cases = casesObject({
     let refused: unknown;
     await world(s, {
       unstarted: true,
-      before: (norms, start) => {
-        refused = startStandards(start.ops, norms);
+      before: ({ norms, bindings, normsOps }) => {
+        refused = startStandards(normsOps, norms, bindings);
       },
     });
     assert.deepEqual(refused, { ok: false, code: "op_not_owned" });
@@ -67,11 +67,11 @@ export const Cases = casesObject({
     let refused: unknown;
     await world(s, {
       unstarted: true,
-      before: (norms, _start, ops) => {
+      before: ({ norms, bindings, ops }) => {
         value(
           provideOp(ops, readStandard, async () => ({ ok: false as const, code: "norm_unknown" as const }), null, null),
         );
-        refused = startStandards(ops, norms);
+        refused = startStandards(ops, norms, bindings);
       },
     });
     assert.deepEqual(refused, { ok: false, code: "op_name_taken" });

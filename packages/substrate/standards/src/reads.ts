@@ -4,9 +4,15 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
-import { type Adoption, type AdoptionHeld, adoptionsOf, binds } from "@civicsmith/substrate-norm-binding";
+import {
+  type Adoption,
+  type AdoptionHeld,
+  adoptionsOf,
+  type BindingFactId,
+  binds,
+} from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
-import { type FactId, type Norm, type NormId, normOf, normsOfKinds } from "@civicsmith/substrate-norms";
+import { type Norm, type NormId, normOf, normsOfKinds } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import {
   DESIGNATION_MAX,
@@ -148,7 +154,7 @@ function decided(one: Dated): C.EditionInForce {
 }
 
 const undetermined = (why: "none_decides" | "two_decide" | "start_undetermined", among: readonly Dated[]) =>
-  ({ answer: "undetermined", why, adoptions: among.map((one) => one.held.adoption.id) as FactId[] }) as const;
+  ({ answer: "undetermined", why, adoptions: among.map((one) => one.held.adoption.id) as BindingFactId[] }) as const;
 
 /** Which edition the body's adoptions put in force on the date: the adoption that started last on or before it decides.
  *  A start the call cannot read as days, or a band holding the date, leaves it undetermined; so do two adoptions that
@@ -192,14 +198,14 @@ export function editionAtOf(
   const [any] = editions;
   if (any === undefined) return accept(undetermined("none_decides", []));
   // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
-  const body = binds(state.norms, ctx, { norm: any.norm.id, body: ask.body, date: ask.date });
+  const body = binds(state.bindings, ctx, { norm: any.norm.id, body: ask.body, date: ask.date });
   if (!body.ok) {
     if (body.code === "norm_unknown") throw new TypeError("standards: an edition just read is unknown to the core");
     return refuse(body.code);
   }
   const adoptions: Dated[] = [];
   for (const edition of editions) {
-    const held = adoptionsOf(state.norms, ctx, edition.norm.id);
+    const held = adoptionsOf(state.bindings, ctx, edition.norm.id);
     if (!held.ok) throw new TypeError("standards: an edition just read is unknown to the core");
     for (const one of held.value) if (one.adoption.body === ask.body) adoptions.push({ held: one, edition });
   }
@@ -246,7 +252,7 @@ export async function editionInForceRun(
 export function adoptionDetail(standards: C.Standards, ctx: CallContext, adoption: Adoption): C.AdoptionDetail | null {
   const state = StandardsState.of(standards);
   if (!standardOf(state, ctx, adoption.norm).ok) return null;
-  const listed = adoptionsOf(state.norms, ctx, adoption.norm);
+  const listed = adoptionsOf(state.bindings, ctx, adoption.norm);
   if (!listed.ok || !listed.value.some((one) => one.adoption.id === adoption.id)) return null;
   return adoption.detail as unknown as C.AdoptionDetail;
 }
