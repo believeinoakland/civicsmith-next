@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
-import type { ContributeReader, Money, PositionReader } from "@civicsmith/substrate-money";
+import type { Money, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
 import type {
   BindingReader,
@@ -60,7 +60,6 @@ export class OrgState {
   readonly time: Time;
   readonly money: Money;
   readonly jurisdiction: JurisdictionReader;
-  readonly contribute: ContributeReader;
   readonly cover: CoverReader;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
@@ -86,7 +85,6 @@ export class OrgState {
     this.time = given.time;
     this.money = given.money;
     this.jurisdiction = given.jurisdiction;
-    this.contribute = given.contribute;
     this.cover = given.cover;
     this.#clock = given.clock;
   }

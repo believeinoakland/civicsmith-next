@@ -3,6 +3,7 @@
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { UnitShown } from "@civicsmith/intake-text";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type {
   CitedPassage,
@@ -448,6 +449,27 @@ export const passageNamed = (names: Names, { document, extent, ...held }: CitedP
       : together(documentNamed(names, document), called(", "), called(extent.ref)),
     ...doubtsOf(held),
   );
+
+/** What was read where a passage begins. */
+export type Words = { readonly items: readonly UnitShown[] };
+export const askWordsOf = ({ document, extent }: CitedPassage): Ask<Words> =>
+  taken(
+    look(OPS.readText, { document, from: { place: extent as never }, limit: 1 }),
+    ({ items }): Words => ({ items }),
+  );
+/** The words that stand where a passage begins, as they were read, or that they could not be; none of one that is a whole
+ *  document. Whether the passage ends with them can be told only where the part of the document that was read is the
+ *  passage itself. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function wordsSaid({ extent }: CitedPassage, words: Reading<Words> | undefined): ViewPart {
+  if (extent.kind === "document") return null;
+  if (words === undefined || words.is === "waiting") return note("screen.shell.loading");
+  if (words.is !== "read") return undetermined(said("screen.subject.words-unread"));
+  const [unit] = words.value.items;
+  if (unit === undefined) return note("screen.subject.words-none");
+  const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+  return together(layout("passage", written(unit.text)), isWhole ? null : note("screen.subject.words-begin"));
+}
 
 // ---- what a claim rests on ----
 

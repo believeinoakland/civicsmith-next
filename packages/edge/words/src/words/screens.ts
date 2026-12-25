@@ -5392,13 +5392,25 @@ export const SCREEN_WORDS = {
   "screen.due-date.by-commitment-means": {
     en: "Its own word, with the passage that says so. It is never called a deadline the law sets.",
   },
+  "screen.due-date.by-contract": { en: "A day that a contract states" },
+  "screen.due-date.by-contract-means": {
+    en: "It binds the contract's parties, with the passage that says so. It is no deadline the law sets, unless a law or an order makes it one: then choose that.",
+  },
   "screen.due-date.by-dependency": { en: "It has to come before an event" },
   "screen.due-date.by-dependency-means": {
     en: "Such as a report that should be out before the vote. It moves when the event moves, and is no legal deadline.",
   },
-  "screen.due-date.by-rule": { en: "A law or an order" },
+  "screen.due-date.by-law": { en: "A day that a law or an order states itself" },
+  "screen.due-date.by-law-means": {
+    en: "Such as the day by which a court's order wants papers filed, with the passage that says so. Nothing is counted. It is a deadline the law sets.",
+  },
+  "screen.due-date.by-report": { en: "A day that a report recommends" },
+  "screen.due-date.by-report-means": {
+    en: "Such as a grand jury's or an audit's, with the passage that says so. It is the report's day, neither the office's own word nor a deadline the law sets.",
+  },
+  "screen.due-date.by-rule": { en: "A rule of your places, counted from a day" },
   "screen.due-date.by-rule-means": {
-    en: "Counted as the rules of your places say, from the day that starts it. Only this is a deadline the law sets.",
+    en: "Such as ten days from when a request came in. The rule gives the time, and the days are counted here. It is a deadline the law sets.",
   },
   "screen.due-date.by-window": { en: "Your team's own date" },
   "screen.due-date.by-window-means": {
@@ -5427,6 +5439,10 @@ export const SCREEN_WORDS = {
   "screen.due-date.counted-from": { en: "Counted from" },
   "screen.due-date.cutoff": { en: "What comes in after {time} counts from the next day:" },
   "screen.due-date.day-needed": { en: "Give the day first." },
+  "screen.due-date.day-law": { en: "The law or order that states the day" },
+  "screen.due-date.day-law-ask": { en: "Ask on its own page, for the day this falls due" },
+  "screen.due-date.day-law-held": { en: "Whether that held on the day" },
+  "screen.due-date.do-quote": { en: "Quote it here" },
   "screen.due-date.do-work-out": { en: "Work out the due date" },
   "screen.due-date.do-work-out-means": { en: "Counts it and shows each step. Nothing is recorded." },
   "screen.due-date.due": { en: "Due" },
@@ -5462,6 +5478,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.no-occurrence": {
     en: "This date isn't there any more. What it was counted from may have been corrected.",
   },
+  "screen.due-date.not-checked": {
+    en: "That this passage states the day, and whose day it is, is what you said here. Civicsmith has not checked it.",
+  },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
   "screen.due-date.not-read": { en: "because a date it is counted from can't be read" },
@@ -5476,6 +5495,12 @@ export const SCREEN_WORDS = {
   "screen.due-date.own-day": { en: "The day your team sets" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
+  "screen.due-date.quote": { en: "Quote what the office answered" },
+  "screen.due-date.quote-needed": { en: "Choose what its answer says first." },
+  "screen.due-date.reported-means": {
+    en: "A member found the office's answer and said which one it is. The answers are named as your places word them; beneath each stand the passage and the office's own words there, or the document alone where no part of it was cited. Whether it is so is not judged here.",
+  },
+  "screen.due-date.reported-none": { en: "No answer of the office is quoted yet." },
   "screen.due-date.rests-on": { en: "It rests on" },
   "screen.due-date.rule": { en: "Which rule sets it" },
   "screen.due-date.rule-changes": { en: "its text changes" },
@@ -5742,6 +5767,10 @@ export const SCREEN_WORDS = {
   "screen.money.withdrawn": { en: "withdrawn" },
   "screen.money.withdrawn-by": { en: "Withdrawn by {member}:" },
   "screen.money.written-help": { en: "In the words of the source, without an address or a telephone number." },
+  "screen.proceeding.acting-for": { en: "The public body they act for" },
+  "screen.proceeding.acting-for-help": {
+    en: "Only for somebody outside government, such as a contractor. Leave it empty for a public body.",
+  },
   "screen.proceeding.add-party": { en: "Add a party by role" },
   "screen.proceeding.ahead-unread": { en: "what is still to come could not be read just now" },
   "screen.proceeding.ahead-waiting": { en: "what is still to come is being read" },
@@ -5771,8 +5800,15 @@ export const SCREEN_WORDS = {
   "screen.proceeding.decision-needed": { en: "Choose the decision first." },
   "screen.proceeding.decisions": { en: "Decisions and orders" },
   "screen.money.total": { en: "Work out a total of these figures" },
+  "screen.proceeding.decisions-paged": {
+    en: "Only the decisions on the page shown in the list above can be chosen. Turn its page for the others.",
+  },
   "screen.proceeding.enter-decision": { en: "Enter a decision or an order" },
   "screen.subject.money-of": { en: "Its money" },
+  "screen.proceeding.enforcer": { en: "The office that can enforce it" },
+  "screen.proceeding.enforcer-help": {
+    en: "Needed for somebody outside government. Leave it empty for a public body, unless the document names one.",
+  },
   "screen.proceeding.facts": {
     en: "Which form, which court and which deadline are facts shown here, never advice on what to file.",
   },
@@ -5783,6 +5819,7 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.forum-needed": { en: "Choose the court or other forum first." },
   "screen.proceeding.forum-stays": { en: "Leave this empty to keep the one entered." },
+  "screen.proceeding.hold-order": { en: "Hold an order as an obligation" },
   "screen.proceeding.kind": { en: "What kind of proceeding it is" },
   "screen.proceeding.kind-gone": {
     en: "Your places no longer list the kind it was entered as, or differ on it. Choose one that they list.",
@@ -5813,6 +5850,10 @@ export const SCREEN_WORDS = {
   "screen.proceeding.link-kind-needed": { en: "Say what the decision does to it." },
   "screen.proceeding.link-source": { en: "The passage of the decision that does so" },
   "screen.proceeding.list-none": { en: "Your team's record has no proceeding yet." },
+  "screen.proceeding.maker": { en: "Who made the report" },
+  "screen.proceeding.maker-help": {
+    en: "Such as a grand jury or an auditor. If you leave it empty, the duty names the report alone.",
+  },
   "screen.proceeding.new": { en: "Enter a proceeding" },
   "screen.proceeding.new-name": { en: "What it is called" },
   "screen.proceeding.new-name-help": {
@@ -5827,6 +5868,29 @@ export const SCREEN_WORDS = {
   "screen.proceeding.not-verified": { en: "Citation not verified" },
   "screen.proceeding.number": { en: "Its number, as the court writes it" },
   "screen.proceeding.number-needed": { en: "Write its number first." },
+  "screen.proceeding.obligor": { en: "Who has to do it" },
+  "screen.proceeding.obligor-help": {
+    en: "The office, organization or person that the order names. A person only where the order binds them by name or by what they do.",
+  },
+  "screen.proceeding.obligor-help-report": {
+    en: "The office or organization that the report names. A report binds no person.",
+  },
+  "screen.proceeding.obligor-needed": { en: "Choose who has to do it first." },
+  "screen.proceeding.order-act": { en: "What has to be done" },
+  "screen.proceeding.order-act-needed": { en: "Write what has to be done." },
+  "screen.proceeding.order-by": { en: "By which day" },
+  "screen.proceeding.order-by-needed": { en: "Give the day that the order or report states." },
+  "screen.proceeding.order-clause": { en: "The paragraph that says so" },
+  "screen.proceeding.order-clause-help": { en: "Such as paragraph 4 of the order." },
+  "screen.proceeding.order-clause-needed": { en: "Name the paragraph that says so." },
+  "screen.proceeding.order-from": { en: "Where it comes from" },
+  "screen.proceeding.order-from-decision": { en: "A decision or an order made in this proceeding" },
+  "screen.proceeding.order-from-needed": { en: "Say where it comes from first." },
+  "screen.proceeding.order-from-report": {
+    en: "A recommendation in a report that belongs to this proceeding, such as a grand jury's or an auditor's",
+  },
+  "screen.proceeding.order-needed": { en: "Choose the decision or order first." },
+  "screen.proceeding.order-source": { en: "The passage that states it, with its day" },
   "screen.proceeding.orders": { en: "Orders, held as obligations" },
   "screen.proceeding.orders-none": { en: "Nothing that an order or a report here requires is held yet." },
   "screen.proceeding.parties": { en: "Parties" },
@@ -5859,6 +5923,9 @@ export const SCREEN_WORDS = {
   },
   "screen.proceeding.register-title": { en: "The register" },
   "screen.proceeding.register-unread": { en: "Not read yet" },
+  "screen.proceeding.reported-later": {
+    en: "An answer that comes later is quoted then on the page of this duty, How this date was worked out.",
+  },
   "screen.proceeding.role": { en: "Its role" },
   "screen.proceeding.role-needed": { en: "Choose the party's role first." },
   "screen.proceeding.rows-added": { en: "new entries: {count}" },
@@ -5882,6 +5949,26 @@ export const SCREEN_WORDS = {
   "screen.subject.places-differ": { en: "because your team's places differ on it" },
   "screen.subject.places-none": { en: "Your team has chosen no place, so there is nothing to choose from here." },
   "screen.subject.proceeding-of": { en: "Its parties, register and orders" },
+  "screen.subject.reported": { en: "What the office reported about it" },
+  "screen.subject.reported-another": { en: "Quote another answer" },
+  "screen.subject.reported-another-means": {
+    en: "Keeps this one, and asks for the next: an office may answer a finding and a recommendation, each by itself.",
+  },
+  "screen.subject.reported-help": {
+    en: "Only where the office has answered. Choose what its answer says; otherwise choose nothing. The answers are named as your places word them, and the passage has the office's own words. Nothing here judges it.",
+  },
+  "screen.subject.reported-out": { en: "Take it out" },
+  "screen.subject.reported-out-means": { en: "Leaves this answer out of what is recorded." },
+  "screen.subject.reported-source": { en: "The passage in which the office says so" },
+  "screen.subject.reported-source-needed": { en: "Choose the passage in which the office says so." },
+  "screen.subject.status-unread": { en: "(its words could not be read just now)" },
+  "screen.subject.status-waiting": { en: "words that are still being read" },
+  "screen.subject.statuses-differ": {
+    en: "Your places say different things by these, so they can't be chosen:",
+  },
+  "screen.subject.statuses-none": {
+    en: "The places your team chose list no answer that an office gives, so none can be quoted here.",
+  },
   "screen.subject.timeline-of": { en: "Timeline" },
   "screen.timeline.about-known": { en: "the exact day isn't known" },
   "screen.timeline.absent": {
@@ -6319,11 +6406,6 @@ export const SCREEN_WORDS = {
   },
   "screen.standard.why": { en: "Why your team holds it:" },
   "screen.standard.withdraw": { en: "Withdraw this, with a reason" },
-  "screen.standard.words-begin": {
-    en: "These are the words where the passage begins. It may be shorter, or go on further in the document.",
-  },
-  "screen.standard.words-none": { en: "No words were read there." },
-  "screen.standard.words-unread": { en: "because its words could not be read just now" },
   "screen.subject.choose": { en: "Choose one" },
   "screen.subject.choose-more": { en: "There may be more. Use more of the words to find others." },
   "screen.subject.choose-other": { en: "Choose another" },
@@ -6428,6 +6510,11 @@ export const SCREEN_WORDS = {
   "screen.subject.whom-people": { en: "Open People" },
   "screen.subject.whom-words": { en: "A name" },
   "screen.subject.word-of": { en: "{member}'s own word:" },
+  "screen.subject.words-begin": {
+    en: "These are the words where the passage begins. It may be shorter, or go on further in the document.",
+  },
+  "screen.subject.words-none": { en: "No words were read there." },
+  "screen.subject.words-unread": { en: "because its words could not be read just now" },
   "screen.subject.zone-needed": {
     en: "A day can't be recorded without a time zone, and none is known for your team's place. An administrator sets it in the team's settings.",
   },

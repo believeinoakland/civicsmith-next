@@ -25,7 +25,7 @@ Export classes: every table that holds a secret or a digest of one is never expo
 
 Outside secrets kept sealed under the key the composition root gives `startCredentials`: a package declares its purposes, is bound once, and then keeps, lists, opens for one call and destroys its own secrets, and in any call that may open one replaces it in place, so that a provider's sign-in token traded during a run is not lost. With no key set, nothing is sealed or opened. The password confirmer answers whether the caller's session knows its member's password: registered with `kernel/ops`, whose door asks it of every act that declares it needs the password (here approving a signing key and issuing recovery codes or a reset link), and given to packages whose act takes the password among its arguments. It and `changePassword` count a wrong password with refused sign-ins, and are paused with them.
 
-`awayCredentials` gives the composition root what makes the credential of a member away, for the package that keeps standing questions and the one that publishes signed cases alone: the context it is admitted to carries that member's sight as it stands, only reads and reaches no op.
+`awayCredentials` gives the composition root what makes the credential of a member away, for the package that keeps standing questions, the one that publishes signed cases and `intake/source-parts`, which locks each member's part of a team's copy, alone: the context it is admitted to carries that member's sight as it stands, only reads and reaches no op.
 
 `pendingKeysReader` answers an administrator's session the signing keys that wait for approval, for the package that makes each member's feed.
 

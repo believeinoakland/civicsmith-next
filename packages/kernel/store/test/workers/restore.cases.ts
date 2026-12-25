@@ -14,6 +14,7 @@ import {
   type ExportedTombstone,
   type Exporter,
   exportIdFloors,
+  exportPurges,
   exportRows,
   exportTables,
   exportTombstones,
@@ -112,7 +113,7 @@ type Carried = {
 function carriedFrom(exporter: Exporter, limit = 2): Carried {
   const tables = SCOPES.flatMap((scope) =>
     exportTables(exporter, scope).flatMap(({ owner, table, step, exportClass, derivedFrom }) => {
-      if (exportClass === "never" || derivedFrom.length > 0) return [];
+      if (exportClass === "never" || exportClass === "leaves_locked" || derivedFrom.length > 0) return [];
       const pages: (readonly Row[])[] = [];
       for (let after: string | null = null; ; ) {
         const page: { readonly rows: readonly Row[]; readonly next: string | null } = value(
@@ -342,6 +343,46 @@ export const Cases = casesObject({
       { owner: RESTORE, component: RESTORE, actor: "operator" },
     ]);
   },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "of a table that leaves locked an exporter answers its class alone, and a restoration is held to none of its rows":
+    async (state) => {
+      const links = value(declareTable({ ...notesTable("links"), exportClass: "leaves_locked" }));
+      const from = bound(state, [links]);
+      value(registerHoldCheck(from.store, async () => false));
+      write(
+        from.handle,
+        sql`INSERT INTO ${links} (id, bundle) VALUES ('kept', NULL), ('gone', NULL), ('purged', 'B1')`,
+      );
+      await expunged(from.handle, links, { id: "gone" });
+      value(await purge(from.store, STORE_NAME, { form: "bundle", bundle: "B1" as Id<string> }));
+      const exporter = value(nameExporter(from.store, pkg("slice-export")));
+      assert.deepEqual(
+        exportTables(exporter, "corpus").map(({ table, exportClass }) => [table, exportClass]),
+        [["links", "leaves_locked"]],
+      );
+      refusedWith(exportRows(exporter, "corpus", APP, "links", null, 10), "rows_withheld");
+      const markers = value(exportTombstones(exporter, "corpus", 0, 10));
+      assert.deepEqual([markers.tombstones, markers.withheld], [[], 1]);
+      assert.deepEqual(value(exportPurges(exporter, "corpus", 0, 10)).purges, []);
+
+      const copy = carriedFrom(exporter);
+      await emptied(state);
+      const { store, handle } = bound(state, [links]);
+      const restorer = value(nameRestorer(store, RESTORE));
+      write(handle, sql`INSERT INTO ${links} (id) VALUES ('its own')`);
+      assert.equal(isNewCopy(restorer, []), true);
+      value(openRestoration(restorer, copy.tables, copy.floors));
+      putAll(restorer, copy);
+      refusedWith(restoreRows(restorer, BY, { ...NOTE, table: "links" }, 0, []), "table_unknown");
+      write(handle, sql`INSERT INTO ${links} (id) VALUES ('meanwhile')`);
+      value(closeRestoration(restorer));
+      assert.deepEqual(
+        rowsIn(handle, links).map((row) => row.id),
+        ["its own", "meanwhile"],
+      );
+    },
 
   // canon:bj5zn3 — An id is unique within one instance and never reissued
   // canon:xvmk0h — A source's records are exempt from purge and never leak
