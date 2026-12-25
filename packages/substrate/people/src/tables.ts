@@ -15,11 +15,9 @@ const table = (
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
+  bundleColumn: string | null = null,
 ) =>
-  must(
-    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
-    `the table ${name}`,
-  );
+  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
  *  note, derived validity (as JSON), who made it and when, and its withdrawal. */
@@ -98,9 +96,9 @@ export const SOURCE_LINK_REPLACED = table(
 );
 
 /** The shape of a table of what is kept of things removed for good, each beside its tombstone: an opaque id of its own,
- *  the id the tombstone's key holds, what kind of thing it was, the person it is told of, and the documents and events
- *  it was seen by (as JSON). Who removed it, when and on what ground is the tombstone's to say; whom else it named, or
- *  which lines corroborated it, is not kept. */
+ *  the id the tombstone's key holds, what kind of thing it was, the person it is told of, how many documents it was
+ *  seen by, and the events (as JSON). Who removed it, when and on what ground is the tombstone's to say; whom else it
+ *  named, or which lines corroborated it, is not kept. */
 const removedTable = (name: string, exportClass: ExportClass) =>
   table(
     name,
@@ -108,19 +106,35 @@ const removedTable = (name: string, exportClass: ExportClass) =>
     "append-only",
     ["id"],
     created((t) => [
-      sql`CREATE TABLE ${t} (id TEXT NOT NULL, item TEXT NOT NULL, what TEXT NOT NULL, person TEXT NOT NULL, documents TEXT NOT NULL, events TEXT NOT NULL)`,
+      sql`CREATE TABLE ${t} (id TEXT NOT NULL, item TEXT NOT NULL, what TEXT NOT NULL, person TEXT NOT NULL, documents INTEGER NOT NULL, events TEXT NOT NULL)`,
       sql`CREATE INDEX ${t}_by_person ON ${t} (person)`,
     ]),
+  );
+
+/** The shape of a table of the documents that each of those (`kept`, its id) was seen by, a row for each. A purge of a
+ *  document takes its rows, so one with fewer than were counted is told to nobody, in a copy put back too, where nothing
+ *  else says that anything was purged. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+const removedDocuments = (name: string, exportClass: ExportClass) =>
+  table(
+    name,
+    exportClass,
+    "append-only",
+    ["kept", "document"],
+    created((t) => [sql`CREATE TABLE ${t} (kept TEXT NOT NULL, document TEXT NOT NULL)`]),
+    "document",
   );
 
 /** What is kept of each identity claim and person fact removed, but a contact. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const PERSON_REMOVED = removedTable("person_removed", "administrators_only");
+export const PERSON_REMOVED_DOCUMENT = removedDocuments("person_removed_document", "administrators_only");
 
 /** What is kept of each contact removed: apart, since no row about a contact ever leaves, its tombstone included. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const CONTACT_REMOVED = removedTable("contact_removed", "never");
+export const CONTACT_REMOVED_DOCUMENT = removedDocuments("contact_removed_document", "never");
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   IDENTITY_CLAIM,
@@ -129,5 +143,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   PERSON_REMOVED,
+  PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,
+  CONTACT_REMOVED_DOCUMENT,
 ]);

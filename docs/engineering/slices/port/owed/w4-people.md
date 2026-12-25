@@ -5,7 +5,7 @@
 ## Met
 
 - `substrate/people`, from `w4-organisations-contracts.md` and `w4-people-users.md`: everything under "Owes" that names it. The paper is taken out of `splits/contracts/`.
-- `substrate/organisations`, from the same page: `lineSeenBy` with the table `line_removed`, and the types `RemovedForGood`, `UnderHoldPosition` and `ExpungedDespiteHold`; claims, facts and source links are gone from it, with their cases.
+- `substrate/organisations`, from the same page: `lineSeenBy` with the tables `line_removed` and `line_removed_document`, and the types `RemovedForGood`, `UnderHoldPosition` and `ExpungedDespiteHold`; claims, facts and source links are gone from it, with their cases.
 - `app/plane`, `edge/words`, `tools/world`, `slice/export`, `slice/restore`, `ui/subjects`, `ui/find`, from the same page: people's part. `ui/intake` needed no line. `slice/inquiry`'s `persons.ts` and `origins.ts` need no claim: the one looks for lines that give a public role, the other for `part_of` and `acts_for`.
 - `substrate/analysis`, `substrate/obligations`: their tests' worlds no longer fill `registerBindingReader`, since no case there reads through it. Obligations takes nothing of `substrate/people`, in its tests either.
 - Notices `n6tqctckp`, and `nqqnswfyb` of `w4-interest-checks.md`. Of `n210vpge2` people's half: `peopleExpungedUnderHold`.
@@ -14,12 +14,11 @@
 
 - `ui/subjects`: the person's page shows `removedOfPerson`, beside `linesRemovedOf` once that is there, in place of saying that it can't (`w4-organisations-contracts.md`).
 - `slice/action`, once it has code: `registerRemovedUnderHold` is given `peopleExpungedUnderHold`. In a copy put back, each act made before reads `unknown`, since the store's tombstones travel without the hold's answer.
-- `kernel/record`: notice on `purgedBundle`: in a copy put back nothing tells that a document was purged, so what was removed resting on one, and a claim whose expunged line did, is answered there as if it had been open.
 - `substrate/people`, once `kernel/store` has the export class of what leaves locked (item 556): as `w4-organisations-contracts.md` says of `source_link`.
 
 ## Owes
 
-- `substrate/organisations`: `linesRemovedOf`, `linesExpungedUnderHold` (the other half of `n210vpge2`), offices, `TIE_ITEMS`, the rest of the `Asked` types, and `n3vszsy56`: the family's last unit. `line_removed` holds already whom a line led from. As in `src/under-hold.ts` of `substrate/people`, a tombstone of a confidential line that reads as not told is from before a copy was put back, and is no act under a hold.
+- `substrate/organisations`: `linesRemovedOf`, `linesExpungedUnderHold` (the other half of `n210vpge2`), offices, `TIE_ITEMS`, the rest of the `Asked` types, and `n3vszsy56`: the family's last unit. `line_removed` holds already whom a line led from. A document it was seen by stands apart, in `line_removed_document`, which a purge of the document clears: a line that `lineSeenBy` calls `purged` is told of to nobody (`arfayn`). `purgedBundle` alone can't tell it in a copy put back. As in `src/under-hold.ts` of `substrate/people`, a tombstone of a confidential line that reads as not told is from before a copy was put back, and is no act under a hold.
 
 ## Must act
 

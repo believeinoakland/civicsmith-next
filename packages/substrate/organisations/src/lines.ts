@@ -24,7 +24,16 @@ import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS, R
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_REMOVED, LINE_WITHDRAWAL, LINES_MARK, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, RUN } from "./tables.ts";
+import {
+  LINE,
+  LINE_REMOVED,
+  LINE_REMOVED_DOCUMENT,
+  LINE_WITHDRAWAL,
+  LINES_MARK,
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
+  RUN,
+} from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 /** Why a line's fields are refused, as `recordLine` refuses them. */
@@ -423,14 +432,17 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
   if (isTie(row)) return;
   const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
   const { documents, events } = seenBy(row);
+  const line = text(row.id);
   const kept = {
     id,
-    line: text(row.id),
+    line,
     entity: text(row.from_entity),
-    documents: JSON.stringify(documents),
+    cited: documents.length,
     events: JSON.stringify([...new Set(events)]),
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
+  for (const document of documents)
+    must(append(tx, LINE_REMOVED_DOCUMENT, { line, document }), "the document of a line removed");
 }
 
 /** A line without the position a page reads after. */

@@ -52,6 +52,7 @@ class Outside {
   #line(line: string): readonly StandsOutside[] {
     const by = lineSeenBy(this.#state.organisations, line as Id<string>);
     if (by === null) return [];
+    if (by.purged) return ["hidden"];
     const stands = outsideTogether([
       ...by.documents.map((document) => (by.held ? this.#document(document) : this.#whenHeld(document))),
       ...by.events.map((event) => this.#event(event)),

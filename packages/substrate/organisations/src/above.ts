@@ -11,7 +11,7 @@ import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { LINE, LINE_REMOVED, LINE_WITHDRAWAL } from "./tables.ts";
+import { LINE, LINE_REMOVED, LINE_REMOVED_DOCUMENT, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** The most one of these reads answers. */
 const READ_MAX = 1000;
@@ -68,7 +68,11 @@ export const linesMark = (organisations: Organisations): string => linesMarkOf(O
 export function lineSeenBy(organisations: Organisations, line: Id<string>): LineSeenBy | null {
   const state = OrgState.of(organisations).serve();
   const row = lineRow(state, line);
-  if (row !== null) return isTie(row) ? null : { held: true, ...seenBy(row) };
-  const [kept] = state.rows(sql`SELECT documents, events FROM ${LINE_REMOVED} WHERE line = ${line}`);
-  return kept === undefined ? null : { held: false, documents: json(kept.documents), events: json(kept.events) };
+  if (row !== null) return isTie(row) ? null : { held: true, purged: false, ...seenBy(row) };
+  const [kept] = state.rows(sql`SELECT cited, events FROM ${LINE_REMOVED} WHERE line = ${line}`);
+  if (kept === undefined) return null;
+  const documents = state
+    .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${line}`)
+    .map((one) => text(one.document) as Id<string>);
+  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events) };
 }

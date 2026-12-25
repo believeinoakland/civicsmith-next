@@ -1,5 +1,6 @@
 // Expunging a line, by whom and on what ground, and what the packages above are told of one since expunged.
 import assert from "node:assert/strict";
+import { purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareTie, expunge, type Line, lineSeenBy, linesOf, readLine } from "../../contract.ts";
 import {
@@ -11,6 +12,8 @@ import {
   looked,
   onPage,
   refusedWith,
+  TEAM,
+  value,
   type World,
   world,
   wrote,
@@ -71,7 +74,7 @@ export const Cases = casesObject({
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:ttfbje — A member's ties are seen by that member and by administrators
-  "what a line was seen by is told alike once it is expunged, and nothing is ever told of a declared tie": async (
+  "what a line was seen by is told alike once it is expunged, a purge since too, and of a declared tie nothing": async (
     s,
   ) => {
     const w = await world(s);
@@ -88,9 +91,11 @@ export const Cases = casesObject({
     });
     const of = (one: string) => lineSeenBy(w.organisations, one as never);
     const seenBy = { documents: [doc], events: [event.id] };
-    assert.deepEqual([of(id), of(tie), of("LIN-none")], [{ held: true, ...seenBy }, null, null]);
+    assert.deepEqual([of(id), of(tie), of("LIN-none")], [{ held: true, purged: false, ...seenBy }, null, null]);
     for (const one of [id, tie])
       await wrote(w, expunge, { item: { line: one }, ground: { ground: "unlawful_to_hold" } });
-    assert.deepEqual([of(id), of(tie)], [{ held: false, ...seenBy }, null]);
+    assert.deepEqual([of(id), of(tie)], [{ held: false, purged: false, ...seenBy }, null]);
+    value(await purge(w.database, TEAM, { form: "bundle", bundle: doc as never }));
+    assert.deepEqual(of(id), { held: false, purged: true, documents: [], events: [event.id] });
   },
 });

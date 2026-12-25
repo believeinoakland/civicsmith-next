@@ -37,13 +37,18 @@ function seenWhenHeld(state: PeopleState, ctx: CallContext, id: string): boolean
   return limited === null || projects === "all" || limited.some((one) => projects.includes(one));
 }
 
-/** Whether the call may see all that something since removed was seen by. */
+/** What something since removed was seen by, and whether a document of these was purged since. */
+export type SeenBy = {
+  readonly purged: boolean;
+  readonly documents: readonly string[];
+  readonly events: readonly string[];
+};
+
+/** Whether the call may see all that something since removed was seen by; no call may, once a document was purged. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const sawAll = (
-  state: PeopleState,
-  ctx: CallContext,
-  by: { readonly documents: readonly string[]; readonly events: readonly string[] },
-): boolean =>
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const sawAll = (state: PeopleState, ctx: CallContext, by: SeenBy): boolean =>
+  !by.purged &&
   by.documents.every((document) => seenWhenHeld(state, ctx, document)) &&
   by.events.every((event) => eventSeen(state, ctx, event));
 

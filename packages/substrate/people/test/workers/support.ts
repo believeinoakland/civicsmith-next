@@ -152,6 +152,8 @@ function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
+/** The name the team's store goes by. */
+export const TEAM = value(parseStoreName("harbor-team"));
 export const ZONE = "America/Los_Angeles";
 
 /** A made-up town: its zone, two offices its profile names, and a space for its legislative system's ids. */
@@ -304,7 +306,7 @@ const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), clock, randomness));
+  const store = value(openStore(state.storage, TEAM, clock, randomness));
   value(registerHoldCheck(store, options.holds ?? (async () => false)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);

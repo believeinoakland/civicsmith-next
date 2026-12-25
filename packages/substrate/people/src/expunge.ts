@@ -18,17 +18,10 @@ import { parseExpunge } from "./declare.ts";
 import { claimRests, claimRow, claimSeen } from "./identity.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factRow, factView } from "./people.ts";
-import { type Kept, keepRemoved } from "./removed.ts";
+import { KEPT, KEPT_OF_CONTACT, type Kept, type KeptIn, keepRemoved } from "./removed.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import type { PeopleState } from "./state.ts";
-import {
-  CONTACT,
-  CONTACT_REMOVED,
-  IDENTITY_CLAIM,
-  PERSON_REMOVED,
-  SOURCE_LINK,
-  SOURCE_LINK_REPLACED,
-} from "./tables.ts";
+import { CONTACT, IDENTITY_CLAIM, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -46,10 +39,10 @@ type Code =
 /** One table's rows under the key, removed through the store. */
 type Removal = { readonly table: TableDeclaration; readonly key: Row };
 
-/** What an act removes, and what is kept of it, in which table: `null` for a source link, of which nothing is. */
+/** What an act removes, and what is kept of it, and where: `null` for a source link, of which nothing is. */
 type Removing = {
   readonly removals: readonly Removal[];
-  readonly kept: (Kept & { readonly in: TableDeclaration }) | null;
+  readonly kept: (Kept & { readonly in: KeptIn }) | null;
 };
 
 /** Whether an active profile lists a lawful demand of the kind, though the profiles differ on what it covers. */
@@ -80,7 +73,7 @@ function removingOf(
     return {
       removals: [{ table: IDENTITY_CLAIM, key: { id: text(row.id) } }],
       kept: {
-        in: PERSON_REMOVED,
+        in: KEPT,
         item: text(row.id),
         what: "identity_claim",
         person: text(row.a),
@@ -96,7 +89,7 @@ function removingOf(
     return {
       removals: [{ table, key: { id: text(row.id) } }],
       kept: {
-        in: table === CONTACT ? CONTACT_REMOVED : PERSON_REMOVED,
+        in: table === CONTACT ? KEPT_OF_CONTACT : KEPT,
         item: text(row.id),
         what: "person_fact",
         person: text(row.person),
@@ -163,8 +156,8 @@ function expungeUnder(
       }
     }
     if (removing.kept !== null) {
-      const { in: table, ...kept } = removing.kept;
-      keepRemoved(state, tx, table, kept);
+      const { in: where, ...kept } = removing.kept;
+      keepRemoved(state, tx, where, kept);
     }
     return accept({ expunged: true as const });
   });

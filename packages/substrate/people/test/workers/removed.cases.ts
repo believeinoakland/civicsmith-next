@@ -2,10 +2,12 @@
 // person's page is told that something of theirs was removed, and the package that keeps the holds is told of the acts
 // made under one.
 import assert from "node:assert/strict";
-import { exportTombstones, nameExporter } from "@civicsmith/kernel-store";
+import * as kernelStore from "@civicsmith/kernel-store";
+import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import { expunge, type RemovedForGood } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   claimIdentity,
   expungeOfPerson,
@@ -28,12 +30,15 @@ import {
   onPage,
   pkg,
   refusedWith,
+  TEAM,
   value,
   type World,
   world,
   wrote,
 } from "./support.ts";
 
+/** The package that takes a copy out and puts it back. */
+const BY = pkg("slice-export");
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const ORDER = { ground: "court_order", order: "Order 14" } as const;
 
@@ -136,6 +141,32 @@ export const Cases = casesObject({
       deleted(w, hidden);
       assert.deepEqual([said(await told(w.ctx.ann)).length, said(await told(w.ctx.bo)).length], [4, 2]);
     },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "what was seen by a document since purged is told to nobody, in a copy put back too": async (s) => {
+    const w = await world(s);
+    const [open, purged] = [document(w), document(w)];
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const office = await entity(w, "office", "Town Clerk");
+    const a = await line(w, pat, office, { basis: { passage: onPage(purged) } });
+    const b = await line(w, kim, office);
+    const corroborated = { a: onPage(open), b: onPage(open, 2), fact: { a, b } };
+    await claimed(w, pat, kim, { corroborated });
+    await expunged(w, { fact: await fact(w, pat, "name", "Patricia Lee", purged) });
+    await wrote(w, expunge, { item: { line: a }, ground: UNLAWFUL });
+    const told = async (now: World) => [
+      (await looked<unknown, IdentityCluster, string>(now, identityOf, { person: pat })).claims.length,
+      (await looked(now, removedOfPerson, { person: pat, after: null, limit: 10 })).items.length,
+    ];
+    assert.deepEqual(await told(w), [1, 1]);
+    value(await purge(w.database, TEAM, { form: "bundle", bundle: purged as never }));
+    assert.deepEqual(await told(w), [0, 0]);
+    const copy = takeCopy(kernelStore, s, w.database, BY);
+    await s.storage.deleteAll();
+    const again = await world(s);
+    putBack(kernelStore, again.database, BY, copy);
+    assert.deepEqual(await told(again), [0, 0]);
+  },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility

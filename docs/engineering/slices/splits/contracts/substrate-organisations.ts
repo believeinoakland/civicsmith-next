@@ -1041,9 +1041,13 @@ export declare const sectorsFor: (
 export declare const linesMark: (organisations: Organisations) => string;
 
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
- *  bound it, none for a line that names neither; and whether the line is still held, or was expunged. */
+ *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
+ *  whether the document it was seen by was purged since, so that nobody might see it. That of a line held is judged by
+ *  the document, which it names still. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
   readonly held: boolean;
+  readonly purged: boolean;
   readonly documents: readonly Id<string>[];
   readonly events: readonly Id<string>[];
 };

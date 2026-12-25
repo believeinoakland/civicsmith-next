@@ -17,9 +17,17 @@ import type { RemovedForGood } from "@civicsmith/substrate-organisations";
 import { parseRemovedOfPerson, ROW_ID } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { json, pageLimit, text } from "./shapes.ts";
-import { personOf, sawAll } from "./sight.ts";
+import { personOf, type SeenBy, sawAll } from "./sight.ts";
 import type { PeopleState } from "./state.ts";
-import { CONTACT, CONTACT_REMOVED, IDENTITY_CLAIM, PERSON_FACT, PERSON_REMOVED } from "./tables.ts";
+import {
+  CONTACT,
+  CONTACT_REMOVED,
+  CONTACT_REMOVED_DOCUMENT,
+  IDENTITY_CLAIM,
+  PERSON_FACT,
+  PERSON_REMOVED,
+  PERSON_REMOVED_DOCUMENT,
+} from "./tables.ts";
 
 /** What is kept of something removed: its id, whom it is told of, and all that it was seen by. */
 export type Kept = {
@@ -30,14 +38,31 @@ export type Kept = {
   readonly events: readonly string[];
 };
 
+/** Where what is kept of something removed stands, with the documents it was seen by. */
+export type KeptIn = { readonly rows: TableDeclaration; readonly documents: TableDeclaration };
+/** Of an identity claim or a person fact but a contact, and of a contact. */
+export const KEPT: KeptIn = { rows: PERSON_REMOVED, documents: PERSON_REMOVED_DOCUMENT };
+export const KEPT_OF_CONTACT: KeptIn = { rows: CONTACT_REMOVED, documents: CONTACT_REMOVED_DOCUMENT };
+
 /** Keeps what is told of something removed, in the transaction that removes it. */
-export function keepRemoved(state: PeopleState, tx: Transaction, table: TableDeclaration, kept: Kept): void {
+export function keepRemoved(state: PeopleState, tx: Transaction, where: KeptIn, kept: Kept): void {
   const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
-  const seenBy = {
-    documents: JSON.stringify([...new Set(kept.documents)]),
-    events: JSON.stringify([...new Set(kept.events)]),
-  };
-  must(append(tx, table, { ...kept, id, ...seenBy }), "what is kept of something removed");
+  const documents = [...new Set(kept.documents)];
+  const events = JSON.stringify([...new Set(kept.events)]);
+  must(
+    append(tx, where.rows, { ...kept, id, documents: documents.length, events }),
+    "what is kept of something removed",
+  );
+  for (const document of documents)
+    must(append(tx, where.documents, { kept: id, document }), "a document something removed was seen by");
+}
+
+/** What something removed was seen by, by the row kept of it. */
+function seenBy(state: PeopleState, { documents }: KeptIn, row: Row): SeenBy {
+  const left = state
+    .rows(sql`SELECT document FROM ${documents} WHERE kept = ${text(row.id)}`)
+    .map((one) => text(one.document));
+  return { purged: left.length < Number(row.documents), documents: left, events: json(row.events) };
 }
 
 /** The order or the kind of demand that a ground names. */
@@ -72,12 +97,12 @@ export async function removedOfPersonRun(
   if (limit === null) return refuse("arguments_malformed");
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
-  const kept = [PERSON_REMOVED, CONTACT_REMOVED].flatMap((table) =>
+  const kept = [KEPT, KEPT_OF_CONTACT].flatMap((where) =>
     state
-      .rows(sql`SELECT * FROM ${table} WHERE person = ${person.id}`)
-      .filter((row) => sawAll(state, ctx, { documents: json(row.documents), events: json(row.events) }))
+      .rows(sql`SELECT * FROM ${where.rows} WHERE person = ${person.id}`)
+      .filter((row) => sawAll(state, ctx, seenBy(state, where, row)))
       .flatMap((row) => {
-        const from = table === CONTACT_REMOVED ? CONTACT : row.what === "identity_claim" ? IDENTITY_CLAIM : PERSON_FACT;
+        const from = where === KEPT_OF_CONTACT ? CONTACT : row.what === "identity_claim" ? IDENTITY_CLAIM : PERSON_FACT;
         const removed = told(state, from, row);
         return removed === null ? [] : [{ id: text(row.id), removed }];
       }),

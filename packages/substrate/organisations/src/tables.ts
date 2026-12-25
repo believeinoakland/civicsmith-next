@@ -15,11 +15,9 @@ const table = (
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
+  bundleColumn: string | null = null,
 ) =>
-  must(
-    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
-    `the table ${name}`,
-  );
+  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every line but a member's declared tie, in the order recorded (`seq`, the position pages read after): its id, kind
  *  and the entities at its ends; role, capacity and title; validity (as JSON) with the events bounding it; its basis
@@ -62,8 +60,8 @@ export const LINE_WITHDRAWAL = table(
 );
 
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
- *  which the tombstone's key holds, the entity the line led from, and the document (as JSON, with none where it cited
- *  none) and events it was seen by. Which entity it led to is not kept: with both, the row would say the line. */
+ *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
+ *  that bound it. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const LINE_REMOVED = table(
@@ -72,10 +70,22 @@ export const LINE_REMOVED = table(
   "append-only",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, documents TEXT NOT NULL, events TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
   ]),
+);
+
+/** The document that each of them cited, which a purge of the document takes with it: so one that cited a document with
+ *  none here is told to be seen by nobody, in a copy put back too, where nothing else says that anything was purged. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const LINE_REMOVED_DOCUMENT = table(
+  "line_removed_document",
+  "administrators_only",
+  "append-only",
+  ["line"],
+  created((t) => [sql`CREATE TABLE ${t} (line TEXT NOT NULL, document TEXT NOT NULL)`]),
+  "document",
 );
 
 /** Every tie a member declared, in the order recorded: a line whose `from` is the member's handle, sourced to their own
@@ -224,6 +234,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
   LINE_WITHDRAWAL,
   LINE_REMOVED,
+  LINE_REMOVED_DOCUMENT,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
   SECTOR,
