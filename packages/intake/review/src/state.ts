@@ -66,8 +66,9 @@
 //      none, or severed   -> confirmed  `corroborateCopy`; one more `matched` in `MATCH_ACT`
 //      confirmed          -> the same   `corroborateCopy` again: nothing is written
 //      confirmed          -> severed    `withdrawMatch`; one more `withdrawn` in `MATCH_ACT`
-//      any                -> gone       either document is expunged: its acts go, and an edge left in the other's bundle
-//                                       names what nobody sees
+//      any                -> gone       the document in hand is expunged, and its acts with it
+//      any                -> untold     the posted copy is expunged: the edge and the acts stay with the document in
+//                                       hand, and name what nobody sees
 //    The edge alone says whether a match stands, and `MATCH_ACT` alone who recorded or withdrew it, when and why. Both
 //    are written in one transaction, so the acts of a pair take turns, and a recording that no withdrawal follows stands.
 //
@@ -171,7 +172,7 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
 /** The number of a document's next row in a table. */
-export function nextOf(tx: Transaction, table: TableDeclaration, document: string): number {
+function nextOf(tx: Transaction, table: TableDeclaration, document: string): number {
   const [last] = runIn(tx, sql`SELECT max(n) AS n FROM ${table} WHERE document = ${document}`);
   return Number(last?.n ?? 0) + 1;
 }

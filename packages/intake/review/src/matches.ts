@@ -15,18 +15,7 @@ import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DOCUMENTS_MAX } from "./declare.ts";
-import {
-  actRefused,
-  addressIn,
-  factsOf,
-  isSeen,
-  isSession,
-  nextOf,
-  positionAt,
-  positionRead,
-  runIn,
-  State,
-} from "./state.ts";
+import { actRefused, add, addressIn, factsOf, isSeen, isSession, positionAt, positionRead, State } from "./state.ts";
 import { MATCH_ACT } from "./tables.ts";
 import { accept, isLine, isReason, isWords, limitOf, refuse } from "./values.ts";
 
@@ -103,10 +92,8 @@ const isMatched = (state: State, ctx: CallContext, { held, posted }: Pair): bool
 function write(state: State, tx: Transaction, ctx: CallContext, pair: Pair, stands: boolean, reason: string): void {
   const { held, posted } = pair;
   setDocumentEdge(state.given.captureHold, tx, ctx, held, state.matches, posted, stands, reason);
-  runIn(
-    tx,
-    sql`INSERT INTO ${MATCH_ACT} (document, n, posted, act, by_actor, at, reason) VALUES (${held}, ${nextOf(tx, MATCH_ACT, held)}, ${posted}, ${stands ? "matched" : "withdrawn"}, ${ctx.caller}, ${state.instant()}, ${reason})`,
-  );
+  const said = { by_actor: ctx.caller, at: state.instant(), reason };
+  add(tx, MATCH_ACT, held, { posted, act: stands ? "matched" : "withdrawn", ...said });
 }
 
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it

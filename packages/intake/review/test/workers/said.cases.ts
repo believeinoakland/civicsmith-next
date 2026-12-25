@@ -5,7 +5,9 @@ import { captureAccountStatement } from "@civicsmith/found-signatures";
 import type { SigningKey } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { takeCopy } from "@civicsmith/workers-test/copies";
 import {
   addCaptureAccount,
   answerSuggestion,
@@ -260,6 +262,43 @@ export const Cases = casesObject({
       [kept],
     );
   },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "who recorded a match stays with the document in hand when the posted copy is expunged, told to nobody, and leaves a tombstone when it goes itself":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [held, gone] = [await w.bring("ann", "in hand"), await w.bring("ann", "in hand too")];
+      const [first, second] = [await w.fetched("ann", PLAN, "one"), await w.fetched("ann", `${PLAN}/2`, "two")];
+      for (const pair of [
+        { held, posted: first },
+        { held, posted: second },
+        { held: gone, posted: second },
+      ])
+        await w.done("ann", corroborateCopy, { ...pair, reason: "Page by page." });
+      await w.expunge(first);
+      await w.expunge(gone);
+      for (const document of [held, second]) {
+        const { items } = await w.done("ann", matchesRecorded, { document, after: null, limit: 9 });
+        assert.deepEqual(
+          items.map((one) => [one.held, one.posted]),
+          [[held, second]],
+        );
+      }
+      const copy = takeCopy(kernelStore, state, w.store, "@civicsmith/slice-export");
+      const acts = Object.entries(copy.rows).find(([table]) => table.endsWith("match_act"))?.[1];
+      assert.deepEqual(
+        acts?.map((act) => [act.document, Number(act.n), act.posted]),
+        [
+          [held, 1, first],
+          [held, 2, second],
+        ],
+      );
+      const markers = Object.values(copy.markers).flat() as readonly { readonly table: string; readonly key: object }[];
+      assert.deepEqual(
+        markers.filter(({ table }) => table === "match_act").map(({ key }) => key),
+        [{ document: gone }],
+      );
+    },
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   "the member who captured a document signs an account of it, over its words and its bytes": async (state, env) => {

@@ -42,8 +42,8 @@ export const ASIDE_ACT = table(
 );
 /** Each recording of a match and each withdrawal of one (`state.ts`, table 7): `document` is the one in hand, and `act` is
  *  `matched` or `withdrawn`. Whether a match stands, its edge alone says; the edge keeps no more than its latest words, so
- *  who recorded or withdrew it, when and why stands here alone. None is changed but by a cut. The table is no append-only
- *  one all the same, for the reason `VERDICT` is none: an act goes with the posted copy too. */
+ *  who recorded or withdrew it, when and why stands here alone. An act is the document's in hand, as the edge is: it goes
+ *  with that one, and stays, told to nobody, when the posted copy is expunged. */
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 export const MATCH_ACT = table(
   "match_act",
@@ -51,7 +51,7 @@ export const MATCH_ACT = table(
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, posted TEXT NOT NULL, act TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (document, n))`,
     sql`CREATE INDEX ${t}_by_posted ON ${t} (posted)`,
   ],
-  { key: ["document", "n"] },
+  added,
 );
 /** What a member said of several documents that they released together, kept with each. */
 // canon:jxh2ye — Documents alike in trustworthiness may be released as a batch, each with its own release

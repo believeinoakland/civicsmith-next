@@ -126,9 +126,10 @@ import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
 
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind, and its dependencies. In either kind of a team's copy the suggestions made of held captures, how
- *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, origins declared,
- *  furniture named by a member, verdicts and signed accounts are exported; but the words of an account and the
- *  signature over them stand in a table of their own, since any of them may name somebody: it goes in a complete copy,
+ *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, matches recorded
+ *  and withdrawn, origins declared, furniture named by a member, verdicts and signed accounts are exported; but the
+ *  words of an account and the signature over them stand in a table of their own, since any of them may name somebody:
+ *  it goes in a complete copy,
  *  and in a reduced one is named with no rows, while that the account was given, by whom, with which key and when, goes
  *  in both. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`). No
  *  table here says who a source is. */
@@ -1194,10 +1195,12 @@ export const fitLinks: (
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
  *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
  *  page as it looked, its links with their verdicts and each verdict elsewhere that rests on it, its folder, its
- *  set-asides, declarations, accounts and suggestions, and who recorded or withdrew a match of it. What repeated it is judged anew. The file of the page as it
- *  looked goes from the store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part
- *  of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw
- *  undoes the whole removal. */
+ *  set-asides, declarations, accounts and suggestions, and, where it is the one in hand, who recorded or withdrew a match
+ *  of it. Of a match with another in hand, the edge and its acts are that one's and stay with it, and are told to
+ *  nobody (`matchesRecorded`). What repeated it is judged anew. The file of the page as it looked goes from the
+ *  store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part of `expungeDocument`
+ *  of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw undoes the whole
+ *  removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetReviewed: (
