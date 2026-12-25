@@ -114,6 +114,7 @@ import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
 import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
 import {
   contractMoneyReader as contractMoneyReaderImpl,
+  detectorNoticedBy as detectorNoticedByImpl,
   factOf as factOfImpl,
   factsListed as factsListedImpl,
   factsOfParty as factsOfPartyImpl,
@@ -1579,6 +1580,27 @@ export const detectorResults: Op<
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = detectorResultsImpl;
+
+/** Takes the handle, the call's context, a project, one detector at one version, a position and a limit (at most 500),
+ *  and answers a page of what that version noticed, exactly those that `detectorResults` answers the call for the
+ *  project, the latest `found` first, and those found at one instant in one order that stays. The position tells nothing
+ *  of those withheld; one naming a result not shown to the call, or no longer raised, is refused as one never made. Read
+ *  by `slice/understanding`, for all that one finding gathers. */
+// canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
+// canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:m3nb22 — A count is a disclosure
+export const detectorNoticedBy: (
+  money: Money,
+  ctx: CallContext,
+  asked: {
+    readonly project: Id<string>;
+    readonly detector: DetectorId;
+    readonly version: number;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+) => Outcome<Page<Noticed>, ArgumentsMalformed | DetectorUnknown | PositionMalformed> = detectorNoticedByImpl;
 
 // ---- what the assistant proposes ----
 

@@ -68,7 +68,10 @@
       "path": "../../../../substrate/standards"
     },
     {
-      "path": "../../../sweeps"
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
     }
   ]
 }
