@@ -5,7 +5,12 @@ import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kerne
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
-import { type DocketEntry, type PublishedEntry, readDocketEntry } from "@civicsmith/slice-public-docket";
+import {
+  type DocketEntry,
+  type EntryBody,
+  type PublishedEntry,
+  readDocketEntry,
+} from "@civicsmith/slice-public-docket";
 import type { DocketPage } from "@civicsmith/slice-public-read";
 import type { DocketRead, DocketUnread, EntryFault, EntrySeen } from "../contract.ts";
 import { type Asking, askPage, type Nothing, nextTry, type PageCame } from "./asking.ts";
@@ -63,6 +68,26 @@ type Judged = PublishedEntry & {
   readonly fault: EntryFault | null;
   readonly said: DocketEntry | null;
 };
+/** The kinds of entry this release tells of. One that `slice/public-docket` adds compiles before it is told of here, and
+ *  is refused until then as an entry of a format not read here, as it is by a release that can't read it at all. */
+export const ENTRY_KINDS = [
+  "response",
+  "statement",
+  "reaction",
+  "receipt",
+  "new_edition",
+  "disclosure",
+  "outcome",
+  "withdrawal",
+  "deletion",
+  "copy_deletion",
+  "standing_granted",
+  "standing_withdrawn",
+  "take_back",
+  "court_order",
+] as const satisfies readonly EntryBody["kind"][];
+const isToldOf = (kind: string): boolean => ENTRY_KINDS.some((one) => one === kind);
+
 /** Judges an entry by itself and by the one listed before it. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Imported): Promise<Judged> {
@@ -76,6 +101,7 @@ async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Im
   const entry = read.value;
   const isThis = entry.case === of.case && entry.team === of.team && entry.entry === one.entry;
   if (!isThis || entry.body.kind !== one.kind) return faulty("entry_other");
+  if (!isToldOf(one.kind)) return faulty("entry_malformed");
   const signed = { case: of.case, entry: one.entry, sha256: one.sha256 };
   if (!(await isEntrySigned(signed, says.signature, one.key))) return faulty("signature_fails");
   const isChained = one.entry === 1 ? entry.previous === null : entry.previous === before?.sha256;
