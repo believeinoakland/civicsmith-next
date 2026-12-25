@@ -1,47 +1,10 @@
-// The facts a member records beside a norm: portions, forces per provision, adoptions, impositions, benchmark
-// declarations, known-through records, and their withdrawal; each fact's id held to a call only while the call may
-// see what it rests on.
+// The facts a member records of whom a norm binds: adoptions, impositions and benchmark declarations, and their
+// withdrawal.
 import assert from "node:assert/strict";
-import { recordedAtIn } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { heldAndVisible } from "@civicsmith/kernel-record";
-import { append, bindPackage, declareTable, openStore, parseStoreName, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  declareBenchmark,
-  declareNorm,
-  holdPortion,
-  NORMS_PACKAGE,
-  readNorm,
-  recordAdoption,
-  recordForce,
-  recordImposition,
-  recordKnownThrough,
-  withdrawFact,
-} from "../../contract.ts";
-import { FACT, PORTION, TABLES } from "../../src/tables.ts";
-import {
-  act,
-  actor,
-  attestedEvent,
-  captured,
-  declaration,
-  entity,
-  event,
-  norm,
-  PROJECT_A,
-  page,
-  portion,
-  refusedWith,
-  released,
-  testClock,
-  value,
-  whole,
-  world,
-  wrote,
-} from "./support.ts";
-
-const DAY = 86_400_000;
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
+import { PROJECT_A, act, attestedEvent, captured, declaration, entity, event, named, norm, page, portion, refusedWith, value, whole, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
@@ -222,9 +185,9 @@ export const Cases = casesObject({
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const n = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
     const benchmark = await wrote(w, declareBenchmark, { norm: n.id, body: board, reason: "Compared." });
-    refusedWith(await act(w, withdrawFact, { fact: "NRF-nothing", reason: "x" }), "fact_unknown");
-    refusedWith(await act(w, withdrawFact, { fact: benchmark.id, reason: "" }), "text_malformed");
-    refusedWith(await act(w, withdrawFact, { fact: benchmark.id, reason: "x" }, w.ctx.sessionless), "not_a_member");
-    refusedWith(await act(w, withdrawFact, { fact: benchmark.id }), "arguments_malformed");
+    refusedWith(await act(w, withdrawBinding, { fact: "NBF-nothing", reason: "x" }), "fact_unknown");
+    refusedWith(await act(w, withdrawBinding, { fact: benchmark.id, reason: "" }), "text_malformed");
+    refusedWith(await act(w, withdrawBinding, { fact: benchmark.id, reason: "x" }, w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, withdrawBinding, { fact: benchmark.id }), "arguments_malformed");
   },
 });

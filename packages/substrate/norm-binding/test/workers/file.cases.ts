@@ -1,29 +1,12 @@
-// The norm bundle's own file, `norm.json`, read through the record: given only to a call that sees every passage, event,
-// norm and inquiry it names, that may read the norm's text, and that sees the proposal it came from.
+// The file of a norm taken up from a proposal, `norm.json`, read through the record: given only to a call that sees the
+// proposal's project.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptNormsProposal, declareNorm, type Norm, proposeToNorms, readNorm } from "../../contract.ts";
-import {
-  act,
-  captured,
-  declaration,
-  hiddenEvent,
-  inquiry,
-  norm,
-  on,
-  PROJECT_A,
-  refusedWith,
-  released,
-  requestId,
-  UNSTATED,
-  value,
-  type World,
-  whole,
-  world,
-  wrote,
-} from "./support.ts";
+import { type Norm } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms, readNorm } from "../../contract.ts";
+import { PROJECT_A, type World, act, captured, norm, refusedWith, requestId, value, whole, world, wrote } from "./support.ts";
 
 const file = (w: World, n: Norm, who: "ann" | "bo" | "ada" | "assistant") =>
   readFile(w.intake.hold, w.ctx[who], n.id as Id<string>, "norm.json");

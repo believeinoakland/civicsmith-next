@@ -24,6 +24,7 @@ import {
   parseAcceptance as parseWorkAcceptance,
   type WorkKind,
 } from "@civicsmith/kernel-work";
+import type { ArgumentsMalformed, Force, ProposalId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
@@ -58,7 +59,7 @@ export const NORM_BINDING_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
 }) as PackageDeclaration<MeaningScope>;
 
 // canon:efsctg — Force, of a provision
-export const FORCES: readonly C.Force[] = Object.freeze([
+export const FORCES: readonly Force[] = Object.freeze([
   "requires",
   "recommends",
   "allows",
@@ -68,9 +69,9 @@ export const FORCES: readonly C.Force[] = Object.freeze([
 
 // ---- parsers ----
 
-/** How one argument is typed: text, text or `null`, a whole number, a list, a list of texts or `null`, a truth value,
- *  or anything (an absent `any` argument reads `null`). */
-type FieldType = "text" | "text?" | "whole" | "list" | "texts?" | "bool" | "any";
+/** How one argument is typed: text, text or `null`, a whole number, or anything (an absent `any` argument reads
+ *  `null`). */
+type FieldType = "text" | "text?" | "whole" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
@@ -80,19 +81,13 @@ function fieldOk(value: unknown, type: FieldType): boolean {
       return value === null || typeof value === "string";
     case "whole":
       return Number.isSafeInteger(value);
-    case "list":
-      return Array.isArray(value);
-    case "texts?":
-      return value === null || (Array.isArray(value) && value.every((one) => typeof one === "string"));
-    case "bool":
-      return typeof value === "boolean";
     case "any":
       return true;
   }
 }
 
 /** A parser for arguments of the given fields: an object holding each, of its type, and nothing else. */
-function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown) => Outcome<A, C.ArgumentsMalformed> {
+function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   return (input) => {
     if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
     if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
@@ -197,18 +192,7 @@ export const withdrawBinding: typeof C.withdrawBinding = authoredOp("withdraw_no
 
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToNorms: typeof C.proposeToNorms = must(
-  declareOp<
-    Proposed<C.NormsProposal>,
-    "one",
-    { readonly proposal: C.ProposalId },
-    | C.ArgumentsMalformed
-    | C.TextMalformed
-    | C.NormUnknown
-    | C.PassageUnknown
-    | C.KindUnregistered
-    | C.RelationKindUnregistered,
-    ProposeNature
-  >({
+  declareOp<Proposed<C.NormsProposal>, "one", { readonly proposal: ProposalId }, ArgumentsMalformed, ProposeNature>({
     owner: PACKAGE_NAME,
     name: "propose_to_norms",
     classes: ["interface", "assistant"],
@@ -226,7 +210,7 @@ export type AcceptArgs = Acceptance<C.NormsProposal> & { readonly declaration: J
 
 /** Reads an acceptance from outside: the request whose proposal is taken up and how, the declaration's fields the
  *  proposal leaves open, and the member's own reason. */
-export function parseAcceptance(input: unknown): Outcome<AcceptArgs, C.ArgumentsMalformed> {
+export function parseAcceptance(input: unknown): Outcome<AcceptArgs, ArgumentsMalformed> {
   if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
   const { declaration, reason, ...envelope } = input;
   const acceptance = parseWorkAcceptance<C.NormsProposal>(envelope);
@@ -252,7 +236,7 @@ export const parseProposals = parser<Args<typeof C.proposals>>({
 });
 export const proposals: typeof C.proposals = lookOp("norm_proposals", parseProposals);
 
-/** The one kind of work the core asks for. Taking a proposal up never has a member vouch for words not their own: the
+/** The one kind of work this package asks for. Taking a proposal up never has a member vouch for words not their own: the
  *  member's reason is always asked of them apart. */
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
 export const NORMS_WORK_KIND: WorkKind<JsonValue, C.NormsProposal> = must(

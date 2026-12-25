@@ -1,37 +1,11 @@
-// The passages and events a relation's detail names, and the events a norm's detail names: held to the caller's sight
-// when written, and withheld from every read of them whose caller may not see a passage or an event a part rests on.
+// The passages and events that the detail of a relation proposed names: held as the proposal's own, and the proposal
+// answered only to a viewer who may see them all.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  declareNorm,
-  holdPortion,
-  type Norm,
-  normOf,
-  proposals,
-  proposeToNorms,
-  readProposal,
-  recordForce,
-  relationsAt,
-  relationsOf,
-  roleKinds,
-  writeRelation,
-} from "../../contract.ts";
-import {
-  act,
-  captured,
-  declaration,
-  hiddenEvent,
-  norm,
-  PROJECT_A,
-  refusedWith,
-  requestId,
-  value,
-  type World,
-  whole,
-  world,
-  wrote,
-} from "./support.ts";
+import { type Norm, roleKinds } from "@civicsmith/substrate-norms";
+import { proposals, proposeToNorms, readProposal } from "../../contract.ts";
+import { PROJECT_A, type World, act, captured, hiddenEvent, norm, on, refusedWith, requestId, value, whole, world } from "./support.ts";
 
 /** A team-wide policy and an ordinance, each on a fresh document, and the policy's document. */
 async function ends(w: World): Promise<{ readonly policy: Norm; readonly law: Norm; readonly doc: string }> {
@@ -54,22 +28,6 @@ function relationProposed(kind: string, from: Norm, to: Norm, doc: string, detai
     proposal: null,
   };
   return { relation: { write, why: "The policy says it carries out the ordinance." } };
-}
-
-/** Writes, as the caller given, that the policy implements the ordinance, citing the policy's document, with the detail
- *  given. */
-async function implementsLaw(w: World, ctx: CallContext, from: Norm, to: Norm, doc: string, detail: unknown) {
-  const kinds = roleKinds(w.norms) as Record<string, string>;
-  return writeRelation(w.layers.policies, ctx, {
-    kind: kinds.implements as never,
-    from: { norm: from.id, path: null },
-    to: { norm: to.id, path: null },
-    cites: whole(doc) as never,
-    effective: null,
-    detail: detail as never,
-    reason: "The policy says it carries out the ordinance.",
-    proposal: null,
-  });
 }
 
 export const Cases = casesObject({

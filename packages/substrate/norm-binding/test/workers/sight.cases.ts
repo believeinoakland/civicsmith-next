@@ -1,50 +1,10 @@
 // An adoption resting on an event the viewer may not see, answered as if it were not held.
 import assert from "node:assert/strict";
-import { type NeighboursCursor, neighbours } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  binds,
-  declareNorm,
-  holdPortion,
-  inForce,
-  inForceAt,
-  type LayerHold,
-  NORMS_PACKAGE,
-  type Norm,
-  normsIn,
-  portionOf,
-  readNorm,
-  recordAdoption,
-  recordForce,
-  recordKnownThrough,
-  relationsOf,
-  roleKinds,
-  withdrawFact,
-  writeOverride,
-  writeRelation,
-} from "../../contract.ts";
-import {
-  act,
-  captured,
-  declaration,
-  entity,
-  hiddenEvent,
-  norm,
-  on,
-  PROJECT_A,
-  page,
-  portion,
-  refusedWith,
-  released,
-  UNSTATED,
-  value,
-  type World,
-  whole,
-  world,
-  wrote,
-} from "./support.ts";
+import { binds, recordAdoption, withdrawBinding } from "../../contract.ts";
+import { type World, act, captured, entity, hiddenEvent, norm, refusedWith, value, whole, world, wrote } from "./support.ts";
 
 /** Whether a fact's id is held to the call, by `kernel/record`. */
 const factHeld = (w: World, id: string, ctx = w.ctx.ann) => heldAndVisible(w.start.record, ctx, id as Id<string>).ok;
@@ -72,8 +32,8 @@ export const Cases = casesObject({
     });
     assert.ok(factHeld(w, adoption.id));
     assert.ok(!factHeld(w, adoption.id, w.ctx.bo));
-    const boBinds = value(binds(w.norms, w.ctx.bo, { norm: code.id, body: board as never, date: "2026-06-01" }));
+    const boBinds = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board as never, date: "2026-06-01" }));
     assert.ok(!JSON.stringify(boBinds).includes(adoption.id));
-    refusedWith(await act(w, withdrawFact, { fact: adoption.id, reason: "Wrong." }, w.ctx.bo), "fact_unknown");
+    refusedWith(await act(w, withdrawBinding, { fact: adoption.id, reason: "Wrong." }, w.ctx.bo), "fact_unknown");
   },
 });

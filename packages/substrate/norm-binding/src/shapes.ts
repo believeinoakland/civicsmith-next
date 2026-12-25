@@ -1,8 +1,8 @@
-// The shapes the core reads from outside and from its rows: texts, calendar days, world date-times read as bands of
+// The shapes this package reads from outside and from its rows: texts, calendar days, world date-times read as bands of
 // days, and passages in `found/passages`' shape. Pure: nothing here reads storage or the clock.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
-import { bounds, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
+import { isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { type Passage, passageWithin, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AsJson, CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
@@ -21,7 +21,7 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
 export const CITATION_MAX = 200;
 /** The most characters a member's reason holds. */
 export const REASON_MAX = 2000;
-/** The most characters a name, a place searched or a records request's reference holds. */
+/** The most characters a name holds. */
 export const NAME_MAX = 500;
 
 /** A member's text, trimmed, or `null` where it is not text, blank, or longer than the limit in characters. */
@@ -69,20 +69,6 @@ export function within(one: CitedPassage, text: readonly CitedPassage[]): boolea
 /** Whether a value is a calendar date, `YYYY-MM-DD`, naming a real day. */
 export const calendarDate = (value: unknown): value is string => isCalendarDate(value);
 
-/** A world date-time from outside, or `null`: a value at its precision and a zone that `found/civil-time` reads. */
-// canon:exh7c2 — Every world date-time is held with its precision and its zone
-export function dateTime(value: unknown): AsJson<DateTime> | null {
-  if (!isObject(value) || !keysAre(value, ["value", "precision", "zone"])) return null;
-  const { precision, zone } = value;
-  if (typeof value.value !== "string" || typeof zone !== "string") return null;
-  if (precision !== "day" && precision !== "minute" && precision !== "second" && precision !== "edtf") return null;
-  const dt: DateTime = { value: value.value, precision, zone };
-  const read = bounds(dt);
-  if ("refused" in read) return null;
-  if (precision === "day" && !calendarDate(dt.value)) return null;
-  return dt;
-}
-
 /** The local days a date-time covers, earliest and latest, in its own zone: `null` at an end a band leaves open or
  *  unknown. A day is itself; a minute or a second falls on its own local day; an EDTF value is read as its band. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
@@ -93,11 +79,6 @@ export function dayBand(dt: AsJson<DateTime>): { readonly earliest: string | nul
   }
   const day = dt.value.slice(0, 10);
   return calendarDate(day) ? { earliest: day, latest: day } : { earliest: null, latest: null };
-}
-
-/** The calendar day a number of days after (or before, when negative) the one given. */
-export function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** Canonical JSON of a held value. */
@@ -112,7 +93,3 @@ export const text = (value: unknown): string => String(value);
 /** Text from a row, or `null`. */
 export const textOrNull = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
-
-/** Whether a name is lower-case words of `[a-z0-9]` joined by underscores. */
-export const isWords = (value: unknown): value is string =>
-  typeof value === "string" && /^[a-z0-9]+(_[a-z0-9]+)*$/.test(value);

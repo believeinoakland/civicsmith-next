@@ -1,42 +1,51 @@
 // Whether a norm binds a body on a date, computed from the record at each read and never stored: by the body's issue
 // of it, an adoption, a binding norm that incorporates it, or a held law's imposition, each only while the version is
-// itself in force; otherwise a benchmark or undetermined by its kind. Whom a norm binds, as its read lists it; and
-// whether a norm is a measure.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+// itself in force; otherwise a benchmark or undetermined by its kind. And whom a norm binds, as its read lists it.
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import {
+  type ArgumentsMalformed,
+  type BesideNorms,
+  type DateMalformed,
+  type EntityUnknown,
+  type InForceAnswer,
+  kindHeld,
+  type Norm,
+  type NormId,
+  type NormUnknown,
+  type Relation,
+  relationsAt,
+  roleKinds,
+  versionInForce,
+} from "@civicsmith/substrate-norms";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseBindsAt, parseNormArgs } from "./declare.ts";
-import { bodyOf } from "./declare-norm.ts";
-import { adoptionFrom, benchmarkFrom, impositionFrom } from "./facts.ts";
-import { versionAt } from "./inforce.ts";
-import { heldText, textReadable } from "./norms.ts";
-import { accept, refuse } from "./outcome.ts";
-import { kindOfRole } from "./relations.ts";
+import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen, TABLE_OF } from "./facts.ts";
+import type { FactKind } from "./feed.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
-import { NormsState } from "./state.ts";
-import { ADOPTION, BENCHMARK, IMPOSITION, RELATION, WITHDRAWAL } from "./tables.ts";
+import { BindingState } from "./state.ts";
+import { CHANGE, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-const standingRows = (state: NormsState, table: Parameters<typeof sql>[1], norm: string, body: string | null) =>
-  state.rows(
-    body === null
-      ? sql`SELECT t.* FROM ${table} t WHERE t.norm = ${norm} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`
-      : sql`SELECT t.* FROM ${table} t WHERE t.norm = ${norm} AND t.body = ${body} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
-  );
-
-/** Whether the call may see the adoption: the passage it cites, the event it starts at, if any, and its act: a norm's,
- *  by its sight; an event's, by the event's. */
+/** The standing facts of the kind about a norm the call sees, for the body or for any, oldest first: each whose own
+ *  norms, passage and events the call may see too. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function adoptionSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
-  if (!state.sees(ctx, json<{ document: string }>(row.cites).document)) return false;
-  const start = json<{ event?: EventId }>(row.start);
-  if (start.event !== undefined && !state.seesEvent(ctx, start.event)) return false;
-  if (row.act_norm !== null) return state.normRow(ctx, row.act_norm) !== null;
-  const act = json<{ event: EventId }>(row.act);
-  return eventOf(state.given.time, ctx, act.event).ok;
+function standing(
+  state: BindingState,
+  ctx: CallContext,
+  kind: FactKind,
+  norm: string,
+  body: string | null,
+): readonly Row[] {
+  return state
+    .rows(
+      sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND (${body} IS NULL OR t.body = ${body}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+    )
+    .filter((row) => rowSeen(state, ctx, kind, row));
 }
 
 /** The local days an adoption may have started, each `null` where it cannot be told: both where it starts at an event
@@ -45,7 +54,7 @@ function adoptionSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 function adoptionStart(
-  state: NormsState,
+  state: BindingState,
   ctx: CallContext,
   row: Row,
 ): { readonly earliest: string | null; readonly latest: string | null } {
@@ -61,82 +70,162 @@ function adoptionStart(
   return act.event !== undefined && state.whenOf(ctx, act.event) === null ? { ...stated, latest: null } : stated;
 }
 
-type Grounds = {
-  answer: "binds" | "none" | "undetermined";
-  why: C.BindingUndetermined | null;
-  restsOn: C.BindingBasis[];
+/** One ground on which a norm may bind the body by itself: what the answer names, and whether it holds on the date, or
+ *  why that can't be told. */
+type Ground = {
+  readonly basis: C.BindingBasis;
+  readonly holds: boolean;
+  readonly unsure: C.BindingUndetermined | null;
 };
 
-/** The grounds on which the norm binds the body on the date: what puts it in force, or what leaves that undetermined.
- *  */
+/** A norm that leads to the one asked about, or that one: whether its own version was in force on the date; its own
+ *  grounds, in the order they were recorded, up to the first by which it binds; the standing relations by which others
+ *  incorporate it, not read where it binds by itself; and, once worked out, in which round it was found to bind or to
+ *  be undetermined (the first being 0). */
+type Lead = {
+  readonly own: InForceAnswer["answer"];
+  readonly grounds: readonly Ground[];
+  readonly incorporated: readonly Relation[];
+  binds: number | null;
+  undetermined: { readonly round: number; readonly why: C.BindingUndetermined } | null;
+};
+
+/** What one answer is about. */
+type Ask = { readonly norm: NormId; readonly body: string; readonly date: string };
+
+/** A norm's own grounds: the body's issue of it, its adoptions, and the impositions by laws the call sees. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-function groundsOf(
-  state: NormsState,
+function* groundsOf(
+  state: BindingState,
   ctx: CallContext,
-  row: Row,
-  body: string,
-  date: string,
-  seen: Set<string>,
-): Grounds {
-  const id = text(row.id);
-  seen.add(id);
-  const restsOn: C.BindingBasis[] = [];
-  let why: C.BindingUndetermined | null = null;
-  const unsure = (code: C.BindingUndetermined) => {
-    why ??= code;
+  norm: Norm,
+  { body, date }: Ask,
+  versionOn: (norm: NormId) => InForceAnswer["answer"],
+): Iterable<Ground> {
+  if ("entity" in norm.issuer && norm.issuer.entity === body)
+    yield { basis: { issued: true }, holds: true, unsure: null };
+  for (const row of standing(state, ctx, "adoption", norm.id, body)) {
+    const { earliest, latest } = adoptionStart(state, ctx, row);
+    const started = latest !== null && earliest !== null && date >= latest;
+    const before = earliest !== null && date < earliest;
+    yield {
+      basis: { adoption: text(row.id) as C.BindingFactId },
+      holds: started,
+      unsure: started || before ? null : "date_undetermined",
+    };
+  }
+  for (const row of standing(state, ctx, "imposition", norm.id, body)) {
+    const law = versionOn(text(row.by_norm) as NormId);
+    yield {
+      basis: { imposition: text(row.id) as C.BindingFactId },
+      holds: law === "in_force",
+      unsure: law === "undetermined" ? "in_force_undetermined" : null,
+    };
+  }
+}
+
+/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once. */
+function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<NormId, Lead> {
+  const { norms } = state.given;
+  const versions = new Map<NormId, InForceAnswer["answer"]>();
+  const versionOn = (norm: NormId) => {
+    const known =
+      versions.get(norm) ??
+      must(versionInForce(norms, ctx, { norm, date: ask.date }), "a version's in-force answer").answer.answer;
+    versions.set(norm, known);
+    return known;
   };
-  const own = versionAt(state, ctx, row, null, date).answer;
-  const ownUnsure = () => unsure("in_force_undetermined");
-  const issuer = json<C.Issuer>(row.issuer);
-  if ("entity" in issuer && issuer.entity === body) {
-    restsOn.push({ issued: true });
-    if (own === "in_force") return { answer: "binds", why: null, restsOn };
-    if (own === "undetermined") ownUnsure();
-  }
-  for (const adoption of standingRows(state, ADOPTION, id, body)) {
-    if (!adoptionSeen(state, ctx, adoption)) continue;
-    const basis = { adoption: text(adoption.id) as C.FactId };
-    restsOn.push(basis);
-    const start = adoptionStart(state, ctx, adoption);
-    if (start.earliest !== null && date < start.earliest) continue;
-    if (start.earliest === null || start.latest === null || date < start.latest) {
-      unsure("date_undetermined");
-      continue;
+  const incorporates = roleKinds(norms).incorporates;
+  const leads = new Map<NormId, Lead>();
+  const waiting = [ask.norm];
+  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
+    if (leads.has(id)) continue;
+    const norm = state.norm(ctx, id);
+    if (norm === null) throw new TypeError("norm-binding: a norm a seen relation runs from is not seen");
+    const own = versionOn(id);
+    const grounds: Ground[] = [];
+    let bound = false;
+    for (const ground of groundsOf(state, ctx, norm, ask, versionOn)) {
+      grounds.push(ground);
+      bound = ground.holds && own === "in_force";
+      if (bound) break;
     }
-    if (own === "in_force") return { answer: "binds", why: null, restsOn };
-    if (own === "undetermined") ownUnsure();
+    const incorporated =
+      bound || incorporates === undefined
+        ? []
+        : must(relationsAt(norms, ctx, id, "referential"), "a norm's relations").filter(
+            (one) => one.kind === incorporates && one.to.norm === id,
+          );
+    leads.set(id, { own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
+    waiting.push(...incorporated.map((one) => one.from.norm));
   }
-  for (const imposition of standingRows(state, IMPOSITION, id, body)) {
-    const law = state.normRow(ctx, imposition.by_norm);
-    if (law === null || !state.sees(ctx, json<{ document: string }>(imposition.cites).document)) continue;
-    restsOn.push({ imposition: text(imposition.id) as C.FactId });
-    const lawAnswer = versionAt(state, ctx, law, null, date).answer;
-    if (lawAnswer === "in_force" && own === "in_force") return { answer: "binds", why: null, restsOn };
-    if (lawAnswer === "undetermined" || (lawAnswer === "in_force" && own === "undetermined")) ownUnsure();
+  return leads;
+}
+
+/** Runs a round over every norm until one changes nothing, each round reading only what the rounds before it found. */
+function carried(leads: ReadonlyMap<NormId, Lead>, found: (lead: Lead, round: number) => boolean): void {
+  for (let round = 1, more = true; more; round += 1) {
+    more = false;
+    for (const lead of leads.values()) if (found(lead, round)) more = true;
   }
-  const incorporates = kindOfRole(state, "incorporates");
-  if (incorporates !== null)
-    for (const relation of state.rows(
-      sql`SELECT r.* FROM ${RELATION} r WHERE r.kind = ${incorporates.name} AND r.to_norm = ${id} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY r.write_order`,
-    )) {
-      const from = state.normRow(ctx, relation.from_norm);
-      if (from === null || seen.has(text(from.id))) continue;
-      if (!state.sees(ctx, json<{ document: string }>(relation.cites).document)) continue;
-      const inner = groundsOf(state, ctx, from, body, date, seen);
-      restsOn.push({
-        incorporatedBy: {
-          relation: text(relation.id) as C.FactId,
-          norm: text(from.id) as C.NormId,
-          restsOn: inner.restsOn,
-        },
-      });
-      if (inner.answer === "binds" && own === "in_force") return { answer: "binds", why: null, restsOn };
-      if (inner.answer === "undetermined") unsure("adoption_undetermined");
-      else if (inner.answer === "binds" && own === "undetermined") ownUnsure();
+}
+
+/** Works out which of the norms gathered bind the body, and then which are undetermined: from each one's own grounds,
+ *  carried along the incorporations. So the order in which they are read decides nothing, a circle by itself makes none
+ *  of its norms bind and leaves none undetermined, and each norm counts on every way that leads from it. A norm out of
+ *  force on the date binds by nothing, whatever else can't be told. */
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
+  const from = (one: Relation) => leads.get(one.from.norm);
+  const boundBefore = (one: Relation, round: number) => {
+    const at = from(one)?.binds ?? null;
+    return at !== null && at < round;
+  };
+  carried(leads, (lead, round) => {
+    if (lead.binds !== null || lead.own !== "in_force") return false;
+    if (!lead.incorporated.some((one) => boundBefore(one, round))) return false;
+    lead.binds = round;
+    return true;
+  });
+  for (const lead of leads.values()) {
+    if (lead.binds !== null || lead.own === "not_in_force") continue;
+    // What would put it in force does, so that it doesn't bind is its own version's doubt.
+    const would = lead.grounds.some((one) => one.holds) || lead.incorporated.some((one) => from(one)?.binds != null);
+    const why = would ? "in_force_undetermined" : (lead.grounds.find((one) => one.unsure !== null)?.unsure ?? null);
+    if (why !== null) lead.undetermined = { round: 0, why };
+  }
+  carried(leads, (lead, round) => {
+    if (lead.binds !== null || lead.undetermined !== null || lead.own === "not_in_force") return false;
+    if (!lead.incorporated.some((one) => (from(one)?.undetermined?.round ?? round) < round)) return false;
+    lead.undetermined = { round, why: "adoption_undetermined" };
+    return true;
+  });
+}
+
+/** What the norm's answer rests on: its own grounds, and the incorporations, up to the one by which it binds, which is
+ *  a norm that was found to bind before it, and so never one that binds by this norm alone. Each norm carries its own
+ *  basis where it is first named, reading from the beginning, and `null` where it is named again. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.BindingBasis[] {
+  const named = new Set<NormId>([asked]);
+  const basis = (norm: NormId): readonly C.BindingBasis[] => {
+    const lead = leads.get(norm);
+    if (lead === undefined) throw new TypeError("norm-binding: a norm named was not gathered");
+    const restsOn = lead.grounds.map((one) => one.basis);
+    for (const relation of lead.binds === 0 ? [] : lead.incorporated) {
+      const from = relation.from.norm;
+      const first = !named.has(from);
+      named.add(from);
+      restsOn.push({ incorporatedBy: { relation: relation.id, norm: from, restsOn: first ? basis(from) : null } });
+      const bound = leads.get(from)?.binds ?? null;
+      if (lead.binds !== null && bound !== null && bound < lead.binds) break;
     }
-  return why === null ? { answer: "none", why: null, restsOn } : { answer: "undetermined", why, restsOn };
+    return restsOn;
+  };
+  return basis(asked);
 }
 
 /** Whether the norm binds the body on the date. */
@@ -145,120 +234,132 @@ function groundsOf(
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
-export function bindsOf(
-  state: NormsState,
+function bindsOf(
+  state: BindingState,
   ctx: CallContext,
-  ask: { readonly norm: string; readonly body: string; readonly date: string },
-): Outcome<C.Binding, C.NormUnknown | C.EntityUnknown | C.DateMalformed> {
-  const row = state.normRow(ctx, ask.norm);
-  if (row === null) return refuse("norm_unknown");
-  const body = bodyOf(state, ctx, ask.body);
+  given: { readonly norm: string; readonly body: string; readonly date: string },
+): Outcome<C.Binding, NormUnknown | EntityUnknown | DateMalformed> {
+  const norm = state.norm(ctx, given.norm);
+  if (norm === null) return refuse("norm_unknown");
+  const body = state.body(ctx, given.body);
   if (body === null) return refuse("entity_unknown");
-  if (!calendarDate(ask.date)) return refuse("date_malformed");
-  const grounds = groundsOf(state, ctx, row, body, ask.date, new Set());
-  if (grounds.answer === "binds") return accept({ answer: "binds", restsOn: grounds.restsOn });
-  if (grounds.answer === "undetermined" && grounds.why !== null)
-    return accept({ answer: "undetermined", why: grounds.why, restsOn: grounds.restsOn });
-  const restsOn = [...grounds.restsOn];
-  const benchmarks = standingRows(state, BENCHMARK, text(row.id), body);
-  for (const one of benchmarks) restsOn.push({ benchmark: text(one.id) as C.FactId });
-  if (benchmarks.length > 0) return accept({ answer: "benchmark", restsOn });
-  const unbound = state.kinds.get(text(row.kind) as C.NormKind)?.registration.unbound ?? "undetermined";
-  restsOn.push({ kindDefault: unbound });
+  if (!calendarDate(given.date)) return refuse("date_malformed");
+  const leads = gathered(state, ctx, { norm: norm.id, body, date: given.date });
+  workedOut(leads);
+  const restsOn = basisOf(leads, norm.id);
+  const asked = leads.get(norm.id);
+  if (asked !== undefined && asked.binds !== null) return accept({ answer: "binds", restsOn });
+  if (asked !== undefined && asked.undetermined !== null)
+    return accept({ answer: "undetermined", why: asked.undetermined.why, restsOn });
+  const benchmarks = standing(state, ctx, "benchmark", norm.id, body).map((one) => ({
+    benchmark: text(one.id) as C.BindingFactId,
+  }));
+  if (benchmarks.length > 0) return accept({ answer: "benchmark", restsOn: [...restsOn, ...benchmarks] });
+  const unbound = kindHeld(state.given.norms, norm.kind)?.unbound ?? "undetermined";
+  const byKind = [...restsOn, { kindDefault: unbound }];
   return accept(
     unbound === "benchmark"
-      ? { answer: "benchmark", restsOn }
-      : { answer: "undetermined", why: "not_recorded", restsOn },
+      ? { answer: "benchmark", restsOn: byKind }
+      : { answer: "undetermined", why: "not_recorded", restsOn: byKind },
   );
 }
 
 export function binds(
-  norms: C.Norms,
+  bindings: C.NormBindings,
   ctx: CallContext,
-  ask: { readonly norm: C.NormId; readonly body: C.Adoption["body"]; readonly date: string },
-): Outcome<C.Binding, C.NormUnknown | C.EntityUnknown | C.DateMalformed> {
-  return bindsOf(NormsState.of(norms).serve(), ctx, ask);
+  ask: { readonly norm: NormId; readonly body: C.Adoption["body"]; readonly date: string },
+): Outcome<C.Binding, NormUnknown | EntityUnknown | DateMalformed> {
+  return bindsOf(BindingState.of(bindings).serve(), ctx, ask);
 }
 
 export async function bindsAtRun(
-  state: NormsState,
+  state: BindingState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.Binding, C.ArgumentsMalformed | C.NormUnknown | C.EntityUnknown | C.DateMalformed> {
+): Answer<C.Binding, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed> {
   const args = parseBindsAt(given);
   if (!args.ok) return args;
   return bindsOf(state, ctx, args.value);
 }
 
-/** The rows of what names a body the norm binds or is measured against: each standing adoption whose act the call may
- *  see, imposition by a law it may see, and benchmark declaration. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export function standingFactsSeen(
-  state: NormsState,
-  ctx: CallContext,
-  norm: string,
-): { readonly adoptions: readonly Row[]; readonly impositions: readonly Row[]; readonly benchmarks: readonly Row[] } {
+/** Whom a norm the call sees binds: its standing adoptions, impositions and benchmark declarations, and apart, the
+ *  commitments under contracts through the registered reader. */
+// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
+export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.WhomItBinds {
+  let commitments: C.WhomItBinds["commitments"] = { unread: true };
+  if (state.commitments !== null) {
+    const read = state.commitments(ctx, norm);
+    commitments = read.ok ? read.value : { refused: read.code };
+  }
   return {
-    adoptions: standingRows(state, ADOPTION, norm, null).filter((one) => adoptionSeen(state, ctx, one)),
-    impositions: standingRows(state, IMPOSITION, norm, null).filter(
-      (one) =>
-        state.normRow(ctx, one.by_norm) !== null && state.sees(ctx, json<{ document: string }>(one.cites).document),
-    ),
-    benchmarks: standingRows(state, BENCHMARK, norm, null),
+    adoptions: standing(state, ctx, "adoption", norm, null).map((one) => adoptionFrom(state, ctx, one)),
+    impositions: standing(state, ctx, "imposition", norm, null).map((one) => impositionFrom(state, ctx, one)),
+    benchmarks: standing(state, ctx, "benchmark", norm, null).map((one) => benchmarkFrom(state, one)),
+    commitments,
   };
 }
 
-/** Whom the norm binds: each standing adoption whose act the call may see, imposition by a law it may see, and
- *  benchmark declaration, and apart, the commitments under contracts through the registered reader. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
-// canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-export function whomOf(state: NormsState, ctx: CallContext, row: Row): C.WhomItBinds {
-  const id = text(row.id);
-  const standing = standingFactsSeen(state, ctx, id);
-  const adoptions = standing.adoptions.map((one) => adoptionFrom(state, ctx, one));
-  const impositions = standing.impositions.map((one) => impositionFrom(state, ctx, one));
-  const benchmarks = standing.benchmarks.map((one) => benchmarkFrom(state, one));
-  let commitments: C.WhomItBinds["commitments"] = { unread: true };
-  if (state.commitments !== null) {
-    const read = state.commitments(ctx, id as C.NormId);
-    commitments = read.ok ? read.value : { refused: read.code };
-  }
-  return { adoptions, impositions, benchmarks, commitments };
-}
-
 export async function whomItBindsRun(
-  state: NormsState,
+  state: BindingState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.WhomItBinds, C.ArgumentsMalformed | C.NormUnknown> {
+): Answer<C.WhomItBinds, ArgumentsMalformed | NormUnknown> {
   const args = parseNormArgs(given);
   if (!args.ok) return args;
-  const row = state.normRow(ctx, args.value.norm);
-  if (row === null) return refuse("norm_unknown");
-  return accept(whomOf(state, ctx, row));
+  const norm = state.norm(ctx, args.value.norm);
+  return norm === null ? refuse("norm_unknown") : accept(whomOf(state, ctx, norm.id));
 }
 
 /** The standing adoptions of a norm the call may see, each with the local days it may have started, for the layers'
  *  own reads. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 export function adoptionsOf(
-  norms: C.Norms,
+  bindings: C.NormBindings,
   ctx: CallContext,
-  norm: C.NormId,
-): Outcome<readonly C.AdoptionHeld[], C.NormUnknown> {
-  const state = NormsState.of(norms).serve();
-  const row = state.normRow(ctx, norm);
-  if (row === null) return refuse("norm_unknown");
+  norm: NormId,
+): Outcome<readonly C.AdoptionHeld[], NormUnknown> {
+  const state = BindingState.of(bindings).serve();
+  if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
   return accept(
-    standingRows(state, ADOPTION, text(row.id), null)
-      .filter((one) => adoptionSeen(state, ctx, one))
-      .map((one) => {
-        const start = adoptionStart(state, ctx, one);
-        return {
-          adoption: adoptionFrom(state, ctx, one),
-          start:
-            start.earliest === null || start.latest === null ? null : { first: start.earliest, last: start.latest },
-        };
-      }),
+    standing(state, ctx, "adoption", norm, null).map((one) => {
+      const start = adoptionStart(state, ctx, one);
+      return {
+        adoption: adoptionFrom(state, ctx, one),
+        start: start.earliest === null || start.latest === null ? null : { first: start.earliest, last: start.latest },
+      };
+    }),
   );
 }
+
+/** What a search of norms asks of what stands beside them. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export const besideNorms = (state: BindingState): BesideNorms => ({
+  bodiesOf: (ctx, norm) => {
+    state.serve();
+    const rows = (["adoption", "imposition", "benchmark"] as const).flatMap((kind) =>
+      standing(state, ctx, kind, norm, null),
+    );
+    return [...new Set(rows.map((row) => text(row.body) as C.Adoption["body"]))];
+  },
+  recordedOf: (ctx, document: Id<string>) => {
+    state.serve();
+    const citing = (kind: "adoption" | "imposition") =>
+      state
+        .rows(
+          sql`SELECT t.*, c.position FROM ${TABLE_OF[kind]} t JOIN ${CHANGE} c ON c.subject = t.id AND c.did = 'recorded' WHERE instr(t.cites, ${document}) > 0 AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id)`,
+        )
+        .filter((row) => rowSeen(state, ctx, kind, row));
+    return [
+      ...citing("adoption").map((row) => ({ row, by: row.by })),
+      ...citing("imposition").map((row) => ({ row, by: row.author })),
+    ]
+      .sort((a, b) => Number(a.row.position) - Number(b.row.position))
+      .map(({ row, by }) => ({
+        norm: text(row.norm) as NormId,
+        by: text(by) as C.Adoption["by"],
+        at: text(row.at) as C.Adoption["at"],
+        passages: [json(row.cites)],
+      }));
+  },
+});

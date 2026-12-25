@@ -2,9 +2,11 @@
 // declarations name, and who recorded one at a passage.
 
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { captured, entity, norm, value, whole, world, wrote } from "./support.ts";
+import { NORMS_PACKAGE } from "@civicsmith/substrate-norms";
+import { declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
+import { PROJECT_A, captured, entity, norm, page, value, whole, world, wrote } from "./support.ts";
 
 const NOTHING = { types: null, terms: null, entities: null, documents: null, fields: [], on: null };
 
@@ -37,4 +39,42 @@ export const Cases = casesObject({
     assert.deepEqual(found(school), [[law.id, [school]]]);
     assert.deepEqual(found(board), [[standard.id, [board]]]);
   },
+
+  // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  "what is recorded at a passage names the norm adopted and who recorded it, but to whoever may not see the act":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const doc = captured(w);
+      const order = await norm(
+        w,
+        { kind: "policy", citation: "HSO 4/21", issuer: { entity: board }, restrictedTo: [PROJECT_A] },
+        doc,
+      );
+      const standard = await norm(w, { kind: "standard", citation: "MHS 101" });
+      const adoption = await wrote(w, recordAdoption, {
+        norm: standard.id,
+        body: null,
+        act: { norm: order.id },
+        cites: page(doc, 3),
+        from: { date: "2025-01-01" },
+        detail: null,
+        reason: "Adopted.",
+      });
+      const at = (ctx = w.ctx.ann) =>
+        value(
+          recordedAtIn(w.reader, ctx, NORMS_PACKAGE.name, {
+            document: doc,
+            extents: [page(doc, 3).extent as never],
+            limit: 10,
+          }),
+        ).items.filter((one) => one.record === standard.id);
+      assert.deepEqual(
+        at().map((one) => one.recordedBy),
+        [adoption.by],
+      );
+      assert.deepEqual(at(w.ctx.bo), []);
+      await wrote(w, withdrawBinding, { fact: adoption.id, reason: "Read wrongly." });
+      assert.deepEqual(at(), []);
+    },
 });

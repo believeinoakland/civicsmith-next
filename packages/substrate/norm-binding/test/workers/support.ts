@@ -1,8 +1,8 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with
 // an intake package that owns captured documents and provenance beside it; the ops kernel with callers admitted
-// through it; entities, the scheduler, work and time started over them; the core started as the composition
-// root starts it, with three test layers registered (laws, policies, standards) and one with a set of its own
-// (judgments); and a test jurisdiction combined by `found/jurisdictions`.
+// through it; entities, the scheduler, work and time started over them; norms and this package started as the
+// composition root starts them, with three test layers registered (laws, policies, standards) and one with a set of its
+// own (judgments); and a test jurisdiction combined by `found/jurisdictions`.
 import assert from "node:assert/strict";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
 import {
@@ -92,6 +92,24 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  type DetailPart,
+  declareNorm,
+  holdPortion,
+  type KindRegistration,
+  type LayerHold,
+  type LayerRegistration,
+  type NamedDetail,
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  type Norm,
+  type Norms,
+  namedDetail,
+  openNorms,
+  registerLayer,
+  releaseNorm,
+  startNorms,
+} from "@civicsmith/substrate-norms";
+import {
   type Event,
   type EventId,
   holdEvent,
@@ -104,24 +122,11 @@ import {
   type Time,
 } from "@civicsmith/substrate-time";
 import {
-  type DetailPart,
-  declareNorm,
-  holdPortion,
-  type KindRegistration,
-  type LayerHold,
-  type LayerRegistration,
-  type NamedDetail,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
+  NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
-  type Norm,
-  type Norms,
-  type NormsStart,
-  namedDetail,
-  openNorms,
-  registerLayer,
-  releaseNorm,
-  startNorms,
+  type NormBindingStart,
+  type NormBindings,
+  startNormBinding,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -357,6 +362,7 @@ const inquiryType = value(
 export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly layers: Layers;
   readonly time: Time;
   readonly entities: Entities;
@@ -373,7 +379,8 @@ export type World = {
   /** The later captures of a document's address, newest first, by the document; one not named here has none, and
    *  `null` where the address's history cannot be read. */
   readonly recaptures: Map<string, readonly Id<string>[] | null>;
-  readonly start: NormsStart;
+  /** What this package was started with. */
+  readonly start: NormBindingStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -381,10 +388,8 @@ export type World = {
 export type Options = {
   /** Fills the bytes the store draws ids from, in place of chance. */
   readonly draws?: (bytes: Uint8Array) => void;
-  /** Runs before the layers register and the core opens. */
-  readonly before?: (norms: Norms, start: NormsStart) => void;
-  /** Leaves the core unopened, its layers unregistered. */
-  readonly unopened?: boolean;
+  /** Runs once this package is started, before the layers register. */
+  readonly before?: (bindings: NormBindings) => void;
   /** Registers no project reader with the record, so no project can be read. */
   readonly projectsUnread?: boolean;
   /** Registers no passage reader with the record, so no passage can be judged. */
@@ -505,30 +510,38 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   value(registerHypothesisTest(time, () => false));
-  const start: NormsStart = {
-    store: value(bindPackage(store, NORMS_PACKAGE)),
-    ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
-    record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-    dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
-    provenance,
+  const norms = value(
+    startNorms({
+      store: value(bindPackage(store, NORMS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
+      dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
+      provenance,
+      entities,
+      time,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
+  const start: NormBindingStart = {
+    store: value(bindPackage(store, NORM_BINDING_PACKAGE)),
+    ops: value(bindOpsPackage(ops, NORM_BINDING_PACKAGE)),
+    record: value(bindRecordPackage(kernel, stores.meaning, NORM_BINDING_PACKAGE, [])),
+    work: value(bindWorkPackage(work, NORM_BINDING_PACKAGE.name, [NORMS_WORK_KIND as never])),
+    norms,
     entities,
     time,
-    jurisdiction: () => current,
     clock,
   };
-  const norms = value(startNorms(start));
-  options.before?.(norms, start);
-  let layers = {} as Layers;
-  if (options.unopened !== true) {
-    layers = {
-      law: value(registerLayer(norms, LAW)),
-      policies: value(registerLayer(norms, POLICIES)),
-      standards: value(registerLayer(norms, STANDARDS)),
-      judgments: value(registerLayer(norms, JUDGMENTS)),
-    };
-    value(openNorms(norms));
-  }
+  const bindings = value(startNormBinding(start));
+  options.before?.(bindings);
+  const layers: Layers = {
+    law: value(registerLayer(norms, LAW)),
+    policies: value(registerLayer(norms, POLICIES)),
+    standards: value(registerLayer(norms, STANDARDS)),
+    judgments: value(registerLayer(norms, JUDGMENTS)),
+  };
+  value(openNorms(norms));
   await startScheduler(scheduler);
   const caller = value(
     bindOpsPackage(ops, {
@@ -536,7 +549,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scope: "meaning",
       tables: [],
       idKinds: [],
-      dependsOn: [NORMS_PACKAGE.name, TIME_PACKAGE.name, ENTITIES_PACKAGE.name],
+      dependsOn: [NORM_BINDING_PACKAGE.name, NORMS_PACKAGE.name, TIME_PACKAGE.name, ENTITIES_PACKAGE.name],
     }),
   );
   const ctx: Contexts = {
@@ -550,6 +563,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     norms,
+    bindings,
     layers,
     time,
     entities,

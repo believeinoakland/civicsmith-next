@@ -1,6 +1,6 @@
 // The kind-blind reads of norms: one norm with its portions and forces, each passage's standing and
 // whether a newer capture holds it; the reads for the layers; a page of norms by filters and in force on a date; an
-// instrument's versions; and the sight every read applies, a restricted policy absent to whoever may not see it.
+// instrument's versions; whether a norm is a measure; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
 import { findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -9,7 +9,9 @@ import { promote, readFile } from "@civicsmith/kernel-record";
 import { append, read, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  declareNorm,
   forcesOf,
+  isMeasure,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
@@ -29,6 +31,7 @@ import {
   act,
   actor,
   captured,
+  declaration,
   inUse,
   norm,
   on,
@@ -422,5 +425,25 @@ export const Cases = casesObject({
     const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
     assert.deepEqual(value(forcesOf(w.norms, w.ctx.away, fenced.id)), []);
     refusedWith(forcesOf(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+  },
+
+  // canon:3by4rc — Measure
+  // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a norm is a measure only when its text is held and the viewer may read it": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const n = await norm(w, {}, doc);
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, n.id)), { measure: true });
+    const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, cited.id)), { measure: false, why: "text_not_held" });
+    const fenced = await released(w, whole(hidden));
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, fenced.id)), { measure: true });
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, fenced.id)), { measure: false, why: "text_unread" });
+    const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, room.id)), { measure: true });
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.assistant, room.id)), { measure: false, why: "text_unread" });
+    refusedWith(isMeasure(w.norms, w.ctx.ann, "STD-2026-9999" as never), "norm_unknown");
   },
 });

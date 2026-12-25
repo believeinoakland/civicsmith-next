@@ -86,7 +86,7 @@ export const WITHDRAWAL = table(
   ]),
 );
 
-/** The passages of a norm, a fact or a proposal (`subject` its id) whose place in their document could not be told when
+/** The passages of a fact or a proposal (`subject` its id) whose place in their document could not be told when
  *  it was recorded, held only where there are any. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export const PLACE_UNDETERMINED = table(

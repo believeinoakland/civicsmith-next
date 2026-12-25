@@ -1,52 +1,10 @@
-// The passages a layer's detail names: held to the caller's sight and to the norm's restriction when a declaration or
-// a force is written, and withheld from every read whose caller may not see them; and what a norm's and a force's
-// validator are shown of a norm held cited and of the provision.
+// The passages a layer's detail names, where a proposed norm or force is taken up with one; and what an adoption's
+// validator is shown of the adopted norm's.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  acceptNormsProposal,
-  declareNorm,
-  holdPortion,
-  normOf,
-  normsIn,
-  normsOfKinds,
-  proposeToNorms,
-  readNorm,
-  recordAdoption,
-  recordForce,
-  roleKinds,
-  versionsOf,
-  writeRelation,
-} from "../../contract.ts";
-import {
-  act,
-  captured,
-  declaration,
-  entity,
-  norm,
-  PROJECT_A,
-  page,
-  refusedWith,
-  released,
-  requestId,
-  value,
-  type World,
-  whole,
-  world,
-  wrote,
-} from "./support.ts";
-
-/** A force's arguments on the provision at `1`, citing the passage given, with the detail given. */
-const forceArgs = (id: string, cites: unknown, detail: unknown) => ({
-  norm: id,
-  path: "1",
-  force: "discretionary",
-  cites,
-  detail,
-  reason: "The order leaves it to the harbour master.",
-});
+import { holdPortion } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms, readNorm, recordAdoption } from "../../contract.ts";
+import { PROJECT_A, type World, act, captured, entity, norm, on, portion, refusedWith, released, requestId, value, whole, world, wrote } from "./support.ts";
 
 /** A team-wide policy Ann declares on a fresh document, with a portion at `1` over its whole text. */
 async function policy(w: World) {

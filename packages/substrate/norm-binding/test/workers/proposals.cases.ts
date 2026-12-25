@@ -4,32 +4,9 @@
 import assert from "node:assert/strict";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  acceptNormsProposal,
-  normsIn,
-  proposals,
-  proposeToNorms,
-  readNorm,
-  readProposal,
-  roleKinds,
-  setAsideNormsProposal,
-} from "../../contract.ts";
-import {
-  act,
-  captured,
-  entity,
-  norm,
-  PROJECT_A,
-  page,
-  portion,
-  refusedWith,
-  requestId,
-  UNHELD_PROPOSAL,
-  value,
-  type World,
-  whole,
-  world,
-} from "./support.ts";
+import { normsIn, roleKinds } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposals, proposeToNorms, readNorm, readProposal, setAsideNormsProposal } from "../../contract.ts";
+import { PROJECT_A, UNHELD_PROPOSAL, type World, act, captured, entity, hiddenEvent, inUse, named, norm, page, portion, refusedWith, requestId, value, whole, world } from "./support.ts";
 
 const proposedNorm = (doc: string, over: Record<string, unknown> = {}) => ({
   norm: {
@@ -276,6 +253,10 @@ export const Cases = casesObject({
       proposal: null,
     };
     const p2 = value(await propose(w, 2, { relation: { write, why } }));
+    inUse(w, doc, false);
+    const refused = { ok: false, code: "document_not_in_use", items: [doc], heldFor: "threat_found" };
+    assert.deepEqual(await accept(w, p2), refused, "a refusal names what the act names");
+    inUse(w, doc, true);
     const relation = value(await accept(w, p2)).written;
     assert.match(relation.made, /^NRF-/);
     const p3 = value(
@@ -283,13 +264,13 @@ export const Cases = casesObject({
     );
     refusedWith(await accept(w, p3), "arguments_malformed");
     const adoption = value(await accept(w, p3, { declaration: { from: { date: "2025-01-01" } } })).written;
-    assert.match(adoption.made, /^NRF-/);
+    assert.match(adoption.made, /^NBF-/);
     const p4 = value(
       await propose(w, 4, {
         imposition: { norm: code.id, body: board, by: { norm: law.id, path: null }, cites: whole(lawDoc), why },
       }),
     );
-    assert.match(value(await accept(w, p4)).written.made, /^NRF-/);
+    assert.match(value(await accept(w, p4)).written.made, /^NBF-/);
     const p5 = value(
       await propose(w, 5, { force: { norm: n.id, path: "1", force: "allows", cites: whole(doc), why } }),
     );
@@ -317,6 +298,12 @@ export const Cases = casesObject({
       }),
       "norm_unknown",
     );
+    const adopting = (id: string) => ({
+      adoption: { norm: n.id, act: { event: id }, cites: whole(doc), why: "The minutes say so." },
+    });
+    refusedWith(await propose(w, 1, adopting("EVT-2026-9999")), "event_unknown");
+    const secret = await hiddenEvent(w);
+    refusedWith(await propose(w, 1, adopting(secret.id), w.ctx.bo), "event_unknown");
     const write = {
       kind: "law_governs",
       from: { norm: n.id, path: null },
