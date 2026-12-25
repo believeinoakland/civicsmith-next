@@ -64,6 +64,8 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 
 ### A removed link's fingerprint (757, 758)
 
+**Met** by the pull request of `claude/bl-link-fingerprint`: [`bl-link-fingerprint.md`](bl-link-fingerprint.md).
+
 Built on what `substrate/people` has: `source_link_removed` keeps of each removed link its own opaque id (`version`) and whom it named (`sight`).
 
 - `app/plane`: a new binding `LINK_KEY`, required, "which the fingerprints of removed links between a source and a person are made under", among the secrets drawn by the installation; it goes to `startPeople` and to nothing else. `dist/bundler`: `LINK_KEY: needed(secret("drawn"))`. The worlds that name `KNOCK_KEY` name it too: `packages/app/plane/test/workers/support.ts`, `packages/e2e/journeys/test/copy.ts`.

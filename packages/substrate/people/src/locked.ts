@@ -4,7 +4,6 @@ import { type Instant, instantAt, parseId, parseInstant } from "@civicsmith/kern
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   allocateId,
-  append,
   type LockedRow,
   lastWholePurge,
   type OwnerLocked,
@@ -18,8 +17,9 @@ import {
 } from "@civicsmith/kernel-store";
 import type { People } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY, ROW_ID } from "./declare.ts";
+import { type Fingerprint, fingerprintOf, type Pair, readyPair, seal, testerOf } from "./fingerprint.ts";
 import { accept, must } from "./outcome.ts";
-import { namesReader, replaceLink } from "./people.ts";
+import { namesReader, openedPrint, replaceLink } from "./people.ts";
 import { idText, json, keysAre, memberText, text } from "./shapes.ts";
 import { PeopleState, runIn } from "./state.ts";
 import { SOURCE_LINK, SOURCE_LINK_REMOVED, SOURCE_LINK_REPLACED } from "./tables.ts";
@@ -35,21 +35,48 @@ const COLUMNS = ["version", "source", "person", "evidence", "sight", "author", "
 /** One that was replaced, and the link that governed its pair as the part was made, which its reader sees too. */
 type ReplacedLink = HeldLink & { readonly under: string };
 
-/** That a link was expunged, and who could read it: each of them saw the others named. */
-type Removed = { readonly version: string; readonly sight: string };
+/** That a link was expunged: its own id, who could read it (each of them saw the others named) and when it was made. */
+type Removed = Readonly<Record<"version" | "sight" | "made_at", string>>;
 
-/** Keeps that a link was expunged, once. */
-export function keepRemovedLink(tx: Transaction, { version, sight }: Removed): void {
-  if (!isRemoved(tx, version))
-    must(append(tx, SOURCE_LINK_REMOVED, { version, sight }), "that a source link was expunged");
+/** The same as a part holds it, with the fingerprint of the pair and the removal's own key, or neither. */
+type HeldRemoval = Removed & (Fingerprint | { readonly print: null; readonly key: null });
+
+/** All of a pair's links that were made until an instant: how far an expunging reaches. */
+type Reach = Pair & { readonly made_at: string };
+
+/** Keeps that a link was expunged, once. One that is held without a fingerprint that this installation's key opens gets
+ *  the one given, whichever comes first. Answers whether it has one only now. */
+function keepRemoval(state: PeopleState, tx: Transaction, link: Removed, made: Fingerprint | null): boolean {
+  const { version, sight, made_at } = link;
+  const [held] = runIn(tx, sql`SELECT sealed_under FROM ${SOURCE_LINK_REMOVED} WHERE version = ${version}`);
+  const { print, sealed, sealed_under } = seal(state.linkKey, version, made);
+  if (held === undefined)
+    runIn(
+      tx,
+      sql`INSERT INTO ${SOURCE_LINK_REMOVED} (version, sight, made_at, print, sealed, sealed_under) VALUES (${version}, ${sight}, ${made_at}, ${print}, ${sealed}, ${sealed_under})`,
+    );
+  else if (made === null || held.sealed_under === sealed_under) return false;
+  else
+    runIn(
+      tx,
+      sql`UPDATE ${SOURCE_LINK_REMOVED} SET print = ${print}, sealed = ${sealed}, sealed_under = ${sealed_under} WHERE version = ${version}`,
+    );
+  return made !== null;
 }
+
+/** Keeps of a link that is expunged its id, who could read it, when it was made, and the fingerprint of its pair. Whom
+ *  it joined is kept nowhere. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export const keepRemovedLink = (state: PeopleState, tx: Transaction, link: Removed & Pair): boolean =>
+  keepRemoval(state, tx, link, fingerprintOf(state.linkKey, link.version, link));
 
 const isRemoved = (tx: Transaction, version: string): boolean =>
   runIn(tx, sql`SELECT 1 AS h FROM ${SOURCE_LINK_REMOVED} WHERE version = ${version}`).length > 0;
 
 /** What a member's part of a copy holds of source links. A replaced link is seen by whoever it named, while the one
  *  that governs names them still: one who was dropped is answered as if none were held. That a link was expunged is
- *  told to whoever it named, since a part of theirs of an earlier copy may hold it. */
+ *  told to whoever it named, since a part of theirs of an earlier copy may hold it; with it goes the key its fingerprint
+ *  was made under, opened, or neither where that can't be opened. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
@@ -68,7 +95,10 @@ export function seenLocked(state: PeopleState, ctx: CallContext): readonly Locke
       ),
     ).map((row) => ({ ...row, under: text(version) })),
   );
-  const removed = named(state.rows(sql`SELECT version, sight FROM ${SOURCE_LINK_REMOVED} ORDER BY version`));
+  const removed = named(state.rows(sql`SELECT * FROM ${SOURCE_LINK_REMOVED} ORDER BY version`)).map((row) => {
+    const { version, sight, made_at } = row as Removed;
+    return { version, sight, made_at, ...(openedPrint(state, row) ?? { print: null, key: null }) };
+  });
   const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
     rows.map((row) => ({ table: table.name, key: text(row.version), row }));
   return [
@@ -117,8 +147,17 @@ const replacedFrom = ({ under, ...row }: Row): ReplacedLink | null => {
   return link !== null && isLinkId(under) ? { ...link, under: text(under) } : null;
 };
 
-const removedFrom = (row: Row): Removed | null =>
-  keysAre(row, ["version", "sight"]) && isLinkId(row.version) && isSight(row.sight) ? (row as Removed) : null;
+const isHex = (value: unknown, characters: number): boolean =>
+  typeof value === "string" && value.length === characters && /^[0-9a-f]+$/.test(value);
+
+const removalFrom = (row: Row): HeldRemoval | null =>
+  keysAre(row, ["version", "sight", "made_at", "print", "key"]) &&
+  isLinkId(row.version) &&
+  isSight(row.sight) &&
+  isInstant(row.made_at) &&
+  (row.print === null ? row.key === null : isHex(row.print, 68) && isHex(row.key, 64))
+    ? (row as HeldRemoval)
+    : null;
 
 /** Records a link's id as one that was issued elsewhere; one that the ledger knows already stays as it is. */
 function known(tx: Transaction, version: string): void {
@@ -126,7 +165,6 @@ function known(tx: Transaction, version: string): void {
   if (!recorded.ok && recorded.code !== "id_spent") must(recorded, "a source link's id");
 }
 
-type Pair = { readonly source: string; readonly person: string };
 const pairOf = ({ source, person }: Row): string => JSON.stringify([source, person]);
 
 /** The id by which a pair's links are expunged here, which none of a part's rows says; a new one where none is held. */
@@ -138,15 +176,29 @@ function pairId(state: PeopleState, tx: Transaction, { source, person }: Pair): 
   return must(allocateId(tx, ROW_ID, state.year(), null), "a source link's id");
 }
 
+/** What a part brought that wasn't known here: the pairs of its links (as `pairOf`), the removals whose fingerprint can
+ *  be tested only now (their ids), and how far those reach whose own link the part holds. */
+type Brought = { readonly pairs: Set<string>; readonly removals: Set<string>; readonly reaches: Reach[] };
+
 /** Puts a part's link among the replaced ones, for `settle` to judge which of its pair governs, and with it the link it
- *  stood under, if any. `false` where that id is another link's here, which stays as it is. */
-function place(state: PeopleState, tx: Transaction, one: HeldLink, under: string | null): boolean {
-  if (isRemoved(tx, one.version)) return true;
+ *  stood under, if any. One that was expunged stays out, and says whom it joined where that couldn't be tested yet.
+ *  `false` where that id is another link's here, which stays as it is. */
+function place(
+  state: PeopleState,
+  tx: Transaction,
+  brought: Brought,
+  { one, under }: { readonly one: HeldLink; readonly under: string | null },
+): boolean {
+  if (isRemoved(tx, one.version)) {
+    if (keepRemovedLink(state, tx, one)) brought.reaches.push(one);
+    return true;
+  }
   const holding = (table: TableDeclaration) => runIn(tx, sql`SELECT * FROM ${table} WHERE version = ${one.version}`)[0];
   const governing = holding(SOURCE_LINK);
   const held = governing ?? holding(SOURCE_LINK_REPLACED);
   if (held === undefined) {
     known(tx, one.version);
+    brought.pairs.add(pairOf(one));
     runIn(
       tx,
       sql`INSERT INTO ${SOURCE_LINK_REPLACED} (version, link, source, person, evidence, sight, author, made_at, under) VALUES (${one.version}, ${pairId(state, tx, one)}, ${one.source}, ${one.person}, ${one.evidence}, ${one.sight}, ${one.author}, ${one.made_at}, '[]')`,
@@ -160,24 +212,69 @@ function place(state: PeopleState, tx: Transaction, one: HeldLink, under: string
   return true;
 }
 
-/** Takes out what was expunged, and what had been replaced by such a link: an expunging is of all a pair had. Answers
- *  the pairs that lost a link. */
-function takeOut(tx: Transaction): readonly Pair[] {
-  for (;;) {
-    const gone = runIn(
-      tx,
-      sql`SELECT r.version, r.sight FROM ${SOURCE_LINK_REPLACED} AS r WHERE EXISTS (SELECT 1 FROM json_each(r.under) AS u JOIN ${SOURCE_LINK_REMOVED} AS x ON x.version = u.value) AND r.version NOT IN (SELECT version FROM ${SOURCE_LINK_REMOVED})`,
-    );
-    if (gone.length === 0) break;
-    for (const row of gone) keepRemovedLink(tx, row as Removed);
-  }
-  return [SOURCE_LINK, SOURCE_LINK_REPLACED].flatMap(
-    (table) =>
+/** How far the removals held here reach by their fingerprints, among the links held. Each was tested already against
+ *  every pair held as it came, so a removal new here is tested against every pair, and any other against the pairs that
+ *  the part brought. A link made too late to be reached is passed over. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+function reachedByPrint(state: PeopleState, tx: Transaction, { pairs, removals }: Brought): readonly Reach[] {
+  if (pairs.size === 0 && removals.size === 0) return [];
+  const held = runIn(
+    tx,
+    sql`SELECT source, person, min(made_at) AS made_at FROM (SELECT source, person, made_at FROM ${SOURCE_LINK} UNION ALL SELECT source, person, made_at FROM ${SOURCE_LINK_REPLACED}) GROUP BY source, person`,
+  ).map((row) => {
+    const pair = readyPair(row as Pair);
+    return { ...pair, made_at: text(row.made_at), isNew: pairs.has(pairOf(row)) };
+  });
+  const came = held.filter((pair) => pair.isNew);
+  return runIn(tx, sql`SELECT * FROM ${SOURCE_LINK_REMOVED}`).flatMap((row) => {
+    const made_at = text(row.made_at);
+    const tested = removals.has(text(row.version)) ? held : came;
+    const fingerprint = tested.length === 0 ? null : openedPrint(state, row);
+    if (fingerprint === null) return [];
+    const isOfThis = testerOf(fingerprint);
+    const met = tested.find((pair) => pair.made_at <= made_at && isOfThis(pair));
+    return met === undefined ? [] : [{ source: met.source, person: met.person, made_at }];
+  });
+}
+
+/** Takes out what was expunged: the links that a removal held here names or reaches, and with each what it had replaced
+ *  and every link of its pair made until then, since an expunging is of all a pair had. Each is kept as one expunged.
+ *  Answers the links that went. */
+function takeOut(state: PeopleState, tx: Transaction, reaches: readonly Reach[]): readonly Reach[] {
+  const gone: Reach[] = [];
+  const remaining = [...reaches];
+  const take = (rows: readonly Row[]): void => {
+    for (const row of rows as readonly (Removed & Pair)[]) {
+      keepRemovedLink(state, tx, row);
+      for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED])
+        runIn(tx, sql`DELETE FROM ${table} WHERE version = ${row.version}`);
+      gone.push(row);
+      remaining.push(row);
+    }
+  };
+  do {
+    for (const { source, person, made_at } of remaining.splice(0))
+      for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED])
+        take(
+          runIn(
+            tx,
+            sql`SELECT version, source, person, sight, made_at FROM ${table} WHERE source = ${source} AND person = ${person} AND made_at <= ${made_at}`,
+          ),
+        );
+    take(
       runIn(
         tx,
-        sql`DELETE FROM ${table} WHERE version IN (SELECT version FROM ${SOURCE_LINK_REMOVED}) RETURNING source, person`,
-      ) as readonly Pair[],
-  );
+        sql`SELECT version, source, person, sight, made_at FROM ${SOURCE_LINK} WHERE version IN (SELECT version FROM ${SOURCE_LINK_REMOVED})`,
+      ),
+    );
+    take(
+      runIn(
+        tx,
+        sql`SELECT version, source, person, sight, made_at FROM ${SOURCE_LINK_REPLACED} AS r WHERE version IN (SELECT version FROM ${SOURCE_LINK_REMOVED}) OR EXISTS (SELECT 1 FROM json_each(r.under) AS u JOIN ${SOURCE_LINK_REMOVED} AS x ON x.version = u.value)`,
+      ),
+    );
+  } while (remaining.length > 0);
+  return gone;
 }
 
 /** Lets the latest link of a pair govern, by when it was made, of those that no part or act says were replaced: whoever
@@ -219,21 +316,24 @@ export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): n
       .filter((one) => one !== null);
   const governing = read(SOURCE_LINK, linkFrom);
   const replaced = read(SOURCE_LINK_REPLACED, replacedFrom);
-  const removed = read(SOURCE_LINK_REMOVED, removedFrom);
+  const removed = read(SOURCE_LINK_REMOVED, removalFrom);
   // A copy is put back only where nothing was ever purged. So a purge here came after it, and took every link of its
   // parts with the people they lead to: each is read and left out, and what was expunged stays out.
   const isPurged = lastWholePurge(state.store) !== null;
   const written = transact(state.store, { producedBy: PRODUCED_BY, actor: ITSELF }, (tx) => {
+    const brought: Brought = { pairs: new Set(), removals: new Set(), reaches: [] };
     for (const one of removed) {
       known(tx, one.version);
-      keepRemovedLink(tx, one);
+      if (keepRemoval(state, tx, one, one.print === null ? null : one)) brought.removals.add(one.version);
     }
-    const governed = governing.filter((one) => isPurged || place(state, tx, one, null));
+    const governed = governing.filter((one) => isPurged || place(state, tx, brought, { one, under: null }));
     const over = new Map(governed.map((one) => [one.version, pairOf(one)]));
     const under = replaced.filter(
-      (one) => over.get(one.under) === pairOf(one) && (isPurged || place(state, tx, one, one.under)),
+      (one) =>
+        over.get(one.under) === pairOf(one) && (isPurged || place(state, tx, brought, { one, under: one.under })),
     );
-    const touched = new Map([...governed, ...takeOut(tx)].map((one) => [pairOf(one), one]));
+    const gone = takeOut(state, tx, [...brought.reaches, ...reachedByPrint(state, tx, brought)]);
+    const touched = new Map([...governed, ...gone].map((one) => [pairOf(one), one]));
     for (const pair of touched.values()) settle(tx, pair);
     return accept(removed.length + governed.length + under.length);
   });

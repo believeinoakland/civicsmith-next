@@ -304,7 +304,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, personFactsOf, { person: office }), "entity_refused");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
   "no telephone number or street address is taken into a person's fact, whichever kind it is of": async (s) => {
     const w = await world(s);

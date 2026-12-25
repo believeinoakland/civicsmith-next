@@ -105,17 +105,25 @@ export const SOURCE_LINK_REPLACED = table(
   ]),
 );
 
-/** The links that were expunged, here or as an opened part of a copy says: the link's own opaque id, and the members it
- *  named (as JSON), whose parts of a later copy say so. The tombstone travels in no copy. Like one it outlives a purge,
- *  so that no part opened later brings the link back. */
+/** The links that were expunged, here or as an opened part of a copy says: the link's own opaque id, the members it
+ *  named (as JSON), whose parts of a later copy say so, when it was made, and a fingerprint of the source and the
+ *  person (`print`), made under a key of that row's own (`src/fingerprint.ts`). That key stands beside it `sealed` under
+ *  the installation's, which is never in the store, so the rows alone test no pair; `sealed_under` marks that one, so
+ *  that a row whose key it doesn't open any more is known, and leaves in no part. The three are `null` where a part
+ *  brought no fingerprint. Mutable, since such a row takes the one that a later part, or the link itself, brings. The
+ *  tombstone travels in no copy. Like one the row outlives a purge, so that no part opened later brings the link
+ *  back. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const SOURCE_LINK_REMOVED = table(
   "source_link_removed",
   "leaves_locked",
-  "append-only",
+  "mutable",
   ["version"],
-  created((t) => [sql`CREATE TABLE ${t} (version TEXT PRIMARY KEY, sight TEXT NOT NULL)`]),
+  created((t) => [
+    sql`CREATE TABLE ${t} (version TEXT PRIMARY KEY, sight TEXT NOT NULL, made_at TEXT NOT NULL, print TEXT, sealed TEXT, sealed_under TEXT)`,
+  ]),
   null,
   "exempt",
 );
