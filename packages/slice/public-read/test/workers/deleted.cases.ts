@@ -33,6 +33,7 @@ import {
   textOf,
   value,
   type World,
+  withCalculation,
   world,
 } from "./support.ts";
 
@@ -168,6 +169,9 @@ export const Cases = casesObject({
       );
       assert.equal(before.removed, null);
       assert.deepEqual(its.removed, { by: stamps, conclusions: "unchanged", next: null });
+      assert.deepEqual([before.documentsTaken, its.documentsTaken], [[], [{ at: 0, deleted: by }]]);
+      const [named] = (await page(w, { at: "finding", question: LEASE_Q, after: null })).published;
+      assert.deepEqual(named?.removed, its.removed);
       const gone = ({ caseFile }: CasePage) => ("manifest" in caseFile ? caseFile.filesDeleted : null);
       const paths = (["extracted_text", "original"] as const).map((is) => caseFilePath({ is, material: MINUTES }));
       assert.deepEqual([gone(before), gone(its)], [[], paths.sort().map((path) => ({ path, by }))]);
@@ -184,10 +188,11 @@ export const Cases = casesObject({
       ] as const)
         assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
       // One that says nothing was taken, or sends its reader to an edition it doesn't list, is no page of ours.
-      for (const removed of [null, { ...its.removed, next: 2 }]) {
-        const said = JSON.stringify(sorted({ ...its, removed }));
+      const isRefused = (given: CasePage, removed: unknown): void => {
+        const said = JSON.stringify(sorted({ ...given, removed }));
         refused(readPulledPage({ at: "case", case: of, edition: 1 }, said), "public_page_malformed", { at: "removed" });
-      }
+      };
+      for (const removed of [null, { ...its.removed, next: 2 }]) isRefused(its, removed);
       // A path is made with the document's fingerprint, and isn't said where an order withholds that.
       const field = { part: "field", edition: 1, at: "materials[0].sha256" } as const;
       const withholding = { case: of, entry: await place(w, of, order("seal", [field])) };
@@ -196,7 +201,33 @@ export const Cases = casesObject({
         during,
         paths.map(() => ({ path: { withheld: withholding }, by })),
       );
+      // Nor is one that leaves out an order.
+      const ordered = await page(w, { at: "case", case: of, edition: 1 });
+      assert.equal(ordered.removed?.by.length, 2);
+      for (const removed of [null, its.removed]) isRefused(ordered, removed);
     },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "no path of a file that went with a document is said while an order withholds the whole edition": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of, withCalculation()));
+    await place(w, of, documentDeletion(MINUTES));
+    const gone = async () => {
+      const { caseFile } = await page(w, { at: "case", case: of, edition: 1 });
+      return "manifest" in caseFile ? caseFile.filesDeleted.map(({ path }) => path) : null;
+    };
+    const paths = await gone();
+    assert.equal(paths?.filter((path) => String(path).startsWith("calculations/")).length, 2);
+    const by = { case: of, entry: await place(w, of, order("seal", [{ part: "edition" }])) };
+    assert.deepEqual(
+      await gone(),
+      paths?.map(() => ({ withheld: by })),
+    );
+  },
 
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why

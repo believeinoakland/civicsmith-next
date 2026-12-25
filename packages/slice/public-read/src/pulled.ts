@@ -35,6 +35,7 @@ import type {
   CasesPage,
   Deleted,
   DocketPage,
+  DocumentTaken,
   EditionListed,
   EditionShown,
   FindingOpening,
@@ -433,11 +434,17 @@ const caseFile: Shape<CasePage["caseFile"]> = (value, at) =>
         filesDeleted: list(object({ path: textOr(text, withheld), by: orderRef })),
       })(value, at);
 
+const documentTaken: Shape<DocumentTaken> = (value, at) =>
+  has(value, "deleted")
+    ? object<Extract<DocumentTaken, Deleted>>({ at: count, deleted: orderRef })(value, at)
+    : object<Extract<DocumentTaken, Withheld>>({ at: count, withheld: orderRef })(value, at);
+
 const caseFields = object<CasePage>({
   ...head,
   at: word("case"),
   asked: oneOf({ this_edition: true, newest: true }),
   edition: editionFields,
+  documentsTaken: list(documentTaken),
   removed: orNull(removed),
   laterMissing,
   findings: listShown(opening),
@@ -470,19 +477,23 @@ function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): 
   return "deleted" in caseFile ? "caseFile" : null;
 }
 
-/** Whether a page says otherwise of what was taken from its edition than the stamps it gives, or names a later edition to
- *  rely on that it doesn't list as standing. */
-// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
-function removedOtherwise({ edition, editions, removed }: CasePage): boolean {
-  const { deletedBy, stamps } = edition.standing;
-  if (removed === null) return deletedBy === null && stamps.some(({ is }) => is === "document_deleted");
-  const { by, next } = removed;
-  if (deletedBy !== null || !by.every((one) => stamps.some((stamp) => same(stamp, one)))) return true;
-  const later = editions.find((one) => one.edition === next);
-  return (
-    next !== null &&
-    (next <= edition.edition || later === undefined || later.standing.withdrawn || later.standing.deletedBy !== null)
+/** The stamps by which something is taken now from an edition, as `RemovedFrom` has them. */
+const removing = ({ stamps, withheld: held }: EditionStanding): readonly RemovingStamp[] =>
+  stamps.filter(
+    (one): one is RemovingStamp =>
+      one.is === "document_deleted" || (one.is === "ordered" && held.some(({ by }) => same(by, one.by))),
   );
+
+/** What was taken from a page's edition, by the stamps it gives and the editions it lists: what its `removed` must say. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+function removedByStamps({ edition, editions }: CasePage): RemovedFrom | null {
+  const [first, ...rest] = edition.standing.deletedBy === null ? removing(edition.standing) : [];
+  if (first === undefined) return null;
+  const sound = editions.filter(
+    ({ edition: later, standing: its }) =>
+      later > edition.edition && !its.withdrawn && its.deletedBy === null && removing(its).length === 0,
+  );
+  return { by: [first, ...rest], conclusions: "unchanged", next: sound.at(-1)?.edition ?? null };
 }
 
 /** A case's page: its text is of the digest it gives, its parts agree on what is given of its edition, and its edition
@@ -495,9 +506,9 @@ const casePage: Shape<CasePage> = (value, at) => {
   if (edition.document.shown === "whole" && sha256(edition.document.text) !== edition.sha256) return "edition.sha256";
   const otherwise = givenOtherwise(value as CasePage);
   if (otherwise !== null) return otherwise;
-  if (removedOtherwise(value as CasePage)) return "removed";
   const unordered = editions.findIndex((one, i) => one.edition <= (editions[i - 1]?.edition ?? 0));
   if (unordered >= 0) return `editions[${unordered}].edition`;
+  if (!same((value as CasePage).removed, removedByStamps(value as CasePage))) return "removed";
   const place = editions.findIndex((one) => one.edition === edition.edition);
   if (place < 0) return "editions";
   if (editions[place]?.document !== edition.sha256) return `editions[${place}].document`;

@@ -46,6 +46,7 @@ import {
   sentences,
   space,
   standsAs,
+  toBuildOn,
   when,
   worldTime,
 } from "./parts.ts";
@@ -306,6 +307,7 @@ function answeredBy(facts: Held, question: string, publishedOf: PublishedOf): Vi
         ),
         said({ key: "screen.published.edition", values: { edition: last.in.edition } }),
         standsAs(last.in, last.standing),
+        toBuildOn(last.in, last),
       );
 }
 
@@ -430,6 +432,10 @@ export function elsewhere(
     const others = page.published.filter((one) => one.in.case !== edition.case && differs(one.opening, opening));
     const more = page.next === null ? null : layout("small", said("screen.published.elsewhere-more"));
     if (others.length === 0) return more;
+    const toRelyOn = (one: (typeof others)[number]): ViewPart => {
+      const build = toBuildOn(one.in, one);
+      return build === null ? null : paragraph(build);
+    };
     return together(
       layout("small", said("screen.published.elsewhere")),
       layout(
@@ -446,7 +452,7 @@ export function elsewhere(
               said({ key: "screen.published.edition", values: { edition: one.in.edition } }),
             ),
             // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-            beneath: together(standsAs(one.in, one.standing), opens(one.opening)),
+            beneath: together(standsAs(one.in, one.standing), toRelyOn(one), opens(one.opening)),
           }),
         ),
       ),

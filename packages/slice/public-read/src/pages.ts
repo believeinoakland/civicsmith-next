@@ -37,6 +37,8 @@ import {
   type PublishedList,
   publishedCases,
   publishedEdition,
+  publishedFileSize,
+  type RemovedFrom,
   readPosition,
   removedFrom,
   signaturesOf,
@@ -223,20 +225,20 @@ function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatemen
 function caseFileShown(kernel: Kernel, edition: PublishedEdition): CasePage["caseFile"] {
   const { publication } = kernel.start;
   const its = must(caseFileOf(publication, edition), "a published edition's case file");
-  const pathBy = pathJudge(publication);
-  const at = { case: edition.case, edition: edition.edition };
+  const listing = publishedFileSize(publication, its.sha256);
+  const order = !listing.ok && listing.code === "file_withheld" ? listing.order : undefined;
   return {
     manifest: its.sha256,
     completeEdition: its.completeEdition,
     files: its.manifest.files.length,
     archives: its.archives,
     // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-    filesDeleted: its.deleted.map(({ path, by }) => {
-      const order = pathBy({ at, path });
-      return { path: order === null ? path : withheld(order), by };
-    }),
+    filesDeleted: its.deleted.map(({ path, by }) => ({ path: order === undefined ? path : withheld(order), by })),
   };
 }
+
+const removedOf = (kernel: Kernel, { case: of, edition }: PublishedEdition): RemovedFrom | null =>
+  must(removedFrom(kernel.start.publication, { case: of, edition }), "a published edition");
 
 // canon:zxpz05 — Public page
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
@@ -259,8 +261,9 @@ export function casePage(
     at: "case",
     asked: asked === null ? "newest" : "this_edition",
     edition: editionShown(edition),
+    documentsTaken: shown.documentsTaken(kernel.start.docket),
     // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
-    removed: must(removedFrom(publication, { case: of, edition: edition.edition }), "a published edition"),
+    removed: removedOf(kernel, edition),
     laterMissing: laterMissing(kernel, of),
     findings,
     signatures: "withheld" in findings || "deleted" in findings ? findings : signaturesShown(kernel, shown),
@@ -347,6 +350,7 @@ function publishedFinding(
     claim: shown.claimAt(place),
     opening: shown.opening(place),
     standing: shown.edition.standing,
+    removed: removedOf(kernel, shown.edition),
   };
 }
 

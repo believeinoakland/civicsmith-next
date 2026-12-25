@@ -25,7 +25,17 @@ import {
 } from "@civicsmith/ui-shell";
 import { AT, caseAddress } from "./addresses.ts";
 import { withheldBy } from "./facts.ts";
-import { identityOf, line, matterStake, mayLack, type Turned, teamStake, titleOrder, turning } from "./parts.ts";
+import {
+  identityOf,
+  lacksDocument,
+  line,
+  matterStake,
+  mayLack,
+  type Turned,
+  teamStake,
+  titleOrder,
+  turning,
+} from "./parts.ts";
 
 type Listed = CasesPage["cases"][number];
 
@@ -59,6 +69,7 @@ const listed = ({
           ? changed("screen.front.case-withdrawn")
           : null,
       standing.withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
+      lacksDocument(standing) ? changed(codeWord("public-docket", "document_deleted")) : null,
       mayLack(laterMissing),
     ],
     says: together(

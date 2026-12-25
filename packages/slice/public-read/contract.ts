@@ -887,14 +887,23 @@ export type EditionShown = Omit<PublishedEdition, "document"> & {
     | { readonly shown: "deleted"; readonly by: EntryRef };
 };
 
+/** A document of an edition that can't be had from it now, by its place among the `materials` of the edition's text,
+ *  counted from zero: a court order withholds its file, whichever part of the order names it and in whichever form, by
+ *  the order placed first; or it was destroyed alone, by the docket entry that did. One of which both hold is given for
+ *  each. Why stands in the stamp of that order or entry. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export type DocumentTaken = { readonly at: number } & (Withheld | Deleted);
+
 /** A published case as a reader meets it, at one edition: whether that edition was asked for or is the newest; the
  *  edition, with when it was signed and when it was published, its text as it may be shown, its links, its stamps and
  *  what is withheld; how each finding opens, in the case's order; its signatures, one withheld where its statement or
  *  what it is over would tell a key or a question that is; the stake the team declares in the case's own matter; every
  *  edition; its case file, by digest, `files` being how many it was published with, one deleted since among them, and
- *  `filesDeleted` each of these by its path, or by the order that withholds what the path is made with, and the entry that
- *  deleted it, so that a check that misses it can be told why; how many entries its docket has; and `removed`, for
- *  whoever would build on the edition: what was taken from it, by which stamps, that its conclusions weren't changed,
+ *  `filesDeleted` each of these by its path, or by the order that withholds the manifest, which states every path, and
+ *  the entry that deleted it, so that a check that misses it can be told why; how many entries its docket has;
+ *  `documentsTaken`, each document to say it of in its place, and none where the list of documents, or the whole text,
+ *  isn't shown; and `removed`, for whoever would build on the edition: what was taken from it, by which stamps, that its conclusions weren't changed,
  *  and which later one to rely on instead, or `null` where nothing is, or it was deleted whole. An edition deleted is answered as any other
  *  is, and says so, with why among its stamps, and gives nothing it said; as the newest it is answered where no edition
  *  is named, since an older one is never put in its place. It gives the case no strength of its own, and says nothing of
@@ -913,6 +922,7 @@ export type CasePage = PageHead & {
   readonly at: "case";
   readonly asked: "this_edition" | "newest";
   readonly edition: EditionShown;
+  readonly documentsTaken: readonly DocumentTaken[];
   readonly removed: RemovedFrom | null;
   readonly laterMissing: LaterMissing | null;
   /** Withheld as one where an order withholds the whole edition, or all its findings, their number included. */
@@ -935,7 +945,8 @@ export type CasePage = PageHead & {
 
 /** What each published edition that has a question as a finding says of it, oldest first: the edition and its case's
  *  title; the stake in the case's own matter; whether something later of that case may be missing; the finding's own
- *  edition number; its claim; how it opens there, never joined with another case's; and how the edition stands.
+ *  edition number; its claim; how it opens there, never joined with another case's; how the edition stands; and what
+ *  was taken from it, for whoever would cite it or build on it, as `CasePage` has it.
  *
  *  An edition is listed only where what may be shown of it still names the question as its finding. Where an order
  *  withholds that, or the whole edition, or the edition was deleted, it is left out, and neither the page's length nor `next` tells: a page is
@@ -949,6 +960,7 @@ export type CasePage = PageHead & {
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 export type FindingPage = PageHead & {
   readonly at: "finding";
   readonly question: Id<"INQ">;
@@ -961,6 +973,7 @@ export type FindingPage = PageHead & {
     readonly claim: string | Withheld;
     readonly opening: FindingOpening;
     readonly standing: EditionStanding;
+    readonly removed: RemovedFrom | null;
   }[];
   readonly someWithheld: boolean;
   readonly next: string | null;

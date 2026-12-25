@@ -5941,6 +5941,9 @@ importers:
         specifier: workspace:*
         version: link:../../tool/case-checker
     devDependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages

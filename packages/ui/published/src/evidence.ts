@@ -251,9 +251,9 @@ const custodyOf = ({ custody }: Shown): View =>
     }),
   );
 
-/** The documents destroyed alone in an edition that stays, or withheld from it by an order, each by the fingerprint its
- *  text states: what the reader is told in its place. */
-export type Gone = ReadonlyMap<string, View>;
+/** The documents destroyed alone in an edition that stays, or withheld from it by an order, each by its place in the
+ *  edition's list of them: what the reader is told there. */
+export type Gone = ReadonlyMap<number, View>;
 const NONE_GONE: Gone = new Map();
 
 /** How it travels with the case, and the way to the file where one does and wasn't destroyed or withheld. */
@@ -307,7 +307,7 @@ const namesWithoutKeys = (cells: readonly { heading: string; written: string | n
 /** One document or account, with all that is told of it in a layer beneath. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 const materialOne = (facts: Held, held: Shown, at: number, printing: boolean, gone: Gone): View => {
-  const note = gone.get((told(held.sha256) as string | null) ?? "") ?? null;
+  const note = gone.get(at) ?? null;
   return layout(
     "box",
     strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),

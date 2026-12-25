@@ -58,6 +58,15 @@ export const publicDocket = vocabulary<Met, typeof UNMET>()({
   later_lost: "Something later was published, and this team's Civicsmith lacks it",
 });
 
+/** What an order did, where a stamp says that it was done. An order to delete withholds and destroys nothing by itself. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const publicDocketStampEffect = vocabulary<Codes<At<PublicDocket.Stamp, "effect">>>()({
+  remove: "Removed from what readers see",
+  redact: "Covered",
+  seal: "Sealed",
+  delete: "Withheld from readers, and ordered to be deleted",
+});
+
 export const publicDocketEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryBody, "kind">>>()({
   deletion: "Deletion",
   document_deletion: "Destruction of one document",

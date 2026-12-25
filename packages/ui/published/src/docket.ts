@@ -50,6 +50,7 @@ import {
   identityOf,
   laterNote,
   line,
+  noEntry,
   PAGE,
   pageAt,
   shortly,
@@ -78,9 +79,12 @@ const entryAt = ({ within }: Address): number | null =>
 const leading = (from: string): View => (/^https?:\/\/\S+$/i.test(from) ? link(from, identifier(from)) : called(from));
 
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
- *  published. */
+ *  published and wasn't deleted since. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, carried }: Captured): View =>
+const capturedAs = (
+  { sha256, sealed, copy, origin, grade: letter, archived, carried }: Captured,
+  isDeleted: boolean,
+): View =>
   together(
     layout(
       "small",
@@ -90,7 +94,7 @@ const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, car
         archived === null ? said("screen.docket-public.archived-none") : leading(archived),
       ),
     ),
-    carried
+    carried && !isDeleted
       ? layout(
           "links",
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
@@ -104,21 +108,21 @@ const capturedAs = ({ sha256, sealed, copy, origin, grade: letter, archived, car
     ),
   );
 
-/** What an entry says, by its kind. */
-function bodyOf(id: string, body: EntryBody): ViewPart {
+/** What an entry says, by its kind, and whether the copy it carried was deleted since. */
+function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
   switch (body.kind) {
     case "response":
     case "statement":
       return together(
         paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("public-docket", body.from.who))),
-        capturedAs(body.captured),
+        capturedAs(body.captured, isDeleted),
       );
     // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
     case "reaction":
       return together(
         paragraph(strong(called(body.from.name))),
         paragraph(said("screen.docket-public.summary"), called(" "), written(body.summary)),
-        capturedAs(body.captured),
+        capturedAs(body.captured, isDeleted),
       );
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
     case "receipt":
@@ -145,12 +149,15 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
         ...body.whatChanged.map((one) => paragraph(written(one))),
       );
     case "disclosure":
-      return together(paragraph(written(body.says)), body.captured === null ? null : capturedAs(body.captured));
+      return together(
+        paragraph(written(body.says)),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted),
+      );
     case "outcome":
       return together(
         paragraph(said(codeWord("public-docket", body.outcome)), called(" "), day(body.on)),
         paragraph(written(body.says)),
-        body.captured === null ? null : capturedAs(body.captured),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted),
       );
     // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
     case "deletion":
@@ -188,7 +195,7 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
       return together(
         paragraph(said(codeWord("public-docket", body.order.effect))),
         paragraph(written(body.says)),
-        capturedAs(body.captured),
+        capturedAs(body.captured, isDeleted),
       );
   }
 }
@@ -229,7 +236,10 @@ const entryOf = (id: string, one: PublishedEntry): View =>
             link(entryAddress({ case: id, entry: one.copyDeleted.by }), entryNamed(one.copyDeleted.by)),
           ),
     ],
-    says: "withheld" in one.says ? withheldBy(one.says.withheld) : bodyOf(id, one.says.entry.body),
+    says:
+      "withheld" in one.says
+        ? withheldBy(one.says.withheld)
+        : bodyOf(id, one.says.entry.body, one.copyDeleted !== null),
   });
 
 const isReaction = ({ says }: PublishedEntry): boolean =>
@@ -505,7 +515,7 @@ export const publicDocket: Screen<Reads, Memory> = {
           laterNote(laterMissing),
           // canon:3f6drk — A docket entry never makes anything evidence
           layout("note", said("screen.docket-public.not-evidence")),
-          entries.length === 0 ? empty("screen.published.corrections-none") : shelves(id, entries),
+          entries.length === 0 ? empty(noEntry(laterMissing)) : shelves(id, entries),
           turning(memory.turned, next, (turned) => remember({ turned })),
           layout("small", identityOf(identity)),
           stakesOf(identity, matterStake),
