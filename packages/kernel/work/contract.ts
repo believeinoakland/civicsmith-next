@@ -209,8 +209,9 @@ export const newProposalId: (hold: WorkHold) => WorkProposalId = newProposalIdIm
  *  asked: it keeps its row by the id in a transaction of its own, and then asks with the id (`askForWork`), so no
  *  request stands without its row. An id is drawn for one request and asked with once: work keeps no request, so it
  *  can't tell a second. Where `askForWork` refuses, no route has kept the request, and the package takes its row back.
- *  Where it throws, or the program stops before it answers, whether a route has the request isn't known, and the row
- *  stays: a row may so stand whose request nobody has, and which no proposal ever answers. */
+ *  Where it throws, the row stays: but for the defects it names, which reach no route, whether a route has the request
+ *  isn't known. The row stays too where the program stops before `askForWork` answers, or after it refused and before
+ *  the row is taken back. So a row may stand whose request nobody has, and which no proposal ever answers. */
 export const newRequestId: (hold: WorkHold) => WorkRequestId = newRequestIdImpl;
 
 // ---- routes ----
