@@ -24,7 +24,10 @@
 //                                                         worked out by `measuring.ts` as it is asked
 //   why a text could be read better                       `repairs.ts`
 //   which readings rest on which calibration              `RESTS`, counted for the reading that is told
-//   whom to tell of a reading that ended, and why         `TOLD`; how the document stands is asked as it is read
+//   whom to tell of a reading that ended, why, and how    `TOLD`; `telling.ts` says how the text stood
+//     the text then stood
+//   whether a later reading may open an encrypted file,   `LACKING`, by `lacking.ts`
+//     or read a rest that was lost
 //   where a document's text stands                        `standing.ts`, worked out of the above as it is asked
 //   what a request would read, and why it is refused      `planning.ts`, `transcribing.ts`: for its cost, and again in
 //                                                         the act
@@ -45,8 +48,8 @@
 //   goes                        the run's time is over              the claim goes; tries = 0
 //   goes                        a batch lands, more of the piece    tries = 1; the ladder stands at the same piece
 //   goes                        a piece has landed                  the ladder saved, progress, moved; tries = 1
-//   goes, asked by a member     a page was asked of an engine, or   turned + 1; the claim goes where another request waits
-//                               a piece of the whole has landed
+//   goes, asked by a member     a page was asked of an engine, or   turned = the last of all, turned_at = now; the claim
+//                               a piece of the whole has landed     goes where another request waits
 //   goes                        a step fails and may pass           stalled, next_at; the claim goes
 //   goes                        and that was the last try, or       the ladder is told that it is given up; tries = 1
 //                               tries has passed `STEP_TRIES`
@@ -64,13 +67,19 @@
 //   out                         `released`                          out = 0, next_at = now
 //   any                         the saved state does not read, or   `first`, `whole`, `pages`: reading = null and nothing
 //                               the text answers `landing_over`     saved; `transcription`: told, (none)
+//   goes, no reading            what was asked for can't be begun   an attempt that gave nothing; told, (none)
+//                               any more, as with no OCR worker
 //   (none), a copy put back     it left a landing of pages open     `left`: the reading, next_at = now
 //   goes, `left`                a run takes it                      the reading is given up (`giveUpBody`), its kind read
 //                                                                   anew; nobody is told, (none)
-//   any                         its bytes were altered              `first`: (none); `whole`, `pages`: `whole`, from its
-//                                                                   start; the others: told, (none)
+//   any                         its bytes were altered, by a        `first`: (none); `whole`, `pages`: `whole`, from its
+//                               change that says so or, under       start; the others: told, (none)
+//                               another hold, by `soundSince`
 //   any                         it is a register's file             told, (none)
 //   goes                        it ends                             told where it is to be, (none)
+//
+// Whatever ends an attempt that a run had begun gives it to the log in the same commit: `ending.ts` and `pictures.ts` one
+// that came to its end, `stopping.ts` every other.
 //
 // The steps of a reading, by the ladder of `found/reading`. Between any two its state is saved, so a run that is cut
 // short does again only the step it was at:
@@ -96,7 +105,7 @@
 //   wanted                      it is first of the row, and a run   tries + 1, as of any step
 //                               asks the OCR worker for it
 //   wanted                      it gave words, or none, or was      `landPicture`; its words with `followPicture`; it
-//                               refused                             leaves `wants`; turned + 1; tries = 0
+//                               refused                             leaves `wants`; its turn is over; tries = 0
 //   wanted                      the worker fails and may pass       stalled, next_at; at the last try, and at once where
 //                                                                   one was waited for in vain, it is landed as failed
 //   wanted                      the bytes are being judged          stalled, judged_since, next_at; tries - 1
@@ -109,11 +118,15 @@
 //
 //   a page                      what happens                        then
 //   wanted                      its picture is about to go          sent = 1, in a commit of its own
-//   sent                        the answer came                     kept with the ladder's state, sent = 0; landed as any
-//   sent                        the call was cut off, by a claim    the reading is given up: never asked again by itself;
-//                               that ran out with sent = 1          told as stopped short, (none)
-//   sent                        the model refused, and trying       the ladder is told; sent = 0
-//                               again may not pass
+//   sent                        the answer came                     kept beside the ladder's state (`transcribed`) until
+//                                                                   the step's last call, sent = 0; landed as any
+//   sent                        the call was cut off, by a claim    what the step's calls before it gave lands (`isCut`);
+//                               that ran out with sent = 1          then the reading is given up: never asked again by
+//                                                                   itself; told as stopped short, (none)
+//   sent                        the model refused, and may not at   that call alone is made again; sent = 0
+//                               another try
+//   sent                        it refused for good, or at every    the ladder is given what the step's calls before it
+//                               try                                 gave, or told that it failed; sent = 0
 //   answered, not landed        the saved state no longer reads     the same as cut off: what had landed stands
 //
 // An engine's calibrations, and whether its measuring is on, by its rows in `CALIBRATION`, `MEASURED` and `SIGNAL`:

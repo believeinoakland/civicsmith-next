@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openOriginal } from "@civicsmith/intake-file-safety";
 import { unreadOf } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -130,6 +131,35 @@ export const Cases = casesObject({
     assert.deepEqual(await stands(w, document), ["read", null, null, null]);
     assert.equal((await w.itemsFor("bo"))[0]?.summary.code, "read_whole");
   },
+  "a request that waits as the bytes are altered under a hold ends as one of altered bytes does, once it is released":
+    async (state, env) => {
+      let isOut = true;
+      const w = await world(state, env, { ...ocrStandIn(() => (isOut ? ENDED : null)) });
+      const chart = { lines: ["Spending by year."], pictures: [[72, 420, 540, 700]] } as const;
+      const [one, other] = [await w.bring(pdfOf([chart])), await w.bring(pdfOf([{ lines: ["Page 0."] }, SCAN]))];
+      await w.pass(HOUR);
+      await w.askAgain("ann", [{ document: one, what: { again: "pictures", pictures: "unread" } }]);
+      await w.once();
+      await w.askAgain("bo", [{ document: other, what: PAGES(1) }]);
+      for (const document of [one, other]) w.threats.set(w.digests.get(document) ?? "", ["Eicar"]);
+      w.clock.advance(8 * DAY);
+      for (const document of [one, other])
+        await openOriginal(w.safety, await w.as("ann"), { document, file: null }, []);
+      await w.pass(MINUTE);
+      for (const document of [one, other]) {
+        assert.deepEqual((await stands(w, document)).slice(0, 2), ["held", "scan_hold"]);
+        await w.alter(document);
+      }
+      await w.settle();
+      isOut = false;
+      for (const document of [one, other]) await w.mend(document);
+      assert.deepEqual((await stands(w, one)).slice(0, 2), ["held", "scan_hold"]);
+      await w.release();
+      await w.settle();
+      for (const document of [one, other]) assert.deepEqual(await stands(w, document), ["read", null, null, null]);
+      assert.equal((await w.itemsFor("ann")).find(({ subject }) => subject.id === one)?.detail.code, "stopped_short");
+      assert.equal((await w.itemsFor("bo"))[0]?.summary.code, "read_whole");
+    },
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "once a team's copy is put back, what was being read for the first time is read from its start, and each request is gone":
     async (state, env) => {

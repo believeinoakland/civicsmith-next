@@ -20,23 +20,25 @@ const RANK: Readonly<Record<NonNullable<C.Serves> | "neither", number>> = {
   aspiration: 1,
   neither: 2,
 };
-/** The work that is due, in the order it is done: what has waited longer than a day; then by what it serves; then what
- *  of a request had the least read; then what has waited longest. */
+/** The work that is due, in the order it is done: what has waited longer than a day, the longest first, a request since
+ *  something of it was read last; then the requests in their turns, so that one of many pictures holds up none; then by
+ *  what it serves; then what has waited longest. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function dueWork(state: State, whose: Whose): readonly Id<string>[] {
   const now = state.now();
   const long = after(now, -DAY);
   const rows = state.rows(
-    sql`SELECT document, since, turned FROM ${WORK} WHERE out = 0 AND next_at <= ${now} AND (claim IS NULL OR claimed_until <= ${now}) AND (asked_by IS NULL) = ${whose === "own" ? 1 : 0} ORDER BY since, n`,
+    sql`SELECT document, COALESCE(turned_at, since) AS waited, turned FROM ${WORK} WHERE out = 0 AND next_at <= ${now} AND (claim IS NULL OR claimed_until <= ${now}) AND (asked_by IS NULL) = ${whose === "own" ? 1 : 0} ORDER BY since, n`,
   );
   return rows
     .map((row) => {
       const document = String(row.document) as Id<string>;
-      const isLong = String(row.since) <= long;
-      return { document, rank: isLong ? -1 : RANK[state.serves(document) ?? "neither"], turned: Number(row.turned) };
+      const waited = Date.parse(String(row.waited));
+      if (waited <= Date.parse(long)) return { document, turned: -1, rank: waited };
+      return { document, turned: Number(row.turned), rank: RANK[state.serves(document) ?? "neither"] };
     })
-    .sort((one, other) => one.rank - other.rank || one.turned - other.turned)
+    .sort((one, other) => one.turned - other.turned || one.rank - other.rank)
     .map(({ document }) => document);
 }
 /** When the first of the work wants a run, `null` for none. */

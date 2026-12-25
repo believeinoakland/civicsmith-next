@@ -10,6 +10,7 @@ import { actRefused, lookRefused, reasonOf } from "./asking.ts";
 import { fact, isTranscribed, openOf, pagesAsked, sealed } from "./planning.ts";
 import { standingOf } from "./standing.ts";
 import { State } from "./state.ts";
+import { lastTold } from "./telling.ts";
 import { accept, refuse } from "./values.ts";
 import { askWork } from "./work.ts";
 
@@ -63,9 +64,15 @@ function planOf(state: State, ctx: CallContext, { account, document, pages, proj
   return accept({ ask, reading: held.reading.reading, transcriber });
 }
 /** What the member was shown: which pages of which reading go to whom, for which project, on which account, and what it
- *  is estimated to take. */
-const shown = (ask: C.TranscriptionAsk, reading: string, quote: C.TranscriptionQuote): JsonValue =>
-  ["transcription", ask, reading, quote] as unknown as JsonValue;
+ *  is estimated to take; and after which of their requests, so that what one was asked by is of no use for another. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+const shown = (
+  state: State,
+  ctx: CallContext,
+  ask: C.TranscriptionAsk,
+  reading: string,
+  quote: C.TranscriptionQuote,
+): JsonValue => ["transcription", ask, reading, quote, lastTold(state, ctx, ask.document)] as unknown as JsonValue;
 
 export async function transcriptionCostRun(state: State, ctx: CallContext, args: Args) {
   const refused = lookRefused(ctx);
@@ -75,7 +82,7 @@ export async function transcriptionCostRun(state: State, ctx: CallContext, args:
   const { ask, reading, transcriber } = planned.value;
   const quote = await transcriber.quote(ctx, ask);
   if (!quote.ok) return quote;
-  const seen = sealed(state.secret(), ctx, shown(ask, reading, quote.value));
+  const seen = sealed(state.secret(), ctx, shown(state, ctx, ask, reading, quote.value));
   return accept({ pages: ask.pages.length, quote: quote.value, seen });
 }
 
@@ -100,7 +107,7 @@ export async function transcribePagesRun(
     const reason = reasonOf(args.reason);
     if (!reason.ok) return reason;
     const { ask, reading } = planned.value;
-    if (sealed(secret, ctx, shown(ask, reading, quote.value)) !== args.seen) return refuse("cost_changed");
+    if (sealed(secret, ctx, shown(state, ctx, ask, reading, quote.value)) !== args.seen) return refuse("cost_changed");
     const asked = { by: ctx.caller, at: state.now(), reason: reason.value };
     const { account, document, pages, project } = ask;
     askWork(state, tx, { document, what: "transcription", wants: pages, asked, reading: null, project, account });

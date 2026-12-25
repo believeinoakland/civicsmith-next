@@ -21,10 +21,11 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { settleRests } from "./calibrations.ts";
+import { forgetLacks } from "./lacking.ts";
 import { done, keep, type State } from "./state.ts";
-import { tellStopped } from "./telling.ts";
+import { logStopped, stopWork } from "./stopping.ts";
 import { ordered } from "./values.ts";
-import { beginAnew, comeBack, dropWork, waitFirst, waitOut, workOn } from "./work.ts";
+import { beginAnew, comeBack, waitFirst, waitOut, workOn } from "./work.ts";
 
 const USE = "use of files";
 const FACTS = "facts of documents";
@@ -52,13 +53,13 @@ function clear(state: State, tx: Transaction, document: Id<string>): void {
   voidText(state.given.landing, tx, document);
   voidKind(state.given.kinds, tx, document);
   settleRests(tx, document, null);
+  forgetLacks(tx, document);
 }
 /** Clears the text of a document that is a register's file, and ends its work: nothing of it is read. */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-export function clearRegister(state: State, tx: Transaction, document: Id<string>): void {
+export function clearRegister(state: State, tx: Transaction, ctx: CallContext, document: Id<string>): void {
   clear(state, tx, document);
-  tellStopped(state, tx, document);
-  dropWork(tx, document);
+  stopWork(state, tx, ctx, document);
 }
 /** Clears what was read of a document whose bytes were altered: nobody can tell which bytes that was read of. What was
  *  asked of all of it, or of its pages, goes on as one for the whole once the document is in use; what was asked of its
@@ -67,29 +68,32 @@ export function clearRegister(state: State, tx: Transaction, document: Id<string
 export function clearAltered(state: State, tx: Transaction, ctx: CallContext, document: Id<string>): void {
   clear(state, tx, document);
   const work = workOn(state, document);
-  if (work?.what === "whole" || work?.what === "pages") beginAnew(state, tx, document, "whole");
-  else if (work !== null) {
-    tellStopped(state, tx, document);
-    dropWork(tx, document);
-  }
+  if (work?.what === "whole" || work?.what === "pages") {
+    logStopped(state, tx, ctx, work);
+    beginAnew(state, tx, document, "whole");
+  } else stopWork(state, tx, ctx, document);
   // Back in use by now, it has no change to come that would say so.
   if (isInUse(state, ctx, document)) {
     waitFirst(state, tx, document, state.now());
     comeBack(state, tx, document);
   } else waitOut(tx, document);
 }
-/** Whether what was read of a document, or is being read, may be of other bytes than those it has now. */
+/** Whether what was read of a document that answers as one of which nothing is read may be of other bytes than those it
+ *  has now: all of it, but where a reading was begun since they were found sound, or a first one waits, which waits
+ *  only where nothing was read or it was cleared. */
 export function isOfOtherBytes(state: State, document: Id<string>): boolean {
   const sound = soundSince(state.given.safety, document, null);
   if (sound === null) return false;
   const work = workOn(state, document);
-  return work === null || (work.began !== null && Date.parse(work.began) <= Date.parse(sound));
+  if (work === null) return true;
+  if (work.began === null) return work.what !== "first";
+  return Date.parse(work.began) <= Date.parse(sound);
 }
 
 function cameBack(state: State, tx: Transaction, ctx: CallContext, document: Id<string>, change: UseChange): void {
   const held = howHeld(state, ctx, document);
   if (held === null || held === "no_capture") return;
-  if (held === "register_rows") return clearRegister(state, tx, document);
+  if (held === "register_rows") return clearRegister(state, tx, ctx, document);
   // In a copy put back the first change of a document finds what a reading that was lost rested on.
   const work = workOn(state, document);
   if (work === null || work.what === "left") settleRests(tx, document, readingTold(state, ctx, document));
@@ -114,7 +118,7 @@ function followUse(state: State, ctx: CallContext, change: UseChange): void {
 }
 function followFacts(state: State, ctx: CallContext, document: Id<string>, position: CaptureFeedPosition): void {
   state.transact(ctx, (tx) => {
-    if (howHeld(state, ctx, document) === "register_rows") clearRegister(state, tx, document);
+    if (howHeld(state, ctx, document) === "register_rows") clearRegister(state, tx, ctx, document);
     keep(tx, FACTS, position);
     return done;
   });

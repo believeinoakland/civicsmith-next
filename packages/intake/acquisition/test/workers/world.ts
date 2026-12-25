@@ -13,7 +13,9 @@ import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
   judgeBytes,
+  releaseHold,
   soundSince,
+  standingHolds,
   startFileSafety,
   TOOL_KEY,
   useReader,
@@ -554,6 +556,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     clock.advance(MINUTE);
     assert.equal(value(await judgeBytes(safety, whole, document, null, when())), "altered");
   }
+  /** Has two members release every hold that stands. */
+  async function release(): Promise<void> {
+    threats.clear();
+    const { items } = await done("ann", standingHolds, { after: null, limit: 10 });
+    for (const { hold } of items)
+      for (const who of ["ann", "bo"] as const) await ask(who, releaseHold, { hold, reason: "It is a false find." });
+  }
   /** Has the storage hold the bytes captured again, which file safety finds as it looks each day. */
   async function mend(document: Id<string>): Promise<void> {
     altered.delete(digests.get(document) ?? "");
@@ -570,15 +579,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     if (held === undefined || more.length > 0) assert.fail(`no one table is ${table}: ${named.join(", ")}`);
     return held;
   }
-  /** Every digest that the storage keeps of a document in a row that says a word, whichever package has it. */
-  const digestsOf = (document: string, word: string): ReadonlySet<string> =>
-    new Set(
-      [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'corpus%'")]
-        .flatMap(({ name: table }) => [...state.storage.sql.exec(`SELECT * FROM "${table}"`)])
-        .map((row) => JSON.stringify(row))
-        .filter((row) => row.includes(document) && row.includes(word))
-        .flatMap((row) => row.match(/\b[0-9a-f]{64}\b/g) ?? []),
-    );
   /** The rows of one of the package's tables, as the storage holds them. */
   const rowsOf = (table: string): readonly Readonly<Record<string, unknown>>[] => [
     ...state.storage.sql.exec(`SELECT * FROM "${tableOf(table)}"`),
@@ -702,6 +702,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     meanwhile,
     digests,
     alter,
+    release,
     mend,
     pass,
     rowsOf,
@@ -711,7 +712,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     standing,
     calibrate,
     putBack,
-    digestsOf,
     when,
     as,
     ask,

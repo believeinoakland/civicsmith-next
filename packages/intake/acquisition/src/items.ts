@@ -62,15 +62,15 @@ function toldTo(state: State, { document, member }: Row): Actor | null {
   if (member !== null) return String(member) as Actor;
   return arrivalsOf(state.given.capturing, String(document) as Id<string>).find(({ by }) => by !== null)?.by ?? null;
 }
-/** What is said first: how the document stands now; or, where that is told of no document out of use or being read
- *  anew, that what was asked for stopped short, `null` for one that ended well. */
-function saysOf(text: C.TextState, isShort: boolean): C.ReadingItemCode | null {
-  if (text.text === "not_read") return "not_read";
-  if (text.text !== "read") return isShort ? "stopped_short" : null;
-  if (text.complete === "whole") return "read_whole";
-  if (text.complete === "none") return "holds_no_text";
-  return text.onlyPictures ? "pictures_unread" : "read_in_part";
-}
+/** What is said first: how the text stood as that reading ended; or, where nothing of it was held then, or the document
+ *  is out of use now, which tells nothing of its text, that what was asked for stopped short, `null` for one that ended
+ *  well. */
+const saysOf = (row: Row, now: C.TextState, isShort: boolean): C.ReadingItemCode | null =>
+  now.text === "held" || row.stood === null
+    ? isShort
+      ? "stopped_short"
+      : null
+    : (String(row.stood) as C.ReadingItemCode);
 /** An item for each reading of a page of rows that this member is told of, by its row. */
 function endedItems(
   state: State,
@@ -85,11 +85,10 @@ function endedItems(
     const [file, stands] = [files[n] ?? null, standing[n] ?? null];
     if (file === null || stands === null) return [];
     const isShort = Number(row.short) === 1;
-    const code = saysOf(stands.state, isShort);
+    const code = saysOf(row, stands.state, isShort);
     if (code === null) return [];
     const why = isShort ? "stopped_short" : row.member === null ? "took_long" : "asked";
-    const { text } = stands.state;
-    const pictures = stands.state.text === "read" && stands.state.picturesUnread;
+    const isRead = code !== "not_read" && code !== "stopped_short";
     const document = { kind: "document", id: file.document } as const;
     const item = {
       kind: ENDED,
@@ -97,7 +96,7 @@ function endedItems(
       subject: { ...document, title: file.name },
       instances: [],
       case: null,
-      summary: { code, values: text === "read" ? { pictures } : {} },
+      summary: { code, values: isRead ? { pictures: Number(row.pictures) === 1 } : {} },
       detail: { code: why, values: {} },
       basis: { rests: [document], derivation: null },
       door: null,

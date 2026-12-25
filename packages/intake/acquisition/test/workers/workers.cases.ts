@@ -4,6 +4,7 @@ import { judgeBytes } from "@civicsmith/intake-file-safety";
 import { linesOf, pagesOf, type TextHeld, textsHeld, unreadOf } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { rereadCost } from "../../contract.ts";
 import { pdfOf, SCAN } from "./files.ts";
 import { ENDED, ocrStandIn, pdfStandIn, refusal } from "./workers.ts";
 import { DAY, HOUR, MINUTE, type World, world } from "./world.ts";
@@ -19,6 +20,12 @@ async function unread(w: World, document: Id<string>) {
   return items.map((item) =>
     item.of === "page" ? [item.page, item.why, item.refusal, item.owed] : assert.fail(JSON.stringify(item)),
   );
+}
+/** Why a request for what is unread is refused, `null` where it isn't. */
+async function unreadCost(w: World, document: Id<string>) {
+  const { each } = await w.done("ann", rereadCost, { documents: [{ document, what: { again: "unread" } }] });
+  const [outcome] = each.map((one) => one.outcome);
+  return outcome?.ok === false ? outcome.code : null;
 }
 /** Whether a PDF is about to be opened: what it is was told, and nothing of it is read. */
 const isOpening = (w: World): boolean => {
@@ -104,7 +111,32 @@ export const Cases = casesObject({
     }
     isLocked = true;
     const document = await w.bring(pdfOf([words(0)], one));
-    assert.deepEqual([readOf(w, document).stands, readOf(w, document).why], ["refused", { why: "encrypted" }]);
+    // Nor does it lead to another reading, which would be refused for the same.
+    const pageless = await w.bring(pdfOf([words(0)], { ...other, isUncounted: true }));
+    for (const refused of [document, pageless]) {
+      assert.deepEqual([readOf(w, refused).stands, readOf(w, refused).why], ["refused", { why: "encrypted" }]);
+      assert.deepEqual((await w.standing(refused)).better, []);
+      assert.equal(await unreadCost(w, refused), "nothing_unread");
+    }
+  },
+  // canon:wcnrqy — The frontier is the list of the next repairs
+  "an encrypted PDF read in part is said to be readable only where there is a PDF worker": async (state, env) => {
+    const pdf = pdfStandIn((_, n) => {
+      if (n === 2) throw new Error("the program is cut short");
+      return null;
+    });
+    let w = await world(state, env, pdf);
+    const document = await w.bring(pdfOf(Array(150).fill(words(0)), { isEncrypted: true }));
+    w.spoil();
+    w = await world(state, env, { afterwards: w });
+    await w.pass(HOUR);
+    assert.deepEqual([w.found(document).length, (await w.standing(document)).better], [100, []]);
+    const whole = await w.bring(pdfOf([words(0)], { isEncrypted: true }));
+    assert.deepEqual((await w.standing(whole)).better, []);
+    w = await world(state, env, { ...pdfStandIn(), afterwards: w });
+    assert.deepEqual((await w.standing(document)).better, ["pages_now_readable"]);
+    assert.deepEqual((await w.standing(whole)).better, ["readers_newer"]);
+    assert.equal(await unreadCost(w, whole), null);
   },
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   "a PDF whose opening ends the program at every try is read a page at a time": async (state, env) => {

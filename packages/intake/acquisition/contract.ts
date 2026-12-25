@@ -523,12 +523,14 @@ export type DocumentsMalformed = "documents_malformed";
 /** What a reading again would take, of one document or of all a request names: the pages it reads, and how many of them
  *  the OCR worker is asked for, one call each; the pictures beside text it is asked for, one call each; about how many
  *  seconds, `null` until this copy has measured one; and whether passages cited could then be marked as resting on an
- *  earlier reading (`stales`), which the first reading of a picture never does. */
+ *  earlier reading (`stales`), which the first reading of a picture never does. `pages` and `ocrPages` are `null` where
+ *  nobody knows how many there are, as of a document that was refused whole, and then of all that are asked for with it;
+ *  `ocrPages` is 0 where there is no OCR worker. */
 // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export type RereadCost = {
-  readonly pages: number;
-  readonly ocrPages: number;
+  readonly pages: number | null;
+  readonly ocrPages: number | null;
   readonly pictures: number;
   readonly about: number | null;
   readonly stales: boolean;
@@ -896,7 +898,8 @@ export const liveCalibration: (acquiring: Acquiring, engine: string, version: st
   liveCalibrationImpl;
 
 /** The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are
- *  empty; the refusal tells which, as the fact `field` (`RefusalFact` of `kernel/ops`). */
+ *  empty or longer than 250,000 characters as JSON; the refusal tells which, as the fact `field` (`RefusalFact` of
+ *  `kernel/ops`), and of one too long its `size` and the `bound`. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
 export type MeasurementMalformed = "measurement_malformed";
@@ -904,7 +907,8 @@ export type MeasurementMalformed = "measurement_malformed";
 /** The letter is none of the capture scale's, nor `null`. */
 export type LetterMalformed = "letter_malformed";
 
-/** The measurement is dated later than now, or earlier than the one that is live. */
+/** The measurement is dated later than now, or earlier than the one that is live; the refusal tells which, as the fact
+ *  `latest` or `earliest`, the instant it can't be dated after, or before. */
 export type MeasurementMisdated = "measurement_misdated";
 
 /** The call asks that grades already given be changed, up or down, which no calibration does. */

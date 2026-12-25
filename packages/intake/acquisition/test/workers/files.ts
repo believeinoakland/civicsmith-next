@@ -12,10 +12,11 @@ export type PdfPage = {
 };
 /** The whole of a page, which a scan of it covers. */
 export const SCAN: PdfPage = { lines: [], pictures: [[0, 0, 612, 792]] };
-/** What of a file is not its pages: that it is encrypted; that its pictures are ten grey pixels square, as they stand,
+/** What of a file is not its pages: that it is encrypted; that it doesn't say how many it has; that its pictures are ten grey pixels square, as they stand,
  *  and not only called a JPEG; how many bytes its pictures have, and how many nothing shows. */
 type More = {
   readonly isEncrypted?: boolean;
+  readonly isUncounted?: boolean;
   readonly isPlain?: boolean;
   readonly pictureBytes?: number;
   readonly idleBytes?: number;
@@ -63,7 +64,8 @@ export function pdfOf(pages: readonly PdfPage[], more: More = {}): Uint8Array {
     );
   });
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
-  objects[tree - 1] = `<< /Type /Pages /Kids [${kids.map((one) => `${one} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  objects[tree - 1] =
+    `<< /Type /Pages /Kids [${kids.map((one) => `${one} 0 R`).join(" ")}]${more.isUncounted ? "" : ` /Count ${kids.length}`} >>`;
   let file = "%PDF-1.7\n";
   const offsets = objects.map((body, n) => {
     const at = file.length;

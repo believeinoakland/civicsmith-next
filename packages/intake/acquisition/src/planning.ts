@@ -24,8 +24,10 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact, RefusedWhy } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
+import { lacksOf } from "./lacking.ts";
 import { type Paced, paceOf } from "./pace.ts";
 import { picturesWanted } from "./pictures.ts";
+import { isReaderNew } from "./repairs.ts";
 import { isFileNotGiven } from "./source.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -129,36 +131,49 @@ function planPages(state: State, { capture, document }: Open, reading: string, p
     isRefused: false,
   });
 }
+/** What reading all of it takes. Of a document refused whole nobody knows what pages it has. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
 function planWhole(state: State, { bytes, capture, document }: Open, held: TextHeld): Planned {
   const stand = [...pagesStand(state.given.landing, document)];
-  const pages = held.reading.pages ?? stand.length;
-  const ocrPages = state.given.ocr === null ? 0 : stand.filter((page) => page.isPicture && !isTranscribed(page)).length;
   const isRefused = held.stands === "refused";
+  const pages = held.reading.pages ?? (isRefused ? null : stand.length);
+  const pictures = stand.filter((page) => page.isPicture && !isTranscribed(page)).length;
+  const ocrPages = state.given.ocr === null ? 0 : isRefused ? null : pictures;
   return accept({
     document,
     capture,
     what: "whole",
     wants: null,
-    takes: { pages, ocrPages, pictures: 0, stales: !isRefused && held.complete !== "none" },
-    counts: { ocr_page: ocrPages, ...(pages > 0 ? { page: pages } : { byte: bytes }) },
+    takes: { pages, ocrPages, pictures: 0, stales: !isRefused && held.reading.words.read > 0 },
+    counts: { ocr_page: ocrPages ?? 0, ...(pages !== null && pages > 0 ? { page: pages } : { byte: bytes }) },
     reading: held.reading.reading,
     isRefused,
   });
 }
 
-/** What a later reading may read and none has. Of a document refused whole that is all of it, where what kept the file
- *  did not give it, or it is encrypted and this copy has a PDF worker now; what else refused it would do so again. */
-// canon:r1hpby — Pages the OCR worker did not reach are read on a later request, which asks only for those
-function planUnread(state: State, open: Open, held: TextHeld): Planned {
-  if (held.stands === "refused") {
-    const { why } = held;
-    const isOwed =
-      (why?.why === "reader-failed" && isFileNotGiven(why.code)) ||
-      (why?.why === "encrypted" && state.given.pdf !== null);
-    return isOwed ? planWhole(state, open, held) : refuse("nothing_unread");
+/** Whether a document refused whole may be read by a later reading: what kept the file did not give it; it had no reader
+ *  and has one now; or it is encrypted and this copy has the PDF worker it had not. What else refused it would do so
+ *  again. */
+function isRefusalOwed(state: State, ctx: CallContext, document: Id<string>, { why }: TextHeld): boolean {
+  switch (why?.why) {
+    case "reader-failed":
+      return isFileNotGiven(why.code);
+    case "encrypted":
+    case "no-reader":
+      return isReaderNew(state, ctx, document, why.why);
+    default:
+      return false;
   }
+}
+/** What a later reading may read and none has: of a document without pages its rest, where that was lost to what may
+ *  pass. */
+// canon:r1hpby — Pages the OCR worker did not reach are read on a later request, which asks only for those
+function planUnread(state: State, ctx: CallContext, open: Open, held: TextHeld): Planned {
+  if (held.stands === "refused")
+    return isRefusalOwed(state, ctx, open.document, held) ? planWhole(state, open, held) : refuse("nothing_unread");
   const lacking = [...pagesStand(state.given.landing, open.document)].filter(({ lacks }) => lacks !== null);
-  if (lacking.length === 0) return refuse("nothing_unread");
+  if (lacking.length === 0)
+    return lacksOf(state, open.document).isRestOwed ? planWhole(state, open, held) : refuse("nothing_unread");
   if (lacking.some(({ lacks }) => lacks === "whole")) return planWhole(state, open, held);
   return planPages(state, open, held.reading.reading, lacking);
 }
@@ -207,11 +222,11 @@ function picturesAsked(
 }
 /** What is wrong with a place's own form: the field, and why, where the reader of places says so. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
-function faultOf(read: object): readonly RefusalFact[] {
-  const { field, reason } = read as { readonly field?: string; readonly reason?: string };
+function faultOf(read: Extract<ReturnType<typeof readExtent>, { readonly ok: false }>): readonly RefusalFact[] {
+  if (read.code !== "extent_field_invalid") return [];
   return [
-    ...(field === undefined ? [] : [{ name: "field", value: field }]),
-    ...(reason === undefined ? [] : [{ name: "reason", code: reason, owner: PASSAGES }]),
+    { name: "field", value: read.field },
+    { name: "reason", code: read.fault, owner: PASSAGES },
   ];
 }
 const PASSAGES = "@civicsmith/found-passages" as NonNullable<RefusalFact["owner"]>;
@@ -244,7 +259,7 @@ function planPictures(state: State, open: Open, reading: string, asked: readonly
   });
 }
 
-function planOf(state: State, open: Open, what: C.RereadWhat): Planned {
+function planOf(state: State, ctx: CallContext, open: Open, what: C.RereadWhat): Planned {
   const { held } = open;
   // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
   if (held === "register_rows") return refuse("nothing_unread");
@@ -255,7 +270,7 @@ function planOf(state: State, open: Open, what: C.RereadWhat): Planned {
     case "whole":
       return planWhole(state, open, held);
     case "unread":
-      return planUnread(state, open, held);
+      return planUnread(state, ctx, open, held);
     case "pages": {
       const pages = pagesAsked(state, open.document, what.pages);
       return pages.ok ? planPages(state, open, reading, pages.value) : pages;
@@ -274,7 +289,7 @@ export const plansOf = (
   return asked.flatMap(({ what }, n) => {
     const [document, one] = [documents[n], open[n]];
     if (document === undefined || one === undefined) return [];
-    return [{ document, planned: one.ok ? planOf(state, one.value, what) : one }];
+    return [{ document, planned: one.ok ? planOf(state, ctx, one.value, what) : one }];
   });
 };
 
@@ -284,11 +299,16 @@ export function costsOf(state: State, plans: readonly Plan[]): readonly [readonl
   const seconds = (took: number | null) => (took === null ? null : Math.ceil(took / 1000));
   const took = plans.map(({ counts }) => pace(counts));
   const each = plans.map(({ takes }, n) => ({ ...takes, about: seconds(took[n] ?? null) }));
-  const sum = (of: (plan: Plan) => number) => plans.reduce((all, plan) => all + of(plan), 0);
+  // One that nobody knows leaves all of them unknown.
+  const sum = (of: (plan: Plan) => number | null) =>
+    plans.reduce<number | null>((all, plan) => {
+      const one = of(plan);
+      return all === null || one === null ? null : all + one;
+    }, 0);
   const all = {
     pages: sum(({ takes }) => takes.pages),
     ocrPages: sum(({ takes }) => takes.ocrPages),
-    pictures: sum(({ takes }) => takes.pictures),
+    pictures: plans.reduce((all, { takes }) => all + takes.pictures, 0),
     about: seconds(took.reduce((sum, one) => (sum === null || one === null ? null : sum + one), plans[0] ? 0 : null)),
     stales: plans.some(({ takes }) => takes.stales),
   };

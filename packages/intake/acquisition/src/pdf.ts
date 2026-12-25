@@ -52,7 +52,7 @@ const marked = (page: number | null, reason: Marker["reason"]): Marker => ({
   codes: "",
   count: 0,
 });
-/** What a reading of an encrypted file whole says of it: how many pages it has, and no more. */
+/** What a reading of an encrypted file whole says of it: how many pages it has, 0 where that isn't known, and no more. */
 const encrypted = (pages: number, from: number): PdfRangeReading => ({
   ok: true,
   pages,
@@ -159,9 +159,9 @@ export async function readByPage(source: FileSource, { count, from, maxBytes }: 
         pages = cut.pages ?? 0;
         break;
       }
+      if (cut.why === "encrypted") return { ok: true, range: encrypted(cut.pages ?? 0, from) };
       // Nothing then leads to any of its pages.
       if (cut.pages === null) return { ok: false, code: cut.why, again: false, ended: false };
-      if (cut.why === "encrypted") return { ok: true, range: encrypted(cut.pages, from) };
       ({ pages } = cut);
       cuts.push(unread(page, cut.why));
     }

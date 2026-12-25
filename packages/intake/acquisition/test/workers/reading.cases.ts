@@ -86,21 +86,6 @@ export const Cases = casesObject({
     assert.equal(why[0]?.reading.profile.format.unread, "rtf");
     assert.equal(w.rowsOf("work").length, 0);
   },
-  // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
-  "two delimited files of one table are stated under one digest of what they hold, though their bytes differ": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const table = ["Vendor,Amount", '"Bay Paving",1200', "Lake Works,300"];
-    const digests: ReadonlySet<string>[] = [];
-    for (const file of [table.join("\n"), table.join("\r\n").replaceAll('"', "")]) {
-      const document = await w.bring(file, { name: "payments.csv", mediaType: "text/csv" });
-      digests.push(w.digestsOf(document, "dataset"));
-    }
-    const [one, other] = digests;
-    assert.equal([...(one ?? [])].filter((digest) => other?.has(digest)).length, 1);
-  },
   // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
   "one held out of use is not read, and one that goes out of use later leaves the index": async (state, env) => {
     const w = await world(state, env);

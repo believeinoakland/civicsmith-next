@@ -17,7 +17,7 @@ import { WORK } from "./tables.ts";
 import { tellEnded } from "./telling.ts";
 import { accept } from "./values.ts";
 import { isWaitedOut, over, silentAfter, stand, tryLater } from "./waiting.ts";
-import { type Came, dropWork, goOn, inWork, type Run } from "./work.ts";
+import { type Came, countTurn, dropWork, goOn, inWork, type Run } from "./work.ts";
 import { askOcr, judge, type OcrRead } from "./workers.ts";
 
 type Picture = PictureGave["picture"];
@@ -135,14 +135,15 @@ function move(
     if (left.length > 0) {
       runIn(
         tx,
-        sql`UPDATE ${WORK} SET wants = ${JSON.stringify(wanted)}, turned = turned + 1, moved = ${state.now()}, progress_of = 'pictures', progress_read = ${total - left.length}, progress_total = ${total} WHERE document = ${document}`,
+        sql`UPDATE ${WORK} SET wants = ${JSON.stringify(wanted)}, moved = ${state.now()}, progress_of = 'pictures', progress_read = ${total - left.length}, progress_total = ${total} WHERE document = ${document}`,
       );
+      countTurn(state, tx, run);
       goOn(state, tx, run, false);
       return accept("stops" as const);
     }
     endPictures(landing, tx, document, asked(run));
     logReading(state, tx, ctx, document, capture, { spent: wanted.spent, took: false, pictures: wanted.gave });
-    tellEnded(state, tx, work, wanted.gave < total);
+    tellEnded(state, tx, ctx, work, wanted.gave < total);
     dropWork(tx, document);
     return accept("ended" as const);
   });

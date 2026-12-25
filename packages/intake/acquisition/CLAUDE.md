@@ -50,14 +50,15 @@ Rules a change must keep:
 
 The head of `src/state.ts` says which one place answers each fact, and has the tables of states: of the work, of a reading's steps, of a picture asked for, of a page transcribed and of an engine's measuring. The code follows them.
 
-- `tables.ts`: `WORK`, one row for each document that has work, under a claim; `SAVED`, the ladder's state beside it; `TOLD`, `PACE`; `CALIBRATION`, `MEASURED`, `SIGNAL`, `RESTS`; `KEPT`.
+- `tables.ts`: `WORK`, one row for each document that has work, under a claim; `SAVED`, the ladder's state beside it; `TOLD`, `LACKING`, `PACE`; `CALIBRATION`, `MEASURED`, `SIGNAL`, `RESTS`; `KEPT`.
 - `trying.ts`: every figure of time: a claim, the waits between tries, a run. `work.ts`: the rows, and `inWork`, the one way a run commits. `saved.ts`: the state cut into parts.
 - `turns.ts`: which work is next, and the consumers. `drive.ts`: a run on one document, step by step. `stepping.ts`: one step answered, `source.ts` the file by ranges, `pdf.ts` a PDF whole, without its pictures, or a page at a time, `workers.ts` what a worker or a model does. `beginning.ts`: what a reading starts from. `waiting.ts`: what a run does about a step that gave nothing.
 - `pictures.ts`: the pictures a member asked for, one a run, without a ladder; `PicturesWanted` is what their row keeps in `wants`.
-- `planning.ts`: what a request to read again would do to each document, or why not; `asking.ts` tells its cost by it, and asks by it again in the act. `transcribing.ts` does both for a model's transcription. A cost shown is given back as a digest of what was judged, for the member who saw it, without how long it takes.
-- `transcriber.ts`: a model asked for pages, `sent` written before; `page-pictures.ts`: a page's picture. `pace.ts`: how long this copy takes over a page, a byte or a picture.
+- `planning.ts`: what a request to read again would do to each document, or why not; `asking.ts` tells its cost by it, and asks by it again in the act. `transcribing.ts` does both for a model's transcription. A cost shown is given back as a digest of what was judged, for the member who saw it, without how long it takes; one of a transcription holds for one request.
+- `transcriber.ts`: a model asked for pages, `sent` written before each call and what it gave kept after it; `page-pictures.ts`: a page's picture. `pace.ts`: how long this copy takes over a page, a byte or a picture.
 - `standing.ts`: where a text stands, for every answer; `repairs.ts`: why it could be read better, for that and for the log of looks. `drift.ts`: which calibration was found worse, and what rests on it. `items.ts`: what members are told, from `TOLD` and `drift.ts`. `positions.ts`: a page's position, sealed.
-- `landing.ts`: a piece, batch by batch. `ending.ts`: the end of a reading, in one commit. `log.ts`: the looks, and the frontier's channel. `telling.ts`: whom to tell.
+- `landing.ts`: a piece, batch by batch. `ending.ts`: the end of a reading, in one commit. `log.ts`: the looks, and the frontier's channel. `telling.ts`: whom to tell, and how the text stood then. `stopping.ts`: work that ends in any other way than by its reading's end.
+- `lacking.ts`: what `intake/text` doesn't say to this package of a text that a later reading may better: an encrypted file and whether a PDF worker tried it, and a rest lost to what may pass.
 - `following.ts`: the two feeds; what goes as a document goes out of use, is altered, or is a register's file.
 - `calibrations.ts`: which is live, and what pages rest on. `calibrating.ts`: the acts and reads of calibrations. `measuring.ts`: since when an engine is owed a measurement, and the consumer `text-calibration`, which keeps only until when it has looked.
 - `rebuilding.ts`: a copy put back. `forgetting.ts`: a document expunged.

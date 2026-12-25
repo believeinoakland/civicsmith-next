@@ -11,12 +11,24 @@ import { calibrationOf, lastRow } from "./calibrations.ts";
 import { CALIBRATION_ID } from "./declare.ts";
 import { driftOf, foundWorse, LETTERS, type Rests, restsOn, seenResting } from "./drift.ts";
 import { enginesMeasured, turnOn } from "./measuring.ts";
+import { fact } from "./planning.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { runIn, type State } from "./state.ts";
 import { CALIBRATION, MEASURED, SIGNAL } from "./tables.ts";
 import { accept, limitOf, must, ordered, refuse } from "./values.ts";
 
 const WORDS_BOUND = 200;
+/** So many characters of JSON: the inputs and the scores stand in one row, which holds two megabytes. */
+const JSON_BOUND = 250_000;
+
+const overBound = (field: string, size: number, bound: number) =>
+  refuse("measurement_malformed", {
+    facts: [
+      { name: "field", value: field },
+      { name: "size", value: size },
+      { name: "bound", value: bound },
+    ],
+  });
 
 /** What a measurement or a signal names, each without the space around it; or which of them is blank or too long. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
@@ -27,12 +39,8 @@ function namedIn<K extends string>(
   for (const [field, words] of Object.entries(given) as [K, string][]) {
     const word = words.trim();
     const size = [...word].length;
-    const which = { name: "field", value: field };
-    if (!/[^\s\p{Cc}\p{Cf}]/u.test(word)) return refuse("measurement_malformed", { facts: [which] });
-    if (size > WORDS_BOUND) {
-      const facts = [which, { name: "size", value: size }, { name: "bound", value: WORDS_BOUND }];
-      return refuse("measurement_malformed", { facts });
-    }
+    if (!/[^\s\p{Cc}\p{Cf}]/u.test(word)) return refuse("measurement_malformed", fact("field", field));
+    if (size > WORDS_BOUND) return overBound(field, size, WORDS_BOUND);
     named[field] = word;
   }
   return accept(named);
@@ -61,8 +69,11 @@ function measuredBy(args: Measurement) {
   const { decision, engine, figures, inputs, letter, probe, scores, version } = args;
   const named = namedIn({ engine, version, probe, decision });
   if (!named.ok) return named;
-  for (const [field, value] of Object.entries({ inputs, scores }))
-    if (isEmpty(value)) return refuse("measurement_malformed", { facts: [{ name: "field", value: field }] });
+  for (const [field, value] of Object.entries({ inputs, scores })) {
+    if (isEmpty(value)) return refuse("measurement_malformed", fact("field", field));
+    const size = JSON.stringify(value).length;
+    if (size > JSON_BOUND) return overBound(field, size, JSON_BOUND);
+  }
   const isLetter = (one: string | null): one is C.Calibration["letter"] =>
     (LETTERS as readonly unknown[]).includes(one);
   if (!isLetter(letter)) return refuse("letter_malformed");
@@ -82,7 +93,9 @@ export async function recordCalibrationRun(state: State, ctx: CallContext, args:
     const { at, engine, probe, version } = measured.value;
     const now = state.now();
     const before = lastRow(state, engine);
-    if (at > now || (before !== null && at < String(before.at))) return refuse("measurement_misdated");
+    if (at > now) return refuse("measurement_misdated", fact("latest", now));
+    if (before !== null && at < String(before.at))
+      return refuse("measurement_misdated", fact("earliest", String(before.at)));
     const year = Number(now.slice(0, 4));
     const calibration = must(allocateId(tx, CALIBRATION_ID, year, null), "the id of a calibration");
     const row: Row = {

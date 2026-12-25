@@ -1,7 +1,7 @@
 // The beginning of a reading: what it is for, what it starts from, and what the ladder is told of the file.
 import { beginReading, type ReadingPurpose } from "@civicsmith/found-reading";
 import { transportOf } from "@civicsmith/intake-capture";
-import { beginBody, heldForReading } from "@civicsmith/intake-text";
+import { type BodyBegun, beginBody, giveUpBody, heldForReading } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -9,13 +9,13 @@ import { howHeld } from "./following.ts";
 import { type Beside, saveLadder } from "./saved.ts";
 import type { HeldFile } from "./source.ts";
 import { done, runIn, type State } from "./state.ts";
+import { stopWork } from "./stopping.ts";
 import { WORK } from "./tables.ts";
-import { tellStopped } from "./telling.ts";
-import { accept } from "./values.ts";
-import { type Came, dropWork, inWork, type Run } from "./work.ts";
+import { accept, must } from "./values.ts";
+import { type Came, inWork, type Run } from "./work.ts";
 import { workersOf } from "./workers.ts";
 
-export const besideOf = (reads: Beside["reads"]): Beside => ({
+export const besideOf = (reads: Beside["reads"], state: State): Beside => ({
   reads,
   detected: null,
   judged: null,
@@ -24,6 +24,9 @@ export const besideOf = (reads: Beside["reads"]): Beside => ({
   pdf: "unopened",
   silent: [],
   took: 0,
+  hasPdf: state.given.pdf !== null,
+  transcribed: null,
+  isCut: false,
 });
 
 /** Begins the reading that the work is for, in one commit with its row and the ladder's first state. One whose saved
@@ -35,6 +38,8 @@ export function begin(state: State, ctx: CallContext, run: Run, facts: HeldFile)
   const held = howHeld(state, ctx, document);
   if (held === "register_rows") return "landing_over";
   const pages = work.what === "pages" || work.what === "transcription" ? (work.wants as readonly number[]) : null;
+  // Its text was cleared, or answers as cleared, since the pages were asked for.
+  if (pages !== null && held === "waiting") return "landing_over";
   const reads = pages !== null ? "pages" : held === "read" ? "whole" : "first";
   const before = heldForReading(landing, document, pages ?? []);
   const purpose: ReadingPurpose =
@@ -56,10 +61,10 @@ export function begin(state: State, ctx: CallContext, run: Run, facts: HeldFile)
   };
   const began = beginReading(input);
   if (!began.ok) {
-    if (work.asked !== null) return stopShort(state, ctx, run);
+    if (work.asked !== null) return stopShort(state, ctx, run, { reads, capture: facts.capture }, began.code);
     throw new Error(`acquisition: a first reading does not begin (${began.code})`);
   }
-  const beside = besideOf(reads);
+  const beside = besideOf(reads, state);
   const kept = inWork(state, ctx, run, (tx) => {
     const begun = { reads, capture: facts.capture, build, asked: work.asked, again: run.reading } as const;
     const body = beginBody(landing, tx, ctx, document, begun);
@@ -98,12 +103,33 @@ export function conversionOf(state: State, ctx: CallContext, document: Id<string
     : null;
 }
 
-/** Ends what a member asked for with less than it was for, and tells them. */
-export function stopShort(state: State, ctx: CallContext, run: Run): Came {
+/** Ends what a member asked for that can't be begun any more, as an attempt that gave nothing, whose account is kept, and
+ *  tells them. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+function stopShort(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  { capture, reads }: Pick<BodyBegun, "capture" | "reads">,
+  code: string,
+): Came {
+  const { document, work } = run;
+  const { build, landing } = state.given;
   const stopped = inWork(state, ctx, run, (tx) => {
-    tellStopped(state, tx, run.document);
-    dropWork(tx, run.document);
+    const begun = { reads, capture, build, asked: work.asked, again: run.reading };
+    const body = beginBody(landing, tx, ctx, document, begun);
+    if (!body.ok) return body;
+    must(giveUpBody(landing, tx, document, body.value, { why: "reader-failed", code }, null), "a reading's giving up");
+    stopWork(state, tx, ctx, document);
     return done;
   });
-  return stopped.ok ? "ended" : stopped.code;
+  if (stopped.ok) return "ended";
+  switch (stopped.code) {
+    case "work_lost":
+    case "document_unknown":
+    case "document_not_in_use":
+      return stopped.code;
+    default:
+      return "landing_over";
+  }
 }

@@ -30,8 +30,9 @@ const table = (
  *  `pages`, `pictures`, `transcription`, with `wants` what is left to read of it (`PicturesWanted` for pictures); or
  *  `left`, a landing of pages that a copy put back left open. `since` when it began to wait;
  *  `asked_by`, `asked_at` and `asked_why` are `null` for the system's own. `project` and `account` are a
- *  transcription's, told to nobody; `sent` says that its pictures may have gone to the model. `turned` counts what was
- *  read of a request, so that others go before it. `reading` is the landing begun in `intake/text`. `tries` counts the
+ *  transcription's, told to nobody; `sent` says that its pictures may have gone to the model. `turned` is a request's
+ *  place in the turns, 0 while nothing of it was read, and the last of all once something was, so that every other goes
+ *  before it; `turned_at` is when that was. `reading` is the landing begun in `intake/text`. `tries` counts the
  *  tries begun of the step that is next, `stalled` is what the last of them failed by, and `next_at` when it is tried;
  *  `judged_since` is when a worker said that the bytes are others, until that is judged. `out` says that the document
  *  was found out of use and waits to be told it is back. `claim` and `claimed_until` are the run's that has it now.
@@ -40,7 +41,7 @@ const table = (
 export const WORK = table(
   "work",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, what TEXT NOT NULL, wants TEXT, since TEXT NOT NULL, asked_by TEXT, asked_at TEXT, asked_why TEXT, project TEXT, account TEXT, sent INTEGER NOT NULL DEFAULT 0, turned INTEGER NOT NULL DEFAULT 0, reading TEXT, began TEXT, paced_at TEXT, paced_read INTEGER, moved TEXT, progress_of TEXT, progress_read INTEGER NOT NULL DEFAULT 0, progress_total INTEGER, tries INTEGER NOT NULL DEFAULT 0, stalled TEXT, next_at TEXT NOT NULL, judged_since TEXT, out INTEGER NOT NULL DEFAULT 0, claim TEXT, claimed_until TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, what TEXT NOT NULL, wants TEXT, since TEXT NOT NULL, asked_by TEXT, asked_at TEXT, asked_why TEXT, project TEXT, account TEXT, sent INTEGER NOT NULL DEFAULT 0, turned INTEGER NOT NULL DEFAULT 0, turned_at TEXT, reading TEXT, began TEXT, paced_at TEXT, paced_read INTEGER, moved TEXT, progress_of TEXT, progress_read INTEGER NOT NULL DEFAULT 0, progress_total INTEGER, tries INTEGER NOT NULL DEFAULT 0, stalled TEXT, next_at TEXT NOT NULL, judged_since TEXT, out INTEGER NOT NULL DEFAULT 0, claim TEXT, claimed_until TEXT)`,
     sql`CREATE INDEX ${t}_by_turn ON ${t} (out, next_at)`,
   ],
   { key: ["document"], bundleColumn: "document" },
@@ -58,15 +59,24 @@ export const SAVED = table(
 // ---- what is told, and what was measured of this copy ----
 
 /** A reading that ended or stopped, for whoever is told: `member`, or whoever brought the document in where it is
- *  `null`; and why it is told. How the document stands is asked as the item is read, and never kept here. */
+ *  `null`; why it is told; and how the text then stood, `stood` being the code that says so and `null` where nothing of it
+ *  was held, with whether `pictures` stood unread, which a later reading changes nothing of. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const TOLD = table(
   "told",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, what TEXT NOT NULL, member TEXT, at TEXT NOT NULL, took_long INTEGER NOT NULL, short INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, what TEXT NOT NULL, member TEXT, at TEXT NOT NULL, took_long INTEGER NOT NULL, short INTEGER NOT NULL, stood TEXT, pictures INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["n"], bundleColumn: "document" },
+);
+/** What the last reading of a document could not do and a later one may, or can't: `pdf_worker`, that the file is
+ *  encrypted and no PDF worker was there; `password`, that one was, and did not open it; `rest`, that what follows the
+ *  text held was lost to what may pass. */
+export const LACKING = table(
+  "lacking",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT NOT NULL, what TEXT NOT NULL, PRIMARY KEY (document, what))`],
+  { key: ["document", "what"], bundleColumn: "document", exportClass: "exported" },
 );
 /** How long this copy took over a `page` as its own readers and the PDF worker read it, a `byte` of a document without
  *  pages, one page of the OCR worker's (`ocr_page`) and one `picture`: how many were measured, and the milliseconds they
@@ -129,6 +139,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WORK,
   SAVED,
   TOLD,
+  LACKING,
   PACE,
   CALIBRATION,
   MEASURED,

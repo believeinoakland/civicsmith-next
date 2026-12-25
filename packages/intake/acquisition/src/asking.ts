@@ -8,7 +8,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { REREAD_DOCUMENTS_MAX } from "./declare.ts";
-import { costsOf, type Planned, plansOf, sealed, shownOf } from "./planning.ts";
+import { costsOf, fact, type Planned, plansOf, sealed, shownOf } from "./planning.ts";
 import { standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -44,8 +44,10 @@ function documentsRefused(asked: readonly C.RereadAsked[]) {
         { name: "bound", value: REREAD_DOCUMENTS_MAX },
       ],
     });
-  const isOk = size > 0 && new Set(asked.map(({ document }) => document)).size === size;
-  return isOk ? null : refuse("documents_malformed");
+  if (size === 0) return refuse("documents_malformed");
+  const named = asked.map(({ document }) => document);
+  const twice = named.find((document, n) => named.indexOf(document) !== n);
+  return twice === undefined ? null : refuse("documents_malformed", fact("document", twice));
 }
 
 export async function rereadCostRun(

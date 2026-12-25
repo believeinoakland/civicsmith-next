@@ -110,8 +110,14 @@ export const Cases = casesObject({
     assert.deepEqual(await record({ decision: "a".repeat(201) }), ["measurement_malformed", long]);
     assert.deepEqual(await record({ letter: "D" }), ["letter_malformed"]);
     assert.deepEqual(await record({ at: "2026-02-31" as Instant }), ["instant_malformed"]);
-    assert.deepEqual(await record({ at: told(w, HOUR) }), ["measurement_misdated"]);
-    assert.deepEqual(await record({ at: told(w, -HOUR) }), ["measurement_misdated"]);
+    const large = [field("scores"), { name: "size", value: 250_002 }, { name: "bound", value: 250_000 }];
+    assert.deepEqual(await record({ scores: "a".repeat(250_000) }), ["measurement_malformed", large]);
+    const now = w.when();
+    assert.deepEqual(await record({ at: told(w, HOUR) }), ["measurement_misdated", [{ name: "latest", value: now }]]);
+    assert.deepEqual(await record({ at: told(w, -HOUR) }), [
+      "measurement_misdated",
+      [{ name: "earliest", value: now }],
+    ]);
     assert.deepEqual(await record({ regrade: "the scans of May" }), ["cannot_regrade"]);
     assert.deepEqual(await record({}, "dee"), ["capability_missing"]);
     const signal = async (more: Record<string, JsonValue>) => {

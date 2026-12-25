@@ -109,11 +109,10 @@ const shapes: readonly Check[] = [
 ];
 const documents = listOf(object({ document: text, what: (value) => shapes.some((shape) => shape(value)) }));
 const transcription = { document: text, pages: someOf(number), project: orNull(text), account: text };
-/** Any JSON whose texts can be held, and small enough that two stand in one row, which holds two megabytes. */
-const JSON_MAX = 250_000;
+/** Any JSON whose texts can be held. */
 const json: Check = (value) => {
   const held = JSON.stringify(value);
-  return held !== undefined && held.length <= JSON_MAX && !/(^|[^\\])(\\\\)*\\ud[89a-f]/.test(held);
+  return held !== undefined && !/(^|[^\\])(\\\\)*\\ud[89a-f]/.test(held);
 };
 const page = { engine: orNull(text), after: orNull(text), limit: number };
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */

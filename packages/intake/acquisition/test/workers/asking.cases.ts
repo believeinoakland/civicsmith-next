@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { pagesOf, picturesOf, readingsOf, textsHeld, unreadOf } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { readFrontier } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type RereadCost,
@@ -37,6 +38,7 @@ const costOf = async (w: World, document: Id<string>, what: RereadWhat) => (awai
 const PAGES = (...pages: number[]): RereadWhat => ({ again: "pages", pages });
 const UNREAD: RereadWhat = { again: "unread" };
 const WHOLE: RereadWhat = { again: "whole" };
+const LOOKED = { level: "content", part: "looked", after: null, limit: 10 } as const;
 /** What a member is told of each ended reading: how it stands, why it is told, and of which document. */
 const toldOf = async (w: World, who: "ann" | "bo") =>
   (await w.itemsFor(who)).map(({ detail, subject, summary }) => [subject.id, summary.code, detail.code]);
@@ -98,12 +100,12 @@ export const Cases = casesObject({
     assert.equal(readings[0]?.asked?.reason, "The page is needed.");
     assert.deepEqual(await toldOf(w, "bo"), [
       [other, "read_whole", "asked"],
-      [other, "read_whole", "stopped_short"],
+      [other, "read_in_part", "stopped_short"],
     ]);
-    // Both were told, too, that the first reading left pages unread.
+    // Both were told, too, that the first reading left pages unread, and are still told how that one ended.
     assert.deepEqual(await toldOf(w, "ann"), [
       [one, "read_whole", "asked"],
-      [one, "read_whole", "stopped_short"],
+      [one, "read_in_part", "stopped_short"],
     ]);
   },
   // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -146,13 +148,17 @@ export const Cases = casesObject({
     const { seen } = await w.done("ann", rereadCost, { documents });
     const refused = async (who: "ann" | "bo" | "dee", more: object) => {
       const answer = await w.ask(who, readAgain, { documents, seen, reason: "It is needed.", ...more });
-      return answer.ok ? assert.fail("it was begun") : answer.code;
+      if (answer.ok) return assert.fail("it was begun");
+      return "facts" in answer ? [answer.code, answer.facts] : answer.code;
     };
     const twice = [documents[0], documents[0]];
     assert.equal(await refused("dee", {}), "capability_missing");
     assert.equal(await refused("bo", {}), "cost_changed");
     assert.equal(await refused("ann", { reason: "  " }), "words_malformed");
-    assert.equal(await refused("ann", { documents: twice }), "documents_malformed");
+    assert.deepEqual(await refused("ann", { documents: twice }), [
+      "documents_malformed",
+      [{ name: "document", value: one }],
+    ]);
     assert.equal(await refused("ann", { documents: [] }), "documents_malformed");
     await w.askAgain("bo", [{ document: other, what: WHOLE }]);
     assert.equal(await refused("ann", {}), "cost_changed");
@@ -197,7 +203,11 @@ export const Cases = casesObject({
     assert.deepEqual(await why(pictures(chart, chart)), { code: "pictures_malformed", ...facts(["page", 2]) });
     assert.deepEqual(await why(pictures({ ...chart, page: 1 })), { code: "picture_is_page", ...facts(["page", 1]) });
     assert.deepEqual(await why(pictures({ ...chart, page: 0 })), { code: "picture_absent", ...facts(["page", 0]) });
-    assert.equal(((await why(pictures({ kind: "image", page: -1 }))) as { code: string }).code, "place_malformed");
+    const reason = { name: "reason", code: "not_whole", owner: "@civicsmith/found-passages" };
+    assert.deepEqual(await why(pictures({ kind: "image", page: -1, ref: "x" })), {
+      code: "place_malformed",
+      facts: [{ name: "field", value: "page" }, reason],
+    });
     assert.equal(((await why(pictures())) as { code: string }).code, "pictures_malformed");
     assert.deepEqual(await costOf(w, document, { again: "pictures", pictures: "unread" }), {
       pages: 0,
@@ -223,6 +233,9 @@ export const Cases = casesObject({
     assert.deepEqual(await toldOf(w, "ann"), [[document, "not_read", "stopped_short"]]);
     w.meanwhile.reads = () => undefined;
     w.lost.clear();
+    // Nobody knows how many pages it has.
+    const cost = { pages: null, ocrPages: 0, pictures: 0, about: null, stales: false };
+    assert.deepEqual(await costOf(w, document, UNREAD), cost);
     const [answer] = await w.askAgain("bo", [{ document, what: UNREAD }]);
     const { again, state: stands } = answer?.ok === true ? answer.value : assert.fail(JSON.stringify(answer));
     assert.deepEqual([stands.text, again?.what, again?.by], ["waiting", "whole", "bo"]);
@@ -299,6 +312,120 @@ export const Cases = casesObject({
     const { items } = await w.done("ann", readingsOf, { document, after: null, limit: 5 });
     assert.deepEqual([items[0]?.asked?.by, items[0]?.why], ["bo", { why: "reader-ended" }]);
   },
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+  "pages whose pictures take several calls: a call that fails for now is made again, and what came before one that was cut off stands":
+    async (state, env) => {
+      const jpeg = 9_000_000;
+      let w = await world(state, env);
+      const document = await w.bring(jpegsOf([SCAN, SCAN, SCAN], jpeg));
+      const model = modelStandIn();
+      registerTranscriber(w.acquiring, model.transcriber);
+      model.answers = (n) => (n === 2 ? { ok: false, code: "busy", again: true } : null);
+      await transcribe(w, "ann", document, [0, 1, 2]);
+      await w.settle();
+      assert.equal(w.rowsOf("work")[0]?.stalled, "busy");
+      await w.pass(5 * MINUTE);
+      const pages = () => model.asked.map((ask) => (ask as { readonly pages: readonly number[] }).pages);
+      assert.deepEqual([pages(), await unread(w, document)], [[[0, 1], [2], [2]], []]);
+
+      const other = await w.bring(jpegsOf([SCAN, SCAN, SCAN, words(3)], jpeg));
+      const isAsked = new Promise<void>((asked) => {
+        model.meanwhile = () => {
+          if (model.asked.length < 5) return Promise.resolve();
+          asked();
+          return new Promise(() => undefined);
+        };
+      });
+      await transcribe(w, "ann", other, [0, 1, 2]);
+      void w.settle();
+      await isAsked;
+      w = await world(state, env, { afterwards: w });
+      registerTranscriber(w.acquiring, model.transcriber);
+      await w.pass(HOUR);
+      assert.equal(model.asked.length, 5);
+      assert.deepEqual([await unread(w, other), w.rowsOf("work").length], [[[2, "no-ocr-worker"]], 0]);
+      assert.deepEqual((await toldOf(w, "ann"))[0], [other, "read_in_part", "stopped_short"]);
+    },
+  // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+  "a cost that a transcription was asked by is of no use for another": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring(pdfOf([SCAN], { isPlain: true }));
+    const model = modelStandIn();
+    registerTranscriber(w.acquiring, model.transcriber);
+    model.answers = () => ({ ok: false, code: "ceiling_reached", again: false });
+    const args = { document, pages: [0], project: null, account: "the team's" };
+    const { seen } = await w.done("ann", transcriptionCost, args);
+    const asking = { ...args, seen, reason: "No worker is here." };
+    await w.done("ann", transcribePages, asking);
+    await w.settle();
+    const again = await w.ask("ann", transcribePages, asking);
+    assert.deepEqual([again.ok ? null : again.code, model.asked.length], ["cost_changed", 1]);
+  },
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "a long request that is a day old holds up no newer one": async (state, env) => {
+    const ocr = ocrStandIn(() => {
+      w.clock.advance(10_000);
+      return null;
+    });
+    const w = await world(state, env, ocr);
+    const [long, short] = [await w.bring(pdfOf(Array(8).fill(SCAN))), await w.bring(pdfOf([SCAN, SCAN]))];
+    await w.askAgain("ann", [{ document: long, what: PAGES(0, 1, 2, 3, 4, 5, 6, 7) }]);
+    await w.once();
+    w.clock.advance(25 * HOUR);
+    ocr.asked.length = 0;
+    await w.askAgain("bo", [{ document: short, what: PAGES(0, 1) }]);
+    await w.settle();
+    const digest = w.digests.get(long);
+    const order = ocr.asked.map((ask) => (ask.digest === digest ? "long" : "short"));
+    assert.deepEqual(order.slice(0, 4), ["long", "short", "long", "short"]);
+  },
+  // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+  "a request that can't be begun any more is kept as an attempt, with who asked for it": async (state, env) => {
+    let w = await world(state, env, ocrStandIn());
+    const document = await w.bring(pdfOf([SCAN]));
+    await w.askAgain("ann", [{ document, what: PAGES(0) }]);
+    w = await world(state, env, { afterwards: w });
+    await w.settle();
+    const { items } = await w.done("ann", readingsOf, { document, after: null, limit: 5 });
+    assert.deepEqual(
+      items.map(({ asked, current, why }) => [asked?.by ?? null, current, why]),
+      [
+        ["ann", false, { why: "reader-failed", code: "no-ocr-worker" }],
+        [null, true, null],
+      ],
+    );
+    assert.equal((await w.done("ann", readFrontier, LOOKED)).entries.items.length, 1);
+    assert.deepEqual(await toldOf(w, "ann"), [[document, "read_whole", "stopped_short"]]);
+  },
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a document without pages whose rest the storage did not give is read by a request for what is unread": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.meanwhile.reads = (digest) => void (Number(w.rowsOf("work")[0]?.progress_read ?? 0) > 0 && w.lost.add(digest));
+    const line = "of the council's minutes ".repeat(80);
+    const text = Array.from({ length: 5000 }, (_, n) => `Line ${n} ${line}`).join("\n\n");
+    const document = await w.bring(text, { mediaType: "text/plain" });
+    await w.pass(HOUR);
+    const { items } = await w.done("ann", unreadOf, { document, after: null, limit: 5 });
+    assert.deepEqual(items, [{ of: "rest", code: "files_unavailable" }]);
+    w.meanwhile.reads = () => undefined;
+    w.lost.clear();
+    await w.askAgain("ann", [{ document, what: UNREAD }]);
+    await w.settle();
+    const { state: stands } = await w.standing(document);
+    assert.equal(stands.text === "read" && stands.complete, "whole");
+    assert.deepEqual(await costOf(w, document, UNREAD), { ok: false, code: "nothing_unread" });
+  },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "reading a scan again of which no word was read makes nothing stale": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring(pdfOf([SCAN, SCAN]));
+    const cost = await costOf(w, document, WHOLE);
+    assert.equal(cost !== undefined && "stales" in cost && cost.stales, false);
+  },
   "a model that refuses for now is asked again, and one that refuses for good is not": async (state, env) => {
     const w = await world(state, env);
     const document = await w.bring(pdfOf([SCAN, SCAN], { isPlain: true }));
@@ -372,6 +499,16 @@ async function transcribe(w: World, who: "ann" | "bo", document: Id<string>, pag
   const args = { document, pages, project: null, account: "the team's" };
   const { seen } = await w.done(who, transcriptionCost, args);
   return w.done(who, transcribePages, { ...args, seen, reason: "No worker is here." });
+}
+/** A PDF whose one picture, which each scan shows, is a JPEG of so many bytes. */
+function jpegsOf(pages: readonly PdfPage[], size: number): Uint8Array {
+  const file = pdfOf(pages, { pictureBytes: size });
+  const [x] = new TextEncoder().encode("x");
+  const at = file.findIndex((byte, n) => byte === x && file[n + 1] === x && file[n + 2] === x && file[n + 3] === x);
+  const head = [0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 10, 0, 10, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0];
+  file.set(head, at);
+  file.set([0xff, 0xd9], at + size - 2);
+  return file;
 }
 type Said = Awaited<ReturnType<Transcriber["transcribe"]>>;
 /** Stands in for the assistant's transcriber: it keeps what it was asked and given, and reads every page. */

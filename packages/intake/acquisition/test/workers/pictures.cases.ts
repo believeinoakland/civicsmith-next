@@ -123,6 +123,22 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await told(w, document), ["read"]);
   },
+  // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+  "a request for pictures says about when it ends": async (state, env) => {
+    const ocr = ocrStandIn((asked) => {
+      w.clock.advance(10_000);
+      return ocrRead(asked, "A chart.");
+    });
+    const w = await world(state, env, ocr);
+    const document = await w.bring(pdfOf(Array(5).fill(CHARTS)));
+    await askPictures(w, "ann", document);
+    await w.once();
+    const progress = (await w.standing(document)).again?.progress ?? assert.fail("nothing is asked of it");
+    const { about, read, total } = progress;
+    assert.ok(read > 0 && total === 10);
+    assert.equal(Date.parse(String(about)) - w.clock.now(), (total - read) * 10_000);
+  },
+  // canon:arfq6z — What each level's looks record
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   "a request for pictures ends short once the bytes are found to be others, and whoever asked is told": async (
     state,
@@ -142,6 +158,9 @@ export const Cases = casesObject({
       [["ann", 1, "pictures"]],
     );
     assert.equal(w.rowsOf("work").length, 0);
+    await w.mend(document);
+    const { entries } = await w.done("ann", readFrontier, { level: "content", part: "looked", after: null, limit: 10 });
+    assert.equal(entries.items.length, 1);
   },
 });
 

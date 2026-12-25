@@ -68,7 +68,7 @@ export async function land(
         sql`UPDATE ${WORK} SET progress_of = ${of}, progress_read = ${read}, progress_total = ${total}, moved = ${now} WHERE document = ${document}`,
       );
       saveLadder(tx, document, next.state, left);
-      if (isTurn) countTurn(tx, run);
+      if (isTurn) countTurn(state, tx, run);
       goOn(state, tx, run, isOn);
       return accept(true);
     });

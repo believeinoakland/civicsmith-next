@@ -9,6 +9,7 @@ import { canonicalJson, type Sha256Hex, startSha256 } from "@civicsmith/kernel-g
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { settleRests } from "./calibrations.ts";
 import { STEP_TRIES } from "./declare.ts";
+import { noteLacks } from "./lacking.ts";
 import { logReading } from "./log.ts";
 import { notePace } from "./pace.ts";
 import { encoded } from "./platform.ts";
@@ -114,13 +115,14 @@ export async function end(
       if (!stated.ok) return stated;
     }
     settleRests(tx, document, held);
+    noteLacks(tx, document, finished, beside, came.value);
     if (finished !== null && finished.stated === null && beside.reads !== "pages") {
       const { of, read } = progressIn(tx, document);
       notePace(tx, of === "bytes" ? "byte" : "page", read, beside.took);
     }
     const spent = beside.spent || finished === null || isGivenUp(run.tries);
     logReading(state, tx, ctx, document, capture, { spent, took, pictures: null });
-    tellEnded(state, tx, work, isShort(finished, came.value, work));
+    tellEnded(state, tx, ctx, work, isShort(finished, came.value, work));
     dropWork(tx, document);
     return accept("ended" as const);
   });

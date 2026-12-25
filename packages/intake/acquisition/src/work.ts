@@ -23,6 +23,8 @@ export type Work = {
   readonly reading: ReadingId | null;
   readonly began: Instant | null;
   readonly tries: number;
+  /** Whether a run has begun a try at it, since it came or was last begun anew. */
+  readonly isTried: boolean;
   readonly stalled: string | null;
   readonly judged: Instant | null;
   readonly claim: string | null;
@@ -46,6 +48,7 @@ const workOf = (row: Row): Work =>
     reading: orNull(row.reading),
     began: orNull(row.began),
     tries: Number(row.tries),
+    isTried: row.paced_at !== null,
     stalled: orNull(row.stalled),
     judged: orNull(row.judged_since),
     claim: orNull(row.claim),
@@ -126,7 +129,7 @@ export function take(state: State, ctx: CallContext, document: Id<string>): Run 
     const next = isGivenUp(tries) ? after(now, DAY) : now;
     runIn(
       tx,
-      sql`UPDATE ${WORK} SET claim = ${claim}, claimed_until = ${after(now, CLAIM)}, tries = ${tries}, stalled = ${stalled}, next_at = ${next} WHERE document = ${document}`,
+      sql`UPDATE ${WORK} SET claim = ${claim}, claimed_until = ${after(now, CLAIM)}, tries = ${tries}, stalled = ${stalled}, next_at = ${next}, paced_at = COALESCE(paced_at, ${now}), paced_read = COALESCE(paced_read, 0) WHERE document = ${document}`,
     );
     return { ok: true, value: { ...work, tries, stalled } };
   });
@@ -166,9 +169,12 @@ export function goOn(state: State, tx: Transaction, run: Run, goes: boolean): vo
     sql`UPDATE ${WORK} SET tries = ${tries}, stalled = NULL, judged_since = NULL, sent = 0, next_at = ${now}, claim = ${claim}, claimed_until = ${until} WHERE document = ${run.document}`,
   );
 }
-/** Has the other requests go before what is left of this one, of which a page was read. */
-export const countTurn = (tx: Transaction, run: Run): void =>
-  void runIn(tx, sql`UPDATE ${WORK} SET turned = turned + 1 WHERE document = ${run.document}`);
+/** Has every other request go before what is left of this one, of which a page or a picture was read. */
+export const countTurn = (state: State, tx: Transaction, run: Run): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${WORK} SET turned = (SELECT max(turned) + 1 FROM ${WORK}), turned_at = ${state.now()} WHERE document = ${run.document}`,
+  );
 /** Whether another request waits for a run now. */
 export function othersWait(state: State, document: Id<string>): boolean {
   const now = state.now();
