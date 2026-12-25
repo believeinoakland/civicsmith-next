@@ -525,7 +525,8 @@ export type NotUnderProject = "not_under_project";
 /** `set_items_aside`. Takes a project, items of the caller's feed, whether they are put off or dismissed, and why, and
  *  sets each aside for that project, item by item: it leaves that project's list and stays under any other it is under.
  *  Nothing noticed is deleted, and no question's own state moves. Of a kind raised by a check over many things, each
- *  instance is an item. Admitted to a joined member who holds contribute. */
+ *  instance is an item; and one that comes to hold an instance nobody had decided is on the list again. Admitted to a
+ *  joined member who holds contribute. */
 // canon:v9v6gc — Nothing is taken up automatically, and setting a Noticed item aside is one project's decision
 // canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
 // canon:nqwfa8 — A Noticed item marking a stage of a declared flow is decided instance by instance, keeping the flow's version
@@ -572,8 +573,8 @@ export type TaskLine = {
   readonly how: RoutedBy | null;
   readonly note: string | null;
 };
-/** A task: what it asks, of what, for which project; who has it; and its history. One given to a member who has left, or may no
- *  longer see its subject, is nobody's, whoever may see it handling it. An authority task is open for as long
+/** A task: what it asks, of what, for which project; who has it; and its history. One given to a member who has left, or
+ *  may no longer see its subject, is nobody's, whoever may see it handling it. An authority task is open for as long
  *  as provenance says the authority awaits a member, unless it was put aside: no second record says so, and so deciding
  *  it and resolving it cannot come apart. */
 // canon:k1g0x1 — Deciding an authority task records the decision and resolves the task in one transaction
@@ -713,9 +714,9 @@ export const FEED_ITEMS: {
    *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;
   /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
-   *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or the cover of somebody
-   *  to be invited, `by`, `acted` and `needed`, and for an owner `project`; of `standing`, `acted`, `needed`, `eligible` and
-   *  `awaited`, the members' names in one line. */
+   *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or
+   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of `standing`, `acted`,
+   *  `needed`, `eligible` and `awaited`, the members' names in one line. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
   readonly ballotOpen: ItemKind<
     "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
@@ -724,11 +725,12 @@ export const FEED_ITEMS: {
    *  nothing. Its values are `member` and `expertise`; of `from_member`, `member`. */
   readonly expertiseDeclared: ItemKind<"declared" | "from_member">;
   /** A project none of whose owners is active: to its joined members and the administrators. A Status item, since only an
-   *  administrator can act on it, by its door `rescue_project`, and its members are to know. Its value is `project`, the name. */
+   *  administrator can act on it, by its door `rescue_project`, and its members are to know. Its value is `project`, the
+   *  name. */
   readonly projectOwnerless: ItemKind<"no_active_owner" | "from_project">;
   /** A signing key waiting for approval: to every administrator. Its door is `set_key_status`. A Status item, since that
-   *  act is open to the operator too, and a To-do is resolved by a member alone. Its values are `member`, `by`, who registered it, and `form`, the
-   *  key's kind; of `from_member`, `member`. */
+   *  act is open to the operator too, and a To-do is resolved by a member alone. Its values are `member`, `by`, who
+   *  registered it, and `form`, the key's kind; of `from_member`, `member`. */
   // canon:t9ncqh — A signing key is registered only to an enrolled, active member
   readonly keyPending: ItemKind<"pending" | "from_member">;
 } = FEED_ITEMSImpl;

@@ -326,8 +326,15 @@ export const Cases = casesObject({
     });
     await does("put_upload_part", { upload, index: 0 }, bytes);
     const { document } = await does<{ document: string }>("finish_upload", { upload });
-    // The first firing has the file scanned, without which nothing cites it.
-    await store.alarm();
+    // Nothing cites a file before it is scanned and read, which takes as many firings as it takes.
+    const isRead = async () => {
+      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
+      return state.text === "read" && state.complete === "whole";
+    };
+    for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+      await store.alarm();
+      await passes(100);
+    }
     const asks = { project: null, about: [], requirement: null, acknowledged: [], drafted: null };
     const ask = async (question: string, project: string | null = null) =>
       (await does<{ question: string }>("open_question", { question, ...asks, project })).question;
@@ -346,7 +353,6 @@ export const Cases = casesObject({
     const above = await ask("Did the Board keep to its own rules?");
     await cite(below, { document, place: null });
     await cite(above, { target: { kind: "inquiry", inquiry: below } });
-    await store.alarm();
     // A question in a project of fay's that nobody else can see rests on the document too.
     const { project } = await does<{ project: string }>("create_project", { name: "Mine", sight: null });
     const kept = await ask("Who gave me this?", project);
