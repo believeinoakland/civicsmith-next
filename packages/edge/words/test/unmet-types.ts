@@ -649,7 +649,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/file-safety": {
-    between_packages: ["CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/member-sign-ins": {

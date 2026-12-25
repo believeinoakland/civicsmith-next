@@ -299,6 +299,21 @@ export const Cases = casesObject({
     refusedWith(await act(w, releasePolicy, { policy: open.id, reason: "x" }, w.ctx.ada), "release_unrestricted");
   },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a release refused for its reason's length says which text it is, its size and its limit": async (s) => {
+    const w = await world(s);
+    const p = await policy(w, { restrictedTo: [PROJECT_A] }, captured(w, { restrictedTo: [PROJECT_A] }));
+    assert.deepEqual(await act(w, releasePolicy, { policy: p.id, reason: "x".repeat(501) }, w.ctx.ada), {
+      ok: false,
+      code: "text_malformed",
+      facts: [
+        { name: "field", code: "reason", owner: "@civicsmith/substrate-norms" },
+        { name: "size", value: 501 },
+        { name: "bound", value: 500 },
+      ],
+    });
+  },
+
   "release refuses projects_unreadable where no project can be read": async (s) => {
     const w = await world(s, { projectsUnread: true });
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });

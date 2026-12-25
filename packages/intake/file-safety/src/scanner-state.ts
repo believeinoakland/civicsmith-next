@@ -24,7 +24,7 @@ export async function scannerState(state: SafetyState, ctx: CallContext): Promis
   const waiting: Instant[] = [];
   const held = new Map<HeldWhy, number>();
   // canon:m3nb22 — A count is a disclosure
-  const files = state.rows(sql`SELECT * FROM ${FILE} ORDER BY file_no`).map(fileOf);
+  const files = state.rows(sql`SELECT * FROM ${FILE} ORDER BY file_no`).map((row) => fileOf(state, row));
   for (const row of [...files, ...arriving(state)]) {
     if (!sees(state, ctx, row.document)) continue;
     const { why } = judged(state, row);
