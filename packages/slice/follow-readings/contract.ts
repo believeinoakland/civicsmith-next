@@ -85,6 +85,14 @@ import {
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { FOLLOW_READINGS_READINGS as FOLLOW_READINGS_READINGSImpl } from "./src/readings.ts";
+import { armReadings as armReadingsImpl, startFollowReadings as startFollowReadingsImpl } from "./src/start.ts";
+import { covers as coversImpl, subjectKey as subjectKeyImpl } from "./src/subjects.ts";
+import { dueAmong as dueAmongImpl, toldOf as toldOfImpl } from "./src/told.ts";
+import {
+  followMoved as followMovedImpl,
+  registerFollowed as registerFollowedImpl,
+  runningOf as runningOfImpl,
+} from "./src/turns.ts";
 
 // ---- binding ----
 
@@ -211,12 +219,12 @@ export const startFollowReadings: (
   FollowReadings,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startFollowReadings");
+> = startFollowReadingsImpl;
 
 /** Takes the handle, and has the alarm set for what the consumers here now owe. Called, in no transaction, once one has
  *  committed in which `followMoved` was. Work never armed for is still found at the next firing or start. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export const armReadings: (readings: FollowReadings) => Promise<void> = later("armReadings");
+export const armReadings: (readings: FollowReadings) => Promise<void> = armReadingsImpl;
 
 /** A follow's id (`FOLLOW_ID` of `slice/following`). */
 export type FollowId = Id<"FOLLOW">;
@@ -356,7 +364,7 @@ export type BodyUnread = "body_unread";
  *  portal, since many publishers share one host. Addresses are compared by `addressKey` of `slice/standing-acts`, so
  *  alike in either scheme, and an identifier trimmed, unescaped and with its letters folded. Pure. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
-export const subjectKey: (subject: FollowSubject) => string = later("subjectKey");
+export const subjectKey: (subject: FollowSubject) => string = subjectKeyImpl;
 
 /** The addresses a subject is read at: those it names, or of a body those its reading begins at, made from its
  *  identifier; and whether every one of them is closed (`AddressClosed` of `slice/standing-acts`), so that it can't be
@@ -372,7 +380,7 @@ export type SubjectCovered = { readonly addresses: readonly [string, ...string[]
 export const covers: (
   readings: FollowReadings,
   subject: FollowSubject,
-) => Outcome<SubjectCovered, BodyUnread | AddressCode | OwnHost> = later("covers");
+) => Outcome<SubjectCovered, BodyUnread | AddressCode | OwnHost> = coversImpl;
 
 // ---- whether a thing is being read ----
 
@@ -510,7 +518,7 @@ export type FollowedHold = Branded<object, "FollowedHold">;
  *  filled: the first then stays. Called at startup. */
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export const registerFollowed: (readings: FollowReadings, source: FollowedSource) => Outcome<FollowedHold, SlotFilled> =
-  later("registerFollowed");
+  registerFollowedImpl;
 
 /** What was done to a follow or a policy's watch, and what follows from it here:
  *
@@ -537,7 +545,7 @@ export type FollowMove = "made" | "set_going" | "changed" | "end_set" | "taken_o
  *  same. Once the transaction has committed its opener calls `armReadings`. It judges nobody. */
 // canon:e7asd4 — How a follow's reads are taken and handed on
 export const followMoved: (hold: FollowedHold, tx: Transaction, followed: FollowedId, move: FollowMove) => void =
-  later("followMoved");
+  followMovedImpl;
 
 // ---- when a thing is read, and what is told of it ----
 
@@ -549,7 +557,7 @@ export const followMoved: (hold: FollowedHold, tx: Transaction, followed: Follow
 export const runningOf: (
   readings: FollowReadings,
   followed: readonly FollowedId[],
-) => readonly (FollowRunning | null)[] = later("runningOf");
+) => readonly (FollowRunning | null)[] = runningOfImpl;
 
 /** Why the last settled reading read nothing at any address, as `Found` of `slice/operations` tells the looks apart:
  *  the source does not answer, or refuses; it leads to an address not covered; it serves only an application's shell,
@@ -607,7 +615,7 @@ export const toldOf: (
   readings: FollowReadings,
   ctx: CallContext,
   followed: readonly FollowedId[],
-) => readonly (ReadingsTold | null)[] = later("toldOf");
+) => readonly (ReadingsTold | null)[] = toldOfImpl;
 
 /** Which things a list asks for: follows or policies' watches; all, those being read, those whose turn has come though
  *  they are not read, those not being read, or those whose last whole reading found a change; only those among the ids
@@ -641,7 +649,7 @@ export const dueAmong: <T>(
   ctx: CallContext,
   asked: DueAsked,
   tell: (followed: FollowedId, told: ReadingsTold) => T | null,
-) => Outcome<FollowingPage<T>, PositionMalformed> = later("dueAmong");
+) => Outcome<FollowingPage<T>, PositionMalformed> = dueAmongImpl;
 
 // ---- what a reading found ----
 

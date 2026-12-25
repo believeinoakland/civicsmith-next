@@ -1,0 +1,85 @@
+// Starting: the handle made; what is registered with other packages; and every op provided.
+
+import { documentFacts } from "@civicsmith/intake-capture";
+import { type MandateReader, registerMandateReader } from "@civicsmith/intake-fetch";
+import { type ActReader, registerActReader } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
+import { registerAuthority } from "@civicsmith/slice-looks";
+import { registerAlsoWatched } from "@civicsmith/slice-operations";
+import type * as C from "../contract.ts";
+import { followedSeen, State } from "./state.ts";
+import { coversAddress } from "./subjects.ts";
+import { isFollowedForAll, runningAs } from "./turns.ts";
+import { accept, refuse } from "./values.ts";
+
+type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
+
+/** Who may see that something followed directed a fetch or a look: whoever may see it. */
+const seenAct =
+  (state: State): ActReader =>
+  (ctx, act) =>
+    followedSeen(state, ctx, act) !== null;
+
+/** The reasons that fetch itself judges at each order, and refuses by its own code. They are left to it, so that what was
+ *  asked for before a pause, or before the member behind left, waits as `intake/gathering` has it, and isn't ended as
+ *  of an act that is over. */
+const FETCH_JUDGES: ReadonlySet<C.NotRead> = new Set([
+  "fetching_paused",
+  "pause_unread",
+  "member_gone",
+  "browser_unread",
+]);
+
+/** What something followed may fetch now: in the scheduler's call while it is read, as the member behind it; and in a
+ *  member's own, as that member, whether or not it is due, stopped or paused, but nothing once it has ended or where only
+ *  an act of their own reads it. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:r449qm — A register behind a member's account or a fee is read only at that member's act
+const mandateOf =
+  (state: State): MandateReader =>
+  (ctx, act) => {
+    const one = followedSeen(state, ctx, act);
+    if (one === null) return null;
+    const isTheirs = ctx.class === "interface" && ctx.session !== null && !ctx.away;
+    if (isTheirs) {
+      if (one.stands === "ended" || one.stands === "over" || one.settings.access !== "open") return null;
+    } else {
+      const running = runningAs(state, [act], [one])[0];
+      if (ctx.class !== "scheduler" || !running) return null;
+      if (!running.runs && !running.why.every((why) => FETCH_JUDGES.has(why))) return null;
+    }
+    return {
+      member: isTheirs ? ctx.caller : one.behind.member,
+      covers: (address, reached) => coversAddress(state, one, address, reached),
+      finishes: isTheirs,
+      directsLogin: () => false,
+    };
+  };
+
+export const startFollowReadings: typeof C.startFollowReadings = (start) => {
+  const state = new State(start);
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["intake/fetch", () => registerMandateReader(start.fetching, "follow", mandateOf(state))],
+    ["kernel/provenance", () => registerActReader(start.provenance, "follow", seenAct(state))],
+    ["slice/looks", () => registerAuthority(start.looks, "follow", seenAct(state))],
+    [
+      "slice/operations",
+      () =>
+        registerAlsoWatched(start.operating, (document) => {
+          const address = documentFacts(start.capturing, [document])[0]?.address ?? null;
+          return address !== null && isFollowedForAll(state, address);
+        }),
+    ],
+  ];
+  for (const [name, register] of registrations) {
+    const done = register();
+    if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
+  }
+  const held: object = state;
+  return accept(held as C.FollowReadings);
+};
+
+export const armReadings: typeof C.armReadings = async (handle) => {
+  await arm(State.of(handle).given.scheduler);
+};

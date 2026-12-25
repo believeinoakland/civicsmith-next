@@ -1,0 +1,151 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "rewriteRelativeImportExtensions": false,
+    "rootDir": "../../../../..",
+    "outDir": "../../dist/test/workers",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../fleet/ocr-worker"
+    },
+    {
+      "path": "../../../../fleet/pdf-worker"
+    },
+    {
+      "path": "../../../../found/civil-time"
+    },
+    {
+      "path": "../../../../found/html-capture"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../found/readers-civic"
+    },
+    {
+      "path": "../../../../found/row-changes"
+    },
+    {
+      "path": "../../../../intake/acquisition"
+    },
+    {
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/captured-files"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/interpretation"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/text"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/authority"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/passages"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/looks"
+    },
+    {
+      "path": "../../../../slice/operations"
+    },
+    {
+      "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/sweeps"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/organisations"
+    },
+    {
+      "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../../tools/world-acquisition"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
+    }
+  ]
+}

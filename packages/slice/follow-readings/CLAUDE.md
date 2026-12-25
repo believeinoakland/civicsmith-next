@@ -30,8 +30,33 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the bounds and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+Four writers, one after another; the first part is written: the ground, and when a thing is read. Every item not written yet is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes one binds it to its code, and the last takes `src/later.ts` away.
+
+**What goes through states** stands once, as data, in `src/states.ts`: what each move of something followed does (`MOVES`), a reading (`READING_STATES`), a look (`LOOK_STATES`), and what a look that read nothing is counted as (`NOTHING_READ`). A removal at one address, and the runs of failures, are no states kept: they are worked out from the looks.
+
+**Which place answers each fact.** Nothing else works one out.
+
+| Fact | Where |
+|---|---|
+| what stands under an id, and whether the call sees it | `standingOf`, `seenOf`, `followedSeen` (`state.ts`), which ask the slot each time |
+| whether it is the whole team's | `isTeamWide` (`state.ts`) |
+| whether the call sees a document, one expunged since included | `documentSight` (`state.ts`) |
+| which subject it is | `subjectKey` (`subjects.ts`) |
+| which addresses it is read at, and which it covers | `addressesOf`, `coversAddress` (`subjects.ts`); their rows by `addressRow` (`turns.ts`) |
+| when its turn comes, and every reason it isn't read | `runningAs` (`turns.ts`) |
+| when it is due for a consumer, and who has it in hand | `dueNow`, `turnWake`, `claim` (`turns.ts`) |
+| that turns passed with no reading, and why | `findMissed`, `tellPassed` (`turns.ts`) |
+| what a reading comes to for a call | `readingHeld`, `readingTold` (`told.ts`), over the looks it sees |
+| whether a look read its address, and the run of readings that read nothing | `readOrWhy`, `Failing` (`told.ts`) |
+
+**The turn** (`turn`): `next` is kept as it was counted, and `place`, by which a list is ordered through an index, is `next` where it comes before the end of the last day. A last day that has passed puts a row among those with no turn by the instant kept in `until`, before anybody records the end.
+
+**The mandate** answers `null`, so that fetch says the act isn't in force, only for a reason of this package's own. The pause, a member gone and a browser never read are left to fetch, which judges them at each order and refuses by its own codes: a request under way then waits, and isn't ended as of an act that is over.
+
+**A body's addresses** are made from the numbers in its identifiers of the one system whose profile writes bodies in that space. The registry is read there by a context of nobody, who sees no project and no document (`NOBODY` of `subjects.ts`), since it has no read that takes none.
+
+**Tests** start the packages beneath by their families' starters (`test/workers/world.ts`), with the slot filled by hand.
 
 ## Dependencies
 
-`found/row-changes`: the rows of a text, and how two versions differ. `found/readers-civic`: the rows of a court's register, a portal's page and a body's records. `found/html-capture`: a page's links. `found/jurisdictions`: how a legislative system is addressed, and the words its records are read by. `found/civil-time`: the days of the team's and a body's zone. `intake/fetch`: what may be asked, and what each act covers. `intake/gathering`: the captures asked for, and how each ended. `intake/capture`: how a copy was served, and how a document's source stands. `intake/review`: the versions held of an address, and what a member brought in. `intake/file-safety`: whether a file may be read. `intake/text`, `intake/acquisition`: that a text was read, or never will be. `intake/interpretation`: what changed between two copies, and the view of the active profiles. `intake/withholding`: a document expunged or limited. `slice/standing-acts`: the pause, the addresses closed, and the form addresses are compared in. `slice/operations`: the words for what a look found, and when an archive may be asked. `slice/looks`: the log of looks. `substrate/time`, `substrate/organisations`: the events and the lines of seats that a source's own rows state. `substrate/entities`: the bodies, and who holds an identifier. `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/provenance`: the tables, the ops, sight and holds, the consumers, and whose act a fetch is. `kernel/authority`: the readers of who may act. `kernel/grammar` for ids and outcomes. For a type alone: `kernel/notice`, `substrate/norms`. No third-party dependency.
+`found/row-changes`: the rows of a text, and how two versions differ. `found/readers-civic`: the rows of a court's register, a portal's page and a body's records. `found/html-capture`: a page's links. `found/jurisdictions`: how a legislative system is addressed, and the words its records are read by. `found/civil-time`: the days of the team's and a body's zone. `intake/fetch`: what may be asked, and what each act covers. `intake/gathering`: the captures asked for, and how each ended. `intake/capture`: how a copy was served, and how a document's source stands. `intake/review`: the versions held of an address, and what a member brought in. `intake/file-safety`: whether a file may be read. `intake/text`, `intake/acquisition`: that a text was read, or never will be. `intake/interpretation`: what changed between two copies, and the view of the active profiles. `intake/withholding`: a document expunged or limited. `slice/standing-acts`: the pause, the addresses closed, and the form addresses are compared in. `slice/operations`: the words for what a look found, and when an archive may be asked. `slice/looks`: the log of looks. `substrate/time`, `substrate/organisations`: the events and the lines of seats that a source's own rows state. `substrate/entities`: the bodies, and who holds an identifier. `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/provenance`: the tables, the ops, sight and holds, the consumers, and whose act a fetch is. `kernel/authority`: the readers of who may act. `kernel/grammar` for ids and outcomes. For a type alone: `kernel/notice`, `substrate/norms`. For the tests alone, what their world starts beneath. No third-party dependency.

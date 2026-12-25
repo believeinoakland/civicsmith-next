@@ -14,6 +14,8 @@ const nameOf = (words: string): PackageName => {
   return parsed.value;
 };
 export const PACKAGE_NAME: PackageName = nameOf("slice-follow-readings");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const FOLLOW_READINGS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
