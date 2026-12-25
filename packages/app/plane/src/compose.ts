@@ -158,7 +158,7 @@ import {
   registerPassageReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
-import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   type BundleType,
   heldAndVisible,
@@ -1057,9 +1057,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on.
+  // What a part holds is put back in this order, so that each finds what it rests on; the last rests on nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  for (const owner of [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people)])
+  for (const owner of [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people), provenanceLocked(provenance)])
     kept(registerLockedOwner(parts, owner));
   const checks = kept(
     startInterestChecks({
