@@ -190,7 +190,6 @@ export type HiddenReader = (
  *  providers' programs too, and `federated` every account its deployment names. One left `null` is not there in this
  *  copy: what needs it refuses with its own code, and everything else works. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-// canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiAccountsReach = {
   readonly keys: KeyStore | null;
   readonly programs: ProviderPrograms | null;
@@ -223,7 +222,7 @@ export declare const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose;
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 export declare const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose;
 
-/** This package's hold for the composition root. Held by it alone. */
+/** This package's hold, for the composition root, which gives it to `slice/ai-use` as it starts and to nothing else. */
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
 
 /** What starting this package takes: the hold of `slice/ai-catalog`, whose slot for the accounts it fills; its store
@@ -1287,9 +1286,10 @@ export type AccountsHeld = {
       AccountAbsent | NotConnected | SealKeyMissing | SecretUnreadable
     >
   >;
-  /** Writes what a call's first report says of the connecting it presented: that the provider answers, which clears a
-   *  limit or a fall it had before, and, for a connection's test, that it was tested and whether it worked. Nothing is
-   *  taken of an earlier connecting. */
+  /** Writes what a call's first report says of the connecting it presented: unless it `failed`, that the provider
+   *  answers, which ends whatever `AccountHealth` it had before the call, an empty credit too, though the AI refused
+   *  the work; and, for a connection's test, that it was tested and whether it worked. Nothing is taken of an earlier
+   *  connecting, and a trouble noted since the call stands. */
   readonly noteCall: (
     tx: Transaction,
     call: {

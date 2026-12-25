@@ -630,8 +630,9 @@ export type Keyholder = {
    *  scheme and host of `address` alone, with its port where it names one: the rest of an address is asked for call by
    *  call. Answers the gateway's name for it, which is `custom-` and `name`. Asked again with the same name and
    *  address, as after an answer that was lost, it finds what it made, makes no second and answers alike. It changes
-   *  nothing that is there, whoever made it. Two AIs at one host are told under a name each. An address is refused as a
-   *  test's is. Called only as an administrator adds an AI, or to finish that. */
+   *  nothing that is there, whoever made it. Whatever became of the answer, an ask makes nothing at the gateway more
+   *  than five minutes after it was made: the keyholder gives up well before. Two AIs at one host are told under a name
+   *  each. An address is refused as a test's is. Called only as an administrator adds an AI, or to finish that. */
   // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
   readonly tellGateway: (request: {
     readonly name: OwnAiName;
@@ -645,10 +646,10 @@ export type Keyholder = {
   >;
 
   /** Takes away from the account's gateway what stands there under a name, and nothing else: no other of the same
-   *  address, no door's, and none an administrator made. That nothing stands there answers alike. The keyholder keeps
-   *  no list of what it told: the name alone says that Civicsmith made it, and for which installation (`OwnAiName`).
-   *  Every call by it ends at once, so it is asked only once no account is to use the AI, as an administrator removes
-   *  it, or to finish that. */
+   *  address, no door's, and none an administrator made. That nothing stands there answers alike, and says nothing of
+   *  an ask to tell that may still arrive. The keyholder keeps no list of what it told: the name alone says that
+   *  Civicsmith made it, and for which installation (`OwnAiName`). Every call by it ends at once, so it is asked only
+   *  once no account is to use the AI, as an administrator removes it, or to finish that. */
   // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
   readonly forgetAtGateway: (
     name: OwnAiName,
@@ -730,15 +731,16 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  `gateway-not-granted`, an administrator does that step in Cloudflare's dashboard, and all else works. Whoever asks a
  *  team for the token says how far it reaches, and that the wider one may be declined.
  *
- *  With either, the token can read no secret of the store and deploy nothing. Whoever took it with the narrower one
- *  could replace or delete any secret in the account's store, change or delete that gateway, and read what its logs
- *  hold. Whoever took it with the wider one could do so with every AI gateway in the account, whose logs may hold what
- *  was asked and answered; spend the provider keys kept with any of them, by what Cloudflare says of such a token; and
- *  send any custom provider's calls to another address, or read the headers it sends, which may hold a credential. So
- *  it is given to the keyholder alone, which uses what the wider permission adds for those two requests and nothing
- *  else; the main program can reach through the keyholder only places and names it drew itself; and what calls say is
- *  kept out of the logs of the installation's own gateway. Without it a key would pass through the main program, or be
- *  entered in Cloudflare's dashboard, which stays open to a team that will not give it.
+ *  With either, the token can read no secret of the store and deploy nothing; with the narrower one it can make no call
+ *  through a gateway either. Whoever took it with the narrower one could replace or delete any secret in the account's
+ *  store, change or delete that gateway, and read what its logs hold. Whoever took it with the wider one could do so
+ *  with every AI gateway in the account, whose logs may hold what was asked and answered; spend the provider keys kept
+ *  with any of them, by what Cloudflare says of such a token; and send any custom provider's calls to another address,
+ *  or read the headers it sends, which may hold a credential. So it is given to the keyholder alone, which uses what
+ *  the wider permission adds for those two requests and nothing else; the main program can reach through the keyholder
+ *  only places and names it drew itself; and what calls say is kept out of the logs of the installation's own gateway.
+ *  Without it a key would pass through the main program, or be entered in Cloudflare's dashboard, which stays open to a
+ *  team that will not give it.
  *
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
  *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the

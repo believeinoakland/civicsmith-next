@@ -1,6 +1,6 @@
 # `w3-ai-contracts`: the contracts of the three pieces of `slice/ai-accounts`, and of `fleet/keyholder`, on paper
 
-The papers are `docs/engineering/slices/splits/contracts/slice-ai-catalog.ts`, `slice-ai-accounts.ts`, `slice-ai-use.ts` and `fleet-keyholder.ts`. Bound to their code: 74,901, 82,707, 51,296 and 47,209 bytes. `slice/ai-accounts` needs two checkers; `slice/ai-catalog` stands 99 bytes under what one reads, so anything added to it asks for a second. No contract on `main` changes here, and each point below holds on `main` once the piece's code has landed.
+The papers are `docs/engineering/slices/splits/contracts/slice-ai-catalog.ts`, `slice-ai-accounts.ts`, `slice-ai-use.ts` and `fleet-keyholder.ts`. Bound to their code: 76,224, 82,749, 51,296 and 47,490 bytes. `slice/ai-catalog` and `slice/ai-accounts` each need two checkers. No contract on `main` changes here, and each point below holds on `main` once the piece's code has landed.
 
 ## Met
 
@@ -10,6 +10,7 @@ On paper, for the units that move the code to make true:
 
 ## Owed by others
 
+- `kernel/ops`: `OpSpec`'s comment leaves connecting an AI account out of the acts that ask for the password (`7gsw18`): flaw notice `nh3xcx104`. The door already serves such an act.
 - `dist/installer`, `dist/bundler`: the keyholder's `KEY_STORE_TOKEN` is asked for with `AI Gateway Write` over the account, or, where the team declines that, `Individual AI Gateway Write` for the one gateway, and whoever is asked is told both (`7n78m9`). `main` has neither.
 - `edge/words`: with the pieces, the codes `address_fixed`, `key_use_fixed`, `gateway_name_refused`, `accounts_registered`, `use_registered`; the states of `AtGateway` with its four causes; what `removeOwnAi` answers (`atGateway`); and `gateway_name` and `left_at_gateway` of `AiAttention`. Its one file of codes, `slice-ai-accounts.ts`, is divided as each piece lands.
 - The screen of `jg6v82`, whichever package builds it: it asks whether the AI takes a pasted key; where `atGateway` is `to_be_typed` it says how the custom provider is made in Cloudflare's dashboard, for the scheme and host alone, and asks for its name; and it gives the password to the door for connecting, and among the arguments for a test.
@@ -27,22 +28,26 @@ For every builder of the family:
 
 For the builder of `fleet/keyholder`:
 
+- `tellGateway` gives up its requests to Cloudflare in time for its promise that an ask makes nothing more than five minutes after it was made; the catalog's taking away rests on that.
 - Create with `enable: true`: Cloudflare's default is `false`. A slug that is taken answers 409 (code 1003): find the entry by exact slug in the list (`search`, then compared), and compare its `base_url` by origin and `enable`; never `PATCH`. Take away by the id found under the exact slug; none there is `ok`.
 - Not known from Cloudflare's pages, and not guessed: with what status a token without `AI Gateway Write` is refused (403 is the likely one); whether `base_url` comes back as it was sent; whether two providers may have one `base_url` (no rule against it is stated; only the slug must be unique); how many an account may have; and what becomes of a key stored for a provider that is deleted. The two rules that rest on the first are in one function, so that the first real answer mends them.
 - Its `CLAUDE.md`: the line "A provider the gateway doesn't know by itself is told to it at the installation" names the installer, and "What the store's credential can do" names the wider permission and its two requests.
 
 For the builder of `slice/ai-catalog`:
 
-- What the gateway was told is a table of its own, by the drawn name (`OwnAiName`): the AI, its state, since when, the cause, and whether an ask was ever left unanswered. A row is written in the transaction that adds the AI, before anything is asked. An administrator's own name stands with the AI.
-- What the keyholder's answers become: `ok` is `told`; `gateway-not-granted` is `declined`; `store-not-installed`, `not-installed`, `keyholder-absent`, and a start given no client, are `not_installed`; `gateway-refused` and `address-not-public` are `refused`; `gateway-changed` is `changed_there`. `gateway-unavailable`, `keyholder-unreachable`, `answer-unreadable` and `request-unknown` leave it as it is, to be asked again. Taking away: the first three kinds are `left`.
-- A telling may still arrive after its AI is removed. While one is out, or was never answered, the name is taken away only once that ask can no longer arrive, as a key's place is emptied again once its form lapsed (`places.ts`).
-- `removeOwnAi`: its transaction with `planGone`; then `settled`, which takes the keys out; then the gateway's name.
+- What the gateway was told is a table of its own, by the drawn name (`OwnAiName`): the AI, its state, since when, the cause, and its asks. A row is written in the transaction that adds the AI, before anything is asked. An administrator's own name stands with the AI.
+- What the keyholder's answers become: `ok` is `told`; `gateway-not-granted` is `declined`; `store-not-installed`, `not-installed`, `keyholder-absent`, and a start given no client, are `not_installed`; `gateway-refused` and `address-not-public` are `refused`; `gateway-changed` is `changed_there`. `gateway-unavailable`, `keyholder-unreachable`, `answer-unreadable` and `request-unknown` leave it as it is, to be asked again. Taking away: `ok` is `gone`; `declined`, `not_installed` and `refused` are `left`.
+- When each ask to tell was made, and whether it was answered, is kept with the row, written before the ask. `gateway-unavailable` counts as unanswered, since Cloudflare may still do it. A name is taken away only when none made in the last five minutes is out or unanswered. An answer of `ok` to `forgetAtGateway` before that proves nothing.
+- `removeOwnAi`: its transaction with `planGone`; then `settled`, which takes the keys out; then, where `keysGone` says so, the gateway's name. Otherwise it answers `to_be_taken_away`, and `ai-catalog-upkeep` asks `keysGone` again; a day after the removal it is `left`. With no keyholder's client it is `left` at once.
+- A name given with a new AI is `gateway_name_refused`: today's `saveOwnAi` takes one.
 - `listTaken` is `endLoansBy` and `giveBuiltIn`, in the transaction that takes the list. `retests_off`, `test_done` and the list's own state are read by `slice/ai-use` through `CatalogNow`.
 - `changes` goes by `(at, write_order)` and needs an index by owner and `at`.
 
 For the builder of `slice/ai-accounts`:
 
 - `aiChanges`: ask each side for one more than the page, merge by instant with this package's first, and cut. The mark holds the last change shown: its instant, the side that holds it, and its name there. From a mark of its own at T: its own after that one, the catalog's `noLaterThan` T. From a mark of the catalog's: the catalog's `after` it, its own made before T. A mark whose change is gone, as a purge leaves it, is malformed, as today.
+- `keysGone` of `AccountsOnPlans` reads `key_place` for the accounts of the plan, removed ones too: a place not yet emptied, or whose form hasn't lapsed, says no.
+- `noteCall` ends every kind of `health`, `no_credit` too, as `count` does today, unless the call `failed` or was made before the trouble.
 - `counts_shared` is written by `noteCountsShared`; the setting itself is `slice/ai-use`'s, and `OwnersAi.sharesCounts` asks the slot.
 - `mayPay` is `sequenceFor` with the first half of `judge`; `keptBy` lists every cause, since `credential` goes by some of them only: a switch, a warning and a use turned off end nothing under way.
 - `isMeasurable` and `goesPast` stay here, and `limits.ts` else goes to `slice/ai-use`. `doorChanged` reaches an account whose key is due (`key_due`) too.

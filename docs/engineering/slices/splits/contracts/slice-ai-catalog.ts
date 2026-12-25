@@ -848,21 +848,25 @@ export type UseTotals = {
  *
  *  - `not_needed`: the AI takes no pasted key. It stays so.
  *  - `to_be_told`: as the AI was added, at `since`, a name was drawn and kept for it, and the keyholder is asked to
- *    tell the gateway of its address by that name. Its answer makes this `told` or `to_be_typed`. An act cut short, or
- *    a keyholder that does not answer, leaves it so, and `ai-catalog-upkeep` asks again by the same name, so that no
- *    second is made.
+ *    tell the gateway of its address by that name. Done, this is `told`; that it cannot be done makes it `to_be_typed`.
+ *    An act cut short, or a keyholder or Cloudflare that does not answer, leaves it so, and `ai-catalog-upkeep` asks
+ *    again by the same name, so that no second is made.
  *  - `told`: the gateway knows it as `gateway`, until the AI is removed.
- *  - `to_be_typed`: Civicsmith cannot tell the gateway, `because` the team declined the permission or took it back, no
- *    keyholder of this copy can, Cloudflare refused, or somebody changed there what was told. It asks no more. An
- *    administrator makes the custom provider in Cloudflare's dashboard, for the scheme and host of the address alone
- *    and gives its name (`saveOwnAi`): `typed`.
+ *  - `to_be_typed`: Civicsmith cannot tell the gateway, `because` the team declined the permission or took it back;
+ *    this copy has no keyholder, or one given no leave to the gateway (`not_installed`); Cloudflare refused, or the
+ *    keyholder takes the address for none that is public (`refused`); or somebody changed there what was told. It asks
+ *    no more. An administrator makes the custom provider in Cloudflare's dashboard, for the scheme and host of the
+ *    address alone and gives its name (`saveOwnAi`): `typed`.
  *  - `typed`: the gateway knows it as `gateway` by an administrator's word, which nothing here checks. Another name
  *    given corrects it, and an account connected by a key is then `refused` until its key is entered again.
  *
  *  Each AI is told by a name of its own, so of two at one host each has its door, and removing one leaves the other's.
- *  Once the AI is removed, what was told, or may have been, is `to_be_taken_away`, after the keys of the accounts
- *  removed with it; `removeOwnAi` says how that ends. Only an administrator's adding or removing an AI sets any of this
- *  off. */
+ *  Once the AI is removed, what was told, or may have been, is `to_be_taken_away`, whatever the state since: also where
+ *  an ask was left unanswered before another was refused, and where what stands there is `changed_there`. It is taken
+ *  away only once the keys of the accounts removed with it are out (`AccountsOnPlans.keysGone`), and no ask to tell of
+ *  it can still arrive: none made in the last five minutes is out, or was left unanswered by the keyholder or by
+ *  Cloudflare (`tellGateway` of `fleet/keyholder`). `removeOwnAi` says how that ends. Only an administrator's adding or
+ *  removing an AI sets any of this off. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 // canon:jg6v82 — Test an AI that isn't listed
 export type AtGateway =
@@ -912,8 +916,9 @@ export type AddressFixed = "address_fixed";
 /** Whether the AI takes a pasted key is settled as it is added: it is added again as the other. */
 export type KeyUseFixed = "key_use_fixed";
 /** The name cannot be an administrator's for the AI at the gateway: it has not a custom provider's form there,
- *  `custom-` and its slug; it is one that Civicsmith makes, for an AI or a listed plan's door; or the AI takes no
- *  pasted key, or Civicsmith told the gateway of it, or is about to. */
+ *  `custom-` and its slug; it is one that Civicsmith makes, for an AI or a listed plan's door; or the AI is not
+ *  `to_be_typed` or `typed`: it takes no pasted key, or Civicsmith told the gateway of it or is about to, as of every
+ *  new one that takes a key. */
 export type GatewayNameRefused = "gateway_name_refused";
 
 /** This copy speaks through no adapter of that name. */
@@ -929,9 +934,9 @@ export type AdapterUnknown = "adapter_unknown";
  *
  *  Its address, and whether it takes a pasted key, are settled as it is added: another address is another AI, whose key
  *  is entered again, so no key is ever sent to an address it was not entered for. Adding one that takes a pasted key
- *  has the gateway told of it. `gateway` is the name of a custom provider that an administrator made there by hand,
- *  where Civicsmith could not or was not to, and `null` leaves what the gateway knows as it stands. An administrator's
- *  act. */
+ *  has the gateway told of it, and gives no name. `gateway` is the name of a custom provider that an administrator made
+ *  there by hand, for an AI saved before that is `to_be_typed` or `typed`; `null` leaves what the gateway knows as it
+ *  stands. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export declare const saveOwnAi: Op<
@@ -956,10 +961,13 @@ export declare const saveOwnAi: Op<
 >;
 
 /** Takes an AI the team brought and removes it with the accounts on its plan, whoever's they are, as `removeAccount` of
- *  `slice/ai-accounts` would; each one's owners are told. What Civicsmith told the gateway of it is then taken away
- *  there (`atGateway`): `gone`; `to_be_taken_away`, done as soon as the keyholder answers; or `left`, where the
- *  permission is gone or Cloudflare refused, and administrators are told once what to delete by hand. It is `nothing`
- *  where nothing was told, and a name an administrator gave is left alone. An administrator's act. */
+ *  `slice/ai-accounts` would; each one's owners are told. What Civicsmith told the gateway of it, or may have, is then
+ *  taken away there (`atGateway`): `gone`; `to_be_taken_away`, while it must wait (`AtGateway`) or the keyholder or
+ *  Cloudflare does not answer, and `ai-catalog-upkeep` goes on with it; or `left`, now or later, where the permission
+ *  is gone, this copy has no keyholder any more or one without leave to the gateway, Cloudflare refused, or the keys
+ *  are not out a day after the removal. What is `left` is not tried again, and administrators are told once what to
+ *  delete by hand. It is `nothing` where nothing can have been told, and a name an administrator gave is left alone. An
+ *  administrator's act. */
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export declare const removeOwnAi: Op<
   { readonly ai: AiId },
@@ -1256,8 +1264,8 @@ export type CatalogHeld = {
 /** Takes the hold, and returns what those two packages ask of this one. */
 export declare const catalogHeld: (root: AiCatalogRoot) => CatalogHeld;
 
-/** What `slice/ai-accounts` does in this package's acts, each in the transaction it is given, so that both land
- *  together or not at all:
+/** What `slice/ai-accounts` does in this package's acts, where it is given a transaction in that one, so that both land
+ *  together or not at all; and what it answers of them:
  *
  *  - `listTaken`, as a list is taken, with its plans: an account that may be lent no more has its loans ended, and the
  *    team is given the built-in AI's account where it is to have one.
@@ -1265,7 +1273,10 @@ export declare const catalogHeld: (root: AiCatalogRoot) => CatalogHeld;
  *  - `doorChanged`, as an administrator corrects a name they gave at the gateway: every account on the plan whose key
  *    the gateway holds, or is to be given, is `refused` until its key is entered again.
  *  - `settled`, once such a transaction has landed, with the call that made it, `null` where none did: what the
- *    accounts presented is done away with, now or, where whoever keeps it does not answer, later. */
+ *    accounts presented is done away with, now or, where whoever keeps it does not answer, later.
+ *  - `keysGone`, at any time after `planGone`: whether no key of an account that was on the plan is left at the
+ *    gateway, and no form is still open by which one could come. It answers at once, by what the accounts' own rows
+ *    say. */
 export type AccountsOnPlans = {
   readonly listTaken: (tx: Transaction, plans: readonly ListedPlan[]) => void;
   readonly planGone: (
@@ -1274,13 +1285,15 @@ export type AccountsOnPlans = {
   ) => void;
   readonly doorChanged: (tx: Transaction, changed: { readonly plan: AiPlanId; readonly by: Actor }) => void;
   readonly settled: (ctx: CallContext | null) => Promise<void>;
+  readonly keysGone: (plan: AiPlanId) => boolean;
 };
 
 /** The accounts are registered already. */
 export type AccountsRegistered = "accounts_registered";
 
 /** Takes the hold and what the accounts do in this package's acts, and registers it, once, as `slice/ai-accounts`
- *  starts. Until then no list is taken in place of the one held, and an act that would reach accounts throws. */
+ *  starts. Until then no list is taken in place of the one held, nothing is taken away at the gateway, and an act that
+ *  would reach accounts throws. */
 export declare const registerAccountsOnPlans: (
   root: AiCatalogRoot,
   accounts: AccountsOnPlans,
