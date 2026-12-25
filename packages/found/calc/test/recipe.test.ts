@@ -146,7 +146,7 @@ test("any other op, any field not in a step's form, any malformed field, functio
 
 // canon:xhchyn — Method version
 // canon:xkehs3 — A new kind of step is a change of method version
-test("a method other than bio-calc/1 is method_unknown; a name not defined before its step is name_undefined", () => {
+test("a method the engine doesn't hold is method_unknown; a name not defined before its step is name_undefined", () => {
   assert.equal(methodVersion, "bio-calc/1");
   for (const method of ["bio-calc/3", "BIO-CALC/1", undefined, "javascript"]) {
     const r = checkRecipe({ ...recipe([SEL]), method });

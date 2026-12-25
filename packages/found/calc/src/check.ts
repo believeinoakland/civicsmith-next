@@ -269,7 +269,12 @@ export function checkRecipe(
           else if (cw !== "table" && cw !== "unknown") bad("crosswalk.input");
         }
       }
-      if (form["by"] === "fields or none" && Array.isArray(st.by) && !st.by.length && st.over === undefined) bad("by");
+      if (form["by"] === "fields or none" && Array.isArray(st.by)) {
+        const measure = plain(st.measure) ? st.measure.op : undefined;
+        const named = [...st.by, measure, ...(measure === "average" ? ["count"] : [])];
+        // Neither no column at all, nor two of one name in the answer.
+        if ((!st.by.length && st.over === undefined) || new Set(named).size !== named.length) bad("by");
+      }
       if (op === "share" && typeof st.part === "string" && selections.get(st.part) !== st.whole) bad("part");
       if (typeof st.as !== "string" || !NAME.test(st.as)) return bad("as");
       if (kinds.has(st.as)) return bad("as");

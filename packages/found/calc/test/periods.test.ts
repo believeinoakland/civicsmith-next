@@ -65,6 +65,12 @@ const STATES: readonly [
     { code: "choice_meets_none", among: ["night", "certified"] },
   ],
   [
+    "equal amounts ask nothing, though none is what was chosen",
+    [NIGHT, state("again", "100.00", "final", 2)],
+    { by: "standing", standing: "amended" },
+    { counts: "night", alike: ["again"], leftOut: [] },
+  ],
+  [
     "a standing several have that differ waits",
     [NIGHT, CERTIFIED, state("recount", "121", "final", 3)],
     { by: "standing", standing: "final" },
@@ -160,6 +166,10 @@ test("each measure over a period asked for: the last and the first by the rows' 
   assert.deepEqual(checkRecipe(recipe(group({ op: "average", field: "v", places: 2 }, MONTH))).errors, [
     { code: "recipe_invalid", step: "r", field: "measure.mode" },
   ]);
+  for (const by of [["last"], ["a", "a"]])
+    assert.deepEqual(checkRecipe(recipe(group({ op: "last", field: "v" }, MONTH, { by }))).errors, [
+      { code: "recipe_invalid", step: "r", field: "by" },
+    ]);
 });
 
 // canon:rwz6hm — A coarser figure is never turned into finer ones
@@ -184,6 +194,44 @@ test("a row across an edge or of a coarser period is left out and named; one who
   assert.deepEqual([week.result.rows, week.trace[0].setAside], [[], [{ row: 0, why: "time_undetermined" }]]);
 });
 
+test("the periods asked for are of the column's zone, whatever zone a cell states", () => {
+  const rows = [
+    // The evening of 30 June in Los Angeles.
+    { of: "2024-07-01T03:00:00Z", v: "1" },
+    { of: "2024-06-30T12:00:00", v: "2" },
+    // A day of Tokyo lies in two of Los Angeles.
+    { of: { value: "2024-07-01", precision: "day", zone: "Asia/Tokyo" }, v: "4" },
+  ];
+  const t = { fields: [{ ...FIELDS[0], zone: "America/Los_Angeles" }, FIELDS[1]], rows };
+  for (const over of [MONTH, { unit: "named", start: "2024-06-01", end: "2024-06-30" }]) {
+    const r = run(group(SUM, over), t);
+    assert.deepEqual(values(r, "sum"), [["2024-06-01/2024-06-30", "3"]]);
+    assert.deepEqual(r.trace[0].leftOut, [{ row: 2, why: "period_crosses_edge" }]);
+  }
+});
+
+test("a highest or a lowest is told wherever every reading of the figures settles it, and else its rows are named", () => {
+  const of = "2024-06-03";
+  const highest = (...rows: string[]) =>
+    run(group({ op: "highest", field: "v" }, MONTH), table(...rows.map((v): [string, string] => [of, v])));
+  assert.equal(highest("1-5", "5").result.rows[0].highest.value, "5");
+  assert.equal(highest("5", "5-8").result.rows[0].highest.high, "8");
+  const open = highest("1-2", "4-6", "5-8");
+  assert.equal(open.result.rows[0].highest, null);
+  assert.deepEqual(open.trace[0].setAside, [
+    { row: 1, why: "readings_overlap" },
+    { row: 2, why: "readings_overlap" },
+  ]);
+  const lowest = run(group({ op: "lowest", field: "v" }, MONTH), table([of, "5-9"], [of, "5"]));
+  assert.equal(lowest.result.rows[0].lowest.value, "5");
+});
+
+// canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
+test("a group that sets aside more rows than a call takes arguments is answered, each row named", () => {
+  const many = { fields: FIELDS, rows: Array(150_000).fill({ of: "2024-06-03", v: "" }) };
+  assert.equal(evaluate(recipe(group(SUM, MONTH)), { t: many }).trace[0].setAside.length, 150_000);
+});
+
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 test("rows whose own periods overlap without being the same are never added, over whatever period; equal ones are", () => {
   const YEAR = { unit: "year" };
@@ -192,6 +240,13 @@ test("rows whose own periods overlap without being the same are never added, ove
   const same = table(["2024-06", "1"], ["2024-06-01/2024-06-30", "2"]);
   assert.deepEqual(values(run(group(SUM, YEAR), same), "sum"), [["2024-01-01/2024-12-31", "3"]]);
   assert.equal(run({ op: "sum", field: "v" }, same).result.value, "3");
+  // Two written alike are of one period only where what is written says exactly which.
+  const about = table(["2024-06~", "1"], ["2024-06~", "2"]);
+  const named = [0, 1].map((row) => ({ row, why: "time_undetermined" }));
+  const over = run(group(SUM, YEAR), about);
+  assert.deepEqual([values(over, "sum"), over.trace[0].setAside], [[["2024-01-01/2024-12-31", null]], named]);
+  const plain = run({ op: "sum", field: "v" }, about);
+  assert.deepEqual([plain.result.why, plain.trace[0].setAside], ["total_undetermined", named]);
 });
 
 test("a sum finds the period by the column's role in the later version, and by its name in the older", () => {

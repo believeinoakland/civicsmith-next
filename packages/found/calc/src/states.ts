@@ -86,7 +86,7 @@ export function statesCounted<Id extends string>(
   };
   if (chosen === null) return isOneAmount(states) ? counts(states, "other_state") : waits("choice_needed", states);
   if (chosen.by === "latest") {
-    const last = Math.max(...states.map(({ place }) => place ?? Number.NEGATIVE_INFINITY));
+    const last = states.reduce((most, { place }) => Math.max(most, place ?? most), Number.NEGATIVE_INFINITY);
     // One out of order may be later than the last of those in order.
     const met = states.filter(({ place }) => place === null || place === last);
     if (!isOneAmount(met)) return waits("latest_untold", met);
@@ -99,7 +99,8 @@ export function statesCounted<Id extends string>(
   const met = states.filter((state) =>
     chosen.by === "standing" ? state.standing === chosen.standing : state.id === chosen.state,
   );
-  if (met.length === 0) return waits("choice_meets_none", states);
+  // Where every state says one amount there is nothing to choose.
+  if (met.length === 0) return isOneAmount(states) ? counts(states, "other_state") : waits("choice_meets_none", states);
   if (!isOneAmount(met)) return waits("choice_meets_several", met);
   return counts(met, chosen.by === "standing" ? "other_standing" : "other_state");
 }

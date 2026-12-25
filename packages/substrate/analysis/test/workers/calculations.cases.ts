@@ -161,6 +161,24 @@ export const Cases = casesObject({
     assert.equal(valueOf(await total(plain.key)), "1012.845");
   },
 
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+  "a total of a table is refused over rows of different periods, whatever its column of periods is named": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const columns = [column("paid", "date", { role: "period" }), column("amount", "number")];
+    const total = async (csv: string) => {
+      const { key } = value(await table(w, csv, columns)).written;
+      return await act(w, createCalculation, args([{ name: "t", ref: { table: key } }], { kind: "total" }));
+    };
+    const mixed = await total("paid,amount\r\n2025-01-02,1\r\n2025-02-02,2\r\n");
+    refusedWith(mixed, "recipe_refused");
+    const [why] = (mixed as { readonly facts?: readonly { readonly code?: string }[] }).facts ?? [];
+    assert.equal(why?.code, "sum_mixed_period");
+    const made = value(await total("paid,amount\r\n2025-01-02,1\r\n2025-01-02,2\r\n")).written;
+    assert.deepEqual([valueOf(made), made.method], ["3", "bio-calc/2"]);
+  },
+
   // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
   "a trial answers what creation would store and writes nothing": async (s) => {
     const w = await world(s);

@@ -268,7 +268,8 @@ function judgeThreshold(
 
 // ---- the recipe ----
 
-/** The method version of the recipes composed here: the one that has every step they take, whatever newer one there is. */
+/** The method version of the recipes composed here, whatever newer one there is: it has every step they take. A total of
+ *  a table whose column of periods has another name than `period` alone needs the later one, which finds it by its role. */
 const COMPOSED_IN: MethodVersion = "bio-calc/1";
 
 /** A step of the closed grammar, named. */
@@ -285,8 +286,8 @@ function defaultRecipe(
 ): Recipe | null {
   const isTable = (name: string) => "fields" in (bound.get(name)?.bound ?? {});
   const declared = inputs.map(({ name }) => ({ name, kind: isTable(name) ? ("table" as const) : ("figure" as const) }));
-  const recipe = (steps: readonly Step[], output: string): Recipe => ({
-    method: COMPOSED_IN,
+  const recipe = (steps: readonly Step[], output: string, method = COMPOSED_IN): Recipe => ({
+    method,
     inputs: declared,
     steps,
     output,
@@ -300,7 +301,13 @@ function defaultRecipe(
     const numbers = table.fields.filter((field) => field.type === "number");
     const field = table.fields.find((one) => one.name === "amount") ?? (numbers.length === 1 ? numbers[0] : undefined);
     if (field === undefined) return null;
-    return recipe([step({ as: "total", op: "sum", from: first.name, field: field.name })], "total");
+    // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+    const byRole = table.fields.some(({ name, role }) => role === "period" && name !== "period");
+    return recipe(
+      [step({ as: "total", op: "sum", from: first.name, field: field.name })],
+      "total",
+      byRole ? "bio-calc/2" : COMPOSED_IN,
+    );
   }
   if (second === undefined || inputs.length !== 2) return null;
   const value = (name: string, as: string): readonly Step[] =>

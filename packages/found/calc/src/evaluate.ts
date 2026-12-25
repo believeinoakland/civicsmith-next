@@ -405,12 +405,13 @@ interface Total {
   readonly rows: readonly SetAside[];
 }
 
-/** An axis a sum's rows must agree on: the code a sum that mixes it is refused with, how a row's cell of it is read, and
- *  what two cells that agree have alike. */
+/** An axis a sum's rows must agree on: the code a sum that mixes it is refused with, how a row's cell of it is read,
+ *  what two cells that agree have alike, and whether a cell says too little for two alike to be surely the same. */
 interface Axis {
   readonly code: EvaluationRefusalCode;
   readonly read: (row: Row) => unknown;
   readonly alike: (v: unknown) => string;
+  readonly isLoose?: (v: unknown) => boolean;
 }
 
 // The axes a sum over a table's rows is held to. The older version finds the period by its field's name; the later one by
@@ -431,7 +432,11 @@ function axesOf(t: Table, { method, spend }: Options, over: boolean): readonly A
     // A cell that is no period is told apart by what is written in it.
     return isUndetermined(own) ? groupKey(v) : own.key;
   };
-  return [...others, { code: "sum_mixed_period", read: t.reader(field.name), alike }];
+  const isLoose = (v: unknown): boolean => {
+    const own = periodOf(v);
+    return !isUndetermined(own) && !own.exact;
+  };
+  return [...others, { code: "sum_mixed_period", read: t.reader(field.name), alike, isLoose }];
 }
 
 // The sum rule, then the exact totals of `fieldName` over each group's rows: row i is in group `gid[i]` (-1 for none),
@@ -451,7 +456,12 @@ function totals(
   const f = fieldOf(t, fieldName, step);
   if (f.type !== "number" && f.type !== "integer") stop("recipe_invalid", step);
   const groupOf = gid ? (i: number) => gid[i] as number : () => 0;
-  const rules = axesOf(t, opts, over).map((axis) => ({ ...axis, seen: [] as string[][], blank: [] as number[][] }));
+  const rules = axesOf(t, opts, over).map((axis) => ({
+    ...axis,
+    seen: [] as string[][],
+    blank: [] as number[][],
+    loose: [] as number[][],
+  }));
   if (rules.length) {
     let i = 0;
     for (const row of t.scan()) {
@@ -466,6 +476,7 @@ function totals(
               const alike = r.alike(v);
               if (!seen.includes(alike)) seen.push(alike);
             }
+            if (r.isLoose?.(v)) (r.loose[g] ??= []).push(i);
           }
         }
       i += 1;
@@ -479,10 +490,15 @@ function totals(
         out[g] = { stop: r.code };
         break;
       }
-      if (blank.length) {
+      // Rows written alike of which it can't be told whether they are of one period are not added.
+      const loose = r.loose[g] ?? [];
+      if (blank.length || loose.length > 1) {
         out[g] = {
           u: undetermined("total_undetermined"),
-          rows: blank.map((row) => ({ row, why: "cell_empty" as const })),
+          rows: [
+            ...blank.map((row) => ({ row, why: "cell_empty" as const })),
+            ...(loose.length > 1 ? loose : []).map((row) => ({ row, why: "time_undetermined" as const })),
+          ].sort((a, b) => a.row - b.row),
         };
         break;
       }
@@ -576,12 +592,15 @@ function taken(
     });
     for (const one of held) outer.push(new Set(outermost([...one], op)));
   }
+  // Which end of a figure's reading lies toward the others, and which toward the end asked for.
+  const side = op === "highest" ? 1 : -1;
+  const [near, far] = op === "highest" ? (["lo", "hi"] as const) : (["hi", "lo"] as const);
   type Read = { readonly row: number; readonly figure: Figure; readonly reading: FigureReading };
   interface Group {
     first?: Read;
     /** Whether every figure read states the first one's amount. */
     isOne: boolean;
-    /** The figures that may be the one taken. */
+    /** The figures that may be the one taken, with some that a later one was found to be past. */
     may: Read[];
     /** The highest low bound, or the lowest high one: a figure wholly past it is not the one taken. */
     bound?: Decimal;
@@ -615,32 +634,40 @@ function taken(
     const [a, b] = [unitAndCurrency(group.first.figure), unitAndCurrency(figure)];
     if (a.unit !== b.unit || a.currency !== b.currency) stop("unit_mismatch", step, [a, b]);
     if (reading.approximate) group.approximate.push({ row: i, why: "approximate_unsettled" });
-    const side = op === "highest" ? 1 : -1;
-    const [near, far] = op === "highest" ? (["lo", "hi"] as const) : (["hi", "lo"] as const);
     const { bound } = group;
-    const past = (x: Read, limit: Decimal) => side * compareDecimals(x.reading[far], limit) < 0;
-    if (bound !== undefined && past(one, bound)) continue;
-    if (bound === undefined || side * compareDecimals(reading[near], bound) > 0) {
-      group.bound = reading[near];
-      spend(group.may.length);
-      group.may = group.may.filter((x) => !past(x, reading[near]));
-    }
+    if (bound !== undefined && side * compareDecimals(reading[far], bound) < 0) continue;
+    if (bound === undefined || side * compareDecimals(reading[near], bound) > 0) group.bound = reading[near];
     group.may.push(one);
   }
-  return all.map(({ first, isOne, may, unread, approximate }): Total => {
+  return all.map(({ first, isOne, may, unread, approximate, ...group }): Total => {
     if (unread.length || first === undefined) return { u: undetermined("total_undetermined"), rows: unread };
     if (isOne) return { v: first.figure, rows: [] };
     // An approximate figure settles no comparison with another.
     if (approximate.length) return { u: undetermined("approximate_unsettled"), rows: approximate };
-    const one = may[0] as Read;
-    if (may.every(({ reading }) => sameAmount(one.reading, reading))) return { v: one.figure, rows: [] };
-    const why = byPeriod ? "time_undetermined" : "readings_overlap";
-    return { u: undetermined(why), rows: may.map(({ row }) => ({ row, why })) };
+    const open = (why: UndeterminedCode, among: readonly Read[]): Total => ({
+      u: undetermined(why),
+      rows: among.map(({ row }) => ({ row, why })),
+    });
+    const isAllAs = ({ reading }: Read, among: readonly Read[]) => among.every((x) => sameAmount(reading, x.reading));
+    const bound = group.bound;
+    if (bound === undefined) {
+      const one = may[0] as Read;
+      return isAllAs(one, may) ? { v: one.figure, rows: [] } : open("time_undetermined", may);
+    }
+    // The one taken begins at the bound, and no figure of another amount reaches past it: to touch it settles as much.
+    const to = (x: Read, end: "lo" | "hi") => side * compareDecimals(x.reading[end], bound);
+    const beyond = may.filter((x) => to(x, far) > 0);
+    const one = beyond[0] ?? (may.find((x) => to(x, near) === 0) as Read);
+    if (to(one, near) === 0 && isAllAs(one, beyond)) return { v: one.figure, rows: [] };
+    return open(
+      "readings_overlap",
+      may.filter((x) => to(x, far) >= 0),
+    );
   });
 }
 
 /** Refuses rows to be added whose own periods overlap without being the same, and names those of which it can't be told
- *  whether they do, by group. */
+ *  whether they do, by group: two written alike are among them where what is written isn't exact. */
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 function overlapping(
   gid: readonly number[],
@@ -649,13 +676,15 @@ function overlapping(
   step: string,
   spend: Spend,
 ): ReadonlySet<string>[] {
-  const held = Array.from({ length: groups }, () => new Map<string, OwnPeriod>());
+  const held = Array.from({ length: groups }, () => ({ one: new Map<string, OwnPeriod>(), untold: new Set<string>() }));
   gid.forEach((g, i) => {
     const own = periods[i];
-    if (own) held[g]?.set(own.key, own);
+    const group = held[g];
+    if (!own || group === undefined) return;
+    if (!own.exact && group.one.has(own.key)) group.untold.add(own.key);
+    group.one.set(own.key, own);
   });
-  return held.map((one) => {
-    const untold = new Set<string>();
+  return held.map(({ one, untold }) => {
     const sorted = [...one.values()].sort((a, b) => a.lo - b.lo);
     sorted.forEach((a, j) => {
       for (let k = j + 1; k < sorted.length; k++) {
@@ -891,7 +920,7 @@ const RUN: Ops = {
       const a = total(part, st.field, st.as, opts);
       const b = total(whole, st.field, st.as, opts);
       // The part's rows are rows of the whole: the whole's set-aside rows already name them.
-      set.push(...b.rows);
+      for (const one of b.rows) set.push(one);
       num = (a.u ?? a.v) as Figure | Undetermined;
       den = (b.u ?? b.v) as Figure | Undetermined;
     }
@@ -923,6 +952,8 @@ const RUN: Ops = {
     // The rows' own periods are read where they are grouped over one, and for the last and the first.
     const ofPeriod = over !== undefined || measure.op === "last" || measure.op === "first";
     const column = ofPeriod ? (periodField(t) ?? stop("period_unstated", st.as)) : null;
+    // The periods asked for are of whole days in the zone the column's dates are read in.
+    const zone = column?.zone ?? "UTC";
     const overField: TableField[] =
       over === undefined || column === null
         ? []
@@ -947,7 +978,8 @@ const RUN: Ops = {
             ...(measure.op === "average" ? [{ name: "count", type: "integer" as const }] : []),
           ];
     const fields = [...by, ...overField, ...measures];
-    // Two columns of one name would lose a cell; the older version answers such a table as it always did.
+    // Two columns of one name would lose a cell; the older version answers such a table as it always did. The check of a
+    // recipe finds the names it states; which column holds the periods is known only here.
     if (opts.method !== "bio-calc/1" && new Set(fields.map((f) => f.name)).size !== fields.length)
       stop("recipe_invalid", st.as);
 
@@ -969,7 +1001,7 @@ const RUN: Ops = {
       let at = placed.get(own);
       if (at === undefined) {
         spend(CIVIL);
-        at = place(own, asking, opts.jurisdiction);
+        at = place(own, asking, zone, opts.jurisdiction);
         placed.set(own, at);
       }
       return at;
@@ -1025,7 +1057,7 @@ const RUN: Ops = {
       return [...(loose.get(ofCells[g] as string) ?? [])].some((own) => {
         if (own === null || period === null) return true;
         spend(CIVIL);
-        return mayLieIn(own, period);
+        return mayLieIn(own, period, zone);
       });
     });
 
@@ -1051,7 +1083,8 @@ const RUN: Ops = {
       if (results === null) values.push(count);
       else {
         const { u, v, rows: aside } = results[g] as Total;
-        set.push(...aside);
+        // One by one: a group may set aside more rows than a call takes arguments.
+        for (const one of aside) set.push(one);
         let value: unknown = u || isOpen[g] ? null : v;
         if (measure.op === "average") {
           if (value !== null) {
@@ -1250,7 +1283,7 @@ const RUN: Ops = {
         }
       i += 1;
     }
-    set.push(...rightAside);
+    for (const one of rightAside) set.push(one);
     return {
       kind: "table",
       value: streamed ? joinViewOf(L, R, fields, li, rj) : objectTable(fields, rows),

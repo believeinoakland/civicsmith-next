@@ -8,6 +8,7 @@ import {
   type DateTime,
   fiscalPeriod,
   type Jurisdiction,
+  localDay,
   namedPeriod,
 } from "@civicsmith/found-civil-time";
 import type { LeftOutCode, PeriodOver } from "../contract.ts";
@@ -33,6 +34,14 @@ export function instantMs(s: string): number {
   d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   d.setUTCHours(Number(m[4]), Number(m[5]), Number(m[6]), 0);
   return d.getTime();
+}
+
+// The same, turned round: an instant as civil time reads it.
+function instantText(ms: number): string {
+  const d = new Date(ms);
+  const year = d.getUTCFullYear();
+  const written = `${year < 0 ? "-" : ""}${String(Math.abs(year)).padStart(4, "0")}`;
+  return `${written}${d.toISOString().slice(-20, -5)}Z`;
 }
 
 export function ownPeriod(at: DateTime): OwnPeriod {
@@ -69,43 +78,68 @@ export function outermost(periods: readonly OwnPeriod[], end: "last" | "first"):
   return periods.filter(({ lo }) => lo < stop);
 }
 
+/** A period asked for as a date's text: its one day, or the interval of its first and last. */
+export const periodText = ({ start, end }: CivilPeriod): string => (start === end ? start : `${start}/${end}`);
+
+const dated = (value: string, zone: string): DateTime => ({
+  value,
+  precision: /^\d{4}-\d{2}-\d{2}$/.test(value) ? "day" : "edtf",
+  zone,
+});
+
+// The days of a zone that a period touches, written in that zone; itself where it is written there already, and
+// undefined where an end of it isn't known.
+function daysIn(own: OwnPeriod, zone: string): DateTime | undefined {
+  if (own.at.zone === zone) return own.at;
+  if (!Number.isFinite(own.lo) || !Number.isFinite(own.hi)) return undefined;
+  const first = localDay(instantText(own.lo), zone);
+  const last = localDay(instantText(own.hi - 1000), zone);
+  if (typeof first !== "string" || typeof last !== "string") return undefined;
+  return dated(first === last ? first : `${first}/${last}`, zone);
+}
+
 /** Where a row's own period lies: in a period asked for; in none, and why; wholly outside the one named; or it can't be
  *  told. */
 export type Placed = CivilPeriod | { readonly leftOut: LeftOutCode } | "outside" | "untold";
 
-const within = (a: DateTime | CivilPeriod, b: DateTime | CivilPeriod) => {
+const within = (a: DateTime, b: DateTime) => {
   const compared = comparePeriods(a, b);
   return "refused" in compared ? undefined : compared.within;
 };
 
-/** Whether a row's own period may lie within a period asked for. */
-export const mayLieIn = (own: OwnPeriod, asked: CivilPeriod): boolean => within(own.at, asked) !== "no";
+/** Whether a row's own period may lie within a period asked for, of whole days in the zone. */
+export const mayLieIn = (own: OwnPeriod, asked: CivilPeriod, zone: string): boolean =>
+  within(own.at, dated(periodText(asked), zone)) !== "no";
 
 const DAY = 86_400_000;
-const dayAfter = (day: string): string => new Date(Date.parse(day) + DAY).toISOString().slice(0, 10);
+const dayMs = (day: string): number => instantMs(`${day}T00:00:00Z`);
 
-/** Which period asked for holds a row's own. */
+/** Which period asked for holds a row's own. The periods asked for are of whole days in the zone given, the column's,
+ *  whatever zone the row's own is written in. */
 // canon:rwz6hm — A coarser figure is never turned into finer ones
-export function place(own: OwnPeriod, over: PeriodOver, jurisdiction: Jurisdiction | undefined): Placed {
+export function place(own: OwnPeriod, over: PeriodOver, zone: string, jurisdiction: Jurisdiction | undefined): Placed {
+  const inZone = (one: CivilPeriod) => dated(periodText(one), zone);
   if (over.unit === "named") {
     const named = namedPeriod(over.start, over.end);
     if ("refused" in named) return "untold";
-    const compared = comparePeriods(own.at, named);
+    const compared = comparePeriods(own.at, inZone(named));
     if ("refused" in compared) return "untold";
     if (compared.within === "yes") return named;
     if (compared.within !== "no") return "untold";
     if (compared.overlapping === "no") return "outside";
     if (compared.overlapping !== "yes") return "untold";
-    return { leftOut: within(named, own.at) === "yes" ? "period_coarser" : "period_crosses_edge" };
+    return { leftOut: within(inZone(named), own.at) === "yes" ? "period_coarser" : "period_crosses_edge" };
   }
   // A week or a fiscal year is a fact of the jurisdiction: with none given, in which the row lies can't be told.
   if ((over.unit === "fiscal_year" || over.unit === "week") && jurisdiction === undefined) return "untold";
+  const date = daysIn(own, zone);
+  if (date === undefined) return "untold";
   const found =
     over.unit === "fiscal_year"
-      ? fiscalPeriod({ date: own.at, body: over.body, jurisdiction: jurisdiction as Jurisdiction })
+      ? fiscalPeriod({ date, body: over.body, jurisdiction: jurisdiction as Jurisdiction })
       : over.unit === "week"
-        ? civilPeriod({ date: own.at, unit: over.unit, jurisdiction: jurisdiction as Jurisdiction })
-        : civilPeriod({ date: own.at, unit: over.unit });
+        ? civilPeriod({ date, unit: over.unit, jurisdiction: jurisdiction as Jurisdiction })
+        : civilPeriod({ date, unit: over.unit });
   if ("refused" in found) return "untold";
   if (!("undetermined" in found)) return { unit: over.unit, start: found.start, end: found.end };
   const spanned = found.candidates?.map(({ start, end }): CivilPeriod => ({ unit: over.unit, start, end })) ?? [];
@@ -113,12 +147,8 @@ export function place(own: OwnPeriod, over: PeriodOver, jurisdiction: Jurisdicti
   const last = spanned[spanned.length - 1];
   if (first === undefined || last === undefined) return "untold";
   // A period longer than the one asked for lies in none of those it spans; one not known exactly may lie in one.
-  if (spanned.some((one) => within(own.at, one) !== "no")) return "untold";
+  if (spanned.some((one) => within(own.at, inZone(one)) !== "no")) return "untold";
   const holdsOne =
-    spanned.some((one) => within(one, own.at) === "yes") ||
-    (first.end < last.start && dayAfter(first.end) !== last.start);
+    spanned.some((one) => within(inZone(one), own.at) === "yes") || dayMs(last.start) > dayMs(first.end) + DAY;
   return { leftOut: holdsOne ? "period_coarser" : "period_crosses_edge" };
 }
-
-/** A period asked for as a date's text: its one day, or the interval of its first and last. */
-export const periodText = ({ start, end }: CivilPeriod): string => (start === end ? start : `${start}/${end}`);

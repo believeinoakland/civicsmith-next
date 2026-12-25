@@ -329,7 +329,7 @@ export type StateLeftOutCode =
 export type StatesWaitCode =
   /** The states differ and nothing was chosen. */
   | "choice_needed"
-  /** No state is what was chosen. */
+  /** No state is what was chosen, and they differ. */
   | "choice_meets_none"
   /** More than one state is what was chosen, and they differ. */
   | "choice_meets_several"
@@ -356,8 +356,8 @@ export interface StatesWait<Id extends string = string> {
 
 /** Takes the states of one figure, each of an id of its own, and what was chosen or `null`, and returns which one
  *  counts, or that a member must choose first. It judges no more than that: that the states are of one figure, and in
- *  what order they stand, is the caller's to say. A choice is held to first; what it leaves counts once where it states
- *  one amount, and else waits. The latest is told only where no other state may be as late and say another amount. Two
+ *  what order they stand, is the caller's to say. What a choice leaves counts once where it states one amount, and else
+ *  waits; states that all say one amount count once whatever was chosen, though none of them is that. The latest is told only where no other state may be as late and say another amount. Two
  *  figures state one amount where they read alike: the same bounds, precision, unit and currency (`1.50` and `1.5`, but
  *  not `1.5 million` and `1,500,000`). A caller that states no choice shows every state and never leads with one.
  *  Never throws. */
@@ -440,15 +440,18 @@ export type GroupMeasure =
  *  part that is no selection of its whole is refused as `recipe_invalid`.
  *
  *  A `group` answers a row for each distinct set of values of the fields `by`, with its measure in a field named as the
- *  measure's op is. In `bio-calc/2` it may also group over a period (`over`), and `by` may then be empty: each row goes to
- *  the period asked for that holds its own, which stands in the answer as a date under the period column's name, with its
+ *  measure's op is. In `bio-calc/2` two columns of the answer of one name are refused as `recipe_invalid`: by
+ *  `checkRecipe` where the recipe names both, and by `evaluate` where one is the period's column. There it may also
+ *  group over a period (`over`), of whole days in the zone of the period's column, and `by` may then be empty: each row
+ *  goes to the period asked for that holds its own, whatever zone its cell states, which stands in the answer as a date under the period column's name, with its
  *  role. A row that crosses the edge of the period asked for, or is of a coarser one, is never divided: it is left out and
  *  named in the trace (`leftOut`). One wholly outside a period named by its two days is no row of the answer. One whose
  *  period can't be told, or in which of the periods asked for it lies, is set aside, and the measure of every group it
  *  may belong to is undetermined (an empty cell).
  *
  *  A sum or an average adds rows of different periods only over a period asked for (`sum_mixed_period`), and never rows
- *  whose own periods overlap without being the same (`sum_periods_overlap`). An average carries how many rows it is of, in
+ *  whose own periods overlap without being the same (`sum_periods_overlap`); where that can't be told, as of two rows
+ *  each of an approximate month, the measure is undetermined and the trace names them. An average carries how many rows it is of, in
  *  a field `count`. The last and the first go by the rows' own periods, whatever the order of the rows: where more than
  *  one may be it and their figures differ, the measure is undetermined, and so is a highest or a lowest that the
  *  figures' readings don't settle; the trace names those rows. */
