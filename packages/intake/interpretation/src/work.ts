@@ -1,6 +1,6 @@
 // What this package does when it is called: the consumers it registers, and the ops it provides, each op's arguments read
 // by its own parser, so that a package's call is held to what a request is.
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
   type DryRunMismatch,
@@ -13,6 +13,10 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
+import type * as C from "../contract.ts";
+import { comparingRun } from "./comparing.ts";
+import { compareCaptures, contentOf, documentsNaming, PARSE } from "./ops.ts";
+import { contentRead, namingRun } from "./saying.ts";
 import type { State } from "./state.ts";
 
 export type Provided = Outcome<unknown, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch>;
@@ -36,4 +40,10 @@ export const provide = <A, T extends JsonValue, K extends string, N extends Natu
   );
 
 export const consumersOf = (_state: State): readonly ConsumerSpec[] => [];
-export const providedOf = (_state: State): readonly Provided[] => [];
+export const providedOf = (state: State): readonly Provided[] => [
+  provide(state, contentOf, PARSE.contentOf, async (_, ctx, args) =>
+    contentRead(state as object as C.Interpreting, ctx, { ...args, document: args.document as Id<string> }),
+  ),
+  provide(state, documentsNaming, PARSE.documentsNaming, async (_, ctx, args) => namingRun(state, ctx, args)),
+  provide(state, compareCaptures, PARSE.compareCaptures, comparingRun),
+];

@@ -1,14 +1,23 @@
 // The reader of a document's kind, run over the document's own words before its text lands.
+import type { View } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
-import { type Entity, glyphs, type ReadContext, type Reading, type Stretch } from "@civicsmith/found-recognisers";
+import {
+  type ContentType,
+  type Entity,
+  glyphs,
+  type ReadContext,
+  type Reading,
+  type Stretch,
+} from "@civicsmith/found-recognisers";
 import type { BodyText } from "@civicsmith/intake-text";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { READ, WordsLacking } from "./civic.ts";
 import { Contacts, type Leaving } from "./contacts.ts";
 import { Found, type StretchKept, type Thing } from "./found.ts";
-import { isOwnText, TextGiven } from "./given.ts";
-import { aboutDocument, budgetSheets, contextOf, kindsFor, readsMarkup } from "./kinds.ts";
-import { Landing } from "./state.ts";
+import { isOwnText, TextGiven, type UnitGiven } from "./given.ts";
+import { aboutDocument, budgetSheets, contextOf, FileNotHad, kindsFor, readsMarkup } from "./kinds.ts";
+import { Landing, type State } from "./state.ts";
 import { asJson } from "./values.ts";
 
 /** Every text a thing found holds. */
@@ -78,37 +87,58 @@ const isUndetermined = (text: string): boolean => {
   return undetermined > glyphs(text);
 };
 
-async function foundIn(
-  state: ReturnType<typeof Landing.of>,
-  ctx: Parameters<typeof C.readAsKind>[1],
+/** The text that a reader is run over: what the document was judged to be, its units, and whether any of its own text is
+ *  missing. */
+export type TextRead = Pick<BodyText, "profile" | "whole"> & { readonly units: Iterable<UnitGiven> };
+/** What running a kind's reader gave, before anything is left out of it: the reader and its whole reading, or why there
+ *  is none; and the text it was given, `null` where the kind has no reader. */
+export type Ran = {
+  readonly type: string | null;
+  readonly version: string | null;
+  readonly why: C.ContentUnread | null;
+  readonly ofPart: boolean;
+  readonly given: TextGiven | null;
+  readonly of: { readonly reader: ContentType; readonly reading: Reading } | null;
+};
+
+/** Runs the reader of a document's kind over a text. The units are walked before anything is waited for, unless the text
+ *  was already made of them (`made`). */
+export async function runReader(
+  state: State,
+  ctx: CallContext,
   document: string,
-  text: BodyText,
-): Promise<Found> {
+  text: TextRead,
+  view: View,
+  made: TextGiven | null = null,
+): Promise<Ran> {
   const { kind, format, stack } = text.profile;
   const { type, version } = kind;
-  const nothing = (why: C.ContentUnread, by: number | string | null = version, ofPart = !text.whole): Found =>
-    new Found(document, { type, version: by === null ? null : String(by), why, ofPart });
+  const nothing = (
+    why: C.ContentUnread,
+    given: TextGiven | null = null,
+    by: number | string | null = version,
+    ofPart = !text.whole,
+  ): Ran => ({ type, version: by === null ? null : String(by), why, ofPart, given, of: null });
   if (type === null) {
     // Nothing reads it, so no more of a long text is walked than tells whether there is any.
     for (const unit of text.units)
       if (isOwnText(unit)) return nothing(kind.why === "text_undetermined" ? "text_undetermined" : "no_reader");
     return nothing("no_text");
   }
-  const given = new TextGiven(text.units);
-  if (given.pieces.length === 0) return nothing("no_text");
-  if (isUndetermined(given.text)) return nothing("text_undetermined");
+  const given = made ?? new TextGiven(text.units);
+  if (given.pieces.length === 0) return nothing("no_text", given);
+  if (isUndetermined(given.text)) return nothing("text_undetermined", given);
   const known = await aboutDocument(state, ctx, document, format.format);
   const goesByMarkup = format.format === "html" && readsMarkup(type);
   // The page's words alone would tell of nothing found, which isn't so; whoever called tries again.
-  if (goesByMarkup && known.markup === null) throw new Error("the page's own file could not be had");
+  if (goesByMarkup && known.markup === null) throw new FileNotHad(document);
   const names = new Set(given.pieces.flatMap(({ place }) => (place.kind === "sheet-range" ? [place.sheet] : [])));
   const sheets = type === "budget_table" ? await budgetSheets(state, ctx, document, format.format, [...names]) : null;
   const reader = kindsFor({ ...known, sheets })
     .all()
     .find((one) => one.key === type);
-  if (reader?.parse === undefined) return nothing("no_reader");
+  if (reader?.parse === undefined) return nothing("no_reader", given);
   const ofPart = !text.whole || given.cutAt !== null || (goesByMarkup && known.markupCut);
-  const view = state.given.view();
   const pages = given.pages();
   const context: ReadContext = {
     text: given.text,
@@ -123,20 +153,24 @@ async function foundIn(
   try {
     reading = reader.parse(context);
   } catch (failure) {
-    return nothing(failure instanceof WordsLacking ? "words_lacking" : "reader_failed", reader.version, ofPart);
+    return nothing(failure instanceof WordsLacking ? "words_lacking" : "reader_failed", given, reader.version, ofPart);
   }
-  if (reading.why !== undefined) return nothing("words_lacking", reader.version, ofPart);
+  if (reading.why !== undefined) return nothing("words_lacking", given, reader.version, ofPart);
+  return { type, version: String(reader.version), why: null, ofPart, given, of: { reader, reading } };
+}
+
+async function foundIn(state: State, ctx: CallContext, document: string, text: BodyText): Promise<Found> {
+  const view = state.given.view();
+  const { given, of, ...ran } = await runReader(state, ctx, document, text, view);
+  if (of === null || given === null) return new Found(document, ran);
   const contacts = new Contacts(view);
   const machineRead = given.pieces.some((piece) => piece.machineRead);
   return new Found(document, {
-    type,
-    version: String(reader.version),
-    why: null,
-    ofPart,
+    ...ran,
     cutAt: given.cutAt,
     machineRead,
-    facts: contacts.leaving(type).facts(factsOf(reading)),
-    things: reading.entities.map((entity) => thingOf(entity, given, contacts.leaving(type), machineRead)),
+    facts: contacts.leaving(ran.type).facts(factsOf(of.reading)),
+    things: of.reading.entities.map((entity) => thingOf(entity, given, contacts.leaving(ran.type), machineRead)),
   });
 }
 

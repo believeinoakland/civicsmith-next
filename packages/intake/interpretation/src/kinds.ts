@@ -24,7 +24,7 @@ import type { State } from "./state.ts";
 type Format = DocumentProfile["format"]["format"];
 const SHEETS: ReadonlySet<Format> = new Set(["delimited", "xlsx", "xls", "ods"]);
 /** The most bytes of a web page that are read for how it was built and for the kinds that its markup tells. */
-const PAGE_BYTES = 8_388_608;
+export const PAGE_BYTES = 8_388_608;
 
 /** The kinds whose readers go by a web page's markup, where a link's address says which meeting it is of, and not by
  *  its words alone. The registers' readers are given it by `About`. */
@@ -51,7 +51,8 @@ export function kindsFor(about: About): ContentRegistry {
   return registry;
 }
 
-const NOTHING_KNOWN: About = {
+/** Nothing is known of a document, as where only the kinds themselves are asked for. */
+export const NOTHING_KNOWN: About = {
   mediaType: null,
   address: null,
   markup: null,
@@ -85,6 +86,14 @@ function decodePage(bytes: Uint8Array): string {
     if (text !== null) return text;
   }
   return decoded(bytes, "utf-8") ?? "";
+}
+/** A document's file that a reader needs could not be had now, which trying again may mend. */
+export class FileNotHad extends Error {
+  readonly document: string;
+  constructor(document: string) {
+    super("a document's file could not be had");
+    this.document = document;
+  }
 }
 /** A document's file, as far as it is read; `null` where it can't be. */
 async function fileOf(state: State, ctx: CallContext, document: string, most: number) {
@@ -139,7 +148,7 @@ export async function budgetSheets(
 ): Promise<readonly BudgetSheet[] | null> {
   const most = boundOf("table", "bytes");
   const file = await fileOf(state, ctx, document, most);
-  if (file === null) throw new Error("the document's file could not be had");
+  if (file === null) throw new FileNotHad(document);
   if (file.size > most) return null;
   const read =
     format === "delimited"

@@ -127,8 +127,14 @@ import {
   voidKind as voidKindImpl,
 } from "./src/landing.ts";
 import { later } from "./src/later.ts";
+import {
+  compareCaptures as compareCapturesImpl,
+  contentOf as contentOfImpl,
+  documentsNaming as documentsNamingImpl,
+} from "./src/ops.ts";
 import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
+import { contentRead as contentReadImpl } from "./src/saying.ts";
 import { registerAbove as registerAboveImpl, startInterpretation as startInterpretationImpl } from "./src/start.ts";
 import { kindsTold as kindsToldImpl } from "./src/told.ts";
 
@@ -407,7 +413,7 @@ export const contentOf: Op<
   },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("contentOf");
+> = contentOfImpl;
 
 /** Takes the handle, the call's context, a document, a position (or `null`) and a limit, and returns what `contentOf`
  *  answers, or refuses as it does: for a package that reads on a member's behalf where no op is reached, as while they
@@ -426,7 +432,7 @@ export const contentRead: (
     readonly ofPart: boolean;
   },
   DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
-> = later("contentRead");
+> = contentReadImpl;
 
 /** A document that names what was asked: the document, how much of it was read, `null` while it is being read for the
  *  first time; what it names, with whether a machine read that from a picture, and the first place; whether this copy
@@ -475,7 +481,7 @@ export const documentsNaming: Op<
   AcquisitionPage<DocumentNaming>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("documentsNaming");
+> = documentsNamingImpl;
 
 // ---- interpreting a part ----
 //
@@ -1201,7 +1207,7 @@ export const compareCaptures: Op<
   | AddressesDiffer
   | FilesUnavailable,
   "look"
-> = later("compareCaptures");
+> = compareCapturesImpl;
 
 // ---- what a kind's reader finds, landed by `intake/acquisition` alone ----
 //

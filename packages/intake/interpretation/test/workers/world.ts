@@ -6,9 +6,7 @@ import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { combine, get } from "@civicsmith/found-jurisdictions";
-import type { Extent } from "@civicsmith/found-passages";
-import type { FinishedReading, ReadingPiece } from "@civicsmith/found-reading";
-import { layerChain } from "@civicsmith/found-text-chain";
+import { readPicture } from "@civicsmith/found-reading";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -31,16 +29,27 @@ import {
   beginBody,
   bodyText,
   endBody,
+  landPicture,
   landPiece,
+  type PictureGave,
   registerReadingListener,
   registerTextIndex,
   startText,
   TEXT_PACKAGE,
   type TextKeeping,
   type TextLanding,
+  textsHeld,
 } from "@civicsmith/intake-text";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
-import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
+import {
+  type Id,
+  type Instant,
+  type JsonValue,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+  type TeamSlug,
+} from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -97,6 +106,7 @@ import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startCaptureFamily } from "@civicsmith/world-capture";
 import {
+  followPicture,
   INTERPRETATION_PACKAGE,
   type Interpreting,
   judgeKind,
@@ -105,6 +115,7 @@ import {
   readAsKind,
   startInterpretation,
 } from "../../contract.ts";
+import { type Format, type How, pictureOf, readingOf } from "./pieces.ts";
 
 export * from "@civicsmith/clock";
 
@@ -471,7 +482,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   }
 
   /** Has a document's kind judged from a text of its own, a paragraph a line, as the ladder would give it. */
-  const judge = (document: Id<string>, format: "text" | "html" | "delimited" | "pdf", words: string) =>
+  const judge = (document: Id<string>, format: Format, words: string) =>
     judgeKind(
       kinds,
       whole,
@@ -482,132 +493,72 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       },
       null,
     );
+  const records = { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") };
   /** Reads a document as `intake/acquisition` does, its text a unit a line, or a page a page of a PDF: the text is landed
-   *  and ended, and what its kind's reader found is landed with it. */
+   *  and ended, and what its kind's reader found is landed with it. One that is refused is judged and ended alone. */
   async function read(
     document: Id<string>,
-    format: "text" | "html" | "delimited" | "pdf",
+    format: Format,
     words: string | readonly string[],
+    how: How = {},
   ): Promise<BodyEnded> {
     if (landing === null) assert.fail("this world reads no text");
     const own = landing;
     const texts = typeof words === "string" ? words.split("\n") : words;
     const judged = await judge(document, format, texts.join("\n"));
-    const chain = value(
-      ((made) => ("ok" in made ? made : { ok: true as const, value: made }))(
-        layerChain({ engine: "tests", version: "1" } as never) as never,
-      ),
-    );
-    const placeOf = (n: number): Extent =>
-      (format === "pdf"
-        ? { kind: "pdf-page", page: n }
-        : format === "delimited"
-          ? { kind: "sheet-range", sheet: "", range: `A${n + 1}:H${n + 1}` }
-          : { kind: "doc-para", para: n }) as Extent;
-    const counters = { written: texts.length, skipped: 0, owed: 0, failed: 0 };
-    const isPaged = format === "pdf";
-    const piece = {
-      n: 0,
-      units: texts.flatMap((text, seq) =>
-        text.trim() === ""
-          ? []
-          : [
-              {
-                seq,
-                kind: format === "delimited" ? "sheet-rows" : "body",
-                place: placeOf(seq),
-                text,
-                lead: "",
-                words: 1,
-                hidden: false,
-                level: null,
-                cell: null,
-                anchor: null,
-                lineRows: null,
-              },
-            ],
-      ),
-      pages: isPaged
-        ? texts.map((text, page) => ({
-            page,
-            producers: [],
-            chars: text.length,
-            glyphs: text.length,
-            textSha256: sha256(text),
-            marks: [],
-            unread: null,
-            refusal: null,
-            pictures: [],
-            unreadPictures: 0,
-            legible: null,
-            partlyLegible: false,
-          }))
-        : [],
-      kept: [],
-      lines: [],
-      chain,
-      unread: [],
-      notes: [],
-      structure: null,
-      counters,
-      progress: { of: isPaged ? "pages" : "bytes", read: 1, total: 1 },
-      first: {
-        detection: { ok: true, format, variant: null, by: "content", declared: "none" },
-        title: null,
-        head: null,
-        pageCount: isPaged ? texts.length : null,
-        notes: [],
-      },
-      classify: null,
-    } as unknown as ReadingPiece;
-    const finished = {
-      completeness: "whole",
-      stated: null,
-      chain,
-      tier: 1,
-      provenance: {
-        scheme: "reading-provenance/1",
-        textSha256: null,
-        noDigest: null,
-        chars: 1,
-        scope: null,
-        producers: [],
-        pages: null,
-      },
-      facts: null,
-      counters,
-      words: { read: 1, total: 1 },
-      totals: null,
-      owed: [],
-      cut: null,
-    } as unknown as FinishedReading;
-    const records = { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") };
-    const capture = digests.get(document) ?? assert.fail("the document's digest is not known");
+    const { piece, finished, build } = readingOf(format, texts, how);
+    const capture = (digests.get(document) ?? assert.fail("the document's digest is not known")) as Sha256Hex;
+    const [held] = textsHeld(text, whole, [document]);
+    const reads = typeof held === "object" && held?.stands === "read" ? "whole" : "first";
     const reading = value(
-      transact(reader.store, records, (tx) => {
-        const begun = beginBody(own, tx, whole, document, {
-          reads: "first",
-          capture,
-          build: null,
-          asked: null,
-          again: null,
-        } as never);
-        if (!begun.ok) return begun;
-        const landed = landPiece(own, tx, whole, document, begun.value, {
-          piece,
-          profile: judged,
-          digestChecked: true,
-        });
-        return landed.ok ? begun : landed;
-      }),
+      transact(reader.store, records, (tx) =>
+        beginBody(own, tx, whole, document, { reads, capture, build, asked: null, again: null }),
+      ),
     );
-    const body = value(bodyText(own, document, reading, finished)) ?? assert.fail("the document was refused whole");
-    const found = await readAsKind(kinds, whole, document, body);
+    const given = { piece, profile: judged, digestChecked: true };
+    /** Lands the next batch of the piece, and says whether that was the last. */
+    const lands = () =>
+      value(transact(reader.store, records, (tx) => landPiece(own, tx, whole, document, reading, given))).whole;
+    if (finished.stated === null) while (!lands());
+    const body = value(bodyText(own, document, reading, finished));
+    const found = body === null ? null : await readAsKind(kinds, whole, document, body);
     return value(
       transact(reader.store, records, (tx) => {
-        const ended = endBody(own, tx, whole, document, reading, finished, null);
-        if (ended.ok && ended.value.took) landKind(kinds, tx, whole, document, found, ended.value.pages);
+        const ended = endBody(own, tx, whole, document, reading, finished, finished.stated === null ? null : judged);
+        if (ended.ok && ended.value.took && ended.value.reading !== null)
+          landKind(kinds, tx, whole, document, found, ended.value.pages);
         return ended;
+      }),
+    );
+  }
+  /** Lands the words an engine read in the picture that a page shows beside its text. */
+  function picture(document: Id<string>, page: number, words: string): void {
+    const own = landing ?? assert.fail("this world reads no text");
+    const [held] = textsHeld(text, whole, [document]);
+    if (typeof held !== "object" || held === null) assert.fail("no text is held");
+    const engine = { name: "tesseract", version: "5" };
+    const source = { kind: "pdf-page", page: 0, rect: [0, 0, 1, 1], space: "user" } as const;
+    const line = { text: words, confidence: { basis: "engine", value: 0.95 }, source } as const;
+    const answer = {
+      ok: true,
+      build: "o1",
+      engine,
+      page: 0,
+      lines: [line],
+      legibility: { words: 1, read: 1 },
+    } as const;
+    const gave = {
+      picture: pictureOf(page),
+      reading: held.reading.reading,
+      asked: { by: actor("ann"), at: when(), reason: "to know its words" },
+      read: readPicture(answer, { engine: null, confidenceFloor: null, conversion: null }),
+      digestChecked: true,
+    } as PictureGave;
+    value(
+      transact(reader.store, records, (tx) => {
+        const landed = landPicture(own, tx, whole, document, gave);
+        if (landed.ok) followPicture(kinds, tx, document, pictureOf(page));
+        return landed;
       }),
     );
   }
@@ -615,7 +566,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   /** Runs what `intake/acquisition` does beside a landing, in a transaction of its own, as `voidKind` in `voidText`'s. */
   const inTransaction = (does: (tx: Transaction) => void): void =>
     void value(
-      transact(reader.store, { producedBy: { component: READER.name, version: "1" }, actor: actor("reader") }, (tx) => {
+      transact(reader.store, records, (tx) => {
         does(tx);
         return { ok: true as const, value: true };
       }),
@@ -645,5 +596,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     capture,
     judge,
     read,
+    picture,
   };
 }
+export type World = Awaited<ReturnType<typeof world>>;

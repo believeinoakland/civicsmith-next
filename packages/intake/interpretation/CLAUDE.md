@@ -66,6 +66,9 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `judging.ts`, `reading.ts`: `judgeKind` and `readAsKind`. A kind that goes by a page's markup is never read from the page's words, which would tell of nothing found.
 - `found.ts`, `names.ts`: what was found, as it is kept, and the words that names are found by. Both are cut into rows, or one row a document and word, so that a long list lands in one transaction.
 - `landing.ts`: `landKind`, `followPicture`, `voidKind`. `looking.ts`: the looks, and the frontier of the meaning level. `told.ts`: `kindsTold`.
+- `ops.ts`: every op declared, with its parser and what the assistant is told of it. `positions.ts`: the opaque positions of every paged read.
+- `saying.ts`: `contentOf`, `contentRead`, `documentsNaming`. `stated.ts`: a stated reading as a search shows it, and whether its document still has its words.
+- `comparing.ts`, `meaning.ts`, `differing.ts`: `compareCaptures`. `assessChange` of `found/recognisers` judges every layer: `comparing.ts` gives it the bytes (of a file that is no web page, its digest in their place) and tells its answer, `meaning.ts` gives it the one kind whose judgment is of the two readings made anew here, and `differing.ts` says whether two texts read alike.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start, the lists of consumers and ops, and what goes with a document.
 
 A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.

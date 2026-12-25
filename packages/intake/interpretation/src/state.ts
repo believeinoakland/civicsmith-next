@@ -43,10 +43,11 @@
 // A proposal (PROPOSAL): open, until `acceptReading` makes it `taken` or `declineReading` makes it `set_aside`, each for
 // good. A stated reading (STATED): stands, until `withdrawStated` withdraws it, for good. The names of one (STATED_OWED):
 // owed from the act that states them, and again as a copy is put back, until they were given to `substrate/entities`.
+import type { Extent } from "@civicsmith/found-passages";
 import { type DocumentNotInUse, type DocumentUnknown, documentFacts, type Purpose } from "@civicsmith/intake-capture";
 import { soundSince, useOf } from "@civicsmith/intake-file-safety";
-import { type NoText, type TextHeld, textsHeld } from "@civicsmith/intake-text";
-import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type NoText, passageParts, type TextHeld, textsHeld } from "@civicsmith/intake-text";
+import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import {
@@ -56,11 +57,14 @@ import {
   read,
   run,
   type Statement,
+  sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
+import type { UnitGiven } from "./given.ts";
+import { KEPT } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -94,6 +98,20 @@ export class State {
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
   }
+  kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** The secret positions are sealed under, drawn where none is held: at the first page, and in a copy put back. */
+  secret(): string {
+    const held = this.kept("secret");
+    if (held !== null) return held;
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    const made = sha256(bytes);
+    this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+    return made;
+  }
   /** Joins another package's open transaction with this package's tables. */
   join(open: Transaction): Transaction {
     return joinTransaction(open, this.given.store);
@@ -115,6 +133,12 @@ export class Landing {
 
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+
+export const keep = (tx: Transaction, name: string, value: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${value}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
 
 /** When a document entered the record, as names are ordered by it; one that is not held is a defect here. */
 export function enteredAt(state: State, document: string): number {
@@ -150,7 +174,7 @@ export function textStands(
   state: State,
   ctx: CallContext,
   document: string,
-): Outcome<TextHeld, TextRefused, { readonly heldFor?: string }> {
+): Outcome<TextHeld, TextRefused, { readonly items?: readonly Id<string>[]; readonly heldFor?: string }> {
   const [held] = textsHeld(state.given.text, ctx, [document as Id<string>]);
   if (held === null || held === undefined) return refuse("document_unknown");
   if (typeof held !== "string") return held.stands === "refused" ? refuse("text_not_read") : accept(held);
@@ -158,7 +182,19 @@ export function textStands(
   if (held === "register_rows") return refuse("text_not_read");
   if (held === "no_capture") return refuse("nothing_captured");
   const use = useOf(state.given.safety, ctx, document as Id<string>, null);
+  const items = [document as Id<string>];
   return use.ok && use.value.use === "held"
-    ? refuse("document_not_in_use", { heldFor: use.value.why })
-    : refuse("document_not_in_use");
+    ? refuse("document_not_in_use", { items, heldFor: use.value.why })
+    : refuse("document_not_in_use", { items });
 }
+
+/** The units of the text held that stand at a place, in the document's order, the words of a picture beside the text at
+ *  that picture's own place alone; `null` where the call may be told of none. They are walked at once, with nothing
+ *  waited for between them, since the document may be read again meanwhile. */
+export function unitsAt(state: State, ctx: CallContext, document: string, place: Extent): Iterable<UnitGiven> | null {
+  const found = passageParts(state.given.text, ctx, document as Id<string>, place);
+  // A place in an answer is an extent as JSON has it.
+  return found.ok ? (found.value as Iterable<unknown> as Iterable<UnitGiven>) : null;
+}
+/** All of a document but the pictures beside its text. */
+export const WHOLE: Extent = Object.freeze({ kind: "document", ref: "" });

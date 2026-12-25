@@ -27,6 +27,10 @@ export class Leaving {
     return this.#keepsStreets ? found.filter(({ is }) => is !== "street_address") : found;
   }
 
+  /** The words of one sort that a text loses. */
+  words(text: string, is: LeftOut): string[] {
+    return this.#in(text).flatMap((place) => (place.is === is ? [text.slice(place.from, place.to)] : []));
+  }
   /** A text without those words, `null` where nothing that shows is left of it. */
   text(words: string): string | null {
     const found = this.#in(words);
@@ -94,5 +98,13 @@ export class Contacts {
     if (found.has("phone")) return "phone_in_text";
     const keeps = type !== null && KEEPS_STREETS.has(type) && thing !== "person";
     return found.has("street_address") && !keeps ? "street_address_in_text" : null;
+  }
+  /** Which of those words, left out of what a document of that kind names, stand in one of two texts and not in the
+   *  other, or oftener. */
+  differing(type: string | null, before: string, after: string): readonly LeftOut[] {
+    const met = (words: string): ReadonlyMap<LeftOut, string> =>
+      new Map(LEFT_OUT.map((is) => [is, this.leaving(type).words(words, is).sort().join("\n")]));
+    const [was, now] = [met(before), met(after)];
+    return LEFT_OUT.filter((is) => was.get(is) !== now.get(is));
   }
 }

@@ -7,7 +7,8 @@ import type { UnitIndexed } from "@civicsmith/intake-text";
 /** The most characters of a text that a reader is given. */
 export const READER_TAKES = 8_388_608;
 
-type Unit = Pick<UnitIndexed, "kind" | "says" | "place" | "text" | "machineRead">;
+/** What of a unit is looked at here, which a passage's parts have too. */
+export type UnitGiven = Pick<UnitIndexed, "kind" | "says" | "place" | "text" | "machineRead">;
 /** Where one unit stands in the text given: its place, from which offset up to which, and whether a machine read it. */
 export type Piece = {
   readonly place: Extent;
@@ -19,7 +20,7 @@ export type Piece = {
 export type Point = { readonly place: Extent; readonly at: number };
 
 /** The document's own words: neither the envelope's, nor those an engine read in a picture beside them. */
-export const isOwnText = (unit: Pick<Unit, "kind" | "says">): boolean =>
+export const isOwnText = (unit: Pick<UnitGiven, "kind" | "says">): boolean =>
   unit.says === "document" && unit.kind !== "picture-words";
 
 /** What a place is a run of: two runs of one element join into its words, with nothing between them. */
@@ -28,6 +29,20 @@ const elementOf = (place: Extent): string =>
     ? canonicalExtent({ ...place, run: undefined } as unknown as Extent)
     : canonicalExtent(place);
 const isLaterRun = (place: Extent): boolean => "run" in place && typeof place.run === "number" && place.run > 0;
+
+/** What stands between two units that follow one another, as their words are joined into one text. */
+export const wordsBetween = (before: Extent | null, place: Extent): "" | "\n" =>
+  before === null || (isLaterRun(place) && elementOf(before) === elementOf(place)) ? "" : "\n";
+/** The words of some units of one document, joined as they are for a kind's reader. */
+export function wordsOfUnits(units: Iterable<Pick<UnitGiven, "place" | "text">>): string {
+  const texts: string[] = [];
+  let before: Extent | null = null;
+  for (const { place, text } of units) {
+    texts.push(wordsBetween(before, place), text);
+    before = place;
+  }
+  return texts.join("");
+}
 
 /** How many pieces to either side of a thing's own its words are looked for in. */
 const NEAR = 50;
@@ -39,7 +54,7 @@ export class TextGiven {
   /** The place of the first unit not given whole, `null` where all of them were. */
   readonly cutAt: Extent | null;
 
-  constructor(units: Iterable<Unit>) {
+  constructor(units: Iterable<UnitGiven>) {
     const texts: string[] = [];
     const pieces: Piece[] = [];
     let length = 0;
@@ -47,8 +62,7 @@ export class TextGiven {
     let before: Extent | null = null;
     for (const unit of units) {
       if (!isOwnText(unit)) continue;
-      const goesOn = before !== null && isLaterRun(unit.place) && elementOf(before) === elementOf(unit.place);
-      const seam = texts.length === 0 || goesOn ? "" : "\n";
+      const seam = wordsBetween(before, unit.place);
       if (length + seam.length + unit.text.length > READER_TAKES) {
         cutAt = unit.place;
         break;
