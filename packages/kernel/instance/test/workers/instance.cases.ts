@@ -43,6 +43,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   BAR_REASON_MAX,
   chooseProfiles,
+  type DeadlineRule,
   type GivenDescription,
   INSTANCE_PACKAGE,
   type InstanceRoot,
@@ -1095,6 +1096,97 @@ export const Cases = casesObject({
         turnTo.map(({ name, hours, bases }) => ({ name, hours, bases })),
         listed,
       );
+    },
+
+  // canon:43wr4h — How this date was worked out
+  // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+  // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+  "the deadline rules of the chosen places are listed for a member with what each rests on and what a profile leaves out, and a team with no place is told apart":
+    async (state) => {
+      const w = world(state);
+      const listed = async () =>
+        value(await ask(w, "deadline_rules", "session-bob")) as {
+          places: readonly string[];
+          rules: readonly DeadlineRule[];
+        };
+      assert.deepEqual(await listed(), { places: [], rules: [] });
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: HELD })).ok, true);
+      const { places, rules } = await listed();
+      assert.deepEqual(
+        places,
+        heldProfiles().map((one) => one.name),
+      );
+      assert.deepEqual(
+        rules.map(({ rule, citation, bases }) => ({ rule, citation, bases })),
+        HELD.flatMap((profile) =>
+          (get(profile)?.deadlines as { rule: string; citation: string; basis: string }[]).map(
+            ({ rule, citation, basis }) => ({ rule, citation, bases: [{ profile, basis }] }),
+          ),
+        ),
+      );
+      const of = (key: string) => rules.find(({ rule }) => rule === key) ?? assert.fail(key);
+      const { citation: _, bases: __, ...answer } = of("records_answer");
+      assert.deepEqual(answer, {
+        rule: "records_answer",
+        label: "answer to a records application",
+        appliesTo: {
+          what: "action_kind",
+          kind: "records_request",
+          label: "public records request; request under the records act",
+        },
+        binds: null,
+        time: { amount: 5, units: "days", count: "business" },
+        direction: null,
+        countedFrom: { start: "received", office: null },
+        onlyOn: null,
+        changes: null,
+        withheld: [],
+        passedOver: [],
+      });
+      assert.deepEqual(of("records_response").changes, {
+        from: "2027-01-01",
+        amount: null,
+        count: "business",
+        citation: "Cal. Gov. Code § 7922.535(a), as amended by Stats. 2026, ch. 899",
+        bases: [
+          {
+            profile: "oakland-alameda",
+            basis: "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip",
+          },
+        ],
+      });
+      const reply = of("examiner_reply");
+      assert.deepEqual(reply.appliesTo, { what: "claim" });
+      assert.equal(reply.binds, "body");
+      assert.deepEqual(reply.countedFrom, {
+        start: "third_party",
+        office: { role: "Examiner of Accounts", body: "Marlow County Audit Office" },
+      });
+      assert.deepEqual(of("notice_of_sitting_friday").onlyOn, ["fri", "sat"]);
+    },
+
+  // canon:ss9p66 — Proceeding
+  // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+  "the kinds of proceeding of the chosen places are listed for a member with what each rests on, and a team with no place is told apart":
+    async (state) => {
+      const w = world(state);
+      const listed = async () => value(await ask(w, "proceeding_kinds", "session-bob"));
+      assert.deepEqual(await listed(), { places: [], kinds: [] });
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: HELD })).ok, true);
+      assert.deepEqual(await listed(), {
+        places: heldProfiles().map((one) => one.name),
+        kinds: HELD.flatMap((profile) =>
+          (get(profile)?.proceeding_kinds as { kind: string; label: string; forum_kind: string; basis: string }[]).map(
+            ({ kind, label, forum_kind, basis }) => ({
+              kind,
+              differs: false,
+              label,
+              forum: forum_kind,
+              bases: [{ profile, basis }],
+            }),
+          ),
+        ),
+      });
     },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
