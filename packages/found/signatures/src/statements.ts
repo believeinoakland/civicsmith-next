@@ -3,6 +3,8 @@
 // forgery. Every statement's leading token is its own, so no two kinds of statement are ever the same bytes.
 
 import type {
+  CopyField,
+  CopyPermission,
   FleetRelease,
   MalformedField,
   MemberCompatUnstated,
@@ -14,6 +16,7 @@ import type {
   StatementText,
 } from "../contract.ts";
 import { utf8 } from "./bytes.ts";
+import { dateExists } from "./calendar.ts";
 
 export const NS_RELEASE = "bio-release";
 export const NS_RATIFY = "bio-ratify";
@@ -23,6 +26,7 @@ export const NS_DOCKET = "bio-docket";
 export const NS_RELEASE_NOTICE = "bio-release-notice";
 export const NS_TEAM = "civicsmith-team";
 export const NS_AI_LIST = "civicsmith-ai-list";
+export const NS_COPY = "civicsmith-copy";
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
@@ -82,6 +86,37 @@ export function docketStatement(
   sha: Sha256Hex,
 ): StatementBytes | MalformedField<StatementField> {
   return fourFields(NS_DOCKET, caseId, entry, sha);
+}
+
+// ---- the permission for a complete copy ----
+
+const PRINTABLE_TOKEN = /^[\x21-\x7e]+$/;
+const LONE_SURROGATE = /\p{Surrogate}/u;
+/** What a reader is shown nothing of: a reason of these alone is as blank as an empty one. */
+const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+const isToken = (value: unknown): boolean => typeof value === "string" && PRINTABLE_TOKEN.test(value);
+
+/** The first field that can't be stated exactly, or null. */
+function copyFieldAtFault({ team, asking, signer, day, reason }: CopyPermission): CopyField | null {
+  if (!isToken(team)) return "team";
+  if (!Number.isSafeInteger(asking) || asking < 1) return "asking";
+  if (!isToken(signer)) return "signer";
+  if (typeof day !== "string" || !dateExists(day)) return "day";
+  // Half a character would be written as U+FFFD, and so two reasons could make the same bytes.
+  if (typeof reason !== "string" || reason.replace(UNSEEN, "") === "" || LONE_SURROGATE.test(reason)) return "reason";
+  return null;
+}
+
+// Only the reason may hold a newline, and it comes last, so every line before it reads one way.
+export function copyStatement(permission: CopyPermission): StatementText | MalformedField<CopyField> {
+  const field = copyFieldAtFault(permission);
+  if (field !== null) return { ok: false, code: "malformed-field", field };
+  const { team, asking, signer, day, reason } = permission;
+  return {
+    ok: true,
+    text: `${NS_COPY}/1\nkind complete\nteam ${team}\nasking ${asking}\nsigner ${signer}\npassphrases by ${day}\n\n${reason}`,
+  };
 }
 
 // ---- the fleet statement ----
