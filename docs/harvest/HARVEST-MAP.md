@@ -1466,6 +1466,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **600** [Each act that asks for an archive save is judged by itself](rulings/600.md). 25 December, a session, under Bob's delegation
 - **601** [A browser kept from before a member left is used for nothing, and every way of forgetting reaches it](rulings/601.md). 25 December, a session, under Bob's delegation
 - **602** [Money trail, Calculation and Standard stand in `ui/subjects`](rulings/602.md). 25 December, a session, under Bob's delegation
+- **603** [The use of AI accounts asks of accounts by one door](rulings/603.md). 25 December, a session, under Bob's delegation
+- **604** [`substrate/norms` is divided in two, and whom a norm binds is `substrate/norm-binding`'s](rulings/604.md). 25 December, a session, under Bob's delegation
+- **605** [`substrate/people` is a name first, and its users take their items from it](rulings/605.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
