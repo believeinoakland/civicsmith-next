@@ -25,6 +25,9 @@ const ocr = (pages: readonly number[], more: object = {}): ReadPart => ({
 const model = (pages: readonly number[], version = "3"): ReadPart => ({
   by: "model",
   model: "vision",
+  cap: null,
+  measuredBy: null,
+  calibration: null,
   version,
   pages,
 });

@@ -10,6 +10,8 @@ import {
   factsFrom,
   type OpenPicture,
   type Reading,
+  type ReadPicture,
+  type ReadTranscript,
   readingOf,
   type StoredFinished,
   type StoredPiece,
@@ -65,6 +67,12 @@ const pieceStep = (reading: Reading, at: { readonly cursor: UnitsCursor | null; 
   } as const;
 };
 
+/** The engine or the model, as its calibration is asked for. */
+export const namedBy = (way: ReadPicture["way"] | ReadTranscript["way"]) => ({
+  engine: way.by === "ocr" ? way.engine : way.model,
+  version: way.version,
+});
+
 function askAt(reading: Reading, at: At): ReadingStep {
   switch (at.at) {
     case "format":
@@ -99,8 +107,7 @@ function askAt(reading: Reading, at: At): ReadingStep {
       return { ask: "ocr-worker", page: picture.page };
     }
     case "calibration": {
-      const { engine, version } = at.read.way;
-      return { ask: "calibration", engine, version };
+      return { ask: "calibration", ...namedBy(at.read.way) };
     }
     case "transcriber":
       return { ask: "transcriber", pages: nextPictures(reading).map((picture) => picture.page) };
