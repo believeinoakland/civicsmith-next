@@ -7150,10 +7150,73 @@ importers:
 
   packages/slice/standing-acts:
     dependencies:
-      '@civicsmith/slice-operations':
+      '@civicsmith/found-html-capture':
         specifier: workspace:*
-        version: link:../operations
+        version: link:../../found/html-capture
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../looks
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
+      '@civicsmith/intake-attestations':
+        specifier: workspace:*
+        version: link:../../intake/attestations
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2

@@ -1,37 +1,4 @@
-// When an act's next turn is, and why it does not run. The turn is kept on its row, worked out anew by whatever moves
-// it; whether the act runs is worked out at each read, from its owners' durable state.
-import { dayRange, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type {
-  Behind,
-  Frequency,
-  FrequencySet,
-  NotRunning,
-  RequestFields,
-  Running,
-  Schedule,
-  SweepFields,
-} from "../contract.ts";
-import { backlogOf } from "./backlog.ts";
-import { pauseNow } from "./pausing.ts";
-import { asked, type OperationsState, runIn } from "./state.ts";
-import { ACT } from "./tables.ts";
-import {
-  at,
-  DAY,
-  FREQUENCIES,
-  HOUR,
-  INTERVAL_HOURS,
-  isSet,
-  json,
-  jsonOrNull,
-  msOf,
-  numberOrNull,
-  QUIET_LOOKS,
-  textOrNull,
-} from "./values.ts";
-
+// How often a watched address is looked at, when a body next meets, and the days members give.
 // ---- a watch's frequency ----
 
 const LADDER = ["daily", "weekly", "monthly"] as const;
@@ -85,11 +52,6 @@ function frequencyOf(act: Row): Frequency | null {
 export const isDone = (act: Row): boolean =>
   act.kind === "request" && act.against !== null && json<RequestFields>(act.fields).cadence === "once";
 
-/** Whether an act stands, or a sweep is in force. */
-export const stands = (act: Row): boolean => act.state === "standing" || act.state === "in_force";
-
-// ---- the next turn ----
-
 /** When a document should next be looked at for its body's meetings. */
 // canon:n3n7eb — Ask for a document to be monitored
 const meetingAfter = (state: OperationsState, document: unknown, after: number): number | null => {
@@ -97,50 +59,6 @@ const meetingAfter = (state: OperationsState, document: unknown, after: number):
   const ms = next === null ? Number.NaN : msOf(next);
   return ms > after ? ms : null;
 };
-
-type Turn = { readonly due: number | null; readonly every: number | null; readonly untold: boolean };
-const NONE: Turn = { due: null, every: null, untold: false };
-
-/** An act's next turn and its interval. */
-function turnOf(state: OperationsState, act: Row): Turn {
-  if (!stands(act) || isDone(act)) return NONE;
-  const frequency = frequencyOf(act);
-  if (frequency === null) return NONE;
-  const looked = numberOrNull(act.looked_ms);
-  const within = ({ due, every, untold }: Turn): Turn => {
-    const held = numberOrNull(act.hold_ms);
-    const next = held !== null && held > (looked ?? 0) ? held : due;
-    const ends = numberOrNull(act.ended_ms);
-    // canon:068rfb — A watched address may be given an end date, after which it is never due
-    return next !== null && ends !== null && next >= ends ? { ...NONE, every } : { due: next, every, untold };
-  };
-  if (frequency !== "per_meeting") {
-    const every = INTERVAL_HOURS[frequency] * HOUR;
-    return within({ due: looked === null ? Number(act.set_ms) : looked + every, every, untold: false });
-  }
-  const from = looked ?? Number(act.set_ms);
-  const next = act.against === null ? null : meetingAfter(state, act.against, from);
-  if (next === null) return { ...NONE, untold: true };
-  const then = meetingAfter(state, act.against, next);
-  return within({
-    due: looked === null ? Number(act.set_ms) : next,
-    every: then === null ? null : then - next,
-    untold: false,
-  });
-}
-
-/** Works out an act's next turn from its row as the transaction leaves it, and keeps it there. */
-// canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
-export function plan(state: OperationsState, tx: Transaction, act: string): Row {
-  const [row] = runIn(tx, sql`SELECT * FROM ${ACT} WHERE act = ${act}`);
-  if (row === undefined) throw new TypeError("operations: an act's row is gone");
-  const { due, every, untold } = turnOf(state, row);
-  const [planned] = runIn(
-    tx,
-    sql`UPDATE ${ACT} SET due = ${due}, every_ms = ${every}, untold = ${untold ? 1 : 0} WHERE act = ${act} RETURNING *`,
-  );
-  return planned as Row;
-}
 
 // ---- days ----
 
@@ -165,84 +83,3 @@ export function endOf(state: OperationsState, day: string): number {
   return "end" in range ? msOf(range.end) : Date.parse(`${day}T00:00:00Z`) + DAY;
 }
 
-export const hasEnded = (state: OperationsState, act: Row): boolean =>
-  act.ended_ms !== null && Number(act.ended_ms) <= state.now();
-
-/** Whether an act has a turn of its own to come, whatever keeps it from it now: it stands, its last day has not passed,
- *  and it does not have already the one document it asked for once. */
-export const looksItself = (state: OperationsState, act: Row): boolean =>
-  stands(act) && !hasEnded(state, act) && !isDone(act);
-
-// ---- whether it runs ----
-
-export function behindOf(state: OperationsState, act: Row): Behind {
-  const member = String(act.behind) as Actor;
-  return { member, since: String(act.behind_at) as Instant, active: asked(() => state.given.activeMember(member)) };
-}
-
-/** Whether a project's standing keeps an act from running: that of a sweep, and of a watch that stands for its
- *  investigation. An unfilled or unreadable slot never lets one run. */
-// canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
-function projectStops(state: OperationsState, act: Row): NotRunning | null {
-  if (act.project === null || (act.kind !== "sweep" && act.basis !== "investigation")) return null;
-  switch (asked(() => state.slots.standing?.(String(act.project) as Id<string>))) {
-    case "open":
-      return null;
-    case "closed":
-      return "project_closed";
-    case "deactivated":
-      return "project_deactivated";
-    default:
-      return "project_unread";
-  }
-}
-
-/** Every reason an act does not run now; but whether a sweep's backlog holds it, where `counting` is `false`, since that
- *  is counted over every document it brought in. */
-export function whyNot(state: OperationsState, act: Row, counting = true): readonly NotRunning[] {
-  const why: NotRunning[] = [];
-  const paused = pauseNow(state);
-  if (paused !== null) why.push(paused === "pause_unread" ? paused : "fetching_paused");
-  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-  if (behindOf(state, act).active !== true) why.push("member_gone");
-  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-  if (act.blocked !== null) why.push("browser_unread");
-  if (act.kind === "sweep") {
-    if (!stands(act)) why.push("not_in_force");
-  } else if (!stands(act)) why.push("stopped");
-  if (hasEnded(state, act)) why.push("ended");
-  if (act.watching === "unmonitorable") why.push("unwatchable");
-  if (isSet(act.untold)) why.push("meetings_unread");
-  if (isDone(act)) why.push("done");
-  const project = projectStops(state, act);
-  if (project !== null) why.push(project);
-  if (counting && act.kind === "sweep" && stands(act)) {
-    // canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
-    const waiting = backlogOf(state, String(act.act));
-    if (waiting === null) why.push("backlog_unread");
-    else if (waiting >= json<SweepFields>(act.fields).budget.backlog) why.push("backlog_full");
-  }
-  return why;
-}
-
-/** An act's next turn as it is told: none once its last day has passed. */
-export const dueOf = (state: OperationsState, act: Row): number | null =>
-  act.due === null || hasEnded(state, act) ? null : Number(act.due);
-
-/** Whether an act's turn has waited longer than one whole interval of its own. */
-// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-export function isOverdue(state: OperationsState, act: Row): boolean {
-  const due = dueOf(state, act);
-  return due !== null && act.every_ms !== null && state.now() - due > Number(act.every_ms);
-}
-
-export function runningOf(state: OperationsState, act: Row): Running {
-  const due = dueOf(state, act);
-  const turn = {
-    next: due === null ? null : at(due),
-    due: due !== null && due <= state.now(),
-    overdue: isOverdue(state, act),
-  };
-  const [first, ...more] = whyNot(state, act);
-  return first === undefined ? { ...turn, runs: true } : { ...turn, runs: false, why: [first, ...more] };
-}

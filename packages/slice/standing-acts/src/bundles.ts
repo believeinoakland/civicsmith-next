@@ -22,26 +22,19 @@ import {
 } from "@civicsmith/kernel-record";
 import type { Row, Transaction } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import type {
-  RequestFields,
-  SweepFields,
-  TakenUp,
-  OPERATIONS_TEAM_TEXTS as TeamTexts,
-  WatchBasis,
-} from "../contract.ts";
-import { ACT_HEADING, type ActKind, TYPES } from "./ids.ts";
+import type { ActKind, TakenUp, OPERATIONS_TEAM_TEXTS as TeamTexts } from "../contract.ts";
+import { ACT_HEADING, TYPES } from "./ids.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { must } from "./outcome.ts";
-import { type OperationsState, runIn } from "./state.ts";
+import { type ActsState, runIn } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { json, plain } from "./values.ts";
 
 /** What an act's document says: its fields as a member wrote them, whom it stands for and how it came to be. */
 export type Said = {
   readonly project: string | null;
-  readonly fields: object;
+  readonly fields: JsonValue;
   readonly behind: string;
-  readonly basis: WatchBasis | null;
   readonly from: TakenUp | null;
   /** Which of the act's texts, by field, still stand as a machine proposed them. */
   readonly machine: readonly string[];
@@ -50,7 +43,7 @@ export type Said = {
 const bodyOf = (said: Said): string => `${ACT_HEADING}\n\n${canonicalJson(plain(said) as JsonValue)}\n`;
 
 /** What an act's document says, or `null` for one that does not read. */
-export const saidIn = (body: string): Said | null => {
+const saidIn = (body: string): Said | null => {
   const section = sectionOf(body, ACT_HEADING);
   const line = section?.split("\n").find((one) => one.startsWith("{"));
   return line === undefined ? null : json<Said>(line);
@@ -87,7 +80,7 @@ export type Written = { readonly act: string; readonly version: VersionKey };
 // canon:c68ta4 — A sweep is a team-scoped record that names a project as its focus
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export function createBundle(
-  state: OperationsState,
+  state: ActsState,
   tx: Transaction,
   ctx: CallContext,
   kind: ActKind,
@@ -108,17 +101,23 @@ export function createBundle(
   });
   if (!landed.ok) {
     const findings = landed.findings?.map(({ code }) => code).join(" ") ?? "";
-    throw new TypeError(`operations: the record refused an act (${landed.code} ${findings})`);
+    throw new TypeError(`standing acts: the record refused an act (${landed.code} ${findings})`);
   }
   return { act: landed.value.bundle, version: "version" in landed.value ? landed.value.version : landed.value.branch };
 }
 
-const viewOf = (state: OperationsState, ctx: CallContext, act: string): BundleView =>
+export const viewOf = (state: ActsState, ctx: CallContext, act: string): BundleView =>
   must(readBundle(state.given.record, ctx, act as Id<string>), "the reading of an act's bundle");
 
-/** Writes what an act says anew over what it says, `next` given what that is. */
+/** Which of the texts that stood as a machine proposed them still do once a member wrote others. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const stillMachine = ({ fields, machine }: Said, now: JsonValue): readonly string[] =>
+  machine.filter((field) => textIn(fields, field) === textIn(now, field));
+const textIn = (fields: JsonValue, field: string): unknown => Reflect.get(Object(fields), field);
+
+/** Writes what an act says anew over what it says, `next` given what that is, though nothing differs. */
 export function reviseBundle(
-  state: OperationsState,
+  state: ActsState,
   tx: Transaction,
   ctx: CallContext,
   act: string,
@@ -126,7 +125,7 @@ export function reviseBundle(
 ): VersionKey {
   const view = viewOf(state, ctx, act);
   const before = saidIn(view.body);
-  if (before === null) throw new TypeError("operations: an act's document does not read");
+  if (before === null) throw new TypeError("standing acts: an act's document does not read");
   const said = next(before);
   const landed = must(
     promote(state.given.record, tx, ctx, {
@@ -137,7 +136,7 @@ export function reviseBundle(
     }),
     "the revision of an act",
   );
-  if (landed.landed !== "promoted") throw new TypeError("operations: an act's revision diverged");
+  if (landed.landed !== "promoted") throw new TypeError("standing acts: an act's revision diverged");
   return landed.version;
 }
 
@@ -150,13 +149,7 @@ const WHY: Readonly<Record<string, string>> = {
 };
 
 /** Moves an act's bundle to another state, answering its new version. */
-export function moveBundle(
-  state: OperationsState,
-  tx: Transaction,
-  ctx: CallContext,
-  act: string,
-  to: string,
-): VersionKey {
+export function moveBundle(state: ActsState, tx: Transaction, ctx: CallContext, act: string, to: string): VersionKey {
   const view = viewOf(state, ctx, act);
   if (view.state === to) return view.version;
   return must(
@@ -171,7 +164,7 @@ export function moveBundle(
 }
 
 /** Writes to an act's bundle the stop that the system made of it in a call that could not see it. */
-export function recordStop(state: OperationsState, tx: Transaction, ctx: CallContext, act: Row): void {
+export function recordStop(state: ActsState, tx: Transaction, ctx: CallContext, act: Row): void {
   if (Number(act.recorded) === 1) return;
   const version = moveBundle(state, tx, ctx, String(act.act), act.kind === "sweep" ? "out_of_force" : "stopped");
   runIn(tx, sql`UPDATE ${ACT} SET recorded = 1, version = ${version} WHERE act = ${String(act.act)}`);
@@ -186,7 +179,7 @@ const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamTe
   if (kind === "request" && item.state === "stopped") return null;
   const said = saidIn(item.body);
   if (said === null) return null;
-  const { title, description } = said.fields as SweepFields & Partial<Pick<RequestFields, "description">>;
+  const { title, description = null } = said.fields as { readonly title: string; readonly description?: string | null };
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   const part = (name: string, text: string) => ({
     part: name,
@@ -195,7 +188,7 @@ const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamTe
   });
   return {
     title,
-    parts: [part("title", title), ...(description == null ? [] : [part("description", description)])],
+    parts: [part("title", title), ...(description === null ? [] : [part("description", description)])],
     about: [],
     values: {},
   };

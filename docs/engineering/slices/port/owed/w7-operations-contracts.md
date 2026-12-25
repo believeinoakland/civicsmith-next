@@ -1,6 +1,6 @@
 # `w7-operations-contracts`: the contracts of `slice/standing-acts`, `slice/operations` and `slice/sweeps`, on paper
 
-The papers are [`slice-standing-acts.ts`](../../splits/contracts/slice-standing-acts.ts), [`slice-operations.ts`](../../splits/contracts/slice-operations.ts) and [`slice-sweeps.ts`](../../splits/contracts/slice-sweeps.ts), made from the contract of `slice/operations` as `main` had it at `005108284`, with what `claude/w4-capture-users-watch` changes in it. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-standing-acts.ts`](../../../../../packages/slice/standing-acts/contract.ts), [`slice-operations.ts`](../../splits/contracts/slice-operations.ts) and [`slice-sweeps.ts`](../../splits/contracts/slice-sweeps.ts), made from the contract of `slice/operations` as `main` had it at `005108284`, with what `claude/w4-capture-users-watch` changes in it. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

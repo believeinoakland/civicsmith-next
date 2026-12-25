@@ -6,17 +6,18 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   FetchingPaused,
   FetchingStands,
-  Operating,
   OperationsPage,
   PauseHeld,
   PauseNow,
   PositionMalformed,
   ReasonMalformed,
+  StandingActs,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { OperationsState, runIn } from "./state.ts";
+import { unfitReason } from "./refusals.ts";
+import { ActsState, runIn } from "./state.ts";
 import { PAUSE } from "./tables.ts";
-import { pageOf, REASON_MAX, said, textOrNull } from "./values.ts";
+import { pageOf, textOrNull } from "./values.ts";
 
 const pausedOf = (row: Row): FetchingPaused => ({
   by: String(row.by) as Actor,
@@ -26,7 +27,7 @@ const pausedOf = (row: Row): FetchingPaused => ({
 });
 
 /** The pause that goes on, or `null`; or that it cannot be read. */
-export function pauseNow(state: OperationsState): PauseNow {
+export function pauseNow(state: ActsState): PauseNow {
   try {
     const row = state.row(sql`SELECT * FROM ${PAUSE} WHERE resumed_at IS NULL ORDER BY n DESC LIMIT 1`);
     return row === null ? null : pausedOf(row);
@@ -37,19 +38,19 @@ export function pauseNow(state: OperationsState): PauseNow {
 
 /** Whether unattended fetching may run, as fetch asks before each. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-export function unattendedGate(state: OperationsState): boolean | null {
+export function unattendedGate(state: ActsState): boolean | null {
   const paused = pauseNow(state);
   return paused === "pause_unread" ? null : paused === null;
 }
 
-export function fetchingPause(operating: Operating): Outcome<FetchingPaused | null, "pause_unread"> {
-  const paused = pauseNow(OperationsState.of(operating));
+export function fetchingPause(acts: StandingActs): Outcome<FetchingPaused | null, "pause_unread"> {
+  const paused = pauseNow(ActsState.of(acts));
   return paused === "pause_unread" ? refuse(paused) : accept(paused);
 }
 
 /** Whether the call is an administrator's. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export const administers = (state: OperationsState, ctx: CallContext): boolean =>
+export const administers = (state: ActsState, ctx: CallContext): boolean =>
   state.given.custody().administrators.includes(ctx.caller);
 
 type PauseCode = NotAnAdministrator | FetchingStands | ReasonMalformed;
@@ -57,12 +58,13 @@ type PauseCode = NotAnAdministrator | FetchingStands | ReasonMalformed;
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
 export async function pauseFetching(
-  state: OperationsState,
+  state: ActsState,
   ctx: CallContext,
   { reason }: { readonly reason: string | null },
 ): Promise<Outcome<FetchingPaused, PauseCode>> {
   if (pauseNow(state) !== null) return refuse("fetching_stands");
-  if (reason !== null && !said(reason, REASON_MAX)) return refuse("reason_malformed");
+  const unfit = unfitReason(reason);
+  if (unfit !== null) return unfit;
   const paused: FetchingPaused = { by: ctx.caller, at: state.instant(), reason, expunged: null };
   state.write(ctx.caller, (tx) =>
     runIn(tx, sql`INSERT INTO ${PAUSE} (by, at, reason) VALUES (${paused.by}, ${paused.at}, ${reason})`),
@@ -72,7 +74,7 @@ export async function pauseFetching(
 
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export async function resumeFetching(
-  state: OperationsState,
+  state: ActsState,
   ctx: CallContext,
 ): Promise<Outcome<{ readonly resumed: Instant }, FetchingStands>> {
   const resumed = state.instant();
@@ -88,7 +90,7 @@ export async function resumeFetching(
 }
 
 export async function fetchingPauses(
-  state: OperationsState,
+  state: ActsState,
   { after, limit }: { readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<PauseHeld>, PositionMalformed>> {
   if (after !== null && !/^\d{1,9}$/.test(after)) return refuse("position_malformed");
@@ -109,7 +111,7 @@ export async function fetchingPauses(
 }
 
 /** Whether unattended fetching was paused at any moment between two instants. */
-export const wasPaused = (state: OperationsState, from: Instant, until: Instant): boolean =>
+export const wasPaused = (state: ActsState, from: Instant, until: Instant): boolean =>
   state.row(
     sql`SELECT n FROM ${PAUSE} WHERE at < ${until} AND (resumed_at IS NULL OR resumed_at > ${from}) LIMIT 1`,
   ) !== null;
