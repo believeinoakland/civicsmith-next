@@ -400,6 +400,7 @@ export const parseImport = parser<Args<typeof C.importSourceRows>>({
   from: "text",
   to: "text",
   rows: "list",
+  mark: "text?",
 });
 // The scheduler's class is admitted as well: the slice that follows a body imports on its own schedule.
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows

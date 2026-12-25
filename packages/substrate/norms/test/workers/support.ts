@@ -209,6 +209,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -218,7 +219,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -476,7 +479,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value:
         caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
           ? (SIGHTS[caller.actsFor] as Sight)
-          : { projects: [], skeleton: [], administers: false },
+          : { projects: caller.class === "scheduler" ? "all" : [], skeleton: [], administers: false },
     })),
   );
   const dimensions = createDimensions();
@@ -569,6 +572,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     sessionless: value(await admitCaller(ops, "sessionless")),
     away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
+    scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
     clock,

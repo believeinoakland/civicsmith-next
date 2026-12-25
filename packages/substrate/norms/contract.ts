@@ -47,6 +47,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
+  DocumentId,
   Entities,
   EntityId,
   EntityKind,
@@ -96,6 +97,7 @@ import {
   forcesOf as forcesOfImpl,
   isMeasure as isMeasureImpl,
   knownThroughOf as knownThroughOfImpl,
+  normDocuments as normDocumentsImpl,
   normOf as normOfImpl,
   normsOfKinds as normsOfKindsImpl,
   portionOf as portionOfImpl,
@@ -1374,6 +1376,18 @@ export const withdrawFact: Op<
 
 /** Takes the handle, the call's context and a norm, and answers the norm, for the layers and the packages above. */
 export const normOf: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Norm, NormUnknown> = normOfImpl;
+
+/** Takes the handle, the call's context and a norm, and answers the documents its text is in, or that of the passage
+ *  citing one that is only cited: those the call may see, each once and in id order, with no word of others; none for a
+ *  norm not found. Those of a text kept inside the team are answered to a member's call, and to the scheduler's, whose
+ *  asker keeps from its own caller what that one may not see; to any other, none. No text is answered. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const normDocuments: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly DocumentId[], NormUnknown> = normDocumentsImpl;
 
 /** Takes the handle, the call's context and a norm, and answers it as `normOf` does, with `kernel/passages` asked of
  *  each passage of its text whether a newer capture is held and holds it (`PassageStanding`); it waits for that. */

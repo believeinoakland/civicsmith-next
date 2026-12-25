@@ -6,7 +6,7 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/substrate-entities";
+import type { DocumentId, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
@@ -45,6 +45,23 @@ function ofNorm<T>(
 
 export const normOf = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, row) => normFrom(state, ctx, row));
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const normDocuments = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly DocumentId[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, row) => {
+    const held = json<C.Held>(row.held);
+    if (held.state === "not_found") return [];
+    if (held.state === "cited")
+      return held.citedBy !== null && state.sees(ctx, held.citedBy.document) ? [held.citedBy.document] : [];
+    const told = ctx.class === "scheduler" || textReadable(state, ctx, text(row.kind), json(row.detail));
+    const documents = told ? held.text.map((one) => one.document).filter((one) => state.sees(ctx, one)) : [];
+    return [...new Set(documents)].sort();
+  });
 
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export async function withNewerCaptures(

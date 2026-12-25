@@ -2,6 +2,7 @@
 // shown beside the fields and never put in them as a member's reading of it.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { StandingAsked } from "@civicsmith/substrate-money";
 import {
   act,
   field,
@@ -16,6 +17,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
+import { type Chosen, choosing } from "./choosing.ts";
 import { type Doing, type FindInView, type Match, tableAt, tableKey } from "./find-in-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
@@ -250,10 +252,34 @@ const MONEY = [
 const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const;
 const STAGES = ["encumbered", "incurred", "paid", "assessed", "collected"] as const;
 const BASES = ["budgetary", "cash", "modified_accrual", "accrual", "undetermined"] as const;
+const STANDINGS = ["partial", "preliminary", "final", "amended", "undetermined"] as const;
+/** What a member chooses to say that they haven't looked, so that a choice made by mistake can be taken back. */
+const NOT_LOOKED = "not_looked";
+/** How settled the document says that a figure is, `null` where nothing was chosen or they haven't looked; or what
+ *  is missing of it. Its words stand in the passage of the match, unless another was chosen (`elsewhere`). */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+function standingOf(
+  standing: string | null,
+  words: string | null,
+  match: Match,
+  elsewhere: Chosen | null,
+): { readonly standing: StandingAsked | null } | Missing {
+  if (standing === null || standing === NOT_LOOKED)
+    return words === null ? { standing: null } : missing("screen.find-in.money-standing-needed");
+  if (standing === "undetermined")
+    return words === null ? { standing: { standing } } : missing("screen.find-in.money-standing-needed");
+  if (words === null) return missing("screen.find-in.money-standing-words-needed");
+  const place = elsewhere?.place ?? null;
+  const passage = elsewhere === null || place === null ? passageOf(match) : { document: elsewhere.id, extent: place };
+  return { standing: { standing, words, passage: passage as NonNullable<StandingAsked["passage"]> } };
+}
 const money: Recording = {
   op: OPS.recordFact,
   form: (view, match, _held, done) => {
     const { key, words } = match;
+    const { memory, remember, readings } = view;
+    const { looking, chosen: elsewhere } =
+      memory.settledBy?.key === key ? memory.settledBy : { looking: null, chosen: null };
     const of = (name: string): string => `money-${name}-${key}`;
     return inZone(view, (zone) =>
       form(
@@ -281,6 +307,25 @@ const money: Recording = {
           (basis) => codeWord("money", basis),
           "screen.find-in.money-basis-help",
         ),
+        chooseOf(
+          of("standing"),
+          "screen.find-in.money-standing",
+          [...STANDINGS, NOT_LOOKED],
+          (standing) =>
+            standing === NOT_LOOKED ? "screen.find-in.money-standing-not-looked" : codeWord("calc.standing", standing),
+          "screen.find-in.money-standing-help",
+        ),
+        lineOf(of("standing-words"), "screen.find-in.money-standing-words", "screen.find-in.money-standing-words-help"),
+        choosing({
+          name: of("standing-passage"),
+          label: "screen.find-in.money-standing-elsewhere",
+          help: "screen.find-in.money-standing-elsewhere-help",
+          chosen: elsewhere,
+          looking,
+          found: readings.passages,
+          look: (next) => remember({ settledBy: { key, looking: next, chosen: elsewhere } }),
+          choose: (next) => remember({ settledBy: { key, looking: null, chosen: next } }),
+        }),
         lineOf(of("period"), "screen.find-in.money-period", "screen.find-in.date-help"),
         lineOf(of("fiscal"), "screen.find-in.money-fiscal", "screen.find-in.money-fiscal-help"),
         lineOf(of("payer"), "screen.find-in.money-payer", "screen.find-in.money-party-help"),
@@ -302,6 +347,8 @@ const money: Recording = {
               if (phase === "actual" && stage === null) return missing("screen.find-in.money-stage-needed");
               if (basis === null) return missing("screen.find-in.money-basis-needed");
               if (period === null && label === null) return missing("screen.find-in.money-period-needed");
+              const settled = standingOf(chosen(of("standing")), orNull(typed(of("standing-words"))), match, elsewhere);
+              if ("missing" in settled) return settled;
               const party = (name: string) => {
                 const asWritten = orNull(typed(of(name)));
                 return asWritten === null
@@ -314,7 +361,7 @@ const money: Recording = {
                 phase,
                 stage: phase === "actual" ? stage : null,
                 adjusts: null,
-                standing: null,
+                standing: settled.standing,
                 basis,
                 period: {
                   period: period === null ? null : dated(period, zone),

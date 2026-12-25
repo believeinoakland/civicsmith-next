@@ -10,46 +10,7 @@
       "path": "../../found/civil-time"
     },
     {
-      "path": "../../found/passages"
-    },
-    {
-      "path": "../../found/query"
-    },
-    {
-      "path": "../../found/text-chain"
-    },
-    {
-      "path": "../../intake/capture"
-    },
-    {
-      "path": "../../intake/file-safety"
-    },
-    {
-      "path": "../../intake/inbox"
-    },
-    {
-      "path": "../../intake/interpretation"
-    },
-    {
-      "path": "../../intake/review"
-    },
-    {
-      "path": "../../intake/sources"
-    },
-    {
-      "path": "../../intake/text"
-    },
-    {
-      "path": "../../intake/withholding"
-    },
-    {
       "path": "../../kernel/authority"
-    },
-    {
-      "path": "../../kernel/credentials"
-    },
-    {
-      "path": "../../kernel/dimension"
     },
     {
       "path": "../../kernel/grammar"
@@ -61,9 +22,6 @@
       "path": "../../kernel/ops"
     },
     {
-      "path": "../../kernel/record"
-    },
-    {
       "path": "../../kernel/scheduler"
     },
     {
@@ -73,37 +31,13 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/basis"
+      "path": "../bias"
     },
     {
-      "path": "../../slice/bias"
-    },
-    {
-      "path": "../../slice/content"
-    },
-    {
-      "path": "../../slice/publication"
-    },
-    {
-      "path": "../../substrate/analysis"
-    },
-    {
-      "path": "../../substrate/entities"
+      "path": "../question-keeping"
     },
     {
       "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
-    },
-    {
-      "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/ties"
-    },
-    {
-      "path": "../public-docket"
     }
   ]
 }

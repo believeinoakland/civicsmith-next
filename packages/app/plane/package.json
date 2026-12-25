@@ -83,6 +83,7 @@
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-question-keeping": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-register-imports": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",

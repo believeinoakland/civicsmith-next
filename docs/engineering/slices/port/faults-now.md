@@ -24,6 +24,8 @@
 
 **Held against `main` at pull request 723, and against the canon's notices, the same day** (17:35 UTC, 95 flaw notices open). Every one of them has a row here, no row said to hold has a closed one, and **every one has its job,** listed in section 8. In section 1 rows 7 and 16 are none any more, by Bob's item [716](../../../harvest/rulings/716.md), so 19 hold, 24 are mended and 4 are none. All 60 of section 2 hold, each until its code has landed. Section 7 has eight rows more; of its 111, 95 are mended, one is none and 15 hold. **At pull request 747** (18:58 UTC, 102 flaw notices open) those of wave 7 are mended (727, 733, 737), and 12 raised since stand in section 8 alone, two of them with no job yet: `nxg0s1r7p` and `nkdyj18w9`.
 
+**Held against `main` at pull request 790, and against the canon's notices, the same day** (22:55 UTC, 110 flaw notices open). Every one of them stands here, in a row or in section 8, and no row said to hold has a closed one. Mended since 747: `nzc6x7mf5` (778), `nxg0s1r7p` (765), `nkdyj18w9` (759), `n3dq9nmbv` (782) and `nexvbzeb9` (768). So in section 1 19 hold, 24 are mended and 4 are none; all 60 of section 2 hold; of the 111 of section 7, 102 are mended, one is none and 8 hold. The 16 raised since that are still open stand in section 8 alone. **Five have no job yet:** `n49q578sx`, `nhxxe6ccj`, `ne2em9a9w`, `nsqcq09ne` and `ndh0dt9nk`.
+
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
 **47 faults hold in packages that have code. Beside them, the contracts of ten packages without code contradict the canon or themselves in 60 places** (section 2). 18 more are doubtful (section 3).
@@ -322,26 +324,32 @@ Raised as notices while waves 2 to 4, the later waves' contracts and the screens
 | `substrate/datasets` `Table` | A frozen table of uses named a capture and an extent that it hasn't. | F | as the pull request says | `nznx2jrak` | **Mended** by 706 |
 | `substrate/datasets`, the draws | No read listed the samples drawn, whatever each was drawn from. | R | as the pull request says | `n2ra7kejd` | **Mended** by 706 |
 | `substrate/datasets` `supersessionsOf` | Of two tables of the same data, the one read in later supersedes the other, whatever their own dates: an election-night file read in after the certified results makes the certified table read superseded, and its calculations stale (`r2pxqg`; Bob's answer to `qyv5z6tm3`). | F | seen in the code | `n09de5ydk` | **Mended** by 718 |
-| `substrate/money` `Summable` | One payment read from two documents, such as the preliminary and the audited accounts, is two facts, and both are added into what was paid on a contract (item 714). | F | seen in the code | `nzc6x7mf5` | Holds; `figures-4a-money-contracts`, then `figures-4b-money`, which Bob has agreed to (item 770; `splits/money.md`) |
+| `substrate/money` `Summable` | One payment read from two documents, such as the preliminary and the audited accounts, is two facts, and both are added into what was paid on a contract (item 714). | F | seen in the code | `nzc6x7mf5` | **Mended** by 778: nothing is summed until a member has said whether two such amounts are one payment |
 | `intake/source-parts` `askForParts` | Nothing set the alarm for the parts of a complete copy, so they were made only when somebody called. No complete copy could be taken yet. | R | seen in the code | `nbewfkkmk` | **Mended** by 705 |
 | `intake/source-parts` `openMyPart` | A part of a complete copy counts as open, and its pages are let go, though rows in it that a later release wrote can't be read here; so they are lost, also once this Civicsmith is updated (`j3d8gp`). No complete copy can be taken yet. | L | seen in the code | `n16rq51sf` | **Mended** by 722 |
 
 ## 8. The job of each open flaw
 
-Each script stands in the porting session's `runs/`, by the graph in its `todo-p17.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md), "Where things are"). A flaw of a family is closed by the pull request that lands the family.
+Each script stands in the porting session's `runs/`, by the graph in its `todo-p17.md` and the newer `todo-p19.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md), "Where things are"). A flaw of a family is closed by the pull request that lands the family.
 
 | Package | Notices | Job |
 |---|---|---|
-| `intake/capture`, the tests' clock | `nfbztdag1` | the last copy, that of `slice/inquiry`, in wave 8 |
-| `intake/review` `forgetReviewed`; `found/civil-time` `fiscalPeriod` | `nxg0s1r7p`; `nkdyj18w9` | none yet |
-| `intake/gathering` `forgetRequestsUnder`; `intake/interpretation` `declineReading` | `nrwahawp8`; `n16etbncm` | `reason-2-listed` |
-| `intake/file-safety` `startFileSafety` | `n3dq9nmbv` | `file-safety-3-file-tools` |
+| `intake/capture`, the tests' clock | `nfbztdag1` | the last copy, that of `slice/inquiry`: 788 takes it out, though its description doesn't name the notice: close it with that |
+| `intake/acquisition` `readAgain` | `n49q578sx` | none yet: a file stored shorter than it was captured is read again without end |
+| `intake/capture` `recordSourceStatus`; `slice/operations` `Look` | `ndjebgje8`; `nek537473` | `small-p19-4`, `claude/cs-1` (791, held until it mends both): a second change at a source flags nobody; one change is told twice |
+| `intake/review` `LaterHeldReader` | `nqykt2xjb` | `small-p19-4`, `claude/lh-1`: asking for later states costs by the square of how many hold the same data |
+| `substrate/time` `eventsOutside`; `substrate/analysis` `gradeFactsOf` | `n4ekap81t`; `nvabg0vgc` | `small-p19-2`, `claude/ds-1`, written: the documents behind an event, a duty or a norm are told by nobody |
+| `substrate/norms` `normOf`; `kernel/record` `purgedBundle` | `n9b2p9a74`; `ng382tvjs` | `small-p19-3`, `claude/ns-1`: how a norm stands, and whether a bundle is held, where no call asks |
+| `intake/capture` `SourceStatus`; `substrate/entities` `Resolution` | `nsqcq09ne`; `ndh0dt9nk` | none yet, raised by the writer of `slice/watches`: neither says since when it has stood so, so a member can be told of one change twice |
+| `substrate/money-sums` `LeftOut` | `nhxxe6ccj` | none yet: which adjustments count is worked out in two packages. `claude/fg-analysis` brings the second |
 | `substrate/analysis` `Terms` | `n2wrjj1pq` | `figures-5-analysis` |
 | `slice/inquiry` | `nwn652cc4`, `nwzbapbnm`, `nc31fb0qs`, `nb2csc3hn` | `wave8-pieces-7-inquiry` |
 | `slice/inquiry` | `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `n67v3w6ae` | `wave8-pieces-8-question-reading` |
-| `slice/inquiry` | `nhcsqv9qm`, `nv84d3xgn`, `np5jffa8d` | `wave8-pieces-9-citing`; all eleven close with `wave8-pieces-10-question-family` |
-| `slice/following` | `nvxazjeqv`; `n78qx3m7p`, `npsqh258p`, `nm7bt8c7x`; `nakhwgshs` | `wave8-pieces-12-follow-readings`; `-13-following`; `-14-watches`; all close with `wave8-pieces-15-following-family`. `nexvbzeb9` (`openFollowProposals`) goes with them, and no script names it yet |
-| `slice/registers` | `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv` | `wave9-pieces-3-registers`, `-4-register-imports`, `-5-registers-family`, brought up to the new papers (715); held no longer: Bob has agreed to the cut (item 770). `ncfd20abg` (`openRegisterProposals`) goes with them, and no script names it yet |
+| `slice/inquiry` | `nhcsqv9qm`, `nv84d3xgn`, `np5jffa8d` | `wave8-pieces-9-citing`; all eleven close with the family's pull request, 788 |
+| `slice/question-keeping` `ActSaid`; `slice/question-reading` `strengthOf` | `ny0mfpkfk`; `nxmts7eb0` | mended in 788 |
+| `slice/following` | `nvxazjeqv`; `n78qx3m7p`, `npsqh258p`, `nm7bt8c7x`; `nakhwgshs` | `wave8-pieces-12-follow-readings`; `-13-following`; `-14-watches`; all close with `wave8-pieces-15-following-family`, and so does `n40ecwjhq` (a second change of a followed source flags nobody) |
+| `slice/follow-readings` `FollowWrote` | `ne2em9a9w` | none names it yet: a policy's text is told of one version twice, on `claude/w8-following` alone. It belongs with `wave8-pieces-15-following-family` |
+| `slice/registers` | `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv` | `wave9-pieces-3-registers`, `-4-register-imports`, `-5-registers-family`, brought up to the new papers (715); the second is written. `ncfd20abg` (`openRegisterProposals`) and `nae866m3v` (rows gone before are told again) close with them |
 | `slice/contradiction` | `n0febwv3y`, `np4yqcjs2`, `n8r6sp0a0` | `wave9-pieces-9-contradiction`, `-10-contradiction-acts`, and the screen in `-11-contradiction-screen` |
 | `slice/docket` | `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb` | `wave10-pieces-3-docket`, `-4-docket-inbox`, `-5-docket-signing`, landing with `-6-docket-family` |
 | `slice/understanding` | `nx6xfn98f`, `ntz2fwgdq`, `nzqzsrf99`, `nsht4gy8k`; `ndbpzm81t` | `wave11-pieces-3-understanding`; `wave11-pieces-5-reevaluation` |
@@ -354,4 +362,3 @@ Each script stands in the porting session's `runs/`, by the graph in its `todo-p
 | `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `nb42zqkk4`, `nhhkz177h`; `n4n4mt5xs` | `six-pieces-5-filings`; `six-pieces-5b-counsel-packets` |
 | `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `six-pieces-7-plans`, `six-pieces-8-plan-replies` |
 | `slice/assistant` | `ndqvncn7g`, `n62nveayj`; `nc8yv90eh`; `nkvnce66w`, `n6ymnv4nf` | `six-pieces-9-answer-check`; `six-pieces-9b-run-web`; `six-pieces-10-assistant`. A comment that names the wrong package (`ny1ws3e3g`) goes with its contract's next change |
-| `substrate/money` | `nzc6x7mf5` | `figures-4a-money-contracts`, `figures-4b-money`; held no longer: Bob has agreed to the cut (item 770) |

@@ -312,6 +312,9 @@ export const Cases = casesObject({
       items: [document],
       heldFor: "file_altered",
     });
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const paid = { proposal: first, reason: "https://records.example/search?q=trust" };
+    assert.deepEqual(told(await w.ask("ann", declineReading, paid)), ["words_malformed", {}]);
     const aside = await w.done("ann", declineReading, { proposal: first, reason: "It is another trust." });
     assert.deepEqual([aside.proposal, aside.by, aside.reason], [first, "ann", "It is another trust."]);
     await w.mend(document);

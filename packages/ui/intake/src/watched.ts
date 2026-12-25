@@ -4,13 +4,13 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { ArchiveSaving } from "@civicsmith/intake-attestations";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
-import type { PageAs } from "@civicsmith/intake-gathering";
+import type { CaptureOutcome, PageAs } from "@civicsmith/intake-gathering";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { FollowingPage } from "@civicsmith/slice-follow-readings";
 import type { Follow } from "@civicsmith/slice-following";
 import type { Look, NamedRequest, RequestFields, Watch } from "@civicsmith/slice-operations";
 import type { OperationsPage, PauseHeld } from "@civicsmith/slice-standing-acts";
-import type { DueAct, Sweep, SweepFields, SweepRun } from "@civicsmith/slice-sweeps";
+import type { DueAct, LinkPassed, Sweep, SweepFields, SweepRun } from "@civicsmith/slice-sweeps";
 import {
   type Ask,
   act,
@@ -80,6 +80,8 @@ type Reads = {
   readonly sweep: WithProjects<Sweep>;
   readonly looks: OperationsPage<Look>;
   readonly runs: OperationsPage<SweepRun>;
+  /** What the run that is looked into passed over. */
+  readonly passed: OperationsPage<LinkPassed>;
 };
 type OfProject = { readonly project: string | null };
 type Which = "all" | "running" | "due" | "not_running" | "flagged";
@@ -97,6 +99,12 @@ type Memory = {
   readonly turnedFollows: Turned;
   readonly turnedDue: Turned;
   readonly turnedLooks: Turned;
+  /** The run whose links passed over are listed, `null` for none. */
+  readonly passed: number | null;
+  readonly turnedPassed: Turned;
+  /** The one of them that the member is bringing in all the same, by its key; and what the last such came to. */
+  readonly bringing: string | null;
+  readonly brought: { readonly link: string; readonly came: CaptureOutcome } | null;
 };
 export type Watching = ScreenView<Reads, Memory>;
 
@@ -643,6 +651,10 @@ export const watched: Screen<Reads, Memory> = {
     turnedFollows: [],
     turnedDue: [],
     turnedLooks: [],
+    passed: null,
+    turnedPassed: [],
+    bringing: null,
+    brought: null,
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const listing = subject === null || isProject(subject);
@@ -697,6 +709,14 @@ export const watched: Screen<Reads, Memory> = {
             sweep: withProjects(look(OPS.readSweep, { sweep: subject }), itsProject),
             saving,
             runs: look(OPS.sweepRuns, { sweep: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
+            ...(memory.passed !== null && {
+              passed: look(OPS.sweepPassedOver, {
+                sweep: subject,
+                run: memory.passed,
+                after: pageAt(memory.turnedPassed),
+                limit: PAGE,
+              }),
+            }),
           }
         : {
             ...(kindOf(subject) === "request"

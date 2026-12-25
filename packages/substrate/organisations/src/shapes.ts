@@ -75,6 +75,9 @@ export function idText(value: unknown): string | null {
   return /^[^\s\p{C}]+$/u.test(value) ? value : null;
 }
 
+/** Whether a caller's mark, or `null` for none, may be kept: any text within the limit on an id, since it is opaque. */
+export const markFits = (mark: string | null): boolean => mark === null || (mark.length > 0 && mark.length <= ID_MAX);
+
 /** Every string a value from outside holds, keys included: what the hypothesis test is asked about. */
 export function stringsIn(value: unknown, out: string[] = [], depth = 0): string[] {
   if (depth > DEPTH_MAX) return out;

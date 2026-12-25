@@ -8,6 +8,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]>,
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -17,7 +18,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, n) => ({ step: n + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -35,7 +36,8 @@ const OF_DOCUMENT = { bundleColumn: "document" } as const;
  *  a fetch of it holds that is not filed yet, as JSON (`Held` of `requests.ts`), and `visit` the leave its page was
  *  served with. `looks` are looks still to be given to the log, as JSON (`looked.ts`). `told_by_item` says that it ended,
  *  or came to need a login, in no call of its member's. `arrival` is the arrival of its document that it made, and
- *  `was_signed` whether it was ever signed in, though it goes on otherwise now. */
+ *  `was_signed` whether it was ever signed in, though it goes on otherwise now. `reason` is why its member brings the
+ *  document in, until that is handed on with it, and `reason_by` and `reason_at` who gave it and when. */
 export const REQUEST = table(
   "request",
   (t) => [
@@ -60,10 +62,18 @@ export const REQUEST = table(
     sql`CREATE INDEX ${t}_owing ON ${t} (n) WHERE looks IS NOT NULL`,
   ],
   { ...NEVER, key: ["request"] },
+  [
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN reason_by TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN reason_at TEXT`,
+    ],
+  ],
 );
 
 /** An upload in progress: whose it is; the file as `keptFiles` holds it begun; what is stated of it, as the filing it
- *  becomes (`DocumentFiling`, in JSON), so that nothing is asked of the member twice; and when something last came. */
+ *  becomes (`DocumentFiling`, in JSON), so that nothing is asked of the member twice; when something last came; and why
+ *  its member brings it, `null` for no reason given, with when they said so. */
 export const UPLOAD = table(
   "upload",
   (t) => [
@@ -74,6 +84,7 @@ export const UPLOAD = table(
     sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
   ],
   { ...NEVER, key: ["upload"] },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`, sql`ALTER TABLE ${t} ADD COLUMN reason_at TEXT`]],
 );
 
 /** How often a piece of work of a document was begun and not ended, and until when it waits: the reading of a page, one

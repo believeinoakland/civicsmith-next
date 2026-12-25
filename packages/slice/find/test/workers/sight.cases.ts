@@ -1,8 +1,10 @@
 // What a call may not see moves nothing it is told, and what it may see it finds at once.
 import assert from "node:assert/strict";
+import { stateReading } from "@civicsmith/intake-interpretation";
 import { setAsideDocuments } from "@civicsmith/intake-review";
 import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   browse,
@@ -79,6 +81,80 @@ export const Cases = casesObject({
     const closed = await searched(w, "levy", {}, "bo");
     assert.ok(!idsOf(closed, "passages").includes(secret) && !closed.documents.some((one) => one.document === secret));
     assert.ok(idsOf(await searched(w, "levy", {}, "cy"), "passages").includes(secret));
+  },
+
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
+  // canon:m3nb22 — A count is a disclosure
+  "of two states of the same data the later leads, linked, for whoever sees both, and nobody else learns of it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const CITY = "City of Harborview";
+    await w.done("ann", createEntity, { kind: "institution", label: CITY, aliases: [] });
+    /** A count of one election, with what a member says it holds and how settled its heading says that is. */
+    const count = async (name: string, heading: string, is: "preliminary" | "final", counted = "Votes cast") => {
+      const lines = [CITY, heading, "Election of November 3, 2026", `${counted}: 151,220`];
+      const document = await w.read(`${lines.join("\n")}\n`, { name });
+      const at = async (words: string) => {
+        const lane = laneOf(await searched(w, `"${words}"`, { lanes: ["passages"] }), "passages");
+        const hits = lane.searched && lane.of === "passages" ? lane.hits : [];
+        return { place: hits.find((hit) => hit.document === document)?.place as never, quote: words };
+      };
+      const data = {
+        part: null,
+        measures: { what: counted.toLowerCase(), of: [{ name: CITY }], ...(await at(counted)) },
+        period: { unit: "day", start: "2026-11-03", end: "2026-11-03", ...(await at("November 3, 2026")) },
+        standing: { is, ...(await at(heading)) },
+      } as const;
+      await w.done("ann", stateReading, { document, data: [data], justification: "I read it." });
+      return document;
+    };
+    const certified = await count("a count certified.txt", "Certified results", "final");
+    const other = await w.read("Nothing of it.\n", { name: "b count elsewhere.txt" });
+    const night = await count("c count of the night.txt", "Unofficial results", "preliminary");
+    await w.settle();
+
+    const found = async (who: CallerName, query: string) => {
+      const answer = await searched(w, query, { lanes: ["documents"] }, who);
+      const { data } = answer.documents.find(({ document }) => document === night) ?? assert.fail("not found");
+      const { standing, brought } = data;
+      assert.ok(brought !== null);
+      const quote = standing !== null && typeof standing === "object" ? [standing.is, standing.quote] : standing;
+      return [idsOf(answer, "documents"), quote, brought.why, brought.later];
+    };
+    const own = ["preliminary", "Unofficial results"];
+    const later = [{ document: certified, standing: "final", words: "Certified results" }];
+    // With no words the last changed would come first.
+    assert.deepEqual(await found("bo", "state:collected"), [[certified, night, other], own, "none_yet", later]);
+    assert.deepEqual(await found("bo", "count sort:name:desc"), [[night, other, certified], own, "none_yet", later]);
+    // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+    // Two of which nothing tells the later stand together too, as they stood.
+    const one = await count("d tally one.txt", "First results", "preliminary", "Ballots mailed");
+    const between = await w.read("Nothing of it either.\n", { name: "e tally elsewhere.txt" });
+    const two = await count("f tally two.txt", "More results", "preliminary", "Ballots mailed");
+    await w.settle();
+    assert.deepEqual(idsOf(await searched(w, "name:tally"), "documents"), [two, one, between]);
+    const listed = (order: { by: "changed"; descending: boolean } | null) =>
+      w.done("bo", browse, { kinds: ["document"], within: WHOLE, only: null, order, after: null, limit: 10 });
+    const { items } = await listed(null);
+    assert.deepEqual(
+      items.map(({ id: item }) => item),
+      [two, one, between, certified, night, other],
+    );
+    assert.deepEqual(items.find(({ id: item }) => item === night)?.data?.brought?.later, later);
+    const chosen = await listed({ by: "changed", descending: true });
+    assert.deepEqual(
+      chosen.items.map(({ id: item }) => item),
+      [two, between, one, night, other, certified],
+    );
+    for (const each of [one, between, two])
+      await w.done("ann", setAsideDocuments, { documents: [each], reason: "done" } as never);
+    await w.limit("ann", certified, [DUES]);
+    assert.deepEqual(await found("bo", "state:collected set_aside:no"), [[night, other], own, "none_needed", []]);
+    assert.deepEqual((await found("cy", "state:collected"))[3], later);
   },
 
   // canon:88715r — The index is maintained in the same write that changes what it indexes
