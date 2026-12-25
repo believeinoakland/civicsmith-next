@@ -933,10 +933,11 @@ export type AdapterUnknown = "adapter_unknown";
  *  is a new one, so members are told again.
  *
  *  Its address, and whether it takes a pasted key, are settled as it is added: another address is another AI, whose key
- *  is entered again, so no key is ever sent to an address it was not entered for. Adding one that takes a pasted key
- *  has the gateway told of it, and gives no name. `gateway` is the name of a custom provider that an administrator made
- *  there by hand, for an AI saved before that is `to_be_typed` or `typed`; `null` leaves what the gateway knows as it
- *  stands. An administrator's act. */
+ *  is entered again, so Civicsmith never sends a stored key to another address; which address a name typed by an
+ *  administrator stands for is their word (`AtGateway`). Adding one that takes a pasted key has the gateway told of it,
+ *  and gives no name. `gateway` is the name of a custom provider that an administrator made there by hand, for an AI
+ *  saved before that is `to_be_typed` or `typed`; `null` leaves what the gateway knows as it stands. An administrator's
+ *  act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export declare const saveOwnAi: Op<

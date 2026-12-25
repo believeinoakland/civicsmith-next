@@ -1,6 +1,6 @@
 # `w3-ai-contracts`: the contracts of the three pieces of `slice/ai-accounts`, and of `fleet/keyholder`, on paper
 
-The papers are `docs/engineering/slices/splits/contracts/slice-ai-catalog.ts`, `slice-ai-accounts.ts`, `slice-ai-use.ts` and `fleet-keyholder.ts`. Bound to their code: 76,224, 82,749, 51,296 and 47,490 bytes. `slice/ai-catalog` and `slice/ai-accounts` each need two checkers. No contract on `main` changes here, and each point below holds on `main` once the piece's code has landed.
+The papers are `docs/engineering/slices/splits/contracts/slice-ai-catalog.ts`, `slice-ai-accounts.ts`, `slice-ai-use.ts` and `fleet-keyholder.ts`. Bound to their code: 76,313, 82,749, 51,296 and 47,490 bytes. `slice/ai-catalog` and `slice/ai-accounts` each need two checkers. No contract on `main` changes here, and each point below holds on `main` once the piece's code has landed.
 
 ## Met
 
@@ -10,7 +10,7 @@ On paper, for the units that move the code to make true:
 
 ## Owed by others
 
-- `kernel/ops`: `OpSpec`'s comment leaves connecting an AI account out of the acts that ask for the password (`7gsw18`): flaw notice `nh3xcx104`. The door already serves such an act.
+- `kernel/ops`: `OpSpec`'s comment leaves connecting an AI account out of the acts that ask for the password (`7gsw18`): flaw notice `nh3xcx104`. The door already serves such an act. The comment is true of `main` until connecting declares `asksPassword`, so it is mended with the code of `slice/ai-accounts`.
 - `dist/installer`, `dist/bundler`: the keyholder's `KEY_STORE_TOKEN` is asked for with `AI Gateway Write` over the account, or, where the team declines that, `Individual AI Gateway Write` for the one gateway, and whoever is asked is told both (`7n78m9`). `main` has neither.
 - `edge/words`: with the pieces, the codes `address_fixed`, `key_use_fixed`, `gateway_name_refused`, `accounts_registered`, `use_registered`; the states of `AtGateway` with its four causes; what `removeOwnAi` answers (`atGateway`); and `gateway_name` and `left_at_gateway` of `AiAttention`. Its one file of codes, `slice-ai-accounts.ts`, is divided as each piece lands.
 - The screen of `jg6v82`, whichever package builds it: it asks whether the AI takes a pasted key; where `atGateway` is `to_be_typed` it says how the custom provider is made in Cloudflare's dashboard, for the scheme and host alone, and asks for its name; and it gives the password to the door for connecting, and among the arguments for a test.
