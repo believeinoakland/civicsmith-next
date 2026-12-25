@@ -10,15 +10,18 @@ import {
   bundleHistory,
   changesAfter,
   citedOutside,
+  declareMechanicalOperation,
   deleteBundle,
   focusOf,
   onProject,
   type Promoted,
+  type Promotion,
   promote,
   RECORD_PACKAGE,
   type Restricting,
   type RestrictionJudge,
   readBundle,
+  registerEdgeKind,
   registerFocusReader,
   registerProjectReader,
   registerReleaseJudge,
@@ -29,6 +32,7 @@ import {
   seenOutside,
   type VersionKey,
   wholeRestriction,
+  withdrawEdges,
 } from "../../contract.ts";
 import {
   actor,
@@ -57,6 +61,7 @@ const NOTE = "note" as ObjectTypeName;
 const TERM = "term" as ObjectTypeName;
 const CASE = "case" as ObjectTypeName;
 const WHY = "It was given to me in confidence.";
+const accepted = { ok: true, value: true };
 
 /** The world with whoever may restrict a note judged so (anyone, unless told otherwise), and both projects read. */
 async function started(s: DurableObjectState, judge: RestrictionJudge = () => true) {
@@ -123,6 +128,44 @@ const termOf = (
   ).bundle;
 
 export const Cases = casesObject({
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  "an owner withdraws the links the system wrote, from what the caller can't see too and untold, and never a member's own":
+    async (s) => {
+      const { w } = await started(s);
+      const kind = value(registerEdgeKind(w.notes, "links_to", "The page links to it."));
+      const operation = value(declareMechanicalOperation(w.notes, "link", ["references"]));
+      const linked = (target: Id<string>, writer: Promotion["writer"]) =>
+        (
+          value(
+            writeNote(w, {
+              restrictedTo: [PROJECT_A],
+              writer,
+              fields: { references: [{ kind, target, status: "confirmed", note: "" }] },
+            }),
+          ) as Promoted
+        ).bundle;
+      const [byMachine, byMember] = [note(w), note(w)];
+      const page = linked(byMachine, { writer: "mechanical", operation });
+      const own = linked(byMember, { writer: "authored" });
+      const limit = (bundle: Id<string>) => restrict(w, [bundle], { restrictedTo: [PROJECT_B] }, w.ctx.bo);
+      const withdraw = (to: Id<string>) =>
+        inTx(w.notesStore, (tx) => withdrawEdges(w.notes, tx, w.ctx.bo, { kind, to, operation }));
+      refusedWith(limit(byMachine), "restriction_cited");
+
+      const told = changesAfter(w.notes, null, 9, w.ctx.bo);
+      assert.deepEqual([withdraw(byMachine), withdraw(byMember)], [accepted, accepted], "answered alike");
+      assert.deepEqual(changesAfter(w.notes, null, 9, w.ctx.bo), told);
+      value(limit(byMachine));
+
+      assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, page)).edges, []);
+      const [latest] = value(bundleHistory(w.notes, w.ctx.ann, page, 0, 5)).revisions;
+      assert.deepEqual([latest?.writer, latest?.by], [{ writer: "mechanical", operation }, "bo"]);
+      assert.equal(value(readBundle(w.notes, w.ctx.ann, own)).edges.length, 1);
+      refusedWith(limit(byMember), "restriction_cited");
+    },
+
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "a type's owner says who may restrict what is held of it, and a type whose owner says nothing is never restricted since":
     async (s) => {
