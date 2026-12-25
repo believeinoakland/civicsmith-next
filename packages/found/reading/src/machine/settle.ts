@@ -122,7 +122,10 @@ export const failedWhy = ({ ended, code }: StepFailed): NonNullable<FinishedRead
 
 /** Why a page is unread whose step will not succeed: `failed`, where neither the file was withheld nor the platform ended
  *  the program. */
-export const unreadBy = ({ ended, unavailable }: StepFailed, failed: PageUnread): PageUnread => {
+export const unreadBy = <F extends PageUnread>(
+  { ended, unavailable }: StepFailed,
+  failed: F,
+): F | "file-unavailable" | "reader-ended" => {
   if (unavailable) return "file-unavailable";
   return ended ? "reader-ended" : failed;
 };

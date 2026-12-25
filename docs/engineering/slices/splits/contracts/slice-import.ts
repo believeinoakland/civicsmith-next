@@ -946,7 +946,7 @@ export type ImportChange = {
     }
 );
 /** Takes the handle, a position (or `null` for the start) and a limit, and returns what happened after it, in order,
- *  each written in the commit it tells of. Nothing here calls up: `slice/understanding` raises for re-evaluation, by
+ *  each written in the commit it tells of. Nothing here calls up: `slice/reevaluation` raises for re-evaluation, by
  *  it, what rests on an edition, telling the members whose work that is, and a held check that covered an acceptance or
  *  a flag is void by it. In the same commit as a move, `slice/import-keeping` also sets off the record's cascade, by
  *  the cause `upstream_retraction`, from each edition it reaches: those a withdrawal names, the one deleted whole, or

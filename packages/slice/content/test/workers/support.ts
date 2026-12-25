@@ -5,14 +5,7 @@ import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { OcrClient, PageReading } from "@civicsmith/fleet-ocr-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
-import {
-  ACQUISITION_ITEMS,
-  ACQUISITION_PACKAGE,
-  type AcquisitionStart,
-  readAgain,
-  rereadCost,
-  startAcquisition,
-} from "@civicsmith/intake-acquisition";
+import { readAgain, rereadCost } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -32,7 +25,6 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
-import { READING_WORK } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
@@ -118,6 +110,11 @@ import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACK
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  ACQUISITION_FAMILY,
+  ACQUISITION_FAMILY_FORGETTERS,
+  startAcquisitionFamily,
+} from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   CONTENT_PACKAGE,
@@ -171,7 +168,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   idKinds: [FIND],
   dependsOn: [
     CONTENT_PACKAGE.name,
-    ACQUISITION_PACKAGE.name,
+    ...ACQUISITION_FAMILY.map(({ name }) => name),
     ...CAPTURE_FAMILY.map(({ name }) => name),
     FILE_SAFETY_PACKAGE.name,
     ENTITIES_PACKAGE.name,
@@ -273,6 +270,8 @@ export type Options = {
   readonly ocr?: ReturnType<typeof fakeOcr>;
   /** Whether no text index is there, so that nothing is read. */
   readonly unread?: true;
+  /** Whether content is started without what makes copies. */
+  readonly copies?: false;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -541,7 +540,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: () => true,
     redactor: null,
     largeArchives: null,
-    forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
+    forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
     resting: [],
     clock,
     randomness,
@@ -602,45 +601,43 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
-  const acquisition: AcquisitionStart = {
-    store: bound(ACQUISITION_PACKAGE),
-    capturing,
-    reviewing,
-    withholding,
+  const { text, acquiring } = startAcquisitionFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: corpus,
+    workOf: (of, kinds) => value(bindWorkPackage(work, of.name, [...kinds] as never)),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, reviewing, withholding },
     safety,
     looks,
     pdf: null,
     ocr: options.ocr?.client ?? null,
     build: "build-1",
-    ops: holdOf(ACQUISITION_PACKAGE),
-    record: corpus(ACQUISITION_PACKAGE),
-    scheduler: schedulerOf(ACQUISITION_PACKAGE),
-    work: value(bindWorkPackage(work, ACQUISITION_PACKAGE.name, [READING_WORK as never])),
-    items: value(bindItemPackage(catalog, ACQUISITION_PACKAGE.name, [...ACQUISITION_ITEMS])),
     view: () => view,
     contribute,
     position,
     clock,
     randomness,
-  };
-  const acquiring = value(startAcquisition(acquisition));
-  value(registerTextReader(ties, textReader(acquiring)));
+  });
+  value(registerTextReader(ties, textReader(text)));
   // `slice/find`'s index stands in here as one that keeps nothing, since nothing is read without one.
   const nothing = (): void => undefined;
-  if (options.unread !== true) value(registerTextIndex(acquiring, { take: nothing, drop: nothing, current: nothing }));
+  if (options.unread !== true) value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
-  const start: ContentStart = {
-    store: bound(CONTENT_PACKAGE),
+  const forCopies = {
     derived: value(openFiles(files.bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
     capturing,
+    scheduler: schedulerOf(CONTENT_PACKAGE),
+  };
+  const start = {
+    store: bound(CONTENT_PACKAGE),
     reviewing,
     withholding,
     safety,
+    text,
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
-    scheduler: schedulerOf(CONTENT_PACKAGE),
     contribute,
     position,
     activeMember: (member) => activeMember(member) && !here.left.has(member),
@@ -650,8 +647,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     demandKnown: (kind) => kind === "retention",
     clock,
     randomness,
-  };
-  const contents: Contents = value(startContent(start));
+  } satisfies ContentStart;
+  const contents: Contents = value(startContent(options.copies === false ? start : { ...start, ...forCopies }));
   value(registerPassageReader(record, passageReader(contents)));
   await startScheduler(scheduler);
 
@@ -754,9 +751,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveRecord,
     clock,
     here,
-    start,
+    start: { ...start, ...forCopies },
     contents,
-    acquiring,
     provenance,
     ties,
     capturing,

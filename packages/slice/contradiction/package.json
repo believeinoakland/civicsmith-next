@@ -16,7 +16,6 @@
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
-    "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-interpretation": "workspace:*",
@@ -63,6 +62,7 @@
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world-acquisition": "workspace:*",
     "@civicsmith/world-analysis": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",

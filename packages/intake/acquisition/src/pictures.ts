@@ -9,7 +9,7 @@ import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { PictureTry, ReadingAsked, UnitNumber } from "../contract.ts";
-import { CONFIDENCE_FLOOR, keepPace, notGiven, ocrRefused } from "./drive.ts";
+import { CONFIDENCE_FLOOR, keepPace, notGiven, ocrRefused, wasEnded } from "./drive.ts";
 import { noteChange, readingIn, tellListener } from "./finish.ts";
 import { tellEnd } from "./items.ts";
 import { keepWords, leftUnread } from "./landing.ts";
@@ -67,7 +67,8 @@ async function ask(
     ...namedFor(place),
   });
   if (read.ok) keepPace(state, "pace:page", state.now() - began);
-  return { answer: read.ok ? read : ocrRefused(read), digestChecked: "digestChecked" in read && read.digestChecked };
+  const answer = read.ok ? read : ocrRefused(read, await wasEnded(ocr, read));
+  return { answer, digestChecked: "digestChecked" in read && read.digestChecked };
 }
 
 /** Reads the next picture of a request, and says nothing of it until it has landed. */
@@ -93,7 +94,7 @@ export async function readNextPicture(state: AcquisitionState, ctx: CallContext,
   const read = readPicture(answer, { engine: what.engine, confidenceFloor: CONFIDENCE_FLOOR, conversion: null });
   const digest = read.ok ? await sha256(utf8(read.text)) : null;
   // A worker that does not answer is waited for once, not picture by picture: the rest are told the same.
-  const isGone = !answer.ok && answer.code === "worker-unreachable";
+  const isGone = !answer.ok && answer.code === "worker-unreachable" && !("ended" in answer && answer.ended);
   state.write(null, (tx) => {
     if (!stillClaimed(state, work) || currentReading(state, work.document)?.reading !== reading?.reading) return;
     const asked = work.asked as ReadingAsked;

@@ -1,8 +1,10 @@
 // Typing what a part says, a member's word that a text matches the page, and what becomes of both when the document is
 // read again.
 import assert from "node:assert/strict";
+import { citedFacts } from "@civicsmith/intake-text";
 import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attestText,
@@ -18,8 +20,10 @@ import {
   typingsOf,
   withdrawAttestation,
 } from "../../contract.ts";
+import { readingChanged } from "../../src/listening.ts";
+import { ContentState } from "../../src/state.ts";
 import { pdf, SCAN } from "./made.ts";
-import { bytesOf, DUES, fakeOcr, id, MINUTE, sha256Of, value, type World, world } from "./support.ts";
+import { actor, bytesOf, DUES, fakeOcr, id, MINUTE, sha256Of, value, type World, world } from "./support.ts";
 
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
@@ -43,6 +47,33 @@ async function scanned(w: World, ocr: ReturnType<typeof fakeOcr>): Promise<strin
   ocr.say("page 0", ["The lease is 40 dollars"]);
   ocr.say("page 1", ["It ends in May"]);
   return w.read(pdf([SCAN, SCAN]));
+}
+
+/** A passage of a scan, attested, with the chain it rests on and that of the same scan read by a later engine. */
+async function twoChains(w: World, ocr: ReturnType<typeof fakeOcr>) {
+  const chainOf = (document: string) => value(citedFacts(w.start.text, id(document)));
+  const piece = await attest(w, "bo", await mark(w, await scanned(w, ocr), PAGE(0)));
+  const { reading, chain: earlier } = chainOf(piece.document);
+  ocr.state.engine = { ...ocr.state.engine, version: "9.9.9" };
+  const { chain: later } = chainOf(await w.read(pdf([SCAN, SCAN, SCAN])));
+  assert.notDeepEqual(later, earlier);
+  return { piece, reading, earlier, later };
+}
+
+/** Tells content's listener of a change of a document's reading, as `intake/text` does in the transaction that makes it. */
+function tell(
+  w: World,
+  document: string,
+  changed: Pick<Parameters<typeof readingChanged>[2], "before" | "now" | "pages">,
+) {
+  const by = { producedBy: { component: w.aboveName, version: "1.0.0" }, actor: actor("ann") };
+  const told = { document: id(document), capture: sha256Of(bytesOf(document)), pictures: [], ...changed };
+  value(
+    transact(w.aboveStore, by, (tx) => {
+      readingChanged(ContentState.of(w.contents), tx, told);
+      return { ok: true as const, value: true };
+    }),
+  );
 }
 
 export const Cases = casesObject({
@@ -248,5 +279,44 @@ export const Cases = casesObject({
       await w.again(document, [0, 1]);
       const twice = staleAfter(w.contents, told.next, 10).stale.map((one) => one.address as string);
       assert.deepEqual(twice.sort(), [now.address, piece.address].sort());
+    },
+  // canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
+  "one reading told of again with another chain marks what rested on its earlier one, whichever pages are told": async (
+    state,
+    env,
+  ) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const { piece, reading, earlier, later } = await twoChains(w, ocr);
+    const again = { before: { reading, chain: earlier }, now: { reading, chain: later }, pages: [1] };
+    tell(w, piece.document, again);
+    const read = await w.done("ann", readContent, named(piece));
+    assert.deepEqual([read.stale, read.attestations[0]?.stale], [true, true]);
+    const { next, stale } = staleAfter(w.contents, null, 10);
+    assert.deepEqual(
+      stale.map((one) => one.address),
+      [piece.address],
+    );
+    tell(w, piece.document, { ...again, before: again.now, pages: [0, 1] });
+    assert.deepEqual(staleAfter(w.contents, next, 10).stale, []);
+  },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a text cleared marks what was cited from it then, and the next reading, which comes as a first, marks it no more":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      const w = await world(state, env, { ocr });
+      const { piece, reading, earlier, later } = await twoChains(w, ocr);
+      const typed = await w.done("ann", typePart, { document: piece.document, place: PAGE(0), typed: "40 dollars" });
+      tell(w, piece.document, { before: { reading, chain: earlier }, now: null, pages: null });
+      const read = await w.done("ann", readContent, named(piece));
+      assert.deepEqual([read.stale, read.attestations[0]?.stale], [true, true]);
+      assert.equal((await w.done("ann", readContent, named(typed))).stale, false);
+      const { next, stale } = staleAfter(w.contents, null, 10);
+      assert.deepEqual(
+        stale.map((one) => one.address),
+        [piece.address],
+      );
+      tell(w, piece.document, { before: null, now: { reading, chain: later }, pages: null });
+      assert.deepEqual(staleAfter(w.contents, next, 10).stale, []);
     },
 });

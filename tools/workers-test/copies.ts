@@ -142,7 +142,7 @@ export function putBack(store: StoreContract, database: object, by: string, take
   }
   for (const [scope, markers] of Object.entries(taken.markers))
     value(its.restoreTombstones(restorer, by_, scope, 0, markers));
-  value(its.closeRestoration(restorer));
+  while (value(its.closeRestoration(restorer)) !== true);
 }
 
 /** Does a rebuild to its end, and returns how many calls it took. */

@@ -26,6 +26,7 @@ import {
   looked,
   PROBE,
   pkg,
+  queued,
   refusedWith,
   remove,
   type TestClock,
@@ -119,6 +120,31 @@ export const Cases = casesObject({
       await holder.table(BULK);
       assert.deepEqual(await counts(w, "member"), [], "but once it is taken again");
     },
+
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  // canon:pg8wrt — Every full export is recorded and every administrator is told
+  "the author's queue shows how many of theirs an export leaves out, never the reason, and nobody else's does": async (
+    s,
+    env,
+  ) => {
+    const { w, clock, leads, mine } = await leading(s, env, "left-queued");
+    leads.push({ by: "scheduler", written: clock.now(), shared: null });
+    clock.advance(1000);
+    const holder = await Holder.begin(w, "A reason for administrators.");
+    const values = { began: "2026-12-22T09:30:02.000Z", count: 2, bound: NOTICES_MAX, more: false };
+    const shown = async () => (await queued(w, "member")).map((one) => [one.subject.id, one.summary, one.addressed]);
+    const toThem = [{ to: "member", member: "member" }];
+    assert.deepEqual(await shown(), [[holder.export, { code: "being_left_out", values }, toThem]]);
+    mine.shared = clock.now();
+    clock.advance(1000);
+    await holder.table(BULK);
+    assert.deepEqual(await shown(), [[holder.export, { code: "left_out", values: { ...values, count: 1 } }, toThem]]);
+    assert.deepEqual(
+      (await queued(w, "admin")).map(({ kind }) => kind.name),
+      ["export_begun"],
+      "one who wrote none is told of the export alone",
+    );
+  },
 
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
