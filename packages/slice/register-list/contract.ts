@@ -84,7 +84,11 @@ import {
 } from "./src/declare.ts";
 import { fileSaid as fileSaidImpl } from "./src/file-said.ts";
 import { NAMED_REGISTER_ID as NAMED_REGISTER_IDImpl } from "./src/ids.ts";
-import { openRegisterFile as openRegisterFileImpl, registerRead as registerReadImpl } from "./src/reading.ts";
+import {
+  noteFileMet as noteFileMetImpl,
+  openRegisterFile as openRegisterFileImpl,
+  registerRead as registerReadImpl,
+} from "./src/reading.ts";
 import {
   describedNow as describedNowImpl,
   forgetStatedWords as forgetStatedWordsImpl,
@@ -99,7 +103,8 @@ import {
 
 /** What this package declares to the store and to ops: its name, the corpus, its tables, the kind of id of a named
  *  register and its dependencies. Exported are the registers a member named, with their history; how big each register
- *  was measured to be and when; and what the profiles last said of each they list or listed. None asks who gave the
+ *  was measured to be and when; the hosts and headings its files were met by, from which a limit on its use is known;
+ *  and what the profiles last said of each they list or listed. None asks who gave the
  *  team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -150,7 +155,8 @@ export type ListedRegister = {
   }[];
 };
 
-/** A limit on use as the profiles give it, with the hosts, and the headings that together, tell a register under it. */
+/** A limit on use as the profiles give it, with the hosts, and the headings that together, tell a register under it. A
+ *  host stands for itself and for every host under it, as `fec.gov` does for `www.fec.gov`. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type ListedLimit = UseLimit & {
   readonly limit: string;
@@ -158,12 +164,23 @@ export type ListedLimit = UseLimit & {
   readonly headings: readonly string[];
 };
 
-/** Takes the view of the active profiles, and answers the registers they list and the limits they know. It is given by
- *  the package that keeps the profiles (`found/jurisdictions`). */
+/** One word, in any case, that the names and addresses of registers' files are written with, in the language of the
+ *  profiles, and what it says there: a standing; `quarter`, beside a number from 1 to 4 ("Q"); `year`, beside a calendar
+ *  year or, in an address, asking for one ("year=2024"); or `plain`, nothing of a period, a date or a standing, such as
+ *  "contributions" or "report". Whoever gives a word as `plain` says that it turns neither a standing nor a year round,
+ *  as "not", "since", "fiscal" and "over" do: `fileSaid` tells a text only where it knows every word of it. */
+export type RegisterWord = {
+  readonly word: string;
+  readonly is: Exclude<FigureStanding, "undetermined"> | "quarter" | "year" | "plain";
+};
+
+/** Takes the view of the active profiles, and answers the registers they list, the limits they know and the words of
+ *  their language for a register's files. It is given by the package that keeps the profiles (`found/jurisdictions`). */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 export type ListedReader = (view: View) => {
   readonly registers: readonly ListedRegister[];
   readonly limits: readonly ListedLimit[];
+  readonly words: readonly RegisterWord[];
 };
 
 /** What is given at startup: the store handle; its holds on ops and the record (with `REGISTERS_BUNDLES`); the handles
@@ -295,7 +312,8 @@ export type RegisterPart = {
  *  **A limit the profiles give cannot be escaped by another name.** The profiles say by which hosts and which headings
  *  a register under one is known (`ListedLimit`). A register a member names whose address or file is at such a host, or
  *  whose headings are those, has that limit whatever was said of it, from the moment either is known, by the address
- *  given or any a redirect led to, letters' case aside. A document has the limit of any register whose rows are in it
+ *  given or any a redirect led to, letters' case aside, by a measure of it or a reading (`noteFileMet`). No later answer
+ *  of that address, and no other word on how its file is written, takes it off. A document has the limit of any register whose rows are in it
  *  or came from it, the profiles' first. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:qcvbre — Never deception, fake accounts or automated collection against a platform's terms; the law's limits on using a source are kept
@@ -303,7 +321,9 @@ export type { UseLimit } from "@civicsmith/slice-content";
 
 /** Where a register comes to be listed: from the active profiles, with the basis they give; from profiles that listed
  *  it once and no longer do, which is told as it last stood while the team holds rows of it, and otherwise only to a
- *  call that sees an import of it, is never asked and brings in nothing; or named by a member.
+ *  call that sees an import of it, is never asked and brings in nothing; or named by a member. How one last stood, and
+ *  since when it is listed no more, is as the profiles were found whenever an op here was called or a file opened to be
+ *  read (`openRegisterFile`).
  *
  *  **When the profiles change what they say of one,** what is held stays. Each version of a row (`slice/registers`)
  *  keeps the register as it was described when it was read (`RegisterThen`). The next reading goes by the new
@@ -379,8 +399,10 @@ export const registers: Op<
 > = registersImpl;
 
 /** The source could not be asked, or gave nothing that could be read: told as the fact `reason`: the code of
- *  `intake/fetch`, or that of what came (`FileUnread` of `found/register-files`), such as `no_rows`; and, where a register
- *  of several files is measured, `part`, the first whose source gave nothing: what the others came to is kept. */
+ *  `intake/fetch`, or that of what came (`FileUnread` of `found/register-files`), such as `no_rows`, or, of a register
+ *  measured whose columns are not those of what came, `not_that_register`; where it was the headings, at an address of
+ *  their own, `field` with `headings_address`; and, where a register of several files is measured, `part`, the first whose
+ *  source gave nothing: what the others came to is kept. */
 export type SourceUnread = "source_unread";
 
 /** The active profiles list the register no longer, so it is not read again; what is held of it stays. */
@@ -544,7 +566,8 @@ export type RegisterKnown = "register_known";
 export type RegisterInUse = "register_in_use";
 
 /** Takes a register a member named and what is said of it now, whole, and writes that in place of what was said, the
- *  earlier kept in its history. Its name, its source and a limit a member stated may be corrected at any time. A
+ *  earlier kept in its history. Its name, its source and a limit a member stated may be corrected at any time: what
+ *  stays as it was is not judged again by what the profiles have learned since. A
  *  reading that had kept nothing yet is cut (`register_changed`); a later one goes by what is said now. Admitted to a
  *  session of a member who holds contribute. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -614,18 +637,42 @@ export type RegisterFileOpened = {
   readonly stretch: (from: ReadFrom | null, bytes: number) => ReturnType<typeof readStretch>;
 };
 
-/** Takes the handle, a register as it is read, a part of it, the bytes of the file as its caller gets them, and the
- *  headings where the register has them at an address of their own (else `null`), and opens that file as the register
- *  says it is written. Refused where it can't be read, and where its headings are not the register's: every column kept
+/** Takes the handle, a register as it is read, a part of it, the bytes of the file as its caller gets them, the headings
+ *  where the register has them at an address of their own (else `null`), and the place a reading of that file goes on
+ *  from (`null` for its start), and opens that file as the register says it is written. To tell what it is, it reads the
+ *  stretch that begins at that place, some 256 KB of it, and asks for no byte before it but as `RegisterBytes` says; the
+ *  first `stretch` from there answers what was read so, whatever size is asked, and any other reads as asked. Refused where it can't be read, and where its headings are not the register's: every column kept
  *  stands in it under one heading, in any order, and a heading the register does not name is left out. It asks no
- *  source itself and writes nothing: under whose act the bytes are asked is the caller's. */
+ *  source itself, and writes nothing but what the profiles now say of their registers (`RegisterFrom`), so no
+ *  transaction is open around it: under whose act the bytes are asked is the caller's. */
 export const openRegisterFile: (
   list: RegisterList,
   read: RegisterRead,
   part: string,
   bytes: RegisterBytes,
   headings: readonly string[] | null,
+  from: ReadFrom | null,
 ) => Promise<Outcome<RegisterFileOpened, FileUnread | NotThatRegister>> = openRegisterFileImpl;
+
+/** Takes the handle, the open transaction in which a reading notes that it was given a file, which it joins, a register
+ *  as it is read, a part of it, and what the file was met by: `addresses`, all its bytes came by, those a redirect led
+ *  to and the one that served them among them, or, of a document, those it was fetched by; `headingAddresses`, the same of
+ *  the headings where they stand at an address of their own, else none; and `told`, what the file told of itself, also
+ *  where it proved not to be that register's, `null` where it could not be opened. It keeps the hosts and the headings, by
+ *  which a limit of the profiles holds from then on (`UseLimit`), and tells `RegisterUse.moved` where the limit is another
+ *  by it. A reading calls it for each file before any row of it is kept. What is known already is not written again. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export const noteFileMet: (
+  list: RegisterList,
+  tx: Transaction,
+  read: RegisterRead,
+  part: string,
+  met: {
+    readonly addresses: readonly string[];
+    readonly headingAddresses: readonly string[];
+    readonly told: FileTold | null;
+  },
+) => void = noteFileMetImpl;
 
 // ---- what a file says of itself, and what a member says of it ----
 
@@ -701,7 +748,9 @@ export type FileStanding = {
 /** What a file says of itself, before a member has confirmed any of it: what it covers, with the words and where they
  *  stand, `null` where nothing read says it, or it could be read two ways; its own date; and its standing.
  *
- *  Of what is in the file, only its headings and its name within its archive are read for this. What a title above the
+ *  Of what is in the file, only its headings and its name within its archive are read for this. A text is told only
+ *  where every word of it is known (`RegisterWord`), and a name with a word that isn't leaves unsure what an address
+ *  says; the name a member gave a part is no source's word and is not read. What a title above the
  *  headings, a column of its rows or a note at its foot says is not, and nothing is guessed of its rows: so `null` or
  *  `undetermined` never means that the file doesn't say it, the screen says so, and a member who finds it there states
  *  it (`FileSettled`). */
@@ -818,8 +867,9 @@ export const forgetStatedWords: (
  *    of it. All as far as the call may know (`Figure`, `RegisterHeld`).
  *  - `inUse`: whether a file of it is kept or is being kept. It is asked in the commit that corrects a register, and
  *    waits for nothing.
- *  - `moved`: takes the transaction in which a member corrected a register, and tells in it that its limit changed, or
- *    what is said of the register itself (`rowsMovedAfter` there). What the profiles change is found there by
+ *  - `moved`: takes the transaction in which a member corrected a register, or in which one of its files was found to be
+ *    under another limit, and tells in it that its limit changed, or what is said of the register itself
+ *    (`rowsMovedAfter` there). What the profiles change is found there by
  *    `describedNow`.
  *
  *  It never says by whom, for which project or by what filter anything was brought in. */

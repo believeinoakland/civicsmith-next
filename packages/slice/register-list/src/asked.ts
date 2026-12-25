@@ -1,5 +1,5 @@
 // A register's source asked, as a member's own act: how big it is, and what a file of it holds. Nothing of a file is
-// kept but its sizes, its headings and the hosts its address led to.
+// kept but its sizes, and the headings and hosts by which a limit on use is known.
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { type FileStretch, headingReads, type RegisterBytes, readStretch } from "@civicsmith/found-register-files";
 import { INFORMATION_ID, transportOf } from "@civicsmith/intake-capture";
@@ -13,10 +13,13 @@ import type * as C from "../contract.ts";
 import {
   type Described,
   describe,
+  type FileMet,
   fileMark,
+  headingsFit,
   hostOf,
   limitKnownBy,
   measuredOf,
+  noteMet,
   type Sizes,
   shownTo,
 } from "./described.ts";
@@ -88,15 +91,22 @@ const unread = ({ code, size, bound }: StretchRefused): Unasked =>
 /** A body that ended before its end, as it passes through the reader of files. */
 class BodyBroken extends Error {
   readonly why: string;
-  constructor(why: string) {
+  readonly bound: number | null;
+  constructor(why: string, bound: number | null = null) {
     super("the body broke off");
     this.why = why;
+    this.bound = bound;
   }
 }
-/** A body as the reader of files asks for one. What came is held while it is read, since the reader may ask for the
- *  beginning again; little of a large file is. */
+/** The most bytes of an answer that are held, so that the reader may ask for the beginning again; and the most that are
+ *  let pass, as all before a file late in an archive are. Both keep one asking within what a Worker has. */
+const HELD_MAX = 16_777_216;
+const PASSED_MAX = 536_870_912;
+/** A body as the reader of files asks for one. */
 function bytesOf({ body, observed }: Served): RegisterBytes {
-  const pieces: Uint8Array[] = [];
+  let pieces: Uint8Array[] = [];
+  let held = 0;
+  let passed = 0;
   let isWhole = false;
   // A size stated of a body packed for its transfer is not that of what arrives.
   const isPacked = observed.headers.some(({ name, value }) => name === "content-encoding" && value !== "identity");
@@ -104,25 +114,45 @@ function bytesOf({ body, observed }: Served): RegisterBytes {
     size: isPacked ? null : observed.statedBytes,
     from: async function* (offset) {
       let at = 0;
-      for (let i = 0; ; i += 1) {
-        if (i === pieces.length) {
-          if (isWhole) return;
-          const next = await body.next();
-          if (!next.ok) throw new BodyBroken(next.code);
-          if (next.value === null) {
-            isWhole = true;
-            return;
-          }
-          pieces.push(next.value);
-        }
-        const piece = pieces[i] as Uint8Array;
-        if (at + piece.length > offset) yield piece.subarray(Math.max(0, offset - at));
+      const since = (piece: Uint8Array): Uint8Array | null => {
+        const begins = at;
         at += piece.length;
+        return at > offset ? piece.subarray(Math.max(0, offset - begins)) : null;
+      };
+      for (const piece of pieces) {
+        const rest = since(piece);
+        if (rest !== null) yield rest;
       }
+      while (!isWhole) {
+        // Past what is held the body goes on for the one reader of it; whoever comes after would miss some.
+        if (at !== passed) throw new BodyBroken("body_too_large", HELD_MAX);
+        const next = await body.next();
+        if (!next.ok) throw new BodyBroken(next.code);
+        if (next.value === null) {
+          isWhole = true;
+          return;
+        }
+        passed += next.value.length;
+        if (passed > PASSED_MAX) throw new BodyBroken("body_too_large", PASSED_MAX);
+        held += next.value.length;
+        if (held <= HELD_MAX) pieces.push(next.value);
+        else pieces = [];
+        const rest = since(next.value);
+        if (rest !== null) yield rest;
+      }
+      if (at !== passed) throw new BodyBroken("body_too_large", HELD_MAX);
     },
   };
 }
 
+/** What came of asking an address: the answer; every address it was led by, also where nothing came of it; and the host
+ *  that lets nothing through now, `null` for none. */
+type Asked<T> = {
+  readonly answer: { readonly ok: true; readonly value: T; readonly at: Instant } | Unread;
+  readonly led: readonly string[];
+  readonly held: string | null;
+};
+type Unread = Unasked | ({ readonly ok: false; readonly code: AddressCode } & OffendingItems);
 type Looked = { readonly stretch: FileStretch; readonly hosts: readonly string[]; readonly at: Instant };
 
 /** Asks an address and gives the answer's bytes to a reader, then lets the rest of it go. */
@@ -130,19 +160,15 @@ async function served<T>(
   state: State,
   ctx: CallContext,
   address: string,
-  work: (bytes: RegisterBytes) => Promise<T>,
-): Promise<
-  | { readonly ok: true; readonly value: T; readonly hosts: readonly string[]; readonly at: Instant }
-  | Unasked
-  | { readonly ok: false; readonly code: AddressCode }
-> {
+  work: (bytes: RegisterBytes) => Promise<{ readonly ok: true; readonly value: T } | StretchRefused>,
+): Promise<Asked<T>> {
   const read = readPublicAddress(address);
-  if (!read.ok) return read;
+  if (!read.ok) return { answer: read, led: [], held: null };
   const answer = await fetchAddress(
     state.given.fetching,
     ctx,
     { address: read.value, directedBy: { directed: "none" }, signIn: null, purpose: "read" },
-    // The beginning alone is taken, so the size of the whole is no bound.
+    // The beginning alone is taken, so the size of the whole is no bound: `PASSED_MAX` is one, of what is taken.
     {
       routes: "publisher",
       mostBytes: Number.MAX_SAFE_INTEGER,
@@ -151,54 +177,71 @@ async function served<T>(
       from: null,
     },
   );
-  if (!answer.ok) return unasked(answer);
-  if (answer.value.answer !== "served") return refuse("source_unread");
+  if (!answer.ok) {
+    const isHeld = "until" in answer && answer.until !== null;
+    const led =
+      answer.code === "host_held"
+        ? `https://${answer.host}/`
+        : answer.code === "redirect_refused"
+          ? answer.target
+          : null;
+    return {
+      answer: unasked(answer),
+      led: [read.value, ...(led === null ? [] : [led])],
+      held: answer.code === "host_held" ? hostOf(String(led)) : isHeld ? hostOf(read.value) : null,
+    };
+  }
+  if (answer.value.answer !== "served") return { answer: refuse("source_unread"), led: [read.value], held: null };
   const { body, observed } = answer.value;
+  const led = [read.value, ...observed.redirects.map(({ to }) => to), observed.servedFrom];
   try {
-    const hosts = [read.value, ...observed.redirects.map(({ to }) => to), observed.servedFrom].flatMap(
-      (one) => hostOf(one) ?? [],
-    );
-    return { ok: true, value: await work(bytesOf(answer.value)), hosts: [...new Set(hosts)], at: observed.at };
+    const looked = await work(bytesOf(answer.value));
+    return { answer: looked.ok ? { ...looked, at: observed.at } : unread(looked), led, held: null };
   } catch (error) {
     if (!(error instanceof BodyBroken)) throw error;
-    return refuse("source_unread", { facts: [coded("reason", error.why, FETCH)] });
+    const facts = [coded("reason", error.why, FETCH), ...(error.bound === null ? [] : [said("bound", error.bound)])];
+    return { answer: refuse("source_unread", { facts }), led, held: null };
   } finally {
     await body.stop();
   }
 }
-/** Reads the beginning of a file at its source, its headings first where they stand at an address of their own. */
-async function begun(
+type FileAsked = { readonly address: string; readonly inside: string | null };
+/** Reads the beginning of a file at its source. */
+const begun = (
   state: State,
   ctx: CallContext,
-  file: { readonly address: string; readonly inside: string | null },
+  { address, inside }: FileAsked,
   form: C.RegisterForm | null,
-) {
-  const headings = await headingsOf(state, ctx, form);
-  if (!headings.ok) return headings;
-  const answer = await served(state, ctx, file.address, (bytes) =>
-    readStretch({ bytes, inside: file.inside, form, headings: headings.value }, null, FIRST_STRETCH),
-  );
-  if (!answer.ok) return answer;
-  if (!answer.value.ok) return unread(answer.value);
-  const looked: Looked = {
-    stretch: answer.value.value,
-    hosts: [...answer.hosts, ...headings.hosts],
-    at: answer.at,
-  };
-  return accept(looked);
-}
-/** The headings that stand at an address of their own: the first row there, written as the rows are. */
-async function headingsOf(state: State, ctx: CallContext, form: C.RegisterForm | null) {
+  headings: readonly string[] | null,
+): Promise<Asked<FileStretch>> =>
+  served(state, ctx, address, (bytes) => readStretch({ bytes, inside, form, headings }, null, FIRST_STRETCH));
+
+type HeadingsRead = {
+  readonly answer: { readonly ok: true; readonly value: readonly string[] | null } | Unread;
+  readonly led: readonly string[];
+};
+/** The headings that stand at an address of their own: the first row there, written as the rows are; `null` where they
+ *  stand elsewhere. A refusal says that it is of them. */
+async function headingsOf(state: State, ctx: CallContext, form: C.RegisterForm | null): Promise<HeadingsRead> {
   if (form?.as !== "delimited" || form.headings.stand !== "at_address")
-    return { ok: true, value: null, hosts: [] as readonly string[] } as const;
+    return { answer: { ok: true, value: null }, led: [] };
   const inRow = { ...form, headings: { stand: "first_row" } } as const;
-  const answer = await served(state, ctx, form.headings.address, (bytes) =>
+  const { answer, led } = await served(state, ctx, form.headings.address, (bytes) =>
     readStretch({ bytes, inside: null, form: inRow, headings: null }, null, FIRST_STRETCH),
   );
-  if (!answer.ok) return answer;
-  if (!answer.value.ok) return unread(answer.value);
-  return { ok: true, value: answer.value.value.told.headings, hosts: answer.hosts } as const;
+  return {
+    answer: answer.ok ? { ok: true, value: answer.value.told.headings } : ofField(answer, "headings_address"),
+    led,
+  };
 }
+/** A refusal with which of the addresses it is of. */
+const ofField = (refusal: Unread, field: "file_address" | "headings_address"): Unread => ({
+  ...refusal,
+  facts: [...(refusal.facts ?? []), coded("field", field)],
+});
+const hostsAt = (addresses: readonly string[]): readonly string[] => [
+  ...new Set(addresses.flatMap((one) => hostOf(one) ?? [])),
+];
 
 /** What a file's beginning tells of its size: its rows counted where it was read whole, else estimated from as many as
  *  were read, where its source states how big it is. */
@@ -219,8 +262,6 @@ function sizesOf(stretch: FileStretch, at: Instant): Sizes {
 
 // ---- how big a register is ----
 
-type FileRefused = { readonly ok: false; readonly code: string } & OffendingItems;
-
 /** How long files are asked for one after another in one call. A register has up to 200, at the pace of their host;
  *  those not asked by then are first the next time. */
 const ASKING_MS = 40_000;
@@ -237,60 +278,97 @@ export async function measureRun(state: State, ctx: CallContext, { register }: {
     // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
     return one.access === "open" ? accept({ now, one }) : refuse("act_required");
   };
-  const first = judge();
-  if (!first.ok) return first;
-  const { one } = first.value;
-  const until = state.given.clock.now() + ASKING_MS;
-  let hasLearned = false;
-  let failed: { readonly refusal: FileRefused; readonly part: string } | null = null;
-  for (const file of longestUnasked(state, one)) {
-    if (state.given.clock.now() > until) break;
-    if (file.address === null || one.read === null) continue;
-    const answer = await begun(state, ctx, { address: file.address, inside: file.inside }, one.read.form);
-    if (!answer.ok) {
-      // The pace of a host ran out after some were asked: the rest wait for the next asking, as when time runs out.
-      if (hasLearned && failed === null && isPaced(answer)) break;
-      failed ??= { refusal: answer, part: file.name };
-      // A host that lets nothing through now would answer the rest alike.
-      if ("askAgain" in answer || "browser" in answer) break;
-      continue;
-    }
-    const { stretch, hosts, at } = answer.value;
-    const mark = fileMark(file, one.read.form);
-    const kept = state.transact(ctx, (tx) => {
+  /** Keeps what came of asking for a file: what it was met by; and, while the register still has it so, that it was
+   *  asked, where it was, and its sizes where it had any. */
+  const keep = (file: C.RegisterFile, form: C.RegisterForm, met: FileMet, sizes: Sizes | null, wasAsked: boolean) =>
+    state.transact(ctx, (tx) => {
       const still = judge();
       if (!still.ok) return still;
-      const { read } = still.value.one;
-      if (read?.files.some((now) => fileMark(now, read.form) === mark) === true)
+      const { read, register: id } = still.value.one;
+      const mark = fileMark(file, form);
+      noteMet(state, tx, id, file, form, met);
+      if (read?.files.some((now) => fileMark(now, read.form) === mark) !== true) return accept(true);
+      const asked = state.instant();
+      const sized = sizes === null ? null : JSON.stringify(sizes);
+      if (wasAsked)
         runIn(
           tx,
-          sql`INSERT INTO ${MEASURED} (register, file, sizes, hosts, headings, at) VALUES (${register}, ${mark}, ${JSON.stringify(sizesOf(stretch, at))}, ${JSON.stringify(hosts)}, ${JSON.stringify(stretch.told.headings)}, ${at}) ON CONFLICT (register, file) DO UPDATE SET sizes = excluded.sizes, hosts = excluded.hosts, headings = excluded.headings, at = excluded.at`,
+          sql`INSERT INTO ${MEASURED} (register, file, asked, sizes) VALUES (${register}, ${mark}, ${asked}, ${sized}) ON CONFLICT (register, file) DO UPDATE SET asked = excluded.asked, sizes = coalesce(excluded.sizes, sizes)`,
         );
       return accept(true);
     });
-    if (!kept.ok) return kept;
-    hasLearned = true;
+
+  const first = judge();
+  if (!first.ok) return first;
+  const { one } = first.value;
+  const files = longestUnasked(state, one).flatMap((file) =>
+    file.address === null ? [] : [{ file, address: file.address, host: hostOf(file.address) ?? "" }],
+  );
+  const [next] = files;
+  if (one.read !== null && next !== undefined) {
+    const { form, columns } = one.read;
+    const until = state.given.clock.now() + ASKING_MS;
+    const headings = await headingsOf(state, ctx, form);
+    if (!headings.answer.ok) {
+      const kept = keep(next.file, form, { addresses: [], headingAddresses: headings.led, told: null }, null, false);
+      return kept.ok ? asUnread(headings.answer, null) : kept;
+    }
+    let failed: ReturnType<typeof asUnread> | null = null;
+    // The hosts that let nothing through now, and those from which something was learned before.
+    const held = new Set<string>();
+    const learned = new Set<string>();
+    for (const { file, address, host } of files) {
+      if (state.given.clock.now() > until) break;
+      if (held.has(host)) continue;
+      const asked = await begun(state, ctx, { address, inside: file.inside }, form, headings.answer.value);
+      const told = asked.answer.ok ? asked.answer.value.told : null;
+      // Of a file whose headings stand elsewhere, only its rows tell that something else was served.
+      const isThat =
+        asked.answer.ok &&
+        headingsFit(columns, asked.answer.value.told.headings) &&
+        (asked.answer.value.rows.length === 0 || asked.answer.value.rows.some((row) => "cells" in row));
+      const met: FileMet = { addresses: asked.led, headingAddresses: headings.led, told };
+      const sizes = asked.answer.ok && isThat ? sizesOf(asked.answer.value, asked.answer.at) : null;
+      // Nothing was asked where the team's browser can't go, or its own copy keeps to the pace of the file's host.
+      const wasAsked =
+        asked.answer.ok ||
+        !(isOf(asked.answer, ...BROWSER) || (isOf(asked.answer, "host_held") && asked.held === host));
+      const kept = keep(file, form, met, sizes, wasAsked);
+      if (!kept.ok) return kept;
+      if (sizes !== null) {
+        learned.add(host);
+        continue;
+      }
+      if (asked.held !== null) held.add(asked.held);
+      const refusal = asked.answer.ok
+        ? refuse("source_unread", { facts: [coded("reason", "not_that_register")] })
+        : asked.answer;
+      // The pace of a host ran out after some were asked: the rest wait for the next asking, as when time runs out.
+      const isLater = isPaced(refusal) && (asked.held === null ? learned.size > 0 : learned.has(asked.held));
+      if (!isLater) failed ??= asUnread(refusal, (one.read?.files.length ?? 0) > 1 ? file.name : null);
+      // Without the team's browser no other host can be asked either.
+      if (isOf(refusal, ...BROWSER)) break;
+    }
+    if (failed !== null) return failed;
   }
-  if (failed !== null) return withPart(failed.refusal, failed.part, one);
   const last = judge();
   if (!last.ok) return last;
   const shown = shownTo(state, last.value.now, ctx, last.value.one);
   return shown === null ? refuse("register_unknown") : accept(shown);
 }
+const BROWSER = ["browser_down", "browser_full"] as const;
+const isOf = (refusal: Unread, ...reasons: readonly string[]): boolean =>
+  refusal.facts?.some(({ name, code }) => name === "reason" && code !== undefined && reasons.includes(code)) ?? false;
 /** Whether nothing was asked since the team's own copy is at its pace, which says nothing of the source. */
-const isPaced = (refusal: FileRefused): boolean =>
-  refusal.facts?.some(({ name, code }) => name === "reason" && (code === "host_held" || code === "browser_full")) ??
-  false;
-/** The refusal of one file. What its source could not be asked for is told as unread, whichever code said so, with the
- *  file's name where the register has several; what was learned of the others is kept. */
-function withPart(refusal: FileRefused, part: string, one: Described) {
+const isPaced = (refusal: Unread): boolean => isOf(refusal, "host_held", "browser_full");
+/** What the source could not be asked for, told as unread, whichever code said so, with the file's name where the register
+ *  has several; what was learned of the others is kept. */
+function asUnread(refusal: Unread, part: string | null) {
   const { ok: _, code, facts = [], ...why } = refusal;
+  const reason = code === "source_unread" ? [] : [coded("reason", code, code === "own_host" ? FETCH : ADDRESSES)];
   return refuse("source_unread", {
     ...why,
-    facts: [
-      ...(facts.length > 0 ? facts : [coded("reason", code, code === "own_host" ? FETCH : ADDRESSES)]),
-      ...((one.read?.files.length ?? 0) > 1 ? [said("part", part)] : []),
-    ],
+    facts: [...reason, ...facts, ...(part === null ? [] : [said("part", part)])],
   });
 }
 /** A register's files, the ones never asked for first, then those asked for longest ago. */
@@ -298,7 +376,7 @@ function longestUnasked(state: State, one: Described): readonly C.RegisterFile[]
   const { read } = one;
   if (read === null) return [];
   const measured = measuredOf(state, one);
-  const asked = (file: C.RegisterFile): string => measured.get(fileMark(file, read.form))?.at ?? "";
+  const asked = (file: C.RegisterFile): string => measured.get(fileMark(file, read.form))?.asked ?? "";
   return [...read.files].sort((a, b) => (asked(a) < asked(b) ? -1 : asked(a) > asked(b) ? 1 : 0));
 }
 
@@ -314,11 +392,17 @@ export async function lookRun(state: State, ctx: CallContext, args: LookAsked) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const { file, inside, form } = args;
-  const looked =
-    "address" in file
-      ? await begun(state, ctx, { address: file.address, inside }, form)
-      : await begunIn(state, ctx, file.document, inside, form);
-  return looked.ok ? accept(foundIn(state.now(), looked.value)) : looked;
+  if ("document" in file) {
+    const looked = await begunIn(state, ctx, file.document, inside, form);
+    return looked.ok ? accept(foundIn(state.now(), looked.value)) : looked;
+  }
+  const headings = await headingsOf(state, ctx, form);
+  if (!headings.answer.ok) return headings.answer;
+  const { answer, led } = await begun(state, ctx, { address: file.address, inside }, form, headings.answer.value);
+  if (!answer.ok) return answer.code === "source_unread" ? answer : ofField(answer, "file_address");
+  return accept(
+    foundIn(state.now(), { stretch: answer.value, hosts: hostsAt([...led, ...headings.led]), at: answer.at }),
+  );
 }
 
 const PIECE = 1_048_576;
@@ -341,7 +425,7 @@ async function begunIn(
   const first = await piece(0);
   if (!first.ok) return unreadable(first, document);
   const headings = await headingsOf(state, ctx, form);
-  if (!headings.ok) return headings;
+  if (!headings.answer.ok) return headings.answer;
   const { size } = first.value;
   const bytes: RegisterBytes = {
     size,
@@ -355,9 +439,9 @@ async function begunIn(
     },
   };
   try {
-    const read = await readStretch({ bytes, inside, form, headings: headings.value }, null, FIRST_STRETCH);
+    const read = await readStretch({ bytes, inside, form, headings: headings.answer.value }, null, FIRST_STRETCH);
     if (!read.ok) return unread(read);
-    const hosts = [...hostsOf(state, ctx, document, held.address), ...headings.hosts];
+    const hosts = [...hostsOf(state, ctx, document, held.address), ...hostsAt(headings.led)];
     return accept({ stretch: read.value, hosts, at: state.instant() });
   } catch (error) {
     if (error instanceof PieceRefused) return unreadable(error.refusal, document);
@@ -415,7 +499,7 @@ function foundIn(now: Now, { stretch, hosts, at }: Looked): C.RegisterFound {
           rows.map((cells) => cells[i] ?? ""),
         ),
     })),
-    useLimit: limitKnownBy(now, hosts, told.headings),
+    useLimit: limitKnownBy(now, hosts, [told.headings]),
     readsStreets: finder.readsStreets,
   };
 }

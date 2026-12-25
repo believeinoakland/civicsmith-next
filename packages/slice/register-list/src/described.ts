@@ -5,11 +5,11 @@ import { headingReads } from "@civicsmith/found-register-files";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { REGISTERS_WAIT } from "./declare.ts";
-import type { Now, State } from "./state.ts";
-import { LISTED, MEASURED, NAMED, STATED } from "./tables.ts";
+import { type Now, runIn, type State } from "./state.ts";
+import { LISTED, MEASURED, MET, NAMED, STATED } from "./tables.ts";
 import { digestOf, headingForm, isNamed } from "./values.ts";
 
 /** What a description says of how a register's rows are read; `null` where nobody has said it. */
@@ -123,11 +123,7 @@ export type Sizes = {
   readonly bytes: C.Figure;
   readonly rows: C.Figure;
 };
-export type Measured = Sizes & {
-  readonly hosts: readonly string[];
-  readonly headings: readonly string[];
-  readonly at: string;
-};
+export type Measured = { readonly sizes: Sizes | null; readonly asked: string };
 
 /** A file as its source would be asked for it. Its name is no part: a file renamed is the same one. */
 export const fileMark = (file: C.RegisterFile, form: C.RegisterForm): string =>
@@ -137,42 +133,115 @@ export function measuredOf(state: State, { register, read }: Described): Readonl
   const marks = new Set(read.files.map((file) => fileMark(file, read.form)));
   return new Map(
     state
-      .rows(sql`SELECT file, sizes, hosts, headings, at FROM ${MEASURED} WHERE register = ${register}`)
+      .rows(sql`SELECT file, sizes, asked FROM ${MEASURED} WHERE register = ${register}`)
       .filter((row) => marks.has(String(row.file)))
       .map((row) => [
         String(row.file),
         {
-          ...(JSON.parse(String(row.sizes)) as Sizes),
-          hosts: JSON.parse(String(row.hosts)) as string[],
-          headings: JSON.parse(String(row.headings)) as string[],
-          at: String(row.at),
+          sizes: row.sizes === null ? null : (JSON.parse(String(row.sizes)) as Sizes),
+          asked: String(row.asked),
         },
       ]),
   );
 }
 
+/** Whether every column kept stands in a file under one heading. */
+export function headingsFit(columns: readonly C.RegisterColumn[], headings: readonly string[]): boolean {
+  const times = new Map<string, number>();
+  for (const heading of headings.map(headingForm)) times.set(heading, (times.get(heading) ?? 0) + 1);
+  return columns.every(({ heading, keeps }) => !keeps || times.get(headingForm(heading)) === 1);
+}
+
 // ---- the limit on use ----
+
+/** Where a file, or its headings, is asked for: by its address alone, so that neither its name nor how it is said to be
+ *  written makes it another. */
+const placeOf = (address: string | null): string => digestOf({ address });
+const headingsAddress = (form: C.RegisterForm): string | null =>
+  form.as === "delimited" && form.headings.stand === "at_address" ? form.headings.address : null;
+
+/** What a file of a register was met by: the addresses its bytes came by, those its headings did where they stand at one
+ *  of their own, and what it told of itself, `null` where it could not be opened. */
+export type FileMet = Parameters<typeof C.noteFileMet>[4];
+/** Keeps by what a file was met, in the transaction given, and tells of the register's limit where that is another by
+ *  it. Headings a member gave are no file's. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export function noteMet(
+  state: State,
+  tx: Transaction,
+  register: C.RegisterId,
+  file: Pick<C.RegisterFile, "address">,
+  form: C.RegisterForm,
+  { addresses, headingAddresses, told }: FileMet,
+): void {
+  const now = state.now();
+  const limit = (): C.UseLimit | null => {
+    const one = describe(state, now, register);
+    return one === null ? null : limitOn(state, now, one);
+  };
+  const before = limit();
+  const ownAt = headingsAddress(form);
+  const atFile = placeOf(file.address);
+  const atHeadings = ownAt === null ? atFile : placeOf(ownAt);
+  const write = (place: string, inside: string | null, host: string | null, headings: string | null) =>
+    runIn(
+      tx,
+      sql`INSERT INTO ${MET} (register, place, mark, inside, host, headings) VALUES (${register}, ${place}, ${digestOf({ inside, host, headings })}, ${inside}, ${host}, ${headings}) ON CONFLICT (register, place, mark) DO NOTHING`,
+    );
+  const hostsOf = (all: readonly string[]) => new Set(all.flatMap((address) => hostOf(address) ?? []));
+  for (const host of hostsOf(addresses)) write(atFile, null, host, null);
+  for (const host of hostsOf(headingAddresses)) write(atHeadings, null, host, null);
+  const isGiven = form.as === "delimited" && form.headings.stand === "given";
+  if (told !== null && !isGiven)
+    write(atHeadings, digestOf(ownAt === null ? told.inside : null), null, JSON.stringify(told.headings));
+  if (digestOf(before) !== digestOf(limit())) state.use?.moved(tx, register, "use_limit_changed");
+}
+/** All that the files a register has now were met by: the hosts, and each list of headings. */
+function metOf(state: State, { register, read }: Described) {
+  const hosts: string[] = [];
+  const headings: string[][] = [];
+  if (read === null) return { hosts, headings };
+  const ownAt = headingsAddress(read.form);
+  const places = [
+    ...read.files.map(({ address, inside }) => ({ place: placeOf(address), inside })),
+    ...(ownAt === null ? [] : [{ place: placeOf(ownAt), inside: null }]),
+  ];
+  for (const row of state.rows(sql`SELECT place, inside, host, headings FROM ${MET} WHERE register = ${register}`)) {
+    const here = places.filter(({ place }) => place === row.place);
+    if (here.length === 0) continue;
+    if (row.host !== null) hosts.push(String(row.host));
+    // Where nobody has named the file within an archive, any that was read there is the register's.
+    if (row.headings !== null && here.some(({ inside }) => inside === null || digestOf(inside) === row.inside))
+      headings.push(JSON.parse(String(row.headings)) as string[]);
+  }
+  return { hosts, headings };
+}
 
 /** The host of an address in its one form, or `null` for a text that is no public address. */
 export function hostOf(address: string): string | null {
   const read = readPublicAddress(address);
   return read.ok ? (/^https?:\/\/([^/:?#]+)/.exec(read.value)?.[1] ?? null) : null;
 }
-/** Whether a host is the one a limit names, or stands under one it names with a dot before it. */
+/** Whether a host is the one a limit names, or stands under it. */
 const isAt = (host: string, named: string): boolean => {
-  const one = named.toLowerCase().replace(/\.$/, "");
-  return one.startsWith(".") ? host.endsWith(one) : host === one;
+  const one = named.toLowerCase().replace(/^\.|\.$/g, "");
+  return host === one || host.endsWith(`.${one}`);
 };
 const limitTold = ({ limit, law, words }: C.UseLimit): C.UseLimit => ({ limit, law, words });
 /** The limit of the profiles that a register or a file is under by where it is or by its headings, whatever it is
- *  called; `null` for none. */
+ *  called; `null` for none. Each list of headings is judged by itself, since none of two is a file's. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-export function limitKnownBy(now: Now, hosts: readonly string[], headings: readonly string[]): C.UseLimit | null {
-  const forms = new Set(headings.map(headingForm));
+export function limitKnownBy(
+  now: Now,
+  hosts: readonly string[],
+  headings: readonly (readonly string[])[],
+): C.UseLimit | null {
+  const lists = headings.map((list) => new Set(list.map(headingForm)));
   const known = now.limits.find(
     (limit) =>
       hosts.some((host) => limit.hosts.some((named) => isAt(host, named))) ||
-      (limit.headings.length > 0 && limit.headings.every((heading) => forms.has(headingForm(heading)))),
+      (limit.headings.length > 0 &&
+        lists.some((forms) => limit.headings.every((heading) => forms.has(headingForm(heading))))),
   );
   return known === undefined ? null : limitTold(known);
 }
@@ -180,7 +249,7 @@ export function limitKnownBy(now: Now, hosts: readonly string[], headings: reado
 export function limitOn(state: State, now: Now, one: Described): C.UseLimit | null {
   const given = now.limits.find(({ limit }) => limit === one.profiled?.limit);
   if (given !== undefined) return limitTold(given);
-  const measured = [...measuredOf(state, one).values()];
+  const met = metOf(state, one);
   const { read } = one;
   const inForm = read?.form.as === "delimited" ? read.form.headings : null;
   const addresses = [
@@ -191,11 +260,10 @@ export function limitOn(state: State, now: Now, one: Described): C.UseLimit | nu
   ];
   const known = limitKnownBy(
     now,
-    [...addresses.flatMap((address) => hostOf(address ?? "") ?? []), ...measured.flatMap(({ hosts }) => hosts)],
+    [...addresses.flatMap((address) => hostOf(address ?? "") ?? []), ...met.hosts],
     [
-      ...(read?.columns.map(({ heading }) => heading) ?? []),
-      ...(inForm?.stand === "given" ? inForm.headings : []),
-      ...measured.flatMap(({ headings }) => headings),
+      [...(read?.columns.map(({ heading }) => heading) ?? []), ...(inForm?.stand === "given" ? inForm.headings : [])],
+      ...met.headings,
     ],
   );
   if (known !== null) return known;
@@ -242,7 +310,7 @@ function partsOf(state: State, one: Described, proved: Proved): readonly C.Regis
       figure === null || figure === undefined || profiled === null
         ? UNASKED
         : { figure, how: "stated", at: profiled.read };
-    const asked = measured.get(fileMark(file, read.form));
+    const asked = measured.get(fileMark(file, read.form))?.sizes;
     const last = proved.filter(({ part }) => part === file.name).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
     const counted = (figure: number | undefined): C.Figure =>
       figure === undefined || last === undefined ? UNASKED : { figure, how: "counted", at: last.at };

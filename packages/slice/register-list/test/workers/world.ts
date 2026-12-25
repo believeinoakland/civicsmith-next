@@ -12,12 +12,30 @@ import {
   REGISTER_LIST_PACKAGE,
   REGISTERS_BUNDLES,
   type RegisterStated,
+  type RegisterWord,
   startRegisterList,
 } from "../../contract.ts";
 
+/** The words the profiles give of registers' files, as those of a place that writes English would. */
+const WORDS: readonly RegisterWord[] = [
+  ...["contributions", "filings", "results", "report", "list", "export", "amount", "pledged"].map(
+    (word) => ({ word, is: "plain" }) as const,
+  ),
+  { word: "q", is: "quarter" },
+  { word: "year", is: "year" },
+  { word: "preliminary", is: "preliminary" },
+  { word: "final", is: "final" },
+  { word: "amended", is: "amended" },
+];
 const started = starter("slice-register-list", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
-  const profiles = { registers: [] as readonly ListedRegister[], limits: [] as readonly ListedLimit[] };
+  const profiles = {
+    registers: [] as readonly ListedRegister[],
+    limits: [] as readonly ListedLimit[],
+    words: WORDS,
+    /** The spaces of numbers the view has in place of its own, `null` for those. */
+    spaces: null as object | null,
+  };
   const list = value(
     startRegisterList({
       store: own.store,
@@ -28,7 +46,10 @@ const started = starter("slice-register-list", (w) => {
       reviewing: reviewingOf(w),
       safety: safetyOf(w),
       time: timeOf(w),
-      view: () => w.jurisdiction().view,
+      view: () => {
+        const { view } = w.jurisdiction();
+        return profiles.spaces === null ? view : { ...view, spaces: profiles.spaces as never };
+      },
       listed: () => profiles,
       contribute: w.authority.contribute,
       clock: w.clock,

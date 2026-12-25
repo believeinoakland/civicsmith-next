@@ -1,8 +1,9 @@
 // A register as its files are read, and a file of it opened.
 import { REGISTER_LIMITS, type ReadFrom, readStretch } from "@civicsmith/found-register-files";
+import { joinTransaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Described, describe, waitsFor } from "./described.ts";
-import { State } from "./state.ts";
+import { type Described, describe, headingsFit, noteMet, waitsFor } from "./described.ts";
+import { noteListed, State } from "./state.ts";
 import { accept, digestOf, headingForm, refuse } from "./values.ts";
 
 /** How much of a file is read to tell what it is: the first stretch of whoever goes on to read it. */
@@ -49,29 +50,34 @@ export const registerRead: typeof C.registerRead = (list, register) => {
 
 export const describedThen = thenOf;
 
-/** Whether every column kept stands in a file under one heading. */
-function headingsFit(columns: readonly C.RegisterColumn[], headings: readonly string[]): boolean {
-  const times = new Map<string, number>();
-  for (const heading of headings.map(headingForm)) times.set(heading, (times.get(heading) ?? 0) + 1);
-  return columns.every(({ heading, keeps }) => !keeps || times.get(headingForm(heading)) === 1);
-}
-
-export const openRegisterFile: typeof C.openRegisterFile = async (list, read, part, bytes, headings) => {
-  State.of(list);
+/** The file a register, as it is read, has as a part; there is one, or the caller made the key up. */
+function fileOf(read: C.RegisterRead, part: string): C.RegisterRead["files"][number] {
   const file = read.files.find((one) => one.part === part);
   if (file === undefined) throw new TypeError(`register-list: ${read.register} has no part of that key`);
+  return file;
+}
+
+export const noteFileMet: typeof C.noteFileMet = (list, tx, read, part, met) => {
+  const state = State.of(list);
+  noteMet(state, joinTransaction(tx, state.given.store), read.register, fileOf(read, part), read.form, met);
+};
+
+export const openRegisterFile: typeof C.openRegisterFile = async (list, read, part, bytes, headings, from) => {
+  const state = State.of(list);
+  const file = fileOf(read, part);
+  noteListed(state, state.now());
   const asked = { bytes, inside: file.inside, form: read.form, headings };
-  const first = await readStretch(asked, null, FIRST_STRETCH);
+  const first = await readStretch(asked, from, FIRST_STRETCH);
   if (!first.ok) return first;
   const { told, rows, next } = first.value;
   const isThat = headingsFit(read.columns, told.headings) && told.headings.length <= REGISTER_LIMITS.columns;
-  if (!isThat || (next === null && rows.length === 0)) return refuse("not_that_register");
-  // Whoever begins at the start is given the stretch that was read to tell this, so the source is asked for it once.
+  if (!isThat || (from === null && next === null && rows.length === 0)) return refuse("not_that_register");
+  // Whoever reads on from there is given the stretch that was read to tell this, so its bytes are asked for once.
   let unread: typeof first | null = first;
-  const stretch = async (from: ReadFrom | null, most: number) => {
-    const held = from === null ? unread : null;
+  const stretch = async (after: ReadFrom | null, most: number) => {
+    const held = after === from ? unread : null;
     unread = null;
-    return held ?? readStretch(asked, from, most);
+    return held ?? readStretch(asked, after, most);
   };
   return accept({ told, stretch });
 };

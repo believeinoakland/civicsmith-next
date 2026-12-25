@@ -4,9 +4,9 @@ import { type AddressCode, fenceOf, type OwnHost, readPublicAddress } from "@civ
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { SpaceUnknown } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { listedAt } from "./described.ts";
+import { addressForm, listedAt } from "./described.ts";
 import type { Now, State } from "./state.ts";
-import { coded, headingForm, isLine, refuse, said, sizeOf } from "./values.ts";
+import { coded, digestOf, headingForm, isLine, refuse, said, sizeOf } from "./values.ts";
 
 /** The longest words of a law's or a source's limit, in characters: they are shown beside every row. */
 const LIMIT_WORDS_MAX = 2_000;
@@ -36,14 +36,18 @@ function repeated(texts: readonly string[], formOf: (text: string) => string): s
 }
 const asWritten = (text: string): string => text;
 
+/** Judges what is said now of a register, `itself` being the one it is said of, with what was said of it before; `null`
+ *  for one not named yet. What stays as it was isn't judged again by what may have changed around it since: a register
+ *  the profiles came to list, a heading or a space they learned of or dropped, a host. */
 export function statementRefused(
   state: State,
   now: Now,
   ctx: CallContext,
   stated: C.RegisterStated,
-  itself: string | null,
+  itself: { readonly register: string; readonly stated: C.RegisterStated } | null,
 ): StatedRefused | null {
   const { read, useLimit } = stated;
+  const before = itself?.stated ?? null;
   const { nameChars } = REGISTER_LIMITS;
   const refused =
     textRefused("name", stated.name, nameChars) ??
@@ -52,10 +56,11 @@ export function statementRefused(
       ? null
       : (textRefused("limit_law", useLimit.law, nameChars) ??
         textRefused("limit_words", useLimit.words, LIMIT_WORDS_MAX))) ??
-    (read === null ? null : readRefused(now, stated.access, read)) ??
-    addressesRefused(state, stated);
+    (read === null ? null : readRefused(now, stated.access, read, before)) ??
+    addressesRefused(state, stated, before);
   if (refused !== null) return refused;
-  const listed = listedAt(state, now, ctx, stated.address, itself);
+  if (before !== null && addressForm(before.address) === addressForm(stated.address)) return null;
+  const listed = listedAt(state, now, ctx, stated.address, itself?.register ?? null);
   return listed === null
     ? null
     : refuse("register_listed", { facts: [said("register", listed.register), said("name", listed.name)] });
@@ -65,6 +70,7 @@ function readRefused(
   now: Now,
   access: C.RegisterAccess,
   { files, form, columns, key }: NonNullable<C.RegisterStated["read"]>,
+  before: C.RegisterStated | null,
 ): StatedRefused | null {
   const { nameChars, headingChars } = REGISTER_LIMITS;
   const tooMany =
@@ -101,7 +107,9 @@ function readRefused(
   const astray = key.find((heading) => !kept.has(headingForm(heading))) ?? repeated(key, headingForm);
   if (astray !== null) return malformed("key", said("value", astray));
 
-  return namePartsRefused(columns) ?? amendmentRefused(columns, inKey) ?? rolesRefused(now, columns);
+  const sameAs = new Map(before?.read?.columns.map(({ heading, role }) => [headingForm(heading), digestOf(role)]));
+  const changed = columns.filter(({ heading, role }) => sameAs.get(headingForm(heading)) !== digestOf(role));
+  return namePartsRefused(columns) ?? amendmentRefused(columns, inKey) ?? rolesRefused(now, changed);
 }
 type Columns = NonNullable<C.RegisterStated["read"]>["columns"];
 
@@ -141,17 +149,30 @@ function rolesRefused(now: Now, columns: Columns): StatedRefused | null {
   return null;
 }
 
+const headingsAddress = (read: C.RegisterStated["read"]): string | null =>
+  read?.form.as === "delimited" && read.form.headings.stand === "at_address" ? read.form.headings.address : null;
+const addressesOf = ({ address, read }: C.RegisterStated): readonly (string | null)[] => [
+  address,
+  headingsAddress(read),
+  ...(read?.files.map((file) => file.address) ?? []),
+];
 /** Every address said is one that may be fetched, and none is of the team's own hosts. */
-function addressesRefused(state: State, { address, read }: C.RegisterStated): StatedRefused | null {
+function addressesRefused(
+  state: State,
+  stated: C.RegisterStated,
+  before: C.RegisterStated | null,
+): StatedRefused | null {
+  const { address, read } = stated;
   const isAllowed = fenceOf(state.given.fetching);
+  const known = new Set(before === null ? [] : addressesOf(before));
   const refusedAt = (one: string, field: string, name: string | null): StatedRefused | null => {
+    if (known.has(one)) return null;
     const facts = [coded("field", field), ...(name === null ? [] : [said("value", name)])];
     const public_ = readPublicAddress(one);
     if (!public_.ok) return refuse(public_.code, { facts });
     return isAllowed(public_.value) ? null : refuse("own_host", { facts });
   };
-  const form = read?.form;
-  const headings = form?.as === "delimited" && form.headings.stand === "at_address" ? form.headings.address : null;
+  const headings = headingsAddress(read);
   return (
     refusedAt(address, "address", null) ??
     (headings === null ? null : refusedAt(headings, "headings_address", null)) ??

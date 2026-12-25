@@ -160,7 +160,7 @@ export async function correctRun(
     const before = describe(state, now, register);
     if (before === null || shownTo(state, now, ctx, before) === null) return refuse("register_unknown");
     if (before.stated === null) return refuse("register_known");
-    const wrong = statementRefused(state, now, ctx, stated, register);
+    const wrong = statementRefused(state, now, ctx, stated, { register, stated: before.stated });
     if (wrong !== null) return wrong;
     if (state.use?.inUse(before.register) === true && !isSameToRead(before.stated, stated))
       return refuse("register_in_use");

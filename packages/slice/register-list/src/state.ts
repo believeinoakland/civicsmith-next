@@ -8,6 +8,7 @@
 //   what a member says of a register             the last row of `stated`; those before it are its history
 //   who named it, and when                       `named`
 //   what its source came to when asked           `measured`
+//   the hosts and headings its files were met by `met`, from which the limit is worked out
 //   what the team holds of it                    `slice/registers`, by the slot
 //   a register described, its limit, its size    `src/described.ts`, worked out at each use and kept nowhere
 //   what tells one description from another      `stampOf` of `src/reading.ts`, worked out of the description
@@ -47,6 +48,7 @@ export type Now = {
   readonly view: ReturnType<C.RegisterListStart["view"]>;
   readonly registers: ReadonlyMap<string, C.ListedRegister>;
   readonly limits: readonly C.ListedLimit[];
+  readonly words: readonly C.RegisterWord[];
 };
 
 export class State {
@@ -72,8 +74,8 @@ export class State {
   }
   now(): Now {
     const view = this.given.view();
-    const { registers, limits } = this.given.listed(view);
-    return { view, registers: new Map(registers.map((one) => [one.key, one])), limits };
+    const { registers, limits, words } = this.given.listed(view);
+    return { view, registers: new Map(registers.map((one) => [one.key, one])), limits, words };
   }
   /** The secret positions are sealed under, drawn where none is held: at the first page, and in a copy put back. */
   secret(): string {
@@ -99,8 +101,8 @@ export function actRefused(state: State, ctx: CallContext): NotASession | Capabi
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
 
-/** Keeps what the profiles say now of each register, where it isn't what was kept. Every op begins with it, so whoever
- *  has read a register's id here can still be told of it once the profiles leave it out. It writes nothing where
+/** Keeps what the profiles say now of each register, where it isn't what was kept. Every op begins with it, and so does a
+ *  file opened for a reading, so whoever has read a register's id here can still be told of it once the profiles leave it out. It writes nothing where
  *  nothing changed. */
 export function noteListed(state: State, now: Now): void {
   const held = new Map(

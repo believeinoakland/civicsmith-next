@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { RegisterBytes } from "@civicsmith/found-register-files";
+import type { ReadFrom, RegisterBytes } from "@civicsmith/found-register-files";
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, askHold, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
@@ -17,6 +17,7 @@ import {
   lookAtRegister,
   measureRegister,
   nameRegister,
+  noteFileMet,
   openRegisterFile,
   REGISTER_LIST_PACKAGE,
   type Register,
@@ -42,12 +43,26 @@ const HOLDS_NONE: RegisterUse = {
   inUse: () => false,
   moved: () => undefined,
 };
+const EVENT = { producedBy: { component: REGISTER_LIST_PACKAGE.name, version: "0.1.0" }, actor: "ann" as Actor };
+type Sent = { readonly address: string };
+/** Has the team's browser answer some addresses otherwise than the pages do. */
+function answering(w: World, otherwise: (asked: Sent) => object | null): readonly string[] {
+  const browser = browserOf(w) as unknown as { send: (asked: Sent) => Promise<unknown> };
+  const asBefore = browser.send;
+  const asked: string[] = [];
+  browser.send = async (one) => {
+    asked.push(one.address);
+    const answer = otherwise(one);
+    return answer === null ? asBefore(one) : { ok: true, headers: [], body: null, at: at(w.clock.now()), ...answer };
+  };
+  return asked;
+}
 const readNow = (w: World, register: string): RegisterRead => value(registerRead(listOf(w), register));
 const fec = {
   limit: "federal_contributors",
   law: "52 U.S.C. 30111(a)(4)",
   words: "Not for soliciting contributions or for commercial purposes.",
-  hosts: [".fec.example.gov"],
+  hosts: ["fec.example.gov"],
   headings: ["CMTE_ID", "SUB_ID"],
 };
 const { hosts: _, headings: __, ...fecTold } = fec;
@@ -198,6 +213,8 @@ export const Cases = casesObject({
     assert.deepEqual(moved, []);
     const { stamp } = readNow(w, register);
     inUse = true;
+    // What the profiles came to say since of what stays as it was keeps nobody from putting right the rest.
+    profilesOf(w).registers = [listedOf(), listedOf({ key: "ellery_campaign", address: statedOf().address })];
     const others = [
       { read: null },
       { read: readOf({ key: ["Filing ID", "Amount"] }) },
@@ -217,6 +234,18 @@ export const Cases = casesObject({
     const date = { heading: "Date", role: { holds: "day", order: null } } as const;
     value(await correct({ read: readOf({ columns: [...COLUMNS, date] }) }));
     assert.notEqual(readNow(w, register).stamp, stamp);
+
+    const there = await correct({ address: listedOf().address });
+    assert.equal(there.ok ? null : there.code, "register_listed");
+    const [who, amount, filing] = COLUMNS as [(typeof COLUMNS)[0], (typeof COLUMNS)[0], (typeof COLUMNS)[0]];
+    const spaced = { ...filing, role: { holds: "identifier", is: "filer", space: "clerk" } } as const;
+    const read = readOf({ columns: [who, amount, spaced] });
+    profilesOf(w).spaces = { clerk: {} };
+    inUse = false;
+    value(await correct({ read }));
+    inUse = true;
+    profilesOf(w).spaces = {};
+    assert.equal(value(await correct({ read, name: "Donors" })).name, "Donors");
 
     assert.equal(
       await w.refused("bo", correctRegister, { register: "ellery_lobbyists", stated: statedOf() }),
@@ -297,22 +326,62 @@ export const Cases = casesObject({
 
     const led = await name("c", { read: readOf({ files: [{ ...file, address: `${RECORDS}/donors.csv` }] }) });
     assert.equal(led.useLimit, null);
-    const browser = browserOf(w) as unknown as { send: (asked: { address: string }) => Promise<unknown> };
-    const asBefore = browser.send;
     const target = "https://www.fec.example.gov/donors.csv";
-    browser.send = async (asked) =>
-      asked.address === `${RECORDS}/donors.csv`
-        ? {
-            ok: true,
-            status: 302,
-            headers: [{ name: "location", value: target }],
-            body: null,
-            at: at(w.clock.now()),
-          }
-        : asBefore(asked);
+    answering(w, ({ address }) =>
+      address === `${RECORDS}/donors.csv` ? { status: 302, headers: [{ name: "location", value: target }] } : null,
+    );
     serve(w, target, "Contributor,Amount,Filing ID\nA. Reyes,10,1\n");
     assert.deepEqual((await w.done("bo", measureRegister, { register: led.register })).useLimit, fecTold);
     assert.deepEqual(describedNow(listOf(w), led.register)?.useLimit, fecTold);
+    // Another word on how the file is written doesn't end it.
+    const form = { ...CSV, encoding: "utf-8" } as const;
+    const stated = statedOf({
+      address: `${RECORDS}/c`,
+      read: readOf({ files: [{ ...file, address: `${RECORDS}/donors.csv` }], form }),
+    });
+    assert.deepEqual((await w.done("bo", correctRegister, { register: led.register, stated })).useLimit, fecTold);
+
+    // Nor does another answer of the address; and a file's own headings tell of it though the register's are others.
+    const plain = { ...file, address: `${RECORDS}/plain.csv` };
+    const { register } = await name("d", { read: readOf({ files: [plain] }) });
+    const measure = async () => {
+      w.clock.advance(HOUR);
+      const answer = await w.ask("bo", measureRegister, { register });
+      return [answer.ok ? null : factsOf(answer).reason, describedNow(listOf(w), register)?.useLimit];
+    };
+    serve(w, plain.address, "CMTE_ID,SUB_ID\nC1,1\n");
+    assert.deepEqual(await measure(), ["not_that_register", fecTold]);
+    serve(w, plain.address, "Contributor,Amount,Filing ID\nA. Reyes,10,1\n");
+    assert.deepEqual(await measure(), [null, fecTold]);
+  },
+
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+  "what a reading met a file by brings the limit from then on, and says so once": async (state, env) => {
+    const w = world(state, env);
+    profilesOf(w).limits = [fec];
+    const moved: string[] = [];
+    value(
+      registerRegisterUse(listOf(w), { ...HOLDS_NONE, moved: (_tx, register, did) => void moved.push(register, did) }),
+    );
+    const { register } = await w.done("ann", nameRegister, statedOf());
+    const read = readNow(w, register);
+    const { store } = w.holds({
+      ...REGISTER_LIST_PACKAGE,
+      name: packageName("slice-registers"),
+      tables: [],
+      idKinds: [],
+    });
+    const met = (addresses: readonly string[]) =>
+      transact(store, EVENT, (tx) => {
+        noteFileMet(listOf(w), tx, read, "contributions_2024", { addresses, headingAddresses: [], told: null });
+        return { ok: true, value: true } as const;
+      });
+    value(met([`${RECORDS}/contributions_2024.csv`]));
+    assert.deepEqual([describedNow(listOf(w), register)?.useLimit, moved], [null, []]);
+    const led = [`${RECORDS}/contributions_2024.csv`, "https://bulk.fec.example.gov/2024.csv"];
+    value(met(led));
+    value(met(led));
+    assert.deepEqual([describedNow(listOf(w), register)?.useLimit, moved], [fecTold, [register, "use_limit_changed"]]);
   },
 
   "asking a source tells how big a register is, and says why where it can't be read": async (state, env) => {
@@ -330,6 +399,14 @@ export const Cases = casesObject({
     // The pace of a host is another package's, so each asking comes a while after the last.
     w.clock.advance(HOUR);
     assert.equal(factsOf(await w.ask("bo", measureRegister, { register })).reason, "no_rows");
+    // What is served in a file's place is not taken for the file, and what is known of it stays.
+    serve(w, one.address, "Service unavailable, try later");
+    w.clock.advance(HOUR);
+    const instead = await w.ask("bo", measureRegister, { register });
+    assert.deepEqual([factsOf(instead).reason, factsOf(instead).part], ["not_that_register", "one"]);
+    const kept = registerOf(listOf(w), await w.as("bo"), register)?.parts[0];
+    assert.deepEqual([kept?.rows.figure, kept?.bytes.figure], [2, small.length]);
+    serve(w, one.address, small);
     const line = "A. Reyes of the harbour,10,1\n";
     const large = `Contributor,Amount,Filing ID\n${line.repeat(30_000)}`;
     serve(w, two.address, large);
@@ -356,6 +433,48 @@ export const Cases = casesObject({
     const holds = { ...w.here.members.get("bo"), contributes: false } as never;
     w.here.members.set("bo", holds);
     assert.equal(await w.refused("bo", measureRegister, { register }), "capability_missing");
+  },
+
+  "a source that gives nothing now keeps none of the other files of a register from being asked": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const busy = "https://busy.example.gov/one.csv";
+    const files = [
+      { name: "one", address: busy, inside: null },
+      { name: "two", address: `${RECORDS}/two.csv`, inside: null },
+    ] as const;
+    serve(w, files[1].address, "Contributor,Amount,Filing ID\nA. Reyes,10,1\n");
+    answering(w, ({ address }) => (address === busy ? { status: 429 } : null));
+    const { register } = await w.done("ann", nameRegister, statedOf({ read: readOf({ files }) }));
+    const answer = await w.ask("bo", measureRegister, { register });
+    assert.deepEqual([factsOf(answer).reason, factsOf(answer).part], ["source_refused", "one"]);
+    const parts = registerOf(listOf(w), await w.as("bo"), register)?.parts;
+    assert.deepEqual(
+      parts?.map(({ rows }) => rows.figure),
+      [null, 1],
+    );
+
+    // Where each asking takes all its time, the file that gave nothing goes behind the others.
+    const slow = ["three", "four"].map((name) => ({
+      name,
+      address: `https://${name}.example.gov/x.csv`,
+      inside: null,
+    }));
+    const late = await w.done(
+      "ann",
+      nameRegister,
+      statedOf({ address: `${RECORDS}/slow`, read: readOf({ files: slow as never }) }),
+    );
+    const asked = answering(w, ({ address }) => {
+      if (!slow.some((file) => file.address === address)) return null;
+      w.clock.advance(41_000);
+      return { status: 503 };
+    });
+    await w.ask("bo", measureRegister, { register: late.register });
+    await w.ask("bo", measureRegister, { register: late.register });
+    assert.deepEqual([...new Set(asked)], [slow[0]?.address, slow[1]?.address]);
   },
 
   "a file is looked at, at its address or in a document, and none of its cells is kept": async (state, env) => {
@@ -392,7 +511,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", lookAtRegister, limited), "document_limited");
     assert.equal(await w.refused("dee", lookAtRegister, limited), "document_unknown");
     const nowhere = { file: { address: "https://team.example.org/x" }, inside: null, form: null };
-    assert.equal(await w.refused("ann", lookAtRegister, nowhere), "own_host");
+    const refused = await w.ask("ann", lookAtRegister, nowhere);
+    assert.deepEqual([refused.ok || refused.code, factsOf(refused).field], ["own_host", "file_address"]);
+    const astray = { ...CSV, headings: { stand: "at_address", address: "nonsense" } } as const;
+    const unread = await w.ask("ann", lookAtRegister, { file: { address }, inside: null, form: astray });
+    assert.deepEqual([unread.ok || unread.code, factsOf(unread).field], ["address_malformed", "headings_address"]);
   },
 
   "a register's file is opened as the register says it is written, and one of other headings is not that register":
@@ -401,17 +524,28 @@ export const Cases = casesObject({
       const { register } = await w.done("ann", nameRegister, statedOf());
       const read = readNow(w, register);
       let asked = 0;
+      const places: number[] = [];
       const bytes = (text: string): RegisterBytes => ({
         size: text.length,
         from: async function* (offset) {
           asked += 1;
+          places.push(offset);
           yield bytesOf(text).subarray(offset);
         },
       });
-      const open = (text: string) => openRegisterFile(listOf(w), read, "contributions_2024", bytes(text), null);
+      const open = (text: string, from: ReadFrom | null = null) =>
+        openRegisterFile(listOf(w), read, "contributions_2024", bytes(text), null, from);
       const { told, stretch } = value(await open("filing id,Town,amount,Contributor\n1,Ellery,10,A. Reyes\n"));
       const first = value(await stretch(null, 1_000));
       assert.deepEqual([told.headings.length, first.rows.length, first.next, asked], [4, 1, null, 1]);
+      // A reading that goes on begins there, and not at the start of the file again.
+      const long = `Contributor,Amount,Filing ID\n${"A. Reyes of the harbour,10,1\n".repeat(20_000)}`;
+      const { next } = value(await value(await open(long)).stretch(null, 1));
+      places.length = 0;
+      const further = value(await open(long, next));
+      assert.ok(value(await further.stretch(next, 1)).rows.length > 1_000);
+      assert.equal(places.length, 1);
+      assert.ok((places[0] ?? 0) > 200_000);
       for (const text of [
         "Contributor,Amount\nA,1\n",
         "Contributor,Amount,Amount,Filing ID\nA,1,1,2\n",
@@ -447,9 +581,19 @@ export const Cases = casesObject({
     assert.deepEqual(listed?.rows, { figure: 13, how: "counted", at: at(START) });
     assert.deepEqual((await w.done("ann", registers, { ...all, which: "not_held" })).items, []);
 
+    // What the profiles say while only a reading goes on is kept too.
+    profilesOf(w).registers = [listedOf({ name: "Directory of lobbyists" })];
+    const file = "Lobbyist\nA. Reyes\n";
+    const bytes = {
+      size: file.length,
+      from: async function* (offset: number) {
+        yield bytesOf(file).subarray(offset);
+      },
+    };
+    value(await openRegisterFile(listOf(w), readNow(w, "ellery_lobbyists"), "directory", bytes, null, null));
     profilesOf(w).registers = [];
     const [gone] = (await w.done("ann", registers, all)).items;
-    assert.equal(gone?.name, "Lobbyist directory");
+    assert.equal(gone?.name, "Directory of lobbyists");
     const since = gone?.listed.from === "no_longer_listed" ? gone.listed.since : null;
     assert.equal(since, at(START));
     w.clock.advance(1_000);
@@ -509,14 +653,27 @@ export const Cases = casesObject({
     // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
     const year = "2024-01-01/2024-12-31";
     assert.equal(periodOf("contributions_2024.csv"), `name ${year}`);
-    assert.equal(periodOf(null, { part: "contributions_2024" }), `name ${year}`);
+    // The name a member gave a part is no word of its source.
+    assert.equal(periodOf(null, { part: "contributions_2024" }), null);
+    const nameless = { told: null, name: null, address: null, document: null, changed: null, served: null };
+    const ofProfiles = { ...read, listed: "profiles" } as const;
+    assert.equal(fileSaid(listOf(w), ctx, ofProfiles, "contributions_2024", nameless).covers?.from, "name");
+    assert.equal(periodOf(null, { address: `${RECORDS}/export?year=2024&format=csv` }), `address ${year}`);
     assert.equal(periodOf("export.csv", { address: `${RECORDS}/2024/export.csv` }), `address ${year}`);
     assert.equal(periodOf("contributions 2024-Q1.csv"), "name 2024-01-01/2024-03-31");
     assert.equal(periodOf("January 2024"), "name 2024-01-01/2024-01-31");
     assert.equal(periodOf("20240101-20240630.csv"), "name 2024-01-01/2024-06-30");
     const twoAmounts = (one: string, two: string) => ["Contributor", one, two, "Filing ID"];
     const twoWays = ["2023-2024", "2023-24", "FY2024", "report_2024_01", "2023 and 2024", "Q1 of 2024", "01022024"];
-    for (const name of [...twoWays, "export.csv"]) assert.equal(periodOf(name), null, name);
+    const unknownWords = ["first half 2024", "contributions since 2020", "winter 2024", "FYE June 2024", "form 2000"];
+    for (const name of [...twoWays, ...unknownWords, "export.csv"]) assert.equal(periodOf(name), null, name);
+    for (const query of ["$limit=2000", "$where=amount>2000", "amount=2000", "start_date=2024-01-01"]) {
+      const address = `${RECORDS}/export.csv?${query}`;
+      assert.equal(periodOf("export.csv", { address }), null, query);
+      assert.equal(said("export.csv", { address }).dated.dated, "served", query);
+    }
+    assert.equal(periodOf("20232024.csv", { address: `${RECORDS}/2024/export.csv` }), null);
+    assert.equal(periodOf("first half.csv", { address: `${RECORDS}/2024/export.csv` }), null);
     assert.equal(periodOf("contributions_2024.csv", { address: `${RECORDS}/2023/x.csv` }), null);
     assert.equal(periodOf("export", { headings: twoAmounts("Amount", "Pledged") }), null);
     const byYear = { ...read, columns: read.columns.map((one) => ({ ...one, heading: `${one.heading} 2024` })) };
@@ -536,7 +693,8 @@ export const Cases = casesObject({
     });
     const changed = new Date(START - 86_400_000).toUTCString();
     assert.equal(said("export.csv", { changed }).dated.dated, "changed");
-    assert.deepEqual(said("until 2099-01-01.csv", { document }).dated, { dated: "served", on: served });
+    assert.deepEqual(said("contributions 2099-01-01.csv", { document }).dated, { dated: "served", on: served });
+    assert.equal(said("fiscal year ended 2024-06-30.csv", { changed }).dated.dated, "changed");
     const published = {
       passage: { document, extent: paragraph(0) },
       kind: "published",
@@ -567,7 +725,12 @@ export const Cases = casesObject({
       passage: { in: "name" },
       by: null,
     });
-    for (const name of ["results.csv", "not final.csv", "preliminary and final.csv", "finalists.csv"])
-      assert.equal(said(name).standing.standing, "undetermined", name);
+    const silent = ["results.csv", "not final.csv", "preliminary and final.csv", "finalists.csv", "awaiting final.csv"];
+    for (const name of silent) assert.equal(said(name).standing.standing, "undetermined", name);
+    for (const query of ["amended=false", "final=0", "include_amended=no"])
+      assert.equal(said(null, { address: `${RECORDS}/export?${query}` }).standing.standing, "undetermined", query);
+    // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+    profilesOf(w).words = [];
+    assert.equal(said("Preliminary_results.csv").standing.standing, "undetermined");
   },
 });

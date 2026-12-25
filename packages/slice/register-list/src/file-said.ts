@@ -1,14 +1,13 @@
 // What a register's file says of itself: the period it covers, its own date and its standing, read from its headings,
 // its names and its address alone. Nothing is taken from its rows, and what can be read two ways is not told.
 
-import type { FigureStanding } from "@civicsmith/found-calc";
-import { governingZone, languageWords, type View } from "@civicsmith/found-jurisdictions";
+import { governingZone, type View } from "@civicsmith/found-jurisdictions";
 import type { InformationId } from "@civicsmith/intake-capture";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { teamTime } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { agreed, agreedDay, agreedPeriod, datesReader, type OneOf } from "./period-words.ts";
+import { agreedDay, agreedPeriod, agreedStanding, type OneOf, type Says, saysReader } from "./period-words.ts";
 import { State } from "./state.ts";
 import { headingForm } from "./values.ts";
 
@@ -21,40 +20,6 @@ function told<T>(sources: readonly Source<T>[], agree: (all: readonly OneOf<T>[]
   if (one === null || one === "unsure") return null;
   const from = sources.find(({ says }) => says === one)?.from;
   return from === undefined ? null : { ...one, from };
-}
-
-// ---- standing ----
-
-/** The words of a file's source for how final its figures are, by the language they are of. */
-const STANDINGS: Readonly<Record<string, Readonly<Record<string, FigureStanding>>>> = {
-  en: {
-    partial: "partial",
-    preliminary: "preliminary",
-    prelim: "preliminary",
-    provisional: "preliminary",
-    final: "final",
-    amended: "amended",
-    revised: "amended",
-  },
-};
-/** Words that turn the one after or beside them round, so that a text holding one is told of no standing. */
-const TURNING = new Set(["not", "non", "un", "semi", "pre", "unofficial", "until", "before"]);
-const isSame = (a: FigureStanding, b: FigureStanding): boolean => a === b;
-const agreedStanding = (all: readonly OneOf<FigureStanding>[]) => agreed(all, isSame);
-/** Reads a text for a standing. A source says it in its own words, and undetermined is what stays where it says none. */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-function standingReader(view: View): (text: string) => OneOf<FigureStanding> {
-  const held = languageWords(view);
-  const known = held.ok ? (STANDINGS[held.words.language] ?? {}) : {};
-  return (text) => {
-    const words = text.match(/\p{L}+/gu) ?? [];
-    const said = words.flatMap((word) => {
-      const is = Object.hasOwn(known, word.toLowerCase()) ? known[word.toLowerCase()] : undefined;
-      return is === undefined ? [] : [{ is, words: word }];
-    });
-    if (said.length > 0 && words.some((word) => TURNING.has(word.toLowerCase()))) return "unsure";
-    return agreedStanding(said);
-  };
 }
 
 // ---- the texts that are read ----
@@ -75,75 +40,59 @@ function byHeadings<T>(
   const says = headings.filter((heading) => amounts.has(headingForm(heading))).map(reads);
   return says.includes(null) ? null : agree(says);
 }
-/** What each text that is read says, in the order in which the first that says it is named. */
-const sources = <T>(
-  read: C.RegisterRead,
-  headings: readonly string[],
-  names: readonly string[],
-  path: string | null,
-  reads: (text: string) => OneOf<T>,
-  agree: (all: readonly OneOf<T>[]) => OneOf<T>,
-): readonly Source<T>[] => [
-  { from: "headings", says: byHeadings(read, headings, reads, agree) },
-  ...names.map((name) => ({ from: "name" as const, says: reads(name) })),
-  ...(path === null ? [] : [{ from: "address" as const, says: reads(path) }]),
-];
-/** An address without its scheme and host, as a person reads it. */
-function pathOf(address: string): string {
-  let path = address.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, "").replace(/#.*$/, "");
+/** The texts of an address without its scheme and host, as a person reads them: its path, and each thing asked of it. */
+function textsOf(address: string): readonly [path: string, ...asked: string[]] {
+  const bare = address.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, "").replace(/#.*$/, "");
+  const [path = "", ...query] = bare.split("?");
+  const asked = query.join("?").split("&");
+  return [readable(path), ...asked.map((one) => readable(one.replaceAll("+", " ")))];
+}
+function readable(text: string): string {
   try {
-    path = decodeURIComponent(path);
+    return decodeURIComponent(text);
   } catch {
     // A mark that is no character stays as it is written.
+    return text;
   }
-  return path;
 }
 const isText = (value: string | null | undefined): value is string => typeof value === "string" && value !== "";
 
 export const fileSaid: typeof C.fileSaid = (list, ctx, read, part, file) => {
   const state = State.of(list);
-  const view = state.given.view();
+  const { view, words } = state.now();
+  const says = saysReader(view, words);
   const headings = file.told?.headings ?? [];
-  const names = [
-    file.told?.inside,
-    file.name,
-    read.files.find((one) => one.part === part)?.name,
-    read.files.find((one) => one.part === part)?.inside,
-  ].filter(isText);
-  const path = file.address === null ? null : pathOf(file.address);
-  const datesIn = datesReader(view);
-  const period = told(
-    sources(read, headings, names, path, (one) => datesIn(one).period, agreedPeriod),
-    agreedPeriod,
-  );
-  const day = told(
-    sources(read, headings, names, path, (one) => datesIn(one).day, agreedDay),
-    agreedDay,
-  );
+  // What a member calls a part of a register they named is their word and not the source's.
+  const listed = read.listed === "profiles" ? read.files.find((one) => one.part === part) : undefined;
+  const names = [file.told?.inside, file.name, listed?.name, listed?.inside].filter(isText);
+  const [path, ...asked] = file.address === null ? [""] : textsOf(file.address);
+  /** What every text says of one thing, in the order in which the first that says it is named. */
+  const from = <T>(take: (says: Says) => OneOf<T>, agree: (all: readonly OneOf<T>[]) => OneOf<T>, address: string) =>
+    told<T>(
+      [
+        { from: "headings", says: byHeadings(read, headings, (one) => take(says(one)), agree) },
+        ...names.map((name) => ({ from: "name" as const, says: take(says(name, true)) })),
+        ...[address, ...asked].map((one) => ({ from: "address" as const, says: take(says(one)) })),
+      ],
+      agree,
+    );
+  const period = from((one) => one.period, agreedPeriod, path);
+  const day = from((one) => one.day, agreedDay, path);
+  // Of an address, the file's own name and what is asked of it speak of the file; its folders are the site's.
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  const standing = from((one) => one.standing, agreedStanding, path.slice(path.lastIndexOf("/") + 1));
   return {
     covers:
       period === null
         ? null
         : { covers: { covers: "period", period: period.is }, from: period.from, words: period.words },
     dated: datedBy(state, ctx, view, day, file),
-    standing: standingOf(view, read, headings, names, path),
+    standing:
+      standing === null
+        ? { standing: "undetermined", words: null, passage: null, by: null }
+        : { standing: standing.is, words: standing.words, passage: { in: standing.from }, by: null },
   };
 };
-
-function standingOf(
-  view: View,
-  read: C.RegisterRead,
-  headings: readonly string[],
-  names: readonly string[],
-  path: string | null,
-): C.FileStanding {
-  const reads = standingReader(view);
-  // Of an address, the file's own name and what is asked of it speak of the file; its folders are the site's.
-  const last = path === null ? null : path.slice(path.replace(/\?.*$/, "").lastIndexOf("/") + 1);
-  const found = told(sources(read, headings, names, last, reads, agreedStanding), agreedStanding);
-  if (found === null) return { standing: "undetermined", words: null, passage: null, by: null };
-  return { standing: found.is, words: found.words, passage: { in: found.from }, by: null };
-}
 
 // ---- the file's own date ----
 
