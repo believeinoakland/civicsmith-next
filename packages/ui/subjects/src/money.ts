@@ -2,7 +2,7 @@
 // of somebody or something the record follows.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SetAct } from "@civicsmith/substrate-money";
 import {
   type Ask,

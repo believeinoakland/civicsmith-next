@@ -611,6 +611,7 @@ export async function whole(
       time,
       money: unread,
       organisations: unread,
+      people: unread,
       clock,
     }),
   );

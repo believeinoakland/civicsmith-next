@@ -132,11 +132,11 @@ import {
   ORGANISATIONS_WORK_KINDS,
   type Organisations,
   recordLine,
-  registerBindingReader,
   registerHypothesisTest as registerOrganisationsHypothesisTest,
   setSector,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { registerBindingReader } from "@civicsmith/substrate-people";
 import {
   type DatedFactId,
   type Event,

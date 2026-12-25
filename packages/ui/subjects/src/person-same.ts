@@ -3,7 +3,8 @@
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { ClaimBasis, ClaimKind, IdentityClaim, Line } from "@civicsmith/substrate-organisations";
+import type { Line } from "@civicsmith/substrate-organisations";
+import type { ClaimBasis, ClaimKind, IdentityClaim } from "@civicsmith/substrate-people";
 import {
   act,
   type Choice,

@@ -31,7 +31,7 @@
     "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
-    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {

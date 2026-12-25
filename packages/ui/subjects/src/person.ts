@@ -1,6 +1,6 @@
 // Person: one person, organization, office or other thing the record follows, with what the record holds of it.
 
-import type { IdentifierIs } from "@civicsmith/slice-following";
+import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type { Entity, Page } from "@civicsmith/substrate-entities";
 import type { Line } from "@civicsmith/substrate-organisations";
 import {
