@@ -264,6 +264,15 @@ function tellDocuments(
       .filter((held): held is string => held !== null && isHeld(state, held))
       .map((held) => recordSourceStatus(state.given.capturing, tx, ctx, held as Id<string>, status).ok)
       .includes(true);
+  /** Tells documents that their source serves the version met instead. A look judged again tells a policy's text of it no
+   *  second time. */
+  const tellChanged = (on: readonly (string | null)[]): boolean => {
+    const isTold = text !== null && look.told === text;
+    const isWritten = write(isTold ? on.filter((held) => held !== text) : on, "modified");
+    if (text !== null && !isTold && on.includes(text) && isHeld(state, text))
+      runIn(tx, sql`UPDATE ${LOOK} SET told = ${text} WHERE n = ${look.n}`);
+    return isWritten || (isTold && on.includes(text));
+  };
   if (found.found === "removed") {
     const isTold = !found.confirmed || goneSince(state, placeOf(look)).isConfirmed;
     return !isTold && write([before, text], "removed") ? "removed" : null;
@@ -294,14 +303,14 @@ function tellDocuments(
     if (stands === "unchanged") undone.push(text);
     else {
       undone.splice(0, undone.length, ...undone.filter((held) => held !== text));
-      write([text], stands);
+      tellChanged([text]);
     }
   }
   if (found.found === "changed" && found.judged !== "routine") {
     const isBack = write(undone, "unchanged");
     const isFlagged = came.again === true && isFlaggedBefore(state, look, before);
     const changed = [before, text].filter((held) => held !== document);
-    if (!isFlagged && write(changed, "modified")) return "modified";
+    if (!isFlagged && tellChanged(changed)) return "modified";
     return isBack ? "unchanged" : null;
   }
   // An ordinary confirmation is told for the whole team alone: a project's would tell others that somebody looks.

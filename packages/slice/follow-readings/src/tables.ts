@@ -79,14 +79,16 @@ export const READING = table(
 );
 
 /** One look. `address` is its row in `address`. `state` is of `LOOK_STATES`; `request` the capture asked for that it
- *  waits on, or `LOST`; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell; `rows` what the rows show, or why not,
- *  and `handed` what was handed on of the document it brought, each as JSON, or `due` while that is still to be done;
- *  `stale` whether a version from before it was judged after it was, so that it is judged again. What waits to be judged is found by `state`, what may be judged again, once its file is released, by `came`, and what
- *  is to be handed on by `handed`: none is kept in a table of its own. */
+ *  waits on, or `LOST`; `found` what it found, as JSON, with its code beside it in `came`, or why it could not tell;
+ *  `told` the text of a policy that it told of the version it met; `rows` what the rows show, or why not, and `handed`
+ *  what was handed on of the document it brought, each as JSON, or `due` while that is still to be done; `stale` whether
+ *  a version from before it was judged after it was, so that it is judged again. What waits to be judged is found by
+ *  `state`, what may be judged again, once its file is released, by `came`, and what is to be handed on by `handed`: none
+ *  is kept in a table of its own. */
 export const LOOK = table(
   "look",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, followed TEXT NOT NULL, address INTEGER NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, request TEXT, route TEXT, moved_to TEXT, found TEXT NOT NULL, came TEXT NOT NULL, before TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, wrote TEXT, rows TEXT, handed TEXT, stale INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, followed TEXT NOT NULL, address INTEGER NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, because TEXT NOT NULL, state TEXT NOT NULL, request TEXT, route TEXT, moved_to TEXT, found TEXT NOT NULL, came TEXT NOT NULL, before TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, wrote TEXT, told TEXT, rows TEXT, handed TEXT, stale INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_of ON ${t} (followed, at, n)`,
     sql`CREATE INDEX ${t}_in ON ${t} (reading, n)`,
     sql`CREATE INDEX ${t}_at ON ${t} (address, at, n)`,

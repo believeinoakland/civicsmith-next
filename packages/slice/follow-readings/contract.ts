@@ -783,10 +783,11 @@ export type FollowJudged = "changed" | "routine" | "undetermined";
 /** What a look writes of the source on the document (`intake/capture`'s `recordSourceStatus`), on the version served
  *  just before and, for a policy, on the one its text rests on. `modified`: a change judged `changed` or
  *  `undetermined`, of whatever is followed, a dataset and a body's records included; what cites the document is
- *  flagged, once for each such version however many looks meet it. `removed`: a confirmed removal, which flags
- *  likewise. `unchanged`: a look finds again what one of those was written for; or an ordinary confirmation, which is
- *  written only for a follow of no project and for a policy the whole team sees, a project's own being kept with its
- *  looks.
+ *  flagged, once for each such version however many looks meet it; but where a policy's address answers again after its
+ *  removal was told, with another version than the text, that is an event of its own, and the text is written so though
+ *  the version was told before. `removed`: a confirmed removal, which flags likewise. `unchanged`: a look finds again
+ *  what one of those was written for; or an ordinary confirmation, which is written only for a follow of no project and
+ *  for a policy the whole team sees, a project's own being kept with its looks.
  *
  *  These are facts of the source, told to everyone who sees the document, never by whose look. */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document

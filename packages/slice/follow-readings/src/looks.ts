@@ -29,6 +29,8 @@ export type LookKept = LookHeld & {
   readonly request: string | null;
   /** Whether a version from before it was judged after it was, so that it is judged again. */
   readonly stale: boolean;
+  /** The text of a policy that it told of the version it met, `null` for none. */
+  readonly told: string | null;
 };
 export const keptOf = (row: Row): LookKept => ({
   ...lookOf(row),
@@ -37,6 +39,7 @@ export const keptOf = (row: Row): LookKept => ({
   address: Number(row.address),
   request: row.request === null || row.request === undefined ? null : String(row.request),
   stale: Number(row.stale) === 1,
+  told: row.told === null || row.told === undefined ? null : String(row.told),
 });
 export function lookKept(state: State, n: number): LookKept | null {
   const [row] = state.rows(
