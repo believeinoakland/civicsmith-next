@@ -284,3 +284,4 @@ Written after 670 merged. It replaces every older line above on what waits for w
 - 687 merged. 688 (fc-match-reasons): way (1) being built, then lands; closes n41zqmz2g n07n6945f nt62v39rm. Tell Arch: q4qrhvshn replaces qrfn5ddzx.
 - CORRECTION: 687 has NOT merged (my watcher's last command hid the failure): ci fails in slice/import's tests; mend-w5-removed-shown running, then merged.sh 687 with n2vk7fsz0,n3vg8j359,npjqhxfv2,njxj772mg,n91sf3k3j,njctvzff1,nw7mkjnss,ncgp2ecx8. 684 and 686 are merged.
 - 687 really merged (checked).
+- Bob, 25 December 2026, about 14:45 UTC, typed to Port #16: "Save and refresh". So Port #16 starts Port #17 itself, at depth 11, by his word, once the handoff (claude/p16-records-6) is on main.

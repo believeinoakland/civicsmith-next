@@ -22,7 +22,7 @@ Nobody can ask for a complete copy yet, so nothing is reached but `sourcePartSta
 
 **Left open**
 - What `slice/export`, `slice/restore`, `kernel/store`, `tool/team-copy` and the screens owe, on the unit's page. No complete copy can be taken before.
-- The parts are made some minutes after their instant at most, since the program sets its alarm after each request; the contract promises "the run after that instant".
+- The parts may be made some minutes after the instant given, since the program sets its alarm after each request; nobody can choose from that instant on, as the contract has it.
 
 **Known faults:** none.
 
