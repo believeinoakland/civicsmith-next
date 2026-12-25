@@ -88,6 +88,8 @@ import {
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
+  aiCatalogAtGatewayBecause,
+  aiCatalogAtGatewayState,
   aiCatalogCatalogChangeWhat,
   aiCatalogCheckAnswerMet,
   aiCatalogCheckStandingBy,
@@ -98,6 +100,7 @@ import {
   aiCatalogNotOfferedWhy,
   aiCatalogOwnSearchGiven,
   aiCatalogPlanSignInBy,
+  aiCatalogRemoveOwnAiAtGateway,
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { basisUnmet } from "./slice-basis.ts";
@@ -276,6 +279,9 @@ export const VOCABULARIES = {
   "ai-catalog.listed-plan.kind": aiCatalogListedPlanKind,
   "ai-catalog.not-offered.why": aiCatalogNotOfferedWhy,
   "ai-catalog.catalog-change.what": aiCatalogCatalogChangeWhat,
+  "ai-catalog.at-gateway.state": aiCatalogAtGatewayState,
+  "ai-catalog.at-gateway.because": aiCatalogAtGatewayBecause,
+  "ai-catalog.remove-own-ai.at-gateway": aiCatalogRemoveOwnAiAtGateway,
   "ai-accounts": aiAccounts,
   "ai-accounts.account-owner.kind": aiAccountsAccountOwnerKind,
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,

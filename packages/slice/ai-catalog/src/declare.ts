@@ -51,16 +51,12 @@ const teamOrProject = either<Exclude<C.OwnerGiven, { readonly kind: "own" }>>(te
 const owner = either<C.OwnerGiven>(team, oneProject, record<{ readonly kind: "own" }>({ kind: kind("own") }));
 
 const limitsTold = list(text as Read<KeyholderLimit>, 100);
-/** The gateway's name for a custom provider the team told it of. One of the gateway's own is asked by other paths than a
- *  team's own AI has. */
-const customProvider: Read<GatewayProvider> = (value) =>
-  typeof value === "string" && /^custom-[a-z0-9_-]{1,93}$/.test(value) ? (value as GatewayProvider) : undefined;
-
-type OwnGiven = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
+type OwnGiven = ArgsOf<typeof C.saveOwnAi>["own"];
 const own = record<OwnGiven>({
   name: text,
   address: text,
-  gateway: orNull(customProvider),
+  takesKey: flag,
+  gateway: orNull(text as Read<GatewayProvider>),
   model: id,
   adapter: text,
   host: id,

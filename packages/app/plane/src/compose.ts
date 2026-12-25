@@ -552,6 +552,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       confirmPassword: credentials.confirmPassword,
       reach: {
         fetchList: service === null ? null : listSource(service),
+        gateway: fleet.keyholder,
         tester: fleet.tester,
         send: service === null ? null : sendToService(service),
       },

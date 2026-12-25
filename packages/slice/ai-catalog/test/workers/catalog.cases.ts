@@ -181,7 +181,13 @@ export const Cases = casesObject({
       assert.equal((await held(w))?.number, 1);
       const taken = "list taken with 5 plans";
       assert.deepEqual(w.accounts.told.splice(0), [taken, "settled by none"]);
-      const again = { listTaken: () => {}, planGone: () => {}, settled: async () => {} };
+      const again = {
+        listTaken: () => {},
+        planGone: () => {},
+        doorChanged: () => {},
+        keysGone: () => true,
+        settled: async () => {},
+      };
       refusedWith(registerAccountsOnPlans(w.root, again), "accounts_registered");
 
       w.published.list = await w.key.sign({ ...listOf(), number: 2 });
