@@ -1,4 +1,5 @@
-// Whether one address is another cut back: of the same host, its path where the other's begins, and nothing after it.
+// Whether one address is another cut back: of the same host, its path where the other's begins, and nothing after it;
+// and whether a text is an address and nothing more, however it is spelled.
 
 type ParsedAddress = {
   readonly host: string;
@@ -36,4 +37,16 @@ export function isCutBack(address: string, kept: string): boolean {
     to.hash === "" &&
     from.pathname.startsWith(to.pathname)
   );
+}
+
+/** Whether a text is the address given and nothing more: spaces around it, its scheme or the want of one, the letter
+ *  case of its host, the order of its query and what follows a `#` are set aside, as none of them hides what was
+ *  searched for. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function isSameAddress(text: string, address: string): boolean {
+  if (text.trim() === address.trim()) return true;
+  const [one, other] = [parsed(text), parsed(address)];
+  if (one === null || other === null) return false;
+  const query = ({ search }: ParsedAddress): string => search.slice(1).split("&").sort().join("&");
+  return one.host === other.host && one.pathname === other.pathname && query(one) === query(other);
 }

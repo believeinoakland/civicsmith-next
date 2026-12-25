@@ -1,5 +1,5 @@
 // An address cut back in receipts: every place in them that kept the longer one, in the arrivals named and in the files
-// cut from them; every other receipt as it was; and what is refused.
+// cut from them, and in the reasons of the redacted copies given; every other receipt as it was; and what is refused.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -291,6 +291,46 @@ export const Cases = casesObject({
       await recordedBefore(w, secure);
       value(await cutting(w, [secure], KEPT.replace("https:", "http:")));
       assert.deepEqual(reading(w, secure.capture)[0]?.source, secure.source, "nor is it said of one over https");
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a removal's reason, and a giver, that is the address and nothing more is cut with it; more words stay, and so does a copy not given":
+    async (s) => {
+      const w = await world(s);
+      const upload = (giver: string): Observation => ({
+        route: "upload",
+        locator: { locator: "address", address: PAID },
+        source: { source: "stated", giver },
+      });
+      const original = capture(w, digest("result"), upload(` ${PAID}`));
+      const sentence = `Found at ${PAID}, on my account.`;
+      const other = capture(w, digest("another"), upload(sentence));
+      const copyOf = (text: string) =>
+        capture(w, digest(text), {
+          route: "redacted",
+          original: original.receipt.capture,
+          originalDocument: original.document,
+          made: "here",
+          madeBy: w.ctx.ann.caller,
+          madeAt: "2026-12-21T09:00:00Z" as Instant,
+          removed: [PAID, "PAID.example.org/people/results?name=jane+doe#top", sentence].map((reason) => ({
+            class: "other",
+            reason,
+          })),
+        });
+      const [copy, left] = [copyOf("copy"), copyOf("copy left")];
+      const inCopy = capture(w, digest("in the copy"), unpackedFrom(w, digest("copy"), "a.pdf"));
+      value(await cutting(w, [copy.receipt, original.receipt, other.receipt]));
+
+      const reasons = (text: string) => {
+        const evidence = reading(w, digest(text))[0]?.hops.at(-1)?.evidence ?? "{}";
+        return JSON.parse(evidence).removed.map(({ reason }: { readonly reason: string }) => reason);
+      };
+      for (const text of ["copy", "in the copy"]) assert.deepEqual(reasons(text), [KEPT, KEPT, sentence], text);
+      assert.equal(reading(w, inCopy.receipt.capture)[0]?.addressCut, false);
+      assert.deepEqual(reading(w, digest("copy left")), [left.receipt]);
+      assert.deepEqual(reading(w, digest("result"))[0]?.source, { source: "stated", giver: KEPT });
+      assert.deepEqual(reading(w, digest("another"))[0]?.source, other.receipt.source);
     },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

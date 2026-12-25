@@ -677,9 +677,10 @@ export const receiptsAt: (
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CutUnauthored = "cut_unauthored";
 
-/** An address to cut back: the arrivals that came at it, each by its document and the instant of its receipt, the
- *  shorter address they are kept under from now on, and what the litigation hold's check answered of the whole store
- *  (`kernel/store`'s `askHold`), since one act may reach several documents. */
+/** An address to cut back: the arrivals that came at it, and beside them those of the redacted copies in whose removals
+ *  it may stand as a reason, each by its document and the instant of its receipt, the shorter address that is kept from
+ *  now on, and what the litigation hold's check answered of the whole store (`kernel/store`'s `askHold`), since one act
+ *  may reach several documents. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type ReceiptCut = {
   readonly arrivals: readonly { readonly document: Id<string>; readonly at: Instant }[];
@@ -696,17 +697,23 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of
  *  the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and
- *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
- *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
- *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
- *  led may hold the same words. What says from which address a run made the receipt's own goes too, since the two
- *  differ by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every
- *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
- *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
- *  over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part
- *  came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, it stays at
- *  its address, and only what it was fetched from is cut and what says from which address a run made it taken out: so
- *  is an arrival given whose own address keeps its words, but was made from the one cut back.
+ *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by
+ *  itself before included, unless what that one was left is shorter still: in the locators of its hops, where a file's
+ *  inner path still follows it, where an address that names no host stands whole as an origin's name, and as the
+ *  address actually fetched, whatever that was, since where the longer led may hold the same words. What says from
+ *  which address a run made the receipt's own goes too, since the two differ by a date or a number alone; and a giver
+ *  stated as that address and nothing more is stated as the shorter. In the receipt of a redacted copy given beside
+ *  them, and in each of a file cut from that copy, the shorter address takes the place of each removal's reason that is
+ *  an address at which an arrival given came, or from which it was fetched, and nothing more, however it is spelled; a
+ *  reason that holds more words stays, being its author's. A copy's receipt names its original by the bytes alone,
+ *  which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each copy of what it
+ *  cuts. All else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its
+ *  address, another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the
+ *  caller's to say. One given that has no receipt, or whose receipt states neither an address nor such a reason, is
+ *  passed over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's
+ *  part came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, it
+ *  stays at its address, and only what it was fetched from is cut and what says from which address a run made it taken
+ *  out: so is an arrival given whose own address keeps its words, but was made from the one cut back.
  *
  *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
  *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
