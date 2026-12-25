@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindRecordPackage,
   bundleHistory,
+  changeState,
   declareMechanicalOperation,
   INLINE_MAX,
   judge,
@@ -17,6 +18,7 @@ import {
   readFile,
   registerCheck,
   registerFileReferences,
+  type StateName,
   type VersionKey,
 } from "../../contract.ts";
 import {
@@ -37,6 +39,7 @@ import {
   value,
   type World,
   world,
+  writeNote,
 } from "./support.ts";
 
 const create = (w: World, fields: Fields = {}, extra: Promotion["files"] = [], body?: string): Promoted => {
@@ -292,6 +295,59 @@ export const Cases = casesObject({
     create(w, {}, [inline("edge.txt", "é".repeat(INLINE_MAX / 2))]);
   },
 
+  "a document is held to INLINE_MAX as the record completes it, so its own text can be given back": async (state) => {
+    const w = await world(state);
+    const target = { create: NOTE_NAME, year: 2026, slug: null };
+    const sized = (bytes: number) => {
+      const text = documentOf("note", { group: null });
+      const files = [inline("bundle.md", text + "x".repeat(bytes - text.length))];
+      return inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, { target, writer, files, resolves: [] }));
+    };
+    const refused = sized(INLINE_MAX);
+    refusedWith(refused, "file_oversize");
+    assert.deepEqual(!refused.ok && refused.paths, ["bundle.md"]);
+    const { bundle, version, files } = value(sized(INLINE_MAX - 30)) as Promoted;
+    assert.ok((files[0]?.bytes ?? 0) > INLINE_MAX - 30);
+    const change = { bundle, base: version, to: "verified" as StateName, reason: "It was checked." };
+    const moved = inTx(w.notesStore, (tx) => changeState(w.notes, tx, w.ctx.ann, change));
+    refusedWith(moved, "checks_failed");
+    assert.deepEqual(!moved.ok && moved.findings?.map(({ code }) => code), ["document_oversize"]);
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a document with very small and very large numbers is written, and takes a change of state": async (state) => {
+    const w = await world(state);
+    const numbers = "extra: [0.0000001, 1000000000000000000000000]";
+    const text = documentOf("note", { group: null, extra: 1 }).replace("extra: 1", numbers);
+    const write = {
+      target: { create: NOTE_NAME, year: 2026, slug: null },
+      writer,
+      files: [inline("bundle.md", text)],
+      resolves: [],
+    };
+    const { bundle, version } = value(inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, write))) as Promoted;
+    const change = { bundle, base: version, to: "verified" as StateName, reason: "It was checked." };
+    value(inTx(w.notesStore, (tx) => changeState(w.notes, tx, w.ctx.ann, change)));
+    const held = value(readBundle(w.notes, w.ctx.ann, bundle));
+    assert.deepEqual(held.fields.extra, [1e-7, 1e24]);
+  },
+
+  // canon:aj9ta0 — Every edge's target resolves
+  "a creation citing the placeholder it is judged under is refused as one citing any id not held": async (state) => {
+    const w = await world(state);
+    for (const target of ["NOTE-2026-0000", "NOTE-2026-0001"]) {
+      const files = [inline("bundle.md", documentOf("note", { references: [cites(target)] }))];
+      const write = { target: { create: NOTE_NAME, year: 2026, slug: null }, writer, files, resolves: [] };
+      const refused = inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, write));
+      refusedWith(refused, "checks_failed", target);
+      const judged = value(judge(w.notes, w.ctx.ann, write));
+      assert.deepEqual(
+        judged.map(({ code }) => code),
+        ["edge_target_unresolved"],
+      );
+    }
+  },
+
   // canon:3sxgpd — The document's own bytes are the record's word on what it is
   "a write with no readable bundle.md is refused before anything is judged": async (state) => {
     const w = await world(state);
@@ -494,6 +550,19 @@ export const Cases = casesObject({
       history.revisions.map((revision) => revision.version),
       [migrated.version, landed.version],
     );
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  "work begun before a migration is kept as a branch, whether it revises or migrates": async (state) => {
+    const w = await world(state);
+    const landed = create(w);
+    const over = { bundle: landed.bundle, base: landed.version };
+    const live = value(writeNote(w, { target: { ...over, migrateTo: 2 }, fields: { schema: "note@2" } })) as Promoted;
+    const stale = value(writeNote(w, { target: over, fields: { title: "Begun before" } }));
+    const again = value(writeNote(w, { target: { ...over, migrateTo: 2 }, fields: { schema: "note@2" } }));
+    assert.deepEqual([stale.landed, again.landed], ["diverged", "diverged"]);
+    refusedWith(writeNote(w, { target: over, fields: { schema: "note@2" } }), "stamp_changed");
+    assert.equal(value(readBundle(w.notes, w.ctx.ann, landed.bundle)).version, live.version);
   },
 
   // canon:ja743p — A mechanical write changes only its operation's declared fields

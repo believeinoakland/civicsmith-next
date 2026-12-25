@@ -17,6 +17,7 @@ import {
   readBundle,
   recordReevaluation,
   registerCheck,
+  registerEdgeKind,
   type StateName,
   type VersionKey,
 } from "../../contract.ts";
@@ -38,6 +39,7 @@ import {
   value,
   type World,
   world,
+  writeNote,
 } from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
@@ -361,6 +363,26 @@ export const Cases = casesObject({
     refusedWith(refused, "checks_failed");
     assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["edge_target_deleted"]);
   },
+
+  // canon:aj9ta0 — Every edge's target resolves
+  "an edge to a deleted bundle stands only as it was held before, severed or not, and none of another kind joins it":
+    async (s) => {
+      const w = await world(s);
+      const supports = value(registerEdgeKind(w.notes, "supports", "The source supports it." as never));
+      const source = create(w);
+      const holder = create(w, { references: [cites(source.bundle)] });
+      value(remove(w, source));
+      const codes = (outcome: ReturnType<typeof writeNote>) =>
+        outcome.ok ? [] : outcome.findings?.map(({ code }) => code);
+      const severed = cites(source.bundle, "severed");
+      assert.deepEqual(codes(writeNote(w, { fields: { references: [severed] } })), ["edge_target_deleted"]);
+      const target = { bundle: holder.bundle, base: holder.version };
+      for (const status of ["confirmed", "severed"]) {
+        const joined = [cites(source.bundle), { ...cites(source.bundle, status), kind: supports }];
+        assert.deepEqual(codes(writeNote(w, { target, fields: { references: joined } })), ["edge_target_deleted"]);
+      }
+      assert.deepEqual(codes(writeNote(w, { target, fields: { references: [severed] } })), []);
+    },
 
   // canon:vts0jw — A deletion needs a reason, preservation and a cascade
   // canon:tnxf4b — The removal of cited material is never silent

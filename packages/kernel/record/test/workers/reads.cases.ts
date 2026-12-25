@@ -11,6 +11,7 @@ import {
   deleteBundle,
   dependentsOf,
   type FeedPosition,
+  flagOn,
   onProject,
   type Promoted,
   promote,
@@ -83,6 +84,7 @@ export const Cases = casesObject({
       "another project's hold does not reach it",
     );
     refusedWith(readBundle(w.casesHold, w.ctx.scheduler, landed.bundle), "bundle_unknown", "a hold not opened");
+    refusedWith(flagOn(w.casesHold, w.ctx.scheduler, note(w).bundle), "bundle_unknown", "nor its flag, a note's too");
     assert.throws(
       () =>
         inTx(caseStore(w), (tx) =>
