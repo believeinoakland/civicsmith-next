@@ -815,6 +815,10 @@ export const documentDeletion = (material: Sha256Hex, reason = "It showed someth
 });
 export const withdrawal = (reason: string): EntryBody => ({ kind: "withdrawal", shelf: "listed", reason });
 
+/** The consumers of a firing, but for the one of `slice/publication` that runs at each and asks for no alarm. */
+export const ranOf = ({ ran }: { readonly ran: readonly string[] }): readonly string[] =>
+  ran.filter((one) => one !== "late-archives");
+
 /** The document whose captured copy a body states: one of its own for each file, and none where it states no copy. */
 const broughtBy = (body: EntryBody): Id<string> | null =>
   "captured" in body && body.captured !== null ? id(`INFO-2026-${body.captured.sha256.slice(0, 16)}`) : null;

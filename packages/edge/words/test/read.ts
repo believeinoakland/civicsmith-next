@@ -198,6 +198,9 @@ export const READ_AS: Readonly<
   "slice/find": {
     find: ["MarksReader"],
   },
+  "slice/docket": {
+    "public-docket": ["DeletionGround"],
+  },
   "slice/looks": {
     looks: ["HeldFromUse", "TextStateUndetermined"],
   },

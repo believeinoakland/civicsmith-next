@@ -38,6 +38,7 @@ import {
   page,
   place,
   publish,
+  ranOf,
   refused,
   response,
   settle,
@@ -461,14 +462,14 @@ export const Cases = casesObject({
     }
     assert.equal(w.alarm.at, null);
     const { fire, heal } = await import("@civicsmith/kernel-scheduler");
-    assert.deepEqual((await fire(w.scheduler)).ran, []);
+    assert.deepEqual(ranOf(await fire(w.scheduler)), []);
     w.now.revoked.set(keyOf(w, BO_M).key, true);
     w.clock.advance(6_000);
     assert.notEqual(await heal(w.scheduler), null);
-    assert.deepEqual((await fire(w.scheduler)).ran, ["public-keys"]);
+    assert.deepEqual(ranOf(await fire(w.scheduler)), ["public-keys"]);
     w.now.openings.push(opened(w, of, [LEASE_Q], 2));
-    assert.deepEqual((await fire(w.scheduler)).ran, ["public-seals"]);
-    assert.deepEqual((await fire(w.scheduler)).ran, []);
+    assert.deepEqual(ranOf(await fire(w.scheduler)), ["public-seals"]);
+    assert.deepEqual(ranOf(await fire(w.scheduler)), []);
   },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

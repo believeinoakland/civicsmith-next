@@ -15,7 +15,7 @@ import {
   type IdentitySettings,
   teamIdentityOf,
 } from "../../contract.ts";
-import { ANA_M, act, ask, DAY, type DomainAnswer, now, ORIGIN, settle, type World, world } from "./support.ts";
+import { ANA_M, act, ask, DAY, type DomainAnswer, now, ORIGIN, ranOf, settle, type World, world } from "./support.ts";
 
 const HOST = "harbor.example.org";
 const HOUR = 60 * 60_000;
@@ -339,7 +339,7 @@ export const Cases = casesObject({
     const before = claim(w);
     while (w.asked.length < 7) await new Promise((done) => setTimeout(done, 1));
     // While a check waits, the consumer makes none beside it.
-    assert.deepEqual((await fire(w.scheduler)).ran, []);
+    assert.deepEqual(ranOf(await fire(w.scheduler)), []);
     w.now.origin = "https://moved.example.org";
     moving();
     assert.deepEqual(verdictOf(await before), null);
