@@ -127,13 +127,13 @@ const placeOf = (standing: C.StandingTold | FigureStanding): number | null => {
   const place = is === "undetermined" ? -1 : figureStandings.indexOf(is as FigureStanding);
   return place < 0 ? null : place;
 };
-/** How another document's state stands to the one asked of, whose own standing is `mine`. */
+/** How another document's state stands to the one asked of, whose own standing is `mine`: by the standings, whatever the
+ *  dates say, and by the dates where the standings are alike. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 function stateBy(mine: number | null, theirs: number | null, dated: Told): Told {
   if (mine === null || theirs === null) return "undetermined";
   if (mine === theirs) return dated;
-  const settled = theirs > mine ? "later" : "earlier";
-  return dated === "undetermined" || dated === settled ? settled : "undetermined";
+  return theirs > mine ? "later" : "earlier";
 }
 
 type Holder = {

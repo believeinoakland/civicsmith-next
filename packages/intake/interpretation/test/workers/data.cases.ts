@@ -192,7 +192,7 @@ export const Cases = casesObject({
   },
   // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-  "which of two is the later isn't told where a standing is lacking or the dates point the other way, nor that two measure the same":
+  "the more final of two is the later whatever their dates, which isn't told where a standing is lacking, nor that two measure the same":
     async (durable, env) => {
       const w = await world(durable, env, { text: true });
       await w.entity("institution", CITY);
@@ -209,7 +209,11 @@ export const Cases = casesObject({
       await dated(w, partial, "2026-12-03");
       assert.deepEqual(brief(await states(w, "ann", { document: certified })), [
         [silent, "undetermined", "later"],
-        [partial, "undetermined", "later"],
+        [partial, "earlier", "later"],
+      ]);
+      assert.deepEqual(brief(await states(w, "ann", { document: partial })), [
+        [certified, "later", "earlier"],
+        [silent, "undetermined", "earlier"],
       ]);
       const { measures, period, standing } = described("preliminary").described;
       const none = async (other: object) => states(w, "ann", { described: { measures, period, standing, ...other } });

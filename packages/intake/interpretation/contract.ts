@@ -1261,12 +1261,11 @@ export type DataDescribed = {
 };
 
 /** Another document that holds the same data, and how settled it says that is. `dated` is whether it is the later or the
- *  earlier by the two documents' own dates (`statedOrder` of `substrate/time`). `state` is `later` where it holds the data
- *  in a later or more final state, a standing further on in `figureStandings` of `found/calc` being the more final, and
- *  `earlier` where the one asked of does. Where the order of the dates isn't told, as of data only described, which has
- *  none, it goes by the standings alone; where the standings are alike, by the dates alone. It is `undetermined`, and
- *  nobody is to be held up by it, where either standing isn't told, where neither tells the two apart, or where the
- *  standings and the dates point opposite ways. */
+ *  earlier by the two documents' own dates (`statedOrder` of `substrate/time`), which data only described has none of.
+ *  `state` is `later` where it holds the data in a later or more final state, and `earlier` where the one asked of does.
+ *  The standings decide it first, whatever the dates say: one further on in `figureStandings` of `found/calc` is the more
+ *  final. Only where the standings are told and alike do the dates decide. It is `undetermined`, and nobody is to be held
+ *  up by it, where either standing isn't told, or where the standings are alike and the order of the dates isn't told. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DataState = {

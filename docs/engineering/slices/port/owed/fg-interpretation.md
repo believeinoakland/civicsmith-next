@@ -2,7 +2,7 @@
 
 ## Met
 
-- `intake/interpretation`: "what a document says of the data it holds: what it measures, for which period, and its standing with the passage, else undetermined; read or stated by a member", and "one read: whether the call may see a document that holds the same data in a later or more final state, and which" ([`rulings-figures.md`](rulings-figures.md), "a lesser document (715)", its first line): the content `data` of a reading (`DataStated`), stated (`stateReading`) or proposed and taken up; and `statesOfData`, which goes by the documents' own dates and by how settled each is, or by whichever of the two tells them apart, and tells those in a later state first.
+- `intake/interpretation`: "what a document says of the data it holds: what it measures, for which period, and its standing with the passage, else undetermined; read or stated by a member", and "one read: whether the call may see a document that holds the same data in a later or more final state, and which" ([`rulings-figures.md`](rulings-figures.md), "a lesser document (715)", its first line): the content `data` of a reading (`DataStated`), stated (`stateReading`) or proposed and taken up; and `statesOfData`, which goes by how settled each says its data is, whatever their dates, and by the documents' own dates where both are as settled, and tells those in a later state first.
 - `intake/interpretation`: "one read by its handle, for a document and in the call's sight: the standing of the data the document holds" ([`fg-contradiction-papers.md`](fg-contradiction-papers.md)): `standingOfData`. Data whose standing nobody found, beside other data whose standing is told, makes it `several`.
 - `edge/words`: the words of these codes and refusals.
 
