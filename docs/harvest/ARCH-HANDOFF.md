@@ -33,7 +33,7 @@ As of 25 December 2026, 15:40 UTC, kept by Arch #12. One page, replaced whole ea
 
 The four cuts are before Bob ("With Bob", Cuts): should he decide otherwise, that fold is drawn anew.
 
-**The complete copy** is on paper (700, item [712](rulings/712.md)): `slice/export`, `slice/restore` and `tool/team-copy`, folded (`cvtssyzww`) but for what says that one can be withdrawn. Its code comes in five landings, claude/tc-beneath first ([`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)); none can be taken before the last. `slice/restore` tells of each copy put back already (697, item [709](rulings/709.md)).
+**The complete copy** is on paper (700, item [712](rulings/712.md)): `slice/export`, `slice/restore` and `tool/team-copy`, folded (`cvtssyzww`, `csjg7rtxr`). Its code comes in five landings, claude/tc-beneath first ([`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)); none can be taken before the last. `slice/restore` tells of each copy put back already (697, item [709](rulings/709.md)).
 
 **Registers, figures and lesser documents.** Bob's rulings of 25 December are recorded as items [713](rulings/713.md) to [715](rulings/715.md) and folded (`cgsbx9mgg`, `cmm9w3bn3`, `cw7nbx6kd`, `cafavkcw5`); no older file of a register is stopped. Nothing of them is built. The contracts of `slice/registers` and `slice/register-imports` are to be written anew by [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md) before their code. The same page says what the others owe, in what order, and that `substrate/money` is cut first, by a drawing that Bob sees.
 
@@ -54,7 +54,7 @@ All in `docs/canon-index/population/rulings/`. A fold sets an entry's whole text
   - `fold-689-template-purpose-WAITS.json` (`mnvwe4`): `qg9pw6yc9`.
   - `fold-692-phase-start-WAITS.json` (`ztvdcy`): `qc5c2wp2h`.
   - `fold-695-run-waits-WAITS.json` (`r5nsz0`): `qwfc7128e`.
-  - `fold-712-copy-stopped-WAITS.json` (`cvdzrd`, `2qtvrv`, `pg8wrt`, `y830vm`): `qtwdp4caf`, option 1. Its reason says what changes with options 2 and 3.
+  - `fold-712-copy-stopped.json` is applied (`csjg7rtxr`) under item 494, option 1; `qtwdp4caf` stays open, and his answer governs.
 - **To apply one:** `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in the next item.
 - **Retired with code:** `8tgk19` with `slice/litigation-holds`, `pwvwan` with `slice/escalation`, `thntxt` with `slice/assistant`.
 - **To be drawn:** `intake/file-safety` in three (642), should Bob agree (`qy191a3bt`).
