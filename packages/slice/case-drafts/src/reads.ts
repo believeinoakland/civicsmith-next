@@ -1,22 +1,21 @@
-// Reading a project's drafts: the list, one draft as it is written, and who read its statement of what was left out.
-
-import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Row, sql } from "@civicsmith/kernel-store";
+// Reading a project's drafts: the list, and one draft as it is written.
+import { sql } from "@civicsmith/kernel-store";
+import { publishedEdition, removedFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type Draft, draftOf, entered, liveGrants, reach, saidBy } from "./drafts.ts";
-import { byOf } from "./drawing.ts";
+import { changeOf, type Draft, draftOf, entered, reach } from "./drafts.ts";
 import { keepsVersions } from "./keeping.ts";
 import { DRAFTS_PAGE_MAX } from "./limits.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { partsOf } from "./parts.ts";
 import { afterIn, positionIn } from "./positions.ts";
-import type { RunOf } from "./runs.ts";
+import type { AnswerOf, RunOf } from "./runs.ts";
 import { Eyes, shownTo } from "./sight.ts";
 import type { Shelf } from "./state.ts";
-import { DRAFT, READING } from "./tables.ts";
-import { json, limitOf } from "./values.ts";
+import { DRAFT } from "./tables.ts";
+import { limitOf } from "./values.ts";
 
 function listed(shelf: Shelf, draft: Draft, title: string | null): C.DraftListed {
+  const { lastChange, readers } = changeOf(shelf, draft);
   return {
     draft: draft.id,
     stands: draft.stands,
@@ -24,9 +23,9 @@ function listed(shelf: Shelf, draft: Draft, title: string | null): C.DraftListed
     startedBy: draft.startedBy,
     startedAt: draft.startedAt,
     author: draft.author,
-    lastChange: draft.lastChange,
+    lastChange,
     aside: draft.isAside,
-    readers: liveGrants(shelf, draft).length,
+    readers,
   };
 }
 
@@ -54,27 +53,22 @@ export const readRun: RunOf<typeof C.readDraft> = async (state, ctx, args) => {
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   const parts = shownTo(new Eyes(shelf, ctx), partsOf(shelf, draft.id));
-  return accept({ ...listed(shelf, draft, parts.title.words), parts, keepsVersions: keepsVersions(shelf, draft.id) });
+  return accept({
+    ...listed(shelf, draft, parts.title.words),
+    parts,
+    keepsVersions: keepsVersions(shelf, draft.id),
+    before: takenBefore(shelf, draft),
+  });
 };
 
-/** The acknowledgments that stand: each of the statement at the stamp it has now, one for each member or reader. */
-// canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
-export function standingReadings(shelf: Shelf, draft: string, leftOut: C.DraftParts["left_out"]): readonly Row[] {
-  if (leftOut.words === null) return [];
-  const rows = shelf.rows(
-    sql`SELECT * FROM ${READING} WHERE project = ${shelf.project} AND draft = ${draft} AND stamp = ${leftOut.stamp} ORDER BY n`,
-  );
-  const whose = (row: Row): string => String(row.member ?? row.grant_id);
-  return rows.filter((row, at) => rows.findIndex((other) => whose(other) === whose(row)) === at);
+/** What was taken since from the edition a draft would follow, or the stamp that says it was deleted whole; `null` for a
+ *  draft that follows none. */
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+function takenBefore(shelf: Shelf, { stands }: Draft): AnswerOf<typeof C.readDraft>["before"] {
+  if (stands.as !== "next_edition" || stands.edition === 1) return null;
+  const before = { case: stands.case, edition: stands.edition - 1 };
+  const { publication } = shelf.state.given;
+  const { stamps } = must(publishedEdition(publication, before), "the edition before").standing;
+  const deleted = stamps.find((stamp) => stamp.is === "deleted");
+  return deleted === undefined ? must(removedFrom(publication, before), "asking of the edition before") : { deleted };
 }
-
-// canon:mgt8j7 — A second person's check of the statement is disclosed, never enforced
-export const readingsOf = (shelf: Shelf, draft: string, leftOut: C.DraftParts["left_out"]): C.StatementReadings => ({
-  writer: leftOut.by,
-  read: standingReadings(shelf, draft, leftOut).map((row) => ({
-    by: byOf(shelf, row),
-    words: saidBy(shelf, String(row.reading)),
-    removed: row.removed === null ? null : json(row.removed),
-    at: String(row.at) as Instant,
-  })),
-});

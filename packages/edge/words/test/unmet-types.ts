@@ -214,16 +214,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "fleet/sheet-worker": {
     between_programs: [
-      "CellCause",
       "CellError",
       "CellValue",
       "EngineFault",
       "NotAWorkbook",
       "OverLimit",
-      "RequestCode",
       "RequestMalformed",
-      "RouteUnknown",
-      "Unanswered",
       "UnsupportedSetting",
       "VersionAnswer",
       "WorkbookRefusal",
@@ -1158,14 +1154,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     quote: ["FixedLabel", "FixedWordKey"],
   },
   "slice/case-drafts": {
-    starting: ["ComposerRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
-    between_packages: [
-      "ComposeRefused",
-      "DraftNamedElsewhere",
-      "DraftStandsElsewhere",
-      "MissingToldTo",
-      "StatementFacts",
-    ],
+    starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
+    between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
@@ -1326,20 +1316,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "CarriedDropped",
       "CaseChecksFailed",
-      "CaseNotDrawn",
-      "CaseOtherProject",
-      "EditionHeld",
-      "EditionStale",
       "EvidenceUnsigned",
       "FileNotNamed",
       "FileUnknown",
-      "FindingEditionDiffers",
       "FindingUnsigned",
       "LinkUnpublished",
       "LinkUnstated",
       "Move",
       "PublishedReceipt",
-      "SigningMisdated",
     ],
     names: ["PublishedList"],
   },
@@ -1351,6 +1335,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/restore": {
     starting: ["RebuildRegistered"],
     between_packages: ["RestoreFault"],
+  },
+  "slice/review-copies": {
+    starting: ["ComposerRegistered", "RegistrationRefused"],
+    between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
   },
   "slice/seal-format": {
     between_packages: [

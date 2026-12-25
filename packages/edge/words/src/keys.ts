@@ -95,15 +95,17 @@ const told = (name: string, value: Said | string | number): Said => ({
 const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"]);
 const counted = <V extends string | number>(name: string, value: V): V | number =>
   typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
+/** The facts that count from zero, where a person counts from one: which sentence, entry or cite it is. */
+const TOLD_FROM_ZERO: ReadonlySet<string> = new Set(["cite", "place"]);
 
 /** The sentence that tells a refusal's fact. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Said {
-  if (fact.code === undefined)
-    return told(
-      fact.name,
-      fact.value == null ? { key: mustHave("refusal.fact-none") } : counted(fact.name, fact.value),
-    );
+  if (fact.code === undefined) {
+    const { name, value = null } = fact;
+    if (value === null) return told(name, { key: mustHave("refusal.fact-none") });
+    return told(name, typeof value === "number" && TOLD_FROM_ZERO.has(name) ? value + 1 : counted(name, value));
+  }
   const { name, code, owner = opOwner } = fact;
   return told(name, orItself(owner === null ? null : toldBy(() => foreignCodeWord(owner, code)), code));
 }

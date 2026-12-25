@@ -2,7 +2,6 @@
 // project's shelf, through which that project's rows are read and written. It holds nothing read from storage, so nothing
 // outlives a request.
 
-import type { InboxHold } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
@@ -19,7 +18,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { CaseDrafts, CaseDraftsStart, DraftComposer, DraftHolds } from "../contract.ts";
+import type { CaseDrafts, CaseDraftsStart, CopyKeeper, DraftHolds } from "../contract.ts";
 import { PIECE } from "./limits.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -29,9 +28,8 @@ const ITSELF = must(parseActor("slice-case-drafts"), "case-drafts' own name as a
 
 export class DraftsState {
   readonly given: CaseDraftsStart;
-  composer: DraftComposer | null = null;
   holds: DraftHolds | null = null;
-  #inbox: InboxHold | null = null;
+  #keeper: CopyKeeper | null = null;
 
   constructor(given: CaseDraftsStart) {
     this.given = given;
@@ -43,12 +41,17 @@ export class DraftsState {
     return given;
   }
 
-  get inbox(): InboxHold {
-    if (this.#inbox === null) throw new TypeError("case-drafts: its kind of inbox item was never bound");
-    return this.#inbox;
+  /** The keeper of copies. Before there is one, whatever asks it throws: evidence and links may be held that nobody here
+   *  can see. */
+  get keeper(): CopyKeeper {
+    if (this.#keeper === null) throw new TypeError("case-drafts: no keeper of copies is registered");
+    return this.#keeper;
   }
-  set inbox(hold: InboxHold) {
-    this.#inbox = hold;
+  /** Takes the one keeper of copies, and answers whether it was the first. */
+  keepCopiesBy(keeper: CopyKeeper): boolean {
+    if (this.#keeper !== null) return false;
+    this.#keeper = keeper;
+    return true;
   }
 
   /** The present, in milliseconds since the epoch. */
@@ -92,9 +95,13 @@ export class Shelf {
     return this.rows(statement)[0] ?? null;
   }
 
-  /** Runs the work as one transaction, attributed to the actor; a refusal it returns undoes it. */
-  transact<T, C extends string>(actor: Actor | null, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> {
-    return transact(this.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+  /** Runs the work as one transaction, attributed to the actor; a refusal it returns, whose detail is kept, undoes it. */
+  transact<T, C extends string, D extends object = Record<never, never>>(
+    actor: Actor | null,
+    work: (tx: Transaction) => Outcome<T, C, D>,
+  ): Outcome<T, C, D> {
+    const done: Outcome<T, C> = transact(this.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work);
+    return done as Outcome<T, C, D>;
   }
   /** Runs work that refuses nothing as one transaction. */
   write<T>(actor: Actor | null, work: (tx: Transaction) => T): T {

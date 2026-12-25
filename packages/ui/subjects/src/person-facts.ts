@@ -41,6 +41,7 @@ import {
   periodSaid,
 } from "./parts.ts";
 import { onceMore, type Part } from "./person-page.ts";
+import { removedOn } from "./person-removed.ts";
 
 const factRow = (names: Names, fact: PersonFact): View =>
   row({
@@ -177,15 +178,13 @@ export function removing(part: Part): ViewPart {
   const [turned, gone] = [memory.turned.lines.length > 0, memory.made.remove];
   const unread = [facts, lines].some((one) => one?.is === "refused" || one?.is === "unreached");
   const paged = turned || (lines.is === "read" && lines.value.given.next !== null);
-  // The record keeps that something was removed, and no act gives it, so no list here can tell it from nothing recorded.
-  // canon:2fvj3r — Expunging
-  const untold = note("screen.person.removed-untold");
-  if (choices.length === 0 && !unread && !paged && gone === 0) return section("screen.person.correction", untold);
+  const removed = removedOn(part);
+  if (choices.length === 0 && !unread && !paged && gone === 0) return section("screen.person.correction", removed);
   const key = `remove-${gone}`;
   return section(
     "screen.person.correction",
     together(
-      untold,
+      removed,
       fold(
         "remove",
         "screen.person.remove",
@@ -241,6 +240,8 @@ export function removing(part: Part): ViewPart {
                   ground: "",
                   removing: "",
                   removed: memory.removing,
+                  // What was just removed stands first in its list.
+                  turned: { ...memory.turned, removedLines: [], removedFacts: [] },
                 }),
             }),
             // What can never be undone is pressed once, so each removal has an act of its own; the last one keeps its

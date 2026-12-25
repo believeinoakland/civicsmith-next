@@ -14,15 +14,16 @@ import { timeline as timelineImpl } from "./src/timeline.ts";
 
 /** People, at `/app/people`: the directory of the people and organizations the record follows, and of the offices, laws,
  *  contracts, funds and sources it follows too, which `/app/people/offices` and the like open on. Each row says who they
- *  are today and in how many documents they are named. Somebody or something is entered here. The team's own members are
- *  never among them. */
+ *  are today and in how many documents they are named. Somebody or something is entered here. Of an office it
+ *  says where it came from. The team's own members are never among them. */
 // canon:3j471j — People
 export const people: AnyScreen = defineScreen(peopleImpl);
 
 /** One person, organization, office or other thing the record follows, at `/app/person/<id>`: what is joined to it, its
  *  positions and other dated statements, what it did and said, the names it goes by, the documents that name it or may,
  *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
- *  law requires it. It opens what a view names as an `entity`. */
+ *  law requires it; and what was removed so, by its kind and its ground, never by what it said. Of an office it says where
+ *  it came from. It opens what a view names as an `entity`. */
 // canon:27322k — Person
 export const person: AnyScreen = defineScreen(personImpl);
 
@@ -71,10 +72,11 @@ export const standard: AnyScreen = defineScreen(standardImpl);
 
 /** A figure worked out, at `/app/calculation/<id>`: what it came to and out of how many, each step of how, what went in
  *  and how good each is, and what could not be counted, told apart. A member has one worked out from a table's rows, from
- *  the figures of a trail or from what another was worked out from, and accepts it; hands in a spreadsheet of their own
- *  and ties its cells to the record; and spot-checks a count, by a random sample anybody can draw again and what members
- *  saw. `/app/calculation/table-<key>` is a table read in, `/app/calculation/draw-<key>` a sample,
- *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these.
- *  It opens what a view names as a `calculation`. */
+ *  the figures of a trail or from what another was worked out from, and accepts it; hands in a spreadsheet of their own,
+ *  ties its cells to the record, has it worked out again and accepts it, whatever that finds; and spot-checks a count, by
+ *  a random sample anybody can draw again and what members saw. `/app/calculation/table-<key>` is a table read in, with
+ *  the samples drawn from its rows, `/app/calculation/draw-<key>` a sample, with each thing drawn and every visit to it,
+ *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these,
+ *  and lists the tables held and every sample drawn. It opens what a view names as a `calculation`. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

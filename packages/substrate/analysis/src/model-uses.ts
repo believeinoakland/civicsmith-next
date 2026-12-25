@@ -117,7 +117,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   read_workbook: {
     purpose:
-      "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes, its lint findings, and members' notes and checks.",
+      "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks.",
     args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
   },
   open_analysis_proposals: {

@@ -1,4 +1,5 @@
-// What one call may see of what a draft names: a question by inquiry's own read, and everything else by the composer.
+// What one call may see of what a draft names: a question by inquiry's own read, and everything else by the
+// keeper of copies.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -31,8 +32,8 @@ export class Eyes {
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   sees(cites: readonly DraftCite[]): readonly boolean[] {
     const asked = cites.filter((cite) => !OWN.includes(cite.to));
-    const { composer } = this.#shelf.state;
-    const answers = composer === null || asked.length === 0 ? [] : composer.sees(this.#ctx, this.#shelf.project, asked);
+    const { state, project } = this.#shelf;
+    const answers = asked.length === 0 ? [] : state.keeper.sees(this.#ctx, project, asked);
     let next = 0;
     return cites.map((cite) => {
       if (cite.to === "finding") return this.question(cite.question);
@@ -42,7 +43,7 @@ export class Eyes {
     });
   }
 }
-/** What a cite names that is judged here and never asked of the composer. */
+/** What a cite names that is judged here and never asked of the keeper. */
 const OWN: readonly DraftCite["to"][] = ["finding", "level", "exclusion", "previous_edition"];
 
 /** What a disclosure is of, as the cite that names it. */

@@ -96,7 +96,7 @@ test("what says who can see something, or warns of what leaves the team, is prot
   for (const key of [
     "authority.hidden",
     "withholding.opening-tells.giver",
-    "case-drafts.what_leaves_cannot_be_revoked",
+    "review-copies.what_leaves_cannot_be_revoked",
     "member-sign-ins.source_sees_your_address",
     "filings.starter",
     "guides.legal_information_not_legal_advice",
@@ -327,6 +327,8 @@ test("each fact a refusal tells is said in its order, by the words of its name a
       { name: "size", value: 12 },
       { name: "not_a_word_here", value: "present" },
       { name: "bound", value: null },
+      // Told from 0, and said as a person counts it.
+      { name: "place", value: 0 },
       { name: "reason", code: "present" },
       { name: "reason", code: "not_in_the_list" },
       { name: "reason", code: "link_unknown", owner: owner("intake-review") },
@@ -338,6 +340,7 @@ test("each fact a refusal tells is said in its order, by the words of its name a
     told({ key: "refusal.fact.size" }, 12),
     told("not_a_word_here", "present"),
     told({ key: "refusal.fact.bound" }, { key: "refusal.fact-none" }),
+    told({ key: "refusal.fact.place" }, 1),
     told({ key: "refusal.fact.reason" }, { key: foreignCodeWord(owner("slice-looks"), "present") }),
     told({ key: "refusal.fact.reason" }, "not_in_the_list"),
     told({ key: "refusal.fact.reason" }, { key: "refusal.review.link_unknown.says" }),
@@ -471,7 +474,7 @@ test("a page begins with what somebody outside the team can meet, is told of any
     const early = codeWord("contradiction", "undetermined");
     const asked = [
       () => say("screen.published.untitled"),
-      () => refusalWords({ code: "link_unknown", op: { name: "open_review_copy", owner: "@civicsmith/slice-case-drafts" } }).says.key,
+      () => refusalWords({ code: "link_unknown", op: { name: "open_review_copy", owner: "@civicsmith/slice-review-copies" } }).says.key,
       () => say("screen.members.title"),
       () => say(early),
       () => actWords({ name: "expunge_document" })?.label ?? null,
@@ -501,7 +504,7 @@ test("a page begins with what somebody outside the team can meet, is told of any
   };
   const whole = [
     say("screen.published.untitled"),
-    "refusal.case-drafts.link_unknown.says",
+    "refusal.review-copies.link_unknown.says",
     say("screen.members.title"),
     say(codeWord("contradiction", "undetermined")),
     "act.expunge_document.label",

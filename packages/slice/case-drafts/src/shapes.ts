@@ -86,6 +86,7 @@ const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>
   ),
   related_work: list(record({ team: text, title: text, address: text })),
   comments: list(text),
+  offices: list(text),
 };
 const written = (name: DraftPart, words: Check): Check =>
   record({ part: word(name), words: orNull(words), over: text, began: orNull(mark) });
@@ -113,27 +114,6 @@ const drafting = either(
   }),
 );
 export const isDrafting = (value: unknown): value is Drafting => drafting(value);
-
-export const sent = either(
-  record({ is: word("comment"), on: orNull(part), text }),
-  record({ is: word("acknowledgment"), statement: text, words: text }),
-);
-
-export const place = either(
-  record({ at: word("comment"), comment: text }),
-  record({ at: word("acknowledgment"), by: either(record({ member: text }), record({ grant: text })), when: text }),
-  record({ at: word("recipient"), grant: text }),
-  record({ at: word("proposal"), proposal: text }),
-  record({ at: word("part"), part }),
-  record({ at: word("kept_version"), version: text }),
-);
-/** A ground of one of the four forms, each with its own fields alone. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export const ground = either(
-  record({ ground: word("unlawful_to_hold", "confidential") }),
-  record({ ground: word("court_order"), order: text }),
-  record({ ground: word("lawful_demand"), demandKind: text, demand: text }),
-);
 
 export type Parser<A> = (input: unknown) => Outcome<A, ArgumentsMalformed>;
 /** A parser for arguments of the given fields: an object holding each and nothing else. */

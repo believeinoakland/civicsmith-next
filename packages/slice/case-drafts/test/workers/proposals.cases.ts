@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { publish } from "./editions.ts";
-import { type CallerName, id, MINE, onFinding, says, TIPS, type World, world } from "./support.ts";
+import { type CallerName, factsOf, id, MINE, onFinding, says, TIPS, type World, world } from "./support.ts";
 
 const fact = (text: string, given: object = {}) => says(text, { as: "fact", ...given }) as never;
 const account = (draft: string, ...sentences: readonly never[]) =>
@@ -135,13 +135,17 @@ export const Cases = casesObject({
       value: { draft, stamps: [{ part: "account", stamp: (await w.shown(draft)).parts.account.stamp }], drawn: true },
     });
     assert.deepEqual(await part(), [["It was leased."], "bo", { proposal: one, edited: false }]);
-    assert.deepEqual((await w.copy(draft)).copy.began, [{ part: "account", then: "adopted" }]);
+    assert.deepEqual(w.held(draft).began, [{ part: "account", then: "adopted" }]);
     assert.deepEqual(await take(w, draft, one, AS_PROPOSED), { ok: false, code: "drafting_unknown" });
 
     const two = await held(w, "run", words);
     const edited = { uptake: "edited", content: account(draft, fact("The harbor was leased.")) };
     const reason = { uptake: "edited", content: account(draft, fact("We care.", { as: "own_reason" })) };
-    assert.deepEqual(await take(w, draft, two, reason), { ok: false, code: "stated_as_refused" });
+    const refusal = await take(w, draft, two, reason);
+    assert.deepEqual(
+      [refusal.ok ? "" : refusal.code, factsOf(refusal)],
+      ["stated_as_refused", { part: "account", place: 0 }],
+    );
     assert.equal((await take(w, draft, two, edited)).ok, true);
     assert.deepEqual(await part(), [["The harbor was leased."], "bo", { proposal: two, edited: true }]);
 
@@ -189,7 +193,7 @@ export const Cases = casesObject({
     const draft = await w.start();
     const [a, b] = [fact("It was leased."), fact("Nobody voted.")];
     const own = (...sentences: readonly never[]) => ({ uptake: "own_words", content: account(draft, ...sentences) });
-    const began = async () => [(await w.shown(draft)).parts.account.began, (await w.copy(draft)).copy.began];
+    const began = async () => [(await w.shown(draft)).parts.account.began, w.held(draft).began];
     const whole = await held(w, "run", account(draft, a, b));
     assert.equal((await take(w, draft, whole, own(fact(" It was leased. "), b))).ok, true);
     assert.deepEqual(await began(), [{ proposal: whole, edited: false }, [{ part: "account", then: "adopted" }]]);
@@ -236,7 +240,7 @@ export const Cases = casesObject({
     const secret = { to: "calculation", calculation: "CALC-SECRET" };
     const hidden = await held(w, "run", account(draft, fact("It adds up.", { cites: [secret] })));
     const plain = await held(w, "run", account(draft, fact("It was leased.")));
-    w.composing.hidden.add("CALC-SECRET");
+    w.copies.hidden.add("CALC-SECRET");
     assert.deepEqual(
       (await open(w)).map((one) => one.id),
       [plain],
@@ -255,7 +259,7 @@ export const Cases = casesObject({
       "It says too little.",
     ]);
     assert.deepEqual(await aside(plain), { ok: false, code: "drafting_unknown" });
-    w.composing.hidden.clear();
+    w.copies.hidden.clear();
     assert.deepEqual(
       (await open(w)).map((one) => one.id),
       [hidden],
@@ -311,7 +315,9 @@ export const Cases = casesObject({
     const most = C.DRAFT_LIMITS.openProposals;
     const first = await held(w, "run", account(draft, fact("Number 0.")));
     for (let n = 1; n < most; n += 1) await held(w, "run", account(draft, fact(`Number ${n}.`)));
-    assert.equal(code(await propose(w, "run", account(draft, fact("One more.")))), "too_many");
+    // The limit alone is told: how many there are would count one that the caller may not see.
+    const past = await propose(w, "run", account(draft, fact("One more.")));
+    assert.deepEqual([code(past), factsOf(past)], ["too_many", { bound: most }]);
     assert.equal((await open(w, "bo", { limit: 200 })).length, most);
     await w.done("bo", C.setDraftingAside, { project: TIPS, proposal: first, reason: null } as never);
     assert.equal(code(await propose(w, "run", account(draft, fact("One more.")))), "accepted");
