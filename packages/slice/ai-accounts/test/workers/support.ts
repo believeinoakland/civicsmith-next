@@ -1,10 +1,8 @@
 // Helpers shared by the cases run in workerd: the store over the case's own object; authority, credentials, instance,
-// the scheduler and the catalog started as the composition root starts them; this package over them, with fakes of what reaches
-// outside; and members, projects and accounts made through the contracts.
+// the scheduler and the catalog started as the composition root starts them; this package over them, with fakes of what
+// reaches outside and a stand-in for the use of accounts; and members, projects and accounts made through the contracts.
 import assert from "node:assert/strict";
-import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
 import { type ConnectionName, type GatewayProvider, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
-import type { PassMarks } from "@civicsmith/found-ai-gate";
 import {
   AUTHORITY_PACKAGE,
   type Cover,
@@ -46,7 +44,6 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { INSTANCE_PACKAGE, startInstance } from "@civicsmith/kernel-instance";
 import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   type Answer,
@@ -81,6 +78,7 @@ import {
   registerHoldCheck,
   run,
   sql,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import {
@@ -90,32 +88,31 @@ import {
   keepAwayReader,
   type OwnerGiven,
   type Recipient,
-  type SendToService,
   type SignedList,
   startAiCatalog,
 } from "@civicsmith/slice-ai-catalog";
 import {
+  type AccountToPay,
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
   type AiAccount,
+  type AiAccountId,
   type AiAccountsReach,
-  accountsForWork,
-  type CallMade,
-  type Chosen,
+  type Amount,
+  accountsHeld,
   type ConnectionGiven,
   confirmKeyEntered,
   connectAccount,
   type KeyPlace,
-  type OpeningSent,
-  type ProviderTrouble,
+  type LimitUsed,
+  registerUseOfAccounts,
   startAiAccounts,
   suggestionsReader,
   switchAccount,
-  type UseAsked,
-  type UseHoldId,
+  type WorkToPay,
 } from "../../contract.ts";
-import { MARKS, type Reads } from "./gate.ts";
+import { MARKS } from "./gate.ts";
 import { KEYS, listOf, NORTH } from "./lists.ts";
 import { fakeKeyholder, fakePrograms, PLANTED } from "./routes.ts";
 import { type ListKey, listKey } from "./signing.ts";
@@ -140,8 +137,8 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 export const PASSWORD = "a long enough password";
-export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
-export const OTHER_QUESTION = "QUES-2026-zyxwvuts87654321" as Id<string>;
+const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
+
 export { PLANTED };
 /** Every limit there is to be told of, for a case that is not about them. */
 export const LIMITS = keyholderLimits;
@@ -166,8 +163,6 @@ export async function world(
     /** When the copy starts, where it is not when every case does. */
     readonly now?: number;
     readonly sealKey?: unknown;
-    /** The marks in force, where they are not the tests' own for every part. */
-    readonly marks?: PassMarks;
     /** The purposes this package kept secrets for, where a case is of an earlier release. */
     readonly purposes?: readonly SecretPurpose[];
     /** The founder's session, where the copy was set up already and starts again over the same store. */
@@ -210,14 +205,6 @@ export async function world(
       "sealKey" in options ? options.sealKey : "a seal key of these cases only, long enough",
     ),
   );
-  value(
-    startInstance(
-      value(bindPackage(store, INSTANCE_PACKAGE)),
-      value(bindOpsPackage(ops, INSTANCE_PACKAGE)),
-      async () => [],
-      clock,
-    ),
-  );
   let alarm: number | null = null;
   const alarmHost: AlarmHost = {
     get: async () => alarm,
@@ -257,17 +244,6 @@ export async function world(
   const programs = fakePrograms(clock);
   const holder = fakeKeyholder(clock);
   const published: { list: SignedList | null } = { list: null };
-  const sent: Parameters<SendToService>[0][] = [];
-  const service = { receives: true };
-  const tests = {
-    started: [] as Parameters<AiTester["start"]>[0][],
-    stopped: [] as string[],
-    /** What starting answers in place of beginning the test. */
-    refuses: null as Extract<Started, { readonly ok: false }>["code"] | null,
-    /** Whether the tester is reached when a test is to be stopped. */
-    stops: true,
-    reads: null as Reads,
-  };
   const reach: AiAccountsReach & AiCatalogReach = {
     keys: {
       form: async (place) =>
@@ -310,37 +286,8 @@ export async function world(
         return { ok: true };
       },
     },
-    tester: {
-      start: async (test) => {
-        if (tests.refuses !== null) return { ok: false, code: tests.refuses };
-        tests.started.push(test);
-        return {
-          ok: true,
-          value: test.withKey
-            ? {
-                form: {
-                  action: "https://keyholder.example.org/give-test",
-                  ticket: test.test,
-                  ticketField: "ticket",
-                  givenField: "given",
-                },
-                lapses: formLapses(),
-              }
-            : null,
-        };
-      },
-      read: async () => tests.reads,
-      stop: async (test) => {
-        if (tests.stops) tests.stopped.push(test);
-        return tests.stops;
-      },
-      version: async () => null,
-    },
-    send: async (what) => {
-      if (!service.receives) return false;
-      sent.push(what);
-      return true;
-    },
+    tester: null,
+    send: null,
     ...options.reach,
   };
 
@@ -365,7 +312,7 @@ export async function world(
         { name: "cloud", version: 1 },
         { name: "openai-chat", version: 1 },
       ],
-      marks: options.marks ?? MARKS,
+      marks: MARKS,
       listKeys: [key.line],
       shippedList,
     }),
@@ -390,7 +337,41 @@ export async function world(
       custody: custodyReader(members.root),
     }),
   );
-  const seam = accountsForWork(root);
+  // ---- a stand-in for the use of accounts, which says that nothing was used ----
+  const held = accountsHeld(root);
+  const nothing = (of: Amount): LimitUsed => ({
+    used: of.in === "money" ? { in: "money", most: { ...of.most, amount: "0" } } : { in: of.in, most: 0 },
+    unstated: null,
+  });
+  const today = { begins: at(now), ends: at(now + DAY) };
+  value(
+    registerUseOfAccounts(root, {
+      used: async () => ({
+        limits: (_, limits) => limits.map(({ amount }) => ({ ...today, ...nothing(amount), byMember: null })),
+        loan: (_, { limit }) => ({ ...nothing(limit.amount), ends: today.ends }),
+        free: (_, most) => ({ ...nothing({ in: "money", most }), ends: today.ends }),
+      }),
+      sharesCounts: () => false,
+    }),
+  );
+  const using = value(parsePackageName("@civicsmith/using"));
+  const usesStore = value(
+    bindPackage(store, {
+      name: using,
+      scope: "head",
+      tables: [],
+      idKinds: [],
+      dependsOn: [AI_ACCOUNTS_PACKAGE.name],
+    }),
+  );
+  /** Has something written of an account in a transaction of the stand-in's own, as what a call leaves is. */
+  const note = (work: (tx: Transaction) => void): void =>
+    void value(
+      transact(usesStore, { producedBy: { component: using, version: "0" }, actor: actor("machine:using") }, (tx) => {
+        work(tx);
+        return { ok: true, value: true } as const;
+      }),
+    );
 
   // ---- the rest of the composition root ----
   value(
@@ -427,14 +408,9 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [
-        MEMBERS_PACKAGE,
-        AUTHORITY_PACKAGE,
-        CREDENTIALS_PACKAGE,
-        INSTANCE_PACKAGE,
-        AI_CATALOG_PACKAGE,
-        AI_ACCOUNTS_PACKAGE,
-      ].map((one) => one.name),
+      dependsOn: [MEMBERS_PACKAGE, AUTHORITY_PACKAGE, CREDENTIALS_PACKAGE, AI_CATALOG_PACKAGE, AI_ACCOUNTS_PACKAGE].map(
+        (one) => one.name,
+      ),
     }),
   );
   await startScheduler(scheduler);
@@ -524,75 +500,39 @@ export async function world(
     return value(runBearers(credentials.root).issue(run.id)).bearer;
   }
 
-  let acts = 0;
-  /** What a member's own question asks for, changed as a case says. */
-  const asked = (who: string, change: Partial<UseAsked> = {}): UseAsked => {
-    acts += 1;
-    return {
-      for: actor(who),
-      act: `act-${acts}`,
-      part: "ask",
-      use: change.part ?? "ask",
-      project: null,
-      present: true,
-      agreed: [],
-      instead: null,
-      room: { tokens: 1000, calls: 2 },
-      ...change,
-    } as UseAsked;
-  };
-  const choose = async (session: unknown, ask: UseAsked) => seam.choose(await admit(session), ask);
-
-  /** The connecting a call under a hold would present now, as `credential` answers it. */
-  function connecting(hold: UseHoldId): number {
-    return Number(paying(hold)?.generation ?? 0);
+  /** A member's own question in no project, changed as a case says. */
+  const workOf = (who: string, change: Partial<WorkToPay> = {}): WorkToPay => ({
+    ...{ member: actor(who), project: null, part: "ask", use: "ask", unattended: false },
+    ...change,
+  });
+  /** The first account that may pay for a member's work, or the code of what keeps it from serving. */
+  async function pays(who: string, change: Partial<WorkToPay> = {}): Promise<Outcome<AccountToPay, string>> {
+    await held.ready();
+    const [first] = held.mayPay(workOf(who, change));
+    if (first === undefined) return { ok: false, code: "no_account" };
+    const [kept] = first.keptBy;
+    return kept === undefined ? { ok: true, value: first } : { ok: false, code: kept.by };
   }
-  /** The account that pays for a hold, as its row has it. */
-  function paying(hold: UseHoldId) {
-    const [holds, accounts] = ["use_hold", "account"].map((name) =>
-      AI_ACCOUNTS_PACKAGE.tables.find((one) => String(one.name) === name),
+  /** The names of the accounts that may pay for a member's work, in the order they are used. */
+  const paying = (who: string, project: ProjectId | null): string =>
+    held
+      .mayPay(workOf(who, { project }))
+      .map(({ line }) => line.name)
+      .join(" ");
+  /** What an account presents for a member's work, in a call by whoever is given. */
+  const presents = async (by: unknown, account: AiAccountId, who: string, project: ProjectId | null = null) =>
+    held.presents(await admit(by), account, { member: actor(who), project });
+  /** Says what went wrong with an account's provider, of what it presents now. */
+  const trouble = (account: AiAccountId, what: "credential_refused" | "no_credit") =>
+    note((tx) =>
+      held.noteTrouble(tx, {
+        ...{ account, what, until: null, by: actor("machine:using") },
+        connecting: held.latestConnecting(account) ?? 0,
+      }),
     );
-    assert.ok(holds !== undefined && accounts !== undefined);
-    const [row] = value(
-      read(
-        own,
-        sql`SELECT generation, owner FROM ${accounts} WHERE account = (SELECT account FROM ${holds} WHERE hold = ${hold})`,
-      ),
-    );
-    return row;
-  }
-  /** Reports a provider's trouble under a hold, of what its account presents now. */
-  const trouble = (hold: UseHoldId, what: ProviderTrouble) => seam.trouble(hold, connecting(hold), what);
-
-  let calls = 0;
-  type Change = Partial<Omit<CallMade, "opening">> & {
-    readonly opening?: (Omit<OpeningSent, "for"> & Partial<Pick<OpeningSent, "for">>) | null;
-  };
-  /** A call reported under a hold, changed as a case says; the statement it carried is the one its account's owner has. */
-  const made = (hold: UseHoldId, { opening, ...change }: Change = {}): CallMade => {
-    calls += 1;
-    const whom = String(paying(hold)?.owner).startsWith("member:") ? "one_member" : "group_of_members";
-    return {
-      hold,
-      call: `call-${calls}`,
-      connecting: connecting(hold),
-      at: at(now),
-      metered: { input: 100, output: 50, cache_read: null, cache_write: null, cache_write_long: null, search: null },
-      cost: null,
-      answeredBy: null,
-      ended: "answered",
-      charged: "account",
-      opening: opening == null ? null : { for: whom, ...opening },
-      ...change,
-    };
-  };
-  /** Chooses for a member's question, makes one call and ends the step. */
-  async function used(session: string, who: string, change: Change = {}, ask: Partial<UseAsked> = {}) {
-    const chosen: Chosen = value(await choose(session, asked(who, ask)));
-    value(seam.count(made(chosen.hold, change)));
-    seam.end(chosen.hold);
-    return chosen;
-  }
+  /** What a member's own page shows of accounts; and what of theirs waits for them. */
+  const mine = async (session: string) => held.ofMember(await admit(session));
+  const waits = async (session: string) => (await held.ofCaller(await admit(session))).waits;
 
   /** Everything this package's tables hold and the catalog's, as text. */
   const everything = (): string =>
@@ -608,22 +548,14 @@ export async function world(
       (_key, held) => (typeof held === "bigint" ? String(held) : held),
     );
 
-  /** Alters rows as no call through a contract does: a setting that no longer reads, and what is sealed. */
-  function spoil(what: "keep_away" | "sealed"): void {
-    const [where, by, from] =
-      what === "keep_away"
-        ? ([catalogStore, AI_CATALOG_PACKAGE, "team_setting"] as const)
-        : ([credentialsStore, CREDENTIALS_PACKAGE, "sealed_secrets"] as const);
-    const table = by.tables.find((one) => String(one.name) === from);
+  /** Alters what is sealed, as no call through a contract does. */
+  function spoilSealed(): void {
+    const table = CREDENTIALS_PACKAGE.tables.find((one) => String(one.name) === "sealed_secrets");
     assert.ok(table !== undefined);
-    const statement =
-      what === "keep_away"
-        ? sql`UPDATE ${table} SET value = ${"{"} WHERE name = ${"kept_away"}`
-        : sql`UPDATE ${table} SET subject = ${"another"}`;
-    const producedBy = { component: by.name, version: "0" };
+    const producedBy = { component: CREDENTIALS_PACKAGE.name, version: "0" };
     value(
-      transact(where, { producedBy, actor: actor("intruder") }, (tx) => {
-        value(run(tx, statement));
+      transact(credentialsStore, { producedBy, actor: actor("intruder") }, (tx) => {
+        value(run(tx, sql`UPDATE ${table} SET subject = ${"another"}`));
         return { ok: true, value: true } as const;
       }),
     );
@@ -634,7 +566,7 @@ export async function world(
     holder.given(connection as ConnectionName);
 
   return {
-    spoil,
+    spoilSealed,
     receiptFor,
     get fay() {
       return fay;
@@ -644,11 +576,15 @@ export async function world(
       now += ms;
       fay = await signedIn("fay");
     },
-    ops,
-    store,
-    root,
     secrets,
-    seam,
+    held,
+    note,
+    pays,
+    paying,
+    presents,
+    trouble,
+    mine,
+    waits,
     ownAis,
     keys,
     gateway,
@@ -656,9 +592,6 @@ export async function world(
     holder,
     published,
     key,
-    sent,
-    service,
-    tests,
     admit,
     act,
     done,
@@ -669,14 +602,8 @@ export async function world(
     join,
     account,
     assistant,
-    asked,
-    choose,
-    made,
-    trouble,
-    used,
     everything,
     suggests: suggestionsReader(root),
-    kept: keepAwayReader(catalog),
     scheduler: SCHEDULER,
     now: () => now,
     pass: (ms: number) => {

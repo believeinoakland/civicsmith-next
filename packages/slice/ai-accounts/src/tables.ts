@@ -1,9 +1,44 @@
 // The accounts' tables, all in the head. Each holds one kind of row, so that whether its rows may leave the team, and
 // whether a purge clears them, is one answer for the table. No row holds a key, a token or any part of one.
-import { type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
-import { MARK, SETTING_SHAPE, TEAM_SETTING, table } from "./table.ts";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
 
-export { MARK, TEAM_SETTING };
+type Kept = {
+  readonly key?: readonly string[];
+  readonly exportClass?: ExportClass;
+  /** The column naming the project a row goes with, for a table a project's purge clears. */
+  readonly project?: string;
+};
+
+// Settings and accounts stand through a purge, as the members they belong to do; what is a project's own goes with it.
+const table = (
+  name: string,
+  { key = [], exportClass = "never", project }: Kept,
+  ...steps: readonly Migration["statements"][]
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: key.length > 0 ? "append-only" : "mutable",
+      key,
+      purge: project === undefined ? "exempt" : "clear",
+      exportClass,
+      derivedFrom: [],
+      bundleColumn: project ?? null,
+      migrations: steps.map((statements, before) => ({ step: before + 1, statements })),
+    }),
+    `the table ${name}`,
+  );
+
+const SETTING_SHAPE: Migration["statements"] = (t) => [
+  sql`CREATE TABLE ${t} (owner TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, set_by TEXT NOT NULL, set_at TEXT NOT NULL, PRIMARY KEY (owner, name))`,
+];
+
+/** The team's own settings, each by name with its JSON value, who set it, when. */
+export const TEAM_SETTING = table("team_setting", { exportClass: "administrators_only" }, SETTING_SHAPE);
+
+/** What the upkeep last did, and what was done once and is not done again. */
+export const MARK = table("mark", {}, (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`]);
 
 /** A member's settings, by their handle. */
 export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
@@ -148,7 +183,6 @@ export const CHANGE = table("change", { key: ["change"] }, ...CHANGE_SHAPE);
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, ...CHANGE_SHAPE);
 
-/** The accounts' own; those of their use are its own to declare. */
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TEAM_SETTING,
   MEMBER_SETTING,

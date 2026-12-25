@@ -2,8 +2,8 @@
 import { compareInstants } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import type { AccountsHeld } from "../contract.ts";
 import { type HealthHeld, heldAccount, liveAccount } from "./account.ts";
-import type { AccountsHeld } from "./between.ts";
 import { MACHINE, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
 import type { AiState } from "./state.ts";
