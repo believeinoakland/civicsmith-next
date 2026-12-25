@@ -1,7 +1,8 @@
 // A file without pages, landed from the units and the lists its reader would give.
 import type { StructureEnd, StructureLists, Unit, Unread } from "@civicsmith/found-formats";
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
-import type { DocumentProfile } from "../../contract.ts";
+import type { FinishedReading } from "@civicsmith/found-reading";
+import type { DocumentProfile, PieceGiven } from "../../contract.ts";
 import type { one } from "./one.ts";
 import { PROFILE, paragraphs, reading } from "./pieces.ts";
 import { value } from "./world.ts";
@@ -63,9 +64,18 @@ type Given = {
 export function landed(
   { begin, whole, end }: Awaited<ReturnType<typeof one>>,
   format: DocumentProfile["format"]["format"],
-  { units, lists = {}, end: ends = {}, facts = {} }: Given,
+  given: Given,
 ): void {
   const id = value(begin("first"));
+  const { piece, finished } = madeOf(format, given);
+  whole(id, piece);
+  value(end(id, finished));
+}
+/** The one piece of such a file, and what the ladder says as it ends. */
+export function madeOf(
+  format: DocumentProfile["format"]["format"],
+  { units, lists = {}, end: ends = {}, facts = {} }: Given,
+): { readonly piece: PieceGiven; readonly finished: FinishedReading } {
   const { piece } = paragraphs(0, [], 0, 1000);
   const none = { tables: [], named: [], images: [], links: [], envelope: [], active: [], unread: [] };
   const structure = {
@@ -74,7 +84,6 @@ export function landed(
     end: { facts: null, imagesWhy: null, properties: null, unestablished: [], ...ends },
   } as never;
   const profile = { ...PROFILE, format: { ...PROFILE.format, format } };
-  whole(id, { piece: { ...piece, units, structure }, profile, digestChecked: true });
   const known = {
     container: null,
     pages: null,
@@ -87,5 +96,8 @@ export function landed(
     parts: null,
     ...facts,
   };
-  value(end(id, reading(0).finished({ chain: piece.chain, facts: known })));
+  return {
+    piece: { piece: { ...piece, units, structure }, profile, digestChecked: true },
+    finished: reading(0).finished({ chain: piece.chain, facts: known }),
+  };
 }

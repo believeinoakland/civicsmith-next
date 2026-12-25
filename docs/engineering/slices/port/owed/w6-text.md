@@ -12,7 +12,7 @@ Written in four parts on `claude/w6-text`, and whole. Every item of the contract
 ## Owes
 
 - `intake/text` `UnreadItem`, `unreadOf`, when the contract is next changed: say that a page's `partlyLegible` counts a picture beside its text of whose words under four-fifths were legible, and that a place of an office file stays listed as `picture-unread` for one. It is built so (`x48v7a`, `vv4y3c`); no item speaks of it.
-- `intake/text`, the landing's comment, at the same time: what "failed" means where a reading beside may not take a place. *Built:* a page unread by a failure in both texts, for one reason and with words in both, doesn't stand in the way; `not-legible`, `nothing-read` and `below-floor` are no failure.
+- `intake/text`, the landing's comment, at the same time: what "failed" means where a reading beside may not take a place. *Built,* by `ksyp4z`: an engine that finds nothing on a page (`not-legible`, `nothing-read`, `below-floor`) costs that page's words as a failure does. A page unread in both texts doesn't stand in the way where the new one has at least as much text on it and is unread for the same reason, or for one of those three; nor does a part unread in both, unless the words held there are gone from the new one.
 
 ## For the landing (`claude/w6-family`)
 

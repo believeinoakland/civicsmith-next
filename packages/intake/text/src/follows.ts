@@ -12,7 +12,7 @@ import { ACQUISITION_PAGE_MAX } from "./declare.ts";
 import { accountOf, BATCH, indexed, type Order, unitsOf } from "./held.ts";
 import { isLanding } from "./reading.ts";
 import { type Body, State } from "./state.ts";
-import { ENDED, READING, UNIT } from "./tables.ts";
+import { BODY, ENDED, READING, UNIT } from "./tables.ts";
 import { accept, promised, refuse } from "./values.ts";
 
 const heldTo = (limit: number, most: number): number =>
@@ -87,10 +87,10 @@ export const captureAsked: typeof C.captureAsked = (text, ctx, captures) => {
     return { subject: { kind: "capture", capture }, entered, trace: isRead ? "held" : "none" };
   });
 };
-/** Whether an account is held of any reading of a file as a document of its own. */
+/** Whether an account is held of any reading of a file as a document of its own: one that ended, or of which something
+ *  has landed. Of one only begun nothing is read. */
 const wasRead = (state: State, document: Id<string>, capture: string): boolean =>
-  (["held", "waiting"] as const).some(
-    (side) =>
-      state.rows(sql`SELECT 1 FROM ${READING[side]} WHERE document = ${document} AND capture = ${capture} LIMIT 1`)
-        .length > 0,
-  );
+  [
+    sql`SELECT 1 FROM ${READING.held} WHERE document = ${document} AND capture = ${capture} LIMIT 1`,
+    sql`SELECT 1 FROM ${READING.waiting} r JOIN ${BODY.waiting} b ON b.reading = r.reading WHERE r.document = ${document} AND r.capture = ${capture} AND b.told = 1 LIMIT 1`,
+  ].some((statement) => state.rows(statement).length > 0);

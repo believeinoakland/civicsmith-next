@@ -10,7 +10,7 @@ import { BESIDE, MISSED } from "./tables.ts";
 import { unpacked } from "./values.ts";
 
 /** One picture beside a text. `at` is the one place that shows it, `null` where the file ties it to none; `after` how
- *  many pictures of the document stand before it. */
+ *  many pictures stand before it on its page, or in a document without pages. */
 export type Beside = {
   readonly spot: string;
   readonly place: ImageExtent;
@@ -80,8 +80,12 @@ export function* containedIn(state: State, body: Body): Generator<Omit<Beside, "
 }
 /** Every picture beside a text, in the document's order. */
 export function* picturesBeside(state: State, body: Body): Generator<Beside> {
-  let after = 0;
-  for (const one of paintedOn(state, body, isEncrypted(state, body))) yield { ...one, after: after++ };
+  let [page, after]: [number | undefined, number] = [undefined, 0];
+  for (const one of paintedOn(state, body, isEncrypted(state, body))) {
+    if (one.place.page !== page) [page, after] = [one.place.page, 0];
+    yield { ...one, after: after++ };
+  }
+  after = 0;
   for (const one of containedIn(state, body)) yield { ...one, after: after++ };
 }
 const isEncrypted = (state: State, body: Body): boolean =>

@@ -2,8 +2,9 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { PageRecord, ReadingPiece } from "@civicsmith/found-reading";
 import { sql } from "@civicsmith/kernel-store";
+import type { PieceGiven } from "../contract.ts";
 import { dropUnits } from "./clearing.ts";
-import { type Missed, type UnitKept, writePage, writeUnits } from "./held.ts";
+import { type Missed, type PageStated, type UnitKept, writePage, writeUnits } from "./held.ts";
 import type { Body, Writing } from "./state.ts";
 import { NUMBERED } from "./tables.ts";
 import { promised } from "./values.ts";
@@ -50,8 +51,10 @@ export function landUnits(
 
   for (const [page, { first, last }] of here) {
     const record = recordOf(piece, page);
-    if (last < to) writeSpoken(w, body, piece, record, digestChecked);
-    else {
+    if (last < to) {
+      const { kept, lines } = statedOf(piece, record, digestChecked);
+      writePage(w, body, kept, lines);
+    } else {
       const landed = piece.units
         .slice(first, to)
         .map(({ text }) => text)
@@ -69,21 +72,20 @@ const recordOf = (piece: ReadingPiece, page: number): PageRecord => {
 };
 const heldToDigest = (record: PageRecord, digestChecked: boolean): boolean | null =>
   record.producers.some(({ program }) => program === "ocr-worker") ? digestChecked : null;
-/** Writes the account of a page that a piece speaks of whole, with its lines. */
-function writeSpoken(w: Writing, body: Body, piece: ReadingPiece, record: PageRecord, digestChecked: boolean): void {
-  const lines = piece.lines.filter(({ source }) => source.page === record.page);
-  writePage(w, body, { record, half: false, digestChecked: heldToDigest(record, digestChecked) }, lines);
-}
+const statedOf = (piece: ReadingPiece, record: PageRecord, digestChecked: boolean): PageStated => ({
+  kept: { record, half: false, digestChecked: heldToDigest(record, digestChecked) },
+  lines: piece.lines.filter(({ source }) => source.page === record.page),
+});
 /** The accounts of the pages a piece speaks of without a word of them. */
-export function pagesWithout(piece: ReadingPiece): readonly PageRecord[] {
+export function pagesWithout({ piece, digestChecked }: PieceGiven): readonly PageStated[] {
   const withWords = pagesOf(piece, 0, piece.units.length);
-  return piece.pages.filter(({ page }) => !withWords.has(page));
+  return piece.pages.filter(({ page }) => !withWords.has(page)).map((one) => statedOf(piece, one, digestChecked));
 }
 /** Writes that a text has no word of the pages a piece gives none of. */
-export function landWithout(w: Writing, body: Body, piece: ReadingPiece, digestChecked: boolean): void {
-  for (const record of pagesWithout(piece)) {
-    dropUnits(w, body, record.page);
-    writeSpoken(w, body, piece, record, digestChecked);
+export function landWithout(w: Writing, body: Body, given: PieceGiven): void {
+  for (const { kept, lines } of pagesWithout(given)) {
+    dropUnits(w, body, kept.record.page);
+    writePage(w, body, kept, lines);
   }
 }
 /** What a piece's readers stated of the document's text. */
@@ -91,8 +93,9 @@ export const statedBy = (piece: ReadingPiece): readonly Missed[] => [
   ...piece.unread.map((said): Missed => ({ of: "part", said })),
   ...[...(piece.first?.notes ?? []), ...piece.notes].map((said): Missed => ({ of: "note", said })),
 ];
-/** The account of a page of which only some words have landed: who read it, and what stands there now. */
-const halfOf = (record: PageRecord, landed: string): PageRecord => ({
+/** The account of a page of which only some words have landed: who read it, and what stands there now. That a PDF
+ *  worker would have been asked for it is no reason of its own while the words that were read aren't there. */
+const halfOf = ({ noPdfWorker: _, ...record }: PageRecord, landed: string): PageRecord => ({
   ...record,
   chars: landed.length,
   glyphs: landed.replace(/\s/gu, "").length,

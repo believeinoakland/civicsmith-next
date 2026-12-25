@@ -2,7 +2,16 @@
 // goes with a text that is cleared or forgotten. The index and the listener are told of each in the same commit.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { beginBody, forgetText, mayLand, registerRegisterFiles, tellIndex, voidText } from "../../contract.ts";
+import {
+  beginBody,
+  forgetText,
+  mayLand,
+  pagesStand,
+  registerRegisterFiles,
+  tellIndex,
+  textsHeld,
+  voidText,
+} from "../../contract.ts";
 import { CUT, FILE, one, readOf, runs, seen } from "./one.ts";
 import { asked, NONE, OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
 import { chainOf, OCR, type PageMade, PICTURE_CHAIN, reading } from "./pieces.ts";
@@ -172,6 +181,13 @@ export const Cases = casesObject({
         [false, false, "picture_not_readable"],
       ]);
       assert.equal(seen(w, document).length, 4);
+
+      // canon:88715r — The index is maintained in the same write that changes what it indexes
+      landed("whole", [image("seal", "image/png")], [shown(1)], 1);
+      assert.deepEqual(
+        w.indexed(document).flatMap(({ text, hidden }) => (hidden ? [text] : [])),
+        ["b", "the seal"],
+      );
     },
 
   // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
@@ -194,6 +210,59 @@ export const Cases = casesObject({
     assert.deepEqual(value(end(over, finished)), { took: true, pages: [0], reading: over });
     assert.equal(seen(w, document).length, 256);
     assert.deepEqual(w.changes[0]?.now?.chain, chains({ 0: { words: ["0"] }, 1: { words: ["1"], by: OCR } }));
+  },
+
+  "a page half landed is owed as one, and one half landed again has other words": async (state, env) => {
+    const r = await one(state, env);
+    const { w, document, ctx, begin, land, whole, giveUp } = r;
+    const id = value(begin("first"));
+    const ladder = reading(4);
+    const { piece, ...given } = ladder.piece({ 0: { unread: "not-reached" } });
+    whole(id, { ...given, piece: { ...piece, counters: { written: 0, skipped: 0, owed: 1, failed: 0 } } });
+    // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+    value(land(id, ladder.piece({ 1: { words: runs(1, 300), by: OCR, more: { noPdfWorker: true } } })));
+    value(giveUp(id));
+    const counts = () => {
+      const [held] = textsHeld(w.text, ctx, [document]);
+      return typeof held === "object" ? held?.reading.counts : null;
+    };
+    const why = () => [...pagesStand(w.landing, document)].map((page) => page.why);
+    assert.deepEqual([counts()?.owed, why()], [2, ["not-reached", ...Array(3).fill("reader-ended")]]);
+
+    // It also states a page unread that the text never came to, before it gives its first word, and one after.
+    const next = value(begin("pages"));
+    const some = reading(4, {});
+    whole(next, some.piece({ 2: { unread: "not-legible" } }));
+    assert.equal(why()[2], "reader-ended");
+    whole(next, some.piece({ 1: { words: ["one"], by: OCR }, 3: { unread: "worker-failed" } }));
+    assert.deepEqual(value(giveUp(next)), { took: true, pages: [1], reading: next });
+    assert.deepEqual(why(), ["not-reached", null, "not-legible", "worker-failed"]);
+    assert.deepEqual([counts()?.owed, counts()?.skipped], [2, 1]);
+
+    const half = value(begin("pages"));
+    value(land(half, reading(4, {}).piece({ 1: { words: runs(2, 300), by: OCR } })));
+    value(giveUp(half));
+    const other = value(begin("pages"));
+    value(land(other, reading(4, {}).piece({ 1: { words: runs(3, 300), by: OCR } })));
+    assert.deepEqual(value(giveUp(other)), { took: true, pages: [1], reading: other });
+    assert.equal(counts()?.owed, 3);
+  },
+
+  "the words of pictures stay in the order that a page read again shows them in": async (state, env) => {
+    const r = await readOf(state, env, [{ words: ["zero"], pictures: [PLACE, OTHER] }]);
+    const { w, document, first, begin, whole, end } = r;
+    const { land, inOrder } = pictures(r);
+    value(land(first, painted(0, OTHER), "both", read("a seal")));
+    const id = value(begin("pages"));
+    const ladder = reading(1, {});
+    whole(id, ladder.piece({ 0: { words: ["new zero"], pictures: [OTHER, PLACE], by: OCR } }));
+    value(end(id, ladder.finished()));
+    value(land(id, painted(0, PLACE), "both", read("a chart")));
+    assert.deepEqual(
+      inOrder().map(({ text }) => text),
+      ["new zero", "a seal", "a chart"],
+    );
+    assert.deepEqual([...seen(w, document)].sort(), ["a chart", "a seal", "new zero"]);
   },
 
   // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
@@ -246,5 +315,17 @@ export const Cases = casesObject({
     );
     assert.equal(codeOf(forgot), "ground_incomplete");
     assert.deepEqual([seen(w, document), w.tombstones()], [["zero"], []]);
+  },
+
+  "a document read without a word leaves the index as it is forgotten": async (state, env) => {
+    const { w, document, first } = await readOf(state, env, [{ unread: "not-reached" }]);
+    assert.equal(w.searched(document).current, first);
+    const ground = { ground: "court_order", order: "24-117" } as const;
+    value(
+      await w.holding(document, (hold) =>
+        w.inTx((tx) => forgetText(w.text, tx, document, ground, "ann" as never, hold)),
+      ),
+    );
+    assert.equal(w.searched(document).current, null);
   },
 });

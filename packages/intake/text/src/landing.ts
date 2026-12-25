@@ -19,9 +19,9 @@ import {
   writeBeside,
   writeMissed,
 } from "./held.ts";
-import { beginInPlace, landInPlace } from "./in-place.ts";
+import { beginInPlace, landInPlace, recounted, type Stands, stands } from "./in-place.ts";
 import { missingOfPage, whyUnread } from "./missing.ts";
-import { landUnits, landWithout, statedBy } from "./pieces.ts";
+import { landUnits, landWithout, pagesOf, statedBy } from "./pieces.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, PAGE, READING, UNIT } from "./tables.ts";
 import { accept, packed, promised, refuse } from "./values.ts";
@@ -115,12 +115,20 @@ function landBatch(w: Writing, body: Body, given: C.PieceGiven, from: number, to
   const { piece } = given;
   const whole = to === piece.units.length;
   if (from === 0) beginPiece(w, body, given);
+  // The piece counts itself with its last batch, and until then the pages of each batch are counted here.
+  const pages = whole ? [] : [...pagesOf(piece, from, to).keys()];
+  const stood = pages.map((page) => stands(w.state, body, page));
   const units = landUnits(w, body, piece, from, to, given.digestChecked);
   if (units.length > 0) {
     const listed = units.map((unit) => indexed(unit, piece.chain));
     w.index.take(w.theirs, w.document, body.reading, listed);
   }
   if (whole) endPiece(w, body, given);
+  else if (pages.length > 0) {
+    const now = pages.map((page, i) => [stood[i] as Stands, stands(w.state, body, page)] as const);
+    const counts = recounted(accountOf(w.state, body).counts, now);
+    w.run(sql`UPDATE ${READING.waiting} SET counts = ${packed(counts)} WHERE reading = ${body.reading}`);
+  }
   w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at} WHERE reading = ${body.reading}`);
   if (whole || w.state.told(w.document) === null) tellIt(w, body);
 }
@@ -147,8 +155,9 @@ function beginPiece(w: Writing, body: Body, { piece, profile }: C.PieceGiven): v
 
 /** What is said with the last of a piece's units: the pages it gives no word of, those kept, what could not be read,
  *  what stands beside the text, and the counts. */
-function endPiece(w: Writing, body: Body, { piece, digestChecked }: C.PieceGiven): void {
-  landWithout(w, body, piece, digestChecked);
+function endPiece(w: Writing, body: Body, given: C.PieceGiven): void {
+  const { piece } = given;
+  landWithout(w, body, given);
   const held = w.state.told(w.document);
   if (piece.kept.length > 0) {
     promised(held !== null && held.body !== body.body, "pages were kept of a text that isn't there");

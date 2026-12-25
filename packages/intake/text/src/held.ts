@@ -51,8 +51,9 @@ export function written(w: Writing, rows: readonly object[], statement: (json: s
 // ---- what is told of a text whole ----
 
 /** What `SAYS` keeps, by name. `finished` is what the ladder said at the end that nothing else holds; `provenance` is
- *  without its pages, which `PAGE` has; and `before` is that of the reading some pages of which are read again in
- *  place, until that ends. */
+ *  without its pages, which `PAGE` has; `before` is that of the reading some pages of which are read again in place,
+ *  until that ends; and `stated` is what that reading says of pages without a word, until it gives the first of its
+ *  own. */
 export type Says = {
   readonly profile: C.DocumentProfile;
   readonly encoding: C.ReadingHeld["encoding"];
@@ -61,6 +62,7 @@ export type Says = {
   readonly facts: C.CitedFacts["facts"];
   readonly provenance: ReadingProvenance;
   readonly before: ReadingProvenance;
+  readonly stated: readonly PageStated[];
   readonly structureEnd: unknown;
   readonly structureRefused: unknown;
 };
@@ -74,10 +76,15 @@ export function say<W extends keyof Says>(w: Writing, body: Body, what: W, value
   if (value === null || value === undefined) return;
   w.run(sql`DELETE FROM ${SAYS[body.side]} WHERE body = ${body.body} AND what = ${what}`);
   const json = packed(value);
-  for (let part = 0; part * VALUE_CHARS < json.length; part += 1)
+  for (let part = 0, from = 0; from < json.length; part += 1) {
+    // Half of a surrogate pair has no form in storage, so no pair is cut in two.
+    const cut = from + VALUE_CHARS;
+    const to = /[\uD800-\uDBFF]/.test(json.charAt(cut - 1)) ? cut - 1 : cut;
     w.run(
-      sql`INSERT INTO ${SAYS[body.side]} (body, what, part, document, value) VALUES (${body.body}, ${what}, ${part}, ${body.document}, ${json.slice(part * VALUE_CHARS, (part + 1) * VALUE_CHARS)})`,
+      sql`INSERT INTO ${SAYS[body.side]} (body, what, part, document, value) VALUES (${body.body}, ${what}, ${part}, ${body.document}, ${json.slice(from, to)})`,
     );
+    from = to;
+  }
 }
 
 // ---- its account ----
@@ -259,6 +266,8 @@ const pageOf = (row: Row): PageKept => ({
   record: unpacked(String(row.record)) as PageRecord,
   digestChecked: row.digest_checked === null ? null : row.digest_checked === 1,
 });
+/** A page as a piece speaks of it whole: its account, and the lines an engine read there. */
+export type PageStated = { readonly kept: PageKept; readonly lines: readonly OcrLine[] };
 /** One page of a text, `null` where the text never came to it. */
 export function pageAt(state: State, body: Body, page: number): PageKept | null {
   const [row] = state.rows(sql`SELECT * FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page = ${page}`);
