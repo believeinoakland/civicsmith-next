@@ -358,6 +358,34 @@ export const Cases = casesObject({
       }
     },
 
+  "an arrival that was refused keeps nothing: a file let go after it is cleared at the next run": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    value(registerFileUse(w.keeping, (() => ({ use: "held", code: "file_altered" })) as never));
+    const bytes = text("The Board approved the lease.");
+    const { capture } = value(await w.kept.keep(stream(bytes), null));
+    w.name(capture, asDocument(doc(1)));
+    await w.settle();
+    w.bucket.isDown = true;
+    assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+    w.bucket.isDown = false;
+    await w.pass(60_000);
+    w.letGo({ document: doc(1), as: "document" });
+    await w.settle();
+    assert.deepEqual([w.kept.known(capture), await w.stored()], [null, []]);
+    // Nor does a new file stay whose bytes were put, though the call that put them could not tell.
+    w.bucket.after = async (method) => {
+      if (method === "put") throw new Error("the answer was lost");
+    };
+    assert.equal(codeOf(await w.kept.keep(stream(bytes), null)), "files_unavailable");
+    w.bucket.after = async () => {};
+    assert.deepEqual(await w.stored(), [capture]);
+    await w.settle();
+    assert.deepEqual(await w.stored(), []);
+  },
+
   "a file of one byte that was altered is never said to be absent, though its bytes can't be put again": async (
     state,
     env,

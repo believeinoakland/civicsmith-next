@@ -18,6 +18,7 @@ import {
   isHeld,
   keptAgain,
   knownOf,
+  notKept,
   runIn,
   State,
   settle,
@@ -69,6 +70,10 @@ async function keepWhole(
   more: (tx: Transaction) => void = () => {},
 ): Promise<Kept> {
   const { capture } = facts;
+  const refused = () => {
+    state.write((tx) => notKept(state, tx, capture));
+    return refuse("files_unavailable");
+  };
   for (let puts = 0; puts < PUTS; puts += 1) {
     let turn: number | undefined;
     const word = wordOn(state, capture);
@@ -78,7 +83,7 @@ async function keepWhole(
         expect(state, tx, facts, "coming");
         return fileOf(state, capture)?.turn;
       });
-      if (!(await putWhole(state, capture, bytes))) return refuse("files_unavailable");
+      if (!(await putWhole(state, capture, bytes))) return refused();
     }
     const isKept = state.write((tx) => {
       const file = fileOf(state, capture);
@@ -96,7 +101,7 @@ async function keepWhole(
     });
     if (isKept) return accept(facts);
   }
-  return refuse("files_unavailable");
+  return refused();
 }
 
 /** Keeps bytes as `keep` does where they are few enough to be held in memory. */
@@ -257,6 +262,7 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     expect(state, tx, facts, "coming");
     const file = fileOf(state, capture);
     if (file === null) return;
+    keptAgain(state, tx, capture);
     if (word === "altered") giveAnew(tx, capture);
     // One part was held to the digest as it was put, which may be long ago: what is known since against a file that is
     // held already is looked into.

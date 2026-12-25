@@ -64,6 +64,8 @@ const table = (
  *  | let go by the last that named it        | `null`            | then; `LONG_AGO` where a purge took that name |
  *  | the same, kept again since it was named | when last kept    | a day after that    |
  *
+ *  An arrival that is refused keeps nothing: a file held has the day it had, and one that was `coming` is due at once.
+ *
  *  A purge takes names away without a word to this package, so the tables of names set `clear_at` themselves as their
  *  rows go (`lettingGo`). A purge of the whole store leaves this table, and the parts', so that the bytes it leaves
  *  named by nothing are cleared.

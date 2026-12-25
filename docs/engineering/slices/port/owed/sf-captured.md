@@ -4,6 +4,7 @@
 
 - `intake/captured-files`: how altered bytes are put back (`nzb7vvby1`; `w6-acquisition-contracts.md`, "Owed by others"). A file that `intake/file-safety` holds for `file_altered` is put again from the next arrival of the same bytes, whole or in parts, and is then given again (`filesTaken`).
 - `intake/captured-files`: bytes put as their file was let go and cleared could stay in the bucket for good, where the call that put them was cut off. A digest removed is removed once more a quarter of an hour later.
+- `intake/captured-files`: an arrival that was refused (`files_unavailable`) left the file its day, so one let go after it, as by an expunging, stayed up to a day. Now nothing is kept of it, as the contract says.
 
 ## Owed by others
 

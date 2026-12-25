@@ -120,16 +120,21 @@ export function knownOf(state: State, capture: string): C.FileKept | null {
   return isHeld(file) ? { capture: file.capture, bytes: file.bytes, kind: file.kind, format: file.format } : null;
 }
 
-/** Writes the row of a file before its bytes are put, or as they are found to be there, and gives it its day anew, so
- *  that it isn't cleared meanwhile. One held already stays as it is otherwise. */
+/** Writes the row of a file before its bytes are put, or as they are found to be there, with a day of its own, so that
+ *  it isn't cleared meanwhile. One held already stays as it is, and has its day anew only once it is kept again
+ *  (`keptAgain`): where the arrival is refused, nothing was kept. */
 export function expect(state: State, tx: Transaction, facts: Facts, as: "coming" | "making"): void {
   const now = state.instant();
   runIn(
     tx,
     sql`INSERT INTO ${FILE} (capture, bytes, kind, format, state, since, kept_from, clear_at, turn) VALUES (${facts.capture}, ${facts.bytes}, ${facts.kind}, ${facts.format}, ${as}, ${now}, ${now}, ${state.instant(DAY)}, ${nextNumber(tx)}) ON CONFLICT (capture) DO UPDATE SET turn = CASE state WHEN 'going' THEN excluded.turn ELSE turn END, state = excluded.state, since = excluded.since, kept_from = excluded.kept_from, clear_at = excluded.clear_at WHERE state IN ('coming', 'going')`,
   );
-  keptAgain(state, tx, facts.capture);
+  if (!isHeld(fileOf(state, facts.capture))) keptAgain(state, tx, facts.capture);
 }
+/** Has a file cleared at the next run whose bytes were to be put whole, and that is not held, the arrival being
+ *  refused. Another that is putting them just then finds the row gone, and puts them again. */
+export const notKept = (state: State, tx: Transaction, capture: string): void =>
+  void runIn(tx, sql`UPDATE ${FILE} SET clear_at = ${state.instant()} WHERE capture = ${capture} AND state = 'coming'`);
 
 /** Whether anything names a file. */
 export const isNamed = (state: State, capture: string): boolean =>
