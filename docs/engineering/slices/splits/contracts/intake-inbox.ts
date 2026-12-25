@@ -17,7 +17,8 @@
 
 // Rule: a source's answer. What a source answers by their secret is an item of the kind `answer`. It waits here and
 // nowhere else; `intake/sources` alone says what it means, who sees it and that it is recorded (`AnswerHold`). A
-// withdrawal is never lost, refused or hidden. What comes, and what each does to `intake/sources`:
+// withdrawal by a secret known here is never lost, refused or hidden. What comes, and what each does to
+// `intake/sources`:
 //
 // | What happens | Here | Counted | For `intake/sources` |
 // |---|---|---|---|
@@ -39,11 +40,29 @@
 // Rule: a copy put back. What a sender gave is a source's: the items with their words and contact, the senders with
 // their pseudonyms, and what was removed of an item leave the team in a complete copy alone, and there only locked
 // (`LeavesLocked` of `kernel/store`). They come back member by member, as each opens their part
-// (`intake/source-parts`); until then, and in a reduced copy, nothing here says that there were any. The bytes of a
-// file that waited stay behind in both kinds (`InboxItem.fileStayed`), being no part of the record. A sender's secret
-// itself is held nowhere. By it they are known again only where this Civicsmith is given the key that the copy's own
-// had (`InboxStart.secretKey`), which no copy carries; elsewhere they are a sender known by none (`Sender.answers`).
-// Until a complete copy is made, by `slice/export`, no copy holds anything of an item or a sender.
+// (`intake/source-parts`); until then, and in a reduced copy, nothing here says that there were any: `kernel/store`
+// keeps back the mark of what was expunged in such a table too, and the totals of knocks turned away stay behind in
+// both kinds.
+//
+// The bytes of a file that waited stay behind in both kinds (`InboxItem.fileStayed`), being no part of the record.
+// Whoever asks for a copy, signs it or learns of it is told so beforehand, by `slice/export`, so that members first
+// pull what is to go along.
+//
+// The key that senders' secrets are digested under (`InboxStart.secretKey`) is in no copy. So a sender who came back is
+// known by their secret where the copy was put back in the same installation, which has the key still, and nowhere else
+// (`Sender.answers`). And until a part that holds them is opened they are known nowhere: a withdrawal by the right
+// secret is not recognized then, and is refused like any other failure, which the sender is told, and can then reach a
+// member another way. A secret presented here meanwhile makes a new sender, as any does. When a part brings the earlier
+// one back, each keeps their id and what is told of them, and what the secret says is said by both (`Sender.same`).
+//
+// What members did here stands, whichever part is opened after it. What was last done with an item governs, by when it
+// was done: one that was returned here isn't discarded again by a part. What was expunged stays expunged: a part brings
+// back nothing of it, and what one part says was expunged is taken out of what another brought before. An address that
+// was cut back here in every reason (`cutInReasons`) comes back cut. A part that is still closed can't be looked into,
+// and may hold such a thing, sealed, until it is opened.
+
+// On paper alone: `LeavesLocked`, `OwnerLocked` and what is said here of the marks of what was expunged are new words
+// of `kernel/store`, not on `main` yet. They land before this contract does, and this paragraph goes then.
 
 import type {
   AlreadyHeld,
@@ -105,9 +124,9 @@ import type {
 
 /** What this package declares to the store, to ops and to the scheduler: its name, the corpus, its tables, its two id
  *  kinds and its dependencies. Every table is exempt from purge, since a source's withdrawal may be waiting there. What
- *  a sender gave and who sent it leave locked (rule: a copy put back); whether the gatekeeper is on, and the totals of
- *  knocks turned away, travel in every copy; and the counts by which bounds are held, the files being put, the feed and
- *  the places read to never leave. */
+ *  a sender gave and who sent it leave locked (rule: a copy put back); whether the gatekeeper is on travels in every
+ *  copy; and the totals of knocks turned away, which tell when people knocked, the counts by which bounds are held, the
+ *  files being put, the addresses cut back, the feed and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
@@ -136,10 +155,10 @@ export type WaitingForgetter = (tx: Transaction, item: Id<string>) => void;
  *  removes the safe view made of one, called wherever an item is pulled, cleared or expunged; its holds on ops, the
  *  record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the handles of
  *  `intake/capture`, `intake/gathering` and `intake/withholding`; the key senders' secrets are digested under, a
- *  binding of this team's alone, kept the same across restarts, given again where the team's copy is put back, and
- *  shared with nothing else; the readers of the contribute capability, of active members and of a project's owners,
- *  whom `SOURCES_ITEMS` may be addressed to; whether an active jurisdiction profile lists a kind of lawful demand; the
- *  clock and the randomness. */
+ *  binding of this team's alone, drawn as Civicsmith is installed, kept the same ever after, shown to nobody and shared
+ *  with nothing else; the readers of the contribute capability, of active members and of a project's owners, whom
+ *  `SOURCES_ITEMS` may be addressed to; whether an active jurisdiction profile lists a kind of lawful demand; the clock
+ *  and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export type InboxStart = {
@@ -198,10 +217,11 @@ export declare const startInbox: (
 
 /** Takes the handle, and returns what this package offers of its tables that leave locked (rule: a copy put back), for
  *  the composition root to register with `intake/source-parts` before that of `intake/sources`. A member's part holds
- *  each item they may see, as `inboxItem` answers it to them, with what became of it, and its sender; and of each
- *  sender the digest of their secret, which tells nothing without the key (`InboxStart.secretKey`). Put back, an item
- *  or a sender that is held already stays, and takes what the part says more of it; one that was handled in the copy
- *  and waits here is handled. */
+ *  each item they may see, with what `inboxItem` would answer them of it in a session of their own, what became of it,
+ *  and its sender; and of each sender the digest of their secret, which tells nothing without the key
+ *  (`InboxStart.secretKey`). It is asked with the context of a member who is away, and the owner of each kind answers
+ *  for them alike (`InboxKindSpec.seen`). Put back, an item or a sender that is held already stays, and takes what the
+ *  part says more of it, but for what was done, expunged or cut back here. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 export declare const inboxLocked: (inbox: Inbox) => OwnerLocked<CallContext>;
@@ -369,7 +389,8 @@ export type InboxKindName = Branded<string, "InboxKindName">;
 /** A kind of inbox item another package owns, such as a recipient's comment on a review copy or a response to a
  *  published case: its name; its bounds, counted apart from every other kind's; the largest file it takes, 0 for none;
  *  whether a member may discard one, rather than only its owner's act end it; and who sees one, by what it is about, in
- *  the owner's own terms. A reader that cannot tell answers false. */
+ *  the owner's own terms. A reader that cannot tell answers false. It only reads, and is asked for a member who is away
+ *  too, whose part of a team's copy is made (`inboxLocked`): it then answers as in a session of theirs. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
@@ -748,10 +769,10 @@ export type SourceExpunged = {
  *  by itself. A source's answer cannot be expunged. The reason is kept for good, so it never holds what was removed.
  *
  *  While any litigation hold stands in the team, or none can be asked about (`kernel/store`'s `askHold`, of the whole
- *  store, since a hold cannot be matched to an inbox item), the confidential ground is refused; the
- *  other three proceed and record it, a lawful demand only where its kind is one an active profile lists. Its
- *  rung is terminal, and it can never be undone. Admitted to a session of a member who holds contribute and may see the
- *  item. */
+ *  store, since a hold cannot be matched to an inbox item), the confidential ground is refused; the other three proceed
+ *  and record it, a lawful demand only where its kind is one an active profile lists. Its rung is terminal, and it can
+ *  never be undone, by a part of a team's copy opened later either (rule: a copy put back). Admitted to a session of a
+ *  member who holds contribute and may see the item. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -826,7 +847,8 @@ export declare const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>];
 // canon:dcw5xt — An id carries no count and is never issued again
 export declare const SOURCE_ID: IdKind<"SRC">;
 /** A source's id. A source is the person behind something given to the team: one for each secret presented at the
- *  doorbell, one for each knock without one, and one for each giver a member states (`recordGiver` of
+ *  doorbell, and one more where a part of a team's copy brings a sender back whose secret had made another here
+ *  (`Sender.same`), one for each knock without one, and one for each giver a member states (`recordGiver` of
  *  `intake/sources`). */
 // canon:d5fzkw — Source and disclosure
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
@@ -866,14 +888,16 @@ export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
 
 /** A sender, whoever may see them: their id; their pseudonym, `null` where they presented no secret; whether they would
  *  be known here by their secret, which `false` says of one who presented none, and of one from a team's copy put back
- *  where another key is given (rule: a copy put back); and whether something of theirs that every member could see was
- *  cleared, so that they are seen by every member still. */
+ *  where another key is given (rule: a copy put back); the others here who presented the same secret, which there are
+ *  only where one of them came back after the secret had made another; and whether something of theirs that every
+ *  member could see was cleared, so that they are seen by every member still. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 export type Sender = {
   readonly source: SourceId;
   readonly pseudonym: Pseudonym | null;
   readonly answers: boolean;
+  readonly same: readonly SourceId[];
   readonly openly: boolean;
 };
 
@@ -887,11 +911,12 @@ export declare const senderOf: (inbox: Inbox, source: Id<string>) => Sender | nu
 // canon:d5fzkw — Source and disclosure
 export declare const makeSender: (inbox: Inbox, tx: Transaction) => SourceId;
 
-/** Takes the handle and a secret as it was presented, and returns whose it is, or `null` for one nobody presented here
- *  (rule: for `intake/sources`). It does the same work, and so takes as long, whether or not the secret is known. */
+/** Takes the handle and a secret as it was presented, and returns whose it is, the one held here longest first: none
+ *  for one nobody presented here, and more than one only where they are the `same` (`Sender`) (rule: for
+ *  `intake/sources`). It does the same work, and so takes as long, whether or not the secret is known. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-export declare const senderBySecret: (inbox: Inbox, secret: string) => SourceId | null;
+export declare const senderBySecret: (inbox: Inbox, secret: string) => readonly SourceId[];
 
 /** Takes the handle, an open transaction and a sender with no secret of whom no item is left, and lets them go, as
  *  `intake/sources` judges what it holds of them (rule: for `intake/sources`): with `nothing`, the sender is removed,
@@ -928,9 +953,9 @@ export type ItemKnown = {
 };
 
 /** Takes the handle and an item, a source, a document or an arrival's name, and returns that item, or every item that
- *  sender sent, that became that document or that is that arrival, the first first; none where there is none, a cleared
- *  one among them, which every member could see until it was (rule: for `intake/sources`). The instants are to judge
- *  by, and never to be told. */
+ *  sender sent, or one who is the `same` (`Sender`), that became that document or that is that arrival, the first
+ *  first; none where there is none, a cleared one among them, which every member could see until it was (rule: for
+ *  `intake/sources`). The instants are to judge by, and never to be told. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 export declare const itemsKnown: (
@@ -970,8 +995,9 @@ export declare const itemsChanged: (
 };
 
 /** Takes the handle, the open transaction in which a paid result's address is cut back, that address and the shorter
- *  one kept, and puts the shorter in place of it in every reason given here that is the address and nothing more (rule:
- *  for `intake/sources`). `intake/sources` has asked the litigation hold for the whole act. */
+ *  one kept, and puts the shorter in place of it in every reason given here that is the address and nothing more, and
+ *  in each that a part of a team's copy brings later (rule: for `intake/sources`). `intake/sources` has asked the
+ *  litigation hold for the whole act. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const cutInReasons: (inbox: Inbox, tx: Transaction, address: string, kept: string) => void;
 
@@ -995,17 +1021,18 @@ export declare const bindAnswers: (
   seen: (ctx: CallContext, of: Pick<AnswerGiven, "source" | "to">) => boolean,
 ) => Outcome<AnswerHold, InboxKindTaken>;
 
-/** Takes the hold, the context of the call that brought the answer and what the source answered, `null` for an answer
- *  its owner doesn't recognize, and keeps it or counts it as the table says (rule: a source's answer), answering when
- *  it came. A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The caller
- *  tells whoever sent what isn't recognized so; how long this takes doesn't. */
+/** Takes the hold, the context of the call that brought the answer and what the source answered, once for each sender
+ *  whose secret it is (`senderBySecret`) and none for an answer its owner doesn't recognize, and keeps each, in one
+ *  commit, or counts it as the table says (rule: a source's answer), answering when it came. However many it is, it
+ *  counts as one. A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The
+ *  caller tells whoever sent what isn't recognized so; how long this takes doesn't. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 // canon:y34vs4 — Only an authenticated member's act writes record state
 export declare const takeAnswer: (
   hold: AnswerHold,
   ctx: CallContext,
-  given: AnswerGiven | null,
+  given: readonly AnswerGiven[],
 ) => Outcome<{ readonly received: Instant }, BoundReached>;
 
 /** An answer as it is held: what was answered; its item; when it was first sent, and when last, which is later only for

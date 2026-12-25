@@ -21,30 +21,40 @@
 // stay behind in a reduced one. Until a complete copy is made, by `slice/export`, every copy put back reads as after a
 // reduced one.
 //
-// What is put back is seen by nobody who couldn't have seen it in the team it was taken from: where that rests on
-// something still closed, it is seen by those alone who recorded it or are named to read it. What it says against
-// showing a source counts at once. What it says for it, as a consent or a public citation, counts only once no part of
-// that copy is closed, since a part tells of nothing its member couldn't see, such as another entry in its place; or
-// once a member has recorded it here anew.
+// What is put back is seen by nobody who couldn't have seen it where it came from: while that rests on something still
+// closed, only by those who recorded it or are named to read it. What was expunged here, or cut back for a paid result,
+// stays so, whichever part is opened later (rule "a copy put back" of `intake/inbox`).
+//
+// What it says against showing a source counts at once. A consent or a public citation counts as far as it did where it
+// came from: each part says of each whether it opened its detail when the parts were made, judged on everything held,
+// seen by the part's member or not, and with no withdrawal waiting. So what spoke against it counts though it is still
+// closed, or stayed out. One that opened nothing then, or that came through a later copy in a part still closed, opens
+// nothing until a member records it here anew.
 
 // Rule: a consent in doubt. An opened part can hold a withdrawal nobody here knew of, though a consent was recorded
 // here meanwhile. The withdrawal governs by its own day; and each consent it would have ended had it come later,
 // whichever day either has, is in doubt against it until a member says which holds (`settleConsent`). What it reaches
 // is a consent of its source, as `ConsentEntry` says; and, of another source, each that a name or the pseudonym be
-// shown, where the part says that its source gave an arrival whose giver was stated here meanwhile, and it is of
-// everything, of a name or of the pseudonym. A withdrawal that waited in the part reaches the same, from when it is
-// recorded; until then it holds publication as every waiting one does. How a consent stands:
+// shown, where the two are the `same` (`Sender` of `intake/inbox`), or the part says that its source gave an arrival
+// whose giver was stated here meanwhile, and it is of everything, of a name or of the pseudonym. A withdrawal that
+// waited in the part reaches the same, from when it is recorded; until then it holds publication as every waiting one
+// does. Whoever sees the consent is asked, whether or not they see the withdrawal, since else nobody might be. How a
+// consent stands:
 //
 // | It stands so | From | Shows its detail | Until |
 // |---|---|---|---|
 // | it holds | it was given, and no withdrawal at that instant or later | yes | a withdrawal is given at that instant or later: ended; or one comes to light: in doubt |
-// | put back | it came with a part, and another part is closed | no | no part is closed: it holds, or is ended, by its day |
+// | put back | it came with a part | as it did in the team it came from (rule: a copy put back) | as one that holds, by its day |
 // | in doubt | a withdrawal that came to light reaches it, and nobody has said which holds | no | a member says that the consent holds: it holds as though given after that withdrawal; or that the withdrawal does: ended |
 // | ended | a withdrawal was given at its instant or later, or was said to hold against it | no | never: the source consents anew |
 //
 // One reached by several withdrawals is in doubt until it was said to hold against each. One recorded once a withdrawal
 // has come to light is in no doubt against it. Of an arrival whose giver was stated here meanwhile and whom a part says
-// to be another source, `withdrawnOf` counts what either withdrew, until a member states its giver again.
+// to be another source, `withdrawnOf` counts what either withdrew, and `sameGiver` either as its giver, until a member
+// states its giver again.
+
+// On paper alone: `LeavesLocked`, `OwnerLocked` and a class for rows that travel in a complete copy only are new words
+// of `kernel/store`, not on `main` yet. They land before this contract does, and this paragraph goes then.
 
 import type {
   ArrivalId,
@@ -113,10 +123,10 @@ import type {
 
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source leaves locked
- *  (rule: a copy put back). Paid marks travel in every copy, and so do that a document was shown genuine, by what, by
- *  whom and when, and what each document was made from; the words that show it genuine, and why a member said so,
- *  travel in a complete copy as they are, being told to every reader of the document. What is still to be told, and the
- *  places read to, never leave. */
+ *  (rule: a copy put back), and `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in
+ *  every copy, and so do that a document was shown genuine, by what, by whom and when, and what each document was made
+ *  from; the words that show it genuine, and why a member said so, travel in a complete copy as they are, being told to
+ *  every reader of the document. What is still to be told, and the places read to, never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -186,28 +196,16 @@ export declare const startSources: (
 
 /** Takes the handle, and returns what this package offers of its tables that leave locked (rule: a copy put back), for
  *  the composition root to register with `intake/source-parts` after that of `intake/inbox`. A member's part holds of
- *  each source they may see what `source`, `consents`, `giversStated` and `detailReads` answer them, with what only
- *  readers are told where they are one, and their own word on whether they know the source; and neither that anything
- *  was left out nor what. What two parts hold of one thing is put back as both say it together. A statement of who gave
- *  an arrival governs by when it was made, one made here meanwhile among them; but a knock's sender is its giver for
- *  good, whatever was stated here meanwhile. */
+ *  each source they may see what `source`, `consents`, `giversStated` and `detailReads` would answer them in a session
+ *  of their own, with what only readers are told where they are one, their own word on whether they know the source,
+ *  and each question put to the source (`askConsent`) about what they see; and neither that anything was left out nor
+ *  what. It is asked with the context of a member who is away. What two parts hold of one thing is put back as both say
+ *  it together, but for what was expunged or cut back here. A statement of who gave an arrival governs by when it was
+ *  made, one made here meanwhile among them; but a knock's sender is its giver for good, whatever was stated here
+ *  meanwhile. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export declare const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext>;
-
-/** Answers whether a part of a team's copy put back here is still closed. */
-export type PartsClosedReader = () => boolean;
-
-/** A reader of the closed parts is already registered. */
-export type PartsClosedRegistered = "parts_closed_registered";
-
-/** Takes the handle and the reader that `intake/source-parts` offers (`partsClosed`), and registers it; there is one.
- *  Until it is, a part counts as closed, so that nothing put back shows a source (rule: a copy put back). */
-// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-export declare const registerPartsClosed: (
-  sources: Sources,
-  reader: PartsClosedReader,
-) => Outcome<true, PartsClosedRegistered>;
 
 // ---- a source ----
 
@@ -709,15 +707,17 @@ export declare const askConsent: Op<
 >;
 
 /** The answer was not taken. It is the one answer to every failure but a bound reached: a secret nobody presented here,
- *  a question that is not that source's, a consent with no question, arguments that cannot be read. */
+ *  a consent with no question or with one that is not that source's, arguments that cannot be read. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 export type AnswerUnrecognized = "answer_unrecognized";
 
 /** Takes a secret, a question or `null` for everything about the source, and whether they consent or withdraw, and
  *  keeps it in the inbox until a member records it, answering when it came; or refuses. Everything may be withdrawn,
- *  never consented to. From that moment a withdrawal holds publication (`withdrawalsWaiting`). It never says what the
- *  question was about, and takes as long whether or not the secret is known. Admitted to a person with no account, and
- *  to no one else.
+ *  never consented to. A withdrawal by a known secret, with a question not known to be that source's, is taken as one
+ *  of everything, as the question may be in a part of a team's copy still closed; one of everything or of the pseudonym
+ *  is kept for each sender whose secret it is (`Sender.same`). From that moment a withdrawal holds publication
+ *  (`withdrawalsWaiting`). It never says what the question was about, and takes as long whether or not the secret is
+ *  known. Admitted to a person with no account, and to no one else.
  *
  *  A consent, and an answer that is not recognized, is counted by `ANSWER_BOUNDS` of `intake/inbox` in the commit that
  *  keeps or refuses it, and refused while a bound is in effect. A withdrawal that is recognized is neither counted nor
@@ -739,12 +739,14 @@ export declare const answerAsSource: Op<
 /** A consent's or a withdrawal's id in a source's history. */
 export type ConsentId = Branded<string, "ConsentId">;
 
-/** That a consent is or was in doubt (rule: a consent in doubt): the withdrawal that came to light and whose it is,
- *  which may be another source's; since when; and what a member said, `null` until one has. */
+/** That a consent is or was in doubt (rule: a consent in doubt): the withdrawal that came to light, the day it was
+ *  given, by the team's local day, `YYYY-MM-DD`, and whose it is, which may be another source's, `null` where the call
+ *  may not see it; since when; and what a member said, `null` until one has. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export type ConsentDoubt = {
   readonly withdrawal: ConsentId;
-  readonly source: SourceId;
+  readonly given: string;
+  readonly source: SourceId | null;
   readonly since: Instant;
   readonly settled: {
     readonly holds: "consent" | "withdrawal";
@@ -757,15 +759,13 @@ export type ConsentDoubt = {
 /** A consent or a withdrawal as the history holds it: its id; which source; to what, or of everything, for everyone;
  *  which; when it was given, for one that came by the source's secret when it arrived, and else as the member who
  *  recorded it states; when it was recorded and by whom; whether it came by their secret; whether the caller may read
- *  its evidence; and each doubt there is or was of it, one against a withdrawal the call may not see left out, none for
- *  a withdrawal.
+ *  its evidence; and each doubt there is or was of it, none for a withdrawal.
  *
  *  A consent covers one thing, and nothing published under it is ever unpublished. It stands from when it was given
  *  until a withdrawal given at the same instant or later, whichever was recorded first: a consent recorded late never
  *  outlives a withdrawal that came after it was given. A withdrawal for an audience ends every consent for it and for
  *  any wider one, and one of everything ends consents to confirm a claim too. One in doubt doesn't stand (rule: a
- *  consent in doubt), nor for showing anything does one put back while a part of its copy is closed (rule: a copy put
- *  back). */
+ *  consent in doubt), and one put back shows no more than it did where it came from (rule: a copy put back). */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:vh5cnx — A source's consent from outside enters the history only when a member records it
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
@@ -884,8 +884,9 @@ export type NotInDoubt = "not_in_doubt";
 
 /** Takes a source, a consent of theirs that is in doubt, the withdrawal it is in doubt against, which of the two holds,
  *  and why, and records that, answering the consent as it then stands (rule: a consent in doubt). It is said once: who
- *  finds that the withdrawal holds after all records one anew, and who finds the opposite a consent. Admitted to a
- *  session of a member who holds contribute and may see both. */
+ *  finds that the withdrawal holds after all records one anew, and who finds the opposite a consent. A withdrawal that
+ *  `ConsentEntry.doubts` doesn't name is unknown. Admitted to a session of a member who holds contribute and may see
+ *  the consent, whether or not they see the withdrawal. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:f5684r — A consent covers one entry for one audience
 export declare const settleConsent: Op<
@@ -907,9 +908,9 @@ export declare const settleConsent: Op<
  *  where. A source's pseudonym is one, by consent alone; a link between two sources is none.
  *
  *  Public already is only what an entry known to the public gives a public citation for (`PublicAt`), while a document
- *  cited so is still held and nobody has given it since, and, of an entry put back, while no part of its copy is closed
- *  (rule: a copy put back). A hostile claim never is, wherever it was published, nor an entry that confirms one: to
- *  repeat it would tell that it is true. Nor is a detail of the same kind as any hostile claim ever recorded of the
+ *  cited so is still held and nobody has given it since, and, of an entry put back, only if it was so where it came
+ *  from (rule: a copy put back). A hostile claim never is, wherever it was published, nor an entry that confirms one:
+ *  to repeat it would tell that it is true. Nor is a detail of the same kind as any hostile claim ever recorded of the
  *  source, an attribute's kind being what it is of, whoever is said to have revealed it: that takes the source's
  *  consent. An entry whose place another took, one that was mistaken, and one confirming a claim whose consent was
  *  withdrawn are shown to no one, whatever consent was given for them. */
@@ -1021,10 +1022,12 @@ export type Attribution = {
 };
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
- *  gave it now, or refuses; for every other class of caller the document is unknown. The package that publishes asks
- *  it, and `withdrawalsWaiting`, last, in the turn in which the case becomes public: both answer at once and wait for
- *  nothing. The sources' ids, and why only some timestamps may be shown, are for that package to judge by, and never to
- *  be published or told to its caller. */
+ *  gave it now, or refuses; for every other class of caller the document is unknown. That the bytes came untold as well
+ *  (`arrivalsUntold` of `intake/capture`) is no part of it, nor of `restsOf`, since a case would tell of a document its
+ *  readers may not see; `withdrawalsWaiting` and `sameGiver` count it. The package that publishes asks it, and
+ *  `withdrawalsWaiting`, last, in the turn in which the case becomes public: both answer at once and wait for nothing.
+ *  The sources' ids, and why only some timestamps may be shown, are for that package to judge by, and never to be
+ *  published or told to its caller. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
@@ -1047,8 +1050,10 @@ export declare const restsOf: (
 ) => Outcome<Rests, DocumentUnknown>;
 
 /** Takes the handle and documents, and returns each two of them behind which stands one source, or two that a standing
- *  entry says are one person, so that neither is independent evidence beside the other. A document that stands on
- *  `no_source` is in no pair. Internal: it applies no sight, and says nothing of who. */
+ *  entry says are one person or who presented the same secret (`Sender.same`), so that neither is independent evidence
+ *  beside the other. Behind a document stands, beside the giver stated, one that an opened part of a team's copy says
+ *  gave it (rule: a consent in doubt), and whoever gave its bytes untold (`arrivalsUntold` of `intake/capture`). A
+ *  document that stands on `no_source` is in no pair. Internal: it applies no sight, and says nothing of who. */
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
 // canon:54kb1a — A claim that two sources are one person does not merge them
 export declare const sameGiver: (
@@ -1060,8 +1065,10 @@ export declare const sameGiver: (
  *  While any does, a case that shows anything of the source is not published, a scheduled one included. A document that
  *  stands on an arrival no person gave names no source, and is not held; but a source whom a member stated when the
  *  withdrawal came, or since, stands behind it until the withdrawal is recorded, whatever is stated of its giver
- *  meanwhile. Of one sending, as a response to a case, `withdrawnOf` is asked. Internal: it applies no sight, so that a
- *  withdrawal holds a publisher who may not see it. Its caller tells only that one waits. */
+ *  meanwhile. Whoever gave its bytes untold (`arrivalsUntold` of `intake/capture`), as in a limited archive, stands
+ *  behind it too, and one that came so frees none. Of one sending, as a response to a case, `withdrawnOf` is asked.
+ *  Internal: it applies no sight, so that a withdrawal holds a publisher who may not see it. Its caller tells only that
+ *  one waits. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export declare const withdrawalsWaiting: (sources: Sources, documents: readonly Id<string>[]) => readonly Id<string>[];
 
@@ -1154,7 +1161,7 @@ export type WithdrawnTold = { readonly withdrawn: Withdrawn; readonly day: strin
  *  same source gave before or since changes it, nor whether the call may see what the document was made from; and it is
  *  answered still once the document, or what it was made from, is expunged. A source that an entry says is the same
  *  person as another is not taken for them; but one that an opened part of a team's copy says gave it counts beside the
- *  one stated (rule: a consent in doubt).
+ *  one stated (rule: a consent in doubt), and so does one who presented the same secret (`Sender.same`).
  *
  *  `given` counts only for what a member brought in: the first instant at which it may have reached them, `null` for
  *  the arrival's own; one later than the arrival is taken as the arrival's. What came through the inbox was given when
@@ -1185,10 +1192,11 @@ export declare const withdrawnOf: (
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from,
  *  for the packages that keep a case still to be published. It says neither what changed nor which source. What follows
- *  from an item pulled, a source's answer that came or what became of one, from another arrival of bytes held already,
- *  from limiting or opening a document that a detail was learned from, and what a change of one, or its expunging,
- *  makes of the documents made from it, is said at the consumer's next run (`sources-tell`), so `attributionOf` is
- *  asked again before a case is signed or published. Internal: it applies no sight. */
+ *  from an item pulled, a source's answer that came or what became of one, what a part of a team's copy brought, from
+ *  another arrival of bytes held already, from limiting or opening a document that a detail was learned from, and what
+ *  a change of one, or its expunging, makes of the documents made from it, is said at the consumer's next run
+ *  (`sources-tell`), so `attributionOf` is asked again before a case is signed or published. Internal: it applies no
+ *  sight. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:xvmk0h — A source's records are exempt from purge and never leak
@@ -1230,8 +1238,8 @@ export type PaidMark = {
  *  evidence, a citation, a reason or what shows a document genuine, and wrote nothing more (`attributionsChanged` names
  *  the documents this changes the attribution of). It stays whole only where another captured it as a public page. The
  *  screen shows the member the path that stays, before and after, and says that the rest is destroyed. A mark made
- *  again may cut it further; one taken back brings nothing back. What was searched for is not asked, and is not to be
- *  written: so no reason is taken but the service.
+ *  again may cut it further; one taken back brings nothing back, nor does a part of a team's copy opened later (rule: a
+ *  copy put back). What was searched for is not asked, and is not to be written: so no reason is taken but the service.
  *
  *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
  *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken
@@ -1338,8 +1346,8 @@ export declare const detailsExpungedUnderHold: (
 export type WithdrawalFoundCode = "earlier_withdrawal_found";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog: one, a To-do
- *  for each consent in doubt (rule: a consent in doubt), whoever may see it and its withdrawal and holds contribute
- *  being free to take it, and seen by nobody else. It names the source by their id and says nothing else of them. It
- *  offers `settleConsent`, and leaves by itself once that was said against each withdrawal. */
+ *  for each consent in doubt (rule: a consent in doubt), whoever may see the consent and holds contribute being free to
+ *  take it, and seen by nobody else. It names the source by their id and says nothing else of them. It offers
+ *  `settleConsent`, and leaves by itself once that was said against each withdrawal. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export declare const WITHDRAWAL_ITEMS: readonly [ItemKind<WithdrawalFoundCode>];
