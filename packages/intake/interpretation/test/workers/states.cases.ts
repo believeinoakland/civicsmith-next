@@ -88,6 +88,33 @@ export const Cases = casesObject({
       await w.settle();
       assert.deepEqual(await stands(w, document), [NAMES, DATES]);
     },
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "a part whose text was cleared late in a long run is interpreted once it is read again, with nobody's act": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { text: true });
+    const document = await w.bring(TEXT);
+    await read(w, document);
+    await w.done("ann", openPart, { document, part: WHOLE });
+    await w.settle();
+    await w.done("ann", interpretPart, { document, ...asked });
+    w.meanwhile.done = () => {
+      w.meanwhile.done = () => undefined;
+      w.clock.advance(MINUTE);
+      w.inTransaction((tx) => {
+        voidText(w.landing(), tx, document);
+        voidKind(w.kinds, tx, document);
+      });
+    };
+    await w.settle();
+    assert.deepEqual(await stands(w, document), [WAITING, WAITING]);
+    w.clock.advance(MINUTE);
+    await read(w, document);
+    await w.settle();
+    assert.deepEqual(await stands(w, document), [NAMES, DATES]);
+  },
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
   "a run that ends in the midst is tried three times, and once more when the part is asked for again": async (
     state,

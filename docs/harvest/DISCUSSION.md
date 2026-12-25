@@ -48,7 +48,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). Every known flaw on `main` stands as a notice, and closes only when mended (531); one that can be mended at once is (533). The packages over 100 KB are split before the first installation (529; `docs/engineering/slices/splits/ORDER.md`). No trial is run on hope (527).
 - The contracts are presumed right. Known faults aren't accepted (481), nor reported as routine.
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
-- Of 25 December: when a published case's document must be destroyed, it goes alone (559, 606).
+- Published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed: nothing more is designed or built for it, and what was built comes out before a first case is signed (727, 731, 734). A document that is unlawful to possess stays as built until he answers `qr37stc50`.
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
 - A member who left a project still gets the answer of a run they started there, without what rests on its documents (597).
 - A litigation hold covers what prompted it too, and an escalation can end with "no breach" (598).
@@ -63,7 +63,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).
 - Unattended work is refused only where a plan's terms unambiguously rule it out; none is refused now (376, 378).
-- A team alone decides which privacy checks it requires (357). An edition is deleted whole only for an order that names all of it (351, 606).
+- A team alone decides which privacy checks it requires (357).
 - "By name" is the handle, never a legal name (DEC-102, 371).
 - The assistant's conversations stay on the member's device, a day at most in the team's account (DEC-61, DEC-113). Its log keeps no search words, and a judged answer leaves only the verdict and the cause (380, 383). It searches freely, with words from confidential material too (394).
 - An AI with no search of its own uses Exa through Cloudflare (382). Search results aren't kept.

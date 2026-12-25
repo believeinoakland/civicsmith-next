@@ -22,7 +22,7 @@ import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { MINUTE, WEEK } from "./time.ts";
-import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
+import { type CallerName, id, type OcrClient, type Options, value, world as wire } from "./world.ts";
 
 export * from "./time.ts";
 export { ABOVE, actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
@@ -324,6 +324,61 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     conclude,
     fire: () => fire(w.scheduler),
   };
+}
+
+// ---- a scan ----
+
+/** A PDF of one page that is a picture alone. */
+export function scan(): string {
+  const image = "0".repeat(2400);
+  const paints = "q 600 0 0 800 0 0 cm /Im Do Q";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /XObject << /Im 5 0 R >> >> >>",
+    `<< /Length ${paints.length} >>\nstream\n${paints}\nendstream`,
+    `<< /Type /XObject /Subtype /Image /Width 60 /Height 40 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${image.length} >>\nstream\n${image}\nendstream`,
+  ];
+  let file = "%PDF-1.7\n";
+  const offsets = objects.map((body, n) => {
+    const at = file.length;
+    file += `${n + 1} 0 obj\n${body}\nendobj\n`;
+    return `${String(at).padStart(10, "0")} 00000 n \n`;
+  });
+  const size = objects.length + 1;
+  const table = `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}`;
+  return `${file}${table}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`;
+}
+/** A worker that reads scans, one line a page: what it reads and by which version of its engine, as a case has it. */
+type Says = { readonly line: string; readonly version: string };
+export function reader(says: Says): { readonly client: OcrClient; readonly now: { says: Says } } {
+  const now = { says };
+  const client: OcrClient = {
+    readPage: async ({ page }) =>
+      ({
+        ok: true,
+        build: "ocr-1",
+        engine: { name: "tesseract", version: now.says.version, model: "eng" },
+        page,
+        kind: "page",
+        digestChecked: true,
+        lines: [
+          {
+            text: now.says.line,
+            confidence: { basis: "engine", value: 0.9 },
+            source: { kind: "pdf-page", page, rect: [0, 0, 100, 9], space: "image-px" },
+          },
+        ],
+        dropped: { blank: 0, unanchored: 0 },
+        image: {},
+        legibility: { words: 10, read: 10 },
+        notes: [],
+        cap: "C",
+        measuredBy: "a measurement",
+      }) as never,
+    version: async () => ({ ok: false, code: "worker-unreachable", status: null }),
+  };
+  return { client, now };
 }
 
 // ---- arguments ----

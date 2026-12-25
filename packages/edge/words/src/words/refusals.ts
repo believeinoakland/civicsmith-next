@@ -292,7 +292,10 @@ export const REFUSALS = {
     "That page already has text.",
     "Read the text it has. If the text is wrong, type the passage yourself beside it.",
   ],
-  page_not_a_picture: ["That page is not a picture, so there is nothing to read off it.", "Use the page's own text."],
+  page_not_a_picture: [
+    "Nothing says that this page is a picture, so it can't be read as one.",
+    "Use the page's own text. If that is missing, ask for the whole document to be read again.",
+  ],
   part_not_interpreted: [
     "Nobody has opened, cited or asked for this part yet, so it has not been read closely.",
     "Open the part first.",
@@ -329,7 +332,7 @@ export const REFUSALS = {
     "Read the original, or type the passage you need yourself.",
   ],
   text_waiting: [
-    "This document has not been read yet, or not to its end.",
+    "This document has not been read to its end yet, or some of its pages are being read again.",
     "Ask again later. The document says how far its reading has come.",
   ],
   words_unreadable: [
@@ -1448,7 +1451,10 @@ export const REFUSALS = {
     "You typed this text yourself, so somebody else has to vouch for it.",
     "Ask another member to compare it with the page.",
   ],
-  place_without_text: ["There is no text at this place.", "Cite the picture itself, or type out what it says."],
+  place_without_text: [
+    "No reading gives any words at this place.",
+    "Cite the picture itself, or type out what it says.",
+  ],
   quote_absent: ["The words quoted are not there, letter for letter.", "Copy them from the place itself."],
   quote_missing: [
     "The assistant cited a place and gave none of its words.",
@@ -1516,7 +1522,10 @@ export const REFUSALS = {
     "This is only a possible contradiction, so there is nothing to correct in what your team holds.",
     "Take it up as a question, or dismiss it.",
   ],
-  pair_unformed: ["These two can no longer be compared.", "Go back to the list."],
+  pair_unformed: [
+    "These two can't be compared now. One of them may have changed, or have no words that can be given.",
+    "Go back to the list.",
+  ],
   pairs_over: ["No pair is named, or too many at once.", "Choose fewer."],
   reach_malformed: ["How to reach you must fit on one line of up to 254 characters.", "Shorten it."],
   real_in_the_record: [
@@ -1586,6 +1595,10 @@ export const REFUSALS = {
   manifest_unmade: ["This copy has no list of contents yet.", "Let the copy finish first."],
   page_altered: [
     "A page of the copy is not as it was made.",
+    "Give that page again, from the copy as it was first taken.",
+  ],
+  source_page_altered: [
+    "A page of the locked parts is not as it was made.",
     "Give that page again, from the copy as it was first taken.",
   ],
   page_malformed: ["A page of the copy can't be read.", "Give that page again, from the copy as it was first taken."],
@@ -2040,7 +2053,7 @@ export const REFUSALS = {
     "Read the note, then decide.",
   ],
   finding_unknown: ["This edition has no such finding.", "Look at the findings it lists."],
-  copy_incomplete: ["Part of the copy is still to be given.", "Give the files named here."],
+  copy_incomplete: ["Part of the copy is still to be given.", "Give the pages and files still missing."],
   copy_misfits: [
     "The copy comes from a Civicsmith whose record does not fit this release.",
     "Install the release named here, or a newer one, and try again.",

@@ -143,5 +143,5 @@ export const textLookStands = vocabulary<Codes<Text.TextLookStands>>()({
   whole: "All of its text",
   part: "Part of its text",
   holds_no_text: "It holds no text.",
-  no_text_possible: "No text can be read from it.",
+  no_text_possible: "None of its text was read.",
 });

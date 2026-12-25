@@ -126,7 +126,6 @@ export type {
   ImportPage,
   ImportUnknown,
   KeysUncompared,
-  ListedReason,
   MarkCounts,
   MaterialTaken,
   NotCome,
@@ -142,7 +141,6 @@ export type {
   SignatureNotHeld,
   TakenFromEdition,
   TextLost,
-  WithheldThere,
   Words,
   WordsExpunged,
 } from "@civicsmith/slice-import-keeping";
@@ -554,9 +552,9 @@ export type AcceptanceGiven = {
  *  recorded with it; and accepts them for the team in one act. `all` takes every finding the edition published that
  *  recreated, in full or in part, and whose gaps are all stated, and answers which were left and why. A case not shown
  *  to be the team's it names is accepted only by a member who states that. It accepts this edition alone: a later one
- *  is another team's until somebody accepts it. An edition its publisher has withdrawn or deleted, or took a document
- *  from, as an entry verified here or its page alone says, can be accepted, by a member who has read that: `seen` is of
- *  what they were shown (`PublisherStanding`), so they are told before the act, and not again. Rung: reasoned. */
+ *  is another team's until somebody accepts it. An edition its publisher has withdrawn, or took a document from, as an
+ *  entry verified here or its page alone says, can be accepted, by a member who has read that: `seen` is of what they
+ *  were shown (`PublisherStanding`), so they are told before the act, and not again. Rung: reasoned. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
 // canon:f5vcfd — Accepting another team's case
@@ -931,7 +929,10 @@ export type ImportChange = {
   readonly when: Instant;
   readonly findings: readonly ImportedFindingId[] | null;
 } & (
-  | { readonly happened: "publisher_moved"; readonly move: PublisherMove }
+  | {
+      readonly happened: "publisher_moved";
+      readonly move: Exclude<PublisherMove, { readonly happened: "document_deleted" }>;
+    }
   | {
       readonly happened:
         | "result_moved"
@@ -949,10 +950,10 @@ export type ImportChange = {
  *  each written in the commit it tells of. Nothing here calls up: `slice/reevaluation` raises for re-evaluation, by
  *  it, what rests on an edition, telling the members whose work that is, and a held check that covered an acceptance or
  *  a flag is void by it. In the same commit as a move, `slice/import-keeping` also sets off the record's cascade, by
- *  the cause `upstream_retraction`, from each edition it reaches: those a withdrawal names, the one deleted whole, or
- *  every one older than a new edition; so no question resting on another is flagged. A document deleted from an edition
- *  that stands, an acceptance withdrawn or suspended, a gap found and an expunging are no cause of a cascade: this feed
- *  alone tells of them, of the first to the same members as of a withdrawal. Internal: it applies no sight, so whoever
+ *  the cause `upstream_retraction`, from each edition it reaches: those a withdrawal names, or every one older than a
+ *  new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
+ *  expunging are no cause of a cascade: this feed alone tells of them. That a publisher deleted a document from an
+ *  edition that stands isn't in it, since it reaches nobody's work. Internal: it applies no sight, so whoever
  *  reads it tells of a flag only those who may see it (`Flag`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it

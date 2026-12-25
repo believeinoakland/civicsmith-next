@@ -27,6 +27,7 @@ import {
   day,
   fireOnce,
   heldUses,
+  issued,
   later,
   looked,
   occurrenceOf,
@@ -170,7 +171,7 @@ export const Cases = casesObject({
     const vintage = { key: "closed", valid: VALID };
     const obligation = (await heldUses(w, ["waiver"])).power;
     const occurrence = await occurrenceOf(w, obligation);
-    const t = value(await table(w, CSV, COLUMNS, { vintage }, bo)).written;
+    const t = value(await table(w, CSV, COLUMNS, { vintage, capture: await issued(w, CSV, "2025-02-03") }, bo)).written;
     const made = value(await count(w, { table: t.key }, { evidenceOf: [{ obligation, occurrence }] }, bo)).written;
     await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." }, bo);
     const twice = {
@@ -211,7 +212,9 @@ export const Cases = casesObject({
       table: (await looked(w, readTable, { table: t.key, after: null, limit: 1 }, ctx)).table,
     });
     const before = await standing();
-    const hidden = value(await table(w, LATER_CSV, COLUMNS, { ...HIDDEN, vintage })).written;
+    const hidden = value(
+      await table(w, LATER_CSV, COLUMNS, { ...HIDDEN, vintage, capture: await issued(w, LATER_CSV, "2025-03-03") }),
+    ).written;
     await pass(w);
     await pass(w);
     assert.deepEqual(await standing(), before);
@@ -225,7 +228,10 @@ export const Cases = casesObject({
       ids,
     );
     // An open table of the same vintage supersedes for everyone, though the hidden one came first.
-    const open = value(await table(w, `${LATER_CSV}Roads,no\r\n`, COLUMNS, { vintage }, bo)).written;
+    const last = `${LATER_CSV}Roads,no\r\n`;
+    const open = value(
+      await table(w, last, COLUMNS, { vintage, capture: await issued(w, last, "2025-04-03") }, bo),
+    ).written;
     await pass(w);
     await pass(w);
     const after = await standing();

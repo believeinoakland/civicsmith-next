@@ -52,10 +52,12 @@ export function readable(state: OperationsState, ctx: CallContext, document: str
 export const isShell = (document: HeldDocument | null): boolean => document?.page?.shell === true;
 const isRendered = (document: HeldDocument | null): boolean => (document?.page?.rendered ?? null) !== null;
 
-/** An earlier settled look of the act that judged this version against the same one. */
+/** An earlier settled look of the act that judged this version against the same one. One that could not tell settled
+ *  nothing: what was not read then may be read now, so the two are compared anew. */
+// canon:6c70ab — When the stack was only likely, the answer is "undetermined"
 function judgedBefore(state: OperationsState, act: string, against: string, document: string): Found | null {
   const row = state.row(
-    sql`SELECT found FROM ${LOOK} WHERE act = ${act} AND document = ${document} AND against = ${against} AND settled = 1 AND word IN ('changed', 'unchanged') ORDER BY look DESC LIMIT 1`,
+    sql`SELECT found FROM ${LOOK} WHERE act = ${act} AND document = ${document} AND against = ${against} AND settled = 1 AND word IN ('changed', 'unchanged') AND json_extract(found, '$.judged') IS NOT 'undetermined' ORDER BY look DESC LIMIT 1`,
   );
   return row === null ? null : foundOf(row);
 }
@@ -242,20 +244,26 @@ function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boole
   return taken !== null && served !== null && taken <= served;
 }
 
-/** Whether an earlier look flagged this same version since the one judged against was taken for that, and none between
- *  found that the source served that one again since: at that look, or as an archive's copy taken after it was flagged
- *  shows. An archive's copy that nothing dates shows no such thing. */
+/** Whether an earlier look flagged the same since the version judged against was taken for that, and none between found
+ *  that the source served that one again since: at that look, or as an archive's copy taken after it was flagged shows;
+ *  nor flagged that it was gone from there, before what is met now was served. An archive's copy that nothing dates
+ *  shows no such thing. Of a change the same is this very version flagged as one; of a version that nobody can tell
+ *  from the one judged against, any flagged, whether or not it could be told: where part of the text is not read each
+ *  new copy would else raise the same doubt again. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
-function isTold(state: OperationsState, { row }: Asking, look: Row): boolean {
+// canon:6c70ab — When the stack was only likely, the answer is "undetermined"
+function isTold(state: OperationsState, { row }: Asking, look: Row, { judged }: FoundChanged): boolean {
   const [name, number, against] = [String(look.act), Number(look.look), textOrNull(look.against)];
+  const served = look.route === "archive" ? numberOrNull(look.served_ms) : Number(look.at_ms);
+  const isUntold = judged === "undetermined";
   const told = state.row(
-    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND document = ${textOrNull(look.document)} AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
+    sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(row.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
   );
   if (told === null) return false;
   return (
     state.row(
-      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)}) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
+      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND ((word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)})) OR (word = 'removed' AND flagged = 1 AND at_ms < ${served})) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
     ) === null
   );
 }
@@ -297,9 +305,12 @@ function writeSource(
     if (isItsSource || isShell(heldAs(against))) stand(state, tx, ctx, against, "unwatchable");
   if (document === null || !isItsSource || look.route === "archive") return;
   if (found.found !== "unchanged" && found.found !== "changed") return;
-  const source = heldAs(document)?.source ?? null;
-  const wasOther = source !== null && source.status !== "unchanged";
-  if (wasOther || (found.found === "unchanged" && act.project === null)) stand(state, tx, ctx, document, "unchanged");
+  const wasOther = (one: string) => (heldAs(one)?.source?.status ?? "unchanged") !== "unchanged";
+  if (wasOther(document) || (found.found === "unchanged" && act.project === null))
+    stand(state, tx, ctx, document, "unchanged");
+  // Another copy that says the same shows that the source still serves the version judged against.
+  if (found.found === "unchanged" && against !== null && against !== document && wasOther(against))
+    stand(state, tx, ctx, against, "unchanged");
 }
 
 /** What a look tells the feed of news. A version served again is none, and nor is an archive's older copy. */
@@ -344,7 +355,7 @@ export function settle(
   const isOlder = found.found === "changed" && isOlderCopy(state, ctx, look);
   const moved = found.found === "changed" && found.judged !== "routine" && look.against !== null && !isOlder;
   const flagged =
-    (moved && !isTold(state, asking, look)) ||
+    (moved && !isTold(state, asking, look, found)) ||
     (found.found === "removed" &&
       found.confirmed &&
       look.against !== null &&

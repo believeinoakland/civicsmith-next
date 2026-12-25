@@ -158,6 +158,8 @@ export type ProfileFaultCode =
   | "channel_invalid"
   /** A weekend is malformed or leaves no day open. */
   | "weekend_invalid"
+  /** The day a week begins on is malformed or no weekday. */
+  | "week_start_invalid"
   /** A fiscal year is malformed or given twice for one body. */
   | "fiscal_year_invalid"
   /** A law rank is malformed or given twice. */
@@ -239,6 +241,8 @@ export type ConflictCode =
   | "holidays"
   /** The weekend. */
   | "weekend"
+  /** The day a week begins on. */
+  | "week_start"
   /** The instrument key's jurisdiction segment. */
   | "instrument_key"
   /** A computation rule. */

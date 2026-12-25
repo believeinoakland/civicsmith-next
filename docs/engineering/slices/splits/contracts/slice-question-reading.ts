@@ -250,10 +250,8 @@ export type LettersStated = { readonly capture: GradeLetter | null; readonly con
 /** What the leg names is not held, or not at the edition, portion or occurrence named; or the call may not see it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type TargetUnknown = "target_unknown";
-/** What the leg names is retired, dismissed or divided, or is a published edition since deleted, and nothing newly
- *  cites it. The later edition can be cited, or the finding's own question. */
+/** What the leg names is retired, dismissed or divided, and nothing newly cites it. */
 // canon:qcd0r4 — Nothing the team has retired may be cited
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:1zq178 — A retired object is not citable by any path
 export type TargetRetired = "target_retired";
 /** The connection cited does not derive again by its method as of its date. */
@@ -501,8 +499,7 @@ export type ConnectedThrough = {
 //   set_aside, reopened                        the act in that question's history
 //   concluded_anew                             that question's conclusion
 //   superseded, edition_withdrawn,             the stamp on the edition (`EditionStanding` of `slice/public-docket`)
-//     edition_withheld, edition_deleted
-//   acceptance_ended                           `AcceptedFinding.since`
+//     acceptance_ended                           `AcceptedFinding.since`
 //   norm_superseded                            when the norm that took its place was declared, where the call may see that
 //   obligation_revised, obligation_withdrawn   the obligation's version; its withdrawal
 //   occurrence_moved                           the transition recorded; `null` where none was
@@ -521,7 +518,7 @@ export type LegConditionCode =
   /** Its author took the observation back: it counts for nothing. */
   | "account_withdrawn"
   /** What it names was removed or expunged, or cannot be read now: a passage counts for nothing, any other is
-   *  undetermined. A published edition deleted for cause is `edition_deleted`. */
+   *  undetermined. */
   | "gone"
   /** The question it names was set aside, or was reopened since: it counts as that question's live basis does. */
   | "set_aside"
@@ -529,25 +526,12 @@ export type LegConditionCode =
   /** The question it names stood concluded when the leg was written, and was concluded again since on another version:
    *  it counts as that version does. */
   | "concluded_anew"
-  /** A newer edition was published, or the edition was withdrawn: it counts as the edition named froze it. */
-  | "superseded"
-  | "edition_withdrawn"
-  /** An order withholds the edition, or something it says of that finding. Where what is withheld is the whole
-   *  edition, its text, or that finding or its strength (`EditionStanding.withheld`), the leg is undetermined: its
-   *  letters would say what the order withholds, though `slice/publication` still gives them here. Otherwise it
-   *  counts as the edition froze it. An order over one document that the edition carries is none of these: its
-   *  conclusions stand unchanged. */
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  | "edition_withheld"
-  /** The edition was deleted whole, by a court's order that names all of it: the leg is undetermined. One a document
-   *  of which was destroyed alone stands, and a leg on it counts as before. `slice/publication` still gives the
-   *  letters it froze, and they are not counted: nobody can check any more what they stood on, and a leg would go on
-   *  saying what the edition may not. The question's own strength never stands in for them. */
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  // canon:q990ap — A leg on an edition since deleted is undetermined until a member cites something else
+  /** A newer edition was published, or the edition was withdrawn: it counts as the edition named froze it.
+   *  One a document of which was destroyed alone stands, and a leg on it counts as before. */
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
-  | "edition_deleted"
+  | "superseded"
+  | "edition_withdrawn"
   /** The acceptance of the other team's finding is no longer in force: it is undetermined. */
   | "acceptance_ended"
   /** Another law, policy or standard took the place of the one cited, a correction of it included: it counts as

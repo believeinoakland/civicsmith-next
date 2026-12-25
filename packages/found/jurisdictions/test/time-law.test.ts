@@ -634,6 +634,7 @@ test("Every deadline and calendar fact carries status and a sourced basis; UNMEA
     ["deadlines[1]", (p: any) => p.deadlines[1]],
     ["deadlines[0].observed", (p: any) => p.deadlines[0].observed],
     ["weekend", (p: any) => p.weekend],
+    ["week_start", (p: any) => p.week_start],
     ["computation[0]", (p: any) => p.computation[0]],
     ["holidays[4]", (p: any) => p.holidays[4]],
     ["action_kinds[0].venue.cutoff", (p: any) => venue(p).cutoff],
@@ -774,6 +775,12 @@ test("Time-law codes: each is reported for its fault, and those sections are kno
       },
       "weekend.days",
     ],
+    week_start_invalid: [
+      (p: any) => {
+        p.week_start.day = "monday";
+      },
+      "week_start.day",
+    ],
     channel_invalid: [
       (p: any) => {
         venue(p).cutoff.time = "5pm";
@@ -826,6 +833,7 @@ test("Time-law codes: each is reported for its fault, and those sections are kno
   for (const [code, [fn, path]] of Object.entries<any>(cases)) assert.ok(hasError(breakT(fn), code, path), code);
   for (const sec of [
     "weekend",
+    "week_start",
     "computation",
     "fiscal_year",
     "law_ranks",
@@ -1614,6 +1622,9 @@ test("Combine: time-law one-value facts withheld and reported when profiles disa
     weekend: (b: any) => {
       b.weekend.days = ["sat", "sun"];
     },
+    week_start: (b: any) => {
+      b.week_start.day = "sun";
+    },
     "computation[clear_days]": (b: any) => {
       b.computation[0].citation = "Other § 1";
     },
@@ -1865,6 +1876,7 @@ test("The test profile supplies every time-law section and field, unlike the fir
     f = get(FIRST);
   for (const sec of [
     "weekend",
+    "week_start",
     "computation",
     "fiscal_year",
     "law_ranks",

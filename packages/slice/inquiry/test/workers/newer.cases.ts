@@ -4,7 +4,19 @@ import { judgeBytes, releaseHold, standingHolds } from "@civicsmith/intake-file-
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { bytesOf, DAY, inDocument, MINUTE, onQuestion, PARA, text, type World, world } from "./support.ts";
+import {
+  bytesOf,
+  DAY,
+  inDocument,
+  MINUTE,
+  onQuestion,
+  PARA,
+  reader,
+  scan,
+  text,
+  type World,
+  world,
+} from "./support.ts";
 
 const LEASE = "Was the harbor lease put to a vote?";
 const VOTE = "The Board approved the lease of pier one without a vote on Tuesday.";
@@ -228,11 +240,12 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const w = await world(state, env);
-    const said = text(VOTE, FEES);
+    const { client, now } = reader({ line: "The Board let pier nine go.", version: "1.0" });
+    const w = await world(state, env, { ocr: client });
+    const said = scan();
     const document = await w.read(said);
     const { question } = await w.open(LEASE, { about: [{ document }] });
-    const { leg } = await w.cite(question, inDocument(document, PARA(0)));
+    const { leg } = await w.cite(question, inDocument(document, { kind: "pdf-page", ref: "p. 1", page: 0 }));
     await w.settle();
     /** Has the storage hold other bytes in the place of the file's, or its own again. */
     const store = async (bytes: Uint8Array) => {
@@ -244,17 +257,14 @@ export const Cases = casesObject({
     const conditions = async () => (await w.shown(question)).basis.legs[0]?.conditions.map((one) => one.what);
     const altered = async () => {
       await store(bytesOf(said.toUpperCase()));
-      const now = new Date(w.clock.now()).toISOString() as Instant;
+      const since = new Date(w.clock.now()).toISOString() as Instant;
       w.clock.advance(MINUTE);
-      const judged = await judgeBytes(w.safety, await w.as("scheduler"), document, null, now);
+      const judged = await judgeBytes(w.safety, await w.as("scheduler"), document, null, since);
       assert.deepEqual(judged, { ok: true, value: "altered" });
     };
     await altered();
-    // What is cited is of another chain than the reading to come has, and in other words.
-    w.readOtherwise(document);
-    const { sql } = state.storage;
-    const [piece] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%slice_content%_piece'").toArray();
-    sql.exec(`UPDATE "${piece?.name}" SET words = 'The Board let pier nine go.', digest = '${"a".repeat(64)}'`);
+    // The reading to come is another engine's, in other words.
+    now.says = { line: VOTE, version: "2.0" };
     await w.settle();
     const cleared = ["undetermined", "text_cleared", 1];
     assert.deepEqual([await told(), await conditions()], [[cleared], ["out_of_use", "text_cleared"]]);
@@ -262,7 +272,7 @@ export const Cases = casesObject({
     assert.deepEqual(await told(), []);
     await store(bytesOf(said));
     await w.pass(2 * DAY);
-    assert.deepEqual([await told(), await conditions()], [[["undetermined", "read_again", 2]], ["read_again"]]);
+    assert.deepEqual([await told(), await conditions()], [[["not_found", "read_again", 2]], ["read_again"]]);
     await altered();
     await w.settle();
     assert.deepEqual(await told(), [cleared]);

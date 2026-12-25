@@ -312,9 +312,10 @@ export type FoundUnchanged = {
 };
 
 /** A look that found another version, held beside the ones before it. `routine`: the source's normal business.
- *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told, so
- *  the difference is reported as one. The kinds of change are counted here; what moved is worked out on asking, by
- *  `intake/interpretation`'s `compareCaptures`. */
+ *  `changed`: a member should look. `undetermined`: the bytes differ, and whether what they say does cannot be told,
+ *  as where some text of either was not read, so the difference is reported as one. It confirms nothing and settles
+ *  nothing: that version met again is compared anew. The kinds of change are counted here; what moved is worked out on
+ *  asking, by `intake/interpretation`'s `compareCaptures`. */
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:vv9nz7 — When uncertain, monitoring is noisy
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
@@ -443,29 +444,34 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
 /** One look at one address, made for one act: when; as whom it presented; why it was made: its turn came, a member
  *  asked there and then, or the archive fallback fell due; the address asked, and where a redirect led, `null` for
  *  nowhere else; by which route what was found came, `null` where nothing did, so that an archive's copy is never read
- *  as the publisher's word that the document still stands; what it found; the document it is judged against and the one
- *  it brought or met, each `null` where there is none; whether that one was new to the record (`isNew`), which is
+ *  as the publisher's word that the document still stands; what it found; the document it is judged against and the
+ *  one it brought or met, each `null` where there is none; whether that one was new to the record (`isNew`), which is
  *  said once; whether either was drawn by a browser, when what the page holds is undetermined whatever was found; and
  *  whether it flagged what cites the document (`flagged`).
  *
- *  **Several addresses.** A request's addresses are tried in order until one gives the document, and each one tried has
- *  a look of its own. Each is judged by itself: where the version judged against came from an address that now answers
- *  "not found", that is a removal, first unconfirmed and then flagged, though a mirror still serves the document. An
- *  address the version did not come from flags nothing.
+ *  **Several addresses.** A request's addresses are tried in order until one gives the document, and each one tried
+ *  has a look of its own. Each is judged by itself: where the version judged against came from an address that now
+ *  answers "not found", that is a removal, first unconfirmed and then flagged, though a mirror still serves the
+ *  document. An address the version did not come from flags nothing.
  *
- *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be concealment.
- *  The version judged against is never moved by a look (`takeVersion`), so a changed source goes on reading as changed,
- *  and raises nothing more until it serves something new, or goes back to that version and changes again. An archive's
- *  copy no newer than the version judged against is no change of the source: it is kept, and flags and tells nothing.
+ *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be
+ *  concealment. The version judged against is never moved by a look (`takeVersion`), so a changed source goes on
+ *  reading as changed, and raises nothing more until it serves something new, or goes back to that version and changes
+ *  again, or serves a changed version after its removal was flagged. What cannot be told of a version is flagged once:
+ *  another of which it can't be told either flags nothing more, while a change was flagged and the source has since
+ *  neither been found to serve the version judged against nor had its removal flagged. One flagged so and then judged
+ *  `changed` is flagged as that. An archive's copy no newer than the version judged against
+ *  is no change of the source: it is kept, and flags and tells nothing.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on
  *  the one served just before, in the transaction that settles the look: `modified` for a flagged change, one nobody
  *  could judge included, there being no other word for it; `removed` for a confirmed removal; `unwatchable` where only
  *  an application's shell is served or held; and `unchanged` where a look finds again what one of those three had been
- *  written for. What cites either is flagged at the first two. These are facts of the source, and everyone who sees the document
- *  is told them, with their instant and never by whose look. An ordinary confirmation is written as `unchanged` only by
- *  an act made for no project: a project's own is kept with its looks, since a fresh date beside a document would tell
- *  others that someone watches it. No other finding writes anything there. */
+ *  written for, or another copy that says the same. What cites either is flagged at the first two. These are facts of
+ *  the source, and everyone who sees the document is told them, with their instant and never by whose look. An
+ *  ordinary confirmation is written as `unchanged` only by an act made for no project: a project's own is kept with
+ *  its looks, since a fresh date beside a document would tell others that someone watches it. No other finding writes
+ *  anything there. */
 // canon:5hsemp — Each monitored document is checked at its own cadence, and what was seen is recorded as a look
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:agpbh2 — How change is detected, by kind of source

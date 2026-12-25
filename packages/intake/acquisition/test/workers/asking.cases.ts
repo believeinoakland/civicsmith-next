@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { contentOf, documentsNaming, interpretedParts, openPart } from "@civicsmith/intake-interpretation";
 import { pagesOf, picturesOf, readingsOf, textsHeld, unreadOf } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { readFrontier } from "@civicsmith/slice-looks";
@@ -134,6 +135,53 @@ export const Cases = casesObject({
       await w.settle();
       assert.deepEqual((await toldOf(w, "ann"))[0], [document, "read_whole", "asked"]);
     },
+  // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+  "what a document names is not told while pages of it are read again, some of whose words have landed": async (
+    state,
+    env,
+  ) => {
+    const agenda = (subject: string, number: string) =>
+      ["CITY COUNCIL", "Meeting Agenda", `Subject: ${subject}`, "Recommendation: Receive", number].join("\n");
+    const texts = [agenda("Street paving", "25-0457"), agenda("Tree planting", "25-0458")];
+    let isAway = false;
+    const ocr = ocrStandIn((asked) => {
+      if (isAway && asked.page === 1) return ENDED;
+      const read = ocrRead(asked, "");
+      const [line] = read.lines;
+      if (line === undefined) return read;
+      return { ...read, lines: (texts[asked.page] ?? "").split("\n").map((text) => ({ ...line, text })) };
+    });
+    const w = await world(state, env, ocr);
+    const document = await w.bring(pdfOf([SCAN, SCAN]));
+    const page = (n: number) => ({ kind: "pdf-page", ref: `p. ${n + 1}`, page: n });
+    for (const n of [0, 1]) await w.done("ann", openPart, { document, part: page(n) });
+    await w.settle();
+    const list = { after: null, limit: 9 };
+    const keys = async () => {
+      const told = await w.ask("ann", contentOf, { document, ...list });
+      return told.ok ? told.value.items.map(({ key }) => key) : told.code;
+    };
+    const naming = async (key: string) =>
+      (await w.done("ann", documentsNaming, { names: { key }, ...list })).items.length;
+    /** How each page's part stands, by the one kind that asks no package this world is without. */
+    const stands = async () =>
+      (await w.done("ann", interpretedParts, { document, ...list })).items.map(
+        ({ kinds }) => kinds.find(({ kind }) => kind === "agenda_files")?.state.stands,
+      );
+    assert.deepEqual([await keys(), await naming("25-0457")], [["25-0457", "25-0458"], 1]);
+    assert.deepEqual(await stands(), ["done", "done"]);
+    texts[0] = agenda("Street lights", "25-0999");
+    isAway = true;
+    await w.askAgain("ann", [{ document, what: PAGES(0, 1) }]);
+    await w.settle();
+    assert.ok(w.found(document).some((words) => words.includes("25-0999")));
+    assert.deepEqual([await keys(), await naming("25-0457"), await naming("25-0458")], ["text_waiting", 0, 0]);
+    assert.deepEqual(await stands(), ["waiting", "done"]);
+    isAway = false;
+    await w.pass(HOUR);
+    assert.deepEqual([await keys(), await naming("25-0457")], [["25-0999", "25-0458"], 0]);
+    assert.deepEqual(await stands(), ["done", "done"]);
+  },
   // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
   "a request begins all that the member was shown, or none, and only a member who may contribute makes one": async (
     state,

@@ -91,12 +91,12 @@ export async function resolveStated(
   });
   if (!isHeld()) return false;
   if (!isRead()) {
-    // It went out of use meanwhile, which is no try of it.
+    // It went out of use meanwhile, which is no try of it; its wake is then the instant it was, and it is free again.
     change(
       (tx) =>
         void runIn(tx, sql`UPDATE ${STATED_OWED} SET taken_until = NULL, tries = ${tries} WHERE stated = ${stated}`),
     );
-    return false;
+    return true;
   }
   if (isRefused) return false;
   state.transact(ctx, (tx) => {

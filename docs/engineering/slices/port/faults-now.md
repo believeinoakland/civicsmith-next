@@ -94,7 +94,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 
 | Item | Point | What it gets wrong | Notice |
 |---|---|---|---|
-| `slice/case-preparation` `CaseFault` | C2 | an owner isn't told of a court order until after signing (`k69p2v`) | `nrqwadcb6` |
+| `slice/case-preparation` `CaseFault` | C2 | an owner isn't told of what bars a document until after signing (`k69p2v`); a court's order bars none any more (item 734) | `nrqwadcb6` |
 | `slice/case-preparation` `HeldState` | C3 | a case is told as held though signing would refuse it | `n6h98r47s` |
 | `slice/case-preparation` `VoidCause` | C4 | a determination that waits voids the case it waits for | `n1psj4xka` |
 | `slice/case-preparation` `registerDeterminations` | C5 | two slots can't do what they promise | `npg7vb2t8` |

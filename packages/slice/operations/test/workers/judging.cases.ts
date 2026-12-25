@@ -8,6 +8,7 @@ import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { checkNow, type Look, looksFor, newsAfter, resumeRequest, takeVersion, watchDocument } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
+import { halfScanned } from "./scans.ts";
 import {
   type CallerName,
   DAY,
@@ -90,6 +91,44 @@ export const Cases = casesObject({
       assert.equal((await look(w, watch)).flagged, true);
       serve(w, text(55));
       assert.deepEqual([(await look(w, watch)).flagged, await status(w, document)], [false, "modified"]);
+    },
+  // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a copy that can't be told from the version held, part of both being unread, confirms nothing and is flagged once":
+    async (state, env) => {
+      const w = await world(state, env);
+      const scan = (words: string, salt: string) => {
+        const body = halfScanned(words, salt);
+        w.pages.set(MINUTES, { type: "application/pdf", body });
+        return body;
+      };
+      const document = await w.fetched("ann", MINUTES, scan("The fee is 40 dollars.", "a"), "application/pdf");
+      const { watch } = await watchOf(w, "ann", document, TIPS);
+      await w.settle();
+      const told = async () => {
+        const { found, flagged } = await look(w, watch);
+        return [found.found, found.found === "changed" ? found.judged : null, flagged];
+      };
+      scan("The fee is 40 dollars.", "b");
+      assert.deepEqual(await told(), ["changed", "undetermined", true]);
+      assert.equal(await status(w, document), "modified");
+      assert.deepEqual(await told(), ["changed", "undetermined", false], "the same copy, met again");
+      scan("The fee is 40 dollars.", "c");
+      assert.deepEqual(await told(), ["changed", "undetermined", false], "another that can't be told");
+      assert.equal((await moved(w)).length, 1);
+      scan("The fee is 55 dollars.", "d");
+      assert.deepEqual(await told(), ["changed", "changed", true]);
+      scan("The fee is 40 dollars.", "a");
+      assert.deepEqual(await told(), ["unchanged", null, false]);
+      scan("The fee is 40 dollars.", "b");
+      assert.deepEqual(await told(), ["changed", "undetermined", true]);
+      w.pages.set(MINUTES, { status: 404 });
+      await told();
+      await w.pass(DAY);
+      await told();
+      assert.equal(await status(w, document), "removed");
+      scan("The fee is 40 dollars.", "c");
+      assert.deepEqual([await told(), await status(w, document)], [["changed", "undetermined", true], "modified"]);
     },
   // canon:qahm3n — Be told a source was modified or removed
   "a source that goes back to an earlier version raises another item than the one it raised by it before": async (

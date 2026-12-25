@@ -12,7 +12,7 @@ import { dropWords, writeWords } from "./names.ts";
 import { AGENDA, keepAgenda } from "./parts.ts";
 import { enteredAt, Landing, runIn, type State, textStands } from "./state.ts";
 import { releaseOwed } from "./stated.ts";
-import { PART, PART_KIND, PART_REASON } from "./tables.ts";
+import { FOUND, PART, PART_KIND, PART_REASON } from "./tables.ts";
 
 /** Has a kind of interpretation that ended wait once more by itself, its tries counted anew. One that waits already
  *  goes on waiting, with its turn: a run at it finds another reading held, and writes nothing. */
@@ -36,6 +36,11 @@ const ended = (tx: Transaction, document: string): readonly Ended[] =>
 /** The page a place is on, `null` where it is on none, as the whole of a document. */
 const pageOf = (place: Extent): number | null =>
   "page" in place && typeof place.page === "number" ? place.page : null;
+/** Whether a place lies on one of some pages, or may, as the whole of a document. */
+const isOnPages = (place: Extent, pages: readonly number[]): boolean => {
+  const page = pageOf(place);
+  return page === null || pages.includes(page);
+};
 /** Has the consumers look again at what waited for the document to be read, and has the dates of some parts given anew
  *  for each reason, from the text that is read now. */
 function wake(tx: Transaction, document: string, isOn: (place: Extent) => boolean): void {
@@ -73,14 +78,23 @@ export const landKind: typeof C.landKind = (kinds, tx, ctx, document, given, pag
   writeFound(own, found, { at, judges: judgesNow().all, entered });
   writeWords(own, { document, entered, stated: "" }, found.things);
   renumber(own, document, found.things);
-  const isOn = (place: Extent): boolean => {
-    const page = pageOf(place);
-    return pages === null || page === null || pages.includes(page);
-  };
+  const isOn = (place: Extent): boolean => pages === null || isOnPages(place, pages);
   if (found.type === AGENDA) keepAgenda(state, own, document);
   for (const { part, kind, place } of ended(own, document)) if (isOn(place)) waitAgain(state, own, part, kind);
   wake(own, document, isOn);
   recordRun(state, tx, ctx, found, at);
+};
+
+export const followWords: typeof C.followWords = (kinds, tx, document, pages) => {
+  const state = Landing.of(kinds);
+  const own = state.join(tx);
+  if (pages === null) {
+    runIn(own, sql`UPDATE ${PART_KIND} SET parked = 0 WHERE document = ${document} AND kind = 'cells' AND parked = 1`);
+    return;
+  }
+  runIn(own, sql`UPDATE ${FOUND} SET outdated = 1 WHERE document = ${document} AND outdated = 0`);
+  for (const { part, kind, place } of ended(own, document))
+    if (isOnPages(place, pages)) waitAgain(state, own, part, kind);
 };
 
 export const followPicture: typeof C.followPicture = (kinds, tx, document, picture) => {

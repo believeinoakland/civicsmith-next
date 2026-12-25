@@ -7,7 +7,7 @@ import { readFact, withdrawFact } from "@civicsmith/substrate-money";
 import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
-import { chooseGoverning } from "@civicsmith/substrate-time";
+import { chooseGoverning, datedFactsFor, markDatedFactsStale } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   ANALYSIS_PACKAGE,
@@ -32,6 +32,8 @@ import {
   event,
   fireOnce,
   hiddenEvent,
+  issued,
+  issuedOn,
   later,
   looked,
   PROJECT_A,
@@ -1155,4 +1157,55 @@ export const Cases = casesObject({
     refusedWith(staleSince(w.analysis, w.ctx.ann, null, 0), "arguments_malformed");
     refusedWith(staleSince(w.analysis, w.ctx.ann, 99 as never, 10), "position_malformed");
   },
+
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  "a calculation is told stale once while it stays so by whatever table, and anew where a date marked stale lifted the mark and one drawn since brings it back":
+    async (s) => {
+      const w = await world(s);
+      const valid = { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: ZONE };
+      const vintage = { key: "closed", valid: { valid } };
+      const pass = async () => {
+        later(w, 61);
+        await fireOnce(w);
+      };
+      const over = async (key: string) =>
+        (await wrote(w, createCalculation, args([{ name: "t", ref: { table: key } }]))).id;
+      const states = async (csv: string, on: string) => {
+        const capture = await issued(w, csv, on);
+        const { key } = value(await table(w, csv, COLUMNS, { vintage, capture })).written;
+        return { key, document: w.fakes.captures.get(capture)?.document ?? "" };
+      };
+      const unsay = async (document: string) => {
+        const facts = await looked(w, datedFactsFor, { document });
+        await wrote(w, markDatedFactsStale, { document, facts: facts.map((one) => one.id) });
+      };
+      const first = await states(CSV, "2025-02-03");
+      const calculation = await over(first.key);
+      const told = (after: Parameters<typeof staleSince>[2]) => {
+        const { items, next } = value(staleSince(w.analysis, w.ctx.ann, after, 10));
+        return { calculations: items.map((one) => one.calculation), next };
+      };
+      const status = () => value(gradeFactsOf(w.analysis, w.ctx.ann, calculation)).status;
+      const second = await states(`${CSV}Ports,no\r\n`, "2025-03-03");
+      await pass();
+      const { calculations, next } = told(null);
+      assert.deepEqual(calculations, [calculation]);
+      // Another table supersedes too, and then alone: it was stale throughout, so it isn't told again.
+      const third = await states(`${CSV}Roads,no\r\n`, "2025-04-03");
+      await pass();
+      await unsay(second.document);
+      await pass();
+      assert.deepEqual([status(), told(next).calculations, told(null).calculations], ["stale", [], [calculation]]);
+      // No table supersedes, and another calculation is told meanwhile; then the date is given again.
+      await unsay(third.document);
+      await pass();
+      assert.deepEqual([status(), told(null).calculations], ["unchecked", []]);
+      const other = await over(second.key);
+      await issuedOn(w, second.document, "2025-03-03");
+      await issuedOn(w, third.document, "2025-04-03");
+      await pass();
+      const again = told(next);
+      assert.deepEqual([status(), [...again.calculations].sort()], ["stale", [calculation, other].sort()]);
+      assert.deepEqual(told(again.next).calculations, []);
+    },
 });

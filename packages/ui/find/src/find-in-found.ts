@@ -65,6 +65,10 @@ type Named = { readonly label: string | null; readonly kind: string | null };
 const namesIn = ({ each }: Reads["found"]): ReadonlyMap<string, Named> =>
   new Map(each.flatMap((one) => (one.is === "read" ? one.value.map((named) => [named.id, named] as const) : [])));
 
+/** Whether something was left out of the words of an agenda's item, whose kinds alone the fact `leftOut` lists. */
+const isCut = ({ facts: { leftOut } }: Extract<Match["read"], { readonly as: "event" }>["item"]): boolean =>
+  Array.isArray(leftOut) && leftOut.length > 0;
+
 /** What was read at a match, as it was read and no more. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function readThere({ read }: Match, names: ReadonlyMap<string, Named>): View | null {
@@ -105,7 +109,10 @@ function readThere({ read }: Match, names: ReadonlyMap<string, Named>): View | n
     case "requirement":
       return said("screen.find-in.a-requirement");
     case "event":
-      return read.item.label === null ? said("screen.find-in.an-event") : called(read.item.label);
+      return line(
+        read.item.label === null ? said("screen.find-in.an-event") : called(read.item.label),
+        isCut(read.item) ? said("screen.find-in.words-left-out") : null,
+      );
     case "term":
       return null;
     case "column":

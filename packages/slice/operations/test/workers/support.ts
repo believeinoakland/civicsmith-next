@@ -861,7 +861,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
 
   /** Has a member capture an address, which answers so, and answers the document, read. */
-  async function fetched(who: CallerName, address: string, body: string, type = "text/plain"): Promise<Id<"INFO">> {
+  async function fetched(
+    who: CallerName,
+    address: string,
+    body: Uint8Array | string,
+    type = "text/plain",
+  ): Promise<Id<"INFO">> {
     pages.set(address, { type, body });
     const outcome = await done(who, captureAddress, {
       address,

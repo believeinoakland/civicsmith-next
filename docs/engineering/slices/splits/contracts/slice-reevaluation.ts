@@ -212,13 +212,10 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //     account_withdrawn                                                `observationsChangedAfter`
 //     norm_superseded                                                  `normsChangedAfter`
 //     calculation_stale (`stale`)                                      `staleSince`
-//     later_edition (`superseded`), edition_withdrawn, _withheld,
-//       _deleted                                                       `movesAfter`, `importChangesAfter`
+//     later_edition (`superseded`), edition_withdrawn                  `movesAfter`, `importChangesAfter`
 //     acceptance_ended                                                 `importChangesAfter`
 //     obligation_revised, _withdrawn, occurrence_moved, underived      in turn
 //   what else is read, and what one move is
-//     document_destroyed: the edition's stamps, or its publisher's
-//       moves (`movesOf`); the entry                                   `movesAfter`, `importChangesAfter`
 //     flagged: the open flags on the edition; the flag                 `importChangesAfter`
 //     source_moved, annotated, date_moved, participant_corrected,
 //       record_flagged: the events under the record's flag; the event  `questionsChangedAfter`, `flagged`
@@ -306,7 +303,7 @@ export type Cause = {
    *
    *  The causes by which it may read so are those that leave a leg counting for nothing, undetermined or as something
    *  reads now: `set_aside`, `reopened`, `concluded_anew`, `out_of_use`, `gone`, `account_withdrawn`,
-   *  `edition_withheld`, `edition_deleted`, `acceptance_ended`, `obligation_revised`, `obligation_withdrawn`,
+   *  `acceptance_ended`, `obligation_revised`, `obligation_withdrawn`,
    *  `occurrence_moved`, `underived`, and `rests_on_weaker` itself; and those that may move a grade read through the
    *  thing: `source_moved`, `annotated`, `date_moved` and `participant_corrected`. They count whether or not the call
    *  may see them, so that this is told to all alike. No other counts, since each leaves the leg as it was cited,
@@ -322,16 +319,9 @@ export type Cause = {
   /** A published case it cites, the team's own or another's, has a later edition, which `latest` names. */
   // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
   | { readonly why: "later_edition"; readonly cited: number; readonly latest: number }
-  /** The edition cited was withdrawn; an order withholds it, or what it says of that finding; or it was deleted whole,
-   *  for a court's order that names it. */
+  /** The edition cited was withdrawn. */
   // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  | { readonly why: "edition_withdrawn" | "edition_withheld" | "edition_deleted"; readonly cited: number }
-  /** A document of the edition cited was destroyed since the leg was written, the team's own edition or another's. The
-   *  edition stands, its conclusions unchanged, and the leg counts as before; but that document can no longer be
-   *  checked by anybody. */
-  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  | { readonly why: "document_destroyed"; readonly cited: number }
+  | { readonly why: "edition_withdrawn"; readonly cited: number }
   /** The record flagged the question for something that is none of the other causes: another edition of a case it cites
    *  moved, what moved was under a leg withdrawn since, or it has gone back since. It is told so that a member can
    *  close it, since nothing else clears the record's flag; only where the call may see what it happened to; and of the
@@ -347,7 +337,7 @@ export type Cause = {
   | { readonly why: "found_wrong_unseen"; readonly project: Id<string> }
   /** The finding is published, and its strength on an axis now reads weaker than the edition froze it. Both are
    *  named, and neither is altered. This and the conflicts below are told of the newest edition of each case that has
-   *  the finding, unless it was withdrawn or deleted, or an order withholds it or what it says of the finding. */
+   *  the finding, unless it was withdrawn. */
   // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
   | {
       readonly why: "weakened";

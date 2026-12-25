@@ -261,7 +261,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/civil-time": {
-    between_packages: ["Band", "FiscalTrace", "Side", "SpanUnit", "UndeterminedCode"],
+    between_packages: ["Band", "FiscalTrace", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
   },
   "found/court-citations": {
     between_packages: ["CitationsUndetermined", "DataSource"],

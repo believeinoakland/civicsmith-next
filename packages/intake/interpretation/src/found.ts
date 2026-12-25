@@ -85,7 +85,7 @@ export function writeFound(
   const cutAt = found.cutAt === null ? null : JSON.stringify(found.cutAt);
   runIn(
     tx,
-    sql`INSERT INTO ${FOUND} (document, at, type, version, judges, why, of_part, cut_at, machine_read, things, entered) VALUES (${document}, ${landed.at}, ${type}, ${version}, ${landed.judges}, ${why}, ${found.ofPart ? 1 : 0}, ${cutAt}, ${found.machineRead ? 1 : 0}, ${things.length}, ${landed.entered})`,
+    sql`INSERT INTO ${FOUND} (document, at, type, version, judges, why, of_part, cut_at, machine_read, things, entered, outdated) VALUES (${document}, ${landed.at}, ${type}, ${version}, ${landed.judges}, ${why}, ${found.ofPart ? 1 : 0}, ${cutAt}, ${found.machineRead ? 1 : 0}, ${things.length}, ${landed.entered}, 0)`,
   );
   writeText(tx, document, "facts", 0, found.facts);
   let list: Thing[] = [];
@@ -114,6 +114,8 @@ export type FoundHeld = Pick<Found, "type" | "version" | "why" | "ofPart" | "cut
   readonly at: string;
   readonly count: number;
   readonly entered: number;
+  /** Whether it was found in words some of which are gone, those of pages being read again. */
+  readonly isOutdated: boolean;
 };
 export const orNull = (value: unknown) => (value === null || value === undefined ? null : String(value));
 const heldOf = (row: Row): FoundHeld => ({
@@ -126,10 +128,17 @@ const heldOf = (row: Row): FoundHeld => ({
   at: String(row.at),
   count: Number(row.things),
   entered: Number(row.entered),
+  isOutdated: Number(row.outdated) === 1,
 });
-/** What is held of a document, `null` for nothing, or nothing that may be told since its bytes were found sound again.
- *  Whether the call may be told of the document is `textStands`' to say. */
+/** What is held of a document, `null` for nothing, or nothing that may be told since its bytes were found sound again,
+ *  or since words of pages being read again landed. Whether the call may be told of the document is `textStands`' to
+ *  say. */
 export function foundHeld(state: State, document: string): FoundHeld | null {
+  const found = foundLast(state, document);
+  return found === null || found.isOutdated ? null : found;
+}
+/** The same, whether or not pages are being read again: for what of it changes only as a reading ends. */
+export function foundLast(state: State, document: string): FoundHeld | null {
   const [row] = state.rows(sql`SELECT * FROM ${FOUND} WHERE document = ${document}`);
   return row === undefined || !soundAt(state, document, String(row.at)) ? null : heldOf(row);
 }

@@ -158,7 +158,10 @@ function worseItem(state: State, ctx: CallContext, worse: readonly FoundWorse[])
     instances,
     case: null,
     summary: { code: "engine_measures_worse", values: { ...values, documents: instances.length } },
-    detail: { code: "by_measurement", values: { ...values, probe: String(now.probe), at: String(now.at) } },
+    detail: {
+      code: "by_measurement",
+      values: { ...values, probe: String(now.probe), on: String(now.at).slice(0, 10) },
+    },
     basis: { rests: [{ kind: "calibration", id: String(now.calibration) }], derivation: null },
     door: null,
     options: [{ op: readAgain, on: null }],

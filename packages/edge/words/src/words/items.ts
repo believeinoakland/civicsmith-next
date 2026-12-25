@@ -24,7 +24,7 @@ export const ITEMS = {
     says: {
       engine_measures_worse:
         "{engine} now measures worse than when it read {documents} of your documents. Nothing was graded anew.",
-      by_measurement: "Measured on {at} by {probe}.",
+      by_measurement: "Measured on {on} by {probe}.",
     },
   },
   capture_ended: {

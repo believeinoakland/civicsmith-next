@@ -74,9 +74,8 @@ export const sourcePartStandingRun: RunOf<typeof C.sourcePartStanding> = async (
   return accept({ copies });
 };
 
-export type OpenedPart = { readonly opened: Instant; readonly unread: number };
 /** When the member's part of a copy was opened, or `null` while it wasn't. */
-export function openedBy(state: State, copy: string, member: string): OpenedPart | null {
-  const row = state.row(sql`SELECT at, unread FROM ${OPENED} WHERE copy = ${copy} AND member = ${member}`);
-  return row === null ? null : { opened: String(row.at) as Instant, unread: Number(row.unread) };
+export function openedBy(state: State, copy: string, member: string): Instant | null {
+  const row = state.row(sql`SELECT at FROM ${OPENED} WHERE copy = ${copy} AND member = ${member}`);
+  return row === null ? null : (String(row.at) as Instant);
 }

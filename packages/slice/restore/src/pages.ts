@@ -26,6 +26,7 @@ import {
 import type { PageGiven, RestorationUnbegun, StepOther, Unlisted } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addFault, isPastCheck, openRun, type Run } from "./run.ts";
+import { isEverySourcePage } from "./source-pages.ts";
 import type { Query, RestoreState } from "./state.ts";
 import { FILES, GONE, HISTORY, PAGES, PARTS, RUN, TEXTS, WHOLES } from "./tables.ts";
 
@@ -254,13 +255,13 @@ function noteMarkers(
   return null;
 }
 
-/** Whether every page of the copy has come as far as a column says. */
-export const isEveryPage = (query: Query, as: "checked" | "written"): boolean => {
+/** Whether every page of the copy, those of its parts too, has come as far as a column says. */
+export const isEveryPage = (query: Query, run: Run, as: "checked" | "written"): boolean => {
   const table: TableDeclaration = PARTS;
   const [left] = query(
     as === "checked"
       ? sql`SELECT 1 FROM ${table} WHERE checked < pages LIMIT 1`
       : sql`SELECT 1 FROM ${table} WHERE written < pages LIMIT 1`,
   );
-  return left === undefined;
+  return left === undefined && isEverySourcePage(run, as);
 };
