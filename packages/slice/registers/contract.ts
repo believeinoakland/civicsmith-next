@@ -94,7 +94,35 @@ import type {
 import type { PositionMalformed, ReasonMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import { ROWS_ANSWER_MAX as ROWS_ANSWER_MAXImpl, STRETCH_ROWS_MAX as STRETCH_ROWS_MAXImpl } from "./src/bounds.ts";
-import { REGISTERS_PACKAGE as REGISTERS_PACKAGEImpl } from "./src/declare.ts";
+import {
+  arrivingRow as arrivingRowImpl,
+  filterFor as filterForImpl,
+  markRows as markRowsImpl,
+  partStands as partStandsImpl,
+  rowsMeeting as rowsMeetingImpl,
+  setAgainstHeld as setAgainstHeldImpl,
+} from "./src/comparing.ts";
+import {
+  filesOfRegister as filesOfRegisterImpl,
+  REGISTERS_PACKAGE as REGISTERS_PACKAGEImpl,
+  settleFile as settleFileImpl,
+} from "./src/declare.ts";
+import {
+  forgetNamedWords as forgetNamedWordsImpl,
+  noteRead as noteReadImpl,
+  registerImportsSeen as registerImportsSeenImpl,
+} from "./src/held.ts";
+import {
+  keepRows as keepRowsImpl,
+} from "./src/keeping.ts";
+import {
+  keptOf as keptOfImpl,
+  rowsOfReading as rowsOfReadingImpl,
+  sourceFileOf as sourceFileOfImpl,
+} from "./src/rows.ts";
+import {
+  startRegisters as startRegistersImpl,
+} from "./src/start.ts";
 import { later } from "./src/later.ts";
 import { REGISTERS_READINGS as REGISTERS_READINGSImpl } from "./src/readings.ts";
 
@@ -168,7 +196,7 @@ export const startRegisters: (
   Registers,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startRegisters");
+> = startRegistersImpl;
 
 /** What registers' exported rows say to whoever checks an export of the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -392,7 +420,7 @@ export const filesOfRegister: Op<
   RegistersPage<SourceFile>,
   ArgumentsMalformed | RegisterUnknown | PartUnknown | PositionMalformed | AssistedWaits,
   "look"
-> = later("filesOfRegister");
+> = filesOfRegisterImpl;
 
 /** No file of that id was read, or `filesOfRegister` would not list it to the call; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -424,7 +452,7 @@ export const settleFile: Op<
   | ReasonMalformed
   | FileBeingKept,
   "authored"
-> = later("settleFile");
+> = settleFileImpl;
 
 // ---- rows ----
 
@@ -985,7 +1013,7 @@ export const filterFor: (
   read: RegisterRead | null,
   filter: RowFilter,
 ) => Outcome<RowFilter, FilterMalformed | FilterUnanswerable, { readonly facts: readonly RefusalFact[] }> =
-  later("filterFor");
+  filterForImpl;
 
 /** The file rows were read from, as a reading knows it when it has read it: the document of the record it is, and which
  *  arrival of it is told, both `null` where this program read it at its source; there `address`, where it was served,
@@ -1020,7 +1048,7 @@ export type FileToPlace = {
  *  settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
  *  extract. Of a document that is one arrival, the last by a fetch when it is read, else the first: its address is what
  *  capture says of it at each telling, and the rest stays as it was noted. */
-export const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile = later("sourceFileOf");
+export const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile = sourceFileOfImpl;
 
 /** What tells a row among those of its part: a digest of its key, or, where it has none, of its kept cells. Rows of one
  *  `RowKnown` are told apart by their cells (`RowId`). It is a text, all of one length, and rows are compared in its
@@ -1056,7 +1084,7 @@ export const arrivingRow: (
   filter: RowFilter,
   told: RegisterFileOpened["told"],
   row: RowStated,
-) => Outcome<RowArrived, RowNotTaken> = later("arrivingRow");
+) => Outcome<RowArrived, RowNotTaken> = arrivingRowImpl;
 
 // ---- for `slice/register-imports`: comparing, marking and keeping rows ----
 
@@ -1080,7 +1108,7 @@ export const partStands: (
   read: RegisterRead,
   part: string,
   file: FileReadFrom | null,
-) => PartHeld | null = later("partStands");
+) => PartHeld | null = partStandsImpl;
 
 /** A row held that a filter covers, and what tells it. */
 export type RowCovered = { readonly row: RowId; readonly known: RowKnown };
@@ -1105,7 +1133,7 @@ export const rowsMeeting: (
   filter: RowFilter,
   after: RowKnown | null,
   limit: number,
-) => Promise<{ readonly rows: readonly RowCovered[]; readonly next: RowKnown | null }> = later("rowsMeeting");
+) => Promise<{ readonly rows: readonly RowCovered[]; readonly next: RowKnown | null }> = rowsMeetingImpl;
 
 /** How far what came speaks of the rows it does not hold: `whole`, a file of the part read to its end with every line
  *  of it taken; `lines_unread`, one of which some line was not; `answer`, a source's answer to a query, or a small part
@@ -1183,7 +1211,7 @@ export const setAgainstHeld: (
   registers: Registers,
   ctx: CallContext,
   stretch: RowsAgainst,
-) => Promise<StretchCompared> = later("setAgainstHeld");
+) => Promise<StretchCompared> = setAgainstHeldImpl;
 
 /** Since the stretch was compared something of its part changed: a row or a kept file of it was removed, rows of it
  *  were kept or marked, a member settled a file of it, this one too, or what is said of the register changed. Nothing
@@ -1208,7 +1236,7 @@ export const markRows: (
   ctx: CallContext,
   reading: ReadingId,
   compared: StretchCompared,
-) => Outcome<true, ComparedStale> = later("markRows");
+) => Outcome<true, ComparedStale> = markRowsImpl;
 
 /** What is to be kept as one file: the register as it is read; the reading, and which of the files it keeps this is,
  *  counted from 1; the file its rows were read from (`source`), how it was fetched and by which host it was served,
@@ -1276,7 +1304,7 @@ export const keepRows: (
     RowsKeptNow,
     RegisterMoved | ComparedStale | MemberGone | DocumentUnknown | DocumentNotInUse | DocumentLimited | FilesUnavailable
   >
-> = later("keepRows");
+> = keepRowsImpl;
 
 // ---- for `slice/register-imports`: what a reading came to, and what it says of itself ----
 
@@ -1316,7 +1344,7 @@ export const keptOf: (
   registers: Registers,
   reading: ReadingId,
 ) => { readonly files: readonly KeptOf[]; readonly added: number; readonly changed: number; readonly behind: number } =
-  later("keptOf");
+  keptOfImpl;
 
 /** Takes the handle, the call's context, a reading, which rows, a position (or `null`) and a limit, and answers the
  *  rows it added, those that read otherwise than before, each with the version it replaced, those of which a version
@@ -1338,7 +1366,7 @@ export const rowsOfReading: (
     }>,
     PositionMalformed
   >
-> = later("rowsOfReading");
+> = rowsOfReadingImpl;
 
 /** Takes the handle, the open transaction in which a reading ends whole, which it joins, the reading, its register,
  *  when it ended, and of each part it read whole how many bytes and rows that proved to have, and which files its
@@ -1359,7 +1387,7 @@ export const noteRead: (
     readonly parts: readonly { readonly part: string; readonly bytes: number; readonly rows: number }[];
     readonly unchanged: readonly SourceFileId[];
   },
-) => void = later("noteRead");
+) => void = noteReadImpl;
 
 /** Takes the handle, the open transaction of `expungeRegisterWords` of `slice/register-imports`, which it joins, a
  *  register a member named, the ground, the member whose act it is and what the litigation hold's check answered of the
@@ -1375,7 +1403,7 @@ export const forgetNamedWords: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown> = later("forgetNamedWords");
+) => Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetNamedWordsImpl;
 
 // ---- the slot ----
 
@@ -1412,7 +1440,7 @@ export const registerImportsSeen: (
   registers: Registers,
   seen: ImportsSeen,
   asked: AskedOfFile,
-) => Outcome<true, SlotFilled> = later("registerImportsSeen");
+) => Outcome<true, SlotFilled> = registerImportsSeenImpl;
 
 // ---- for the packages below and above ----
 

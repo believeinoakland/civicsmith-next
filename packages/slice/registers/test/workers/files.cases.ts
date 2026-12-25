@@ -1,0 +1,410 @@
+import assert from "node:assert/strict";
+import { holdersOf } from "@civicsmith/intake-capture";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { askHold } from "@civicsmith/kernel-store";
+import { correctRegister, registers as listRegisters } from "@civicsmith/slice-register-list";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { HOUR, SCHEDULER, value, type World } from "@civicsmith/world";
+import {
+  type FileSettled,
+  filesOfRegister,
+  filterFor,
+  forgetNamedWords,
+  keepRows,
+  keptOf,
+  markRows,
+  noteRead,
+  partStands,
+  type ReadingId,
+  type RegisterRead,
+  REGISTERS_PACKAGE,
+  type RegisterRow,
+  rowsMeeting,
+  rowsOfReading,
+  setAgainstHeld,
+  settleFile,
+  type SourceFile,
+  sourceFileOf,
+} from "../../contract.ts";
+import {
+  arrive,
+  brought,
+  captureOf,
+  COLUMNS,
+  dayOf,
+  EVERY,
+  importsOf,
+  inOne,
+  keepOf,
+  named,
+  PART,
+  type Reading,
+  reads,
+  registersOf,
+  scannerOf,
+  world,
+} from "./world.ts";
+
+const HEAD = "Contributor,Amount,Filing ID\n";
+const csv = (...rows: readonly string[]): string => `${HEAD}${rows.map((row) => `${row}\n`).join("")}`;
+const ADA = "Ada Lane,100.00,F-1";
+const BEN = "Ben Stone,50.00,F-2";
+const CID = "Cid Moor,75.00,F-3";
+
+const filesOf = async (w: World, read: RegisterRead, who = "bo"): Promise<readonly SourceFile[]> =>
+  (await w.done(who, filesOfRegister, { register: read.register, part: null, after: null, limit: 50 })).items;
+type Which = "added" | "changed" | "behind" | "gone" | "not_found";
+const did = async (w: World, { reading }: Reading, which: Which) =>
+  value(await rowsOfReading(registersOf(w), await w.as("bo"), reading, which, null, 50)).items;
+const written = (row: RegisterRow["latest"] | null, at = 1): string | null | undefined => row?.cells[at]?.written;
+const rowNamed = async (w: World, first: Reading, name: string): Promise<RegisterRow> => {
+  const found = (await did(w, first, "added")).find(({ row }) => written(row.latest, 0) === name);
+  return found?.row ?? assert.fail(`no row of ${name}`);
+};
+const countsOf = ({ compared }: Reading) => compared.rows;
+const NONE = { added: 0, changed: 0, gone: 0, notFound: 0, held: 0, behind: 0, passedOver: 0 };
+/** What the feed tells, by the line its table holds, since its reader is the second writer's. */
+const told = (w: World): readonly string[] =>
+  w.state.storage.sql
+    .exec("SELECT did FROM corpus__slice_registers__moved ORDER BY position")
+    .toArray()
+    .map(({ did }) => String(did));
+export const Cases = casesObject({
+  // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
+  "a later file changes, adds and ends rows, and each is told once": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN));
+    assert.deepEqual(countsOf(first), { ...NONE, added: 2 });
+    assert.deepEqual(keptOf(registersOf(w), first.reading).files.map(({ stands }) => stands), ["ready"]);
+    const ada = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual(ada.latest.cells[1]?.read, { amount: "100", currency: "CAD" });
+    assert.deepEqual(ada.standing, { standing: "stands" });
+
+    const second = await reads(w, read, csv("Ada Lane,120.00,F-1", CID));
+    assert.deepEqual(countsOf(second), { ...NONE, added: 1, changed: 1, gone: 1 });
+    const [changed] = await did(w, second, "changed");
+    assert.equal(changed?.row.row, ada.row);
+    assert.deepEqual([written(changed?.row.latest ?? null), written(changed?.before ?? null)], ["120.00", "100.00"]);
+    assert.equal(changed?.row.versions, 2);
+    const [gone] = await did(w, second, "gone");
+    assert.equal(gone?.row.standing.standing, "gone");
+    assert.deepEqual(told(w).toSorted(), ["changed", "gone"]);
+
+    // Read again as it is, it moves nothing; and Ben's row comes back as it was.
+    assert.deepEqual(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1", CID))), { ...NONE, held: 3 });
+    assert.deepEqual(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1", CID, BEN))), { ...NONE, held: 3 });
+    assert.deepEqual(told(w).slice(2), ["came_back"]);
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "stands");
+    assert.deepEqual((await filesOf(w, read)).map(({ order }) => order), ["last", "earlier", "earlier", "earlier"]);
+  },
+
+  // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
+  "an earlier file takes its place in the middle, and moves nothing that is shown": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN), { on: "2024-02-01" });
+    await reads(w, read, csv(ADA, BEN), { on: "2024-06-01" });
+    const between = await reads(w, read, csv("Ada Lane,80.00,F-1", CID), { on: "2024-04-01" });
+    assert.deepEqual(countsOf(between), { ...NONE, added: 1, held: 1, behind: 1 });
+    const ada = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(ada.latest), ada.versions, ada.standing.standing], ["100.00", 3, "stands"]);
+    const [behind] = await did(w, between, "behind");
+    assert.deepEqual([written(behind?.behind ?? null), behind?.behind?.order], ["80.00", "earlier"]);
+    // The file after it had Ben's row, and was read whole without Cid's.
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "stands");
+    assert.equal((await rowNamed(w, between, "Cid Moor")).standing.standing, "gone");
+    assert.deepEqual(told(w), []);
+    assert.deepEqual((await filesOf(w, read)).map(({ order }) => order), ["last", "earlier", "earlier"]);
+  },
+
+  // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
+  "a file of no known date stands out of order until a member dates it, and again once that is taken back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN), { on: "2024-02-01" });
+    const undated = await reads(w, read, csv("Ada Lane,120.00,F-1"), { on: null });
+    assert.deepEqual(countsOf(undated), { ...NONE, held: 1, behind: 1 });
+    const beside = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(beside.latest), beside.versions, beside.beside], ["100.00", 2, 1]);
+    assert.deepEqual(told(w), []);
+
+    const [, one] = await filesOf(w, read);
+    assert.equal(one?.order, "out_of_order");
+    const settle = (over: Partial<FileSettled>, reason: string | null = null) => ({
+      file: String(one?.file),
+      said: { covers: undated.file.data.covers, date: null, standing: null, ...over },
+      reason,
+    });
+    const date = { on: dayOf("2024-06-01"), reason: "The clerk's list says so." };
+    assert.equal(await w.refused("dee", settleFile, { ...settle({}), file: "file_none" }), "source_file_unknown");
+    assert.equal(await w.refused("bo", settleFile, settle({}, "https://pay.example/find?q=ada")), "reason_malformed");
+    const malformed = await w.ask("bo", settleFile, settle({ date: { ...date, on: dayOf("2024-06-31") } }));
+    assert.deepEqual(malformed, { ok: false, code: "file_misstated", facts: [{ name: "field", code: "date" }] });
+
+    const dated = await w.done("bo", settleFile, settle({ date }));
+    assert.deepEqual([dated.order, dated.dated.dated, dated.confirmed?.by], ["last", "member", "bo"]);
+    const later = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(later.latest), later.versions, later.beside], ["120.00", 2, 0]);
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "gone");
+    assert.deepEqual(told(w).toSorted(), ["changed", "gone"]);
+
+    await w.done("bo", settleFile, settle({ date: "withdrawn" }));
+    const again = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(again.latest), again.beside], ["100.00", 1]);
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "stands");
+    assert.deepEqual(told(w).slice(2).toSorted(), ["came_back", "changed"]);
+  },
+
+  // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+  "files of two periods stand side by side, and a period corrected takes its rows along and back": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN), { on: "2024-06-01" });
+    const wrong = await reads(w, read, csv("Ada Lane,900.00,F-1", CID), { on: "2025-06-01", year: 2025 });
+    assert.deepEqual(countsOf(wrong), { ...NONE, added: 2 });
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "stands");
+    assert.deepEqual(told(w), []);
+
+    const [file] = await filesOf(w, read);
+    const corrected = (covers: FileSettled["covers"]) => ({
+      file: String(file?.file),
+      said: { covers, date: null, standing: null },
+      reason: null,
+    });
+    const other = (await did(w, wrong, "added")).map(({ row }) => row.row);
+    const settled = await w.done("ann", settleFile, corrected(first.file.data.covers));
+    assert.deepEqual([settled.data.covers, settled.order], [first.file.data.covers, "last"]);
+    const ada = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(ada.latest), ada.versions], ["900.00", 2]);
+    // Each id answers still: one names the row that has its key there already, the other went whole.
+    const now = (await did(w, wrong, "added")).map(({ row }) => row);
+    assert.deepEqual(now.map(({ row }) => (row === ada.row ? null : row)).toSorted(), [null, other.find((id) => now.some(({ row }) => row === id))].toSorted());
+    assert.deepEqual(now.map(({ of }) => of.covers), [first.file.data.covers, first.file.data.covers]);
+    assert.deepEqual(told(w).toSorted(), ["changed", "period_corrected", "period_corrected"]);
+    assert.equal((await rowNamed(w, first, "Ben Stone")).standing.standing, "stands", "it says nothing of rows it didn't bring");
+
+    await w.done("ann", settleFile, corrected(wrong.file.data.covers));
+    const back = await rowNamed(w, first, "Ada Lane");
+    assert.deepEqual([written(back.latest), back.versions], ["100.00", 1]);
+    assert.deepEqual((await did(w, wrong, "added")).map(({ row }) => row.row), other);
+    assert.deepEqual((await did(w, wrong, "added")).map(({ row }) => row.of.covers), [wrong.file.data.covers, wrong.file.data.covers]);
+  },
+
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  "what a hidden project's reading found as it was is told to nobody, and nothing goes by it": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    await reads(w, read, csv(ADA, BEN), { on: "2024-02-01" });
+    const before = JSON.stringify(await filesOf(w, read));
+    const listing = async () => JSON.stringify((await w.done("bo", listRegisters, { which: "held", after: null, limit: 5 })).items);
+    const listed = await listing();
+    const hidden = await reads(w, read, csv(ADA, BEN), { on: "2024-08-01", open: false });
+    inOne(w, (tx) =>
+      noteRead(registersOf(w), tx, {
+        reading: hidden.reading,
+        register: read.register,
+        at: hidden.file.listed,
+        parts: [{ part: PART, bytes: 70, rows: 2 }],
+        unchanged: [],
+      }),
+    );
+    assert.equal(JSON.stringify(await filesOf(w, read)), before);
+    assert.equal(await listing(), listed);
+    // An older file than it is the last all the same.
+    const later = await reads(w, read, csv("Ada Lane,120.00,F-1", BEN), { on: "2024-05-01" });
+    assert.equal(countsOf(later).changed, 1);
+    assert.deepEqual((await filesOf(w, read)).map(({ order }) => order), ["last", "earlier"]);
+    // Whoever sees the import is told the file, and that nothing goes by it.
+    importsOf(w).seen = (ctx) =>
+      ctx.caller === "ann" ? [{ parts: null, filter: EVERY, last: { reading: hidden.reading, at: hidden.file.listed } }] : [];
+    assert.deepEqual((await filesOf(w, read, "ann")).map(({ order }) => order), ["last", "earlier", null]);
+    assert.equal((await filesOf(w, read)).length, 2);
+    // What it finds otherwise is evidence, and stands.
+    const otherwise = await reads(w, read, csv("Ada Lane,130.00,F-1", BEN), { on: "2024-09-01", open: false });
+    assert.equal(countsOf(otherwise).changed, 1);
+    assert.equal((await filesOf(w, read)).length, 3);
+  },
+
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  "a file that comes in beside a better one says why, or that nobody did": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    await reads(w, read, csv(ADA), { on: "2024-06-01", standing: "final" });
+    await reads(w, read, csv("Ada Lane,90.00,F-1"), { on: "2024-07-01", standing: "preliminary" });
+    await reads(w, read, csv("Ada Lane,80.00,F-1"), { on: "2024-05-01", reason: "To show how it changed." });
+    await reads(w, read, csv("Ada Lane,101.00,F-1"), { on: "2024-08-01", standing: "amended" });
+    const files = await filesOf(w, read);
+    const why = files.map((file) => (typeof file.why === "string" ? file.why : file.why.reason));
+    assert.deepEqual(why, ["none_needed", "none_given", "none_needed", "To show how it changed."]);
+    const lesser = String(files[1]?.file);
+    const said = { covers: files[1]?.data.covers as FileSettled["covers"], date: null, standing: null };
+    const settled = await w.done("bo", settleFile, { file: lesser, said, reason: "It shows the first count." });
+    assert.equal(typeof settled.why === "object" && settled.why.by, "bo");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a file asked by a filter speaks for the rows it asked for alone, and can't tell that one is gone": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN, CID));
+    const byName = { ...EVERY, names: ["LANE, ada"] };
+    const answer = await reads(w, read, csv(BEN), { filter: byName, speaks: "answer" });
+    assert.deepEqual(countsOf(answer), { ...NONE, notFound: 1 });
+    assert.equal((await rowNamed(w, first, "Ada Lane")).standing.standing, "not_found");
+    assert.equal((await rowNamed(w, first, "Cid Moor")).standing.standing, "stands");
+    // One amended until the filter no longer asks for it is looked for still.
+    const amended = await reads(w, read, csv("Ada Stone,100.00,F-1"), { filter: byName });
+    assert.equal(countsOf(amended).changed, 1);
+    // A whole file with a line that could not be read tells no more.
+    const unread = await reads(w, read, csv("Ada Stone,100.00,F-1", CID), { speaks: "lines_unread" });
+    assert.deepEqual(countsOf(unread), { ...NONE, notFound: 1, held: 2 });
+    const registers = registersOf(w);
+    const asked = (filter: Partial<typeof EVERY>) => filterFor(registers, read, { ...EVERY, ...filter });
+    assert.deepEqual(asked({ days: { from: "2024-01-01", to: null } }), {
+      ok: false,
+      code: "filter_unanswerable",
+      facts: [{ name: "field", code: "days" }],
+    });
+    assert.deepEqual(asked({ amount: { from: "9", to: "8.5" } }), {
+      ok: false,
+      code: "filter_malformed",
+      facts: [{ name: "field", code: "amount" }],
+    });
+    const amounts = value(asked({ amount: { from: "060.0", to: "100" } }));
+    const { rows } = await rowsMeeting(registers, read, first.file.data, amounts, null, 10);
+    assert.equal(rows.length, 2);
+  },
+
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "rows of one key are told apart by their cells, and an amendment names what it amends": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const twice = await reads(w, read, csv(ADA, "Ada Lane,110.00,F-1", ADA));
+    assert.deepEqual(countsOf(twice), { ...NONE, added: 3 });
+    const again = await reads(w, read, csv(ADA, "Ada Lane,111.00,F-1"));
+    // No row is taken for another's change: two are not to be found, and one is new.
+    assert.deepEqual(countsOf(again), { ...NONE, added: 1, notFound: 2, held: 1 });
+
+    const amendments: Parameters<typeof named>[1] = {
+      columns: [...COLUMNS, { heading: "Amendment", role: { holds: "amendment", says: "number" } }],
+      key: ["Filing ID", "Amendment"],
+      files: [{ name: PART, address: "https://records.example.gov/amended.csv", inside: null }],
+    };
+    const numbered = await named(w, amendments, "amendments");
+    const head = "Contributor,Amount,Filing ID,Amendment\n";
+    const amended = await reads(w, numbered, `${head}${ADA},\nAda Lane,90.00,F-1,1\nAda Lane,95.00,F-1,2\n`);
+    const rows = (await did(w, amended, "added")).map(({ row }) => row).sort((a, b) => a.latest.line - b.latest.line);
+    const [original, one, two] = rows;
+    assert.deepEqual(original?.amendment, { of: null, by: [one?.row] });
+    assert.deepEqual(one?.amendment, { of: original?.row, by: [two?.row] });
+    assert.deepEqual(two?.amendment, { of: one?.row, by: [] });
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a kept file waits for its verdict, holds up no reading, and gives no cell once it is held": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    scannerOf(w).isAway = true;
+    const first = await reads(w, read, csv(ADA, BEN));
+    assert.deepEqual(keptOf(registersOf(w), first.reading).files.map(({ stands }) => stands), ["waits"]);
+    const waiting = await did(w, first, "added");
+    assert.deepEqual(waiting.map(({ row }) => [row.latest.cells.length, row.latest.heldFrom !== null]), [[0, true], [0, true]]);
+    assert.deepEqual(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1", BEN))), { ...NONE, changed: 1, held: 1 });
+    scannerOf(w).isAway = false;
+    await w.pass(24 * HOUR);
+    assert.deepEqual(keptOf(registersOf(w), first.reading).files.map(({ stands, heldFrom }) => [stands, heldFrom]), [["ready", null]]);
+    assert.equal(written((await rowNamed(w, first, "Ben Stone")).latest), "50.00");
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a file stopped after it was filed is found again, and filed once": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const begun = await reads(w, read, csv(ADA, BEN), { keeps: false });
+    const ctx = await w.as(SCHEDULER);
+    const registers = registersOf(w);
+    const documents = () => w.state.storage.sql.exec("SELECT document FROM corpus__slice_registers__kept_file").toArray();
+    // The run ends as its last commit is written: the file stays as it was filed.
+    await assert.rejects(keepRows(registers, ctx, begun.keep, () => assert.fail("stopped")), /stopped/);
+    assert.deepEqual(keptOf(registers, begun.reading).files.map(({ stands }) => stands), ["meant"]);
+    assert.equal(partStands(registers, read, PART, null), null);
+    assert.equal(documents().length, 0);
+    const said: unknown[] = [];
+    const kept = value(await keepRows(registers, ctx, begun.keep, (_, one) => said.push(one)));
+    assert.deepEqual([kept.added, said], [2, [kept]]);
+    const body = `Contributor,Amount,Filing ID\n${begun.compared.keep.map((one) => JSON.parse(JSON.parse(one).kept).cells.join(",")).join("\n")}\n`;
+    assert.deepEqual(holdersOf(captureOf(w).capturing, sha256(body)).map(({ document }) => document), [kept.document]);
+    // Asked again it does no more than call its caller back.
+    assert.deepEqual(value(await keepRows(registers, ctx, begun.keep, (_, one) => said.push(one))), kept);
+    assert.equal(said.length, 2);
+
+    // One that its reading never asks for again is ended all the same.
+    const left = await reads(w, read, csv(ADA, BEN, CID), { keeps: false });
+    await assert.rejects(keepRows(registers, ctx, left.keep, () => assert.fail("stopped")), /stopped/);
+    await w.pass(HOUR);
+    assert.deepEqual(keptOf(registers, left.reading).files.map(({ stands }) => stands), ["ready"]);
+    // Bytes the record holds already are not this file's.
+    assert.equal(documents().length, 2);
+  },
+
+  "bytes that somebody brought in themselves are told apart, and what was compared before a change isn't marked": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const document = await brought(w, csv(ADA));
+    const first = await reads(w, read, csv(ADA), { document, on: "2024-05-01" });
+    assert.notEqual(first.kept?.document, document);
+    const [file] = await filesOf(w, read);
+    assert.equal(file?.document, document);
+    assert.equal(sourceFileOf(registersOf(w), first.file).file, file?.file);
+
+    const registers = registersOf(w);
+    const ctx = await w.as(SCHEDULER);
+    const arrived = await arrive(w, read, EVERY, new TextEncoder().encode(csv(BEN)));
+    const stretch = { read, file: { ...first.file, from: { ...first.file.from, sha256: sha256("another") } }, after: null, upTo: null, came: arrived, dropped: [], covered: [] };
+    const compared = await setAgainstHeld(registers, ctx, stretch);
+    const said = { covers: first.file.data.covers, date: { on: dayOf("2024-05-03"), reason: "The clerk says so." }, standing: null };
+    await w.done("ann", settleFile, { file: String(file?.file), said, reason: null });
+    const marked = inOne(w, (tx) => markRows(registers, tx, ctx, first.reading, compared));
+    assert.deepEqual(marked, { ok: false, code: "compared_stale" });
+    const limited = await brought(w, csv(CID), [...w.here.projects.keys()].slice(0, 1));
+    const keep = keepOf(read, "another" as ReadingId, { ...first.file, from: { ...first.file.from, document: limited } }, compared.keep);
+    assert.deepEqual(await keepRows(registers, ctx, keep, () => assert.fail("kept")), { ok: false, code: "document_limited" });
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a register in use can't be corrected but in its name, whose older words go from its rows too": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA));
+    const { items } = await w.done("bo", listRegisters, { which: "held", after: null, limit: 5 });
+    const [one] = items;
+    assert.deepEqual([one?.held?.rows, one?.held?.lastRead !== null], [1, true]);
+    const stated = {
+      kind: "campaign_finance",
+      name: "Contributions, as the clerk lists them",
+      source: "City Clerk",
+      address: String(one?.address),
+      access: "open",
+      ...(one?.stated as NonNullable<NonNullable<typeof one>["stated"]>),
+    } as const;
+    const rekeyed = { ...stated, read: { ...(stated.read as NonNullable<typeof stated.read>), key: ["Contributor"] } };
+    assert.equal(await w.refused("ann", correctRegister, { register: read.register, stated: rekeyed }), "register_in_use");
+    await w.done("ann", correctRegister, { register: read.register, stated });
+    assert.deepEqual(told(w), ["register_changed"]);
+    assert.equal((await rowNamed(w, first, "Ada Lane")).latest.then.name, "Port Ellery campaign contributions");
+    const ground = { ground: "confidential" } as const;
+    const gone = await askHold(w.holds(REGISTERS_PACKAGE).store, { form: "whole" }, (hold) =>
+      inOne(w, (tx) => forgetNamedWords(registersOf(w), tx, read.register, ground, "ann" as never, hold)),
+    );
+    assert.deepEqual(gone, { ok: true, value: true });
+    assert.equal((await rowNamed(w, first, "Ada Lane")).latest.then.name, stated.name);
+    assert.deepEqual(w.keeps(REGISTERS_PACKAGE, "Port Ellery campaign contributions"), []);
+  },
+});

@@ -1,0 +1,58 @@
+// The consumer `register-rows`: it takes released files into their index, and finishes, a part at a time, what an act or
+// a stop left to do. It asks no source and no AI anything, and what is left is asked afresh of the tables each time.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
+import { endKeeping, letGo } from "./keeping.ts";
+import { jobStep } from "./moving.ts";
+import type { State } from "./state.ts";
+import { JOB, KEPT_FILE, LET_GO, MEANT } from "./tables.ts";
+import { type KeptRow, keptOfRow } from "./texts.ts";
+import { takeIn } from "./searched.ts";
+import { must } from "./values.ts";
+
+/** How long a file that is meant waits for its reading to come back for it, which it does at its next turn. */
+const LEFT_ALONE = 20 * 60_000;
+const STEPS = 20;
+
+const jobs = (state: State) => state.rows(sql`SELECT DISTINCT register, part FROM ${JOB} LIMIT ${STEPS}`);
+/** The released files that have no index yet. One that is held or still judged asks for no turn: file safety's own run,
+ *  which judges it, comes before this one in the same firing. */
+const released = (state: State): readonly KeptRow[] =>
+  state
+    .rows(sql`SELECT * FROM ${KEPT_FILE} WHERE stands IN ('waits', 'taking') ORDER BY n`)
+    .map(keptOfRow)
+    .filter(({ document, sha256 }) => document !== null && sha256 !== null && state.heldFrom(document, sha256) === null);
+const leftAt = (state: State): string | null => {
+  const row = state.one(sql`SELECT min(at) AS at FROM ${MEANT}`);
+  return row === null || row.at === null ? null : new Date(Date.parse(String(row.at)) + LEFT_ALONE).toISOString();
+};
+const isOwed = (state: State): boolean =>
+  jobs(state).length > 0 ||
+  state.one(sql`SELECT 1 AS held FROM ${LET_GO} LIMIT 1`) !== null ||
+  released(state).length > 0;
+
+// canon:aqe6nw — What a consumer costs a team
+export const rowsConsumer = (state: State): ConsumerSpec => ({
+  name: "register-rows",
+  // After file safety, whose verdict a kept file waits for.
+  phase: must(parsePhase(7), "the phase"),
+  // With nothing owed it wants no alarm, and asks no more than its own tables to tell.
+  wake: (now: Instant) => (isOwed(state) ? now : (leftAt(state) as Instant | null)),
+  due: () => (isOwed(state) ? "every_firing" : (leftAt(state) as Instant | null)),
+  holdsItself: false,
+  async run(ctx, began) {
+    let hasEnded = false;
+    for (const { register, part } of jobs(state))
+      for (let step = 0; step < STEPS; step += 1) {
+        if (!(await jobStep(state, ctx, String(register), String(part)))) break;
+        hasEnded = true;
+      }
+    const left = new Date(Date.parse(began) - LEFT_ALONE).toISOString();
+    for (const row of state.rows(sql`SELECT reading, file_no FROM ${MEANT} WHERE at <= ${left} ORDER BY at LIMIT 1`))
+      hasEnded = (await endKeeping(state, ctx, String(row.reading), Number(row.file_no))) || hasEnded;
+    const [file] = released(state);
+    if (file !== undefined) hasEnded = (await takeIn(state, ctx, file)) || hasEnded;
+    return { endedRows: (await letGo(state, STEPS)) || hasEnded };
+  },
+});
