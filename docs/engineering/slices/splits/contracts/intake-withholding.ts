@@ -4,11 +4,22 @@
 // the address of a paid result.
 //
 // Each of these acts is one transaction, opened here or, for a cut, by the package that keeps the mark. It judges the
-// whole and then calls what `intake/capture`, `intake/gathering` and `intake/review` hold of it, `intake/attestations` by
-// its one door for each act, and every package above that keeps something, by the slots below. A throw anywhere in it
-// undoes all of it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, for the redactor alone, and
-// gives out none of them. It lives in the corpus, and every read is answered under the call's sight, but one that says
-// it is internal.
+// whole and then calls what `intake/capture`, `intake/gathering` and `intake/review` hold of it, `intake/attestations`
+// by its one door for each act, and every package above that keeps something, by the slots below. A throw anywhere in
+// it undoes all of it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, for the redactor
+// alone, and gives out none of them. It lives in the corpus, and every read is answered under the call's sight, but one
+// that says it is internal.
+//
+// **The order within an act.** Each judges all that it judges itself before it writes; where a package below then
+// refuses, after something was written, the act undoes the whole transaction and answers that refusal, or for a cut,
+// whose transaction is another's and of which all is judged first, throws. Once an act has committed, the alarm is
+// armed by `armCapture` of `intake/capture`: here, or for a cut by the package that opened the transaction.
+// - An expunging, with what `askHold` of `kernel/store` answered: `PublishedReader`; the forgetters
+// (`registerDocumentForgetter`); `forgetGathered`; `forgetReviewed`; `forgetDocument` of `intake/attestations`;
+// `forgetCaptured`; and this package's own rows.
+// - A cut: `cutArrivals`, `cutGathered`, `cutReviewed`; and, unless the longer address stands whole elsewhere
+// (`AddressShortened.wholeElsewhere`), `cutAddress` of `intake/attestations` and `cutLookAddress` of `slice/looks`.
+// - A limiting: `fitLinks`, then `limitDocuments`. An opening: `openDocuments`, then `fitLinks`.
 
 import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
 import type { Attesting } from "@civicsmith/intake-attestations";
@@ -31,9 +42,10 @@ import type {
 import type {
   CaptureFeedPosition,
   DigestMismatch,
-  FileKeeping,
+  FileHold,
   FilesUnavailable,
   HeldFrom,
+  OverLimit,
 } from "@civicsmith/intake-captured-files";
 import type { Gathering, UploadIncomplete, UploadUnknown } from "@civicsmith/intake-gathering";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -111,12 +123,13 @@ export type KnownDemand = (kind: string) => boolean;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record (of no bundle type, to read
  *  by), the scheduler and the catalog of what is put before members, bound with `WITHHOLDING_ITEMS`; the handles of
- *  provenance, attestations and the log of looks; the handle of the captured files, and capture's own with its hold
- *  (`captureHold` of `intake/capture`), and the handles of gathering and review; the readers of the contribute
- *  capability, of active members, of whether a member has joined a project, of every project, and of which demands are
- *  lawful; the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a
- *  document and must forget it when it goes (`registerDocumentForgetter`); those that keep what may rest on a document
- *  by something other than an edge of the record (`registerRestingReader`); the clock and the randomness. */
+ *  provenance, attestations and the log of looks; the hold on the captured files (`fileHold` of
+ *  `intake/captured-files`), capture's handle with its hold (`captureHold` of `intake/capture`), and the handles of
+ *  gathering and review; the readers of the contribute capability, of active members, of whether a member has joined a
+ *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
+ *  has none; the packages that keep something of a document and must forget it when it goes
+ *  (`registerDocumentForgetter`); those that keep what may rest on a document by something other than an edge of the
+ *  record (`registerRestingReader`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type WithholdingStart = {
   readonly store: PackageStore;
@@ -127,7 +140,7 @@ export type WithholdingStart = {
   readonly provenance: Provenance;
   readonly attesting: Attesting;
   readonly looks: Looks;
-  readonly keeping: FileKeeping;
+  readonly fileHold: FileHold;
   readonly capturing: Capturing;
   readonly captureHold: CaptureHold;
   readonly gathering: Gathering;
@@ -179,11 +192,11 @@ export type GivingWay = {
 /** Takes the handle, the context of a member's own call, a document giving way, the copy as its bytes arrive, and what
  *  the calling package writes in the same commit once the copy is filed and before the document goes; and files the
  *  copy as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument`
- *  does; or refuses and leaves both as they were. It answers the copy, which waits for its own verdict, and whether a
- *  litigation hold covered the document or could not be asked. That the member may expunge is the calling package's to
- *  have seen, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
- *  that package's own forgetter (`DocumentForgetter`), in the same commit. For the package that keeps the rows of
- *  public registers. */
+ *  does; or refuses, as where the copy is over its kind's limit, and leaves both as they were. It answers the copy,
+ *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. That the
+ *  member may expunge is the calling package's to have seen, and that the copy holds nothing of what was removed. What
+ *  the hold's check answered is handed whole to that package's own forgetter (`DocumentForgetter`), in the same commit.
+ *  For the package that keeps the rows of public registers. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -196,7 +209,7 @@ export declare const giveWayToCopy: (
 ) => Promise<
   Outcome<
     { readonly copy: InformationId; readonly underHold: boolean },
-    DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | FilesUnavailable
+    DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
   >
 >;
 
@@ -282,18 +295,18 @@ export declare const openToTeam: Op<
   "authored"
 >;
 
-/** The member named can't hold the document: it is the caller, or is no active member of the team, or has joined none of
- *  the projects that it, or something that would go with it, is limited to that the caller sees. What is limited to
+/** The member named can't hold the document: it is the caller, or is no active member of the team, or has joined none
+ *  of the projects that it, or something that would go with it, is limited to that the caller sees. What is limited to
  *  other projects than the rest is handed on first, by itself, to a member of those. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type CannotHold = "cannot_hold";
 
-/** Takes limited documents, another member of a project each is limited to, and a reason, and hands each to that member,
- *  who from then on stands in the caller's place: that member alone can open it to the team, hand it on, or let it go to
- *  an outside security company. The files cut from it that the caller holds and sees go with it, those still to be cut
- *  included, and so do the limited redacted copies made from any of them. It answers each by itself, and the giver takes nothing
- *  back. Who brought it in stays as it is, and so does who may read it. Admitted to the member who holds it, in their
- *  session. */
+/** Takes limited documents, another member of a project each is limited to, and a reason, and hands each to that
+ *  member, who from then on stands in the caller's place: that member alone can open it to the team, hand it on, or let
+ *  it go to an outside security company. The files cut from it that the caller holds and sees go with it, those still
+ *  to be cut included, and so do the limited redacted copies made from any of them. It answers each by itself, and the
+ *  giver takes nothing back. Who brought it in stays as it is, and so does who may read it. Admitted to the member who
+ *  holds it, in their session. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 export declare const handOver: Op<
@@ -551,12 +564,12 @@ export declare const passOverCandidates: Op<
 /** The copy is the original's own bytes. */
 export type CopyUnchanged = "copy_unchanged";
 
-/** Takes a document, its removals and how the copy is made, and carries the redaction out, answering it for the
- *  member to look at: here, by the redactor, with what becomes of a passage that stands elsewhere too; or by the
- *  member, who brings under an upload of theirs a copy they made
- *  with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
- *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. Nothing happens to the
- *  original. Admitted to a session of a member who holds contribute. */
+/** Takes a document, its removals and how the copy is made, and carries the redaction out, answering it for the member
+ *  to look at: here, by the redactor, with what becomes of a passage that stands elsewhere too; or by the member, who
+ *  brings under an upload of theirs a copy they made with a tool of their own, and says what it removes. The copy
+ *  waits, is no document yet, is judged for safety as any file is, and is then seen by whoever sees the original; an
+ *  upload taken so is spent. A copy over its kind's limit is refused, however it is made, and an upload that is one is
+ *  dropped. Nothing happens to the original. Admitted to a session of a member who holds contribute. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
@@ -580,6 +593,7 @@ export declare const redactDocument: Op<
   | UploadUnknown
   | UploadIncomplete
   | DigestMismatch
+  | OverLimit
   | CopyUnchanged
   | FilesUnavailable,
   "authored"
@@ -661,15 +675,16 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  confidential it is kept for good which published editions and docket entries carried the bytes then
  *  (`registerPublishedReader`), as `PublishedPlace` says. Whatever cites it is flagged. The bytes are gone from the
  *  store within the consumer's next run, unless another document holds them still, or a file of the same bytes waits
- *  outside the record or is being brought in just then: the caller is told of the documents they may see, and
- *  `WITHHOLDING_ITEMS` and `intake/sources` tell whoever may act on the rest, as far as the ground allows. All of it
- *  goes in one transaction with what every other package keeps of the document (`registerDocumentForgetter`); a throw
- *  by any undoes it whole. Where it came signed in, what the member's browser remembers of each place that it or its
- *  parts were asked for through is forgotten, and the member signs in there again. The reason is kept for good, so it
- *  never holds what was removed. The document's id and those of its arrivals (`arrivalNamed` of `intake/capture`), its
- *  looks in the log and past published editions stay. Each document made from it stays too, and still states what it
- *  was made from (`Arrived.from` of `intake/capture`), its letter by that and, of a file cut from it, whether it was a
- *  redacted copy the team made (`Arrived.fromCopy`).
+ *  outside the record or is being brought in just then; the page as it looked goes from there by then too
+ *  (`forgetReviewed` of `intake/review`). The caller is told of the documents they may see, and `WITHHOLDING_ITEMS` and
+ *  `intake/sources` tell whoever may act on the rest, as far as the ground allows. All of it goes in one transaction
+ *  with what every other package keeps of the document (`registerDocumentForgetter`); a throw by any undoes it whole.
+ *  Where it came signed in, what the member's browser remembers of each place that it or its parts were asked for
+ *  through is forgotten, and the member signs in there again. The reason is kept for good, so it never holds what was
+ *  removed. The document's id and those of its arrivals (`arrivalNamed` of `intake/capture`), its looks in the log and
+ *  past published editions stay. Each document made from it stays too, and still states what it was made from
+ *  (`Arrived.from` of `intake/capture`), its letter by that and, of a file cut from it, whether it was a redacted copy
+ *  the team made (`Arrived.fromCopy`).
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
  *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
@@ -862,7 +877,8 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  own call, a document, the instant of their own arrival of it, and the shorter address the member cut it back to
  *  (`null` for the captured address as far as its path ends), and keeps the address so from then on, answering it; or
  *  refuses, writing nothing. Given again with one shorter still, it cuts further; nothing brings back what was cut. An
- *  arrival the document does not have is a defect and throws.
+ *  arrival the document does not have is a defect and throws. Once that transaction has committed its opener calls
+ *  `armCapture` of `intake/capture`.
  *
  *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport` of `intake/capture`), a

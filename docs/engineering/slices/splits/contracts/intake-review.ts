@@ -1,13 +1,13 @@
 // The contract of `intake/review`: a held copy read over, and released. It gives the whole view of a document, its
-// versions and its repeats; makes what is worked out of a copy, as its digests, the page as it looked and its links with
-// their verdicts; sets documents aside, releases and retires them; says who did what to one; and keeps what a member or
-// a machine says of one: its origin system, that a posted copy matches it, a signed account, that it may bear on a
-// question.
+// versions and its repeats; makes what is worked out of a copy, as its digests, the page as it looked and its links
+// with their verdicts; sets documents aside, releases and retires them; says who did what to one; and keeps what a
+// member or a machine says of one: its origin system, that a posted copy matches it, a signed account, that it may bear
+// on a question.
 //
 // The document itself, its files, its arrivals and its grade are `intake/capture`'s, and a page's parts
-// `intake/gathering`'s. This package has the captured bytes by `keptFiles` of `intake/captured-files`, and gives out nothing of
-// a file but once the record says that its document is in use. It lives in the corpus, and every read is answered under
-// the call's sight, but one that says it is internal.
+// `intake/gathering`'s. This package has the captured bytes by `keptFiles` of `intake/captured-files`, and gives out
+// nothing of a file but once the record says that its document is in use. It lives in the corpus, and every read is
+// answered under the call's sight, but one that says it is internal.
 
 import type { LinkRecord } from "@civicsmith/found-html-capture";
 import type { Attesting } from "@civicsmith/intake-attestations";
@@ -35,7 +35,7 @@ import type {
   WeighingHeld,
   WordsMalformed,
 } from "@civicsmith/intake-capture";
-import type { FileKeeping, FilesUnavailable, HeldFrom } from "@civicsmith/intake-captured-files";
+import type { FileHold, FilesUnavailable, HeldFrom } from "@civicsmith/intake-captured-files";
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type {
@@ -80,10 +80,11 @@ import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind, and its dependencies. In either kind of a team's copy the suggestions made of held captures, how
  *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, origins declared,
- *  furniture named by a member, verdicts and signed accounts are exported; in a reduced copy the words of an account
- *  stay behind where they may name somebody, and that it was given, by whom and when, goes. Digests, the page as it
- *  looked, the links and the folders read of a page are derived (`reviewRebuild`). No table here says who a source
- *  is. */
+ *  furniture named by a member, verdicts and signed accounts are exported; but the words of an account and the
+ *  signature over them stand in a table of their own, since any of them may name somebody: it goes in a complete copy,
+ *  and in a reduced one is named with no rows, while that the account was given, by whom, with which key and when, goes
+ *  in both. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`). No
+ *  table here says who a source is. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -117,10 +118,10 @@ export type KnownSystem = (system: string) => boolean;
 /** What this package is given at startup: its store handle; its own space of the files the system derives from the
  *  captured ones (`kernel/store`'s `derived`); its holds on ops, the record (of no bundle type, to read by and to
  *  register its kind of edge) and the scheduler; the handles of provenance, fetch, attestations and the log of looks;
- *  the handle of the captured files, and capture's own with its hold (`captureHold` of `intake/capture`), and
- *  gathering's handle; the edge kind of a link the source made (`substrate/ties`' `links_to`); the reader of the
- *  contribute capability; those of an address's origin system and of the systems there are; the clock and the
- *  randomness. */
+ *  the hold on the captured files (`fileHold` of `intake/captured-files`), capture's handle with its hold
+ *  (`captureHold` of `intake/capture`), and gathering's handle; the edge kind of a link the source made
+ *  (`substrate/ties`' `links_to`); the reader of the contribute capability; those of an address's origin system and of
+ *  the systems there are; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type ReviewStart = {
@@ -133,7 +134,7 @@ export type ReviewStart = {
   readonly fetching: Fetching;
   readonly attesting: Attesting;
   readonly looks: Looks;
-  readonly keeping: FileKeeping;
+  readonly fileHold: FileHold;
   readonly capturing: Capturing;
   readonly captureHold: CaptureHold;
   readonly gathering: Gathering;
@@ -152,10 +153,13 @@ export type ReviewStart = {
  *  `intake/gathering`.
  *
  *  `capture-derive` makes, once a document is released for use, what `digestsOf`, `companionOf` and `linksOf` answer,
- *  and reads what `adjacentFrontier` does; it judges a document's repeats, its links and their verdicts anew as
- *  `documentsDue` of `intake/capture` says. It takes a claim, which expires by itself, before it creates anything,
- *  writes what completes a piece of work last, and leaves nothing that a second run would double. Where more is due
- *  than a batch, what has waited longest goes first: this package cannot see what objective a capture serves. */
+ *  and reads what `adjacentFrontier` does; it judges anew, as `documentsDue` of `intake/capture` says, a document's
+ *  repeats, its links, the links of other pages that lead to it, and the verdicts on both. It puts the page as it
+ *  looked in the store before the row that names it, and removes from there, at its next run, every such file that no
+ *  row names: of a page expunged, of one made anew since, or one whose row was never written. It takes a claim, which
+ *  expires by itself, before it creates anything, writes what completes a piece of work last, and leaves nothing that a
+ *  second run would double. Where more is due than a batch, what has waited longest goes first: this package cannot see
+ *  what objective a capture serves. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
@@ -326,10 +330,10 @@ export type NotAPage = "not_a_page";
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type PageOverBound = "page_over_bound";
 
-/** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live
- *  link. Each part it shows is named by the digest of a held file. Made again of the same page and the same held parts,
- *  as in a team's copy put back, it is the same bytes under the same digest, whatever `made` says. It is never evidence,
- *  and nothing cites it. */
+/** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live link.
+ *  Each part it shows is named by the digest of a held file. Made again of the same page and the same held parts, as in
+ *  a team's copy put back, it is the same bytes under the same digest, whatever `made` says. It is never evidence, and
+ *  nothing cites it. */
 // canon:vvhtje — Render companion
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:08b9zg — No live link survives in a render companion, and no address is lost
@@ -383,15 +387,15 @@ export type DocumentDigests = {
 };
 
 /** Takes the handle, the call's context and a document, and returns its digests, or refuses. They are made once the
- *  document is released for use, and never of a source cited and not captured (`nothing_captured`). What is no page
- *  has its own bytes' digest for all three.
+ *  document is released for use, and never of a source cited and not captured (`nothing_captured`). What is no page has
+ *  its own bytes' digest for all three.
  *
  *  Of two documents whose rendition digests agree under one method, the later to enter is stated to repeat the earlier
  *  (`HeldDocument`), is no second item to review, and stays held unless a member releases it by name. Two are compared
  *  only where every reader of the later may see the earlier: the earlier is open to the team, or is limited to at least
  *  every project the later is. So a document never tells of one that some of its readers may not see. It is judged as
- *  the two stand now, and anew when either is opened or expunged. A call that may not see the earlier, as one from which
- *  a project's material is kept away, is told of no repeat. No member is ever asked about any of it. */
+ *  the two stand now, and anew when either is opened or expunged. A call that may not see the earlier, as one from
+ *  which a project's material is kept away, is told of no repeat. No member is ever asked about any of it. */
 // canon:0khz0t — Duplicate detection and change comparison use the stable digest, not the raw hash
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:w32y90 — None of the volatile-region work is put to a member
@@ -533,10 +537,10 @@ export declare const registerWatchedReader: (
  *  page in use links to, with that page, as the call may see it. Startup registers it with the log.
  *
  *  Between two held documents a link is also an edge of the record, `links_to`, from the page to its target, written as
- *  the system's own act when both are in use, whichever came first. None is written to a document that some
- *  call which sees the page may not see, since the edge would name it there: so only to one that is open, or is limited
- *  to the very projects the page is, since a call from which the material of one of several projects is kept away sees
- *  nothing limited to that one among others. Nor is one written to a document whose address was cut back; an edge written
+ *  the system's own act when both are in use, whichever came first. None is written to a document that some call which
+ *  sees the page may not see, since the edge would name it there: so only to one that is open, or is limited to the
+ *  very projects the page is, since a call from which the material of one of several projects is kept away sees nothing
+ *  limited to that one among others. Nor is one written to a document whose address was cut back; an edge written
  *  before the cut stays, and names no address. */
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
@@ -620,9 +624,10 @@ export type AsideAlready = "aside_already";
 /** The document is not set aside; the items name each. */
 export type NotAside = "not_aside";
 
-/** Takes documents still held and one reason, and sets them all aside, or none: they stay held, with the reason, and
- *  go no further toward release. Nothing is deleted. Each question one was captured for keeps the act
- *  (`asideActsOf`). Admitted to a session of a member who holds contribute. */
+/** Takes documents still held and one reason, and sets them all aside, or none: they stay held, with the reason, and go
+ *  no further toward release. Nothing is deleted. Each is told as changed (`markChanged` of `intake/capture`). Each
+ *  question one was captured for keeps the act (`asideActsOf`). Admitted to a session of a member who holds
+ *  contribute. */
 // canon:y9eaj0 — Set aside
 // canon:bav9kq — Material held for a stated reason stays held with the reason, never silently parked and never deleted
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -634,8 +639,9 @@ export declare const setAsideDocuments: Op<
   "authored"
 >;
 
-/** Takes documents set aside and one reason, and restores them all, or none, keeping the act they undo. Admitted to
- *  a session of any member who holds contribute, whoever set them aside. */
+/** Takes documents set aside and one reason, and restores them all, or none, keeping the act they undo; each is told as
+ *  changed (`markChanged` of `intake/capture`). Admitted to a session of any member who holds contribute, whoever set
+ *  them aside. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
 export declare const restoreDocuments: Op<
   { readonly documents: readonly string[]; readonly reason: string },
@@ -851,9 +857,10 @@ export type HeldSuggestion = {
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export type SuggestionDismissed = "suggestion_dismissed";
 
-/** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked
- *  and nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only
- *  for something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered. Admitted to the assistant, for what its run may see. */
+/** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked and
+ *  nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only for
+ *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered.
+ *  Admitted to the assistant, for what its run may see. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 export declare const suggestHeldCapture: Op<
@@ -958,8 +965,8 @@ export declare const originsDeclared: Op<
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
 
-/** The posted copy was not fetched from its publisher or an archive, by itself or with its page, is limited to projects, or was retired; or it is
- *  the document itself. */
+/** The posted copy was not fetched from its publisher or an archive, by itself or with its page, is limited to
+ *  projects, or was retired; or it is the document itself. */
 export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
@@ -988,13 +995,14 @@ export declare const corroborationOf: (
  *  by a key accepted as theirs now. */
 export type SignatureRefused = "signature_refused";
 
-/** A capturing member's signed account of how a capture was made, in their words. */
+/** A capturing member's signed account of how a capture was made, in their words. The words and the signature are
+ *  `null` where a reduced copy of the team's record, put back since, left them behind. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 export type CaptureAccount = {
   readonly by: Actor;
   readonly at: Instant;
-  readonly words: string;
-  readonly signature: string;
+  readonly words: string | null;
+  readonly signature: string | null;
   readonly key: SigningKey;
 };
 
@@ -1025,8 +1033,9 @@ export declare const captureAccounts: Op<
  *  projects they are about to be limited to, or `null` where they were just opened, and brings the record's links into
  *  step: about to be limited, each `links_to` edge that would name one to somebody who may not see it (`linkFrontier`)
  *  is withdrawn, so that a page's link, which is no citation, keeps nobody from limiting; opened, those that may then
- *  stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). It is a part
- *  of `limitToProjects` of `intake/withholding` and `openToTeam` of `intake/withholding`, which alone calls it. */
+ *  stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
+ *  limiting is then refused (`limitDocuments` of `intake/capture`), the caller undoes the whole transaction, and no
+ *  edge is gone. It is a part of `limitToProjects` and `openToTeam` of `intake/withholding`, which alone calls it. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const fitLinks: (
@@ -1040,8 +1049,9 @@ export declare const fitLinks: (
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
  *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
  *  page as it looked, its links with their verdicts and each verdict elsewhere that rests on it, its folder, its
- *  set-asides, declarations, accounts and suggestions. What repeated it is judged anew. It is a part of
- *  `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw
+ *  set-asides, declarations, accounts and suggestions. What repeated it is judged anew. The file of the page as it
+ *  looked goes from the store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part
+ *  of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw
  *  undoes the whole removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

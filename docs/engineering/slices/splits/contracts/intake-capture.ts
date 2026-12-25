@@ -1,10 +1,10 @@
 // The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
 // stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
 // stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
-// `intake/captured-files`', whose items that take no handle are passed on here.
-// Three packages stand on it: `intake/gathering` brings documents in, `intake/review` reads them over and releases them,
-// `intake/withholding` limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`.
-// Capture is unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
+// `intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
+// `intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
+// limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`. Capture is
+// unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
 // `kernel/record` carries that answer. It lives in the corpus, and every read is answered under the call's sight, but
 // one that says it is internal.
 //
@@ -23,7 +23,7 @@ import type {
   CaptureFeedPosition,
   DigestMismatch,
   FileArrived,
-  FileKeeping,
+  FileHold,
   FileKept,
   FilesUnavailable,
   HeldFrom,
@@ -126,16 +126,17 @@ export { CAPTURE_LIMITS } from "@civicsmith/intake-captured-files";
  *  dependencies. In either kind of a team's copy, the rows that say what a capture was made for (`Purpose`) travel as
  *  never exported, with no rows. The names that arrivals of a removed document had (`arrivalNamed`), and the last
  *  number given to the rows of each table that numbers them, are exported for administrators only. Every other table is
- *  exported, and none is derived. No table here says who a source is but by the words a stranger sent with a file
- *  (`DocumentSeen.note`), which a reduced copy leaves behind where they may name somebody. */
+ *  exported, and none is derived. One table alone may say who a source is, and holds nothing else: the words a stranger
+ *  sent with a file (`DocumentSeen.note`), any of which may name somebody. It goes in a complete copy, and in a reduced
+ *  one is named with no rows; once that is put back such a note reads as `null`, and what is missing is told there. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export declare const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope>;
 
-/** What capture's exported rows name, for an export: each file a document holds, as a captured file. Its other rows name
- *  nothing a check follows. The composition root registers it with the package that exports the record. */
+/** What capture's exported rows name, for an export: each file a document holds, as a captured file. Its other rows
+ *  name nothing a check follows. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CAPTURE_READINGS: OwnerReadings;
 
@@ -156,13 +157,14 @@ export declare const captureHold: (capturing: Capturing) => CaptureHold;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const captureRebuild: (capturing: Capturing) => OwnerRebuild;
 
-/** What capture is given at startup: its store handle; the handle of the captured files; its holds on ops and the
- *  record; the handles of provenance and of attestations; the readers of the contribute capability, of active members,
- *  of whether a member has joined a project, and of every project; the clock and the randomness. */
+/** What capture is given at startup: its store handle; its hold on the captured files (`fileHold` of
+ *  `intake/captured-files`); its holds on ops and the record; the handles of provenance and of attestations; the
+ *  readers of the contribute capability, of active members, of whether a member has joined a project, and of every
+ *  project; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CaptureStart = {
   readonly store: PackageStore;
-  readonly keeping: FileKeeping;
+  readonly fileHold: FileHold;
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly provenance: Provenance;
@@ -194,7 +196,6 @@ export declare const startCapture: (
 
 /** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
  *  package has one, and a second replaces none: it throws. */
-// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export declare const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void;
 /** Takes the handle, and leaves the alarm armed at what the consumers want of `intake/captured-files`, of
  *  `intake/attestations` (`armAttestations`) and of the three packages above this one (`registerWake`). Called, in no
@@ -266,8 +267,8 @@ export declare const WORDS_MAX: 2000;
  *  `intake/review`). The record keeps such a reason for good as one sentence, so it is one line too. */
 export declare const REASON_MAX: 500;
 
-/** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more than
- *  one line. */
+/** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
+ *  than one line. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -342,11 +343,11 @@ export type GapToA = "no_replayable_archive";
 
 /** What is said of a capture's grade, whole: the letter; what it rests on; who wrote it, for a member's own letter
  *  (`null` for one the record computed); whether the capture is co-attested, and which attestations are still owed;
- *  whether the receipt it rests on was lowered one rank as a paid or account-gated result; whether any of it came to the
- *  system over an unprotected connection, so that anyone on the way could have changed it unseen, and the letter is C, no
- *  higher than an archive's copy; and the gap to grade A. `day_end_timestamp` is the second timestamp of material a
- *  person gave, asked for after the day it came in has ended. It says how the copy was obtained, and nothing of whether
- *  what it states is true. */
+ *  whether the receipt it rests on was lowered one rank as a paid or account-gated result; whether any of it came to
+ *  the system over an unprotected connection, so that anyone on the way could have changed it unseen, and the letter is
+ *  C, no higher than an archive's copy; and the gap to grade A. `day_end_timestamp` is the second timestamp of material
+ *  a person gave, asked for after the day it came in has ended. It says how the copy was obtained, and nothing of
+ *  whether what it states is true. */
 // canon:8399w9 — Capture grade
 // canon:3zf49n — Provenance has two axes, and the capture grade is entirely on how the copy was obtained
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
@@ -508,9 +509,10 @@ export type AlreadyHeld = {
   readonly grade: GradeNote;
 };
 
-/** The team's browser stopped each time this was fetched or rendered, three times over, and was asked for it no more: the
- *  file or the page may be what stops it. It says nothing of the source. A page that is no shell is captured as it was
- *  served; one that is a shell is nothing (`application_shell`), with this as the reason; a part is one the page lacks. */
+/** The team's browser stopped each time this was fetched or rendered, three times over, and was asked for it no more:
+ *  the file or the page may be what stops it. It says nothing of the source. A page that is no shell is captured as it
+ *  was served; one that is a shell is nothing (`application_shell`), with this as the reason; a part is one the page
+ *  lacks. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type BrowserStopped = "browser_stopped";
 
@@ -534,8 +536,8 @@ export type CapturePage<T> = { readonly items: readonly T[]; readonly next: stri
 
 // ---- a file a member brings ----
 
-/** Material that was fetched, that says it was published at an address, or that was fetched in the member's own browser,
- *  is not limited to projects. */
+/** Material that was fetched, that says it was published at an address, or that was fetched in the member's own
+ *  browser, is not limited to projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type PublicNotLimited = "public_not_limited";
 
@@ -554,9 +556,9 @@ export type HeldOpenly = "held_openly";
 
 /** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the inbox.
  *  Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their digest,
- *  `drop` lets them go and wakes the alarm, for what a pull filed too (`admitPulled` of `intake/gathering`), and
- *  neither touches a file the record itself holds, nor tells that it does. A purge leaves them, as it leaves the
- *  inbox. */
+ *  whatever their size, which is judged as they are pulled, `drop` lets them go and wakes the alarm, for what a pull
+ *  filed too (`admitPulled` of `intake/gathering`), and neither touches a file the record itself holds, nor tells that
+ *  it does. A purge leaves them, as it leaves the inbox. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export type WaitingFiles = {
@@ -572,7 +574,8 @@ export declare const waitingFiles: (capturing: Capturing) => WaitingFiles;
 // ---- what the record holds of a document ----
 
 /** How a publisher's copy stands beside the one held, as the package that looks for changes last told it: `null` where
- *  nobody has looked, and also where a project alone has and found it the same, which is that project's to tell. `unwatchable` is an address that serves only an application's shell. */
+ *  nobody has looked, and also where a project alone has and found it the same, which is that project's to tell.
+ *  `unwatchable` is an address that serves only an application's shell. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
@@ -616,7 +619,6 @@ export declare const documentFacts: (
  *  no break since: when it came in, for one that never was in use; else when that was first told here (`useJudged`);
  *  and `null` where it is in use now, or that can't be read; or refuses. Whether it is in use is asked of the record as
  *  it is read; the instant alone is kept here. */
-// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
 export declare const outOfUseSince: (
   capturing: Capturing,
@@ -648,9 +650,10 @@ export declare const factsChanged: (
 };
 
 /** Takes the handle, an address and an instant, and returns whether a document held at that address came by a member's
- *  own act made since: naming the address, there and then or for later, or bringing in a file they say is from there. An
- *  act is dated when it was asked, so what was asked for before and captured since is none; nor is anything an
- *  assistant's run, a sweep, a watch, a named request or something followed brought in. Internal: it applies no sight. */
+ *  own act made since: naming the address, there and then or for later, or bringing in a file they say is from there.
+ *  An act is dated when it was asked (`DocumentFiling.asked`), so what was asked for before and captured since is none;
+ *  nor is anything an assistant's run, a sweep, a watch, a named request or something followed brought in. Internal: it
+ *  applies no sight. */
 export declare const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean;
 
 /** Takes a document's classification and criticality and why, and gives it that weighing, keeping every one before
@@ -724,8 +727,8 @@ export declare const transportOf: (
 
 // ---- a page's parts, and the page as it looked ----
 
-/** The page can't be read: it is in an encoding that nothing here decodes, or its bytes are lost, or its reading was cut
- *  off each of three times. So what it names isn't known, no copy of it is made and its links are not listed. The
+/** The page can't be read: it is in an encoding that nothing here decodes, or its bytes are lost, or its reading was
+ *  cut off each of three times. So what it names isn't known, no copy of it is made and its links are not listed. The
  *  document is held all the same. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type PageUnreadable = "page_unreadable";
@@ -800,31 +803,29 @@ export declare const holdersOf: (
 export type FileReady = Branded<{ readonly file: FileKept }, "FileReady">;
 /** Takes the hold, a file kept, and what its bringer tells the slot's filler of it, as how a page was rendered (`null`
  *  for nothing), and answers the file ready, once the filler has read of it what it will need in the transaction
- *  (`FollowsFiling.ready`), since nothing can be awaited there; or refuses. It writes nothing. By the family's rule. */
+ *  (`FollowsFiling.ready`), since nothing can be awaited there; or refuses. It writes nothing. */
 export declare const readyFile: (
   hold: CaptureHold,
   file: FileKept,
   told: JsonValue,
 ) => Promise<Outcome<FileReady, FilesUnavailable>>;
 /** Takes the hold and a digest, and answers the file that waits outside the record under it (`waitingFiles`) as ready
- *  without being read, since a pull is one transaction with the inbox's; `null` where none waits. By the family's
- *  rule. */
+ *  without being read, since a pull is one transaction with the inbox's; `null` where none waits. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 export declare const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null;
 /** What is stated of a file as it is filed: the name and the media type it came with; a stranger's note; what was
  *  observed of its arrival, as `kernel/provenance` takes it, by which it is known how it came; what was observed of the
  *  fetch, `null` for what was not fetched; what kind of evidence it is; the letter a member put on it, or another
  *  team's edition states, `null` for one that is computed and for an edition that states none; its weighing, `null` for
- *  none; what it was captured for; the member behind it where the call is not that member's own, `null` where it is or
- *  none stands behind it; the projects it is limited to, `null` for none, or `as_source` for the sight, and the holder,
- *  that the document it is cut or made from has now; what is done where it would be limited and the team holds the same
- *  bytes openly: `refuse` (`HeldOpenly`), or `answer` that document and record no arrival, only that they came once
- *  more (`arrivalsUntold`); what the act says of an archive save; the place it was fetched signed in at, `null` for
- *  not; and, of a redacted copy, what it says of itself, `null` for any other. */
-// canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
+ *  none; what it was captured for; when a member asked for it, where that was by an act of their own that named its
+ *  address, or that brought in a file they say is from there, and `null` for all else (`broughtByMember`); the member
+ *  behind it where the call is not that member's own, `null` where it is or none stands behind it; the projects it is
+ *  limited to, `null` for none, or `as_source` for the sight, and the holder, that the document it is cut or made from
+ *  has now; what is done where it would be limited and the team holds the same bytes openly: `refuse` (`HeldOpenly`),
+ *  or `answer` that document and record no arrival, only that they came once more (`arrivalsUntold`); what the act says
+ *  of an archive save; the place it was fetched signed in at, `null` for not; and, of a redacted copy, what it says of
+ *  itself, `null` for any other. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
-// canon:rwrmga — Every submission carries its classification and its criticality
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentFiling = {
   readonly name: string | null;
   readonly mediaType: string | null;
@@ -835,6 +836,7 @@ export type DocumentFiling = {
   readonly letter: CaptureLetter | null;
   readonly weighing: WeighingHeld | null;
   readonly purpose: Purpose;
+  readonly asked: Instant | null;
   readonly member: Actor | null;
   readonly limitedTo: readonly Id<string>[] | "as_source" | null;
   readonly heldOpenly: "refuse" | "answer";
@@ -857,7 +859,7 @@ export type FilingRefused =
   | LimitRefused;
 /** Takes the hold, the call's context and a filing, and answers whether `fileDocument` would take it now of some file,
  *  or why not, so that a file is refused before any of it is sent. It writes nothing, and never says that the bytes are
- *  held. By the family's rule; what the filing names is judged under the call's sight. */
+ *  held. What the filing names is judged under the call's sight. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 export declare const judgeFiling: (
   hold: CaptureHold,
@@ -867,29 +869,27 @@ export declare const judgeFiling: (
 /** Takes the hold, the caller's open transaction, the call's context, a file ready and what is stated of it, and files
  *  it: as a new document, or as a second sighting where `AlreadyHeld` allows one; or refuses. It is the one act by
  *  which a file becomes a document, whichever route brought it: an address, a file a member brings, the inbox, an
- *  imported case, a public register, an archive, a page's part, or a redaction. By the family's rule. That the member
- *  may contribute is the caller's to have seen, and the look, where there is one, is the caller's to record in this
- *  same transaction.
+ *  imported case, a public register, an archive, a page's part, or a redaction. That the member may contribute is the
+ *  caller's to have seen, and the look, where there is one, is the caller's to record in this same transaction.
  *
  *  All is judged before anything is written: the filing, as `judgeFiling` judges it, and what holds the bytes now. Then
  *  are written together: the document at `collected`, its sight and who holds it, its weighing and what it was captured
  *  for; that it is a home of the bytes, and the receipt; the arrival and its name; that it names the file, which is
  *  then to be judged for safety; and the attestations owed over it, the place it was fetched signed in at with them
  *  (`oweAttestations` of `intake/attestations`). A second sighting writes no document: its arrival, a receipt where it
- *  has one of its own (`observationsOf`), what it was captured for, and the attestations; and that something changed
- *  (`factsChanged`). A file that was not sound is put again. Last the slot after a filing is called
- *  (`registerFollowsFiling`), and what it answers is `Captured.page`.
+ *  has one of its own (`observationsOf`), what it was captured for, and the attestations; the document's name for the
+ *  file, given again; and that the document changed and is due (`factsChanged`, `documentsDue`). A file that was not
+ *  sound is put again. Last the slot after a filing is called (`registerFollowsFiling`), and what it answers is
+ *  `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
  *
  *  A refusal leaves nothing written and the caller's transaction open; the file stays kept, named by whatever named it.
  *  The filler of the slot can't refuse. A throw, its own or a defect here, undoes the caller's whole transaction: the
  *  document, the arrival and its name, what the filler wrote and what the caller did; nothing is told of the file, and
  *  it may be filed again. While the slot is empty every filing throws. */
 // canon:he108p — No intake path writes the live record directly
-// canon:vpss8v — Capture is unconditional: the bytes are hashed, stored and receipted at once
 // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 export declare const fileDocument: (
   hold: CaptureHold,
   tx: Transaction,
@@ -897,22 +897,24 @@ export declare const fileDocument: (
   file: FileReady,
   filing: DocumentFiling,
 ) => Outcome<Captured | AlreadyHeld, FilingRefused | HeldOpenly>;
-/** What was filed, as the slot's filler is told: the document; the arrival; its file; and whether it was a second
- *  sighting, by which what the document lacked may come. */
+/** What was filed, as the slot's filler is told: the document; the arrival; its file, which is the one held where the
+ *  source served none; whether it was a second sighting, by which what the document lacked may come; and how the file
+ *  came: `read` by `FollowsFiling.ready`, `waited` outside the record and not read yet, or `unchanged`, as its source
+ *  said (`fileUnchanged`). */
 export type FiledFile = {
   readonly document: InformationId;
   readonly arrival: ArrivalId;
   readonly file: FileKept;
   readonly again: boolean;
+  readonly came: "read" | "waited" | "unchanged";
 };
 /** What follows a filing: a page's parts and an archive's files. `ready` reads, before any transaction, a file about to
  *  be filed, with what its bringer tells of it, and answers what `follow` needs; `null` reads as a file that can't be
  *  reached. `follow` is called last in the filing, in its open transaction, which it joins and in which it awaits
- *  nothing, with what `ready` answered or, for a file that waited outside the record, `null`; it writes what is to come
- *  of the file, and answers how whole a page is, `null` for what is none. It has no refusal, since the document stands
- *  whatever its file proves to be: a throw is a defect, and undoes all that `fileDocument` says. */
+ *  nothing, with what `ready` answered, `null` for a file that wasn't `read` (`FiledFile.came`); it writes what is to
+ *  come of the file, and answers how whole a page is, `null` for what is none. It has no refusal, since the document
+ *  stands whatever its file proves to be: a throw is a defect, and undoes all that `fileDocument` says. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
-// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export type FollowsFiling = {
   readonly ready: (file: FileKept, told: JsonValue) => Promise<{ readonly ready: JsonValue } | null>;
   readonly follow: (
@@ -924,8 +926,7 @@ export type FollowsFiling = {
 };
 /** The slot after a filing is filled already. */
 export type FollowsFilingRegistered = "follows_filing_registered";
-/** Takes the hold and what follows a filing, which `intake/gathering` offers, and registers it; there is one. By the
- *  family's rule. */
+/** Takes the hold and what follows a filing, which `intake/gathering` offers, and registers it; there is one. */
 export declare const registerFollowsFiling: (
   hold: CaptureHold,
   follows: FollowsFiling,
@@ -934,7 +935,7 @@ export declare const registerFollowsFiling: (
  *  document the address may be asked by whether it has changed, with what its source gave for that; `null` where it is
  *  to be asked for whole: none is held openly that was fetched there with such validators and whose address stands
  *  whole; or the act wants an archive's save that only an arrival of the bytes can be owed, none being held or owed: it
- *  asks for one, or leaves it to the team's setting where every act before declined one. By the family's rule. */
+ *  asks for one, or leaves it to the team's setting where every act before declined one. */
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 export declare const askedUnchanged: (
@@ -946,8 +947,7 @@ export declare const askedUnchanged: (
 /** Takes the hold, the open transaction, the call's context, the document an address was asked by (`askedUnchanged`),
  *  and what is stated of a fetch to which the source answered that nothing changed, and records that as a second
  *  sighting, as `fileDocument` does, the slot's call included; or refuses where the document is held no more, or its
- *  address was cut back meanwhile, and the address is then asked again for the whole. By the family's rule. */
-// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+ *  address was cut back meanwhile, and the address is then asked again for the whole. */
 export declare const fileUnchanged: (
   hold: CaptureHold,
   tx: Transaction,
@@ -957,7 +957,7 @@ export declare const fileUnchanged: (
 ) => Outcome<AlreadyHeld, DocumentUnknown>;
 /** Takes the hold, the open transaction, the call's context, a source that cannot be captured, by its address or a
  *  description, why, a weighing and what it is for, and files it as a document that holds no bytes, at grade C; or
- *  refuses. By the family's rule, and as `fileDocument` where a throw is concerned; nothing follows it. */
+ *  refuses. It is as `fileDocument` where a throw is concerned; nothing follows it. */
 // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
 export declare const fileCitation: (
   hold: CaptureHold,
@@ -977,7 +977,6 @@ export declare const fileCitation: (
  *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
  *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
  *  itself. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentSeen = {
   readonly document: InformationId;
   readonly capture: Sha256Hex | null;
@@ -1001,7 +1000,7 @@ export type DocumentSeen = {
   readonly redacted: CopySaid | null;
 };
 /** Takes the hold, the call's context and at most 200 documents, and answers each in the order given, `null` for one
- *  not held or that the call may not see. By the family's rule, under the call's sight. */
+ *  not held or that the call may not see. It is answered under the call's sight. */
 export declare const documentsSeen: (
   hold: CaptureHold,
   ctx: CallContext,
@@ -1025,7 +1024,7 @@ export type DocumentCourse = { readonly at: Instant; readonly by: Actor | null }
   | { readonly did: "released" | "retired"; readonly reason: string }
 );
 /** Takes the hold, the call's context and a document, and answers what was done to it, the first first, `null` for one
- *  the call may not see. By the family's rule, under the call's sight. */
+ *  the call may not see. It is answered under the call's sight. */
 export declare const documentCourse: (
   hold: CaptureHold,
   ctx: CallContext,
@@ -1042,7 +1041,7 @@ export type DocumentBrought = {
 };
 /** Takes the hold, the call's context, whose captures (a member's, a project's, a question's, or `null` for
  *  everyone's), a state or `null` for any, a position (or `null`) and a limit, and answers the documents that the call
- *  may see, the first to enter first; or refuses. By the family's rule, under the call's sight. */
+ *  may see, the first to enter first; or refuses. It is answered under the call's sight. */
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
 export declare const documentsBrought: (
   hold: CaptureHold,
@@ -1056,7 +1055,6 @@ export declare const documentsBrought: (
  *  cut back; when the source served it, or an archive took the copy, or, of what no source served here, when it came
  *  in; and whether the publisher served it, an archive did, or a member says that it was published there; what directed
  *  the fetch, and whether it was signed in, each `null` where nothing was fetched. */
-// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 export type AddressServed = {
   readonly document: InformationId;
   readonly capture: Sha256Hex;
@@ -1069,7 +1067,7 @@ export type AddressServed = {
 };
 /** Takes the hold and an address or a document, and answers every arrival at that address, or of that document at any,
  *  the last served first. An address is compared in its normalized form, and one cut back is at none. By it alone are
- *  versions, repeats and a link's target told. By the family's rule. */
+ *  versions, repeats and a link's target told. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 export declare const addressServings: (
   hold: CaptureHold,
@@ -1077,9 +1075,8 @@ export declare const addressServings: (
 ) => readonly AddressServed[];
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
- *  (`useJudged`), it was limited or opened, more of its page came (`markDue`), or a team's copy was put back. A reader
- *  keeps its own position. By the family's rule. */
-// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+ *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a
+ *  team's copy was put back. A reader keeps its own position. */
 export declare const documentsDue: (
   hold: CaptureHold,
   after: CaptureFeedPosition | null,
@@ -1088,14 +1085,14 @@ export declare const documentsDue: (
   readonly due: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
   readonly next: CaptureFeedPosition | null;
 };
-/** Takes the hold, the open transaction and a document, and marks it due (`documentsDue`). By the family's rule. */
+/** Takes the hold, the open transaction and a document, and marks it due (`documentsDue`). */
 export declare const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
 /** Takes the hold, the open transaction and a document of which another package of the family keeps something that
- *  changed, as that it was set aside, and tells it in `factsChanged`. By the family's rule. */
+ *  changed, as that it was set aside, and tells it in `factsChanged`. */
 // canon:g38qjw — The change feed is emitted from the first version
 export declare const markChanged: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
 /** Takes the hold, the open transaction and a page's document, a part of which came over an unprotected connection, and
- *  keeps that with it: its letter is then C, and `GradeNote.unprotected` says so. By the family's rule. */
+ *  keeps that with it: its letter is then C, and `GradeNote.unprotected` says so. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export declare const markUnprotected: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void;
 
@@ -1116,7 +1113,7 @@ export declare const moveDocument: (
 ) => Outcome<{ readonly at: Instant }, RetirementCited>;
 /** Takes the hold, the open transaction, the call's context, a document, a kind of edge, the document it leads to and
  *  whether the edge is to stand, and writes or withdraws it on the first: as the caller's own act with their words, or
- *  with `null` as the system's own. One that stands so already changes nothing. By the family's rule. */
+ *  with `null` as the system's own. One that stands so already changes nothing. */
 // canon:xaka4d — The references of every document are held as edges between documents
 export declare const setDocumentEdge: (
   hold: CaptureHold,
@@ -1131,19 +1128,18 @@ export declare const setDocumentEdge: (
 /** Whom a document is limited to and who holds it: every project, `null` where it is open; the member who first brought
  *  it in, or whom that fetch presented as, and when; and the member who holds it now, to whom it was handed on or who
  *  brought it in, `null` once they have left the team. */
-// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type DocumentHolding = {
   readonly limitedTo: readonly Id<string>[] | null;
   readonly receivedBy: Actor | null;
   readonly at: Instant;
   readonly holder: Actor | null;
 };
-/** Takes the hold and a document, and answers its holding. By the family's rule. */
+/** Takes the hold and a document, and answers its holding. */
 export declare const holdingOf: (hold: CaptureHold, document: Id<string>) => DocumentHolding;
-/** Takes the hold and a member, and answers every limited document that member holds. By the family's rule. */
+/** Takes the hold and a member, and answers every limited document that member holds. */
 export declare const limitedHeldBy: (hold: CaptureHold, member: Actor) => readonly InformationId[];
 /** Takes the hold, the call's context, a position (or `null`) and a limit, and answers the limited documents that the
- *  call may see, newest first; or refuses. By the family's rule, under the call's sight. */
+ *  call may see, newest first; or refuses. It is answered under the call's sight. */
 export declare const limitedSeen: (
   hold: CaptureHold,
   ctx: CallContext,
@@ -1165,7 +1161,7 @@ export declare const limitDocuments: (
   reason: string,
 ) => Outcome<true, LimitRefused | RestrictionCited>;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds
- *  and why, and opens them to the team. By the family's rule. */
+ *  and why, and opens them to the team. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const openDocuments: (
   hold: CaptureHold,
@@ -1175,7 +1171,7 @@ export declare const openDocuments: (
   reason: string,
 ) => void;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds,
- *  a member and why, and makes that member their holder. By the family's rule. */
+ *  a member and why, and makes that member their holder. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export declare const passDocuments: (
   hold: CaptureHold,
@@ -1189,11 +1185,10 @@ export declare const passDocuments: (
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones and the names of its arrivals (`arrivalNamed`),
  *  lets its files go, and flags what cites it; answering what provenance did, by which it is told what was cut from it
- *  and who holds the bytes still. By the family's rule. It is a part of `expungeDocument` of `intake/withholding`,
- *  which alone calls it, last, once every other package has let go: until then all of the document is answered here as
- *  it was. That the ground stands and no hold forbids it is that act's to have judged. */
+ *  and who holds the bytes still. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it,
+ *  last, once every other package has let go: until then all of the document is answered here as it was. That the
+ *  ground stands and no hold forbids it is that act's to have judged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export declare const forgetCaptured: (
   hold: CaptureHold,
   tx: Transaction,
@@ -1205,7 +1200,6 @@ export declare const forgetCaptured: (
 ) => Pick<DocumentExpunged, "cutFrom" | "removals">;
 /** An address that was cut back: the longer one and the shorter one kept; each document an arrival of which stood at
  *  the longer and stands there no more; and whether an arrival that is no paid result keeps the longer whole. */
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type AddressShortened = {
   readonly address: string;
   readonly kept: string;
@@ -1216,8 +1210,7 @@ export type AddressShortened = {
  *  answered of the whole store, a document, the instant of the caller's own arrival of it and the shorter address, and
  *  keeps every arrival that `cutPaidAddress` of `intake/withholding` says it reaches under the shorter, with what was
  *  observed of its fetch, a name taken from the address, and its receipts and those of the files cut from it; answering
- *  what was cut. By the family's rule. It is a part of that act, which alone calls it and has judged the address and
- *  the hold. */
+ *  what was cut. It is a part of that act, which alone calls it and has judged the address and the hold. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const cutArrivals: (
   hold: CaptureHold,
@@ -1232,12 +1225,13 @@ export declare const cutArrivals: (
 // ---- for the packages above ----
 
 /** One arrival of a document, whether it brought the document in or was a second sighting of it: its id, the same in a
- *  team's copy put back; when, no two arrivals of one document having the same instant; the member who
- *  brought it or whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it,
- *  `null` where no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
- *  page, the archive or the original, as is a `register_part` where the record holds the register's file it was kept
- *  from as a document; `null` for the rest; of a file cut from an archive, whether that archive was the team's own
- *  redacted copy; and whether it came signed in, `null` where that cannot be told.
+ *  team's copy put back; when, no two arrivals of one document having the same instant; the member who brought it or
+ *  whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it, `null` where
+ *  no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and
+ *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
+ *  `register_part` where the record holds the register's file it was kept from as a document; `null` for the rest; of a
+ *  file cut from an archive, whether that archive was the team's own redacted copy; and whether it came signed in,
+ *  `null` where that cannot be told.
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
@@ -1309,11 +1303,11 @@ export declare const madeFrom: (
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
 }[];
 
-/** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it, or
- *  `null` once that document was expunged. When it came, how, by whom, its note and its address went with the document,
- *  and only that it was an arrival of that document is left, with the year that its id shows. Whether the document was a
- *  redacted copy the team made is told by no name of its own then, but by the arrival of each file cut from it that is
- *  still held (`Arrived.fromCopy`). */
+/** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
+ *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the
+ *  document, and only that it was an arrival of that document is left, with the year that its id shows. Whether the
+ *  document was a redacted copy the team made is told by no name of its own then, but by the arrival of each file cut
+ *  from it that is still held (`Arrived.fromCopy`). */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export type ArrivalNamed = { readonly document: InformationId; readonly arrived: Arrived | null };
@@ -1332,11 +1326,9 @@ export type ArrivalNamed = { readonly document: InformationId; readonly arrived:
 export declare const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the files taken in since,
- *  in order, each once its whole is held under its digest and, where it was put in parts, was read back and found to be
- *  that digest's bytes, or to be so no longer (`FileArrived.sound` of `intake/captured-files`), with the position to
- *  read on from: every one is to be judged for safety, each as its own. One given as not sound is put again from the
- *  next arrival of the same bytes, and is then given again (`filesTaken` of `intake/captured-files`). In a team's copy
- *  put back every file held is given again. No position is given twice, there either. An arrival wakes the alarm, a
+ *  in order, as `filesTaken` of `intake/captured-files` answers them, with the position to read on from: each once its
+ *  whole is held under its digest, or was found to be its digest's bytes no longer (`FileArrived.sound` of
+ *  `intake/captured-files`), and every one to be judged for safety, each as its own. An arrival wakes the alarm, a
  *  pulled one as `admitPulled` of `intake/gathering` says. Internal: it applies no sight. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own

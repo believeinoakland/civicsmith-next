@@ -1,13 +1,14 @@
 // The contract of `intake/gathering`: how documents are brought in. An address a member names, or that standing intent
-// or an assistant's run asks for, and the request that goes on with it; a file a member brings; what a member pulls from
-// the inbox, another team's published case and the kept part of a public register; and what comes with a file: a page's
-// parts, and the files of an archive.
+// or an assistant's run asks for, and the request that goes on with it; a file a member brings; what a member pulls
+// from the inbox, another team's published case and the kept part of a public register; and what comes with a file: a
+// page's parts, and the files of an archive.
 //
 // What a document is, its files, its arrivals and its grade are `intake/capture`'s, and whatever is brought in here is
 // filed by the one act there, `fileDocument`, in the same transaction as the request, the upload or the item that
-// brought it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, to find a page's parts and to cut
-// an archive, and gives out none of them. What the team's own copy did or couldn't do is never told as the source's
-// answer. It lives in the corpus, and every read is answered under the call's sight, but one that says it is internal.
+// brought it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, to find a page's parts and
+// to cut an archive, and gives out none of them. What the team's own copy did or couldn't do is never told as the
+// source's answer. It lives in the corpus, and every read is answered under the call's sight, but one that says it is
+// internal.
 
 import type { ArchiveWorker } from "@civicsmith/fleet-archive-worker";
 import type { FormatKey } from "@civicsmith/found-formats";
@@ -50,7 +51,7 @@ import type {
 import type {
   CaptureFeedPosition,
   DigestMismatch,
-  FileKeeping,
+  FileHold,
   FileKept,
   FilesUnavailable,
   HeldFrom,
@@ -139,7 +140,9 @@ export type { BrowserStopped, CaptureStopped } from "@civicsmith/intake-capture"
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, its id kind and its dependencies. In either kind of a team's copy its requests, their purposes and the
  *  uploads in progress travel as never exported, with no rows; a page's parts, and an archive's files with why one was
- *  not filed, are exported; and a page's plan is derived (`gatheringRebuild`). No table here says who a source is. */
+ *  not filed, are exported; a page's plan is derived (`gatheringRebuild`); and the last number given to the rows of
+ *  each table that numbers them is exported for administrators only, so that in a copy put back no position of
+ *  `requestsEnded` is given twice. No table here says who a source is. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const GATHERING_PACKAGE: PackageDeclaration<CorpusScope>;
@@ -175,10 +178,10 @@ export type LargeArchives = {
 
 /** What this package is given at startup: its store handle; its holds on ops, the record (of no bundle type, to read
  *  by), the scheduler and the catalog of what is put before members, bound with `GATHERING_ITEMS`; the handles of
- *  provenance, fetch, members' sign-ins and the log of looks; the handle of the captured files, and capture's own with
- *  its hold (`captureHold` of `intake/capture`); the readers of the contribute capability and of active members; what
- *  reads an archive that needs more memory than there is here (`LargeArchives`), `null` where the installation has no
- *  archive worker; the clock and the randomness. */
+ *  provenance, fetch, members' sign-ins and the log of looks; the hold on the captured files (`fileHold` of
+ *  `intake/captured-files`), and capture's handle with its hold (`captureHold` of `intake/capture`); the readers of the
+ *  contribute capability and of active members; what reads an archive that needs more memory than there is here
+ *  (`LargeArchives`), `null` where the installation has no archive worker; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type GatheringStart = {
   readonly store: PackageStore;
@@ -190,7 +193,7 @@ export type GatheringStart = {
   readonly fetching: Fetching;
   readonly signIns: MemberSignIns;
   readonly looks: Looks;
-  readonly keeping: FileKeeping;
+  readonly fileHold: FileHold;
   readonly capturing: Capturing;
   readonly captureHold: CaptureHold;
   readonly contribute: ContributeReader;
@@ -211,6 +214,14 @@ export type GatheringStart = {
  *  that comes to a document already held brings what that one lacks: a page met again brings its missing parts in,
  *  where the request that met it does; and an archive that waited for sound bytes is opened.
  *
+ *  What `intake/capture` must know is told it in the transaction that learns it: of what a member's own act asked for
+ *  by its address, or brought as from there, when they asked (`DocumentFiling.asked`), as the request was made or the
+ *  upload begun, a request taken over keeping its first asking; and that a page's part came over an unprotected
+ *  connection (`markUnprotected`), or came late (`markDue`). A place that a document came through signed in and that
+ *  its own filing didn't state is kept with it by `keepDocumentPlace` of `intake/member-sign-ins`, so that its
+ *  expunging forgets that place too: where a page's parts are finished at another place than the page came by; and, of
+ *  what is cut from a page or an archive, every place that one came through.
+ *
  *  `capture-continue` finishes what was begun, but asks a source nothing that must be asked signed in: a large or slow
  *  fetch, a page's parts and its rendering, the whole of a file that came in parts, and the requests waiting. It has a
  *  file that a request still needs named as such (`nameFile` of `intake/captured-files`), so that none is cleared under
@@ -220,6 +231,8 @@ export type GatheringStart = {
  *  Each takes a claim, which expires by itself, before it creates anything, writes what completes a piece of work last,
  *  and leaves nothing that a second run would double. Where more is due than a batch, what has waited longest goes
  *  first: this package cannot see what objective a capture serves. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
@@ -238,10 +251,10 @@ export declare const startGathering: (
 
 // ---- how a capture came out ----
 
-/** The capture was begun and is not done: what it is doing now, and what the team's browser said where it waits for that
- *  (`CaptureRequest.browser`). It goes on without the caller, unless it needs a login (`needs_login`), when only its
- *  member goes on with it, or its run as that member directs. A member's or a run's is read and stopped by the request's
- *  id, and another package's act's by that package (`requestsUnder`). */
+/** The capture was begun and is not done: what it is doing now, and what the team's browser said where it waits for
+ *  that (`CaptureRequest.browser`). It goes on without the caller, unless it needs a login (`needs_login`), when only
+ *  its member goes on with it, or its run as that member directs. A member's or a run's is read and stopped by the
+ *  request's id, and another package's act's by that package (`requestsUnder`). */
 export type GoingOn = {
   readonly outcome: "going_on";
   readonly request: CaptureRequestId;
@@ -265,8 +278,8 @@ export type NotCapturedReason =
 
 /** The attempt came to no end before its request did: whoever asked withdrew it, its day was over, its address was cut
  *  back or no right to ask was left, while the source, a browser or the team's files were still to answer, or once the
- *  call that was at it was cut off. It says nothing of the source. Only the log of looks has it: the request itself says
- *  how that ended, and no act answers it. */
+ *  call that was at it was cut off. It says nothing of the source. Only the log of looks has it: the request itself
+ *  says how that ended, and no act answers it. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export type CaptureUnfinished = "capture_unfinished";
 
@@ -343,8 +356,8 @@ export type CaptureOutcome = Captured | AlreadyHeld | GoingOn | NotCaptured;
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
 export type PageAs = "as_served" | "as_seen";
 
-/** How a member's own call is signed in to a source: the place, and the secret their page holds that opens it. The secret
- *  is in no row, log or answer. */
+/** How a member's own call is signed in to a source: the place, and the secret their page holds that opens it. The
+ *  secret is in no row, log or answer. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type MemberSignIn = Extract<SignIn, { readonly secret: unknown }>;
 
@@ -465,10 +478,16 @@ export type AskedBy =
  *
  *  From `waiting`: to `working` as its turn comes. From `working`: to `captured` in the transaction that files its
  *  document; back to `waiting` where a host holds it, the browser is down or full, the source failed or the team's own
- *  copy stopped; to `needs_login`; or to `refused`. From `needs_login` and, a member's, from `refused`: on by an act of
- *  its asker's alone. From `captured`, while something is still to come: to `needs_login`. From any with something
- *  still to be done: to `withdrawn`, to `paused`, and a run's to `expired`. From `paused`: to `waiting` once it is
- *  taken over. `withdrawn` and `expired` are ends.
+ *  copy stopped; to `needs_login`; or to `refused`. From `needs_login`: on by an act of its asker's
+ *  (`retryCaptureRequest`, `requestCapture`); and to `captured` once nothing of its page is left to come, whichever
+ *  request brought that in. From `refused`: on by the same acts, a run's only signed in. From `captured`, while
+ *  something is still to come: to `needs_login`. From any with something still to be done: to `withdrawn`; a member's
+ *  or another package's act's to `paused`; and a run's to `expired`. From `paused`: to `waiting`, a member's once it is
+ *  taken over, and another package's act's as that act goes on. From `withdrawn` and `expired` nothing moves it.
+ *
+ *  That a request ended is told at the first of `captured`, `refused`, `expired` and `withdrawn` that it comes to,
+ *  though parts are then still to come, and what follows `captured` is told no more; one that a run took up again from
+ *  `refused` is told anew (`requestsEnded`).
  *
  *  Two things are counted, each by itself: the source's failures, and the times the team's own copy or browser stopped
  *  at it. An answer puts both back to none, and so does an act that takes the request up again; a host's hold or a
@@ -560,10 +579,10 @@ export type RunMissing = "run_missing";
  *  for the call's own run, answering it, or the request the run already made of that address. It is judged at once by
  *  the run's owner, through fetch, and is refused `address_not_covered` unless the address stands word for word in what
  *  the system fetched during the run, or in a document of the record that the run read and that is not confidential, or
- *  is one of the few made from such an address by changing only a date or a short number, of which the receipt then says
- *  from which and what was changed. The system then captures it in a call of its own: the assistant captures nothing,
- *  whether an archive is asked to save the address follows the team's setting, no member's weighing is given, and the
- *  document enters at `collected`. It expires a day on, and never waits for a member's approval.
+ *  is one of the few made from such an address by changing only a date or a short number, of which the receipt then
+ *  says from which and what was changed. The system then captures it in a call of its own: the assistant captures
+ *  nothing, whether an archive is asked to save the address follows the team's setting, no member's weighing is given,
+ *  and the document enters at `collected`. It expires a day on, and never waits for a member's approval.
  *
  *  Signed in, which fetch allows only where the run's member directed the run to use that place and their session is
  *  live, the source is asked in this call and in no other, as in a member's own; the system records what came, in a
@@ -681,14 +700,15 @@ export type RunReaderRegistered = "run_reader_registered";
 export declare const registerRunReader: (gathering: Gathering, reader: RunReader) => Outcome<true, RunReaderRegistered>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the requests of runs and
- *  of other packages' acts that ended (captured, refused, expired or withdrawn), each once, in the order they did, with
- *  the position to read on from. With each: the document, and whether the capture brought it in or found it held, and
- *  how, `null` for the first; how the copy or the answer came from its source, `null` for none (`CopyServed` of
- *  `intake/capture`), so that a source that went back to an earlier text is told; and, of one that brought nothing in,
- *  why. One whose act no longer stands ends `refused`, by that act's own code, and is given once like any other, its
- *  act still named; one forgotten (`forgetRequestsUnder`) is given no more. It is for the package that wakes a run
- *  which waited, and for those that keep the acts; each keeps its own position, so each end is told it once. Internal:
- *  it applies no sight. */
+ *  of other packages' acts that ended (captured, refused, expired or withdrawn), each once (`RequestState`), in the
+ *  order they did, with the position to read on from. With each: the document, and whether the capture brought it in or
+ *  found it held, and how, `null` for the first; how the copy or the answer came from its source, `null` for none
+ *  (`CopyServed` of `intake/capture`), so that a source that went back to an earlier text is told; and, of one that
+ *  brought nothing in, why. One whose act no longer stands ends `refused`, by that act's own code, and is given once
+ *  like any other, its act still named; one forgotten (`forgetRequestsUnder`) is given no more; and one of a run's that
+ *  ended `refused` and that the run then asked for signed in (`requestCapture`) goes on, and is given again as it ends
+ *  anew, for the run waits for it again. It is for the package that wakes a run which waited, and for those that keep
+ *  the acts; each keeps its own position, so each end is told it once. Internal: it applies no sight. */
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 export declare const requestsEnded: (
@@ -740,6 +760,8 @@ export declare const requestsToPause: (
  *  request the act's orders made, by `kernel/store`'s `expunge`: its address, what it was for and what came of it;
  *  answering how many. What of them was still to be done is stopped, and asks the source nothing more. From then on
  *  none is in `requestsUnder`, nor in `requestsEnded` at any position. It refuses as `expunge` does, writing nothing.
+ *  Once that transaction has committed its opener calls `armCapture` of `intake/capture`, by which the files let go are
+ *  cleared.
  *
  *  It reaches nothing else. A document one brought in stays, with the address it was captured at, and says how whole it
  *  is; a request of the same address that a member, a run or another act made stays. What the log of looks keeps under
@@ -841,8 +863,8 @@ export type UploadOpen = {
 };
 
 /** An observation is stated that cannot be what happened, as `kernel/provenance` judges it, a copy (`CopyStated`) in
- *  words it doesn't know among them, or an address, that of a hand-over too, with a login within it; or an instant that is later than now or no instant. When a copy was taken, by its
- *  device's clock, may be later than now. */
+ *  words it doesn't know among them, or an address, that of a hand-over too, with a login within it; or an instant that
+ *  is later than now or no instant. When a copy was taken, by its device's clock, may be later than now. */
 export type ArrivalMalformed = ObservationMalformed;
 
 /** Takes what a member states of a file, and begins its upload, answering it. Nothing is said of whether the bytes
@@ -1024,14 +1046,14 @@ export declare const admitPulled: (
 >;
 
 /** Takes the handle, the context of a member's call or of the scheduler's, what provenance is to record of another
- *  team's edition, a file of it as its bytes arrive, its name, its media type, the capture letter the edition states for
- *  it (`null` for none) and, in the scheduler's call alone, the member whose bringing in it finishes; and files it as
- *  analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes had
- *  come when a file over its limit was stopped. In the scheduler's call the member is to be active still
+ *  team's edition, a file of it as its bytes arrive, its name, its media type, the capture letter the edition states
+ *  for it (`null` for none) and, in the scheduler's call alone, the member whose bringing in it finishes; and files it
+ *  as analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes
+ *  had come when a file over its limit was stopped. In the scheduler's call the member is to be active still
  *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Naming none
  *  there, or another than the caller in a member's own call, is a defect and throws. No archive is asked to save its
- *  address, whatever the team's setting: a save tells the public, and nobody chose that for a case. For the package that imports a
- *  published case. */
+ *  address, whatever the team's setting: a save tells the public, and nobody chose that for a case. For the package
+ *  that imports a published case. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export declare const admitImported: (
@@ -1056,8 +1078,8 @@ export declare const admitImported: (
  *  bringing in it is; and files it as a document of the team's; or refuses. The bytes given are all that is held: what
  *  was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
  *  there. A part of a document limited to projects is limited to them too, and is held by the member who holds that
- *  document, whoever brings it in. Named as brought in by a member who has left, it is refused; a call of any other class is a defect and
- *  throws. For the package that brings public registers in. */
+ *  document, whoever brings it in. Named as brought in by a member who has left, it is refused; a call of any other
+ *  class is a defect and throws. For the package that brings public registers in. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 export declare const admitRegisterPart: (
@@ -1108,10 +1130,10 @@ export declare const partsOf: Op<
 /** The page holds no such part. */
 export type PartUnknown = "part_unknown";
 
-/** Takes a page's document and the digest of a part it holds, and files that part as a document of its own, so that
- *  it can be released and cited whole; or answers the document it already is. It keeps the page's sight, its fetch
- *  and its letter. A part whose address carries a login within it is refused as `address_not_public`, since no receipt
- *  could state where it came from; it stays a part of its page. Admitted to a session of a member who holds contribute. */
+/** Takes a page's document and the digest of a part it holds, and files that part as a document of its own, so that it
+ *  can be released and cited whole; or answers the document it already is. It keeps the page's sight, its fetch and its
+ *  letter. A part whose address carries a login within it is refused as `address_not_public`, since no receipt could
+ *  state where it came from; it stays a part of its page. Admitted to a session of a member who holds contribute. */
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 export declare const fileOnItsOwn: Op<
