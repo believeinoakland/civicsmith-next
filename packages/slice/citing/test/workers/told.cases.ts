@@ -96,10 +96,11 @@ export const Cases = casesObject({
     const late = await cited(w, question, { document: second, place: paragraph(1) }, {}, "bo");
     await w.settle();
     assert.deepEqual(await told(w), [["changed", "newer_copy", "bo"]], "one cited while a newer copy is held already");
-    assert.deepEqual(pairs(w).slice(-2), [
-      [late, first, "told"],
-      [late, third, "unaffected"],
-    ]);
+    assert.deepEqual(
+      pairs(w).filter(([leg]) => leg === late),
+      [[late, first, "told"]],
+      "of several held already, the newest alone",
+    );
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture

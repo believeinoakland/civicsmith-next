@@ -580,7 +580,7 @@ export const legsLimit: (
 // The act that concludes on a version accepts it too. One concluded on is neither moved nor expunged until the question
 // is reopened. Hidden is no state: it takes a version out of the list and ends its notices, and changes nothing else.
 
-/** Where a version stands. Only the machine's begins at `suggested`; a member's own begins at `considering`. */
+/** Where a version stands. One that was suggested begins at `suggested`; one a member writes begins at `considering`. */
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
 // canon:bce683 — A machine may only add a suggested version
 export type VersionState = "suggested" | "considering" | "accepted" | "rejected";
@@ -588,11 +588,12 @@ export type VersionState = "suggested" | "considering" | "accepted" | "rejected"
 export type VersionConcludedOn = "version_concluded_on";
 
 /** A version as it is held: what `slice/basis` holds of one, `derivedFrom` being `null` too once that one was
- *  expunged; its digest; its state, with who moved it there, when and why, or `null` where nobody has, the reason
- *  being `null` where none was given or it was expunged since; whether it is hidden; the mark of a machine's draft;
- *  whether a leg was left behind (`VersionListed` of `slice/citing`); and for one the assistant suggested, its
- *  proposal, its run, the project that run was over, or `null`, and how a member took it up. A suggestion nobody has
- *  taken up is no version yet, and is `slice/citing`'s. */
+ *  expunged; its digest, which is `compositionDigest` of `slice/basis` over the version with each statement recorded
+ *  with a leg named as `<set>/<statement>`; its state, with who moved it there, when and why, or `null` where nobody
+ *  has, the reason being `null` where none was given or it was expunged since; whether it is hidden; the mark of a
+ *  machine's draft; whether a leg was left behind (`VersionListed` of `slice/citing`); and for one that was suggested,
+ *  its proposal, its run, the project that run was over, or `null`, and how a member took it up. A suggestion nobody
+ *  has taken up is no version yet, and is `slice/citing`'s. */
 // canon:p99pbn — Basis version
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type HeldVersion = HeldBasis &

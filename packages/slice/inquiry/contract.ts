@@ -624,7 +624,8 @@ export type WaitUnknown = "wait_unknown";
 export type WaitEnded = "wait_ended";
 
 /** Takes a question, what is awaited, from whom or `null`, the local day by which, and the project it is set in or
- *  `null`, and records the wait. The member who set it is told once, when the day comes. Rung: reversible. */
+ *  `null`, and records the wait. What is awaited and from whom are each held to the length of a note (`TEXT_MAX`). The
+ *  member who set it is told once, when the day comes. Rung: reversible. */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 export const setWait: Op<

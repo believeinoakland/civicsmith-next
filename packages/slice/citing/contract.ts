@@ -970,8 +970,9 @@ export const narrowLeg: Op<
 // whatever versions hold the leg, and by it `inquiry-newer` works.
 //
 //   it stands      what is done                                              it stands then
-//   nowhere        a newer copy is held, or the leg's own document was       to be compared
-//                    read again or its text cleared
+//   nowhere        a newer copy comes in, or is the newest held as the       to be compared
+//                    leg is cited, or the leg's own document was read again
+//                    or its text cleared
 //   to be          the passage stands there                                  unaffected; nobody is told
 //   compared       it is changed or not found                                told, once
 //                  it can't be told                                          told so, once, and compared again later
@@ -1297,7 +1298,8 @@ export type CitationMovedCode =
  *  question's asker; and where the asker has too, every member who sees the question. While the passage stands, nothing
  *  is said. Its doors are `adoptNewerCopy` and `keepCited`; of a text cleared the second alone, since nothing can be
  *  adopted until the document is read anew. A leg is of the live basis or of a version neither rejected nor hidden. A
- *  published case is not told of here. */
+ *  published case is not told of here. Of several newer copies held already as a leg is cited, the newest alone is
+ *  paired with it, and so is each that comes in later. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference

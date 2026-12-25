@@ -80,7 +80,7 @@ export const Cases = casesObject({
     };
     const lead = { kind: "derived_connection", id: "x", relationship: "in_tension_with", from: "a", to: "b" };
     assert.deepEqual((await why({ ...lead, method: "m", asOf: "2026-01-01" }))?.facts, [
-      { name: "kind", code: "lead" },
+      { name: "kind", code: "lead", owner: "@civicsmith/slice-basis" },
     ]);
     assert.equal((await why({ kind: "hypothesis", id: "HYP-1" }))?.code, "leg_never");
     assert.equal((await why({ kind: "inquiry", inquiry: "INQ-2026-aaaaaaaaaaaaaaaa" }))?.code, "target_unknown");
@@ -164,7 +164,7 @@ export const Cases = casesObject({
     const stated = { capture: null, connection: "D" } as const;
     const hunch = lettersJudged(passage, stated, true, "A hunch.");
     assert.ok(!hunch.ok && hunch.code === "hunch_graded");
-    assert.deepEqual(hunch.facts, [{ name: "axis", code: "connection" }]);
+    assert.deepEqual(hunch.facts, [{ name: "axis", code: "connection", owner: "@civicsmith/slice-basis" }]);
     // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
     // A letter that was earned as it was stated counts for nothing once nothing is earned there.
     const { id } = question;

@@ -17,11 +17,6 @@
 
 ## Owes
 
-What the landing still changes outside its pieces, beside what [`w8-question-starts.md`](w8-question-starts.md) leaves to it by name. Outside inquiry's family, `app/plane` and `tools/world-questions` nothing calls `startInquiry`, and no cast makes one handle another's.
-
-- `tools/template`: its world still binds its opener with `slice/inquiry`'s handle; the line goes with `slice/question-keeping`'s own unit, as that page says.
-- `edge/words`: a word for the fact `leg`, `refusal.fact.leg`, which contradiction passes on.
-- `slice/contradiction`: nothing. `target_limited` comes to `concludeCandidate` with `LegUncitable`, and has its words.
 - `ui/document`: nothing at the landing. When next opened, its screen that concludes a conflict gives `acknowledged` and `limited`.
 
 ## Must act

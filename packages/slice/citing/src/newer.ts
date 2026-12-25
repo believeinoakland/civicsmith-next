@@ -72,22 +72,23 @@ function read(state: State, tx: Transaction, document: string, isCleared: boolea
   const kept = state.rows(sql`SELECT * FROM ${PAIRED} WHERE document = ${document} ORDER BY n`).map(pairedOf);
   for (const one of kept) foundAgain(state, tx, one, null);
 }
-/** A question changed: its legs may be new, or back, on a copy that newer ones are held of already, or on a reading
- *  that was replaced. */
+/** A question changed: its legs may be new, or back, on a copy that newer ones are held of already, of which the newest
+ *  says how the passage stands now, or on a reading that was replaced. */
 function changed(state: State, tx: Transaction, id: string): void {
   const question = heldQuestion(state.given.held, state.given.whole(), id);
   if (!question.ok) return;
   const { live, versions } = question.value;
   const legs = [live, ...versions.filter((one) => versionRole(one).counts)].flatMap((basis) => basis.legs);
-  const newer = new Map<string, readonly string[]>();
+  const newest = new Map<string, string | null>();
   for (const leg of new Map(legs.map((one) => [one.leg as string, one])).values()) {
     const passage = passageOf(leg);
     if (!passage.ok) continue;
     const { document } = passage.value;
     const pair = { question: id, leg: leg.leg };
-    const copies = newer.get(document) ?? newerThan(state, document);
-    newer.set(document, copies);
-    for (const copy of copies) begun(state, tx, { ...pair, document: copy }, null);
+    const known = newest.get(document);
+    const copy = known === undefined ? (newerThan(state, document)[0] ?? null) : known;
+    newest.set(document, copy);
+    if (copy !== null) begun(state, tx, { ...pair, document: copy }, null);
     if (pieceOf(state, state.given.whole(), passage.value)?.current === false)
       begun(state, tx, { ...pair, document }, null);
   }

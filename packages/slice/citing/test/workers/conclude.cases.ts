@@ -20,7 +20,18 @@ import {
   writeVersion,
 } from "../../contract.ts";
 import { PAIRED, TO_INTERPRET } from "../../src/tables.ts";
-import { type ArgsOf, asked, cited, concluding, legOf, means, paragraph, REASON, type World, writing } from "./support.ts";
+import {
+  type ArgsOf,
+  asked,
+  cited,
+  concluding,
+  legOf,
+  means,
+  paragraph,
+  REASON,
+  type World,
+  writing,
+} from "./support.ts";
 import { MINE, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
