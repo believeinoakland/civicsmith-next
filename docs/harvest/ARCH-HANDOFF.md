@@ -65,7 +65,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**54 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**56 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
 **Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; and the words for `j3d8gp`.
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
@@ -123,7 +123,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qx8tc345z`: may a private question be opened while a rejected account rests on one the team can't see ([640](rulings/640.md) (3))
   - `q1kgew5dq`: may a member take off a step what another added to it ([684](rulings/684.md) (5))
 
-**Documents and registers.** *Releases:* nothing that waits; it confirms what is built, or written on paper.
+**Documents and registers.** *Releases:* by `qe501ws1r` and `q1z0fh8w7`, the words for `n8e337`, `m3g05t` and `66gtrm`; the others confirm what is built, or written on paper.
   - `q7mcpz6dz`: may the reason for an act on a document begin with a web address, where it couldn't be taken out later ([706](rulings/706.md) (2))
   - `q04xw76cs`: is a ten-digit number in a budget or table dropped because it could be a telephone number
   - `qkz15nwk3`: may a small piece of a packed register's text, addresses and telephone numbers in it, be kept while it is read ([696](rulings/696.md) (2))
@@ -131,6 +131,8 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qz8jy3nvf`: is the difference between two states of a register cited row by row, or also as a whole ([730](rulings/730.md) (4))
   - `qteh1rkr2`: may a difference be cited that only a hidden project's reading shows ([730](rulings/730.md) (4))
   - `q8vg3sxr5`: is somebody told when it is time to check again how well a text-reading program reads
+  - `qe501ws1r`: when do two different amounts for one payment count as a possible contradiction (on `n8e337`); before the code of `slice/contradiction`
+  - `q1z0fh8w7`: as what does a member set aside a possible conflict that is a preliminary count beside the final one (on `m3g05t`; `66gtrm` with it); before the same code
   - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back ([694](rulings/694.md))
   - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole ([691](rulings/691.md))
   - `q5n1hj04j`: may a passage be confirmed of which only a part was read ([623](rulings/623.md) (6))
