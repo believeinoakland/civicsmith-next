@@ -2,8 +2,8 @@
 // until a member files it; what members file is the team's record, seen by members and never published by itself; and
 // what an owner of the case's project signs is placed on its public docket: responses, statements, reactions, what a
 // newer edition changed, late disclosures, outcomes, standing given to others, withdrawals, court orders, and the
-// deletion for cause of an edition, or of the copy an entry carries. No act here changes a signed edition, and nothing
-// on a docket is evidence.
+// deletion for cause of a document in an edition, of the copy an entry carries, or of an edition that a court order
+// names whole. No act here changes a signed edition, and nothing on a docket is evidence.
 //
 // The public docket itself, its entries' form, their stamps and what an order withholds are `slice/publication`'s: this
 // package prepares the text an owner signs, hands the signed entry over, and keeps who signed it, which the public
@@ -1200,36 +1200,49 @@ export type OrderAsked = {
   readonly filing: string | null;
 };
 
-/** What is deleted: one edition of the case, whole or not at all, so that what may stay in public comes back only in a
- *  later edition, each edition by an entry of its own; or the captured copy that an entry of its docket carries, by that
- *  entry's number. An entry itself is never deleted: its text, its number, its place, the stamps it put and the hold of
- *  an order it names all stand, and it says that its copy was deleted and why. */
+/** What is deleted, each by an entry of its own:
+ *  - a document in an edition, named by the fingerprint that edition states of it, from that edition or from every one
+ *    through the newest: it alone goes, in whichever form each carries it, with every file made of it and each archive
+ *    known to hold it. The edition stays, with its number, its fingerprints and its conclusions, and a note of what was
+ *    done and why;
+ *  - the captured copy that an entry of the case's docket carries, by that entry's number. An entry itself is never
+ *    deleted: its text, its number, its place, the stamps it put and the hold of an order it names all stand, and it
+ *    says that its copy was deleted and why;
+ *  - an edition, whole, which a court order alone can require, and which has to name it whole. Another edition is
+ *    deleted by another entry. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-export type DeletedWhat = { readonly edition: number } | { readonly copyOf: number };
-/** Why. There is no other ground than these two:
- *  - a court order requires that what is named, or something it carries, be deleted: the docket entry that names the
- *    order, of this case or of another whose order reaches it, with `delete` as what it requires. One that only seals,
- *    redacts, or removes from view is no ground. The signed entry names it;
- *  - what is named carries material unlawful to possess: which files, by their digests. Only members are told which;
- *    the signed entry says that there was such material and never what. */
+export type DeletedWhat =
+  | { readonly material: string; readonly from: EditionsNamed }
+  | { readonly copyOf: number }
+  | { readonly edition: number };
+/** Why, as `slice/public-docket`'s `DeletionGround` has it. There are two grounds and no other: a court order that stands
+ *  and requires it, named by the docket entry that names the order, of this case or of another whose order reaches the
+ *  document (`OrderNotFitting`); or, for a document or a copy alone, that it is unlawful to possess. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type DeletionGround =
-  | { readonly courtOrder: { readonly case: string; readonly entry: number } }
-  | { readonly unlawful: readonly [string, ...string[]] };
-/** A deletion for cause: what, on what ground, and the reason published, which never repeats what is deleted. */
+  | { readonly is: "court_order"; readonly order: { readonly case: string; readonly entry: number } }
+  | { readonly is: "unlawful_to_hold" };
+/** A deletion for cause: what, on what ground, and the reason published, which never repeats what is deleted. The signed
+ *  entry names what goes by its fingerprint or its entry, and never says what was in it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-export type DeletionAsked = {
-  readonly place: "deletion";
-  readonly case: string;
-  readonly what: DeletedWhat;
-  readonly ground: DeletionGround;
-  readonly reason: string;
-};
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export type DeletionAsked = { readonly place: "deletion"; readonly case: string; readonly reason: string } & (
+  | {
+      readonly what: Exclude<DeletedWhat, { readonly edition: number }>;
+      readonly ground: DeletionGround;
+    }
+  | {
+      readonly what: Extract<DeletedWhat, { readonly edition: number }>;
+      readonly ground: Extract<DeletionGround, { readonly is: "court_order" }>;
+    }
+);
 /** Whatever an owner signs here. */
 export type EntryAsked = ListingAsked | WithdrawalAsked | OrderAsked | DeletionAsked;
 
@@ -1254,14 +1267,16 @@ export type DocumentBarred = "document_barred";
 export type ReceiptNotFitting = "receipt_not_fitting";
 /** What the entry is to answer is not owed, or no longer. */
 export type NothingOwed = "nothing_owed";
-/** The entry named as the ground of a deletion is no court order that stands and requires deletion of the edition named
- *  or of something that edition carries, or, for a copy, of the entry whose copy it is or the material that copy is. An
- *  order that only seals, redacts, or removes from view is none; nor is one to delete an earlier edition, for a later one
- *  that only repeats what it said, which is withheld and not deleted. */
+/** The entry named as the ground of a deletion is no court order that stands and requires the deletion of what is
+ *  named. An edition goes only for one, on its own case's docket, that names that edition whole: one that names a
+ *  document in it is none. A document goes for one that names it by whichever part, and a copy for one that names its
+ *  entry, the document that brings, or those bytes, on whichever docket either stands. An order that only seals,
+ *  redacts, or removes from view is none for anything. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type OrderNotFitting = "order_not_fitting";
-/** The entry carries no copy to delete, or a digest given as unlawful is of no file of what is to be deleted. */
+/** The entry carries no copy to delete. */
 export type NothingCarried = "nothing_carried";
 /** The entry would be longer than an entry of the docket may be (`slice/publication`'s `DOCKET_ENTRY_MAX`): a new
  *  edition's statement of what changed is too long to quote, or an order names too many parts, which are then divided
@@ -1471,22 +1486,27 @@ export const placings: Op<
 
 /** What `beforeDeletion` told, opaque: given back with the deletion, so that nobody deletes what they were not told of.
  *  */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type DeletionSeen = Branded<string, "DeletionSeen">;
 
 /** What an owner is told before a deletion:
  *  - `order`: for one a court ordered, what the entry named says of the order and what it requires; `null` on the other
  *    ground;
- *  - `whole`: the edition that goes, all of it, even where one document in it is the cause; and what a later edition
- *    could restore: `materials`, by their digests, those that neither the order requires deleted nor the owner gives as
- *    unlawful; and `findings`, where `touched` marks one that rests on what may not come back, or whose own words the
- *    order requires deleted, so that it returns only changed. Both are empty where the order requires the whole edition
- *    deleted: what may be published again is then for the owner to read in the order. It is `null` for a copy;
+ *  - `document`: for a document, each edition it goes from, by number, with what it goes by there: each fingerprint the
+ *    edition states of it, and the digest of an archive that held it and came with another document; and the findings
+ *    there that rest on it, whose conclusions are not changed. Then each other fingerprint it stands under
+ *    (`OtherForm`); and `neverWhole`, always `true`: none of these editions can ever again be checked whole. It is
+ *    `null` for anything else;
+ *  - `whole`: for an edition, that all of it goes; and what a later edition could bring again: `materials`, by their
+ *    digests, those it carries that the order names by no part of their own; and `findings`, where `touched` marks one
+ *    that rests on what the order does name so, or whose own words it does, so that it returns only changed. Whether
+ *    the order allows any of it is for the owner to read in it. It is `null` for anything else;
  *  - `goes`: how many files the team's copy would no longer hold;
  *  - `stays`: each file of what is deleted that another published edition or docket entry of the team's carries too,
  *    and where: it is still served there, and is destroyed only once the last of them is deleted, each by its own
- *    project's owner. `cause` marks one given as unlawful, or that the order requires deleted by itself, whose owners
- *    are then told;
+ *    project's owner. `cause` marks a file of the document or the copy that is the cause, or of what an order for the
+ *    whole edition names by itself, whose owners are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
  *    copy was made from, which an expunging of its own removes (`intake/withholding`), and never this. That there may be
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
@@ -1495,6 +1515,7 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *  - `elsewhere`, always `true`: what was published may have been copied, brought in by other teams, or referred to in
  *    other publications and filings, and none of that is reached;
  *  - `host`, always `true`: the hosting provider may be able, for a time, to restore what was deleted. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1502,6 +1523,15 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type DeletionTold = {
   readonly order: { readonly requires: AsData<CourtOrder>; readonly says: string } | null;
+  readonly document: {
+    readonly from: readonly {
+      readonly edition: number;
+      readonly material: Sha256Hex;
+      readonly findings: readonly Id<"INQ">[];
+    }[];
+    readonly otherForms: readonly OtherForm[];
+    readonly neverWhole: true;
+  } | null;
   readonly whole: {
     readonly edition: number;
     readonly materials: readonly Sha256Hex[];
@@ -1523,6 +1553,7 @@ export type DeletionTold = {
  *  to an owner of the case's project, in their own session. */
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export const beforeDeletion: Op<
   DeletionAsked,
   DeletionTold,
@@ -1532,12 +1563,15 @@ export const beforeDeletion: Op<
 /** What `beforeDeletion` told has changed since. It is read again. */
 export type DeletionMoved = "deletion_moved";
 /** Takes a deletion an owner signed and what they were told, and deletes: from the commit of its entry nobody is shown
- *  what it names, and its files are then destroyed, again until they are gone. The number, the fingerprint and the
- *  stamps stay, with one that says it was deleted and why; an entry whose copy goes stays whole but for that copy. A
- *  later edition may be published without the material, and say why. Whoever may act on what else still holds the
- *  material is told (`DOCKET_ITEMS`). What rests on a deleted edition keeps naming it, and is raised for re-evaluation
- *  as on a withdrawal, by whoever holds it. As `placeEntry` in all else. Rung: irreversible. */
+ *  what it names, and its files are then destroyed, again until they are gone. A document goes alone: its edition stays
+ *  readable and says what was done and why, its conclusions stand, and what rests on the edition counts as before. An
+ *  entry whose copy goes stays whole but for that copy. Of an edition the number, the fingerprint and the stamps stay,
+ *  with one that says it was deleted and why; a later one may be published without what the order names, and say why;
+ *  what rests on it keeps naming it, and is raised for re-evaluation as on a withdrawal, by whoever holds it. Whoever
+ *  may act on what else still holds the material is told (`DOCKET_ITEMS`). As `placeEntry` in all else. Rung:
+ *  irreversible. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:17htym — Publication is one-way
@@ -1640,7 +1674,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  court's order or on a lawful demand, whether the record gave it up or `deleteForCause` deleted it elsewhere, to the
  *  owners of that case's project, naming the ground and the day and nothing else of what was removed: not the document,
  *  the other case, or who acted. It offers `beforeDeletion`, but for a lawful demand, which is no ground to delete what
- *  is published; it leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay. On the
+ *  is published; it leaves by `deleteForCause`, once what was removed no longer stands there, or by the general
+ *  "resolve", since it may rightly stay. On the
  *  confidential ground nothing is said: what was published is public.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its

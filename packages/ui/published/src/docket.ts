@@ -135,9 +135,12 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
         paragraph(written(body.says)),
         body.captured === null ? null : capturedAs(body.captured),
       );
+    // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
     case "deletion":
+    case "document_deletion":
     case "copy_deletion":
       return paragraph(
+        "material" in body ? together(identifier(body.material), called(" · ")) : null,
         "entry" in body
           ? together(link(entryAddress({ case: id, entry: body.entry }), entryNamed(body.entry)), called(" · "))
           : null,

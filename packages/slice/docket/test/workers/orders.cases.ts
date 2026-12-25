@@ -45,13 +45,29 @@ const editionAt = (w: World, of: string, edition = 1) =>
   value(publishedEdition(w.publication, { case: of as never, edition }));
 const range = { offset: 0, length: 1000 };
 
-const deletion = (of: string, over: Partial<C.DeletionAsked> = {}): C.DeletionAsked => ({
-  place: "deletion",
+const BECAUSE = { is: "unlawful_to_hold" } as const;
+const why = { place: "deletion", reason: "It showed something nobody may hold." } as const;
+/** The deletion of a document from an edition of a case. */
+const deletion = (
+  of: string,
+  {
+    material = fileOf(MINUTES),
+    from = 1,
+    ground = BECAUSE,
+  }: { readonly material?: string; readonly from?: number; readonly ground?: C.DeletionGround } = {},
+): C.DeletionAsked => ({ ...why, case: of, what: { material, from }, ground });
+const copyDeletion = (of: string, copyOf: number): C.DeletionAsked => ({
+  ...why,
+  case: of,
+  what: { copyOf },
+  ground: BECAUSE,
+});
+const byOrder = (of: string, entry: number) => ({ is: "court_order", order: { case: of, entry } }) as const;
+const wholeDeletion = (of: string, ground: ReturnType<typeof byOrder>): C.DeletionAsked => ({
+  ...why,
   case: of,
   what: { edition: 1 },
-  ground: { unlawful: [fileOf(MINUTES)] },
-  reason: "It showed something nobody may hold.",
-  ...over,
+  ground,
 });
 /** Tells, signs and deletes. */
 async function remove(w: World, asked: C.DeletionAsked, who: "bo" | "cy" = "bo") {
@@ -164,10 +180,10 @@ export const Cases = casesObject({
     assert.equal(placed.entry, 1);
   },
 
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-  "an edition with unlawful material is deleted whole; its owner is told first what goes and what stays, and others after":
+  "an unlawful document is destroyed in an edition that stays; its owner is told first what goes and what stays, and others after":
     async (state, env) => {
       const w = await world(state, env);
       const one = await published(w);
@@ -179,20 +195,18 @@ export const Cases = casesObject({
       // Another project's case carries the same minutes, and cy owns it.
       const theirs = await publish(w, { project: DUES, title: "The dues", findings: [chained] }, undefined, "cy");
       const [paper] = one.finding.papers;
-      const asked = deletion(one.case, { what: { edition: two.edition } });
+      const asked = deletion(one.case, { from: two.edition });
       const told = (await w.done("bo", C.beforeDeletion, asked)) as unknown as C.DeletionTold;
       assert.equal(told.order, null);
-      assert.deepEqual(told.whole, {
-        edition: 2,
-        materials: [fileOf("The port's budget for the year.\n")],
-        findings: [
-          { inquiry: one.finding.question, touched: true },
-          { inquiry: other.question, touched: false },
-        ],
+      assert.deepEqual(told.document, {
+        from: [{ edition: 2, material: fileOf(MINUTES), findings: [one.finding.question] }],
+        otherForms: [],
+        neverWhole: true,
       });
+      assert.equal(told.whole, null);
       const minutes = told.stays.find(({ file }) => file === fileOf(MINUTES));
       assert.ok(minutes?.cause === true && minutes.at.length === 2, "the first edition, and cy's case");
-      assert.ok(told.goes > 0 && told.stays.some(({ cause }) => !cause));
+      assert.equal(told.goes, 0, "what goes stands elsewhere too");
       assert.deepEqual([told.held, told.underHold, told.elsewhere, told.host], [[paper?.document], false, true, true]);
       assert.equal(await w.refused("cy", C.beforeDeletion, asked), "not_an_owner");
 
@@ -200,7 +214,11 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", C.deleteForCause, { ...signed, seen: "something else" }), "deletion_moved");
       const placed = await w.done("bo", C.deleteForCause, { ...signed, seen: told.seen });
       assert.equal(placed.state, "placed");
-      assert.equal(editionAt(w, one.case, 2).document.shown, "deleted");
+      assert.equal(editionAt(w, one.case, 2).document.shown, "whole", "and it stays readable");
+      assert.deepEqual(
+        editionAt(w, one.case, 2).standing.stamps.map(({ is }) => is),
+        ["document_deleted"],
+      );
       assert.equal(editionAt(w, one.case, 1).document.shown, "whole");
       const stands = async () =>
         (await w.done("dee", C.placings, { case: one.case, after: null, limit: 1 })).items[0]?.stands;
@@ -229,6 +247,9 @@ export const Cases = casesObject({
       const text = JSON.stringify(item);
       for (const secret of [one.case, fileOf(MINUTES), paper?.document, '"bo"'])
         assert.ok(!text.includes(String(secret)), `the item tells ${secret}`);
+      const budget = deletion(one.case, { material: fileOf("The port's budget for the year.\n"), from: 2 });
+      assert.equal((await remove(w, budget)).told.goes, 3, "the file, its text and the archive that held them");
+      assert.equal((await still("bo")).length, 1, "another document's deletion leaves it");
       await remove(w, deletion(theirs.case), "cy");
       assert.deepEqual(await still("cy"), [], "it leaves by an act of its own owner's");
       await w.done("ann", expungeDocument, {
@@ -260,7 +281,7 @@ export const Cases = casesObject({
       } as const;
       await w.place(asked);
       await w.limit(document, [DUES]);
-      const { told } = await remove(w, deletion(of, { what: { copyOf: 1 }, ground: { unlawful: [fileOf(letter)] } }));
+      const { told } = await remove(w, copyDeletion(of, 1));
       assert.deepEqual([told.held, told.elsewhere], [[], true]);
       assert.deepEqual(
         (await w.items("ann")).map((item) => item.summary.code),
@@ -270,7 +291,8 @@ export const Cases = casesObject({
     },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "an order is a ground only where it requires deletion and reaches what is named, on whichever docket it stands":
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  "an order is a ground only where it requires deletion and names what goes, a document on whichever docket it stands":
     async (state, env) => {
       const w = await world(state, env);
       const one = await published(w);
@@ -282,24 +304,47 @@ export const Cases = casesObject({
       );
       const document = await w.fetched("order", ORDER);
       const sealed = await enter(w, ordering(one.case, document));
-      const on = (entry: number) => deletion(one.case, { ground: { courtOrder: { case: one.case, entry } } });
+      const on = (entry: number) => deletion(one.case, { ground: byOrder(one.case, entry) });
       assert.equal(await w.refused("bo", C.beforeDeletion, on(sealed.entry)), "order_not_fitting");
       assert.equal(await w.refused("bo", C.beforeDeletion, on(7)), "order_not_fitting");
       const parts = [{ part: "material", material: fileOf(MINUTES) }] as const;
       const order = { effect: "delete", parts } as const;
       const entered = await enter(w, ordering(one.case, document, { order, says: "A judge ordered it deleted." }));
-      const { told } = await remove(w, { ...on(entered.entry), case: theirs.case }, "cy");
+      const whole = (entry: number) => wholeDeletion(one.case, byOrder(one.case, entry));
+      assert.equal(await w.refused("bo", C.beforeDeletion, whole(entered.entry)), "order_not_fitting");
+      assert.equal(
+        await w.refused("bo", C.beforeDeletion, { ...whole(entered.entry), ground: BECAUSE } as never),
+        "arguments_malformed",
+      );
+      const { told } = await remove(w, { ...on(entered.entry), case: theirs.case } as C.DeletionAsked, "cy");
       assert.deepEqual(told.order, { requires: order, says: "A judge ordered it deleted." });
-      assert.deepEqual([told.whole?.materials, told.whole?.findings.map(({ touched }) => touched)], [[], [true]]);
+      assert.deepEqual(
+        told.document?.from.map(({ edition, findings }) => [edition, findings.length]),
+        [[1, 1]],
+      );
       const codes = async (who: "ann" | "bo") => (await w.items(who)).map((item) => item.summary.code);
       assert.ok((await codes("bo")).includes("ordered_still_published"));
       assert.deepEqual(await codes("ann"), ["ordered_still_held"]);
 
-      // One that has the whole edition deleted leaves what may be published again for the owner to read.
-      const whole = { effect: "delete", parts: [{ part: "edition" }] } as const;
-      const last = await enter(w, ordering(one.case, document, { order: whole, says: "All of it." }));
-      const rest = (await w.done("bo", C.beforeDeletion, on(last.entry))) as unknown as C.DeletionTold;
-      assert.deepEqual(rest.whole, { edition: 1, materials: [], findings: [] });
+      // One that names the whole edition tells what a later one could bring again: all that it names by no part besides.
+      const all = async (named: readonly object[]) => {
+        const order = { effect: "delete", parts: named } as never;
+        const last = await enter(w, ordering(one.case, document, { order, says: "All of it." }));
+        const rest = (await w.done("bo", C.beforeDeletion, whole(last.entry))) as unknown as C.DeletionTold;
+        assert.equal(rest.document, null);
+        return rest.whole;
+      };
+      const inquiry = one.finding.question;
+      assert.deepEqual(await all([{ part: "edition" }]), {
+        edition: 1,
+        materials: [fileOf(MINUTES)],
+        findings: [{ inquiry, touched: false }],
+      });
+      assert.deepEqual(await all([{ part: "edition" }, ...parts]), {
+        edition: 1,
+        materials: [],
+        findings: [{ inquiry, touched: true }],
+      });
     },
 
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -337,7 +382,7 @@ export const Cases = casesObject({
       ordering(of, document, { order: { effect: "unseal", order: entry, parts: null }, says: "It ended." }),
     );
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted");
-    for (const on of [of, other.case]) await remove(w, deletion(on, { ground: await deletionOrdered(w, on) }));
+    for (const on of [of, other.case]) await remove(w, wholeDeletion(on, await deletionOrdered(w, on)));
     assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
     await w.settle();
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
@@ -403,10 +448,8 @@ export const Cases = casesObject({
     const filing = await w.filed(response({ case: of, ...edition }), { document });
     await w.place({ place: "filing", filing });
     const copy = fileOf(letter);
-    const asked = deletion(of, { what: { copyOf: 1 }, ground: { unlawful: [copy] } });
-    const wrong = { unlawful: [fileOf(MINUTES)] } as const;
-    assert.equal(await w.refused("bo", C.beforeDeletion, { ...asked, ground: wrong }), "nothing_carried");
-    assert.equal(await w.refused("bo", C.beforeDeletion, { ...asked, what: { copyOf: 4 } }), "entry_unknown");
+    const asked = copyDeletion(of, 1);
+    assert.equal(await w.refused("bo", C.beforeDeletion, copyDeletion(of, 4)), "entry_unknown");
     w.here.hold = true;
     const { told, placed } = await remove(w, asked);
     assert.deepEqual([told.whole, told.goes, told.stays, told.held], [null, 1, [], [document]]);
@@ -423,10 +466,7 @@ export const Cases = casesObject({
     await w.settle();
     assert.ok(destroyedAt(w.publication, deletedBy) !== null);
     assert.equal(await w.refused("bo", C.beforeDeletion, asked), "already_deleted");
-    assert.equal(
-      await w.refused("bo", C.beforeDeletion, { ...asked, what: { copyOf: placed.entry } }),
-      "nothing_carried",
-    );
+    assert.equal(await w.refused("bo", C.beforeDeletion, copyDeletion(of, placed.entry)), "nothing_carried");
     const { expunged, next } = C.docketExpungedUnderHold(w.docket, null, 10);
     assert.deepEqual(
       expunged.map(({ what, ground, by, hold }) => [what, ground, by, hold]),

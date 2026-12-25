@@ -336,7 +336,7 @@ export async function published(
   return { ...edition, finding };
 }
 /** Enters an order that a case's first edition be deleted whole, and answers the ground it is. */
-export async function deletionOrdered(w: World, of: EditionRef["case"]): Promise<C.DeletionAsked["ground"]> {
+export async function deletionOrdered(w: World, of: EditionRef["case"]) {
   const asked: C.OrderAsked = {
     place: "court_order",
     case: of,
@@ -350,7 +350,7 @@ export async function deletionOrdered(w: World, of: EditionRef["case"]): Promise
     filing: null,
   };
   const { entry } = await w.done("bo", C.enterCourtOrder, await w.signed(asked));
-  return { courtOrder: { case: of, entry } };
+  return { is: "court_order", order: { case: of, entry } } as const;
 }
 export const MINUTES = "The Board approved the lease of pier one.\n\nNo vote was held.\n";
 export const OFFICE = "The Port of Oakland";

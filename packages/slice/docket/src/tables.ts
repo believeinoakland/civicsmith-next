@@ -148,11 +148,12 @@ export const CITED_TOLD = table("cited_told", ["case_id", "edition", "document",
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, document, address, newer))`,
 ]);
 /** What still holds something removed on a ground other than confidence: a published edition, an entry, or a document of
- *  the record. `cause` is the document the record gave up, or the file deleted here, which no item tells; `item`, what an item about it is known
- *  by. */
+ *  the record. `cause` is the document the record gave up, or the placing that deleted it here, which no item tells;
+ *  `files`, those by which an edition carries it, as JSON, none where only its words are there; and `item`, what an item
+ *  about it is known by. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const STILL = table("still", ["still"], (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, item TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, still TEXT NOT NULL UNIQUE, item TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, cause TEXT NOT NULL, files TEXT NOT NULL, ground TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 /** The questions each published edition had as its findings, kept since a deleted one no longer says. */
 export const FINDING = table("finding", ["case_id", "edition", "question"], (t) => [

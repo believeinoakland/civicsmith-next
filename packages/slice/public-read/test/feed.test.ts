@@ -34,6 +34,7 @@ const KEYS = [
   "entry.outcome",
   "entry.withdrawal",
   "entry.deletion",
+  "entry.document_deletion",
   "entry.copy_deletion",
   "entry.standing_granted",
   "entry.standing_withdrawn",
