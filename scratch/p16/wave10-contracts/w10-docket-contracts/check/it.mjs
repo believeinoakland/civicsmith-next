@@ -1,2 +1,0 @@
-import fs from 'fs';const [,,f,...n]=process.argv;const L=fs.readFileSync(f,'utf8').split('\n');
-for(const x of n){const i=L.findIndex(l=>new RegExp(`^export (declare )?(type|const) ${x}\\b`).test(l));if(i<0){console.log('MISSING',x);continue}let a=i;while(a>0&&/^(\/\*\*| \*|\/\/ canon)/.test(L[a-1]))a--;let b=i;while(b<L.length-1&&!(L[b+1]==='' ||/^(\/\*\*|export|\/\/)/.test(L[b+1])))b++;console.log(`@${i+1}`);console.log(L.slice(a,b+1).filter(l=>!l.startsWith('// canon')).join('\n'))}

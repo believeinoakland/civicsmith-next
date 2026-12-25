@@ -1,4 +1,0 @@
-import fs from "node:fs";const P="/home/user/w14-action-contracts/docs/engineering/slices/splits/contracts/";
-for(const f of ["slice-action-keeping","slice-action","slice-litigation-holds","slice-action-dates"]){const t=fs.readFileSync(P+f+".ts","utf8");const nocom=t.replace(/\/\*\*[\s\S]*?\*\//g,"").replace(/^\s*\/\/.*$/gm,"");const seen={};
-for(const c of t.matchAll(/\/\*\*[\s\S]*?\*\/|(?:^\/\/ (?!canon).*\n)+/gm)){const body=c[0].replace(/\s+(\/\/|\*)\s+/g," ");for(const m of body.matchAll(/`([A-Za-z_]{4,})`/g)){const n=m[1];if(new RegExp(`\\b${n}\\b`).test(nocom))continue;const ctx=body.slice(Math.max(0,m.index-70),m.index+n.length+60);if(/`(slice|intake|kernel|substrate|found|edge)\//.test(ctx))continue;(seen[n]??=[]).push(ctx.replace(/\s+/g," "))}}
-console.log("==",f);for(const [n,v] of Object.entries(seen))console.log(n,"::",v[0])}

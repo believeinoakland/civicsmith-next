@@ -1,2 +1,0 @@
-- *the safe view:* `ViewLimits`, `VIEW_LIMITS`, `NoView`, `DrawingFailed`, `SheetSeen`, `ViewShown`, `SafeView`, `safeView`, `askSafeView`, `safeViewBytes`
-- *the safe view of a file that waits in the inbox (whole):* `ItemUnknown`, `NothingWaits`, `WaitingFileReader`, `WaitingFilesRegistered`, `registerWaitingFiles`, `WaitingView`, `waitingView`, `askWaitingView`, `waitingViewBytes`, `forgetWaiting`

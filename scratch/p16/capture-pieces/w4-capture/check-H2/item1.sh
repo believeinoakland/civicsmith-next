@@ -1,1 +1,0 @@
-cd /home/user/w4-capture; NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs item "$@" 2>&1 | grep -v 'UNDICI\|trace-warnings' | awk '/^(export|import) (type )?\{$/{s=1} !s{print} /^\} from /{s=0}' | cat -s

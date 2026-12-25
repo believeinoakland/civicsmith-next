@@ -1,2 +1,0 @@
-- `nbw6646jg` (`substrate/obligations`, `k7jj2s`): asks that whom a norm binds be read from `substrate/norm-binding`, whose code is still in `substrate/norms`; it goes with wave 4's move of norms' users. This branch asks nothing about whom a norm binds.
-- `nq7rqpe67`, `nh928y9xq`, `nz7s7ft7h` (`substrate/norms`): whom a norm binds, and taking up a proposed relation, mended by wave 4's move of norms. This branch only reads a norm's kind.

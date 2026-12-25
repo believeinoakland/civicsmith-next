@@ -1,1 +1,0 @@
-S=/tmp/claude-0/s/952222146101/scratchpad/six-contracts/six-case-signing-contracts; cd $S; NODE_NO_WARNINGS=1 node tc.mjs && cd tc && /home/user/six-case-signing-contracts/node_modules/.bin/tsc -p . > ../tc.out 2>&1; grep -c 'error TS' ../tc.out; cut -d'(' -f1 ../tc.out | grep '\.ts' | sort | uniq -c | sort -rn | head -20; grep 'case-signing\|^fits' ../tc.out | head -20

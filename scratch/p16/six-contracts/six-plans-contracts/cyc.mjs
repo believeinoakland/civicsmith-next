@@ -1,4 +1,0 @@
-import fs from "node:fs";const R="/home/user/six-plans-contracts";const F={};for(const t of fs.readdirSync(R+"/packages"))for(const p of fs.readdirSync(`${R}/packages/${t}`)){const c=`${R}/packages/${t}/${p}/contract.ts`;if(fs.existsSync(c))F[t+"-"+p]=c}
-for(const f of fs.readdirSync("p"))F[f.slice(0,-3)]="p/"+f;F["slice-plans"]="out/slice-plans.ts";F["slice-plan-replies"]="out/slice-plan-replies.ts";F["slice-assistant"]="tc/slice-assistant.ts";
-const D={};for(const k in F)D[k]=new Set([...fs.readFileSync(F[k],"utf8").matchAll(/from "@civicsmith\/([\w-]+)"/g)].map(m=>m[1]));
-for(const s of ["slice-plans","slice-plan-replies"]){const seen=new Set();const q=[...D[s]];while(q.length){const x=q.pop();if(seen.has(x))continue;seen.add(x);q.push(...(D[x]??[]))}console.log(s,seen.size,"self",seen.has(s),"up",seen.has("slice-plan-replies"));console.log([...D[s]].sort().join(" "))}

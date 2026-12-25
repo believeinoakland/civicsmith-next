@@ -1,1 +1,0 @@
-cd /tmp/claude-0/s/952222146101/scratchpad/wave11-14-contracts/w12-projects-contracts; node tc.mjs none && cd tc && ./node_modules/.bin/tsc -p tsconfig.json > ../tc.out 2>&1; grep -E '(slice-project[^(]*|use)\.ts\(' ../tc.out; echo tc done

@@ -1,1 +1,0 @@
-import fs from "node:fs"; for(const f of process.argv.slice(2)){const out=fs.readFileSync(f,"utf8");const vals=[...out.matchAll(/^export declare const (\w+)/gm)].map(m=>m[1]);console.log(f,Buffer.byteLength(out)+vals.reduce((a,n)=>a+(`  ${n} as ${n}Impl,\n`.length)+(` = ${n}Impl`.length)-"declare ".length,0)+300)}

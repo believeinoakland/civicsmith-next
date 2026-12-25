@@ -1,4 +1,0 @@
-cd /home/user/w13-case-preparation-contracts
-for f in evidence checks preparation; do F=docs/engineering/slices/splits/contracts/slice-case-$f.ts; node_modules/.bin/biome format --stdin-file-path=packages/x/contract.ts < $F > /tmp/claude-0/s/952222146101/scratchpad/wave11-14-contracts/w13-case-preparation-contracts/f.tmp && cp /tmp/claude-0/s/952222146101/scratchpad/wave11-14-contracts/w13-case-preparation-contracts/f.tmp $F; done
-cd /tmp/claude-0/s/952222146101/scratchpad/wave11-14-contracts/w13-case-preparation-contracts; node bound.mjs
-rm -f beneath/*; cp /home/user/w13-case-preparation-contracts/docs/engineering/slices/splits/contracts/slice-case-{evidence,checks,preparation}.ts beneath/; node tc.mjs beneath; (cd tc; ./node_modules/.bin/tsc -p tsconfig.json > ../tc.out 2>&1); grep -E '(slice-case-(evidence|checks|preparation)|use)\.ts\(' tc.out | cut -c1-300|head; echo tc $(wc -l < tc.out)

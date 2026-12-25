@@ -1,4 +1,0 @@
-import fs from "node:fs";import {execSync} from "node:child_process";
-const fs1=execSync(`git grep -lE '(E|e)xpungedUnderHold|RemovedUnderHold' -- 'packages/**/contract.ts' docs/engineering/slices/splits/contracts`).toString().trim().split("\n").map(f=>[f,fs.readFileSync(f,"utf8")]);
-for(const n of ["slice-project-stances","slice-projects","slice-project-journal"]) fs1.push([`w12:${n}`,fs.readFileSync({"slice-project-stances":"S/ps.ts","slice-projects":"S/pj.ts","slice-project-journal":"S/pjj.ts"}[n].replace("S/",process.argv[2]+"/"),"utf8")]);
-for(const [f,t] of fs1){const re=/export (?:declare )?const (\w*(?:[eE]xpungedUnderHold|RemovedUnderHold))\b[\s\S]*?;\n(?=\n|export|\/)/g;let m;while(m=re.exec(t)){console.log(f.replace("docs/engineering/slices/splits/contracts/","PAPER "),m[1],/\bover\b/.test(m[0])?"OVER":"no-over",(m[0].match(/project: [^;]*/)||[""])[0], (m[0].match(/what: [^;]*|(\w+): \w+Id[^;]*/)||[""])[0].replace(/\s+/g," ").slice(0,60))}}

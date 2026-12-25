@@ -1,5 +1,0 @@
-import fs from "node:fs"; import {execSync} from "node:child_process"; import {parse} from "./items.mjs"; const W="/home/user/w9-registers-contracts",P=W+"/docs/engineering/slices/splits/contracts/";
-const src=new Set(parse(fs.readFileSync("source.ts","utf8")).map(i=>i.name)); const F=["found-register-files","slice-registers","slice-register-imports"]; const news=[]; for(const f of F) for(const i of parse(fs.readFileSync(P+f+".ts","utf8"))) if(!src.has(i.name)&&!i.name.startsWith("PASSED")) news.push(i.name);
-const drawn=new Set(fs.readFileSync("drawn-names.txt","utf8").split("\n").map(x=>x.replaceAll("`","")));
-for(const n of news){ let r=""; try{ r=execSync(`git -C ${W} grep -lwE "export (declare )?(type|const|interface|function) ${n}" -- 'packages/*/*/contract.ts' 'docs/engineering/slices/splits/contracts/*.ts'`).toString().split("\n").filter(x=>x&&!F.some(f=>x.includes(f))).join(" ");}catch{} if(r) console.log(n,"USED",r); if(drawn.has(n)) console.log(n,"in a drawing"); }
-console.log(news.length, news.join(" "));

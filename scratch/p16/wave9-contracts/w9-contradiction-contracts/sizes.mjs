@@ -1,2 +1,0 @@
-import {parse} from "./parse.mjs"; import fs from "node:fs"; const f=process.argv[2]; const t=fs.readFileSync(f,"utf8"); const parts=t.split(/^(?=\/\/ ---- )/m); for(const p of parts) console.log(Buffer.byteLength(p),p.split("\n")[0].slice(0,80));
-if(process.argv[3]){ for(const m of t.split(/^(?=\/\/ ---- )/m).find(p=>p.includes(process.argv[3])).split("\n\n")) console.log("   ",Buffer.byteLength(m),(m.match(/^export .*?(?:const|type) (\w+)/m)??[])[1]); }

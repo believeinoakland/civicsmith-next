@@ -1,3 +1,0 @@
-- *binding:* `TOOL_KEY`, `OtherFigure`, `OtherFiguresReader`
-- *the team's tools:* `HandlingSeen`, `ToolOffered`, `ToolCatalogShown`, `toolCatalog`, `SecurityTool`, `securityTools`, `MONTHLY_BUDGET`, `ToolNotAdded`, `SecretsUnready`, `addSecurityTool`, `ToolUnknown`, `testSecurityTool`, `removeSecurityTool`
-- *what members are told:* `ToolTroubleCode`, `CopyLeftCode`

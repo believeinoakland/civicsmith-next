@@ -1,1 +1,0 @@
-cd /tmp/claude-0/s/952222146101/scratchpad/six-contracts/six-plans-contracts; node --no-warnings check.mjs; echo '{"type":"module"}' > package.json; cd tc; /home/user/six-plans-contracts/packages/slice/plans/node_modules/.bin/tsc -p . > ../tc.txt 2>&1; grep -E '(out/|slots|slice-assistant)' ../tc.txt | head -30; grep -E 'p/slice-action' ../tc.txt | cut -c1-200 | head -${1:-0}

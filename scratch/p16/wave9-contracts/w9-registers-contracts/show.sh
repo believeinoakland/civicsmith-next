@@ -1,1 +1,0 @@
-cd /tmp/claude-0/s/952222146101/scratchpad/wave9-contracts/w9-registers-contracts; node items.mjs /home/user/w9-registers-contracts/docs/engineering/slices/splits/contracts/$1.ts get "${@:2}" 2>/dev/null
