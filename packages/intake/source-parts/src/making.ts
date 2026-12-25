@@ -139,13 +139,13 @@ async function makeParts(state: State, copy: Copy): Promise<boolean> {
       // Chance fills every page alike, and what a part holds is written over it.
       const held = writer.into(drawInto(randomness, new Uint8Array(PAGE_BYTES)));
       const sealed = await sealing.seal(lock, boundTo(copy.copy, copy.making + 1, at, page), held);
-      if (!state.write((tx) => pageMade(tx, copy, at, page, sealed))) return false;
+      if (!state.write((tx) => pageMade(state, tx, copy, { part: at, page }, sealed))) return false;
     }
     if (!writer.isDone()) throw defect("a part holds more than it was measured for");
   }
   // What was read may hold what was expunged since: it is read anew, and nobody was given any of it.
   if (expungedSoFar(state) !== expunged) return false;
-  state.write((tx) => made(tx, copy, { pages, locks, expunged, stayedOut }, state.instant()));
+  state.write((tx) => made(state, tx, copy, { pages, locks, expunged, stayedOut }, state.instant()));
   return true;
 }
 
