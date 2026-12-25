@@ -2137,6 +2137,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     undetermined: { count: 0, listed: [] },
     vintage: null,
     supersededBy: null,
+    unordered: null,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
   };
@@ -2396,7 +2397,8 @@ test("a table's row that was drawn goes by its number, with its cells under the 
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-test("a list of uses of powers is told as that among the tables, and never as one read from a document that is hidden", () => {
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+test("a list of uses of powers is told as that among the tables, never as one read from a hidden document, and a table that stands beside another in no order names it as neither newer nor older", () => {
   const table = (key: string, capture: string | null) => ({
     key,
     capture,
@@ -2406,6 +2408,7 @@ test("a list of uses of powers is told as that among the tables, and never as on
     undetermined: { count: 0, listed: [] },
     vintage: null,
     supersededBy: null,
+    unordered: null,
     by: "ana",
     at: "2026-10-05T10:00:00.000Z",
   });
@@ -2420,6 +2423,10 @@ test("a list of uses of powers is told as that among the tables, and never as on
     "screen.calculation.read-in-by",
   ])
     assert.ok(!keys.includes(one), one);
+  const beside = { ...table("b", "b"), unordered: "c".repeat(64) };
+  const told = drawn(calculation, { readings: { tables: yes({ given: page(beside), more }) } });
+  assert.ok(told.keys.includes("screen.calculation.table-unordered") && told.text.includes(`table-${"c".repeat(64)}`));
+  assert.ok(!told.keys.includes("screen.calculation.table-newer"));
 });
 
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook

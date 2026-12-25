@@ -16,6 +16,12 @@
 // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
 // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
 // by a position.
+//
+// Rule: which of two tables is the later. Two tables with one vintage key and period are states of the same data, and
+// one supersedes the other only where the dates that their documents state of themselves put it after
+// (`substrate/time`'s `statedOrder`), whichever was declared first. Where these don't settle it, neither supersedes the
+// other. Only of two readings of one capture at one extent, as when a column's type is corrected, does the one declared
+// later supersede. It is worked out at each read, from the dates as they stand then and as far as the call may see them.
 
 import type { FieldType } from "@civicsmith/found-calc";
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
@@ -369,8 +375,11 @@ export type CellUndetermined = { readonly row: number; readonly column: string; 
 
 /** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
  *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
- *  left undetermined (their count, and the first 200); its vintage and the table that superseded it (the first the call
- *  may see, `null` for none); the project it names as its focus; who declared it and when. */
+ *  left undetermined (their count, and the first 200); its vintage; the table that superseded it, and in `unordered`
+ *  one with the same vintage key and period that neither supersedes it nor is superseded by it (each the first the call
+ *  may see, `null` for none; rule: which of two tables is the later); the project it names as its focus; who declared
+ *  it and when. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type Table = {
@@ -384,6 +393,7 @@ export type Table = {
   readonly undetermined: { readonly count: number; readonly listed: readonly CellUndetermined[] };
   readonly vintage: Vintage | null;
   readonly supersededBy: TableKey | null;
+  readonly unordered: TableKey | null;
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -909,18 +919,22 @@ export const countedOf: (
   counted: CountedRef,
 ) => Outcome<CountedFacts, TableUnknown | SetUnknown> = countedOfImpl;
 
-/** That a later declaration, of another table with the same vintage and period, took the place of one: opaque, the same
- *  in a team's copy put back, and kept by the package that computes as what made a calculation stale. It is shown to
- *  nobody. */
+/** That a declaration of another table with the same vintage and period supersedes one (rule: which of two tables is the
+ *  later): opaque, the same in a team's copy put back, and kept by the package that computes as what made a calculation
+ *  stale. It is shown to nobody. */
 export type SupersessionId = Branded<string, "SupersessionId">;
 
-/** Takes the handle and a table's key, and returns every supersession of a declaration of it, the earliest superseding
- *  one first. Internal: it applies no sight, so each is asked of `supersessionSeen` before anything is told by it. */
+/** Takes the handle, the call's context and a table's key, and returns every supersession of a declaration of it by the
+ *  dates the call may see (rule: which of two tables is the later), in the order the superseding ones were declared.
+ *  Internal: it doesn't ask whether the call may see the declarations, so each is asked of `supersessionSeen` before
+ *  anything is told by it. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-export const supersessionsOf: (datasets: Datasets, table: TableKey) => readonly SupersessionId[] = supersessionsOfImpl;
+export const supersessionsOf: (datasets: Datasets, ctx: CallContext, table: TableKey) => readonly SupersessionId[] =
+  supersessionsOfImpl;
 
 /** Takes the handle, the call's context and a supersession, and returns whether it holds for the call: only where the
- *  call may see both declarations. */
+ *  call may see both declarations, and the order still stands (rule: which of two tables is the later). One that held
+ *  before holds no more once a date is corrected or marked stale. */
 // canon:m3nb22 — A count is a disclosure
 export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersession: SupersessionId) => boolean =
   supersessionSeenImpl;

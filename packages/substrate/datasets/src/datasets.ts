@@ -16,7 +16,8 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AsJson, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -365,9 +366,13 @@ export function tableSeen(state: DatasetsState, ctx: CallContext, row: Row): boo
   return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
+/** A declaration by its number. */
+const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
+  state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`)[0];
+
 /** Whether the call may see a declaration, by its number. */
 export function declarationSeen(state: DatasetsState, ctx: CallContext, declaration: number): boolean {
-  const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`);
+  const row = declarationOf(state, declaration);
   return row !== undefined && tableSeen(state, ctx, row);
 }
 
@@ -380,33 +385,67 @@ const declarationsIn = (one: SupersessionId): readonly [number, number] => {
   return [Number(read[1]), Number(read[2])];
 };
 
-/** Every supersession of a table, whoever may see it, the earliest superseding declaration first: each of a declaration
- *  of it by a later one of another table with the same vintage and period. */
-export const supersessionsIn = (state: DatasetsState, key: string): readonly SupersessionId[] => {
-  const period = (vintage: unknown) => canonicalJson(json<Vintage>(vintage).valid as unknown as JsonValue);
-  return state
-    .rows(
-      sql`SELECT a.seq AS superseded, a.vintage AS held, b.seq AS superseding, b.vintage AS later FROM ${DATA_TABLE} a JOIN ${DATA_TABLE} b ON b.vintage_key = a.vintage_key AND b.seq > a.seq AND b.key != a.key WHERE a.key = ${key} ORDER BY b.seq, a.seq`,
-    )
-    .filter((one) => period(one.held) === period(one.later))
-    .map((one) => `${Number(one.superseded)}-${Number(one.superseding)}` as SupersessionId);
+/** Two declarations of different tables with one vintage: one of the table asked about, and one of another. */
+type Beside = { readonly own: Row; readonly other: Row };
+
+/** Each declaration of a table beside each of another table with the same vintage key and period, whoever may see them,
+ *  in the order the others were declared. */
+const besides = (state: DatasetsState, key: string): readonly Beside[] => {
+  const rows = state.rows(
+    sql`SELECT seq, key, capture, extent, document, focus, vintage FROM ${DATA_TABLE} WHERE (vintage_key, vintage) IN (SELECT vintage_key, vintage FROM ${DATA_TABLE} WHERE key = ${key}) ORDER BY seq`,
+  );
+  const own = rows.filter((row) => row.key === key);
+  return rows
+    .filter((row) => row.key !== key)
+    .flatMap((other) => own.filter(({ vintage }) => vintage === other.vintage).map((one) => ({ own: one, other })));
 };
 
-/** Whether a supersession holds for the call: only where it may see both declarations. */
+/** How one declaration stands to another of the same vintage and period: by the dates their documents state of
+ *  themselves, as far as the call may see these. Two readings of one place in one capture have the same dates, so there
+ *  alone the later reading is the later. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+const orderOf = (state: DatasetsState, ctx: CallContext, { own, other }: Beside) =>
+  own.capture === other.capture && own.extent === other.extent
+    ? Number(own.seq) < Number(other.seq)
+      ? "earlier"
+      : "later"
+    : statedOrder(state.time, ctx, text(own.document) as DocumentId, text(other.document) as DocumentId);
+
+/** Every supersession of a table by the dates the call may see, whoever may see the declarations, the superseding one
+ *  declared first before the others. */
+export const supersessionsIn = (state: DatasetsState, ctx: CallContext, key: string): readonly SupersessionId[] =>
+  besides(state, key)
+    .filter((beside) => orderOf(state, ctx, beside) === "earlier")
+    .map(({ own, other }) => `${Number(own.seq)}-${Number(other.seq)}` as SupersessionId);
+
+/** Whether a supersession holds for the call: only where it may see both declarations, and the order still stands. */
 // canon:m3nb22 — A count is a disclosure
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const isSupersessionSeen = (state: DatasetsState, ctx: CallContext, one: SupersessionId): boolean =>
-  declarationsIn(one).every((declaration) => declarationSeen(state, ctx, declaration));
-
-/** The first table the call may see that superseded a table, or `null`. */
-function supersededBy(state: DatasetsState, ctx: CallContext, key: string): TableKey | null {
-  const first = supersessionsIn(state, key).find((one) => isSupersessionSeen(state, ctx, one));
-  if (first === undefined) return null;
-  const [later] = state.rows(sql`SELECT key FROM ${DATA_TABLE} WHERE seq = ${declarationsIn(first)[1]}`);
-  return later === undefined ? null : (text(later.key) as TableKey);
+export function isSupersessionSeen(state: DatasetsState, ctx: CallContext, one: SupersessionId): boolean {
+  const [own, other] = declarationsIn(one).map((declaration) => declarationOf(state, declaration));
+  if (own === undefined || other === undefined) return false;
+  return (
+    tableSeen(state, ctx, own) && tableSeen(state, ctx, other) && orderOf(state, ctx, { own, other }) === "earlier"
+  );
 }
 
-/** A held table as the call reads it: a table that superseded it is named only where the call may see that one. */
+/** The first table the call may see that superseded a table, and the first it may see that stands beside it in no
+ *  order, by any declaration of either. */
+// canon:m3nb22 — A count is a disclosure
+function standingOf(state: DatasetsState, ctx: CallContext, key: string): Pick<Table, "supersededBy" | "unordered"> {
+  let supersededBy: TableKey | null = null;
+  const ordered = new Map<TableKey, boolean>();
+  for (const beside of besides(state, key)) {
+    if (!tableSeen(state, ctx, beside.own) || !tableSeen(state, ctx, beside.other)) continue;
+    const other = text(beside.other.key) as TableKey;
+    const order = orderOf(state, ctx, beside);
+    if (order === "earlier") supersededBy ??= other;
+    ordered.set(other, ordered.get(other) === true || order !== "undetermined");
+  }
+  return { supersededBy, unordered: [...ordered].find(([, isOrdered]) => !isOrdered)?.[0] ?? null };
+}
+
+/** A held table as the call reads it: another table is named only where the call may see that one. */
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
@@ -423,7 +462,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row): Table
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
     vintage,
-    supersededBy: supersededBy(state, ctx, text(row.key)),
+    ...standingOf(state, ctx, text(row.key)),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,

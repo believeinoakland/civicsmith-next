@@ -741,16 +741,18 @@ const STALENESS_BATCH = 100;
 const STALENESS_EVERY = 60 * 60 * 1000;
 const STALENESS_PHASE = 40;
 
-/** What made a calculation stale: the input, and the supersession where a later table superseded what it was computed
- *  over, `null` for any other change, which stales it for every call. */
+/** What made a calculation stale: the input, and the supersession where a table whose source is later by its own date,
+ *  or a new reading of the same one, superseded what it was computed over, `null` for any other change, which stales it
+ *  for every call. */
 type Cause = { readonly input: string; readonly by: SupersessionId | null };
 
 /** The consumer that marks a calculation stale, once for each cause, where an input's fingerprint is no longer what it
  *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
  *  calculation stale) or the input can no longer be read, and a workbook where a standing binding's source is
  *  superseded or no longer read. A supersession is marked as itself, so it stales the calculation only for a call
- *  it holds for, and a calculation so marked is still watched. It re-reads the held calculations in passes, a batch
- *  a firing, a pass an hour; nothing recomputes, and stored results do not change. */
+ *  it holds for, and a calculation so marked is still watched. One that stands only since a date was drawn is found
+ *  by the next pass. It re-reads the held calculations in passes, a batch a firing, a pass an hour; nothing
+ *  recomputes, and stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
@@ -804,11 +806,11 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
   };
 }
 
-/** What stales a table's reader: the table no longer read, or each supersession of it. */
+/** What stales a table's reader: the table no longer read, or each supersession of it by the dates the call may see. */
 const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, table: TableKey): readonly Cause[] =>
   countedSeen(state, ctx, { table }) === null
     ? [{ input, by: null }]
-    : supersessionsOf(state.datasets, table).map((by) => ({ input, by }));
+    : supersessionsOf(state.datasets, ctx, table).map((by) => ({ input, by }));
 
 /** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
  *  table superseded, or a calculation stale, whose causes it takes on. How a table, a set or a draw stands is told

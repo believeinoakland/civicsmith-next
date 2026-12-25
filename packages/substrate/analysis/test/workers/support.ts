@@ -824,6 +824,24 @@ export function capture(w: World, bytes: Uint8Array | string, restricted = false
   return address;
 }
 
+/** Draws, from a document held, the day it states it was issued on, for a finding that cites it; answers the dated
+ *  fact. */
+export async function issuedOn(w: World, document: string, on: string, restricted = false) {
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document,
+    requestedBy: captured(w, restricted, "tester", [document]),
+    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
+  });
+  return fact;
+}
+
+/** Holds a capture of the text given in a fresh document that states the day it was issued on; answers its address. */
+export async function issued(w: World, text: string, on: string): Promise<string> {
+  const address = capture(w, text);
+  await issuedOn(w, w.fakes.captures.get(address)?.document ?? "", on);
+  return address;
+}
+
 /** A spreadsheet's bytes, written by `found/formats` from the tables given. */
 export function spreadsheet(tables: readonly WriteTable[]): Uint8Array {
   const written = writeSpreadsheet(tables, null);
@@ -982,11 +1000,7 @@ export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as
  *  attestation's id, the dated fact's and the document. */
 export async function attested(w: World, event: string, on: string, restricted = false) {
   const document = captured(w, restricted);
-  const [fact] = await wrote(w, recordDatedFacts, {
-    document,
-    requestedBy: captured(w, restricted, "tester", [document]),
-    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
-  });
+  const fact = await issuedOn(w, document, on, restricted);
   const before = value(eventOf(w.time, w.ctx.ann, event)).attestations.map((one) => one.id);
   const after = await wrote(w, attest, { event, attestation: { datedFact: fact?.id, passage: null } });
   const made = after.attestations.find((one) => !before.includes(one.id));

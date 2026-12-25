@@ -19,6 +19,8 @@ import {
   capture,
   column,
   type HeldCapture,
+  issued,
+  issuedOn,
   looked,
   PROJECT_A,
   refusedWith,
@@ -367,14 +369,66 @@ export const Cases = casesObject({
     refusedWith(await act(w, tableValidOn, { vintage: "roster", at: "June" }), "date_malformed");
   },
 
-  "a declaration of the same vintage and period supersedes the version held": async (s) => {
-    const w = await world(s);
-    const v = vintage("budget", "2025-01-01", "2025-12-31");
-    const first = value(await table(w, CSV, COLUMNS, { vintage: v })).written;
-    const second = value(await table(w, CSV.replace("Acme", "Acne"), COLUMNS, { vintage: v })).written;
-    const read = await looked(w, readTable, { table: first.key, after: null, limit: 1 });
-    assert.equal(read.table.supersededBy, second.key);
-  },
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "of two tables of one vintage and period the one whose source is later by its own date supersedes, whichever was declared first":
+    async (s) => {
+      const w = await world(s);
+      const v = vintage("count", "2025-11-04", "2025-11-04");
+      const declared = async (csv: string, address: string, columns = COLUMNS) =>
+        value(await table(w, csv, columns, { vintage: v, capture: address })).written.key;
+      const standing = async (key: string) => {
+        const read = await looked(w, readTable, { table: key, after: null, limit: 1 });
+        return [read.table.supersededBy, read.table.unordered];
+      };
+      const certified = await declared(CSV, await issued(w, CSV, "2025-12-02"));
+      const night = CSV.replace("Acme", "Acne");
+      const older = await declared(night, await issued(w, night, "2025-11-05"));
+      assert.deepEqual(
+        [await standing(certified), await standing(older)],
+        [
+          [null, null],
+          [certified, null],
+        ],
+      );
+      const amended = CSV.replace("Acme", "Arch");
+      const address = await issued(w, amended, "2026-01-15");
+      const latest = await declared(amended, address);
+      assert.deepEqual(
+        [await standing(certified), await standing(latest)],
+        [
+          [latest, null],
+          [null, null],
+        ],
+      );
+      // One whose document states no date stands beside the others, out of order, until a date is drawn from it.
+      const undated = CSV.replace("Acme", "Apex");
+      const held = capture(w, undated);
+      const beside = await declared(undated, held);
+      assert.deepEqual(
+        [await standing(beside), await standing(latest)],
+        [
+          [null, certified],
+          [null, beside],
+        ],
+      );
+      await issuedOn(w, w.fakes.captures.get(held)?.document ?? "", "2025-11-20");
+      assert.deepEqual(
+        [await standing(beside), await standing(latest)],
+        [
+          [certified, null],
+          [null, null],
+        ],
+      );
+      // The same capture read again, a column's type corrected, takes the place of the first reading.
+      const corrected = await declared(amended, address, [column("name"), column("amount", "number"), column("paid")]);
+      assert.deepEqual(
+        [await standing(latest), await standing(corrected)],
+        [
+          [corrected, null],
+          [null, null],
+        ],
+      );
+    },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:p80hn5 — A fact from a public document follows that document's visibility

@@ -32,6 +32,7 @@ import {
   entity,
   heldUses,
   identifier,
+  issued,
   later,
   looked,
   PROJECT_A,
@@ -55,9 +56,11 @@ export const Cases = casesObject({
     const w = await world(s);
     const own = { focus: PROJECT_A };
     const valid = { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } };
-    const old = value(await table(w, CSV, COLUMNS, { vintage: { key: "closed", valid } })).written;
     const vintage = { key: "closed", valid };
-    const t = value(await table(w, `${CSV}Ports,no\r\n`, COLUMNS, { ...own, vintage })).written;
+    const first = await issued(w, CSV, "2025-02-03");
+    const old = value(await table(w, CSV, COLUMNS, { vintage, capture: first })).written;
+    const second = await issued(w, LATER_CSV, "2025-03-03");
+    const t = value(await table(w, LATER_CSV, COLUMNS, { ...own, vintage, capture: second })).written;
     const read = (key: string, ctx = w.ctx.bo) => act(w, readTable, { table: key, after: null, limit: 1 }, ctx);
     refusedWith(await read(t.key), "table_unknown");
     refusedWith(countedOf(w.datasets, w.ctx.bo, { table: t.key }), "table_unknown");
@@ -155,17 +158,22 @@ export const Cases = casesObject({
     const w = await world(s);
     const { bo, ann } = w.ctx;
     const vintage = { key: "closed", valid: VALID };
-    const t = value(await table(w, CSV, COLUMNS, { vintage }, bo)).written;
+    const t = value(await table(w, CSV, COLUMNS, { vintage, capture: await issued(w, CSV, "2025-02-03") }, bo)).written;
     const standing = async (ctx = bo) => ({
-      seen: supersessionsOf(w.datasets, t.key).map((one) => supersessionSeen(w.datasets, ctx, one)),
+      seen: supersessionsOf(w.datasets, ctx, t.key).map((one) => supersessionSeen(w.datasets, ctx, one)),
       by: (await looked(w, readTable, { table: t.key, after: null, limit: 1 }, ctx)).table.supersededBy,
     });
     assert.deepEqual(await standing(), { seen: [], by: null });
-    const hidden = value(await table(w, LATER_CSV, COLUMNS, { ...HIDDEN, vintage })).written;
+    const hidden = value(
+      await table(w, LATER_CSV, COLUMNS, { ...HIDDEN, vintage, capture: await issued(w, LATER_CSV, "2025-03-03") }),
+    ).written;
     assert.deepEqual(await standing(), { seen: [false], by: null });
     assert.deepEqual(await standing(ann), { seen: [true], by: hidden.key });
     // An open table of the same vintage supersedes for everyone, though the hidden one came first.
-    const open = value(await table(w, `${LATER_CSV}Roads,no\r\n`, COLUMNS, { vintage }, bo)).written;
+    const last = `${LATER_CSV}Roads,no\r\n`;
+    const open = value(
+      await table(w, last, COLUMNS, { vintage, capture: await issued(w, last, "2025-04-03") }, bo),
+    ).written;
     assert.deepEqual(await standing(), { seen: [false, true], by: open.key });
     assert.deepEqual(await standing(ann), { seen: [true, true], by: hidden.key });
   },
