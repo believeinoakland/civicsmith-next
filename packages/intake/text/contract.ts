@@ -89,13 +89,18 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { CaptureSubject, SubjectAsked } from "@civicsmith/slice-looks";
 import type { TextReader } from "@civicsmith/substrate-ties";
+import * as clear from "./src/clearing.ts";
 import {
   ACQUISITION_PAGE_MAX as ACQUISITION_PAGE_MAXImpl,
   ASSISTANT_READS as ASSISTANT_READSImpl,
   TEXT_PACKAGE as TEXT_PACKAGEImpl,
 } from "./src/declare.ts";
+import * as end from "./src/ending.ts";
+import * as land from "./src/landing.ts";
 import { later } from "./src/later.ts";
-import { TEXT_READINGS as TEXT_READINGSImpl } from "./src/readings.ts";
+import * as picture from "./src/pictures.ts";
+import { TEXT_READINGS as TEXT_READINGSImpl, textRebuild as textRebuildImpl } from "./src/readings.ts";
+import * as start from "./src/start.ts";
 
 // ---- binding ----
 
@@ -121,7 +126,7 @@ export type TextKeeping = Branded<object, "TextKeeping">;
  *  come, under a landing that is still open and that `acquisitionRebuild` ends. The text index makes itself again from
  *  `unitsHeld`. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const textRebuild: (text: TextKeeping) => OwnerRebuild = later("textRebuild");
+export const textRebuild: (text: TextKeeping) => OwnerRebuild = textRebuildImpl;
 
 /** What this package is given at startup: its store handle; the handles of capture, of what is withheld and of file
  *  safety; whether the team's copy has an OCR worker, by which a picture can be asked for or not; its holds on ops and
@@ -152,7 +157,7 @@ export const startText: (
   { readonly text: TextKeeping; readonly landing: TextLanding },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startText");
+> = start.startText;
 
 /** How a document's text stands, as the look at it says: text over the whole, over part, or a document that holds no
  *  text, as `TextComplete` says of one read to its end; or no text possible. */
@@ -953,7 +958,7 @@ export type TextIndexRegistered = "text_index_registered";
 /** Takes the handle and the text index, and registers it; there is one. */
 // canon:88715r — The index is maintained in the same write that changes what it indexes
 export const registerTextIndex: (text: TextKeeping, index: TextIndex) => Outcome<true, TextIndexRegistered> =
-  later("registerTextIndex");
+  start.registerTextIndex;
 
 /** The document's current reading is no longer the one the position given is in: its units are asked for from the
  *  start. */
@@ -1010,7 +1015,7 @@ export type RegisterFilesRegistered = "register_files_registered";
 export const registerRegisterFiles: (
   text: TextKeeping,
   holds: RegisterFiles,
-) => Outcome<true, RegisterFilesRegistered> = later("registerRegisterFiles");
+) => Outcome<true, RegisterFilesRegistered> = start.registerRegisterFiles;
 
 /** That a document's current reading is another than it was: the one before, `null` for a first, and the one now, each
  *  with its chain; and the pages it differs on, `null` where the document has none or all may differ. Or that pictures
@@ -1044,7 +1049,7 @@ export type ReadingListenerRegistered = "reading_listener_registered";
 export const registerReadingListener: (
   text: TextKeeping,
   listener: ReadingListener,
-) => Outcome<true, ReadingListenerRegistered> = later("registerReadingListener");
+) => Outcome<true, ReadingListenerRegistered> = start.registerReadingListener;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type AcquisitionFeedPosition = Branded<number, "AcquisitionFeedPosition">;
@@ -1085,7 +1090,7 @@ export const forgetText: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<true, GroundIncomplete> = later("forgetText");
+) => Outcome<true, GroundIncomplete> = clear.forgetText;
 
 /** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's
  *  `textStates` asks for it, in the order given: the capture, when the record first held it so far as the call may
@@ -1163,7 +1168,7 @@ export type TextLanding = Branded<object, "TextLanding">;
 export type NothingReads = "text_index_absent" | "reading_listener_absent";
 /** Takes the hold, and returns whether a text can be landed in this copy; while it cannot, whatever here would call
  *  either throws, which `beginBody` never does: what is begun waits. */
-export const landingReady: (landing: TextLanding) => true | NothingReads = later("landingReady");
+export const landingReady: (landing: TextLanding) => true | NothingReads = land.landingReady;
 
 /** The reading is landing here no more: it ended, was given up or cleared, another began in its place, its document is
  *  held no longer or is a register's file, or its bytes were altered since it began. Whoever lands it stops, and begins
@@ -1194,7 +1199,7 @@ export const beginBody: (
   ctx: CallContext,
   document: Id<string>,
   begun: BodyBegun,
-) => Outcome<ReadingId, DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay> = later("beginBody");
+) => Outcome<ReadingId, DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay> = land.beginBody;
 
 /** Takes the hold, the call's context, a document and a reading begun, and returns whether it may still land, or why
  *  not. It is asked before each step that costs something, and what lands asks it again in its own transaction. One
@@ -1205,7 +1210,7 @@ export const mayLand: (
   ctx: CallContext,
   document: Id<string>,
   reading: ReadingId,
-) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse> = later("mayLand");
+) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse> = land.mayLand;
 
 /** One piece of a reading as the ladder gives it to be stored; what the document was judged to be by it, whole, `null`
  *  where the piece changes nothing of that, which the first always does; and whether the file its pages were cut from
@@ -1242,7 +1247,7 @@ export const landPiece: (
   document: Id<string>,
   reading: ReadingId,
   given: PieceGiven,
-) => Outcome<{ readonly whole: boolean }, LandingOver | DocumentUnknown | DocumentNotInUse> = later("landPiece");
+) => Outcome<{ readonly whole: boolean }, LandingOver | DocumentUnknown | DocumentNotInUse> = land.landPiece;
 
 /** The text that would be the one read once a landing ended, all of whose pieces have landed: what the document is; its
  *  title and pages; its units, in the document's order, the envelope's and pictures' words among them; whether none of
@@ -1266,7 +1271,7 @@ export const bodyText: (
   document: Id<string>,
   reading: ReadingId,
   finished: FinishedReading | null,
-) => Outcome<BodyText | null, LandingOver> = later("bodyText");
+) => Outcome<BodyText | null, LandingOver> = end.bodyText;
 
 /** How a landing ended: whether the text read now is newly so; the pages whose words are then others, `null` for all;
  *  and the reading held, `null` where it was refused whole. */
@@ -1295,7 +1300,7 @@ export const endBody: (
   reading: ReadingId,
   finished: FinishedReading,
   profile: DocumentProfile | null,
-) => Outcome<BodyEnded, LandingOver | DocumentUnknown | DocumentNotInUse> = later("endBody");
+) => Outcome<BodyEnded, LandingOver | DocumentUnknown | DocumentNotInUse> = end.endBody;
 
 /** Takes the hold, the open transaction, a document, a reading begun, why nobody goes on with it and a profile as
  *  `endBody` takes one, and gives it up as the table says; or refuses where it is landing no more. A first reading of
@@ -1308,13 +1313,13 @@ export const giveUpBody: (
   reading: ReadingId,
   why: NonNullable<FinishedReading["cut"]>,
   profile: DocumentProfile | null,
-) => Outcome<BodyEnded, LandingOver> = later("giveUpBody");
+) => Outcome<BodyEnded, LandingOver> = end.giveUpBody;
 
 /** Takes the hold, and returns the landings of `pages` that a team's copy put back left open, for `acquisitionRebuild` of
  *  `intake/acquisition`, which gives each up, its kind read anew, once its document is in use. */
 export const openLandings: (
   landing: TextLanding,
-) => Iterable<{ readonly document: Id<string>; readonly reading: ReadingId }> = later("openLandings");
+) => Iterable<{ readonly document: Id<string>; readonly reading: ReadingId }> = land.openLandings;
 
 /** What a request for one picture beside a document's text gave: the picture, by its place; the reading it stood beside
  *  as the engine was asked; the request, by who asked; what the engine read, or why nothing was; and whether the file
@@ -1341,11 +1346,11 @@ export const landPicture: (
   document: Id<string>,
   gave: PictureGave,
 ) => Outcome<true, LandingOver | DocumentUnknown | DocumentNotInUse | NoText | ReadingUnderWay | PictureAbsent> =
-  later("landPicture");
+  picture.landPicture;
 /** Takes the hold, the open transaction, a document and a request for pictures of it, and writes in `readingsAfter`
  *  that it ended, whatever it gave; told again of the same request it writes nothing. */
 export const endPictures: (landing: TextLanding, tx: Transaction, document: Id<string>, asked: ReadingAsked) => void =
-  later("endPictures");
+  picture.endPictures;
 
 /** Takes the hold, a document and the pages asked for again, and returns the reading held, or what has landed of a
  *  first one, as the ladder begins from it, with the text of those of the pages that hold only a number of their own, a
@@ -1354,7 +1359,7 @@ export const heldForReading: (
   landing: TextLanding,
   document: Id<string>,
   pages: readonly number[],
-) => HeldReading | null = later("heldForReading");
+) => HeldReading | null = land.heldForReading;
 
 /** How a page of the reading held stands, for whoever judges what can be read again: what words of it are held; whether
  *  a later reading may read what it lacks, and how: `picture`, by the OCR worker or a model, from its picture; `whole`,
@@ -1373,7 +1378,7 @@ export type PageStands = {
 };
 /** Takes the hold and a document, and returns how each page of the reading held stands, in order; none for one without
  *  pages, or of which none is held. Internal: it applies no sight. */
-export const pagesStand: (landing: TextLanding, document: Id<string>) => Iterable<PageStands> = later("pagesStand");
+export const pagesStand: (landing: TextLanding, document: Id<string>) => Iterable<PageStands> = land.pagesStand;
 
 /** How a picture beside the text stands, for the same: its place; whether its words are held; whether asking may read
  *  what is not; and whether it can be asked for here now, as `PictureShown` says. */
@@ -1386,14 +1391,14 @@ export type PictureStands = {
 /** Takes the hold and a document, and returns how each picture beside the text of the reading held stands, in the
  *  document's order. Internal: it applies no sight. */
 export const picturesStand: (landing: TextLanding, document: Id<string>) => Iterable<PictureStands> =
-  later("picturesStand");
+  picture.picturesStand;
 
 /** Takes the hold, the open transaction, the call's context and a document that came into use or went out of it, and
  *  tells the index which reading a search answers from now (`current`), `null` where the document is out of use or
  *  holds no text. It is judged as it is called, so a change told late or twice does no harm. */
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
 export const tellIndex: (landing: TextLanding, tx: Transaction, ctx: CallContext, document: Id<string>) => void =
-  later("tellIndex");
+  land.tellIndex;
 
 /** Takes the hold, the open transaction and a document whose bytes were found altered, or which turned out to be a
  *  register's file, and clears what was read of it, any landing and what the index holds. Where it was read, the
@@ -1401,4 +1406,4 @@ export const tellIndex: (landing: TextLanding, tx: Transaction, ctx: CallContext
  *  has a row. The accounts of its past readings stay. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-export const voidText: (landing: TextLanding, tx: Transaction, document: Id<string>) => void = later("voidText");
+export const voidText: (landing: TextLanding, tx: Transaction, document: Id<string>) => void = clear.voidText;

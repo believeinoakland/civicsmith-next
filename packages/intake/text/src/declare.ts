@@ -6,6 +6,8 @@ import { must } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("intake-text");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const TEXT_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,

@@ -28,6 +28,9 @@
       "path": "../../found/recognisers"
     },
     {
+      "path": "../../found/runtime-limits"
+    },
+    {
       "path": "../../found/text-chain"
     },
     {
