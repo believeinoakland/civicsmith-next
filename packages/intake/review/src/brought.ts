@@ -8,7 +8,7 @@ import {
   markChanged,
   WORDS_MAX,
 } from "@civicsmith/intake-capture";
-import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -115,37 +115,54 @@ function isMadeHere({ given: { capturing } }: State, document: Id<string>): bool
   const arrivals = arrivalsOf(capturing, document);
   return arrivals.length > 0 && arrivals.every(({ came, fromCopy }) => came === "redacted" || fromCopy === true);
 }
-/** Whether one of some documents was held already as another entered. */
-const wasHeldBefore = (state: State, later: readonly C.LaterHeld[], { entered }: Seen): boolean =>
-  factsOf(
-    state,
-    later.map(({ document }) => document),
-  ).some((one) => one !== null && compareInstants(one.entered, entered) < 0);
+/** Whether one of some documents was held already as another entered, by when each of them did. */
+const wasHeldBefore = (entered: ReadonlyMap<string, Instant>, later: readonly C.LaterHeld[], held: Seen): boolean =>
+  later.some(({ document }) => {
+    const at = entered.get(document);
+    return at !== undefined && compareInstants(at, held.entered) < 0;
+  });
 
-/** Why each document was brought in, for a call that speaks for a member; `null` for one it may not see. */
+/** Why each document was brought in, for a call that speaks for a member; `null` for one it may not see. What is asked
+ *  of other packages about later states is asked once for all the documents. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 function broughtInSeen(state: State, ctx: CallContext, documents: readonly string[]): readonly (C.BroughtIn | null)[] {
   const given = reasonsOf(state, documents);
-  return seenOf(state, ctx, documents).map((held) => {
+  const seen = seenOf(state, ctx, documents);
+  const asked = [...new Set(seen.flatMap((held) => (held === null ? [] : [held.document])))];
+  const answers = state.laterHeld?.(ctx, asked) ?? [];
+  const toldOf = new Map(asked.map((document, n) => [document, answers[n] ?? null]));
+  const each = seen.map((held) => {
     if (held === null) return null;
     const { document } = held;
     const reasons = given.get(document) ?? [];
-    const told = state.laterHeld?.(ctx, document) ?? null;
-    const later = told?.later ?? null;
-    const why =
+    const told = toldOf.get(document) ?? null;
+    const known: C.WhyBroughtIn | null =
       reasons.length > 0
         ? "given"
         : (reasonOfComing(state, ctx, held) ??
-          (told === null
-            ? "cannot_be_told"
-            : isMadeHere(state, document)
-              ? "none_needed"
-              : wasHeldBefore(state, told.later, held)
-                ? "none_yet"
-                : told.more
-                  ? "cannot_be_told"
-                  : "none_needed"));
-    return { document, why, reasons, later };
+          (told === null ? "cannot_be_told" : isMadeHere(state, document) ? "none_needed" : null));
+    return { held, reasons, told, known };
+  });
+  // When a later state entered matters only to a document that nothing else gives an answer of.
+  const later = [
+    ...new Set(
+      each.flatMap((one) => (one?.known === null ? (one.told?.later ?? []).map(({ document }) => document) : [])),
+    ),
+  ];
+  const entered = new Map(
+    factsOf(state, later).flatMap((facts, n) => (facts === null ? [] : [[later[n] ?? "", facts.entered] as const])),
+  );
+  return each.map((one) => {
+    if (one === null) return null;
+    const { held, reasons, told, known } = one;
+    const why =
+      known ??
+      (wasHeldBefore(entered, told?.later ?? [], held)
+        ? "none_yet"
+        : told?.more === true
+          ? "cannot_be_told"
+          : "none_needed");
+    return { document: held.document, why, reasons, later: told?.later ?? null };
   });
 }
 

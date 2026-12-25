@@ -191,13 +191,15 @@ export const Cases = casesObject({
     assert.deepEqual(await whyOf(w, "ann", night), ["cannot_be_told"], "nobody can ask yet");
     const later: LaterHeld = { document: certified, standing: "final", words: "Certified results" };
     value(
-      registerLaterHeld(w.reviewing, (ctx, document) =>
-        document === unread
-          ? null
-          : {
-              later: (document === night || document === watched) && ctx.sight.projects.includes(DUES) ? [later] : [],
-              more: document === much,
-            },
+      registerLaterHeld(w.reviewing, (ctx, documents) =>
+        documents.map((document) =>
+          document === unread
+            ? null
+            : {
+                later: (document === night || document === watched) && ctx.sight.projects.includes(DUES) ? [later] : [],
+                more: document === much,
+              },
+        ),
       ),
     );
     assert.deepEqual(await whyOf(w, "cy", night, budget, unread), ["none_yet", "none_needed", "cannot_be_told"]);
@@ -231,7 +233,7 @@ export const Cases = casesObject({
           seen: (ctx) => ctx.caller !== "bo",
         }),
       );
-      value(registerLaterHeld(w.reviewing, () => ({ later: [], more: false })));
+      value(registerLaterHeld(w.reviewing, (_, documents) => documents.map(() => ({ later: [], more: false }))));
       const under = async (act: Id<string>, address: string) => {
         const came = value(
           await captureUnder(w.gathering, await w.as("ann"), {

@@ -2,6 +2,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalExtent } from "@civicsmith/found-passages";
 import type { InformationId } from "@civicsmith/intake-capture";
+import { ACQUISITION_PAGE_MAX } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -105,7 +106,14 @@ export const standingOfData: typeof C.standingOfData = (interpreting, ctx, docum
   return accept(told.length > 0 && data.some(isUntold) ? "several" : standingIn(data));
 };
 
-type Same = Pick<C.StatesOfData, "measures" | "period"> & { readonly subjects: string; readonly data: readonly Held[] };
+/** One thing measured, `key` telling it from every other. */
+type Same = Pick<C.StatesOfData, "measures" | "period"> & {
+  readonly key: string;
+  readonly subjects: string;
+  readonly data: readonly Held[];
+};
+const keyOf = (subjects: string, { measures, period }: Pick<Same, "measures" | "period">): string =>
+  `${subjects}\n${findsData(measures, period)}`;
 /** Data by the same thing measured of the same days; what can't be compared is left out. */
 function sameIn(whom: Whom, data: readonly Held[]): readonly Same[] {
   const found = new Map<string, Same>();
@@ -113,10 +121,10 @@ function sameIn(whom: Whom, data: readonly Held[]): readonly Same[] {
     const { measures, period } = held.said;
     const subjects = measures === null ? null : subjectsOf(whom, measures.of);
     if (measures === null || period === null || subjects === null) continue;
-    const key = `${subjects}\n${findsData(measures, period)}`;
+    const key = keyOf(subjects, { measures, period });
     const { what, of } = measures;
     const { unit, start, end } = period;
-    const one = found.get(key) ?? { measures: { what, of }, period: { unit, start, end }, subjects, data: [] };
+    const one = found.get(key) ?? { measures: { what, of }, period: { unit, start, end }, key, subjects, data: [] };
     found.set(key, { ...one, data: [...one.data, held] });
   }
   return [...found.values()];
@@ -138,10 +146,10 @@ type Holder = {
   /** What was found of its standing, whether or not the words still stand. */
   readonly standings: Set<FigureStanding>;
 };
-/** The other documents that the call sees and that were said to hold the same data, the last to enter the record first. */
-function holding(state: State, whom: Whom, sees: (document: string) => boolean, same: Same, asked: string | null) {
+/** The documents that the call sees and that were said to hold the same data, the last to enter the record first. */
+function holding(state: State, whom: Whom, sees: (document: string) => boolean, same: Same): readonly Holder[] {
   const rows = state.rows(
-    sql`SELECT document, stated, n, subjects, standing FROM ${DATA_SAID} WHERE find = ${findsData(same.measures, same.period)} AND document IS NOT ${asked} ORDER BY entered DESC, document DESC`,
+    sql`SELECT document, stated, n, subjects, standing FROM ${DATA_SAID} WHERE find = ${findsData(same.measures, same.period)} ORDER BY entered DESC, document DESC`,
   );
   const found = new Map<string, Holder>();
   for (const { document, stated, n, subjects, standing } of rows) {
@@ -157,65 +165,109 @@ function holding(state: State, whom: Whom, sees: (document: string) => boolean, 
 }
 
 /** An answer kept for as long as one call lasts. */
-function once<T>(answer: (document: string) => T): (document: string) => T {
-  const known = new Map<string, { readonly is: T }>();
-  return (document) => {
-    const one = known.get(document) ?? { is: answer(document) };
-    known.set(document, one);
+function once<K, T>(answer: (of: K) => T): (of: K) => T {
+  const known = new Map<K, { readonly is: T }>();
+  return (of) => {
+    const one = known.get(of) ?? { is: answer(of) };
+    known.set(of, one);
     return one.is;
   };
 }
 
-/** The states of each thing measured, `mine` being whether the one asked of is settled. A document that holds several of
- *  them is seen, dated and has its words looked at once for all. */
+/** Which of any two of some documents is the later, by their own dates: the dates are read once, and each pair is judged
+ *  once, whichever of the two is asked about. */
+function datesOf({ dimensions }: State, ctx: CallContext, documents: readonly InformationId[]) {
+  const order = dimensions === null || documents.length === 0 ? null : statedOrder(dimensions.time, ctx, documents);
+  const known = new Map<string, Told>();
+  return (one: InformationId, other: InformationId): Told => {
+    if (order === null) return "undetermined";
+    const before = known.get(`${one} ${other}`);
+    if (before !== undefined) return before;
+    const dated = order(one, other);
+    known.set(`${one} ${other}`, dated);
+    known.set(`${other} ${one}`, dated === "later" ? "earlier" : dated === "earlier" ? "later" : dated);
+    return dated;
+  };
+}
+
+/** The things whose states are asked: a document's, or of no document; `mine` is whether the asker's data is settled. */
+type Asking = {
+  readonly asked: InformationId | null;
+  readonly things: readonly { readonly same: Same; readonly mine: boolean | null }[];
+};
+/** The states of each thing measured, for each that asks. However many ask, each document is seen, dated and has its
+ *  words looked at once for all, and the holders of each thing are looked up once: what is done for each pair reads
+ *  nothing. `read` has the data of the documents asked about, whole, and `null` for one that may not be told of. */
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
 function statesOf(
   state: State,
   ctx: CallContext,
   whom: Whom,
-  asked: Id<string> | null,
-  things: readonly { readonly same: Same; readonly mine: boolean | null }[],
-): readonly C.StatesOfData[] {
-  const sees = once((document) => seesDocument(state, ctx, document));
-  const each = things.map(({ same, mine }) => ({ same, mine, holders: holding(state, whom, sees, same, asked) }));
-  const wantedOf = new Map<InformationId, Map<string, Set<number>>>();
-  for (const { document, wanted } of each.flatMap(({ holders }) => holders)) {
+  asking: readonly Asking[],
+  read: ReadonlyMap<string, readonly Held[] | null>,
+): readonly (readonly C.StatesOfData[])[] {
+  const sees = once((document: string) =>
+    read.has(document) ? read.get(document) !== null : seesDocument(state, ctx, document),
+  );
+  const holdersOf = new Map<string, readonly Holder[]>();
+  for (const { same } of asking.flatMap(({ things }) => things))
+    if (!holdersOf.has(same.key)) holdersOf.set(same.key, holding(state, whom, sees, same));
+  const wantedOf = new Map<string, Map<string, Set<number>>>();
+  for (const { document, wanted } of [...holdersOf.values()].flat()) {
+    if (read.has(document)) continue;
     const all = wantedOf.get(document) ?? new Map<string, Set<number>>();
     wantedOf.set(document, all);
     for (const [reading, numbers] of wanted) all.set(reading, new Set([...(all.get(reading) ?? []), ...numbers]));
   }
-  const heldBy = once((document) => dataOf(state, ctx, document, wantedOf.get(document as InformationId) ?? new Map()));
-  const { time } = state.dimensions ?? {};
-  const order =
-    asked === null || time === undefined || wantedOf.size === 0
-      ? null
-      : statedOrder(time, ctx, [asked, ...wantedOf.keys()]);
-  const datedOf = (document: InformationId): Told =>
-    asked === null ? "undetermined" : (order?.(document, asked) ?? "undetermined");
+  const heldBy = once(
+    (document: string) => read.get(document) ?? dataOf(state, ctx, document, wantedOf.get(document) ?? new Map()),
+  );
+  const standingOf = once(({ document, wanted }: Holder) =>
+    standingIn(heldBy(document).filter((held) => isWanted(wanted, held))),
+  );
 
-  return each.map(({ same: { measures, period }, mine, holders }) => {
-    const [may, not]: [Holder[], Holder[]] = [[], []];
-    for (const one of holders) {
-      const dated = datedOf(one.document);
-      const mayBeLater = [...one.standings].some((is) => stateBy(mine, isSettled(is), dated) === "later");
-      (mayBeLater ? may : not).push(one);
-    }
-    const later: C.DataState[] = [];
-    const others = new Map<Holder, C.DataState>();
-    const look = (one: Holder): void => {
-      const { document, wanted } = one;
-      const standing = standingIn(heldBy(document).filter((held) => isWanted(wanted, held)));
-      if (standing === "not_read") return;
-      const dated = datedOf(document);
-      const told = { document, state: stateBy(mine, isSettled(standing), dated), dated, standing };
-      if (told.state === "later") later.push(told);
-      else others.set(one, told);
-    };
-    // Whoever may hold a later state is looked at first, so that none of them is left out for one that doesn't.
-    for (const one of may) if (later.length <= STATES_MAX) look(one);
-    for (const one of not) if (later.length + others.size <= STATES_MAX) look(one);
-    const all = [...later, ...holders.flatMap((one) => others.get(one) ?? [])];
-    return { measures, period, states: all.slice(0, STATES_MAX), more: all.length > STATES_MAX };
-  });
+  const each = asking.map(({ asked, things }) => ({
+    asked,
+    things: things.map(({ same, mine }) => ({
+      same,
+      mine,
+      holders: (holdersOf.get(same.key) ?? []).filter(({ document }) => document !== asked),
+    })),
+  }));
+  const compared = new Set<InformationId>();
+  for (const { asked, things } of each)
+    for (const { holders } of things)
+      if (asked !== null && holders.length > 0)
+        for (const { document } of [{ document: asked }, ...holders]) compared.add(document);
+  const dates = datesOf(state, ctx, [...compared]);
+
+  return each.map(({ asked, things }) =>
+    things.map(({ same: { measures, period }, mine, holders }) => {
+      const datedOf = (document: InformationId): Told => (asked === null ? "undetermined" : dates(document, asked));
+      const [may, not]: [Holder[], Holder[]] = [[], []];
+      for (const one of holders) {
+        const dated = datedOf(one.document);
+        const mayBeLater = [...one.standings].some((is) => stateBy(mine, isSettled(is), dated) === "later");
+        (mayBeLater ? may : not).push(one);
+      }
+      const later: C.DataState[] = [];
+      const others = new Map<Holder, C.DataState>();
+      const look = (one: Holder): void => {
+        const standing = standingOf(one);
+        if (standing === "not_read") return;
+        const { document } = one;
+        const dated = datedOf(document);
+        const told = { document, state: stateBy(mine, isSettled(standing), dated), dated, standing };
+        if (told.state === "later") later.push(told);
+        else others.set(one, told);
+      };
+      // Whoever may hold a later state is looked at first, so that none of them is left out for one that doesn't.
+      for (const one of may) if (later.length <= STATES_MAX) look(one);
+      for (const one of not) if (later.length + others.size <= STATES_MAX) look(one);
+      const all = [...later, ...holders.flatMap((one) => others.get(one) ?? [])];
+      return { measures, period, states: all.slice(0, STATES_MAX), more: all.length > STATES_MAX };
+    }),
+  );
 }
 
 /** How settled a title says that data is, `null` where it doesn't name that data whole, or says anything more. What is
@@ -271,24 +323,50 @@ function namedBy(state: State, ctx: CallContext, whom: Whom, words: string) {
   });
 }
 
+/** A call's sight is a member's: what every project holds would tell one of a document that they may not see. */
+function askedForMember(ctx: CallContext): void {
+  if (ctx.sight.projects === "all")
+    throw new TypeError("interpretation: a call that sees every project asks for nobody");
+}
+
+/** What is answered of each of some documents, all of them read together. */
+function statesAmong(state: State, ctx: CallContext, documents: readonly Id<string>[]) {
+  askedForMember(ctx);
+  const whom = whomIn(state, ctx);
+  const useOf = once((document: Id<string>) => inUse(state, ctx, document));
+  const read = new Map(
+    [...new Set(documents)].map((one) => [one as InformationId, useOf(one).ok ? dataOf(state, ctx, one, null) : null]),
+  );
+  const asking = [...read].map(([asked, data]) => ({
+    asked,
+    things: sameIn(whom, data ?? []).map((same) => ({ same, mine: isSettled(standingIn(same.data)) })),
+  }));
+  const states = statesOf(state, ctx, whom, asking, read);
+  const told = new Map<string, readonly C.StatesOfData[]>(asking.map(({ asked }, n) => [asked, states[n] ?? []]));
+  return (document: Id<string>) => {
+    const use = useOf(document);
+    return use.ok ? accept(told.get(document) ?? []) : use;
+  };
+}
+
+export const statesOfDocuments: typeof C.statesOfDocuments = (interpreting, ctx, documents) => {
+  if (documents.length > ACQUISITION_PAGE_MAX)
+    throw new TypeError(`interpretation: ${documents.length} documents in one call`);
+  return documents.map(statesAmong(State.of(interpreting), ctx, documents));
+};
+
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export const statesOfData: typeof C.statesOfData = (interpreting, ctx, asked) => {
   const state = State.of(interpreting);
-  if (ctx.sight.projects === "all")
-    throw new TypeError("interpretation: a call that sees every project asks for nobody");
+  if ("document" in asked) return statesAmong(state, ctx, [asked.document])(asked.document);
+  askedForMember(ctx);
   const whom = whomIn(state, ctx);
-  if ("document" in asked) {
-    const { document } = asked;
-    const use = inUse(state, ctx, document);
-    if (!use.ok) return use;
-    const own = sameIn(whom, dataOf(state, ctx, document, null));
-    const things = own.map((same) => ({ same, mine: isSettled(standingIn(same.data)) }));
-    return accept(statesOf(state, ctx, whom, document, things));
-  }
-  if ("titled" in asked) return accept(statesOf(state, ctx, whom, null, namedBy(state, ctx, whom, asked.titled)));
+  const statesOfThings = (things: Asking["things"]) =>
+    accept(statesOf(state, ctx, whom, [{ asked: null, things }], new Map())[0] ?? []);
+  if ("titled" in asked) return statesOfThings(namedBy(state, ctx, whom, asked.titled));
   const { measures, period, standing } = asked.described;
   const subjects = measures === null ? null : subjectsOf(whom, measures.of);
   if (measures === null || period === null || subjects === null) return accept([]);
-  const same = { measures, period, subjects, data: [] };
-  return accept(statesOf(state, ctx, whom, null, [{ same, mine: isSettled(standing) }]));
+  const same = { measures, period, key: keyOf(subjects, { measures, period }), subjects, data: [] };
+  return statesOfThings([{ same, mine: isSettled(standing) }]);
 };

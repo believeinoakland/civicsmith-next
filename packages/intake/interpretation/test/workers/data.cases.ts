@@ -13,6 +13,7 @@ import {
   statedReadings,
   stateReading,
   statesOfData,
+  statesOfDocuments,
   withdrawStated,
 } from "../../contract.ts";
 import { MINUTE, TIPS, value, type Who, type World, world } from "./world.ts";
@@ -327,5 +328,75 @@ export const Cases = casesObject({
     assert.deepEqual(statesOfData(w.interpreting, cy, { document: hidden }), unseen);
     assert.deepEqual(standingOfData(w.interpreting, cy, hidden), unseen);
     assert.throws(() => statesOfData(w.interpreting, w.whole, { document: first }), /every project/);
+  },
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  // canon:m3nb22 — A count is a disclosure
+  "documents asked about together are answered as each alone, and twice as many cost no square of it": async (
+    durable,
+    env,
+  ) => {
+    let statements = 0;
+    const sql = new Proxy(durable.storage.sql, {
+      get: (target, key) => {
+        const member = Reflect.get(target, key) as unknown;
+        if (typeof member !== "function") return member;
+        if (key !== "exec") return member.bind(target) as unknown;
+        return (...given: Parameters<SqlStorage["exec"]>) => {
+          statements += 1;
+          return target.exec(...given);
+        };
+      },
+    });
+    const storage = new Proxy(durable.storage, {
+      get: (target, key) => {
+        if (key === "sql") return sql;
+        const member = Reflect.get(target, key) as unknown;
+        return typeof member === "function" ? (member.bind(target) as unknown) : member;
+      },
+    });
+    const w = await world({ id: durable.id, storage } as DurableObjectState, env, { text: true });
+    await w.entity("institution", CITY);
+    const documents: Id<string>[] = [];
+    /** Six more that hold the count: two of them final, one limited to a project, one out of use, the first three dated. */
+    const sixMore = async () => {
+      const round = documents.length / 6 + 1;
+      const added = [
+        await held(w, `Certified results, copy ${round}`, "final"),
+        await held(w, `Unofficial results, copy ${round}`, "preliminary"),
+        await held(w, `First precincts, copy ${round}`, "partial"),
+        await held(w, `Statement of the Vote, copy ${round}`, null),
+        await held(w, `Certified for the project, copy ${round}`, "final", [TIPS]),
+        await held(w, `Late results, copy ${round}`, "preliminary"),
+      ] as const;
+      for (const [n, one] of added.slice(0, 3).entries()) await dated(w, one, `2026-12-0${3 * round - n}`);
+      await w.alter(added[5]);
+      documents.push(...added);
+    };
+    /** What asking about all of them together costs, once each is found to be answered as it is alone. */
+    const cost = async (who: Who) => {
+      const ctx = await w.as(who);
+      const before = statements;
+      const together = statesOfDocuments(w.interpreting, ctx, documents);
+      const spent = statements - before;
+      assert.deepEqual(
+        together,
+        documents.map((document) => statesOfData(w.interpreting, ctx, { document })),
+      );
+      return { together, spent };
+    };
+    await sixMore();
+    const six = await cost("cy");
+    await sixMore();
+    const twelve = await cost("cy");
+    await cost("bo");
+    const [, night, , , limited, away] = twelve.together;
+    assert.ok(night?.ok && limited?.ok === false && away?.ok === false);
+    assert.deepEqual([limited.code, away.code], ["document_unknown", "document_not_in_use"]);
+    const later = night.value.flatMap((one) => one.states).filter((one) => one.state === "later");
+    assert.deepEqual(
+      later.map(({ document }) => documents.indexOf(document)),
+      [8, 7, 6, 0],
+    );
+    assert.ok(twelve.spent < 2.5 * six.spent, `${six.spent} statements for six, ${twelve.spent} for twelve`);
   },
 });

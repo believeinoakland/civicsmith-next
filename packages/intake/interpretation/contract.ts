@@ -162,7 +162,11 @@ import {
   registerDimensions as registerDimensionsImpl,
   startInterpretation as startInterpretationImpl,
 } from "./src/start.ts";
-import { standingOfData as standingOfDataImpl, statesOfData as statesOfDataImpl } from "./src/states.ts";
+import {
+  standingOfData as standingOfDataImpl,
+  statesOfData as statesOfDataImpl,
+  statesOfDocuments as statesOfDocumentsImpl,
+} from "./src/states.ts";
 import { kindsTold as kindsToldImpl } from "./src/told.ts";
 
 // ---- binding ----
@@ -1295,7 +1299,8 @@ export type StatesOfData = {
 /** Takes the handle, a context, and a document held, data described or a title, and returns, for each thing it
  *  measures, which other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
  *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call, kept nowhere, and
- *  is the link between two states of the same data. The context is that of the member who asked, or who stands behind a
+ *  is the link between two states of the same data. More documents than one are asked of together, by `statesOfDocuments`.
+ *  The context is that of the member who asked, or who stands behind a
  *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
  *  they may not see is dropped before its text is read, it is counted or its date is asked, and nothing says that there is
  *  one.
@@ -1319,6 +1324,18 @@ export const statesOfData: (
   ctx: CallContext,
   asked: { readonly document: Id<string> } | { readonly described: DataDescribed } | { readonly titled: string },
 ) => Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse> = statesOfDataImpl;
+
+/** Takes the handle, a context as `statesOfData` does, and at most 200 documents, more being a defect that throws, and
+ *  returns, in the order given, what `statesOfData` answers of each alone. Each document, asked about or holding the same
+ *  data, is read once for all of them, so what it costs grows with how many there are and not with its square. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:m3nb22 — A count is a disclosure
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
+export const statesOfDocuments: (
+  interpreting: Interpreting,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse>[] = statesOfDocumentsImpl;
 
 // ---- two captures of one address ----
 

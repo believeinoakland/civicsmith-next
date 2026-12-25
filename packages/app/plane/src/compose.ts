@@ -51,6 +51,7 @@ import {
   type StatesOfData,
   startInterpretation,
   statesOfData,
+  statesOfDocuments,
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -1009,16 +1010,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // Of a document out of use, or of whose data nobody said what it measures and when, nothing can be told: that no later
   // state is held least of all.
   kept(
-    registerLaterHeld(reviewing, (ctx, document) => {
-      const told = statesOfData(interpreting, ctx, { document });
-      if (!told.ok || told.value.length === 0) return null;
-      const later = laterAmong(told.value);
-      // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
-      const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
-      // The later states come first, so where another state is told too, no later one was left out.
-      const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
-      return { later: each, more };
-    }),
+    registerLaterHeld(reviewing, (ctx, documents) =>
+      statesOfDocuments(interpreting, ctx, documents).map((told) => {
+        if (!told.ok || told.value.length === 0) return null;
+        const later = laterAmong(told.value);
+        // One that holds several of the things this one measures is told once for each thing it says of how settled they are.
+        const each = [...new Map(later.map((one) => [JSON.stringify(one), one])).values()];
+        // The later states come first, so where another state is told too, no later one was left out.
+        const more = told.value.some((one) => one.more && one.states.every(({ state }) => state === "later"));
+        return { later: each, more };
+      }),
+    ),
   );
   const away = awayCredentials(credentials.root);
   kept(
@@ -1521,7 +1523,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name, under the limits its profiles state.
+      // No profile lists a register yet, so a team brings in those its members name, under the federal limit, whatever
+      // its profiles say, and any other that they state.
       listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );

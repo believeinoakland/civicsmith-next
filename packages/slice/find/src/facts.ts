@@ -2,7 +2,7 @@
 // how a condition on a document stands of one.
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
-import { kindsTold, type StatesOfData, standingOfData, statesOfData } from "@civicsmith/intake-interpretation";
+import { kindsTold, type StatesOfData, standingOfData, statesOfDocuments } from "@civicsmith/intake-interpretation";
 import { type HeldDocument, heldDocuments, newerDocuments, reasonsBroughtIn } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -17,7 +17,7 @@ import { type TextStands, textStands } from "./standing.ts";
 import { DOCUMENT, UNIT } from "./tables.ts";
 import { isShort } from "./text-index.ts";
 import { wordsOf } from "./tokens.ts";
-import { DOCUMENTS_AT_ONCE, HOLDERS_LOOKED, inGroups, written } from "./values.ts";
+import { DOCUMENTS_AT_ONCE, inGroups, written } from "./values.ts";
 
 /** How an owner's part stands of the documents asked about: the parts undetermined of each, none of one that meets it;
  *  one asked about and not in `truths` does not. */
@@ -60,7 +60,6 @@ export class DocumentFacts {
   readonly held: Known<HeldDocument>;
   readonly texts: Known<ReturnType<typeof textStatesOf>[number] & object>;
   readonly data: Known<DataKnown>;
-  #holdersLeft = HOLDERS_LOOKED;
   readonly #kinds: Known<NonNullable<ReturnType<typeof kindsTold>[number]>>;
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
@@ -114,30 +113,25 @@ export class DocumentFacts {
     return ids.map((id) => fresh.documents.get(id) ?? found.get(id) ?? null);
   }
 
-  /** What each document's data is. Why one was brought in is asked only while there is room for as many more holders of
-   *  its data as were found: its owner goes through each of them again. */
+  /** What each document's data is, `null` for one that the call does not see. The states of its data, and why it was
+   *  brought in, are asked of all the documents together, since many of them may hold the same data. */
   // canon:56px7a — No test depends on load, and load on a copy never causes an error
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-  #readData(ids: readonly Id<string>[]): readonly DataKnown[] {
+  #readData(ids: readonly Id<string>[]): readonly (DataKnown | null)[] {
     const { ctx, state } = this.#call;
     const { interpreting, reviewing } = state.given;
-    const read = ids.map((id) => {
-      const settled = standingOfData(interpreting, ctx, id);
-      const standing = settled.ok ? settled.value : null;
-      if (standing === null || standing === "not_read") return { standing, states: [], looked: true };
-      if (this.#holdersLeft <= 0) return { standing, states: [], looked: false };
-      const told = statesOfData(interpreting, ctx, { document: id });
-      const states = told.ok ? told.value.flatMap((one) => one.states) : [];
-      const looked = states.length <= this.#holdersLeft;
-      this.#holdersLeft -= states.length;
-      return { standing, states, looked };
+    const states = statesOfDocuments(interpreting, ctx, ids);
+    const reasons = reasonsBroughtIn(reviewing, ctx, ids);
+    return ids.map((id, n) => {
+      const brought = reasons[n];
+      if (brought === null || brought === undefined) return null;
+      const standing = standingOfData(interpreting, ctx, id);
+      const held = states[n];
+      return {
+        told: { standing: standing.ok ? standing.value : null, brought },
+        states: held?.ok === true ? held.value.flatMap((one) => one.states) : [],
+      };
     });
-    const looked = ids.filter((_, n) => read[n]?.looked);
-    const brought = new Map(reasonsBroughtIn(reviewing, ctx, looked).map((one, n) => [looked[n], one]));
-    return read.map(({ standing, states }, n) => ({
-      told: { standing, brought: brought.get(ids[n]) ?? null },
-      states,
-    }));
   }
 
   /** Those of the documents, and of the observations that stand in a document's place, that the call sees. */

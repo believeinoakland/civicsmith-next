@@ -25,7 +25,7 @@ export function statesTogether<T>(call: Call, page: readonly T[], idOf: (one: T)
     for (const { document, state } of states) found.set(document, (found.get(document) ?? new Set()).add(state));
     return found;
   });
-  // What only one of the two was looked through for holds of both.
+  // Each tells of so many others at most, so one may tell of another that does not tell of it: it holds of both.
   const isLater = (at: number, by: number): boolean =>
     told[at]?.get(ids[by] ?? "")?.has("later") === true || told[by]?.get(ids[at] ?? "")?.has("earlier") === true;
   const among = ids.map((_, at) => ids.flatMap((__, by) => (told[at]?.has(ids[by] ?? "") ? [by] : [])));
