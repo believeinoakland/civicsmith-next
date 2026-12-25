@@ -4,12 +4,15 @@
 // every refusal is a returned code.
 
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { compareRows as compareRowsImpl } from "./src/compare.ts";
+import { ROW_CHARS_MAX as ROW_CHARS_MAX_IMPL } from "./src/limits.ts";
+import { openRows as openRowsImpl } from "./src/open.ts";
 
 // ---- reading rows ----
 
 /** The longest row read, in characters. A text of rows itself may be of any size. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export declare const ROW_CHARS_MAX: 8_000_000;
+export const ROW_CHARS_MAX: 8_000_000 = ROW_CHARS_MAX_IMPL;
 
 /** A text as it is read: `read` opens it from its start, in pieces of any length, each time it is called, since it may
  *  be read more than once. Where it throws, so does the function it was given to. */
@@ -49,9 +52,13 @@ export type RowsOpened = RowsGiven & { readonly ok: true; readonly form: RowForm
 
 /** Takes a text and the name of the field that tells one row from another (`null` for none), and answers how the text
  *  is written and its rows, read one at a time however long it is, from the list whose records have that field; or that
- *  it holds none. In a text of lines nothing but its words tells a row, and each has its words as its key. */
+ *  it holds none. In a text of lines nothing but its words tells a row, and each has its words as its key.
+ *
+ *  A text that lists nothing has rows, and none of them: a feed with no entry, a table with a header alone, or a list
+ *  that is empty and is named as rows are (`rows`, `records`, `results`, `result`, `entries`, `features`, `data`,
+ *  `value`), or by whatever name where no record has the key. Any other record with an empty list in it is a row. */
 // canon:f3zmz5 — Vintage, of a table
-export declare const openRows: (text: RowsText, key: string | null) => Promise<RowsOpened | NoRows>;
+export const openRows: (text: RowsText, key: string | null) => Promise<RowsOpened | NoRows> = openRowsImpl;
 
 // ---- comparing two versions ----
 
@@ -68,8 +75,10 @@ export type RowCounts = {
 /** One row that differs between two versions: the key the source gives it, or the address a listing links to, `null`
  *  for a row with none, and for what a register says of its proceeding; what became of it; and each field that reads
  *  otherwise, with what it read and reads. An added row has every field with `was` as `null`, a removed one with `now`
- *  as `null`. `undetermined` says why the row was matched to no other: the key is missing, or stands on several rows of
- *  one version. A row is never matched by its place. */
+ *  as `null`, and an undetermined one has every field, `null` on the side of the version it isn't in. A field that
+ *  holds nothing reads as one that isn't there, and a number as the text of its digits. `undetermined` says why the row
+ *  was matched to no other: the key is missing, or stands on several rows of one version. A row is never matched by its
+ *  place. */
 // canon:v4vvtc — What is followed, and how each is read
 export type RowChanged = {
   readonly key: string | null;
@@ -90,7 +99,8 @@ export type RowShelf = {
 export type RowPlaceMalformed = { readonly ok: false; readonly code: "row_place_malformed" };
 
 /** What a comparison answers: how many rows differ and how, over all of them; the page asked for, empty where none was;
- *  and the place to read on from, `null` at the end. */
+ *  and the place to read on from, `null` at the end. A page ends before its limit, and has a place to read on from,
+ *  where its rows would be longer together than `ROW_CHARS_MAX`. */
 export type RowsCompared = {
   readonly ok: true;
   readonly counts: RowCounts;
@@ -104,19 +114,22 @@ export type RowsCompared = {
  *
  *  A row is matched by its key alone, never by its place; one with no key, or whose key stands on several rows of one
  *  version, is `undetermined`, but where both versions hold the same words as often it is counted in nothing. Where one
- *  version lists nothing and the other did, or no row of one has the key that the other's have, no row is told as gone
- *  or added: all of them are `undetermined`, since an outage looks the same. Two versions that list nothing differ in
- *  nothing.
+ *  version lists nothing and the other did, or no key stands in both, no row is told as gone or added: all of them are
+ *  `undetermined`, since an outage looks the same. Two versions that list nothing differ in nothing. Nor does a key
+ *  stand in both where the rows of one stand within the only row of the other, or in a list or element that the other
+ *  has too, while its rows were read from another place: the list was emptied, or another has more now. So what
+ *  `openRows` answered is given here as it is, with its own `rows`.
  *
- *  Each is read in one pass, whatever its length, by three numbers that stand for each row, so what it costs grows with
- *  the rows and never with their square. Two rows that differ could share those numbers once in some billions. It is
- *  worked out anew each time, says nothing of what a difference means, and keeps nothing. */
+ *  Each is read in one pass, whatever its length, and once more, as far as its last row, for a page. It is compared by
+ *  three numbers that stand for each row, so what it costs grows with the rows and never with their square. Two rows
+ *  that differ could share those numbers once in some billions. It is worked out anew each time, says nothing of what a
+ *  difference means, and keeps nothing. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:k96jgc — Following watches and captures, and never says what a change means
-export declare const compareRows: (
+export const compareRows: (
   before: RowsGiven,
   after: RowsGiven,
   shelf: RowShelf,
   page: { readonly after: string | null; readonly limit: number } | null,
-) => Promise<RowsCompared | RowOver | RowPlaceMalformed>;
+) => Promise<RowsCompared | RowOver | RowPlaceMalformed> = compareRowsImpl;

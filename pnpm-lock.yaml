@@ -943,6 +943,9 @@ importers:
       '@civicsmith/found-readers-civic':
         specifier: workspace:*
         version: link:../../found/readers-civic
+      '@civicsmith/found-row-changes':
+        specifier: workspace:*
+        version: link:../../found/row-changes
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -1513,6 +1516,19 @@ importers:
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../runtime-limits
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/found/row-changes:
+    dependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
     devDependencies:
       '@types/node':
         specifier: ^22
