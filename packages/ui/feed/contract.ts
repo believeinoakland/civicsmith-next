@@ -128,18 +128,26 @@ export type AboveReader = (
   of: ItemRef,
 ) => Promise<{ readonly above: readonly CaseShown[]; readonly leftOut: boolean }>;
 
-/** What a question, a project or a document is called, and of a question or a project where it stands (`CaseShown`). A
- *  document's title is `null` where it has none. */
+/** Where a project stands, for the cases an item is under: `undisclosed` where the caller may know its name alone. */
+export type ProjectState = "active" | "deactivated" | "undisclosed";
+/** What a question, a project or a document is called, and of a question or a project where it stands (`CaseShown`): a
+ *  question's state as the package that keeps questions names it. A document's title is `null` where it has none. */
 export type Named =
   | {
-      readonly kind: "question" | "project";
+      readonly kind: "question";
       readonly title: string;
       readonly state: string;
       readonly final: boolean | null;
     }
+  | {
+      readonly kind: "project";
+      readonly title: string;
+      readonly state: ProjectState;
+      readonly final: boolean | null;
+    }
   | { readonly kind: "document"; readonly title: string | null };
 /** Answers what the question, the project or the document of an id is called, or `null` for any other id, and for one
- *  the call may not see. Of a project that a caller may know by its name alone, `final` is `null`. The composition root
+ *  the call may not see. The composition root
  *  makes it, since the packages that keep questions and documents stand above the kernel. */
 export type NameReader = (ctx: Parameters<ContributeReader>[0], id: string) => Promise<Named | null>;
 

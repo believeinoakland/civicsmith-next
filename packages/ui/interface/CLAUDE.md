@@ -23,7 +23,7 @@ In that package's own pull request:
 
 `ui/signing` holds no screen, so it has no place here. Nothing changes in `dist/bundler`: it bundles whatever this package imports.
 
-**A part of the frame** (`src/parts.ts`) is `null` until a package offers it: the assistant's panel, a wizard's guide, how many items are open, whether this is a test Civicsmith, and another language's words. Whoever builds one puts it there, with its op in `src/ops.ts` and the op's owner in the test.
+**A part of the frame** (`src/parts.ts`) is `null` until a package offers it: the assistant's panel, a wizard's guide, whether this is a test Civicsmith, and another language's words. Whoever builds one puts it there, with its op in `src/ops.ts` and the op's owner in the test.
 
 ## Rules
 
@@ -33,4 +33,4 @@ In that package's own pull request:
 
 ## Dependencies
 
-`ui/shell`, and each package of screens; `kernel/instance` and `slice/public-read`, for types. No third-party dependency.
+`ui/shell`, and each package of screens; `kernel/instance`, `slice/public-read` and `ui/feed`, for types. No third-party dependency.

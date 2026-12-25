@@ -11,6 +11,7 @@
     { "path": "../../slice/public-read" },
     { "path": "../document" },
     { "path": "../entry" },
+    { "path": "../feed" },
     { "path": "../find" },
     { "path": "../intake" },
     { "path": "../settings" },

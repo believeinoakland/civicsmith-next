@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { teamZone } from "@civicsmith/kernel-instance";
 import { publicPath, readTeamPage } from "@civicsmith/slice-public-read";
+import { openItems } from "@civicsmith/ui-feed";
 import { misnamed, refuseClashes } from "@civicsmith/ui-shell";
 import { interfaceParts } from "../contract.ts";
 import { OPS } from "../src/ops.ts";
@@ -9,7 +10,7 @@ import { teamShown } from "../src/parts.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("every op the frame asks is named as its owner names it", () => {
-  assert.deepEqual(misnamed(OPS, { readTeamPage, teamZone }), []);
+  assert.deepEqual(misnamed(OPS, { readTeamPage, teamZone, openItems }), []);
 });
 
 test("no two of the screens joined stand in each other's way", () => {

@@ -1,6 +1,6 @@
 # `ui/feed`: notes on the contract
 
-23 December 2026. A contract with no code yet. The queue's screen is `ui/home`'s.
+23 December 2026; given its code 25 December 2026. The queue's screen is `ui/home`'s.
 
 ## Choices, with their tradeoffs
 
@@ -14,15 +14,14 @@
 8. **A position lapses when the feed under it changed,** and the feed is read again. *Against:* a long feed read slowly may start over.
 9. **The meaning scope** holds it all: `qxqtgv`, where a task naming a project is stored, is open. Who sees one follows its subject, not its project.
 
-## What other packages must offer
-
-| Who | What |
-| --- | --- |
-| `app/plane` | Start it last; make `AboveReader` and `Patience`; give it the catalog's reader; stop answering `/api/items` |
-| `edge/words` | Its acts, refusals and items: an edge isn't worded there as a dependency, so either the list takes this one package, or its words stand under `screen.feed.` *Recommend* the first, since it has ops as a slice does |
-| `kernel/authority` | Readers of open requests to join, open ballots with who has yet to act, and unconfirmed expertise, for a caller: today ops answer them |
-| `kernel/credentials` | A reader of the keys pending |
-| `dist/installer` | The item of a release that is ready |
+10. **It is given readers and no root.** `kernel/authority` has its root held by the composition root alone, so the root makes the readers (`FeedWaiting`, `joined`, `hidden`). *Against:* a longer `FeedStart`. *Gain:* a split of `kernel/authority` changes nothing here.
+11. **What a thing is called comes through `NameReader`,** made by the root: a question's words and a document's name are above the kernel. *Against:* one more slot.
+12. **A key pending is a Status item.** `set_key_status` is open to the operator, and no act open to a machine may resolve a To-do (`7e02jj`). *Against:* an administrator may mute it.
+13. **A project with no active owner is a Status item,** told to all who see it: a To-do would reach the administrators alone. *Against:* it may be muted.
+14. **A producer that failed on any page shows nothing** (`s9eqwz`). *Against:* what its first pages gave is held back too.
+15. **What another member may see** is worked out from what `kernel/authority` says a sight is made of, since no context of theirs may be had: `awayCredentials` is for two other packages. *Against:* a change to what a sight is made of has to be made here too.
+16. **An item set aside comes back when it holds an instance nobody had decided** (`nqwfa8`).
+17. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
 
 ## What a person would meet that the canon does not state
 
@@ -33,5 +32,7 @@
 - An expertise nobody confirmed is a Status item, since it gates nothing (`cr8wwr`).
 
 **Open in the canon, built as it now stands:** snoozing a case puts off all its items (`vjyj15`); tasks are never sent by email (`5bycf2`); the audit's pass isn't designed (`fhybxm`), so it has no kind here.
+
+- A check put aside is closed for all, and its owner reads so among what was lately resolved. *Tradeoff:* it isn't asked of the others again.
 
 **Bob's:** none.

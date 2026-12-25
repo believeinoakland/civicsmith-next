@@ -15,6 +15,7 @@ type Met = Codes<
   | Feed.RoutedBy
   | At<Feed.TaskLine, "did">
   | Feed.CheckSays
+  | Feed.ProjectState
 >;
 
 export const feed = vocabulary<Met, Record<never, never>, { refusal: ["capability_missing", "not_joined"] }>()(
@@ -48,6 +49,9 @@ export const feed = vocabulary<Met, Record<never, never>, { refusal: ["capabilit
     put_aside_undecided: "Put aside, with nothing decided",
     holds: "Checked, and it holds",
     concern: "Checked, with a concern",
+    active: "Active",
+    deactivated: "Closed",
+    undisclosed: "You can see its name alone",
   },
   { refusal: ["capability_missing", "not_joined"] },
 );

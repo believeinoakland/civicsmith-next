@@ -24,7 +24,7 @@ export const interfaceParts: InterfaceParts = {
   guide: null,
   team: taken(look(OPS.readTeamPage, {}), teamShown),
   zone: taken(look(OPS.teamZone, {}), ({ zone }) => zone),
-  openItems: null,
+  openItems: taken(look(OPS.openItems, {}), ({ count }) => count),
   test: null,
   language: null,
 };

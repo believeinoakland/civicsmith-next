@@ -76,6 +76,7 @@ import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
 import { TIME_PACKAGE, TIME_READINGS, type Time, timeRebuild } from "@civicsmith/substrate-time";
 import { TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import { type OwnCivicsmith } from "@civicsmith/tool-team-copy";
+import { FEED_PACKAGE, FEED_READINGS } from "@civicsmith/ui-feed";
 
 import { kept } from "./bound.ts";
 
@@ -128,6 +129,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
+  FEED_PACKAGE,
 ];
 
 /** What the rows that travel name, of every package whose rows do. The rest have tables whose rows never leave, or
@@ -173,6 +175,7 @@ export const READINGS: readonly OwnerReadings[] = [
   GUIDES_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
+  FEED_READINGS,
 ];
 
 /** The packages that say what of theirs rests on a document about to be limited to some projects. */
@@ -199,10 +202,19 @@ export const RESTING: readonly Declared[] = [
   CASE_DRAFTS_PACKAGE,
 ];
 
-/** The root's own name to the record, through which it reads whether a document is held and seen. It keeps nothing. */
+/** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
+ *  feed is told of things (`above.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",
+  tables: Object.freeze([]),
+  idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([AUTHORITY_PACKAGE.name, INQUIRY_PACKAGE.name]),
+});
+/** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
+export const PLANE_PROJECTS: PackageDeclaration<"project"> = Object.freeze({
+  name: kept(parsePackageName("@civicsmith/app-plane-projects")),
+  scope: "project",
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),

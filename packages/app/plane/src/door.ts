@@ -4,7 +4,6 @@ import { openOriginal, safeCopyBytes, safeViewBytes, waitingViewBytes } from "@c
 import { joinSourceSignIn } from "@civicsmith/intake-member-sign-ins";
 import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import { readItems, readItemsAfter } from "@civicsmith/kernel-notice";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
 import {
   openPublic,
@@ -46,8 +45,6 @@ const [MOST_BODY, MOST_ASKED] = [16 * MIB, MIB];
  *  a file given with an act that is open to them, such as a knock, whose own bound is 8 MiB. */
 const [MOST_UNKNOWN, MOST_GIVEN] = [MIB / 4, 8 * MIB];
 const FRAMED = "application/x-civicsmith-ask";
-/** How long the producers of items are waited for, in milliseconds. */
-const PATIENCE = 8_000;
 /** How much of a stored file is read at once: what the platform holds in memory for one reader. */
 const PIECE = 4 * 1024 * 1024;
 
@@ -410,26 +407,6 @@ async function admitted(
   return ctx.ok ? answer(ctx.value) : turnedAway(instance, ctx, request.headers);
 }
 
-async function items(instance: Instance, ctx: CallContext, { producer, after, limit }: Loose): Promise<Response> {
-  const place = after ?? null;
-  if (typeof limit !== "number" || (place !== null && typeof place !== "string")) return refused("request_malformed");
-  // A place is one producer's: with none named, every producer's first page would be answered as if it were the next.
-  if (producer === undefined ? place !== null : typeof producer !== "string") return refused("request_malformed");
-  let waited: ReturnType<typeof setTimeout> | undefined;
-  const patience = new Promise((resolve) => {
-    waited = setTimeout(resolve, PATIENCE);
-  });
-  try {
-    const { items: reader } = instance;
-    const said = await (typeof producer === "string"
-      ? readItemsAfter(reader, ctx, producer, place, limit, patience)
-      : readItems(reader, ctx, limit, patience));
-    return told(said as Told);
-  } finally {
-    clearTimeout(waited);
-  }
-}
-
 // ---- files for a member ----
 
 type Files = {
@@ -604,12 +581,6 @@ export async function answer(
     return asked.ok ? ask(instance, request, asked.value) : unread(instance, request, asked.code);
   }
   if (underway) return refused("being_put_back");
-  if (pathname === PATHS.items) {
-    const asked = await askedOf(instance, request);
-    return asked.ok
-      ? admitted(instance, request, (ctx) => items(instance, ctx, asked.value))
-      : unread(instance, request, asked.code);
-  }
   if (pathname === PATHS.offered) {
     if (request.method !== "POST") return refused("request_malformed");
     return admitted(instance, request, async (ctx) =>

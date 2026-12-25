@@ -301,6 +301,9 @@ importers:
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../../ui/feed
     devDependencies:
       '@civicsmith/slice-basis':
         specifier: workspace:*
@@ -7530,6 +7533,9 @@ importers:
       '@civicsmith/ui-entry':
         specifier: workspace:*
         version: link:../entry
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
       '@civicsmith/ui-find':
         specifier: workspace:*
         version: link:../find
