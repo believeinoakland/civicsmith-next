@@ -222,7 +222,7 @@ export type GivingWay = {
  *  caller (`document_unknown`, as `approveRedaction` has it), and leaves both as they were. It answers the copy,
  *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. The
  *  calling package has seen that the member may expunge, that an active profile lists a demand named, that the words
- *  can be kept, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
+ *  can be kept, the reason beginning with no web address, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
  *  that package's own forgetter (`DocumentForgetter`), in the same commit. For the package that keeps the rows of
  *  public registers. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

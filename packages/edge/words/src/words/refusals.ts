@@ -3104,6 +3104,10 @@ export const OWNERS_REFUSALS = {
     part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
     plan_unknown: ["You have no such plan, or it is more than a week old.", "Plan it again."],
     reading_under_way: ["It is being read now.", "Wait until the reading ends, or stop it."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
+    ],
     reading_unknown: ["There is no such reading.", "Open what was brought in to see its readings."],
     standing_unknown: [
       "There is nothing of that name being watched that you can see.",
