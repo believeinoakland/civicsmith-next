@@ -16,10 +16,17 @@
 // call may not see, judged by `heldQuestion` and `targetsSeen` alone. Nothing here waits for anything: each item may be
 // asked within an open transaction, and sees what that has written.
 
-import type { ActiveMemberReader, HiddenReader, ProjectFence, ProjectReader } from "@civicsmith/kernel-authority";
+import type {
+  ActiveMemberReader,
+  EveryProjectReader,
+  HiddenReader,
+  ProjectFence,
+  ProjectReader,
+} from "@civicsmith/kernel-authority";
 import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RunId } from "@civicsmith/kernel-ops";
+import type { OutsideReader } from "@civicsmith/kernel-passages";
 import type { BundleType, CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -53,9 +60,40 @@ import type {
 import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice-bias";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
-import type { Obligations } from "@civicsmith/substrate-obligations";
+import {
+  INQUIRY_ID as INQUIRY_IDImpl,
+  INQUIRY_TYPES as INQUIRY_TYPESImpl,
+  QUESTION_KEEPING_PACKAGE as QUESTION_KEEPING_PACKAGEImpl,
+  SUBJECTS_MAX as SUBJECTS_MAXImpl,
+  TEXT_MAX as TEXT_MAXImpl,
+  textJudged as textJudgedImpl,
+} from "./src/declare.ts";
+import { expungeHeld as expungeHeldImpl } from "./src/expunge.ts";
+import { heldFlag as heldFlagImpl, settleHeldFlag as settleHeldFlagImpl } from "./src/flag.ts";
+import { limitWhenMade as limitWhenMadeImpl, openHeld as openHeldImpl } from "./src/open.ts";
+import { personsHeld as personsHeldImpl } from "./src/persons.ts";
+import {
+  QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl,
+  questionKeepingRebuild as questionKeepingRebuildImpl,
+} from "./src/readings.ts";
+import {
+  actsHeld as actsHeldImpl,
+  circleThrough as circleThroughImpl,
+  heldChangesAfter as heldChangesAfterImpl,
+  heldQuestion as heldQuestionImpl,
+  hunchOwed as hunchOwedImpl,
+  legsNaming as legsNamingImpl,
+  questionsFrom as questionsFromImpl,
+} from "./src/reads.ts";
+import { startQuestionKeeping as startQuestionKeepingImpl } from "./src/start.ts";
+import { versionRole as versionRoleImpl } from "./src/states.ts";
+import {
+  legKeyOf as legKeyOfImpl,
+  targetLimit as targetLimitImpl,
+  targetsSeen as targetsSeenImpl,
+} from "./src/targets.ts";
+import { writeHeld as writeHeldImpl } from "./src/write.ts";
 
 // ---- binding ----
 
@@ -63,20 +101,21 @@ import type { Obligations } from "@civicsmith/substrate-obligations";
  *  dependencies. A question's document holds its words, legs and versions; the tables hold what is read across
  *  questions, such as the legs by what they rest on, what may not stand in a document every member may read, which
  *  is the project it was asked in, and how what a leg names stood when the leg was written. All of it leaves with a
- *  copy of either kind but the project a question was asked in, which never does. None asks who gave the team
+ *  copy of either kind but the project a question was asked in, and what serves this installation alone, which is how
+ *  far it has read each feed and the key `Seen` is made under: those never do. None asks who gave the team
  *  something, so none is a source's. */
 // canon:ws55pr — The question, its legs and its versions are team-wide; a project's stance names the project as its focus
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const QUESTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const QUESTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = QUESTION_KEEPING_PACKAGEImpl;
 /** What its rows name, for an export: a question's own number for a version, never a name that may be expunged. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const QUESTION_KEEPING_READINGS: OwnerReadings;
+export const QUESTION_KEEPING_READINGS: OwnerReadings = QUESTION_KEEPING_READINGSImpl;
 
 /** A question's id kind: prefix `INQ`, opaque and with no slug, so that no gap or word tells of a question somebody may
  *  not see; an earlier id, sequential and with a slug, is still read. */
 // canon:a7ncz0 — The id grammar
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const INQUIRY_ID: IdKind<"INQ">;
+export const INQUIRY_ID: IdKind<"INQ"> = INQUIRY_IDImpl;
 /** A question's id, which stays its id once it is concluded: question and finding are one object. */
 // canon:gt4ndz — Question and finding are one object
 export type QuestionId = Id<"INQ">;
@@ -99,7 +138,9 @@ export type QuestionId = Id<"INQ">;
 //                                                                                  its conclusion stands no longer
 //   open or concluded, in a    `reopenQuestion`                                  open; may be reworded, grouped and
 //     published case                                                               divided until a later edition has it
-//   divided                    nothing but an expunging                          divided
+//   divided                    an expunging; and what writes none of its         divided
+//                                document: `keepCited`,
+//                                `setAsideSuggestedVersion`, `handBack`
 //
 // Whether it is limited changes once, by `makeTeamQuestion`, or by `takeUpForTeam` while it is unasked. The 30 days
 // count from its surfacing or a member's last act on it, never from an instance added. A wait that ended begins no
@@ -108,7 +149,8 @@ export type QuestionId = Id<"INQ">;
 /** Where a question stands. `surfaced`: the machine raised it and no member has taken it up. `open`. `deferred` and
  *  `dismissed`: set aside by the team, and by no project. `concluded`: concluded outside any project; a project's
  *  conclusion moves nothing here. `divided`: closed for good, its legs carried on by other questions. An earlier
- *  document held as `published` is answered as `concluded`, and one held as `elevated` as `open`. */
+ *  document held as `published` is answered as `concluded`, and one held as `elevated` as `open`; no act writes either
+ *  (`QuestionEarlier`). */
 // canon:8tt2jx — An inquiry's states
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
@@ -127,7 +169,7 @@ export type QuestionState = "surfaced" | "open" | "deferred" | "dismissed" | "co
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:1zq178 — A retired object is not citable by any path
 // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
-export declare const INQUIRY_TYPES: readonly BundleType[];
+export const INQUIRY_TYPES: readonly BundleType[] = INQUIRY_TYPESImpl;
 
 /** Answers whether a project is a member's own private matter: hidden, and joined by nobody but its creator, ever. It
  *  asks no caller, and whoever holds it tells the answer to nobody who cannot see the project. */
@@ -136,11 +178,13 @@ export declare const INQUIRY_TYPES: readonly BundleType[];
 export type OwnMatterReader = (project: Id<string>) => boolean;
 
 /** What it is given at startup: its store handle; its holds on the record, bound with `INQUIRY_TYPES`, and on the
- *  scheduler; the handles by which a leg's target is seen or not, and that of the published record; the registries
- *  by which a person's public role is read; authority's readers, with whether a project is hidden and whether it is
- *  a member's own matter; the clock and the randomness; and the scheduler's own context, admitted by the composition
- *  root once the whole Durable Object is started, which sees the whole record, so that a circle is found through any
- *  question, and under which nothing is written and nothing read is shown. */
+ *  scheduler; the registries by which a person's public role is read; the published record's handle; the root's reader
+ *  of how whatever the record names stands with whoever sees none of some projects (`standsOutside` of
+ *  `kernel/passages`), and that of every project, by which it is told to whom a row is limited; authority's readers,
+ *  with whether a project is hidden and whether it is a member's own matter; the clock and the randomness; and the
+ *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, which sees the
+ *  whole record, so that a circle is found through any question, and under which nothing is written and nothing read
+ *  is shown. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionKeepingStart = {
   readonly store: PackageStore;
@@ -149,8 +193,8 @@ export type QuestionKeepingStart = {
   readonly dimensions: DimensionsReader;
   readonly entities: Entities;
   readonly publication: Publication;
-  readonly obligations: Obligations;
-  readonly analysis: Analysis;
+  readonly stands: OutsideReader;
+  readonly everyProject: EveryProjectReader;
   readonly fence: ProjectFence;
   readonly hidden: HiddenReader;
   readonly owners: ProjectReader;
@@ -171,12 +215,13 @@ export type HeldQuestionsWriter = Branded<object, "HeldQuestionsWriter">;
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what it is given; registers with the record the checks of a question's document, the kinds of edge below,
- *  the reader of the project a question was asked in as its focus, and who may open a limited question; registers
- *  its consumer; and returns the two handles, or refuses. Called once by the composition root, at startup.
+ *  the reader of the project a question was asked in as its focus, which refuses in a copy put back that no longer
+ *  knows which it was, and who may open a limited question; registers its consumer; and returns the two handles, or
+ *  refuses. Called once by the composition root, at startup.
  *
- *  **Edges.** A question holds a `rests_on` edge to what each leg names: confirmed while the leg is in its live
- *  basis or in an accepted version, and severed otherwise, so that what was withdrawn holds nothing back and still
- *  hears of changes; a `relies_on` edge to each row a leg's grade was read through (an event, a money fact, a line,
+ *  **Edges.** A question holds a `rests_on` edge to what each leg names, but an entity at an end of a derived
+ *  connection, which is no object of the record: confirmed while the leg is in its live basis or in an accepted
+ *  version, and severed otherwise, so that what was withdrawn holds nothing back and still hears of changes; a `relies_on` edge to each row a leg's grade was read through (an event, a money fact, a line,
  *  a resolution's document), which is never a leg; and a `divided_from` edge to the question it was divided from.
  *  The last two are severed from the start: they hear of changes and hold nothing back.
  *
@@ -205,19 +250,19 @@ export type RegistrationRefused = "registration_refused";
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:rmtktn — The consequences of a change are written before the record of the change
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startQuestionKeeping: (
+export const startQuestionKeeping: (
   start: QuestionKeepingStart,
 ) => Outcome<
   { readonly held: HeldQuestions; readonly writing: HeldQuestionsWriter },
   RegistrationRefused,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startQuestionKeepingImpl;
 
 /** Takes the reading handle, and returns what this package does over its own tables once a team's copy is put back:
  *  its feed starts past the last position it gave, which leaves with the copy, so that no reader's position is ever
  *  above it. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild;
+export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = questionKeepingRebuildImpl;
 
 // ---- why a question is not read or written ----
 
@@ -227,6 +272,11 @@ export type QuestionUnknown = "question_unknown";
 /** The question was divided: it is closed for good, and the questions made from it carry its legs on. */
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
 export type QuestionDivided = "question_divided";
+/** The question is held as an earlier Civicsmith left it: as a `focus` or a `problem`, as `published`, or with accounts
+ *  written before each had its number here. It is read, and cited, as any other, and no act writes it. */
+// canon:5w4jtp — A legacy `focus` document's states
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type QuestionEarlier = "question_earlier";
 /** The question has changed since the member read it (`Seen`). Nothing is written: they read it again and judge
  *  afresh. */
 // canon:343836 — A write over a stale base is never silently applied
@@ -270,7 +320,7 @@ export type QuestionOver = "question_over";
 
 /** The longest texts, in characters: a question's words; a note on a leg; what makes a set of reasons enough; an
  *  account's description; a claim; a falsifier; a reason. */
-export declare const TEXT_MAX: {
+export const TEXT_MAX: {
   readonly question: 500;
   readonly note: 500;
   readonly statement: 500;
@@ -278,13 +328,13 @@ export declare const TEXT_MAX: {
   readonly claim: 2000;
   readonly falsifier: 2000;
   readonly reason: 2000;
-};
+} = TEXT_MAXImpl;
 /** Takes a text and which of `TEXT_MAX` bounds it, and returns it as a document will hold it, or refuses. It is the
  *  one judge of a text's length and form. Pure. */
-export declare const textJudged: (
+export const textJudged: (
   text: string,
   field: keyof typeof TEXT_MAX,
-) => Outcome<string, TextMalformed, OffendingItems>;
+) => Outcome<string, TextMalformed, OffendingItems> = textJudgedImpl;
 
 /** A question as it stood when a member read it, opaque: given back with an act that judges the question as a whole, so
  *  that nobody groups, divides, clears or concludes over something they have not seen. */
@@ -303,7 +353,7 @@ export type Subject = { readonly entity: EntityId } | { readonly document: Id<st
 /** A subject named as an op is given it, unchecked. */
 export type SubjectAsked = { readonly entity: string } | { readonly document: string };
 /** The most subjects one question has. */
-export declare const SUBJECTS_MAX: 50;
+export const SUBJECTS_MAX: 50 = SUBJECTS_MAXImpl;
 /** A subject named is not in the registry, or is no document the call may see, or is a document limited to some
  *  projects where the question is not; or there are too many. The items name each; of too many, a fact gives the
  *  `bound`. */
@@ -327,12 +377,12 @@ export type PersonUnacknowledged = "person_unacknowledged";
  *  may name, as `personsNamed` of `slice/inquiry` says of them. The warning of every act that asks a question is
  *  judged by it. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const personsHeld: (
+export const personsHeld: (
   held: HeldQuestions,
   ctx: CallContext,
   text: string,
   subjects: readonly SubjectAsked[],
-) => { readonly persons: readonly PersonNamed[]; readonly truncated: boolean };
+) => { readonly persons: readonly PersonNamed[]; readonly truncated: boolean } = personsHeldImpl;
 
 /** What the machine raises a question from: what was found alike, by id, at least one and at most 200, each of which
  *  the call may see; and why, as a code of its owner's or in the assistant's words. */
@@ -380,7 +430,7 @@ export type QuestionOrigin =
 export type LegKey = Branded<string, "LegKey">;
 /** Takes a leg's target, as `readLegTarget` of `slice/basis` returns it, and its role, and returns the leg's key. A
  *  portion of a law is taken by its parsed path, another team's finding letter for letter. Pure. */
-export declare const legKeyOf: (target: LegTarget, role: LegRole) => LegKey;
+export const legKeyOf: (target: LegTarget, role: LegRole) => LegKey = legKeyOfImpl;
 
 /** How the question a leg rests on read when the leg was written, here or in the version that holds it: the version
  *  its own conclusion stood on, `null` for its live basis, and `null` too, with `versionExpunged`, once that version
@@ -468,16 +518,18 @@ export type HeldBasis = {
  *    leg names, which was held when it was cited. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export declare const targetsSeen: (
+export const targetsSeen: (
   held: HeldQuestions,
   ctx: CallContext,
   targets: readonly { readonly target: LegTarget; readonly stood: LegStood | null }[],
-) => readonly ("seen" | "withheld")[];
+) => readonly ("seen" | "withheld")[] = targetsSeenImpl;
 
 /** Takes the reading handle and a target, and returns to whom it is limited now, for `LegStood` and for whether it
- *  is limited where a question is not. It applies no sight. */
+ *  is limited where a question is not. A row that is held no longer, or of which it can't be told, is answered as
+ *  limited to no project at all, so that no member is shown by it what they might not have seen. It applies no
+ *  sight. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-export declare const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit;
+export const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit = targetLimitImpl;
 
 // ---- a version as it is held ----
 
@@ -530,11 +582,11 @@ export type HeldVersion = HeldBasis &
  *  stand on, its edges confirmed; whether it can close a circle and hears of moves; and whether it has notices,
  *  which one hidden has not. Pure. */
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
-export declare const versionRole: (version: Pick<HeldVersion, "state" | "hidden">) => {
+export const versionRole: (version: Pick<HeldVersion, "state" | "hidden">) => {
   readonly stands: boolean;
   readonly counts: boolean;
   readonly notices: boolean;
-};
+} = versionRoleImpl;
 
 // ---- the question itself, as it is held ----
 
@@ -574,9 +626,9 @@ export type ConclusionMade = {
 
 /** A wait's id, opaque. */
 export type WaitId = Branded<string, "WaitId">;
-/** A wait as it is held: what is awaited, from whom, and by which local day; who set it, and in which project; the
- *  last look, with its note; and when it ended, or `null`. That it is due is read from the clock (`WaitState` of
- *  `slice/inquiry`). */
+/** A wait as it is held: what is awaited, from whom, and by which local day; who set it, and in which project, `null`
+ *  to a call that may not learn of it; the last look, with its note; and when it ended, or `null`. That it is due is
+ *  read from the clock (`WaitState` of `slice/inquiry`). */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 export type HeldWait = {
   readonly wait: WaitId;
@@ -595,7 +647,7 @@ export type HeldWait = {
  *    document it may not; the requirement it asks about, or `null`;
  *  - `limitedTo`: every project it is limited to, or `null`; `ownMatter`: whether that was a member's own private
  *    matter as the question was made, asked once and never again; `askedIn`: the project it was asked in, or `null`,
- *    which is told to no caller who may not learn of it;
+ *    as it is to a call that may not learn of it;
  *  - `askedBy`: its asker, `null` while nobody has asked it. Whoever first asks it becomes that; but one surfaced in
  *    a member's own private matter has that member for its asker, whoever asks it;
  *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has;
@@ -603,8 +655,8 @@ export type HeldWait = {
  *    withdrawn as a hunch keeps that mark until what it names is cleared (`hunchOwed`);
  *  - `cleared`: each hunch cleared, as it stood, with how, by whom, when and why, `null` once that was expunged. One
  *    cleared as `holds_without` is no leg withdrawn;
- *  - its versions in the order written, less any expunged, and in `namesGone` the names of those, which are not
- *    given again;
+ *  - its versions in the order written, less any expunged, and in `namesGone` the names of those that a
+ *    version held was derived from, which are not given again: any other name goes with its version;
  *  - its own conclusion that stands, or `null`; and `concludedBy`: the package that alone concludes it, or `null`;
  *  - why it was set aside, `null` once that was expunged, by whom, `null` for the system, and when; the questions it
  *    was divided into, with the legs each took; and its waits, oldest first;
@@ -659,11 +711,11 @@ export type HeldQuestion = {
 /** Takes the reading handle, the call's context and an id from outside, and returns the question as it is held, or
  *  refuses. It is the one door to a question, and judges whether the call may see it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const heldQuestion: (
+export const heldQuestion: (
   held: HeldQuestions,
   ctx: CallContext,
   id: unknown,
-) => Outcome<HeldQuestion, QuestionUnknown>;
+) => Outcome<HeldQuestion, QuestionUnknown> = heldQuestionImpl;
 
 /** Takes a question and a target, and returns whether the question holds that thing as a hunch: whether a leg on it,
  *  in either role, in its live basis or withdrawn from it, has the mark. A thing is a hunch in both roles or in
@@ -671,17 +723,17 @@ export declare const heldQuestion: (
  *  live leg on it that is none (`HeldUnmarked` of `slice/citing`); and to clear it takes the mark off every leg on
  *  it, those withdrawn too, after which it is cited as anything else is. Pure. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
-export declare const hunchOwed: (question: HeldQuestion, target: LegTarget) => boolean;
+export const hunchOwed: (question: HeldQuestion, target: LegTarget) => boolean = hunchOwedImpl;
 
 /** Takes the reading handle, a question and another it would rest on, and returns the circle that would close, the
  *  questions in order, beginning and ending with the first, through live legs and versions that count; or `null` for
  *  none. It applies no sight. */
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
-export declare const circleThrough: (
+export const circleThrough: (
   held: HeldQuestions,
   question: QuestionId,
   target: QuestionId,
-) => readonly QuestionId[] | null;
+) => readonly QuestionId[] | null = circleThroughImpl;
 
 // ---- across questions ----
 
@@ -691,7 +743,7 @@ export declare const circleThrough: (
  *  whether it still counts as resting there. It applies no sight, and `next` is a row's own number, which no reader
  *  is shown. */
 // canon:75741y — Severing an edge discharges support, never connection
-export declare const legsNaming: (
+export const legsNaming: (
   held: HeldQuestions,
   id: Id<string>,
   after: number | null,
@@ -704,13 +756,13 @@ export declare const legsNaming: (
     readonly through: boolean;
   } & Pick<HeldLeg, "leg" | "target" | "role" | "stood">)[];
   readonly next: number | null;
-};
+} = legsNamingImpl;
 
 /** Takes the reading handle, what is asked, each `null` for any, a place to read after (`null` for the newest) and a
  *  limit, and returns the questions that meet all of it, newest first: their states; a subject; the project they
  *  were asked in; the norm of the requirement they ask about; what another package opened one for; and that a wait
  *  not ended comes by a day. It applies no sight, and `next` is a row's own number, which no reader is shown. */
-export declare const questionsFrom: (
+export const questionsFrom: (
   held: HeldQuestions,
   asked: {
     readonly states: readonly QuestionState[] | null;
@@ -722,7 +774,7 @@ export declare const questionsFrom: (
   },
   after: number | null,
   limit: number,
-) => { readonly questions: readonly QuestionId[]; readonly next: number | null };
+) => { readonly questions: readonly QuestionId[]; readonly next: number | null } = questionsFromImpl;
 
 /** A position in the feed of what changed on questions. Positions only increase. */
 export type QuestionPosition = Branded<number, "QuestionPosition">;
@@ -754,11 +806,11 @@ export type QuestionChanged = {
  *  since, in order: what `questionsChangedAfter` of `slice/inquiry` answers, for the consumers of the packages
  *  above. It applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const heldChangesAfter: (
+export const heldChangesAfter: (
   held: HeldQuestions,
   after: QuestionPosition | null,
   limit: number,
-) => { readonly changes: readonly QuestionChanged[]; readonly next: QuestionPosition | null };
+) => { readonly changes: readonly QuestionChanged[]; readonly next: QuestionPosition | null } = heldChangesAfterImpl;
 
 // ---- what was done to a question ----
 
@@ -823,12 +875,12 @@ export type HeldActDone = ActSaid & {
  *  history, newest first, with no sight applied. What was done to a document captured for it isn't here:
  *  `asideActsOf` of `intake/review` tells that, oldest first. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const actsHeld: (
+export const actsHeld: (
   held: HeldQuestions,
   question: QuestionId,
   after: number | null,
   limit: number,
-) => readonly HeldActDone[];
+) => readonly HeldActDone[] = actsHeldImpl;
 
 // ---- writing a question ----
 
@@ -917,8 +969,10 @@ export type HeldAct = {
  *
  *  Whether the caller may act at all, and whether a leg may rest on what it names, is judged before by whoever
  *  calls: `judgeLeg` and `citableStill` of `slice/question-reading`. What no act comes to is a defect and throws: a
- *  field that isn't the act's; a version that is otherwise in more than its state and `hidden`; two legs of one key
- *  in a basis, or one under another's key; a leg of the live basis, or of a version that the act writes, without its
+ *  field that isn't the act's; a version that is otherwise in more than its state and `hidden`; a wait that is
+ *  otherwise in what is awaited, from whom or in which project; a claim under a project's lens or statement; a
+ *  division into fewer than two questions made as its parts, one of them with no leg or with others than it is said
+ *  to take, or with a leg that none takes; two legs of one key in a basis, or one under another's key; a leg of the live basis, or of a version that the act writes, without its
  *  mark on what is owed as a hunch once the act is done (`hunchOwed`); a circle; a machine's version that no member
  *  took up. A version written before is never judged for a hunch here: whoever accepts it or concludes on it judges
  *  that. */
@@ -927,17 +981,18 @@ export type HeldAct = {
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const writeHeld: (
+export const writeHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
   before: HeldQuestion,
   next: HeldNext,
   act: HeldAct,
-) => Outcome<HeldQuestion, WriteRefused, OffendingItems>;
+) => Outcome<HeldQuestion, WriteRefused, OffendingItems> = writeHeldImpl;
 /** Why a question is not written. */
 export type WriteRefused =
   | QuestionMoved
+  | QuestionEarlier
   | QuestionDivided
   | QuestionAside
   | ConclusionStands
@@ -956,11 +1011,11 @@ export type WriteRefused =
  *  returns to whom a question made there would be limited, as `openHeld` settles it: what its legs are judged by
  *  before it is made. It applies no sight. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
-export declare const limitWhenMade: (
+export const limitWhenMade: (
   held: HeldQuestions,
   project: Id<string> | null,
   surfaced: boolean,
-) => readonly Id<string>[] | null;
+) => readonly Id<string>[] | null = limitWhenMadeImpl;
 
 /** A question to be made: its words, with the mark of a machine's draft; what it is about; the requirement it asks
  *  about, or `null`, judged already; the persons in no public role the member means to name; the project it is asked
@@ -985,8 +1040,8 @@ export type HeldOpening = {
  *
  *  Whom it is limited to, and whether that was a private matter, is settled here, as `openQuestion` and
  *  `surfaceQuestion` of `slice/inquiry` say. Of one the same package opened for the same `of` that the call may see,
- *  it answers that one, whomever it is limited to; and of one the machine raised in the same words that the call may
- *  see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
+ *  it answers that one, whomever it is limited to; and of one the machine raised in the same words, neither of them
+ *  opened by a package, that the call may see, that one, where it is held as this one would be. The instances are added to it and nothing else changes; one
  *  that was divided is given none. A part of a division has the sight of the question divided and its asker, or,
  *  where nobody had asked that one, whom the division makes its asker (`HeldQuestion.askedBy`); the parts are made
  *  first, and `writeHeld` then divides the question in the same transaction, naming them all, by which each names
@@ -996,7 +1051,7 @@ export type HeldOpening = {
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:7xjzw9 — A published child names its parent and its siblings
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
-export declare const openHeld: (
+export const openHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -1005,7 +1060,7 @@ export declare const openHeld: (
   { readonly question: HeldQuestion; readonly already: boolean },
   TextMalformed | SubjectUnknown | PersonUnacknowledged | InstanceUnknown,
   OffendingItems
->;
+> = openHeldImpl;
 
 /** Something a question holds and shows now that no other act takes away, and so is expunged where it stands: a
  *  version, or a suggested one by its proposal's id, held or set aside; a wait, whole; why the machine surfaced the
@@ -1020,7 +1075,7 @@ export type ExpungedPlace =
   | { readonly at: "note"; readonly leg: string }
   | { readonly at: "ground"; readonly label: string };
 /** The question holds nothing at a place named, or the call may not see it; facts name each: the `version`, `wait`,
- *  `leg` or `ground`, or the `place` that has no name. */
+ *  `leg` or `ground`, or the `part` that has no name. */
 export type NothingThere = "nothing_there";
 /** The question is not divided, so its words, notes and sets of reasons can still be changed: they are first, and
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */
@@ -1040,7 +1095,7 @@ export type ChangedFirst = "changed_first";
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeHeld: (
+export const expungeHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -1054,9 +1109,16 @@ export declare const expungeHeld: (
   },
 ) => Outcome<
   HeldQuestion,
-  QuestionMoved | NothingThere | ChangedFirst | VersionConcludedOn | GroundIncomplete | HoldInPlace | HoldUnknown,
+  | QuestionMoved
+  | QuestionEarlier
+  | NothingThere
+  | ChangedFirst
+  | VersionConcludedOn
+  | GroundIncomplete
+  | HoldInPlace
+  | HoldUnknown,
   OffendingItems
->;
+> = expungeHeldImpl;
 
 // ---- the record's flag on a question ----
 
@@ -1074,17 +1136,18 @@ export type HeldFlagEvent = CascadeEvent & {
 };
 /** Takes the reading handle and a question, and returns every event under the flag on it, oldest first; none where
  *  it carries no flag. It applies no sight. */
-export declare const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[];
+export const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[] = heldFlagImpl;
 /** Takes the reading handle, the open transaction of the package that settles, which it joins, the context of a
  *  member's own act, a question, and that package's id of their re-evaluation, and clears the flag by recording it,
- *  since the record lets only the owner of a type do so. Whether the flag is still the one the member answered, and
+ *  since the record lets only the owner of a type do so. Of an event under it that wasn't told of yet,
+ *  the feed tells first. Whether the flag is still the one the member answered, and
  *  whether they may, is judged by `settleFlag` of `slice/question-reading` in the same transaction; a question with
  *  no flag, or not held, is a defect and throws. It changes nothing else of the question. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export declare const settleHeldFlag: (
+export const settleHeldFlag: (
   held: HeldQuestions,
   tx: Transaction,
   ctx: CallContext,
   question: QuestionId,
   reevaluation: string,
-) => void;
+) => void = settleHeldFlagImpl;

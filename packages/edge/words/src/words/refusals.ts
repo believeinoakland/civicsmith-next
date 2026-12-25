@@ -50,6 +50,7 @@ import type * as Operations from "@civicsmith/slice-operations";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
+import type * as QuestionKeeping from "@civicsmith/slice-question-keeping";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
@@ -177,7 +178,7 @@ type OfTheDoor = Codes<
 >;
 
 /** What a person meets of a package outside its ops: as a file is opened, a page of the public door asked for, or the
- *  web searched for them. */
+ *  web searched for them; and what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
@@ -195,6 +196,7 @@ type OfOthers = Codes<
   | Publication.FileWithheld
   | Publication.FileDeleted
   | Publication.FileLost
+  | QuestionKeeping.QuestionEarlier
 >;
 
 export const REFUSALS = {
@@ -1893,6 +1895,10 @@ export const REFUSALS = {
   question_divided: [
     "This question was divided into others and stays closed.",
     "Work on those instead. They are listed on its page.",
+  ],
+  question_earlier: [
+    "This question came from an earlier Civicsmith, so it can be read here but not changed.",
+    "Ask it again as a new question, and work on that.",
   ],
   question_moved: ["The question has changed since you read it.", "Read it again as it now stands, then decide."],
   question_over: [
