@@ -1553,6 +1553,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **687** [What stands overdue is worked out as it is asked, and what was done to an obligation is a feed of its own](rulings/687.md). 25 December, a session, under Bob's delegation
 - **688** [The users of `slice/operations` take the handle of `slice/standing-acts` before its code moves, and tests start the family by one starter](rulings/688.md). 25 December, a session, under Bob's delegation
 - **689** [Letters and counsel's packets are two packages, and a letter tells no reader what is hidden from them](rulings/689.md). 25 December, a session, under Bob's delegation
+- **690** [Tests start the family of `slice/following` by one starter](rulings/690.md). 25 December, a session, under Bob's delegation
+- **691** [A note is cut out of history by expunging each version and adding it again under its own key](rulings/691.md). 25 December, a session, under Bob's delegation
+- **692** [A plan and what is proposed for it are two packages, and a plan tells no reader what is hidden from them](rulings/692.md). 25 December, a session, under Bob's delegation
+- **693** [What falls due before its trigger is looked for two years ahead](rulings/693.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
