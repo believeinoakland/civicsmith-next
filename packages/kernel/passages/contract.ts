@@ -105,7 +105,8 @@ export type NewerDocumentsReader = (document: Id<string>) => readonly Id<string>
 /** A reader of newer documents is already registered. */
 export type NewerDocumentsReaderRegistered = "newer_documents_reader_registered";
 
-/** Takes the record kernel and the reader the package that keeps each address's captures offers (`intake/capture`),
+/** Takes the record kernel and the reader the package that compares each address's captures offers (`newerDocuments` of
+ *  `intake/review`),
  *  and registers it; there is one. Called once by the composition root, at startup, so a passage's read says whether a
  *  newer document of its address holds it without `kernel/passages` importing that package. Until one is registered,
  *  no address's history is read, and no read says that nothing newer is held (`PassageRead.historyRead`); once the

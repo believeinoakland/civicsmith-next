@@ -36,7 +36,7 @@ import {
   authoritiesHeld as authoritiesHeldImpl,
   authoritiesRecorded as authoritiesRecordedImpl,
 } from "./src/authorities.ts";
-import { isCopyStated as isCopyStatedImpl } from "./src/chain.ts";
+import { isCopyStated as isCopyStatedImpl, observationSound as observationSoundImpl } from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import {
@@ -605,6 +605,12 @@ export type AssistantCapture = "assistant_capture";
  *  in; an at sign before it, letter case and spaces around it are set aside. */
 // canon:hpw9ba — The capturing member is never recorded as the source
 export type CapturerAsSource = "capturer_as_source";
+
+/** Takes an observation and the call's context, and answers whether `recordReceipt` would take the observation by what
+ *  it states alone, so that a file can be refused before a document is written for it. What `ObservationMalformed` says
+ *  of the container's, the page's or the original's own receipts and bytes is judged only as the receipt is recorded. */
+// canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
+export const isObservationSound: (observed: Observation, ctx: CallContext) => boolean = observationSoundImpl;
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
  *  context, the capture's digest, the document it belongs to (a home of the capture, registered by `registerBytes`

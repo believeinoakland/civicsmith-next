@@ -239,6 +239,7 @@ export const Cases = casesObject({
       typed("https:\\\\bo:secret@a.org/x"),
       typed("mailto:bo@b.org"),
       typed("https://a.org/x?u=https%3A%2F%2Fbo%3Apw%40b.org%2F&z=%zz"),
+      typed("https://a.org/x?u=https%3A%2F%2Fbo%26co%3Apw%40b.org%2F"),
       [
         "bo",
         "observation_malformed",

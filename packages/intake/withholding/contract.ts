@@ -218,7 +218,8 @@ export type GivingWay = {
 /** Takes the handle, the context of a member's own call, a document giving way, the copy as its bytes arrive, and what
  *  the calling package writes in the same commit once the copy is filed and before the document goes; and files the
  *  copy as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument`
- *  does; or refuses, as where the copy is over its kind's limit, and leaves both as they were. It answers the copy,
+ *  does; or refuses, as where the copy is over its kind's limit or every arrival of the document is kept from the
+ *  caller (`document_unknown`, as `approveRedaction` has it), and leaves both as they were. It answers the copy,
  *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. The
  *  calling package has seen that the member may expunge, that an active profile lists a demand named, that the words
  *  can be kept, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
@@ -655,7 +656,9 @@ export type RedactionApproved = "redaction_approved";
  *  (`expungeDocument`). The copy is filed by the one act of `intake/capture`, `fileDocument`, in the transaction that
  *  approves it. Opening a copy of limited material is refused to whoever could not open the material (`openToTeam`),
  *  and a copy that is to stay limited is refused where the team already holds the same bytes openly (`HeldOpenly` of
- *  `intake/capture`). The same member may redact and approve. Admitted to a session of a member who holds contribute;
+ *  `intake/capture`). It is refused with `document_unknown` to a caller who sees the original but from whom every
+ *  arrival of it is kept, as those of a file cut from an archive that is kept from them, since the copy's receipt rests
+ *  on one; whoever sees one may approve it. The same member may redact and approve. Admitted to a session of a member who holds contribute;
  *  its rung is reasoned, and it is never undone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:xq84nv — Unredacted originals need no restricted tier of their own
@@ -670,6 +673,7 @@ export const approveRedaction: Op<
   | NotASession
   | CapabilityMissing
   | RedactionUnknown
+  | DocumentUnknown
   | RedactionApproved
   | CopyNotInUse
   | NotTheReceiver

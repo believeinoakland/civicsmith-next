@@ -702,7 +702,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (clock.now() < until) clock.advance(until - clock.now());
   }
 
-  /** Brings a file in as a member, unscanned yet, answering its document. */
   /** An upload whose parts are all given, and which is not finished. */
   async function begun(who: CallerName, bytes: Uint8Array | string, given: Partial<FileStated> = {}): Promise<string> {
     const body = typeof bytes === "string" ? bytesOf(bytes) : bytes;
@@ -715,6 +714,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       });
     return upload;
   }
+  /** Brings a file in as a member, unscanned yet, answering its document. */
   async function bring(
     who: CallerName,
     bytes: Uint8Array | string,

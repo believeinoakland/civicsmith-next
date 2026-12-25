@@ -52,6 +52,7 @@ import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civ
 import {
   heldInConfidence,
   type RestingReader,
+  registerPublishedReader,
   registerRestingReader,
   startWithholding,
   WITHHOLDING_ITEMS,
@@ -260,6 +261,7 @@ import {
 import {
   casesResting,
   PUBLICATION_PACKAGE,
+  placesCarrying,
   readPosition,
   restingDocuments,
   startPublication,
@@ -459,6 +461,7 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
+import { placeNamed } from "./published.ts";
 import { Strangers } from "./strangers.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
@@ -1461,6 +1464,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  kept(
+    registerPublishedReader(withholding, (capture) =>
+      placesCarrying(publication, [capture]).flatMap(({ at }) => at.flatMap(placeNamed)),
+    ),
+  );
 
   kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
   kept(registerCited(contents, citedReader(reading)));

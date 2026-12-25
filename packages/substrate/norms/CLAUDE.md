@@ -30,7 +30,7 @@ The core's bundle type is `NORM_BUNDLE`, given by the composition root to `kerne
 
 **What changed.** Each act tells the feed in its own transaction (`tell`, `src/feed.ts`): a fact by `newFact` and its withdrawal, a norm by its declaration, which tells two where it supersedes, and its release. `normsChangedAfter` reads it, by ids alone and with no sight. An act added tells it too.
 
-**Limiting a document afterward** (`src/resting.ts`): `normsResting` tells `intake/capture` which norms rest on it outside the projects it is to be limited to. A norm never goes with a document, so each that names one, or an event that goes with one, in its declaration, its detail or a standing fact, is left behind; one kept to those projects already is not told, nor a fact whose row names anything unseen outside them. `standingFacts` (`src/facts.ts`) reads every kind of fact by the table that `factSeen` reads it by: a kind added is told by both.
+**Limiting a document afterward** (`src/resting.ts`): `normsResting` tells `intake/withholding` which norms rest on it outside the projects it is to be limited to. A norm never goes with a document, so each that names one, or an event that goes with one, in its declaration, its detail or a standing fact, is left behind; one kept to those projects already is not told, nor a fact whose row names anything unseen outside them. `standingFacts` (`src/facts.ts`) reads every kind of fact by the table that `factSeen` reads it by: a kind added is told by both.
 
 Export classes: every table is exported. `NORMS_READINGS` (`src/readings.ts`) states what the rows name: no file, text or history. A table added is stated there.
 

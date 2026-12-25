@@ -393,6 +393,7 @@ test("a sentence of an item asks only for the values its package gives with that
     wait_due: ["what"],
     source_out_of_reach: ["address"],
     capture_ended: ["address"],
+    removed_bytes_held: ["on"],
     domain_no_longer_shown: ["host"],
     standing_found: ["things"],
     access_given: ["by", "who"],

@@ -401,9 +401,10 @@ export async function approveRun(
       copy: { withheld, made, leftOut: held.told?.leftOut ?? [] },
     });
     if (!filed.ok) {
-      if (filed.code !== "held_openly")
-        throw new TypeError(`withholding: an approved copy wasn't filed (${filed.code})`);
-      return refuse(filed.code, itemsIn(filed));
+      if (filed.code === "held_openly") return refuse(filed.code, itemsIn(filed));
+      // Every arrival of the original is kept from the caller, so nothing of it can be stated to them.
+      if (filed.code === "document_unknown") return refuse(filed.code);
+      throw new TypeError(`withholding: an approved copy wasn't filed (${filed.code})`);
     }
     const became = filed.value.document;
     copyFiled(tx, args.redaction, became);
