@@ -1,5 +1,5 @@
 // What the feed is told of the things its items are about: what one is called, and which questions and projects stand
-// above one. The feed rests on the kernel alone, and what knows this stands above it.
+// above one; and what inquiry is told of what a question was raised from. Both stand beneath what knows this.
 
 import { INFORMATION } from "@civicsmith/intake-capture";
 import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
@@ -7,8 +7,13 @@ import { type EveryProjectReader, projectStanding } from "@civicsmith/kernel-aut
 import { type Id, normalizeObjectType } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
 import { changesAfter, dependentsOf, heldAndVisible, onProject, type RecordHold } from "@civicsmith/kernel-record";
-import { INQUIRY_TYPES } from "@civicsmith/slice-inquiry";
+import { readBiasSet } from "@civicsmith/slice-bias";
+import { INQUIRY_TYPES, type InstanceNamer } from "@civicsmith/slice-inquiry";
 import { INQUIRY_PAGE_MAX, readQuestion, restingOn } from "@civicsmith/slice-question-reading";
+import { actSeen, type StandingActs } from "@civicsmith/slice-standing-acts";
+import { type Steps, stepOf } from "@civicsmith/slice-steps";
+import { type Norms, normOf } from "@civicsmith/substrate-norms";
+import { readTheme } from "@civicsmith/substrate-ties";
 import type { AboveReader, CaseShown, Named, NameReader } from "@civicsmith/ui-feed";
 
 type Reads = {
@@ -49,6 +54,60 @@ export const nameReader =
     const state = active === null ? "undisclosed" : active ? "active" : "deactivated";
     // Its owners may take up again a project they closed.
     return { kind: "project", title: name, state, final: active === null ? null : false };
+  };
+
+/** What the rows a question may have been raised from are, by the letters their ids begin with. A bundle says its type. */
+const ROW_KINDS: Readonly<Record<string, string>> = {
+  CALC: "calculation",
+  CASE: "published_case",
+  CTD: "contradiction",
+  DUT: "obligation",
+  EVT: "event",
+  IDC: "identity_claim",
+  IMPE: "imported_edition",
+  LIN: "line",
+  MNY: "money_fact",
+  NBF: "binding_fact",
+  NRF: "norm_fact",
+  PAR: "participant",
+  PART: "part_ask",
+  PFA: "person_fact",
+  PWATCH: "follow",
+  STEP: "step",
+  THEME: "theme",
+};
+
+/** What a thing of the record but a question is, with the name members gave it where it has one that its id alone leads
+ *  to; a title is `null` for the rest, whose kind says what they are. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const instanceNamer =
+  (
+    reads: Reads & {
+      readonly named: NameReader;
+      readonly norms: Norms;
+      readonly steps: Steps;
+      readonly acts: StandingActs;
+    },
+  ): InstanceNamer =>
+  async (ctx, id) => {
+    const { record, ops, named, norms, steps, acts } = reads;
+    const known = await named(ctx, id);
+    if (known !== null) return { kind: known.kind, title: known.title };
+    const held = heldAndVisible(record, ctx, id as Id<string>);
+    if (!held.ok) return null;
+    const kind =
+      held.value.held === "bundle" ? normalizeObjectType(held.value.type) : ROW_KINDS[id.slice(0, id.indexOf("-"))];
+    if (kind === undefined) return null;
+    const act = actSeen(acts, ctx, id);
+    if (act !== null) return { kind, title: act.called };
+    const norm = normOf(norms, ctx, id as never);
+    if (norm.ok) return { kind, title: norm.value.citation };
+    const step = stepOf(steps, ctx, id);
+    if (step.ok) return { kind, title: step.value.work.words };
+    const theme = kind === "theme" ? await call(ops, ctx, readTheme, { theme: id, limit: 1 }) : null;
+    if (theme?.ok) return { kind, title: theme.value.theme.name };
+    const set = kind === "bias" ? await call(ops, ctx, readBiasSet, { set: id, revision: null }) : null;
+    return { kind, title: set?.ok ? set.value.content.title : null };
   };
 
 /** What stands one step above a thing: the questions with a live leg on it, and the projects with a bundle that cites it.

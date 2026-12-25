@@ -1002,11 +1002,13 @@ export const questionsNaming: Op<
 /** One act in a question's history: what was done; by whom, `null` for the system; when; why, `null` where the act
  *  asks for no reason or it was expunged; whether words, a reason or a name that stood here were expunged since
  *  (`removed`); for an expunging, its ground, else `null`; and the leg, the version, the earlier words, the wait or
- *  the document it concerns, each `null` where it concerns none. */
+ *  the document it concerns, each `null` where it concerns none. `target` is what that leg cites, and
+ *  for a leg narrowed or moved to a newer copy what it cited before, so that the old citation stays readable. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
+// canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
 export type QuestionAct = {
   readonly did: ActDone;
   readonly by: Actor | null;
@@ -1015,6 +1017,7 @@ export type QuestionAct = {
   readonly removed: boolean;
   readonly ground: AsData<ExpungeGround> | null;
   readonly leg: LegKey | null;
+  readonly target: AsData<LegTarget> | null;
   readonly version: string | null;
   readonly words: string | null;
   readonly wait: WaitId | null;

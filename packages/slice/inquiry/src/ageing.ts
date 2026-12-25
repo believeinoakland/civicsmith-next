@@ -12,6 +12,8 @@ import {
   heldQuestion,
   type QuestionId,
   questionsFrom,
+  type SuggestionActed,
+  seenByAll,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
@@ -47,13 +49,15 @@ function surfaced(state: State): readonly QuestionId[] {
   }
 }
 
-/** Since when nobody has acted on a question: the last act of a member's on it, or its surfacing. An act that one
- *  project alone may read of moves nothing, since when a question is deferred is seen by everybody. */
+/** Since when nobody has acted on a question: the last act of a member's on it, or its surfacing. An act on a suggestion
+ *  that some of its readers may not see moves nothing, since when a question is deferred is seen by them all. */
 // canon:m3nb22 — A count is a disclosure
-function waitingSince(state: State, { id, at }: HeldQuestion): number {
+function waitingSince(state: State, { id, at, limitedTo }: HeldQuestion): number {
+  const isTold = (one: SuggestionActed | null) =>
+    one === null || (one.over === null && seenByAll(limitedTo, one.limited));
   for (let after: number | null = null; ; ) {
     const acts: ReturnType<typeof actsHeld> = actsHeld(state.given.held, id, after, AT_ONCE);
-    const last = acts.find(({ did, by, over }) => did !== "surfaced" && by !== null && over === null);
+    const last = acts.find(({ did, by, suggestion }) => did !== "surfaced" && by !== null && isTold(suggestion));
     if (last !== undefined) return Date.parse(last.at);
     const oldest = acts.at(-1);
     if (oldest === undefined || acts.length < AT_ONCE) return Date.parse(at);

@@ -42,6 +42,7 @@ import {
   dropSuggested,
   isFewerSee,
   keepSuggested,
+  lineOf,
   openAfter,
   type Suggested,
   setSuggestedAside,
@@ -367,7 +368,8 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
     const { one, question } = found.value;
     // The history says that it was set aside and not why: the reason may quote what was proposed, and stands with the
     // account, which is shown to whoever sees all that it names.
-    const said = { over: one.isHeldTo ? one.over : null };
+    const suggestion = { ...lineOf(state, one), stands: true };
+    const said = { suggestion };
     const act = { did: "suggestion_set_aside", said, acknowledged: [] } as const;
     const written = writeHeld(state.given.writing, tx, ctx, question, {}, act);
     if (!written.ok) {

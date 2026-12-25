@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { sql } from "@civicsmith/kernel-store";
 import { markCitable, proposeCitable } from "@civicsmith/slice-content";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
+import { questionHistory } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adoptNewerCopy,
@@ -62,7 +63,11 @@ export const Cases = casesObject({
     const place = found.parts[1]?.place ?? null;
     const narrowing = { question, leg: whole, where: LIVE, place };
     assert.equal(await w.refused("bo", narrowLeg, { ...narrowing, place: { kind: "nowhere" } }), "place_malformed");
+    const { target } = legOf(await w.read(question), whole);
     const { leg, version } = await w.done("bo", narrowLeg, narrowing);
+    // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
+    const [line] = (await w.done("ann", questionHistory, { question, after: null, limit: 1 })).items;
+    assert.deepEqual([line?.did, line?.leg, line?.target], ["leg_narrowed", whole, target], "what it cited is read on");
     const after = await w.read(question);
     const { ground, stated, note, by } = legOf(after, leg.leg);
     assert.deepEqual(

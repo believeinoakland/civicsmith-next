@@ -11,8 +11,10 @@ import {
   type HeldActDone,
   type HeldQuestion,
   heldQuestion,
+  limitSeen,
   type QuestionId,
   type QuestionUnknown,
+  type SuggestionActed,
   targetsSeen,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
@@ -22,15 +24,25 @@ import { asideActs, pageThrough } from "./listed.ts";
 import { pageOf, placeAfter, positionAt, type State } from "./state.ts";
 import { accept } from "./values.ts";
 
+/** Whether the call sees an account that was suggested: while it is held whoever holds it says, and then the project that
+ *  alone saw it, with to whom it was limited as it went. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+function suggestionSeen(state: State, ctx: CallContext, question: QuestionId, one: SuggestionActed): boolean {
+  if (one.over !== null && !readsThinking(ctx, one.over)) return false;
+  return one.stands ? (state.suggested?.(ctx, question, one.proposal) ?? null) !== null : limitSeen(ctx, one.limited);
+}
+
 /** The next acts after a place, newest first, that the call may see, with the place to go on from. An act on a leg goes
- *  by what the leg names, one on a suggestion by the project of its run. */
+ *  by what the leg names, one on a suggestion by whether the call sees that. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function actsSeen(state: State, ctx: CallContext, question: QuestionId, after: number | null, most: number) {
   const acts = actsHeld(state.given.held, question, after, most);
   const named = acts.flatMap(({ on }) => (on === null ? [] : [{ target: on.target, stood: on.stood }]));
   const seen = targetsSeen(state.given.held, ctx, named)[Symbol.iterator]();
   const items = acts.filter(
-    ({ on, over }) => (on === null || seen.next().value === "seen") && (over === null || readsThinking(ctx, over)),
+    ({ on, suggestion }) =>
+      (on === null || seen.next().value === "seen") &&
+      (suggestion === null || suggestionSeen(state, ctx, question, suggestion)),
   );
   return { items, next: acts.length < most ? null : (acts.at(-1)?.place ?? null) };
 }
@@ -64,6 +76,7 @@ const ofQuestion = ({
   removed,
   ground: ground as AsData<ExpungeGround> | null,
   leg: on?.leg ?? null,
+  target: on?.target ?? null,
   version,
   words,
   wait,
@@ -77,6 +90,7 @@ const ofDocument = ({ act, by, at, reason, document }: AsideAct): C.QuestionAct 
   removed: false,
   ground: null,
   leg: null,
+  target: null,
   version: null,
   words: null,
   wait: null,

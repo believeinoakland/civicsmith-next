@@ -238,6 +238,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../../slice/publication
+      '@civicsmith/slice-question-keeping':
+        specifier: workspace:*
+        version: link:../../slice/question-keeping
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
@@ -11590,6 +11593,12 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../packages/kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../packages/kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../packages/kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../packages/kernel/record
@@ -11617,6 +11626,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../../packages/slice/publication
+      '@civicsmith/slice-question-keeping':
+        specifier: workspace:*
+        version: link:../../packages/slice/question-keeping
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../packages/slice/question-reading

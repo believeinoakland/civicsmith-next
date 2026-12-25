@@ -157,11 +157,11 @@ export const expunged = (
   question: HeldQuestion,
   places: Expunging["places"],
   ground: Expunging["ground"],
-  over: Expunging["over"] = null,
+  suggestion: Expunging["suggestion"] = null,
 ) =>
   askHold(w.start.store, { form: "bundle", bundle: question.id }, (hold) =>
     w.act(ctx, (tx) =>
-      expungeHeld(w.writing, tx, ctx, question, { places, ground, reason: "Not ours to hold", hold, over }),
+      expungeHeld(w.writing, tx, ctx, question, { places, ground, reason: "Not ours to hold", hold, suggestion }),
     ),
   );
 /** The tables, of any package, that hold a word anywhere. */

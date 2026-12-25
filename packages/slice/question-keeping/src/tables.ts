@@ -127,7 +127,7 @@ export const WAIT = table(
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (place INTEGER PRIMARY KEY, question TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, leg TEXT, target TEXT, stood TEXT, v INTEGER, wait TEXT, over TEXT, ground TEXT, worded INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (place INTEGER PRIMARY KEY, question TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, leg TEXT, target TEXT, stood TEXT, v INTEGER, wait TEXT, proposal TEXT, over TEXT, limited TEXT, stands INTEGER, ground TEXT, worded INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_question ON ${t} (question, place)`,
     sql`CREATE INDEX ${t}_stood ON ${t} (place) WHERE stood IS NOT NULL`,
   ],

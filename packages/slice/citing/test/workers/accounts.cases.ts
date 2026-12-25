@@ -443,15 +443,20 @@ export const Cases = casesObject({
     };
     const { names: before } = await listed(null, 3);
     const { next } = await listed(null, 2);
-    // The one the first page of each ended with, or one before it, is decided on.
+    // The one that the first page of the suggestions ended with is decided on. In the question's list it is the newest
+    // from then on, wherever it stood.
     const [, second] = all;
     assert.ok(second !== undefined);
-    await w.done("bo", acceptSuggestedVersion, { proposal: second, taken: { uptake: "as_proposed" } });
+    const { version } = await w.done("bo", acceptSuggestedVersion, {
+      proposal: second,
+      taken: { uptake: "as_proposed" },
+    });
     assert.deepEqual(
       (await open(second, 3)).map(({ id }) => id),
       all.slice(2),
     );
-    assert.deepEqual((await listed(next, 3)).names, before.slice(2), "and none is given twice");
+    const rest = before.slice(2).filter((name) => name !== version.name);
+    assert.deepEqual((await listed(next, 3)).names, rest, "and none is given twice");
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

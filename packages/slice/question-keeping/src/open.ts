@@ -12,7 +12,7 @@ import { planned, type Standing } from "./rows.ts";
 import { askerOf, joined, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
 import { BIRTHS, STATES, toldBy } from "./states.ts";
 import { ASKED_IN, INSTANCE, QUESTION, SURFACED } from "./tables.ts";
-import { readByAll } from "./targets.ts";
+import { seenByAll } from "./targets.ts";
 import { accept, refuse } from "./values.ts";
 import { subjectKey } from "./write.ts";
 
@@ -86,7 +86,7 @@ export const subjectsOf: typeof C.subjectsOf = (held, ctx, asked, { limitedTo, b
       const id = one.document as Id<string>;
       const held = heldAndVisible(record, ctx, id);
       const document = held.ok && held.value.held === "bundle" && held.value.type === DOCUMENT;
-      if (document && readByAll(limitedTo, wholeRestriction(record, id))) subjects.set(key, { document: id });
+      if (document && seenByAll(limitedTo, wholeRestriction(record, id))) subjects.set(key, { document: id });
       else unknown.push(key);
     }
   }

@@ -69,7 +69,7 @@ import {
   TEXT_MAX as TEXT_MAXImpl,
   textJudged as textJudgedImpl,
 } from "./src/declare.ts";
-import { expungeHeld as expungeHeldImpl } from "./src/expunge.ts";
+import { expungeHeld as expungeHeldImpl, suggestionGone as suggestionGoneImpl } from "./src/expunge.ts";
 import { heldFlag as heldFlagImpl, settleHeldFlag as settleHeldFlagImpl } from "./src/flag.ts";
 import {
   limitWhenMade as limitWhenMadeImpl,
@@ -94,6 +94,9 @@ import { startQuestionKeeping as startQuestionKeepingImpl } from "./src/start.ts
 import { versionRole as versionRoleImpl } from "./src/states.ts";
 import {
   legKeyOf as legKeyOfImpl,
+  legsLimit as legsLimitImpl,
+  limitSeen as limitSeenImpl,
+  seenByAll as seenByAllImpl,
   targetLimit as targetLimitImpl,
   targetsSeen as targetsSeenImpl,
 } from "./src/targets.ts";
@@ -543,6 +546,22 @@ export const targetsSeen: (
  *  sight. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit = targetLimitImpl;
+/** Takes a call's context and to whom something is limited, and returns whether the call may see it: it sees one of the
+ *  projects, and no call sees what was purged. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export const limitSeen: (ctx: CallContext, limited: TargetLimit) => boolean = limitSeenImpl;
+/** Takes the projects something is limited to, or `null`, and to whom another thing is limited, and returns whether
+ *  everybody who may see the first may see the second. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export const seenByAll: (readers: readonly Id<string>[] | null, limited: TargetLimit) => boolean = seenByAllImpl;
+/** Takes the reading handle and the targets of legs, each with how it stood when it was cited, and returns to whom what
+ *  rests on all of them is limited now, the event that started an occurrence among them. A row held no longer is as
+ *  limited as it was when it was cited. It applies no sight. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export const legsLimit: (
+  held: HeldQuestions,
+  legs: readonly { readonly target: LegTarget; readonly stood: LegStood | null }[],
+) => TargetLimit = legsLimitImpl;
 
 // ---- a version as it is held ----
 
@@ -863,14 +882,27 @@ export type ActDone =
 
 /** What a line of a question's history says of an act, each `null` where the act has none: why; the leg it concerns,
  *  with its target and how that stood, by which `targetsSeen` judges the line; the version; the earlier words; the
- *  wait; and `over`, the project of the run whose suggestion was set aside or expunged, which alone sees the line. */
+ *  wait; and the suggestion set aside or expunged. */
 export type ActSaid = {
   readonly reason: string | null;
   readonly on: { readonly leg: LegKey; readonly target: LegTarget; readonly stood: LegStood | null } | null;
   readonly version: string | null;
   readonly words: string | null;
   readonly wait: WaitId | null;
+  readonly suggestion: SuggestionActed | null;
+};
+/** An account suggested and never taken up, as the line of the act that set it aside or expunged it keeps it, so that
+ *  the line is told to whoever may see the account and to nobody else. None of it is ever shown. It is: its proposal's
+ *  id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom it was limited by all
+ *  that its legs name, as it was set aside or, once it is gone, as it went; and whether it `stands`: while
+ *  `slice/citing` still holds it, that says who sees it now. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type SuggestionActed = {
+  readonly proposal: string;
   readonly over: Id<string> | null;
+  readonly limited: TargetLimit;
+  readonly stands: boolean;
 };
 /** A line of a question's history: its place; what was done, by whom, `null` for the system, and when; what is said
  *  of it; whether words, a reason or a name that stood in it were expunged since; and for an expunging, its ground,
@@ -1093,18 +1125,31 @@ export type NothingThere = "nothing_there";
 /** The question is not divided, so its words, notes and sets of reasons can still be changed: they are first, and
  *  this act then removes what they were. Facts name each, as `NothingThere` does. */
 export type ChangedFirst = "changed_first";
+/** Takes the writing handle, the open transaction of the act, which it joins, a question, and the proposal's id of a
+ *  suggestion for it that is expunged in that act, with to whom it is limited as it goes (`legsLimit`), and keeps that
+ *  with every earlier line about it, since nothing says so once it is gone. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export const suggestionGone: (
+  writing: HeldQuestionsWriter,
+  tx: Transaction,
+  question: QuestionId,
+  proposal: string,
+  limited: TargetLimit,
+) => void = suggestionGoneImpl;
 /** Takes the writing handle, the open transaction of the act, which it joins, the act's context, the question as it
- *  was read, the places to empty, the ground, why, what the litigation hold's check answered, and `over`, or `null`;
+ *  was read, the places to empty, the ground, why, what the litigation hold's check answered, and `suggestion`, or `null`;
  *  and removes what stands there, with every earlier state of the question and the reasons, words and names of its
  *  past acts, leaving who acted and when and a tombstone for each table; or refuses, having written nothing. A
  *  version goes from every place that names it, `CitedReading` of other questions among them, since each holds its
  *  number and looks its name up. It is undone with the caller's transaction.
  *
  *  A suggestion no member has taken up is `slice/citing`'s own, and is not among the places. For the removal of one
- *  made in a run over a project that not everybody who sees the question may see, `over` names that project: the
- *  call then has no places, writes a line that this project alone sees, and empties nothing but the reasons of past
- *  acts on suggestions of that project. An act that removes other things too makes a second call for them, with what
- *  the first answered and `over` as `null`, so that neither line tells of the other. */
+ *  that not everybody who sees the question may see, `suggestion` is what its line keeps of it, after
+ *  `suggestionGone`: the call
+ *  then has no places, writes a line that only those who could see it are told, and empties nothing but the reasons
+ *  of past acts on it. An act that removes other things too makes a call for each such suggestion and another for the
+ *  rest, each with what the one before answered, the last with `suggestion` as `null`, so that no line tells of
+ *  another. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1118,7 +1163,7 @@ export const expungeHeld: (
     readonly ground: ExpungeGround;
     readonly reason: string;
     readonly hold: HoldAnswer;
-    readonly over: Id<string> | null;
+    readonly suggestion: SuggestionActed | null;
   },
 ) => Outcome<
   HeldQuestion,

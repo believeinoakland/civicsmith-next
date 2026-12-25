@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { sql } from "@civicsmith/kernel-store";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
+import { questionHistory } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungeFromQuestion,
   questionsExpungedUnderHold,
+  setAsideSuggestedVersion,
   suggestVersion,
   versionsOf,
   withdrawLeg,
@@ -177,7 +179,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.rows(SUGGESTED), []);
     const lines = actsHeld(w.held, question as never, null, 10);
     assert.deepEqual(
-      lines.map(({ did, over, words, removed }) => [did, over, words, removed]),
+      lines.map(({ did, suggestion, words, removed }) => [did, suggestion?.over ?? null, words, removed]),
       [
         ["expunged", MINE, null, false],
         ["reworded", null, "Was the port billed once?", false],
@@ -188,7 +190,11 @@ export const Cases = casesObject({
     // With nothing named, what the question holds and shows no longer goes all the same.
     await w.done("ann", expungeFromQuestion, await removing(w, question, []));
     assert.deepEqual(
-      actsHeld(w.held, question as never, null, 10).map(({ did, over, words }) => [did, over, words]),
+      actsHeld(w.held, question as never, null, 10).map(({ did, suggestion, words }) => [
+        did,
+        suggestion?.over ?? null,
+        words,
+      ]),
       [
         ["expunged", null, null],
         ["expunged", MINE, null],
@@ -197,4 +203,36 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  "what was done to an account on something limited is told to those alone who could see it, once it is gone too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const secret = await w.document("Told in confidence.", { limitedTo: [MINE] });
+      const open = await w.document(LETTER);
+      const question = await asked(w, "Was the port billed once?");
+      const suggested = async (document: string, limited: boolean) => {
+        const legs = [{ rests: { document, place: null }, role: "supports", note: null, limited } as const];
+        const { proposal } = await w.done("ai", suggestVersion, proposed(question, legs));
+        assert.ok(proposal !== null);
+        return proposal;
+      };
+      const told = async (who: "ann" | "bo") =>
+        (await w.done(who, questionHistory, { question, after: null, limit: 10 })).items.map(({ did }) => did);
+      const [apart, shared] = [await suggested(secret, true), await suggested(open, false)];
+      for (const proposal of [apart, shared]) await w.done("ann", setAsideSuggestedVersion, { proposal, reason: null });
+      assert.deepEqual(await told("ann"), ["suggestion_set_aside", "suggestion_set_aside", "asked"]);
+      assert.deepEqual(await told("bo"), ["suggestion_set_aside", "asked"]);
+
+      const places = [apart, shared].map((version) => ({ at: "version" as const, version }));
+      await w.done("ann", expungeFromQuestion, await removing(w, question, places));
+      assert.deepEqual(await told("bo"), ["expunged", "suggestion_set_aside", "asked"]);
+      assert.deepEqual(await told("ann"), [
+        "expunged",
+        "expunged",
+        "suggestion_set_aside",
+        "suggestion_set_aside",
+        "asked",
+      ]);
+    },
 });

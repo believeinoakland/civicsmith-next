@@ -10,7 +10,9 @@ import {
   type HeldQuestion,
   heldQuestion,
   hunchOwed,
+  legsLimit,
   type QuestionId,
+  type SuggestionActed,
   targetsSeen,
 } from "@civicsmith/slice-question-keeping";
 import type { SuggestedAccount, SuggestedVersionReader } from "@civicsmith/slice-question-reading";
@@ -77,6 +79,17 @@ function suggestedOf(row: Row): Suggested {
 const suggestedSeen = (state: State, ctx: CallContext, one: Suggested): boolean =>
   (!one.isHeldTo || (one.over !== null && seesProject(ctx, one.over))) &&
   targetsSeen(state.given.held, ctx, one.legs).every((answer) => answer === "seen");
+
+/** What the history keeps of an account as it is set aside or goes, by which the line is told to whoever sees it. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export const lineOf = (
+  state: State,
+  { proposal, isHeldTo, over, legs }: Suggested,
+): Omit<SuggestionActed, "stands"> => ({
+  proposal,
+  over: isHeldTo ? over : null,
+  limited: legsLimit(state.given.held, legs),
+});
 
 /** Whether an account is held to a hidden project that fewer see than see its question, so that taking it up shows it to
  *  the others for good. One that names something limited is held to nobody: whoever takes it up cites that knowingly. */

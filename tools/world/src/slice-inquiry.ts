@@ -13,6 +13,7 @@ import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
 import { sourcesOf } from "./intake-sources.ts";
 import { credentialsOf } from "./kernel-credentials.ts";
 import { dimensionOf, everyDimension } from "./kernel-dimension.ts";
+import { provenanceOf } from "./kernel-provenance.ts";
 import { biasOf } from "./slice-bias.ts";
 import { contentsOf } from "./slice-content.ts";
 import { publicationOf } from "./slice-publication.ts";
@@ -35,6 +36,7 @@ const started = starter("slice-inquiry", (w) => {
     contents: contentsOf(w),
     capturing: capturingOf(w),
     reviewing: reviewingOf(w),
+    provenance: provenanceOf(w),
     text: textKeepingOf(w),
     interpreting: interpretingOf(w),
     sources: sourcesOf(w),
@@ -49,6 +51,7 @@ const started = starter("slice-inquiry", (w) => {
     fence: authority.fence,
     hidden: authority.hidden,
     owners: authority.owners,
+    everyProject: authority.everyProject,
     activeMember: authority.activeMember,
     ownMatter: authority.ownMatter,
     demandKinds: w.demandKinds,

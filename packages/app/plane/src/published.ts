@@ -1,19 +1,17 @@
-// What the published record is told of the team's own: of which bytes a document is, which archives hold them, and when a
-// question was first written. By it the record judges what an act would publish; none of it is shown to a reader.
+// What the published record is told of the team's own: of which bytes a document is, and which archives hold them. By it
+// the record judges what an act would publish; none of it is shown to a reader.
 
 import { arrivalsOf, arrivalsUntold, type Capturing, madeFrom } from "@civicsmith/intake-capture";
 import { filesInArchive, type Gathering } from "@civicsmith/intake-gathering";
 import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
-import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Provenance, registeredHomes } from "@civicsmith/kernel-provenance";
-import { bundleHistory, type RecordHold } from "@civicsmith/kernel-record";
 import type { CaptureReader, ContainersReader } from "@civicsmith/slice-public-docket";
-import type { QuestionBegun } from "@civicsmith/slice-publication";
 
 type Whole = () => CallContext;
 
-/** The most documents `heldDocuments` takes at once, and the most revisions read of a history at once. */
+/** The most documents `heldDocuments` takes at once. */
 const AT_ONCE = 200;
 
 export const digestsOfDocuments =
@@ -66,19 +64,3 @@ function homesOf(provenance: Provenance, bytes: Sha256Hex): readonly Id<string>[
   const homes = registeredHomes(provenance, bytes);
   return homes.home === "held" ? homes.documents : [];
 }
-
-/** The earliest instant of a question's history. Its first revision may have been expunged, but not the state it began
- *  in. */
-export const questionBegun =
-  (record: RecordHold, whole: Whole): QuestionBegun =>
-  (finding) => {
-    let first: Instant | null = null;
-    for (let after = 0; ; ) {
-      const page = bundleHistory(record, whole(), finding, after, AT_ONCE);
-      if (!page.ok) return null;
-      const { revisions, states, next } = page.value;
-      for (const { at } of [...revisions, ...states]) if (first === null || compareInstants(at, first) < 0) first = at;
-      if (revisions.length === 0 || next === after) return first;
-      after = next;
-    }
-  };

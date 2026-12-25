@@ -1,5 +1,4 @@
 // Removing from a question what may not be held.
-import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -7,12 +6,14 @@ import {
   expungeHeld,
   type HeldQuestion,
   type QuestionPosition,
+  seenByAll,
+  suggestionGone,
   textJudged,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
-import { forgetOrigins, type Suggested } from "./suggested.ts";
+import { forgetOrigins, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
@@ -71,15 +72,17 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return refuse(code);
       throw new TypeError(`citing: an account's expunging was refused (${code})`);
     }
-    // What was removed of an account held to a hidden project is told in a line that this project alone sees; whatever
-    // else goes has a line of its own, which tells nothing of the other.
+    // What was removed of an account that not everybody who sees the question may see is told in a line that only those
+    // who could see it are given; whatever else goes has a line of its own, which tells nothing of the other.
     // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-    const projects = new Set(suggested.flatMap(({ isHeldTo, over }) => (isHeldTo ? [over] : [])));
-    const isOfAll = held.length > 0 || places.length === 0 || suggested.some(({ isHeldTo }) => !isHeldTo);
-    const calls: readonly (Id<string> | null)[] = [...projects, ...(isOfAll ? [null] : [])];
+    // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+    const went = suggested.map((one) => ({ ...lineOf(state, one), stands: false }));
+    for (const { proposal, limited } of went) suggestionGone(state.given.writing, tx, before.id, proposal, limited);
+    const apart = went.filter(({ over, limited }) => over !== null || !seenByAll(before.limitedTo, limited));
+    const isOfAll = held.length > 0 || apart.length < suggested.length || places.length === 0;
     let now = before;
-    for (const over of calls) {
-      const asked = { places: over === null ? held : [], ground, reason, hold, over };
+    for (const suggestion of [...apart, ...(isOfAll ? [null] : [])]) {
+      const asked = { places: suggestion === null ? held : [], ground, reason, hold, suggestion };
       const written = expungeHeld(state.given.writing, tx, ctx, now, asked);
       if (!written.ok) return written;
       now = written.value;

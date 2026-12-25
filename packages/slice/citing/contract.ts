@@ -1227,8 +1227,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  where that name itself may not be held, the versions derived from it are named with it, and it goes too. A name that
  *  no version held was derived from goes with its version, and may be given again. A project that stood on one stands
  *  on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other three go
- *  on. No published edition changes. The removal of a suggestion held to a hidden project is told in a line of the
- *  history that this project alone sees, and where nothing else is named, nothing else of the question goes. Rung:
+ *  on. No published edition changes. The removal of a suggestion that not everybody who sees the question may see, being
+ *  held to a hidden project or resting on something limited, is told in a line of the history that only those who
+ *  could see it are given, and where nothing else is named, nothing else of the question goes. Rung:
  *  terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
